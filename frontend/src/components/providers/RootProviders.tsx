@@ -9,6 +9,7 @@ import { OfflineOverlay } from '@/components/errors/OfflineOverlay';
 import { ScheduledFeedbackPrompt } from '@/components/feedback/ScheduledFeedbackPrompt';
 import { getFirstVisitTime } from '@/lib/scheduledFeedback';
 import { recoverCorruptStorage } from '@/lib/storageRecovery';
+import { installClipboardFallback } from '@/lib/clipboardFallback';
 import { CompanionProvider } from '@/components/companion/CompanionProvider';
 import { PointerClickFeedback } from '@/components/ui/PointerClickFeedback';
 import { PublicThemeBackground } from '@/components/layout/PublicThemeBackground';
@@ -17,6 +18,7 @@ import { PublicMarketingChrome } from '@/components/layout/PublicMarketingChrome
 export function RootProviders({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     recoverCorruptStorage();
+    installClipboardFallback(navigator.clipboard, document);
     getFirstVisitTime();
     if (typeof window !== 'undefined') {
       sessionStorage.removeItem('xroga_error_recovery_attempted');

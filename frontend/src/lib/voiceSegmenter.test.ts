@@ -17,14 +17,14 @@ const feed = (segmenter: ReturnType<typeof createVoiceSegmenter>, audio: Float32
 test('cuts a long recording in the pause, loses and duplicates no samples', () => {
   const out: VoiceSegment[] = [];
   const segmenter = createVoiceSegmenter(RATE, segment => out.push(segment));
-  const audio = speech(40, 22);
+  const audio = speech(20, 11);
   const total = audio.length;
   feed(segmenter, audio);
   segmenter.flush();
   assert.equal(out.length, 2);
   assert.equal(out.reduce((sum, segment) => sum + segment.samples.length, 0), total);
   const boundary = out[0].samples.length / RATE;
-  assert.ok(boundary > 22 && boundary < 22.2, `cut at ${boundary}s, expected inside the 22.0-22.2s pause`);
+  assert.ok(boundary > 11 && boundary < 11.2, `cut at ${boundary}s, expected inside the 11.0-11.2s pause`);
   assert.deepEqual(out.map(segment => segment.seq), [0, 1]);
   assert.equal(out[1].startSeconds, out[0].endSeconds);
 });
@@ -44,7 +44,7 @@ test('a recording shorter than the window is one segment emitted on flush', () =
 test('continuous speech with no pause still cuts inside the search window', () => {
   const samples = speech(SEGMENT_TARGET_SECONDS + 0.1);
   const cut = quietCutIndex(samples, RATE);
-  assert.ok(cut >= 18 * RATE && cut <= samples.length);
+  assert.ok(cut >= 9 * RATE && cut <= samples.length);
 });
 
 test('segment audio is reproduced exactly, so repeated speech is never removed', () => {

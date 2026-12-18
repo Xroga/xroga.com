@@ -1,0 +1,110 @@
+{
+  "version": "1.0",
+  "missionId": "SIGNED-IN-WORKSPACE-20261201",
+  "baseSha": "a151395b776989e4681314f1202951b8114bc60b",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "The owner removed guest chat: on the live site a visitor signs in before the Workspace opens, no guest conversation is claimed or announced, and a running build shows its steps.",
+  "changedFiles": [
+    "docs/xroga/missions/signed-in-workspace-20261201.json",
+    "frontend/src/app/(workspace)/layout.tsx",
+    "frontend/src/components/dashboard/DashboardHomeView.tsx",
+    "frontend/src/components/terminal/TerminalLiveActivity.tsx",
+    "frontend/src/components/terminal/buildStepsOpen.test.ts",
+    "frontend/src/components/workspace/WorkspaceAuthGate.test.ts",
+    "frontend/src/components/workspace/WorkspaceAuthGate.tsx",
+    "frontend/src/lib/workspaceAccess.test.ts",
+    "frontend/src/lib/workspaceAccess.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": true,
+      "description": "The live Workspace page now requires a signed-in account; visitors are redirected to sign in. No permission is added."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant change."
+    },
+    "approval": {
+      "changed": false,
+      "description": "The approval boundary is unchanged."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress change."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/workspaceAccess.test.ts",
+      "scope": "Sign-in before the Workspace.",
+      "negative": true,
+      "reference": "frontend/src/lib/workspaceAccess.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/components/terminal/buildStepsOpen.test.ts",
+      "scope": "Build steps shown.",
+      "negative": true,
+      "reference": "frontend/src/components/terminal/buildStepsOpen.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "The old guest code and endpoint remain for local and automated browser checks and are not reachable from the live Workspace page.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "frontend/src/lib/workspaceAccess.test.ts",
+    "frontend/src/components/terminal/buildStepsOpen.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

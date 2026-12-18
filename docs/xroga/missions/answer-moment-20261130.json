@@ -1,0 +1,107 @@
+{
+  "version": "1.0",
+  "missionId": "ANSWER-MOMENT-20261130",
+  "baseSha": "698a12e1ccb7dff2fddc7afe659905f7f15659bb",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "The planner and answer are told today's date and the question's script; wrong model-number photos are refused; bars share one baseline; flow questions and text documents with headings are drawn properly.",
+  "changedFiles": [
+    "backend/src/ai/answerMoment.test.ts",
+    "backend/src/ai/answerMoment.ts",
+    "backend/src/ai/answerPictures.test.ts",
+    "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "docs/xroga/missions/answer-moment-20261130.json",
+    "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/lib/flowSteps.ts",
+    "frontend/src/lib/stepIcon.test.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress change."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/answerMoment.test.ts backend/src/ai/answerPictures.test.ts frontend/src/lib/stepIcon.test.ts",
+      "scope": "Date, script, photo and drawing rules.",
+      "negative": true,
+      "reference": "backend/src/ai/answerMoment.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "Whether the model answers in the requested script is verified only on live questions.",
+    "A question in another language written with Latin letters has no added hint.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/answerMoment.test.ts",
+    "frontend/src/lib/stepIcon.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

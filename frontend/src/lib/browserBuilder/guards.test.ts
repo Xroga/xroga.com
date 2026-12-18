@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { staticProblems , filesWithSecrets } from './guards';
+
+const token = (role: string) => ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(JSON.stringify({ iss: 'supabase', role })).toString('base64url'), 'signature-signature'].join('.');
+
+test('a table without row level security is a problem', () => {
+  const sql = 'create table if not exists public.notes (id int);\ncreate table "tasks" (id int);\nALTER TABLE tasks ENABLE ROW LEVEL SECURITY;\n-- create table commented (id int);';
+  const found = staticProblems({ 'supabase.sql': sql });
+  assert.equal(found.length, 1);
+  assert.match(found[0]!, /“notes”/);
+});
+
+test('what the repository already had is not reported, and other SQL is left alone', () => {
+  const sql = 'create table notes (id int);';
+  assert.deepEqual(staticProblems({ 'supabase.sql': sql + ' ' }, { 'supabase.sql': sql }), []);
+  assert.deepEqual(staticProblems({ 'schema.sql': sql }), []);
+});
+
+test('the admin key is a secret; the public key is not', () => {
+  assert.match(staticProblems({ 'script.js': `const key = "${token('service_role')}"` })[0]!, /secret key/);
+  assert.deepEqual(staticProblems({ 'script.js': `const key = "${token('anon')}"` }), []);
+});
+
+test('links with no router around them are a problem to repair', () => {
+  const page = 'import { Link } from "react-router-dom"; export default () => <Link to="/a">A</Link>';
+  assert.match(staticProblems({ 'src/Home.tsx': page })[0]!, /no router is set up/);
+  assert.deepEqual(staticProblems({ 'src/Home.tsx': page, 'src/main.tsx': 'root.render(<HashRouter><App /></HashRouter>)' }), []);
+});
+
+test('a name imported from a project file that does not export it is a problem', () => {
+  const files = {
+    'src/App.tsx': "import Card, { total, type Item, missing as m } from './Card';\nimport { x } from '@/lib/all';\nimport React from 'react';",
+    'src/Card.tsx': "export type Item = {};\nexport function total() {}",
+    'src/lib/all.js': "export * from './other';",
+  };
+  assert.deepEqual(staticProblems(files), [
+    'src/App.tsx imports a default from src/Card.tsx, which has no default export.',
+    'src/App.tsx imports “missing” from src/Card.tsx, which does not export it.',
+  ]);
+  assert.deepEqual(staticProblems(files, files), []);
+});
+
+test('SQL that gets round row level security is a problem', () => {
+  const sql = [
+    'create policy "all" on notes for update using (true)', 'create policy "send" on messages for insert with check (true)',
+    'create view totals as select 1', 'create view safe with (security_invoker = true) as select 1',
+    'create function f() returns void language plpgsql security definer as $$ begin; end $$',
+    "create function g() returns void language sql security definer set search_path = '' as $$ select 1; $$",
+  ].join(';\n');
+  const found = staticProblems({ 'supabase.sql': sql });
+  assert.equal(found.length, 3);
+  assert.match(found.join(' '), /notes.*totals.*“f”/);
+});
+
+test('a file with a live key is named so it is not saved', () => {
+  assert.deepEqual(filesWithSecrets({ 'a.js': `const k = 'sk_live_${'a'.repeat(20)}';`, 'b.js': 'const k = process.env.KEY;' }), ['a.js']);
+});
+
+test('other providers\u2019 secret keys are caught, and browser keys meant to be public are not', () => {
+  const leaked = ['rk_live_' + 'a'.repeat(20), 'glpat-' + 'b'.repeat(20), 'npm_' + 'c'.repeat(36), 'GOCSPX-' + 'd'.repeat(28), 'https://hooks.slack.com/services/T0000000/B0000000/' + 'e'.repeat(24), '123456789:AA' + 'f'.repeat(33)];
+  for (const value of leaked) assert.deepEqual(filesWithSecrets({ 'a.js': `const k = '${value}';` }), ['a.js'], value);
+  assert.deepEqual(filesWithSecrets({ 'a.js': `const k = 'AIza${'g'.repeat(35)}'; const p = 'pk_live_${'h'.repeat(24)}';` }), []);
+});

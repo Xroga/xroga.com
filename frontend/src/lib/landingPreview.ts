@@ -1,3 +1,4 @@
+import { withMemoryStorage } from './isolatedPreview';
 import { normalizeBuildFiles } from './normalizeBuildSource';
 
 /** Build a self-contained HTML document for inline iframe preview (never 404). */
@@ -15,7 +16,7 @@ export function buildInlinePreviewDocument(html: string, css: string, js: string
     }
   }
 
-  return `<!DOCTYPE html>
+  return withMemoryStorage(`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -27,5 +28,5 @@ export function buildInlinePreviewDocument(html: string, css: string, js: string
 ${bodyHtml}
 ${inlineJs ? `<script>${inlineJs}</script>` : ''}
 </body>
-</html>`;
+</html>`);
 }

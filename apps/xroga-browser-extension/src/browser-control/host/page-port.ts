@@ -34,7 +34,15 @@ export class PuppeteerPagePort implements PagePort {
     const params: Record<string, unknown> = { format: 'png' };
     if (options.clip) {
       params.clip = { ...options.clip, scale: options.scale ?? 1 };
-      params.captureBeyondViewport = true;
+      // captureBeyondViewport makes the browser resize the visible page for the moment of the capture, which the person sees as the page zooming in and out. A crop that lies inside
+      // what is on screen needs no resize; only a crop that reaches outside it (an element below the fold) keeps the flag.
+      let inside = false;
+      try {
+        const m = await this.cdp.send<{ cssVisualViewport: { pageX: number; pageY: number; clientWidth: number; clientHeight: number } }>(undefined, 'Page.getLayoutMetrics');
+        const v = m.cssVisualViewport;
+        inside = options.clip.x >= v.pageX - 1 && options.clip.y >= v.pageY - 1 && options.clip.x + options.clip.width <= v.pageX + v.clientWidth + 1 && options.clip.y + options.clip.height <= v.pageY + v.clientHeight + 1;
+      } catch { inside = false; }
+      params.captureBeyondViewport = !inside;
     } else if (options.fullPage) {
       const metrics = await this.cdp.send<{ cssContentSize: { width: number; height: number } }>(
         undefined,

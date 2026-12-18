@@ -1,0 +1,314 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { askStep, describeCall as shown, runTask, trimHistory, type Reply } from './agent';
+
+const run = async (allowed: boolean) => {
+  const replies: Reply[] = [{ tool: 'delete', args: { path: 'a' } }, { done: 'ok' }];
+  const calls: boolean[] = [];
+  let seen = '';
+  await runTask({
+    step: async turns => { seen = turns.at(-1)?.result ?? ''; return replies.shift()!; },
+    tool: async (_name, _args, approved) => { calls.push(approved); return approved ? { ok: true, result: { recycled: true } } : { ok: false, needsApproval: true }; },
+    approve: async () => allowed,
+    onStep: () => undefined,
+  }, new AbortController().signal);
+  return { calls, seen };
+};
+
+test('a call is sent as approved only after the person allows it', async () => {
+  assert.deepEqual((await run(true)).calls, [false, true]);
+  const refused = await run(false);
+  assert.deepEqual(refused.calls, [false]);
+  assert.match(refused.seen, /refused/);
+});
+
+test('old results are shortened so a long task keeps fitting', () => {
+  const turns = Array.from({ length: 20 }, () => ({ tool: 'read', args: { path: 'a' }, result: 'x'.repeat(20_000) }));
+  const kept = trimHistory(turns);
+  assert.ok(kept.reduce((sum, turn) => sum + turn.result.length, 0) <= 161_000);
+  assert.equal(kept.at(-1)!.result.length, 20_000);
+});
+
+test('an approval shows everything that would run, and a stray path cannot stand in for it', () => {
+  assert.equal(shown('open', { target: 'powershell', args: '-c Remove-Item x', path: 'photo.jpg' }), 'Open: powershell with arguments: -c Remove-Item x');
+  assert.equal(shown('open', { target: 'notepad' }), 'Open: notepad');
+});
+
+
+const still = { approve: async () => true, onStep: () => {}, pause: async () => {} };
+
+test('passing server problems do not end a task, and the result carries an honest mark', async () => {
+  let asked = 0;
+  const answer = await runTask({ ...still,
+    step: async () => { asked += 1; if (asked < 4) throw Object.assign(new Error('busy'), { status: 502 }); return { done: 'Moved the files.', status: 'complete' }; },
+    tool: async () => ({ ok: true }),
+  }, new AbortController().signal);
+  assert.equal(asked, 4);
+  assert.equal(answer, '{=✓ Completed green}\n\nMoved the files.');
+});
+
+test('no balance is not retried', async () => {
+  let asked = 0;
+  await assert.rejects(runTask({ ...still, step: async () => { asked += 1; throw Object.assign(new Error('no balance'), { status: 402 }); }, tool: async () => ({ ok: true }) }, new AbortController().signal), /no balance/);
+  assert.equal(asked, 1);
+});
+
+test('a lost answer is reported to the model and the action is not repeated by itself', async () => {
+  let ran = 0;
+  const answer = await runTask({ ...still,
+    step: async turns => turns.length ? { done: turns[0]!.result, status: 'partial' } : { tool: 'move', args: { path: 'a', to: 'b' } },
+    tool: async name => { if (name === 'info') return { ok: true, result: {} }; ran += 1; throw new Error('connection reset'); },
+  }, new AbortController().signal);
+  assert.equal(ran, 1);
+  assert.match(answer!, /^\{=Partly done orange\}[\s\S]*may or may not have happened/);
+});
+
+test('actions sent together run in order, and a failure sends the rest back to be decided again', async () => {
+  const ran: string[] = [];
+  let asked = 0;
+  await runTask({ ...still,
+    step: async () => (asked += 1) === 1 ? { tool: 'mkdir', args: { path: 'a' }, next: [{ tool: 'mkdir', args: { path: 'b' } }, { tool: 'mkdir', args: { path: 'c' } }] } : { done: 'x', status: 'partial' },
+    tool: async (_name, args) => { ran.push(String(args.path)); return { ok: args.path !== 'b' }; },
+  }, new AbortController().signal);
+  assert.deepEqual(ran, ['a', 'b']);
+  assert.equal(asked, 2);
+});
+
+test('going round in circles is pointed out more firmly but never ended by a counter, and waiting for a long command is not circling', async () => {
+  let ran = 0; const seenResults: string[] = [];
+  const circle = await runTask({ ...still,
+    step: async turns => { if (turns.length) seenResults.push(turns.at(-1)!.result); return ran >= 9 ? { done: 'It cannot be done: the folder is locked.', status: 'blocked' as const } : { tool: 'list', args: { path: 'a' } }; },
+    tool: async () => { ran += 1; return { ok: true, result: {} }; } }, new AbortController().signal);
+  assert.equal(ran, 9);
+  assert.match(circle!, /Blocked/);
+  assert.ok(seenResults.some(result => /Do something different/.test(result)));
+  assert.ok(seenResults.some(result => /completely different method/.test(result)));
+  let polls = 0;
+  const waited = await runTask({ ...still, step: async () => polls < 20 ? { tool: 'output', args: { id: 1 } } : { done: 'ready' }, tool: async () => { polls += 1; return { ok: true, result: { running: true } }; } }, new AbortController().signal);
+  assert.equal(polls, 20);
+  assert.match(waited!, /ready/);
+});
+
+test('a computer that goes silent is waited for without asking the model, then the task goes on', async () => {
+  let asked = 0, mainCalls = 0, probes = 0; const waits: string[] = [];
+  const answer = await runTask({ ...still,
+    step: async () => { asked += 1; return asked === 1 ? { tool: 'list', args: { path: 'a' } } : { done: 'ok', status: 'complete' as const }; },
+    tool: async name => { if (name === 'info') { probes += 1; if (probes < 6) throw new Error('offline'); return { ok: true, result: {} }; } mainCalls += 1; throw new Error('offline'); },
+    onProgress: event => { if (event.phase === 'waiting') waits.push(event.what); },
+  }, new AbortController().signal);
+  assert.match(answer!, /ok/);
+  assert.equal(asked, 2);
+  assert.equal(mainCalls, 1);
+  assert.equal(probes, 6);
+  assert.ok(waits.length === 6 && waits.every(what => what === 'computer'));
+});
+
+test('only Stop ends the wait for a silent computer, and a wrong key is not waited out', async () => {
+  const stop = new AbortController();
+  const waiting = runTask({ ...still, step: async () => ({ tool: 'list', args: { path: 'a' } }), tool: async () => { throw new Error('offline'); }, pause: async () => { stop.abort(new Error('stopped')); } }, stop.signal);
+  await assert.rejects(waiting, /stopped/);
+  await assert.rejects(runTask({ ...still, step: async () => ({ tool: 'list', args: { path: 'a' } }), tool: async () => { throw Object.assign(new Error('another key'), { final: true }); } }, new AbortController().signal), /another key/);
+});
+
+test('a finished task is not sent back for an extra check round trip', async () => {
+  const ran: string[] = [];
+  const answer = await runTask({ ...still,
+    step: async turns => !turns.length ? { tool: 'write', args: { path: 'a' }, next: [{ tool: 'read', args: { path: 'a' } }] } : { done: 'x', status: 'complete' },
+    tool: async name => { ran.push(name); return { ok: true, result: {} }; },
+  }, new AbortController().signal);
+  assert.deepEqual(ran, ['write', 'read']);
+  assert.match(answer!, /Completed green/);
+});
+
+test('a step the model keeps answering unusably is given up after three asks, not five with long waits', async () => {
+  let asked = 0, waited = 0;
+  await assert.rejects(runTask({ ...still,
+    step: async () => { asked += 1; throw Object.assign(new Error('The step returned nothing usable. Try it again.'), { status: 502 }); },
+    pause: async (ms: number) => { waited += ms; },
+    tool: async () => ({ ok: true }),
+  }, new AbortController().signal));
+  assert.equal(asked, 3);
+  assert.ok(waited <= 4_000);
+});
+
+import { learnedHints, rememberRun } from './learned';
+const memory = () => { const data = new Map<string, string>(); return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); } }; };
+
+test('a task that goes straight is remembered and offered for a similar request, a failed one is not', () => {
+  const store = memory();
+  const good = [{ tool: 'list', args: { path: 'C:\Users\a\Downloads' }, result: '{"items":[]}' }, { tool: 'read', args: { path: 'x.pdf' }, result: '{"ok":true}' }];
+  assert.equal(rememberRun('find the latest pdf in my downloads folder', good, store), true);
+  assert.equal(rememberRun('fix wifi', [...good, { tool: 'run', args: {}, result: 'Failed: boom' }], store), false);
+  const hints = learnedHints('what is the latest pdf in my downloads', store);
+  assert.equal(hints.length, 1);
+  assert.ok(hints[0]!.includes('list') && hints[0]!.includes('hint'));
+  assert.deepEqual(learnedHints('battery drains fast', store), []);
+});
+
+test('a long task is never stopped by a clock or a counter', async () => {
+  let asked = 0;
+  const answer = await runTask({ ...still,
+    step: async () => { asked += 1; return asked > 40 ? { done: 'finished', status: 'complete' } : { tool: 'list', args: { path: String(asked) } }; },
+    tool: async () => ({ ok: true, result: { n: asked } }),
+  }, new AbortController().signal);
+  assert.equal(asked, 41);
+  assert.equal(answer, '{=✓ Completed green}\n\nfinished');
+});
+
+test('a completed task reports its steps for learning, and a partial one does not', async () => {
+  let learned = 0;
+  const run = (status: 'complete' | 'partial') => { let n = 0; return runTask({ ...still, learn: () => { learned += 1; },
+    step: async () => (n++ < 2 ? { tool: 'list', args: { path: String(n) } } : { done: 'ok', status }), tool: async () => ({ ok: true, result: {} }) }, new AbortController().signal); };
+  await run('complete'); await run('partial');
+  assert.equal(learned, 1);
+});
+
+test('the thinking view is told working out, doing and did, in that order, for each step', async () => {
+  const events: string[] = [];
+  const replies = [{ tool: 'read', args: { path: 'C:/a/b.txt' }, say: 'Reading the note' }, { done: 'ok', status: 'complete' as const }];
+  await runTask({
+    step: async () => replies.shift()!,
+    tool: async () => ({ ok: true, result: {} }),
+    approve: async () => true,
+    onStep: () => undefined,
+    onProgress: event => { if (event.phase === 'thinking') events.push('thinking'); else if (event.phase === 'doing') events.push(`doing:${event.doing}`); else if (event.phase === 'did') events.push(`did:${event.did}`); },
+    pause: async () => undefined,
+  }, new AbortController().signal);
+  assert.deepEqual(events, ['thinking', 'doing:Reading b.txt', 'did:Read b.txt', 'thinking']);
+});
+
+test('a plan, the step being worked on, and the end of the plan are reported for the thinking view', async () => {
+  const events: string[] = [];
+  const replies: Reply[] = [
+    { tool: 'list', args: { path: 'C:/a' }, plan: ['Find it', 'Save it'], step: 1 },
+    { tool: 'copy', args: { path: 'C:/a/x', to: 'C:/b' }, step: 2 },
+    { done: 'ok', status: 'complete' },
+  ];
+  await runTask({
+    step: async () => replies.shift()!,
+    tool: async () => ({ ok: true, result: {} }),
+    approve: async () => true,
+    onStep: () => undefined,
+    onProgress: event => { if (event.phase === 'plan') events.push(`plan:${event.items.join('|')}`); else if (event.phase === 'planStep') events.push(`step:${event.index}`); else if (event.phase === 'planEnd') events.push(`end:${event.complete}`); },
+    pause: async () => undefined,
+  }, new AbortController().signal);
+  assert.deepEqual(events, ['plan:Find it|Save it', 'step:1', 'step:2', 'end:true']);
+});
+
+test('specialists that do not need each other work at the same time, and both results reach the lead', async () => {
+  const order: string[] = [];
+  let seen: string[] = [];
+  const replies: Reply[] = [{ tool: 'build', args: { task: 'site' }, also: [{ tool: 'app', args: { task: 'mail' } }], next: [{ tool: 'save_build', args: { to: 'x' } }] }, { done: 'ok', status: 'complete' }];
+  const ids: number[] = [];
+  await runTask({ ...still,
+    step: async turns => { seen = turns.map(turn => turn.tool); return replies.shift()!; },
+    tool: async name => {
+      order.push(`start ${name}`);
+      await new Promise(resolve => setTimeout(resolve, name === 'build' ? 20 : 1));
+      order.push(`end ${name}`);
+      return { ok: true, result: {} };
+    },
+    onProgress: event => { if (event.phase === 'did') ids.push(event.id!); },
+  }, new AbortController().signal);
+  assert.deepEqual(order, ['start build', 'start app', 'end app', 'end build', 'start save_build', 'end save_build']);
+  assert.deepEqual(seen, ['build', 'app', 'save_build']);
+  assert.deepEqual(ids, [2, 1, 3], 'each step in the thinking view is closed under its own number');
+});
+
+test('a specialist that already did a job is not run again, so nothing is built or sent twice', async () => {
+  let runs = 0;
+  let last = '';
+  const replies: Reply[] = [{ tool: 'app', args: { task: 'send it' } }, { tool: 'list', args: { path: 'a' } }, { tool: 'app', args: { task: 'send it' } }, { done: 'ok' }];
+  await runTask({ ...still,
+    step: async turns => { last = turns.at(-1)?.result ?? ''; return replies.shift()!; },
+    tool: async name => { if (name === 'app') runs += 1; return { ok: true, result: 'sent' }; },
+  }, new AbortController().signal);
+  assert.equal(runs, 1);
+  assert.match(last, /already done[\s\S]*sent/i);
+});
+
+test('a failed specialist job can be tried again, and steps failing one after another are called out', async () => {
+  let runs = 0;
+  const results: string[] = [];
+  const replies: Reply[] = [{ tool: 'app', args: { task: 'a' } }, { tool: 'app', args: { task: 'a' } }, { tool: 'read', args: { path: 'b' } }, { done: 'ok' }];
+  await runTask({ ...still,
+    step: async turns => { if (turns.length) results.push(turns.at(-1)!.result); return replies.shift()!; },
+    tool: async () => { runs += 1; return { ok: false, error: `nope ${runs}` }; },
+  }, new AbortController().signal);
+  assert.equal(runs, 3);
+  assert.doesNotMatch(results[1]!, /in a row/);
+  assert.match(results[2]!, /3 steps in a row have failed/);
+});
+
+test('an answer that cannot change by asking again ends the task with its reason, without retrying', async () => {
+  for (const status of [400, 413, 422]) {
+    let asked = 0;
+    await assert.rejects(
+      askStep({ step: async () => { asked += 1; if (asked > 1) return { done: 'retried', status: 'complete' }; throw Object.assign(new Error(`refused ${status}`), { status }); }, tool: async () => ({ ok: true }), approve: async () => false, onStep: () => {}, pause: async () => {} }, [], new AbortController().signal),
+      new RegExp(`refused ${status}`),
+    );
+    assert.equal(asked, 1);
+  }
+});
+
+test('a one-step press is described by what is written on the control, never by a number it does not have', () => {
+  assert.equal(shown('click', { window: 'Notepad', menu: 'File > Save as' }), 'Choose the menu File > Save as in Notepad');
+  assert.equal(shown('click', { window: 'Settings', name: 'Dark mode', state: 'on' }), 'Set "Dark mode" to on in Settings');
+  assert.equal(shown('click', { id: 4, name: 'OK' }), 'Click "OK" (control 4)');
+});
+
+test('waiting for something slow is not paid for one short look at a time', async () => {
+  let clock = 0;
+  const timed = { ...still, now: () => clock, pause: async (ms: number) => { clock += ms; } };
+  // A program that takes 20 minutes to finish.
+  let asked = 0;
+  await runTask({ ...timed,
+    step: async () => { asked += 1; return clock >= 1_200_000 ? { done: 'ready', status: 'complete' as const } : { tool: 'wait', args: { process: 'setup', gone: true } }; },
+    tool: async () => ({ ok: true, result: { done: clock >= 1_200_000 } }) }, new AbortController().signal);
+  assert.ok(asked <= 7, `the model was asked ${asked} times`);
+  // The same command started again while it still runs is waited on longer each time, like asking for its output.
+  clock = 0; asked = 0;
+  await runTask({ ...timed,
+    step: async () => { asked += 1; return clock >= 1_200_000 ? { done: 'ready', status: 'complete' as const } : { tool: 'run', args: { command: 'long' } }; },
+    tool: async () => ({ ok: true, result: { id: 7, running: clock < 1_200_000, output: 'working' } }) }, new AbortController().signal);
+  assert.ok(asked <= 8, `the model was asked ${asked} times`);
+});
+
+test('reading further and further past the end of a file is noticed as going round', async () => {
+  let line = 480; const results: string[] = [];
+  await runTask({ ...still,
+    step: async turns => { if (turns.length) results.push(turns.at(-1)!.result); return line >= 486 ? { done: 'stopped', status: 'blocked' as const } : { tool: 'run', args: { command: `Get-Content a.ps1 | Select-Object -Skip ${line++}` } }; },
+    tool: async () => ({ ok: true, result: { output: '', exitCode: 0 } }) }, new AbortController().signal);
+  assert.match(results[0]!, /returned nothing/);
+  assert.ok(results.some(result => /The same call has given/.test(result)));
+});
+
+test('steps that teach nothing new are ended with the reason, however differently each is worded', async () => {
+  let ran = 0; const results: string[] = [];
+  await assert.rejects(runTask({ ...still,
+    step: async turns => { if (turns.length) results.push(turns.at(-1)!.result); return { tool: 'run', args: { command: `winget install thing --try ${ran}` } }; },
+    tool: async () => { ran += 1; return { ok: false, error: `not found (attempt ${ran})` }; } }, new AbortController().signal), /going round in circles/);
+  assert.equal(ran, 17);
+  assert.ok(results.some(result => /reach it a different way/.test(result)));
+  assert.ok(results.some(result => /finish with status "blocked"/.test(result)));
+  // Work that keeps learning is never ended, however long.
+  let n = 0;
+  const long = await runTask({ ...still, step: async () => n < 40 ? { tool: 'run', args: { command: `mkdir d${n}` } } : { done: 'made' }, tool: async () => { n += 1; return { ok: true, result: { output: '', exitCode: 0 } }; } }, new AbortController().signal);
+  assert.equal(n, 40);
+  assert.match(long!, /made/);
+});
+
+test('a command that worked twice with the same output is not run a third time, but one whose output changes keeps running', async () => {
+  let ran = 0; const seenResults: string[] = [];
+  const same = await runTask({ ...still,
+    step: async turns => { if (turns.length) seenResults.push(turns.at(-1)!.result); return seenResults.length >= 4 ? { done: 'stopped repeating', status: 'blocked' as const } : { tool: 'run', args: { command: 'pnputil /add-driver D:\\x\\*.inf /install' } }; },
+    tool: async () => { ran += 1; return { ok: true, result: { exitCode: 0, output: 'added 12 of 12' } }; } }, new AbortController().signal);
+  assert.equal(ran, 2);
+  assert.ok(seenResults.some(result => /NOT run a third time/.test(result)));
+  assert.match(same!, /Blocked/);
+  let changing = 0;
+  await runTask({ ...still,
+    step: async () => changing >= 5 ? { done: 'ok' } : { tool: 'run', args: { command: 'Get-Volume' } },
+    tool: async () => { changing += 1; return { ok: true, result: { exitCode: 0, output: `free ${'x'.repeat(changing)}` } }; } }, new AbortController().signal);
+  assert.equal(changing, 5);
+});

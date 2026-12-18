@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { getSupabaseAdmin } from '../config/supabase.js';
 import { requireResourceOwner, requireTenantContext, type TenantContext } from '../security/tenantContext.js';
-import { MODELS, assertActiveModelId, requirePricing, resolveModelSpec, type ModelId } from './models.js';
+import { MODELS, assertActiveModelId, isZurelayInclusiveUsageModel, requirePricing, resolveModelSpec, type ModelId } from './models.js';
+
+/** The database admits provider requests under the routes it knows. The Browser Operator model books under the 1017 route (same price, same pool) until a migration names 1214. */
+export function reservationRoute(modelId: ModelId): ModelId { return modelId === 'deepseek_v4_1_flash_1214' ? 'deepseek_v4_1_flash_1017' : modelId; }
 import { normalizeProviderError } from './providerRuntime.js';
 import { capacityUnavailableError } from './capacityUnavailable.js';
 import { PostCompletionAccountingError, recordCompletedProviderUsage } from './postCompletionAccounting.js';
@@ -109,18 +112,18 @@ export function actualProviderCostMicroUsd(input: {
     return input.providerCostMicroUsd;
   }
   const price = requirePricing(input.modelId);
-  const isZurelay=input.modelId==='deepseek_v4_1_flash_1017'||input.modelId==='claude_sonnet_5_5';
+  const isZurelay=isZurelayInclusiveUsageModel(input.modelId);
   if(isZurelay&&(input.cachedInputTokens??0)>input.inputTokens)throw new Error('Invalid provider usage');
   const cachedInput = Math.min(Math.max(0, input.cachedInputTokens ?? 0), Math.max(0, input.inputTokens));
   const billableInput = Math.max(0, input.inputTokens - cachedInput);
   // Zurelay's completion_tokens already includes hidden reasoning. Historical
   // adapters used disjoint counters, and retain their original pricing meaning.
-  const inclusiveOutput = input.modelId === 'deepseek_v4_1_flash_1017' || input.modelId === 'claude_sonnet_5_5';
+  const inclusiveOutput = isZurelayInclusiveUsageModel(input.modelId);
   if (inclusiveOutput && (input.reasoningTokens ?? 0) > input.outputTokens) throw new Error('Invalid provider usage');
   const billableOutput = Math.max(0, input.outputTokens + (inclusiveOutput ? 0 : input.reasoningTokens ?? 0));
   // Published 2026-11-03 model-page cache-read rates. Cache writes remain
   // refused at the wire boundary until their separate usage receipt is verified.
-  const cacheRate=input.modelId==='deepseek_v4_1_flash_1017'?.00074:input.modelId==='claude_sonnet_5_5'?.079:price.inputUsdPer1M;
+  const cacheRate=input.modelId==='deepseek_v4_1_flash_1017'||input.modelId==='deepseek_v4_1_flash_1214'?.00074:input.modelId==='claude_sonnet_5_5'?.079:price.inputUsdPer1M;
   const priced=billableInput*price.inputUsdPer1M+cachedInput*cacheRate+billableOutput*price.outputUsdPer1M;
   // New low-cost requests must not disappear into repeated sub-micro rounding.
   return asSafeInteger(inclusiveOutput ? Math.ceil(priced) : priced);
@@ -346,7 +349,7 @@ export async function reserveProviderBudget(input: {
       p_user_id: input.userId,
       p_idempotency_key: idempotencyKey,
       p_purpose: purpose,
-      p_internal_route: input.modelId,
+      p_internal_route: reservationRoute(input.modelId),
       p_price_version: PROVIDER_PRICE_VERSION,
       p_estimated_input_tokens: Math.max(0, Math.round(input.estimatedInputTokens)),
       p_maximum_output_tokens: Math.max(0, Math.round(input.maximumOutputTokens)),
@@ -362,13 +365,14 @@ export async function reserveProviderBudget(input: {
       // pacing cap or an unrelated database error — re-check the account's own
       // entitlement to tell them apart rather than blaming the schedule for both.
       const status = await getProviderEntitlementStatus(input.userId).catch(() => null);
-      const atCapacity = status?.availableNowPercent != null && status.availableNowPercent <= 0;
+      // The database says when it was the limit. A small balance can be left and still be too small for this call.
+      const atCapacity = /entitlement_exceeded/i.test(result.error.message ?? '') || (status?.availableNowPercent != null && status.availableNowPercent <= 0);
       throw capacityUnavailableError(atCapacity, status?.nextUnlockAt ?? null);
     }
     const row = result.data as Record<string, unknown> | null;
     if (!row || Array.isArray(row) || typeof row.id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(row.id) ||
       row.user_id !== input.userId || row.idempotency_key !== idempotencyKey ||
-      row.internal_route !== input.modelId || row.purpose !== purpose || row.status !== 'reserved' ||
+      row.internal_route !== reservationRoute(input.modelId) || row.purpose !== purpose || row.status !== 'reserved' ||
       !exactAccountingCount(row.estimated_input_tokens, input.estimatedInputTokens) ||
       !exactAccountingCount(row.maximum_output_tokens, input.maximumOutputTokens) ||
       !exactAccountingCount(row.reserved_micro_usd, amount) ||
@@ -447,7 +451,7 @@ export async function reserveOperationsProviderBudget(input: {
     p_actor: input.actorId,
     p_expected: input.admittedAction,
     p_idempotency_key: input.idempotencyKey,
-    p_internal_route: input.modelId,
+    p_internal_route: reservationRoute(input.modelId),
     p_price_version: PROVIDER_PRICE_VERSION,
     p_estimated_input_tokens: Math.max(0, Math.round(input.estimatedInputTokens)),
     p_maximum_output_tokens: Math.max(0, Math.round(input.maximumOutputTokens)),
@@ -463,7 +467,7 @@ export async function reserveOperationsProviderBudget(input: {
   if (!row || Array.isArray(row) || typeof row.id !== 'string'
     || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(row.id)
     || row.user_id !== input.ownerId || row.idempotency_key !== input.idempotencyKey
-    || row.internal_route !== input.modelId || row.purpose !== 'completion' || row.status !== 'reserved'
+    || row.internal_route !== reservationRoute(input.modelId) || row.purpose !== 'completion' || row.status !== 'reserved'
     || row.authority_action_id !== input.admittedAction.id
     || !exactAccountingCount(row.estimated_input_tokens, input.estimatedInputTokens)
     || !exactAccountingCount(row.maximum_output_tokens, input.maximumOutputTokens)
@@ -566,7 +570,7 @@ export async function settleProviderBudget(input: {
     const exactCount = exactAccountingCount;
     if (!row || Array.isArray(row) ||
       row.id !== input.reservation.id || row.user_id !== input.userId || row.status !== 'settled' ||
-      row.internal_route !== input.modelId || row.price_version !== input.reservation.priceVersion ||
+      row.internal_route !== reservationRoute(input.modelId) || row.price_version !== input.reservation.priceVersion ||
       !exactCount(row.reserved_micro_usd, input.reservation.reservedMicroUsd) ||
       !exactCount(row.settled_micro_usd, actual) ||
       row.provider_request_id !== (input.result.providerRequestId?.trim() || null) ||
@@ -588,6 +592,38 @@ export async function settleProviderBudget(input: {
   row.status = 'settled';
 }
 
+/** What an interrupted stream showed of itself. Set only where the provider had begun to answer. */
+export interface CutReply { modelId?: ModelId; inputTokens: number; outputTokens: number; requestId?: string | null }
+
+/** Settles a cut reply from the estimate. False leaves the reservation to be held as before. */
+async function chargedEstimate(input: { userId: string; reservation: ProviderReservation; error: unknown }): Promise<boolean> {
+  const cut = (input.error as { xrogaStreamed?: CutReply } | null)?.xrogaStreamed;
+  if (!cut) return false;
+  try {
+    const actual = Math.min(input.reservation.reservedMicroUsd, actualProviderCostMicroUsd({
+      modelId: cut.modelId ?? 'deepseek_v4_1_flash_1017', inputTokens: cut.inputTokens, outputTokens: cut.outputTokens }));
+    if (hasDurableStore()) {
+      const { error } = await getSupabaseAdmin().rpc('settle_xroga_provider_budget', {
+        p_user_id: input.userId, p_reservation_id: input.reservation.id, p_actual_micro_usd: actual,
+        // Marked, so an estimate is never read as the provider's own figure.
+        p_provider_request_id: `estimate:${cut.requestId ?? input.reservation.id}`,
+        p_actual_input_tokens: cut.inputTokens, p_cached_input_tokens: 0, p_output_tokens: cut.outputTokens,
+        p_reasoning_tokens: 0, p_tool_calls: 0, p_search_calls: 0,
+      });
+      return !error;
+    }
+    const row = memoryReservations.get(input.reservation.id);
+    const cycle = memoryCycles.get(input.userId);
+    if (!row || row.userId !== input.userId || !cycle || row.status !== 'reserved') return false;
+    cycle.reserved -= row.amount;
+    cycle.settled += actual;
+    row.status = 'settled';
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function finishFailedProviderReservation(input: {
   userId: string;
   reservation: ProviderReservation;
@@ -596,6 +632,9 @@ export async function finishFailedProviderReservation(input: {
   const failure = normalizeProviderError(input.error);
   const pending = ['timeout', 'cancelled', 'transient', 'unknown'].includes(failure.kind)
     || (input.error as {type?:unknown})?.type===MODEL_REDIRECT_AFTER_DISPATCH;
+  // A reply cut off part way has no receipt. Holding the whole reservation for it charged the plan many times what was
+  // used, and nothing ever gave it back, so what was sent and what arrived are charged instead (owner decision 2026-12-15).
+  if (pending && await chargedEstimate(input)) return;
   if (hasDurableStore()) {
     const { error } = await getSupabaseAdmin().rpc('release_xroga_provider_budget', {
       p_user_id: input.userId,

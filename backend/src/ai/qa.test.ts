@@ -109,7 +109,7 @@ test('repairs one malformed reviewer response and preserves token accounting', a
     completion: async (_model, messages, options) => {
       callCount += 1;
       assert.equal(options?.json, true);
-      assert.equal(options?.reasoningMode, 'none');
+      assert.equal(options?.reasoningMode, 'high');
       if (callCount === 1) return reply('{"ok": tru', 80, 12);
       assert.match(String(messages.at(-1)?.content), /previous response did not follow/i);
       return reply(JSON.stringify({ ok: true, issues: [], fixHints: [], findings: [] }), 90, 18);
@@ -195,7 +195,7 @@ test('a typical multi-file product is reviewed in one coherent project-level cal
   });
   assert.equal(result.ok, true);
   assert.equal(callCount, 1);
-  assert.equal(reasoningMode, 'none');
+  assert.equal(reasoningMode, 'high');
 });
 
 test('batching: deterministic — same input produces same batches', () => {

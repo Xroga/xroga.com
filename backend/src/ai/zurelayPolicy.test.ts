@@ -7,7 +7,7 @@ import { getRouterAdminConfig } from './routerConfig.js';
 import { resolveEndpoint, createModelProviderClient } from './openaiCompat.js';
 import { validateZurelayRequest, validateZurelayUsage, verifyZurelayResponse } from './zurelayWire.js';
 
-const model = 'deepseek-v4.1-flash-1017';
+const model = 'deepseek-v4.1-flash-1214';
 const headers = { 'x-request-id':'synthetic-request-1', 'x-zurelay-model':model };
 const usage = {prompt_tokens:25,completion_tokens:40,total_tokens:65};
 const endpoint = {apiKey:'offline-fixture-key',baseUrl:'https://api.zurelay.com/v1',apiModel:model,provider:'zurelay'};
@@ -53,7 +53,9 @@ test('stream continuation after finish, duplicate usage and extra choices retain
   const stop={model,choices:[{index:0,delta:{},finish_reason:'stop'}]};
   const terminal={model,choices:[],usage};
   const done='data: [DONE]\n\n';
-  for(const frames of [[terminal,stop],[start,stop,start,terminal],[start,stop,terminal,terminal],
+  // An identical repeat is one receipt (Zurelay sends it, 2026-12-16); two different counts are not.
+  const conflicting={model,choices:[],usage:{prompt_tokens:25,completion_tokens:1,total_tokens:26}};
+  for(const frames of [[terminal,stop],[start,stop,start,terminal],[start,stop,terminal,conflicting],
     [{...start,choices:[...start.choices,...start.choices]},stop,terminal],
     [{...start,choices:[{...start.choices[0],index:1}]},stop,terminal]]){
     const response=await verifyZurelayResponse(new Response(frames.map(frame).join('')+done,{headers}),model,true);

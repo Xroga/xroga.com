@@ -25,8 +25,10 @@ export interface ConsoleEntry {
   at: number;
 }
 
-const MAX_ENTRIES = 300;
-const MAX_TEXT = 240;
+import { parsePixel, pixelReport, type PixelHit } from './tracking-pixels';
+
+const MAX_ENTRIES = 5_000;
+const MAX_TEXT = 800;
 const PAGE_TYPES = new Set(['Document', 'XHR', 'Fetch', 'WebSocket', 'EventSource']);
 
 /** A URL without what a query or fragment may carry. */
@@ -51,6 +53,9 @@ export class DiagnosticsLog {
   /** Every kind of request (scripts, images, styles, fonts too) with its size and time: the page's weight. */
   readonly assets: NetEntry[] = [];
   readonly #all = new Map<string, NetEntry>();
+  /** Analytics and advertising pixels the page fired: id, event and parameter names only (tracking-pixels.ts). */
+  readonly pixels: PixelHit[] = [];
+  readonly #pix = new Map<string, PixelHit>();
   readonly console: ConsoleEntry[] = [];
   readonly #open = new Map<string, NetEntry>();
   readonly startedAt = Date.now();
@@ -62,6 +67,12 @@ export class DiagnosticsLog {
 
   request(id: string, method: string, url: string, type: string | undefined, startTs?: number): void {
     const t = type ?? 'Other';
+    const px = parsePixel(url, method);
+    if (px) {
+      this.#push(this.pixels, px);
+      this.#pix.set(id, px);
+      if (this.#pix.size > 500) this.#pix.delete(this.#pix.keys().next().value as string);
+    }
     const weight: NetEntry = { method, url: stripUrl(url), type: t, at: Date.now(), startTs };
     this.#all.set(id, weight);
     this.#push(this.assets, weight);
@@ -73,6 +84,8 @@ export class DiagnosticsLog {
   }
 
   response(id: string, status: number): void {
+    const p = this.#pix.get(id);
+    if (p) p.status = status;
     const e = this.#open.get(id);
     if (e) e.status = status;
     const a = this.#all.get(id);
@@ -80,6 +93,8 @@ export class DiagnosticsLog {
   }
 
   failed(id: string, errorText: string): void {
+    const p = this.#pix.get(id);
+    if (p) p.failed = errorText.replace(/^net::/, '');
     const e = this.#open.get(id);
     if (e) e.failed = errorText.replace(/^net::/, '');
     this.#open.delete(id);
@@ -101,7 +116,7 @@ export class DiagnosticsLog {
 }
 
 export interface DiagnosticsQuery {
-  kind?: 'both' | 'console' | 'network' | 'endpoints' | 'cookies' | 'storage' | 'issues' | 'weight' | 'request' | 'fetch';
+  kind?: 'both' | 'console' | 'network' | 'endpoints' | 'cookies' | 'storage' | 'issues' | 'weight' | 'request' | 'fetch' | 'places' | 'stack' | 'trace' | 'tracking';
   onlyProblems?: boolean;
   urlPattern?: string;
   limit?: number;
@@ -129,12 +144,37 @@ export function endpointMap(log: DiagnosticsLog): string[] {
   return [`endpoints · ${groups.size} from ${api.length} API calls`, ...[...groups].sort((a, b) => b[1].n - a[1].n).slice(0, 60).map(([k, g]) => `  ${k} × ${g.n} → ${[...g.statuses].join(', ')}`)];
 }
 
+/**
+ * Per-page evidence: what each page of the run did, in order. A page begins at a Document request; the requests, failures and console problems that follow belong to it until the next
+ * Document request. One look shows which page threw the error or called the failing endpoint. Idea from Browserbase's browser-trace skill (per-page trace buckets); written fresh
+ * and built on the log the tab already keeps, so it starts no extra recording.
+ */
+export function pageBuckets(log: DiagnosticsLog, now = Date.now()): string[] {
+  const docs = log.net.filter(e => e.type === 'Document');
+  if (!docs.length) return ['trace · no page load seen in this recording yet: reload the page or navigate, then call diagnostics with kind trace'];
+  const ago = (t: number) => `${Math.max(0, Math.round((now - t) / 1000))}s ago`;
+  const out: string[] = [`trace · ${docs.length} page${docs.length === 1 ? '' : 's'} in this recording`];
+  docs.slice(-12).forEach((d, i, shown) => {
+    const end = i + 1 < shown.length ? shown[i + 1]!.at : Infinity;
+    const inside = (t: number) => t >= d.at && t < end;
+    const calls = log.net.filter(e => e !== d && inside(e.at));
+    const bad = calls.filter(problem);
+    const logs = log.console.filter(m => inside(m.at) && (m.level === 'error' || m.level === 'exception' || m.level === 'warning'));
+    out.push(`${i + 1}. ${d.url} → ${d.failed ? `FAILED ${d.failed}` : d.status ?? 'no response'} (${ago(d.at)}): ${calls.length} request${calls.length === 1 ? '' : 's'}, ${bad.length} problem${bad.length === 1 ? '' : 's'}, ${logs.length} console problem${logs.length === 1 ? '' : 's'}`);
+    for (const e of bad.slice(0, 5)) out.push(`     ! ${e.method} ${e.url} → ${e.failed ? `FAILED ${e.failed}` : e.status}`);
+    for (const m of logs.slice(0, 3)) out.push(`     ${m.level}: ${m.text}`);
+  });
+  return out;
+}
+
 /** The lines to show: newest last, bounded. */
 export function formatDiagnostics(log: DiagnosticsLog, q: DiagnosticsQuery, now = Date.now()): string[] {
   const limit = Math.max(1, Math.min(q.limit ?? 30, 100));
   const lines: string[] = [];
   if (q.kind === 'endpoints') return endpointMap(log);
   if (q.kind === 'weight') return weightReport(log);
+  if (q.kind === 'trace') return pageBuckets(log, now);
+  if (q.kind === 'tracking') return pixelReport(log.pixels, now);
   const ago = (t: number) => `${Math.max(0, Math.round((now - t) / 1000))}s ago`;
   if (q.kind !== 'network') {
     const all = log.console.filter(c => !q.onlyProblems || c.level === 'error' || c.level === 'warning' || c.level === 'exception');

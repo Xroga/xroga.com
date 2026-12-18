@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { EffortControl, outputRoom } from '../effort';
 
 describe('EffortControl', () => {
-  it('starts at high', () => {
-    expect(new EffortControl().level).toBe('high');
+  it('starts at none', () => {
+    expect(new EffortControl().level).toBe('none');
   });
   it('goes to max when the run stalls and back to high after four turns of progress', () => {
-    const e = new EffortControl();
+    const e = new EffortControl('high');
     e.noteTurn(false);
     e.noteTurn(true);
     expect(e.level).toBe('max');
@@ -17,7 +17,7 @@ describe('EffortControl', () => {
     expect(e.changes.map(c => c.level)).toEqual(['max', 'high']);
   });
   it('a stall in the middle of recovery restarts the count', () => {
-    const e = new EffortControl();
+    const e = new EffortControl('high');
     e.noteTurn(true);
     e.noteTurn(false);
     e.noteTurn(false);
@@ -36,7 +36,7 @@ describe('EffortControl', () => {
 
 describe('outputRoom', () => {
   it('gives thinking turns more room than non-thinking ones', () => {
-    expect(outputRoom('none')).toBe(4_096);
+    expect(outputRoom('none')).toBe(32_000);
     // Thinking counts against the output room: a long reasoning turn must still have room left to write its answer.
     expect(outputRoom('high')).toBeGreaterThanOrEqual(64_000);
     expect(outputRoom('high')).toBeGreaterThan(outputRoom('none'));
@@ -45,31 +45,33 @@ describe('outputRoom', () => {
 });
 
 describe('EffortControl, adaptive', () => {
-  it('starts thinking, drops to none after two routine turns, thinks after an error, a result in doubt or a read-back, and relaxes after two routine turns', () => {
-    const e = new EffortControl('high', { adaptive: true });
-    expect(e.level).toBe('high');
+  it('starts at none, thinks only after three failures in a row, and is back at none once a turn works', () => {
+    const e = new EffortControl('none', { adaptive: true });
     e.noteTurn(false);
-    e.noteTurn(false);
+    e.noteTurn(false, { error: true });
+    expect(e.level).toBe('none');
+    e.noteTurn(false, { uncertain: true });
     expect(e.level).toBe('none');
     e.noteTurn(false, { uncertain: true });
     expect(e.level).toBe('high');
     e.noteTurn(false);
+    expect(e.level).toBe('none');
+  });
+  it('failures that are not in a row never ask for thought', () => {
+    const e = new EffortControl('none', { adaptive: true });
+    for (let i = 0; i < 4; i++) {
+      e.noteTurn(false, { error: true });
+      e.noteTurn(false);
+    }
+    expect(e.level).toBe('none');
+    expect(e.changes).toEqual([]);
+  });
+  it('a stall asks for high only, when high is the top the run uses', () => {
+    const e = new EffortControl('none', { adaptive: true, noMax: true });
+    e.noteTurn(true);
     expect(e.level).toBe('high');
     e.noteTurn(false);
     expect(e.level).toBe('none');
-    e.noteTurn(false, { verify: true });
-    expect(e.level).toBe('high');
-    e.noteTurn(false, { error: true });
-    expect(e.level).toBe('high');
-    e.noteTurn(true);
-    expect(e.level).toBe('max');
-  });
-
-  it('a run that is not adaptive behaves as before', () => {
-    const e = new EffortControl();
-    expect(e.level).toBe('high');
-    e.noteTurn(false, { error: true });
-    expect(e.level).toBe('high');
   });
 });
 

@@ -1,0 +1,11 @@
+const v = await (await fetch('http://127.0.0.1:9333/json/version')).json();
+const ws = new WebSocket(v.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r));
+let n=0; const w=new Map();
+ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id && w.has(m.id)) { w.get(m.id)(m); w.delete(m.id); } });
+const send=(method,params={})=>new Promise(res=>{const i=++n;w.set(i,res);ws.send(JSON.stringify({id:i,method,params}))});
+const {result:{targetId}}=await send('Target.createTarget',{url:'chrome-extension://ogebkgkppocnjeojdbkiokcpeaenonop/permission.html'});
+const alive=async()=>(await send('Target.getTargets')).result.targetInfos.some(t=>t.targetId===targetId);
+console.log('open', await alive());
+await new Promise(r=>setTimeout(r,3000));
+console.log('still open after 3s (should be false: asked and closed itself)', await alive());
+ws.close();

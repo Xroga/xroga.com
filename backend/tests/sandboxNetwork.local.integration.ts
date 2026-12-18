@@ -8,6 +8,8 @@ import {DEFAULT_SANDBOX_LIMITS} from '../src/sandbox/sandboxTypes.js';
 if(process.env.XB01_SANDBOX_CONTAINER_PROOF!=='1')throw Error('Explicit disposable local container proof required');
 const image='node@sha256:63538dfe497cc29dfafdda25ada09b46db68a3f4cc205abf1f5d6bf0913f3384';
 execFileSync('docker',['image','inspect',image],{stdio:'ignore'});
+// The first container on a cold runner can take longer than the runtime's 5 s create budget; start one throwaway first.
+execFileSync('docker',['run','--rm','--network','none',image,'node','-e','0'],{stdio:'ignore'});
 test('actual no-network container installs an offline package and cannot reach public, private or metadata networks',async()=>{
   const script=`
     const fs=require('node:fs'),os=require('node:os'),net=require('node:net'),cp=require('node:child_process');

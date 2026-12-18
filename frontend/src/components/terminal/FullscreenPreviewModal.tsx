@@ -84,7 +84,7 @@ export function FullscreenPreviewModal({
           Exit preview
         </button>
       </div>
-      <iframe
+      <iframe allow="clipboard-write"
         srcDoc={srcDoc}
         title={title}
         className="flex-1 w-full border-0 bg-white relative z-[1]"

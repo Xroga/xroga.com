@@ -1,0 +1,102 @@
+{
+  "version": "1.0",
+  "missionId": "PHOTO-CHOICE-20261130",
+  "baseSha": "372d4477958a664e0221e3a22087f0a83f17dc8d",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Fix wrong, repeated, missing and very large photos in answer cards and places; name the real reason when a build push is skipped; ask for ratings and opening hours only when sources state them; record that the build worker needs the API's private storage settings.",
+  "changedFiles": [
+    "backend/src/ai/answerPictures.test.ts",
+    "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/buildOutputRoom.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "docs/operations/builder-worker-release.md",
+    "docs/xroga/missions/photo-choice-20261130.json"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": true,
+      "description": "At release the worker Job gains the same private storage settings and secret references the API already uses, under the same service account. No secret value is read, copied or logged."
+    },
+    "egress": {
+      "changed": true,
+      "description": "The same en.wikipedia.org lookup asks for page descriptions and may repeat once per name for a free-licence picture. No new destination."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No paid calls change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/answerPictures.test.ts",
+      "scope": "Shared names, logos, general pages and repeated page pictures.",
+      "negative": true,
+      "reference": "backend/src/ai/answerPictures.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website identity together, following docs/operations/builder-worker-release.md, with the owner approval.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "A name Wikipedia has no matching photo for shows no photo.",
+    "Ratings and hours appear only when searched pages state them; live Google ratings need a paid service."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/answerPictures.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

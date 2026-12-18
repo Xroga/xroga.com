@@ -95,6 +95,8 @@ export interface PictureChange {
   fraction: number;
   /** The smallest box holding every changed pixel, as fractions [x0, y0, x1, y1] of the picture; null when nothing changed. */
   box: [number, number, number, number] | null;
+  /** The separate places that changed (up to 6, largest first), as fractions: two shapes drawn apart are two regions, not one box spanning the gap. */
+  regions: Array<[number, number, number, number]>;
 }
 
 /**
@@ -113,20 +115,64 @@ export function diffPictures(
   const noise = options.noise ?? 24;
   const { width, height } = a;
   let minX = width, minY = height, maxX = -1, maxY = -1, changed = 0;
+  const cols = 48, rows = 32;
+  const tiles = new Uint32Array(cols * rows);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
       const d = Math.abs(a.data[i]! - b.data[i]!) + Math.abs(a.data[i + 1]! - b.data[i + 1]!) + Math.abs(a.data[i + 2]! - b.data[i + 2]!);
       if (d <= tolerance) continue;
       changed++;
+      tiles[Math.min(rows - 1, Math.floor((y / height) * rows)) * cols + Math.min(cols - 1, Math.floor((x / width) * cols))]!++;
       if (x < minX) minX = x;
       if (x > maxX) maxX = x;
       if (y < minY) minY = y;
       if (y > maxY) maxY = y;
     }
   }
-  if (changed < noise) return { fraction: 0, box: null };
-  return { fraction: changed / (width * height), box: [minX / width, minY / height, (maxX + 1) / width, (maxY + 1) / height] };
+  if (changed < noise) return { fraction: 0, box: null, regions: [] };
+  return { fraction: changed / (width * height), box: [minX / width, minY / height, (maxX + 1) / width, (maxY + 1) / height], regions: changedRegions(tiles, cols, rows) };
+}
+
+/**
+ * Group the changed tiles of a picture into separate regions: tiles that touch (also diagonally) are one region, each region is boxed and scored by how many pixels changed in it,
+ * and the largest few are returned. The grouping of activated patches into connected regions that are ranked, each with its own centre, is the way GUI-Actor (MIT) turns an
+ * attention map into several candidate targets; here the map is "where did the picture change", and the candidates are the places an action had an effect.
+ */
+export function changedRegions(tiles: ArrayLike<number>, cols: number, rows: number, limit = 6): Array<[number, number, number, number]> {
+  const seen = new Uint8Array(cols * rows);
+  const found: Array<{ box: [number, number, number, number]; weight: number }> = [];
+  for (let start = 0; start < tiles.length; start++) {
+    if (!tiles[start] || seen[start]) continue;
+    let [x0, y0, x1, y1, weight] = [cols, rows, -1, -1, 0];
+    const queue = [start];
+    seen[start] = 1;
+    while (queue.length) {
+      const i = queue.pop()!;
+      const cx = i % cols;
+      const cy = Math.floor(i / cols);
+      weight += tiles[i]!;
+      if (cx < x0) x0 = cx;
+      if (cx > x1) x1 = cx;
+      if (cy < y0) y0 = cy;
+      if (cy > y1) y1 = cy;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          const n = ny * cols + nx;
+          if (tiles[n] && !seen[n]) {
+            seen[n] = 1;
+            queue.push(n);
+          }
+        }
+      }
+    }
+    const r = (n: number) => Math.round(n * 1000) / 1000;
+    found.push({ box: [r(x0 / cols), r(y0 / rows), r((x1 + 1) / cols), r((y1 + 1) / rows)], weight });
+  }
+  return found.sort((a, b) => b.weight - a.weight).slice(0, limit).map(f => f.box);
 }
 
 /**

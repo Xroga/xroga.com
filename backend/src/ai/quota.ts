@@ -56,6 +56,8 @@ function periodStart(): string {
 
 export function poolRoleFor(modelId: ModelId): string {
   if (modelId === 'deepseek_v4_1_flash_1017' || modelId === 'claude_sonnet_5_5') return modelId;
+  // The Browser Operator model is billed from the same entitlement pool as the default model: same price, no new allowance.
+  if (modelId === 'deepseek_v4_1_flash_1214') return 'deepseek_v4_1_flash_1017';
   if (modelId.startsWith('deepseek')) {
     return 'deepseek_v4';
   }
@@ -325,7 +327,9 @@ export async function recordUsage(
   try {
     if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
       const supabase = getSupabaseAdmin();
-      await supabase.rpc('increment_user_token_usage', {
+      // Three independent writes: sent together, they cost one round trip to the database instead of three.
+      await Promise.all([
+      supabase.rpc('increment_user_token_usage', {
         p_user_id: userId,
         p_input: inputTokens,
         p_output: outputTokens,
@@ -333,15 +337,15 @@ export async function recordUsage(
         p_cost_usd: costUsd,
         p_plan_budget_usd: planBudgetUsd,
         p_plan_tier: planTier,
-      });
-      await supabase.rpc('merge_user_model_usage', {
+      }),
+      supabase.rpc('merge_user_model_usage', {
         p_user_id: userId,
         p_delta: {
           [role]: { input: inputTokens, output: outputTokens, cost_usd: costUsd },
         },
         p_period: start,
-      });
-      await supabase.rpc('insert_ai_usage_ledger', {
+      }),
+      supabase.rpc('insert_ai_usage_ledger', {
         p_user_id: userId,
         p_model_id: modelId,
         p_pool_role: role,
@@ -349,7 +353,8 @@ export async function recordUsage(
         p_output: outputTokens,
         p_cost_usd: costUsd,
         p_period: start,
-      });
+      }),
+      ]);
     }
   } catch (err) {
     console.warn('[quota] persist skipped:', (err as Error).message);

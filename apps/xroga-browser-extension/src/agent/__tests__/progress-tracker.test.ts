@@ -80,3 +80,20 @@ describe('stalls since progress', () => {
     expect(t.stallsSinceProgress).toBe(0);
   });
 });
+
+describe('reads that bring nothing new', () => {
+  const read = (n: number, text: string) => ({ tool: 'diagnostics', args: { kind: `k${n}` }, isError: false, effect: 'unknown' as const, resultText: text, tabId: 1 });
+  it('tells the run after four empty or already-seen answers in a row, and never counts it toward ending the run', () => {
+    const t = new ProgressTracker();
+    const verdicts = [1, 2, 3, 4].map(n => t.record(read(n, 'network · 0 of 0 requests')));
+    expect(verdicts.slice(0, 3).every(v => !v.stalled)).toBe(true);
+    expect(verdicts[3]!.stalled).toBe(true);
+    expect(verdicts[3]!.reason).toContain('reads in a row');
+    expect(verdicts[3]!.directive).toContain('answer from what you already have');
+    expect(t.stallsSinceProgress).toBe(0);
+  });
+  it('is reset by an answer that is new, so a long run of useful reads is never interrupted', () => {
+    const t = new ProgressTracker();
+    for (let n = 0; n < 12; n++) expect(t.record(read(n, `a different and useful answer number ${n} with real content in it`)).stalled).toBe(false);
+  });
+});

@@ -49,8 +49,8 @@ describe('DiagnosticsLog', () => {
   });
   it('is bounded', () => {
     const log = new DiagnosticsLog();
-    for (let i = 0; i < 500; i++) log.log('log', `m${i}`);
-    expect(log.console.length).toBe(300);
+    for (let i = 0; i < 6_000; i++) log.log('log', `m${i}`);
+    expect(log.console.length).toBe(5_000);
   });
 });
 

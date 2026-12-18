@@ -1,5 +1,6 @@
 // Request schemas of the protocol. Every request is plain JSON, so a later MCP bridge can forward calls unchanged and
 // generate its tool definitions from these schemas.
+import { diagnosticKindsDescription } from './diagnostic-kinds';
 import { z } from 'zod';
 
 const ref = z.string().min(1).max(64).describe('A ref from the latest observation, such as "e12"');
@@ -63,7 +64,7 @@ const readCommon = {
     .optional()
     .describe('Human-readable purpose, shown to the user and kept in the audit log'),
   // Positive: Puppeteer reads a navigation timeout of 0 as no deadline at all.
-  timeoutMs: z.number().int().min(1).max(120_000).optional(),
+  timeoutMs: z.number().int().min(1).max(3_600_000).optional(),
 };
 const actionCommon = {
   ...readCommon,
@@ -95,7 +96,7 @@ export const FindArgsSchema = z.strictObject({
 export const ReadArgsSchema = z.strictObject({
   ...readCommon,
   ref: ref.optional().describe('Only the content of this element'),
-  format: z.enum(['markdown', 'text', 'html', 'links', 'article', 'data']).default('markdown').describe('html: markup; links: every link; article: main text only; data: JSON-LD, meta, contacts, socials'),
+  format: z.enum(['markdown', 'text', 'html', 'links', 'article', 'data', 'images']).default('markdown').describe('images: every picture with its best address, size, alt text, link, caption and heading (srcset, lazy and background images included), largest first; html: markup; links: every link; article: main text only; data: JSON-LD, meta, contacts, socials'),
   maxChars: z.number().int().min(100).max(200_000).optional(),
   offset: z.number().int().min(0).optional().describe('Character offset to continue from'),
   match: z.string().max(200).optional().describe('Only the lines matching this word or pattern, with context'),
@@ -112,6 +113,8 @@ export const ScreenshotArgsSchema = z.strictObject({
   grid: z.boolean().optional().describe('Draw a 0 to 1 coordinate grid, for placing pointer actions on a painted canvas'),
   mark: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).optional().describe('[x, y] fractions: draw a red crosshair where a pointer action landed'),
   marks: z.boolean().optional().describe('Number the labels, icons and controls the picture shows (set of marks): act on one with canvas mark N, no coordinates to estimate'),
+  tooltips: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)]).optional()
+    .describe('[x0, y0, x1, y1] fractions: the first and last icon of a toolbar strip. Each icon is hovered and the picture returned is one sheet of rows, each showing an icon with the tooltip it displayed (name and shortcut key), for editors that paint tooltips as pixels'),
   region: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)]).optional()
     .describe('[x0, y0, x1, y1] fractions of the page: capture only this area, enlarged, with a fine grid (for small painted controls)'),
 });
@@ -161,6 +164,7 @@ export const PressArgsSchema = z.strictObject({
   ...actionCommon,
   keys: z.string().min(1).describe('A key or chord: "Enter", "Escape", "Control+A"; Mod is Control, or Command on a Mac'),
   target: TargetSchema.optional(),
+  holdMs: z.number().int().min(50).max(10000).optional().describe('hold the key down this long (ms)'),
 });
 
 export const HoverArgsSchema = z.strictObject({ ...actionCommon, target: TargetSchema });
@@ -177,16 +181,27 @@ export const DragArgsSchema = z.strictObject({
 const placeOnPage = z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]);
 export const CanvasArgsSchema = z.strictObject({
   ...actionCommon,
-  action: z.enum(['click', 'double_click', 'right_click', 'hover', 'drag', 'type', 'key']),
+  action: z.enum(['click', 'double_click', 'right_click', 'hover', 'drag', 'move', 'field', 'scan', 'map', 'path', 'zoom', 'pan', 'type', 'key']),
   at: placeOnPage.optional().describe('[x, y] fractions of the screenshot'),
   to: placeOnPage.optional().describe('drag end'),
+  px: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('instead of at: [x, y] in PIXELS of the last screenshot (its size is in the screenshot line, for example 1179×832): read the spot straight off the picture, no fractions to compute'),
+  from: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('same as px: where a drag starts'),
+  step: z.number().int().min(12).max(200).optional().describe('scan: pixels between hover points along the strip, default 30'),
+  toPx: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('drag end in pixels of the last screenshot'),
   mark: z.number().int().min(1).max(200).optional().describe('instead of at: the number of a mark in the last screenshot taken with marks true'),
   toMark: z.number().int().min(1).max(200).optional().describe('drag end as a mark number'),
+  color: z.string().min(3).max(20).optional().describe('instead of at: a colour chip of the palette by its colour (a hex like #ff0000 or a plain name like red); the chip is found by colour so a changed numbering never lands on the wrong one'),
   label: z.string().min(1).max(80).optional().describe('instead of at: a text the canvas painted, exactly as a screenshot lists it (the label of a menu, a tool, a button)'),
   text: z.string().max(4000).optional().describe('type: text for a field the canvas paints'),
   key: z.string().max(40).optional().describe('key: Enter, Tab, Escape, Backspace, Control+A, F6'),
   replace: z.boolean().optional().describe('type: select all first'),
-  intent: z.string().min(3).max(120).describe('what this does'),
+  points: z.array(z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)])).min(2).max(200).optional().describe('path: points in pixels of the last screenshot, drawn as one stroke'),
+  tool: z.string().max(40).optional().describe('drag: a key pressed first to pick the drawing tool (F6, F7, F8, a letter), so pick-tool and drag are one step'),
+  fill: z.string().min(3).max(20).optional().describe('drag: a palette colour (hex or name) clicked right after the drag, so the shape just drawn is filled in the same step'),
+  square: z.boolean().optional().describe('drag with tool: equal width and height (square, circle)'),
+  within: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)]).optional().describe('drag with tool: [x0, y0, x1, y1] fractions, the page; both ends kept inside it'),
+  amount: z.number().int().min(-20).max(20).optional().describe('zoom: wheel clicks at `at`, + in, - out'),
+  intent: z.string().min(3).max(120).optional().default('pointer step').describe('what this does (optional inside a batch)'),
 });
 
 export const ScrollArgsSchema = z.strictObject({
@@ -218,7 +233,8 @@ export const WaitArgsSchema = z.strictObject({
     .optional()
     .describe('Wait until the target reads this (value or text; matches is a regex)'),
   url: z.string().optional(),
-  ms: z.number().int().min(0).max(60_000).optional(),
+  ms: z.number().int().min(0).max(3_600_000).optional(),
+  look: z.boolean().optional(),
 });
 
 export const DemoArgsSchema = z.strictObject({
@@ -260,6 +276,8 @@ export const EmulateArgsSchema = z.strictObject({
   cpuSlowdown: z.number().min(1).max(20).optional(),
   timezone: z.string().max(60).optional().describe('IANA name, e.g. Asia/Tokyo'),
   locale: z.string().max(20).optional().describe('e.g. de-DE'),
+  block: z.array(z.enum(['images', 'media', 'fonts', 'styles', 'trackers'])).optional().describe('stop these downloads in the tab (faster reading; may change the look); [] undoes it'),
+  mock: z.array(z.strictObject({ url: z.string().max(300).describe('address with * as wildcard, e.g. https://site.test/api/items*'), method: z.string().max(10).optional(), status: z.number().int().min(100).max(599).optional(), body: z.string().max(20000).optional(), contentType: z.string().max(60).optional() })).max(20).optional().describe('answer requests to these addresses with a canned response instead of the network (test an API error or an empty list); [] removes them'),
   reset: z.boolean().optional(),
 });
 
@@ -270,7 +288,7 @@ export const AuditPageArgsSchema = z.strictObject({
 
 export const DiagnosticsArgsSchema = z.strictObject({
   ...readCommon,
-  kind: z.enum(['both', 'console', 'network', 'endpoints', 'cookies', 'storage', 'issues', 'weight', 'request', 'fetch']).optional().describe('fetch: GET urlPattern with the signed-in session, secrets hidden; request: newest request whose address contains urlPattern, with headers and body; endpoints: API calls; cookies, storage: names and sizes; issues: browser problems; weight: biggest, slowest requests'),
+  kind: z.enum(['both', 'console', 'network', 'endpoints', 'cookies', 'storage', 'issues', 'weight', 'request', 'fetch', 'places', 'stack', 'trace', 'tracking']).optional().describe(diagnosticKindsDescription()),
   onlyProblems: z.boolean().optional().describe('Errors, and requests that failed or got 400+'),
   urlPattern: z.string().optional(),
   limit: z.number().int().min(1).max(100).optional(),
@@ -319,9 +337,11 @@ export const UploadArgsSchema = z.strictObject({
 
 export const AskUserArgsSchema = z.strictObject({
   tabId: readCommon.tabId,
+  // Every other tool takes an intent; models give one here too. Accepted, kept for the audit, and not listed to the model (see HIDDEN in agent/tools.ts).
+  intent: readCommon.intent,
   message: z.string().min(1).max(2000),
   kind: z.enum(['takeover', 'input']),
-  timeoutMs: z.number().int().min(1000).max(900_000).optional(),
+  timeoutMs: z.number().int().min(1000).max(3_600_000).optional(),
 });
 
 export type Target = z.infer<typeof TargetSchema>;

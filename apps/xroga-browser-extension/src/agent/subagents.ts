@@ -22,7 +22,7 @@ const PAGE_TIMEOUT_MS = 40_000;
  * open is a tab that is loading, and nothing is dropped.
  */
 const READ_CONCURRENCY = 8;
-const TOTAL_CHARS = 28_000;
+const TOTAL_CHARS = 42_000;
 
 export interface SubagentJob {
   url?: string;

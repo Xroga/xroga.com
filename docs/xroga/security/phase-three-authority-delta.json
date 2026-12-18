@@ -602,27 +602,51 @@
     },
     {
       "previousCallerId": "7f998fefa7c4a4af4629",
-      "currentCallerId": "172a80ad86167a95659e"
+      "currentCallerId": "e85244e367a3c88b456f",
+      "githubColumnPosition": {
+        "previousCurrentCallerId": "172a80ad86167a95659e",
+        "finding": "Only the position moved: the saved GitHub username is now read from its real column. The call itself is unchanged."
+      }
     },
     {
       "previousCallerId": "4e72ed7e46664a864fcd",
-      "currentCallerId": "a856de9382efd69a1c5a"
+      "currentCallerId": "0a8754e0a77d13d7bebd",
+      "githubColumnPosition": {
+        "previousCurrentCallerId": "a856de9382efd69a1c5a",
+        "finding": "Only the position moved: the saved GitHub username is now read from its real column. The call itself is unchanged."
+      }
     },
     {
       "previousCallerId": "d8c7d0bde0dddf656d0c",
-      "currentCallerId": "7bb4efe63cf777f33b7d"
+      "currentCallerId": "e4d6d7deced8fefe558e",
+      "githubColumnPosition": {
+        "previousCurrentCallerId": "7bb4efe63cf777f33b7d",
+        "finding": "Only the position moved: the saved GitHub username is now read from its real column. The call itself is unchanged."
+      }
     },
     {
       "previousCallerId": "8a200819c73b59f40fe6",
-      "currentCallerId": "da6e22f8e6322292eefc"
+      "currentCallerId": "bd4c825b38fd4fdd524e",
+      "githubColumnPosition": {
+        "previousCurrentCallerId": "da6e22f8e6322292eefc",
+        "finding": "Only the position moved: the saved GitHub username is now read from its real column. The call itself is unchanged."
+      }
     },
     {
       "previousCallerId": "9cfcc5a519e6e0cda19a",
-      "currentCallerId": "eae30167536fc558ce02"
+      "currentCallerId": "d3930fe3e31793cced08",
+      "githubColumnPosition": {
+        "previousCurrentCallerId": "eae30167536fc558ce02",
+        "finding": "Only the position moved: the saved GitHub username is now read from its real column. The call itself is unchanged."
+      }
     },
     {
       "previousCallerId": "2c1e9775b28e4419ca8c",
-      "currentCallerId": "758a0cb15455f7b37584"
+      "currentCallerId": "9e4bb6273ea993e00eb7",
+      "githubColumnPosition": {
+        "previousCurrentCallerId": "758a0cb15455f7b37584",
+        "finding": "Only the position moved: the saved GitHub username is now read from its real column. The call itself is unchanged."
+      }
     },
     {
       "previousCallerId": "541c1bc5f61f88e7c873",
@@ -706,27 +730,27 @@
     },
     {
       "previousCallerId": "180631f7a6bd706af8d0",
-      "currentCallerId": "288caf92ba11e16d8eed"
+      "currentCallerId": "811c4e429243ca30f4d2"
     },
     {
       "previousCallerId": "14438be451fcb7f3bbe1",
-      "currentCallerId": "4b224789557c61aa08aa"
+      "currentCallerId": "cb05d2fe4ac020b74188"
     },
     {
       "previousCallerId": "c14b0badea7dd2cc312f",
-      "currentCallerId": "e048987bc4abfb1f8db9"
+      "currentCallerId": "7cdff8124861bdbe99f0"
     },
     {
       "previousCallerId": "4325b87a6699a71f0325",
-      "currentCallerId": "39c5335d86a238a91087"
+      "currentCallerId": "c94404896342f403d42b"
     },
     {
       "previousCallerId": "7595558fe3d8cbd76faa",
-      "currentCallerId": "1856557f92c741e0f414"
+      "currentCallerId": "c610c3963210867915ca"
     },
     {
       "previousCallerId": "3028f7fe3ff9804dd3e6",
-      "currentCallerId": "d23d37fea68abdab00bb"
+      "currentCallerId": "897e49fc47db6a06f513"
     },
     {
       "previousCallerId": "3696472e5c2e79ec3877",
@@ -1468,7 +1492,12 @@
       "target": "github_integrations",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29"
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
+      "fasterBuildsRebinding": {
+        "previousSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+        "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+      }
     },
     {
       "id": "d7f4173efd2d4cc64e5b",
@@ -1479,7 +1508,12 @@
       "target": "user_integrations",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29"
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
+      "fasterBuildsRebinding": {
+        "previousSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+        "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+      }
     },
     {
       "id": "d6cadca58e0d835e4511",
@@ -1490,7 +1524,12 @@
       "target": "github_integrations",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29"
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
+      "fasterBuildsRebinding": {
+        "previousSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+        "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+      }
     },
     {
       "id": "81994a30fad0ce915932",
@@ -1501,7 +1540,12 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29"
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
+      "fasterBuildsRebinding": {
+        "previousSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+        "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+      }
     },
     {
       "id": "007ea6cd943530023202",
@@ -1512,7 +1556,12 @@
       "target": "prepare_direct_oauth_write",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96"
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "builderRouteRebinding": {
+        "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      }
     },
     {
       "id": "b0706acd19f74cf79aa3",
@@ -1523,7 +1572,12 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96"
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "builderRouteRebinding": {
+        "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      }
     },
     {
       "id": "0401ef685a68e0335b5b",
@@ -1534,7 +1588,12 @@
       "target": "save_direct_oauth_connection",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96"
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "builderRouteRebinding": {
+        "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      }
     },
     {
       "id": "7f78c962cb931d03f3ce",
@@ -1545,7 +1604,12 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96"
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "builderRouteRebinding": {
+        "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      }
     },
     {
       "id": "6187e7ce8ad7416fb038",
@@ -1556,7 +1620,12 @@
       "target": "user_integrations",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96"
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "builderRouteRebinding": {
+        "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      }
     },
     {
       "id": "9410f0207c086070cbe9",

@@ -3,7 +3,6 @@ import {
 } from '@cline/sdk';
 
 /** The SDK default is unbounded; a looping model must hit a ceiling instead of spending without limit. */
-const SOFTWARE_AGENT_MAX_ITERATIONS = 60;
 
 import type {
   SoftwareExecutionContract,
@@ -475,8 +474,8 @@ export class AgentSoftwareExecutor {
             tools:
               registeredTools,
 
-            maxIterations:
-              SOFTWARE_AGENT_MAX_ITERATIONS,
+            // No iteration count: the run ends when the work is done, cancelled, or no longer progressing. Independent tool calls of one reply run together.
+            maxParallelToolCalls: 1_000,
           })
         : new Agent({
             providerId:
@@ -517,8 +516,8 @@ export class AgentSoftwareExecutor {
             tools:
               registeredTools,
 
-            maxIterations:
-              SOFTWARE_AGENT_MAX_ITERATIONS,
+            // No iteration count: the run ends when the work is done, cancelled, or no longer progressing. Independent tool calls of one reply run together.
+            maxParallelToolCalls: 1_000,
           });
 
     let externallyAborted =

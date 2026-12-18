@@ -1,5 +1,7 @@
 import { assessPresentationRelevance } from './presentationRelevance.js';
 import { assessPresentationCoverage, type AnswerObligations, type PresentationPlan } from './responsePresentation.js';
+import type { RequiredNativeFormat } from './nativeOpenUi.js';
+import { requestsEditableChecklist, suppliedPeriodicSeries } from './nativeOpenUiRecovery.js';
 
 /** A lower bound on explicit output requests, supplementing the semantic
  * planner. No generated facts, brand templates, sources or second model call. */
@@ -9,8 +11,8 @@ export function requestedAnswerObligations(prompt: string): AnswerObligations {
   const requests: Array<[string, RegExp, PresentationPlan[number]['kind']]> = [
     ['diagram', /\b(?:diagram|flowchart|architecture\s+(?:map|graph))\b/i, 'graph'],
     ['schema', /\b(?:database\s+(?:schema|structure)|data\s+model)\b/i, 'table'],
-    ['table', /\b(?:table|tabular)\b/i, 'table'],
-    ['calculator', /\b(?:interactive\s+(?:calculation|scenario)|calculator|editable\s+inputs|let\s+me\s+(?:change|adjust|tweak|vary)\s+(?:the\s+)?(?:numbers|inputs|values|assumptions)|adjustable\s+(?:inputs|numbers|assumptions)|sliders?)\b/i, 'calculator'],
+    ['table', /\b(?:table|tabular|tabulate)\b/i, 'table'],
+    ['calculator', /\b(?:interactive\s+(?:calculation|scenario)|calculat(?:or|[ \t]+or)|editable\s+inputs|let\s+me\s+(?:change|adjust|tweak|vary)\s+(?:the\s+)?(?:numbers|inputs|values|assumptions)|adjustable\s+(?:inputs|numbers|assumptions)|sliders?)\b/i, 'calculator'],
     ['chart', /\b(?:chart|plot|histogram)\b/i, 'chart'],
     ['workflow', /\b(?:step.by.step|workflow|lifecycle)\b/i, 'steps'],
     ['comparison', /\b(?:comparison\s+cards|compare\s+.{0,60}\b(?:access|permissions|isolation))\b/i, 'cards'],
@@ -18,7 +20,7 @@ export function requestedAnswerObligations(prompt: string): AnswerObligations {
   for (const [id, expression, kind] of requests) {
     const evidence = sentences.filter(sentence => {
       const match = expression.exec(sentence);
-      if (!match || !/\b(?:include|show|draw|create|provide|render|add|with|give|build|compare|explain|let\s+me|allow|want)\b/i.test(sentence)) return false;
+      if (!match || !/\b(?:include|show|draw|create|provide|render|add|with|give|build|compare|explain|present|let\s+me|allow|want|tabulate)\b|^\s*(?:chart|plot)\s+/i.test(sentence)) return false;
       return !/\b(?:no|without|don't|do not|avoid|skip)\s+(?:any\s+)?(?:\w+\s+){0,2}$/i.test(sentence.slice(0,match.index));
     });
     let occurrence=0;
@@ -35,6 +37,28 @@ export function requestedAnswerObligations(prompt: string): AnswerObligations {
     if (item.id.startsWith('requested-workflow') && branching.test(item.sourceQuote ?? item.description)) item.formats = ['graph'];
   }
   return result;
+}
+
+export function requiredNativeFormats(prompt: string): RequiredNativeFormat[] {
+  const formats = requestedAnswerObligations(prompt).filter(item => !/^\s*(?:explain|describe)\b/i.test(item.sourceQuote ?? '')
+    || /\b(?:with|include|show|draw|render)\b/i.test(item.sourceQuote ?? '')).flatMap(item => item.formats);
+  const required: RequiredNativeFormat[] = formats.filter((kind): kind is 'table' | 'chart' | 'graph' | 'calculator' =>
+    kind === 'table' || kind === 'chart' || kind === 'graph' || kind === 'calculator');
+  if (requestsEditableChecklist(prompt)) required.push('checklist');
+  if (suppliedPeriodicSeries(prompt)) required.push('chart');
+  return [...new Set(required)];
+}
+
+/** What the request's meaning asks to be drawn. Words such as "chart" or "calculator" alone no longer decide it: when
+ * the semantic planner confidently named the answer's forms, in any language, a keyword match it does not share is not
+ * required. Without that understanding the written request stands. */
+export function formatsAskedFor(prompt: string, goal?: { confidence?: number; presentation?: ReadonlyArray<{ kind: string }>;
+  answerObligations?: ReadonlyArray<{ formats?: readonly string[] }> }): RequiredNativeFormat[] {
+  const found = requiredNativeFormats(prompt);
+  if (!goal || (goal.confidence ?? 0) < 0.8) return found;
+  const planned = new Set([...(goal.presentation ?? []).map(item => item.kind), ...(goal.answerObligations ?? []).flatMap(item => item.formats ?? [])]);
+  if (!planned.size) return found;
+  return found.filter(kind => kind === 'checklist' || planned.has(kind) || (kind === 'graph' && planned.has('steps')));
 }
 
 /** Access-boundary architecture needs an explanation of both the ownership
@@ -83,9 +107,9 @@ export function prepareAnswerCoverage(prompt: string, presentation: Presentation
   const normalize=(value:string)=>value.toLocaleLowerCase().replace(/\s+/g,' ').trim();
   const quoteIssues=requirements.filter(r=>r.sourceQuote&&!normalize(prompt).includes(normalize(r.sourceQuote)))
     .map(r=>`unbound-request-quote:${r.id}`);
-  // Add only what the plan lacks: a table or calculator the planner already planned is never planned twice.
-  const scenario = quantitativeScenarioSupport(prompt).filter(item => !plan.some(section => section.kind === item.formats[0]));
-  for (const item of [...requestedAnswerObligations(prompt),...requiredAccessBoundarySupport(prompt),...scenario]) {
+  // Only what the person asked for in words is added. No topic, keyword or number pattern forces a table, card or
+  // calculator: the model chooses the layout of each answer.
+  for (const item of requestedAnswerObligations(prompt)) {
     const collision=requirements.find(r=>r.id===item.id);
     if(collision&&normalize(collision.sourceQuote??collision.description)!==normalize(item.sourceQuote??item.description)){
       let suffix=1;const original=item.id;
@@ -108,11 +132,6 @@ export function prepareAnswerCoverage(prompt: string, presentation: Presentation
     plan.push({kind,heading:item.id==='support-key-figures'?'Key figures':item.id==='support-scenario-calculator'?'Adjust the numbers':item.id==='support-ownership-records'?'Data ownership and membership':item.id==='support-access-contrast'?'Access boundaries':kind === 'graph' ? 'Architecture and relationships' : kind === 'table' ? 'Requested structured details'
       : kind === 'calculator' ? 'Explore the calculation' : kind === 'chart' ? 'Data and units' : kind === 'cards' ? 'Access comparison' : 'How it works',
       instruction:`Fulfil this ${item.origin==='requested'?'actual user requirement':'necessary explanation'} with substantive explanation and valid ${kind} data: ${item.description}. Preserve supplied values and label assumptions. If evidence is missing, explain the limitation without fabricating facts.`.slice(0,600),covers:[item.id]});
-  }
-  // A worked scenario whose plan has no prose section still leads with a written answer; visuals never stand alone.
-  if (scenario.length && plan.length < 8 && !plan.some(section => section.kind === 'prose')) {
-    const proseIds = requirements.filter(item => item.formats.length && item.formats.every(format => format === 'prose')).map(item => item.id);
-    plan.unshift({ kind: 'prose', heading: 'Short answer', instruction: 'Answer the question in one or two sentences with the key result, then explain the reasoning plainly and mention the main risks or assumptions.', covers: proseIds.length ? proseIds : [scenario[0].id] });
   }
   // Prose is the default carrier of any explanation. When the plan has a prose section, an obligation that asks only for
   // prose is carried by it even if the planner forgot to list that binding; a missing table, diagram, chart or

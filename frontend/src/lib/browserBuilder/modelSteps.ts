@@ -1,0 +1,77 @@
+/**
+ * The loop's model steps, asked of the server. The server decides who may ask and what it costs. For a repair the loop
+ * says whether an earlier repair already failed, which is the only thing that makes the model think longer.
+ */
+import type { BuilderDeps, BuildFiles, Given, Need, Written } from './loop';
+
+export type SendStep = (body: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
+
+const isFiles = (value: unknown): value is BuildFiles =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value) && Object.values(value as object).every((body) => typeof body === 'string');
+
+interface Reply { parts?: unknown; agreement?: unknown; plan?: unknown; skills?: unknown; question?: unknown; findings?: unknown; files?: unknown; unapplied?: unknown; partial?: boolean; need?: Partial<Need>; report?: unknown }
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
+
+/** A long error keeps its start and its end, where the cause usually is, within what the server accepts. */
+const shorten = (text: string) => (text.length <= 12_000 ? text : text.slice(0, 5_900) + '\n…\n' + text.slice(-5_900));
+
+/** Failures that usually pass on their own (LangGraph's retry rule): the server was busy or the reply was unusable. */
+const PASSING = new Set([429, 502, 503, 504]);
+/** A step that has not answered by now is given up on and tried again, as LangGraph's run timeout does. */
+// Longer than the server's own limit, so a large file still being written is never thrown away here; the server
+// gives up on a silent call itself, after 75 seconds.
+const STEP_MS = 930_000;
+/** How long a repair that thinks hard is waited for before it is asked again without that. */
+const THINKING_MS = 240_000;
+const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}, limit = STEP_MS): Pick<BuilderDeps, 'plan' | 'write' | 'repair'> {
+  const kind = repository ? { repository: true } : {};
+  const ask = async (first: Record<string, unknown>, signal?: AbortSignal) => {
+    let body = first;
+    for (let tried = 1; ; tried++) {
+      // A repair that thinks for a long time and has not answered in four minutes gets nothing back later either (a
+      // fifteen minute one failed the whole build). It is asked again as a plain patch, which answers in seconds.
+      // A plain repair has no such limit: the model writes about 30 tokens a second (measured 2026-12-16), so a
+      // four minute limit cut off replies that were still being written and started them again from nothing.
+      const thinking = body.step === 'repair' && (body.effort === 'high' || body.effort === 'max');
+      const own = new AbortController();
+      const stop = () => own.abort();
+      signal?.addEventListener('abort', stop, { once: true });
+      let late = false;
+      const timer = setTimeout(() => { late = true; own.abort(); }, thinking ? Math.min(limit, THINKING_MS) : limit);
+      try {
+        return (await send({ ...body, attempt: newAttempt() }, own.signal)) as Reply;
+      } catch (error) {
+        if (late && !signal?.aborted) { error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 }); if (thinking) body = { ...body, effort: 'none' }; }
+        if (tried >= 3 || signal?.aborted || !PASSING.has((error as { status?: number }).status ?? 0)) throw error;
+        await wait(1_000 * 2 ** (tried - 1) * (0.75 + Math.random() * 0.5));
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', stop);
+      }
+    }
+  };
+  const files = (reply: Reply): Written => {
+    if (typeof reply.question === 'string' && reply.question && !reply.files) return { question: reply.question };
+    if (reply.need) return { need: { read: strings(reply.need.read), search: strings(reply.need.search), web: strings(reply.need.web), ...(strings(reply.need.app).length ? { app: strings(reply.need.app) } : {}), ...(strings(reply.need.docs).length ? { docs: strings(reply.need.docs) } : {}), ...(strings(reply.need.open).length ? { open: strings(reply.need.open) } : {}) } };
+    if (!isFiles(reply.files)) throw new Error('The builder step returned no files.');
+    const missed = strings(reply.unapplied);
+    const told = typeof reply.report === 'string' && reply.report ? { report: reply.report } : {};
+    return missed.length || reply.partial || told.report ? { files: reply.files, unapplied: missed, ...(reply.partial ? { partial: true } : {}), ...told } : reply.files;
+  };
+  return {
+    plan: async (request, _effort, signal, history) => {
+      const { plan, skills, question, parts, agreement } = await ask({ step: 'plan', request, ...(history?.length ? { history } : {}), ...given }, signal);
+      if (typeof question === 'string' && question) return { plan: [], question };
+      if (!Array.isArray(plan) || !plan.every((item) => typeof item === 'string')) throw new Error('The builder step returned no plan.');
+      const shares = Array.isArray(parts) && parts.length > 1 && typeof agreement === 'string' ? { parts: parts.map(strings), agreement } : undefined;
+      return strings(skills).length || shares ? { plan: plan as string[], ...(strings(skills).length ? { skills: strings(skills) } : {}), ...shares } : plan as string[];
+    },
+    write: async (request, plan, _effort, signal, base, more) => files(await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: base } : {}), ...more, ...given, ...kind }, signal)),
+    repair: async (request, current, failures, effort, signal, more) => {
+      const rest = { ...more, written: undefined };
+      return files(await ask({ step: 'repair', request, files: current, failures: failures.slice(0, 400).map(shorten), effort, ...rest, ...kind }, signal));
+    },
+  };
+}

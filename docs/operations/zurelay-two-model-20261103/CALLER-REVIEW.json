@@ -321,7 +321,7 @@
       "id": "0e0e3527ad05d7405c68",
       "file": "backend/src/ai/attachments.ts",
       "entryPoint": "fetchAsBuffer",
-      "sourceSha256": "b1c7911aa41d59bfcc1e57f6925a4c705548787cdb81aba14100e78fe5432f45",
+      "sourceSha256": "5d9e6d44811457552137fff355cce98535a7159e999270b826541cb6d4ec1cf9",
       "callSha256": "e3c3def0a39603c733ecb26163e672be02388db71ca7cd804feb8390d9b4afc1",
       "review": "Model-selection identities changed only. Credential-free attachment retrieval retains the same DNS-pinned, bounded public GET. Unsupported image input is denied before reservation in the canonical model boundary.",
       "tests": [
@@ -345,7 +345,17 @@
           {
             "path": "backend/src/security/boundedPublicGet.ts",
             "marker": "admitPublicTarget",
-            "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+            "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
+            "namedPhotosRebinding": {
+              "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
+              "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+              "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+            },
+            "builderRouteRebinding": {
+              "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+              "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+              "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+            }
           },
           {
             "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -354,13 +364,33 @@
           }
         ],
         "centralGetCancellationContinuation": "docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json"
+      },
+      "pdfReadingRebinding": {
+        "previousSha256": "b1c7911aa41d59bfcc1e57f6925a4c705548787cdb81aba14100e78fe5432f45",
+        "ownerApproval": "On 2026-11-29 the repository owner reported in chat, in Hindi, that attached PDF files could not be read and directed that attachments be made to work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "One line differs: the PDF reader receives a plain byte array instead of a Node Buffer, which it misread. Attachment URL checks, host restrictions, size limits, destinations and every other behaviour are unchanged."
+      },
+      "attachmentLimitRebinding": {
+        "previousSha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b",
+        "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The picture limit rose from 4 to 25 and the document limit from 4 to 25; documents longer than the reading budget now share it equally. Attachment URL checks, host restrictions, destinations and the total reading budget are unchanged."
+      },
+      "videoAndLimitRebinding": {
+        "previousSha256": "0c6993e9e12fd234827ebff1c615553239d275ac5899f306238ccec7549c9455",
+        "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The attached document reading budget rose to 3,000,000 characters. URL checks, host restrictions and destinations are unchanged."
+      },
+      "pastedWritingRebinding": {
+        "previousSha256": "61ac5af903be5f09db958938363b603c3d74409761f02471535c1d6a2660a3b8",
+        "ownerApproval": "On 2026-11-30 the repository owner sent a screen recording asking for the same long paste handling and send-ready document answers, within the full authority given that day to complete answer presentation and release it without asking. The owner has not separately reviewed these pinned records.",
+        "finding": "Adds the route choice for documents that need a public search."
       }
     },
     {
       "id": "4c899876b9e3850af11b",
       "file": "backend/src/ai/softwareAgent/xrogaAgentModel.ts",
       "entryPoint": "execute",
-      "sourceSha256": "5edc02b67fe3c307ef6138137c5b6a7719d63ea2d31be37acf1721d86cee7e02",
+      "sourceSha256": "5647a7cf8ffd58b0b39fcf8de82200b6dcd6c297ace07f82eb52256213f29cfa",
       "callSha256": "1ba7ccd42498525ef3a4c149f12d7db2bddb245ea2c228dd11ec75a14011d9a6",
       "review": "Existing original actor/project/run scope reaches the same canonical reservation and SDK guard. Inclusive completion/cache counts price the usage receipt consistently with settlement. Returned tool events remain buffered until verified accounting. No model fallback is permitted.",
       "tests": [
@@ -480,6 +510,16 @@
             "scope": "HISTORICAL_REVIEW_SOURCE_NOT_CURRENT_EXECUTION_PROOF"
           }
         }
+      },
+      "builderHighRebinding": {
+        "previousSha256": "5edc02b67fe3c307ef6138137c5b6a7719d63ea2d31be37acf1721d86cee7e02",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Runs building calls on high effort with limits that hold the thinking."
+      },
+      "builderResilientRebinding": {
+        "previousSha256": "8258c7246cfb4e33097f653502c384076adf534c5722a5c6cb5db9a823303b84",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the builder must not stop halfway and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Waits out rate limits and records why a build stopped."
       }
     },
     {
@@ -640,7 +680,17 @@
           {
             "path": "docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json",
             "marker": "5baa649b7c2c9b6b6f30",
-            "sha256": "850381fd51ae6d892fac329962cf39b55e1bfcbacdd74614dd25abb15e1bbd2a"
+            "sha256": "34bf1fa68b1717317b311865c717afadb397aca2590d73310543d5e72f9465e4",
+            "namedPhotosRebinding": {
+              "previousSha256": "850381fd51ae6d892fac329962cf39b55e1bfcbacdd74614dd25abb15e1bbd2a",
+              "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+              "finding": "A pinned record (docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json) was rebound for the named photo change; its reviewed content is otherwise unchanged."
+            },
+            "builderRouteRebinding": {
+              "previousSha256": "8d054a1cf45382a9b40fdf6e763a9ddcd77aeda38d97bfd704faa751a1732758",
+              "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+              "finding": "A pinned record (docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+            }
           },
           {
             "path": "backend/src/ai/parallelWeb.security.test.ts",
@@ -674,7 +724,17 @@
           {
             "path": "docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json",
             "marker": "90c62dd04b83e45e1c68",
-            "sha256": "850381fd51ae6d892fac329962cf39b55e1bfcbacdd74614dd25abb15e1bbd2a"
+            "sha256": "34bf1fa68b1717317b311865c717afadb397aca2590d73310543d5e72f9465e4",
+            "namedPhotosRebinding": {
+              "previousSha256": "850381fd51ae6d892fac329962cf39b55e1bfcbacdd74614dd25abb15e1bbd2a",
+              "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+              "finding": "A pinned record (docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json) was rebound for the named photo change; its reviewed content is otherwise unchanged."
+            },
+            "builderRouteRebinding": {
+              "previousSha256": "8d054a1cf45382a9b40fdf6e763a9ddcd77aeda38d97bfd704faa751a1732758",
+              "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+              "finding": "A pinned record (docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+            }
           },
           {
             "path": "backend/src/ai/parallelWeb.security.test.ts",

@@ -2,6 +2,7 @@
 
 import { SwarmMessageLog } from '@/components/terminal/SwarmMessageLog';
 import { DevWorkspacePanel } from '@/components/terminal/DevWorkspacePanel';
+import UpdateNotice from '@/components/workspace/UpdateNotice';
 import { TerminalSkinPicker } from '@/components/terminal/TerminalSkinPicker';
 import { WorkspaceLauncher } from '@/components/terminal/WorkspaceLauncher';
 import { WorkspacePeopleControls } from '@/components/terminal/WorkspacePeopleControls';
@@ -10,7 +11,7 @@ import {
   WORKSPACE_MAX_WIDTH,
   WORKSPACE_MIN_WIDTH,
 } from '@/store/useThemeStore';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { useTerminalChat } from '@/context/TerminalChatContext';
@@ -24,6 +25,7 @@ import { MinimizeIcon } from '@/components/icons/animated/MinimizeIcon';
 import { markFreshTerminalIntent } from '@/lib/repoContext';
 import { BillingSuccessExperience } from '@/components/billing/BillingSuccessExperience';
 import startStyles from './WorkspaceNewTerminal.module.css';
+import scrollPolish from './WorkspaceScrollPolish.module.css';
 import { RepoContextBar } from '@/components/terminal/RepoContextBar';
 
 
@@ -42,7 +44,7 @@ import { RepoContextBar } from '@/components/terminal/RepoContextBar';
  * scroll offset. Opening the workspace animates the body's grid columns rather than
  * mounting a card next to it.
  */
-export function DashboardView() {
+export function DashboardView({ browserOperator }: { browserOperator?: ReactNode }) {
   const hydrated = useHydrated();
   const { messages, startNewChat, loading, sessionRestoring } = useTerminalChat();
   const fullscreen = useThemeStore((s) => s.terminalFullscreen);
@@ -54,6 +56,7 @@ export function DashboardView() {
   const incognitoRaw = usePrivacyStore((s) => s.incognito);
   const incognito = hydrated && incognitoRaw;
   const paneRef = useRef<HTMLDivElement>(null);
+  const [transcriptScrolled, setTranscriptScrolled] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const workspaceWidth = useThemeStore((s) => s.workspaceWidth);
@@ -71,6 +74,17 @@ export function DashboardView() {
     url.searchParams.delete('new');
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
   }, [hydrated, setWorkspaceOpen, startNewChat]);
+
+  // The extension's Connect button brings an open Workspace to its empty page without a reload.
+  useEffect(() => {
+    const home = () => {
+      markFreshTerminalIntent();
+      setWorkspaceOpen(false);
+      startNewChat();
+    };
+    window.addEventListener('xroga:workspace-home', home);
+    return () => window.removeEventListener('xroga:workspace-home', home);
+  }, [setWorkspaceOpen, startNewChat]);
 
   /**
    * Drag the split to any width.
@@ -138,6 +152,20 @@ export function DashboardView() {
   useEffect(() => {
     useThemeStore.getState().setBrowserPanelOpen(false);
   }, []);
+
+  // The toolbar is already fixed above the transcript. Fade only its shadow
+  // as the actual workspace conversation moves beneath it.
+  useEffect(() => {
+    const scroller = paneRef.current?.querySelector<HTMLElement>('.xv-terminal-scroll');
+    if (!scroller) return;
+    const sync = () => {
+      const scrolled = scroller.scrollTop > 2;
+      setTranscriptScrolled(current => current === scrolled ? current : scrolled);
+    };
+    sync();
+    scroller.addEventListener('scroll', sync, { passive: true });
+    return () => scroller.removeEventListener('scroll', sync);
+  }, [messages.length, workspaceOpen]);
 
   /**
    * Keep the composer over the terminal pane, and only the terminal pane.
@@ -208,7 +236,7 @@ export function DashboardView() {
 
   const terminalPane = (
     <div
-      className="xv-terminal-scroll"
+      className={cn('xv-terminal-scroll', !incognito && scrollPolish.transcript)}
       data-testid="terminal-scroll"
       data-conversation={hasConversation ? 'true' : 'false'}
     >
@@ -233,14 +261,13 @@ export function DashboardView() {
         {/* One continuous application toolbar. It sits outside the terminal's scroll
             container on purpose: a title bar that scrolls away with the history is a
             document header, not a window chrome. */}
-        <header className="xv-workspace-header" data-testid="terminal-identity-header">
+        <header className={cn("xv-workspace-header", scrollPolish.headerChrome)} data-testid="terminal-identity-header">
           <div className="xv-workspace-identity-cluster" style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
             {incognito ? (
               <WorkspaceIdentityMenu incognito />
             ) : (
               <>
                 <WorkspaceConversationMenu />
-                {activeProject ? <WorkspaceIdentityMenu /> : null}
               </>
             )}
           </div>
@@ -248,9 +275,13 @@ export function DashboardView() {
           {showNewTerminal ? <div className={startStyles.repoStatus}><RepoContextBar compact /></div> : null}
 
           {incognito ? (
-            <span className="xv-term-badge">Private · not saved</span>
+            <div className="xv-workspace-header-tools">
+              <span className="xv-term-badge">Private · not saved</span>
+              {browserOperator ? <div className={scrollPolish.browserControl}>{browserOperator}</div> : null}
+            </div>
           ) : (
             <div className="xv-workspace-header-tools">
+              {browserOperator ? <div className={scrollPolish.browserControl}>{browserOperator}</div> : null}
               <WorkspaceLauncher control="project" />
               <WorkspacePeopleControls />
               <WorkspaceLauncher control="visibility" />
@@ -272,7 +303,6 @@ export function DashboardView() {
           )}
         </header>
 
-
         <div
           ref={bodyRef}
           className="xv-workspace-body"
@@ -281,6 +311,14 @@ export function DashboardView() {
         >
           <div className="xv-terminal-panel" ref={paneRef}>
             {terminalPane}
+            {hasConversation && (
+              <div
+                aria-hidden="true"
+                className={scrollPolish.transcriptFade}
+                data-testid="workspace-transcript-fade"
+                data-scrolled={transcriptScrolled ? 'true' : 'false'}
+              />
+            )}
           </div>
           {/* The split is draggable. Rendered only while the workspace is open, so a
               closed workspace has no invisible grab strip down the middle of the
@@ -303,6 +341,7 @@ export function DashboardView() {
               grid columns, so the terminal still widens and narrows smoothly whether or
               not the panel is in the tree. */}
           <DevWorkspacePanel flush />
+          <UpdateNotice />
         </div>
       </div>
     </div>

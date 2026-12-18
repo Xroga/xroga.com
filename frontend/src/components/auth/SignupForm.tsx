@@ -26,6 +26,7 @@ import {
 
 import { GitHubIcon } from './AuthGitHubIcon';
 import { GoogleIcon } from './AuthGoogleIcon';
+import { GoogleSignIn } from './GoogleSignIn';
 import { normalizeContactPhone } from '@/lib/contactPhone';
 
 import { createClient } from '@/lib/supabase/client';
@@ -105,14 +106,8 @@ export function SignupForm() {
       'next'
     );
 
-  /*
-   * A brand-new account goes to setup rather than straight into the workspace.
-   *
-   * Only as the default. An explicit `next` — a shared link, a paywalled page that
-   * bounced them here — still wins, and onboarding is not lost by honouring it: the
-   * shell sends an unfinished account back to `/onboarding` on its next load.
-   */
-  const nextPath = safeAuthNextPath(requestedNext, '/onboarding');
+  // Where a new account lands: the page it was asked from, else straight into the Workspace.
+  const nextPath = safeAuthNextPath(requestedNext, '/workspace');
 
   const globalTheme =
     useThemeStore(
@@ -521,15 +516,22 @@ export function SignupForm() {
         subtitle="One account for everything you build with Xroga."
       >
 
-      <AuthSocialButton
-        onClick={() => void handleOAuth('google')}
-        disabled={oauthLoading || loading}
-        provider="google"
-        className={`${styles.githubButton} mb-3`}
-      >
-        <GoogleIcon className="h-[18px] w-[18px] shrink-0" />
-        {oauthLoading ? 'Connecting…' : 'Continue with Google'}
-      </AuthSocialButton>
+      <GoogleSignIn
+        nextPath={nextPath}
+        onError={setError}
+        className="mb-3"
+        fallback={
+          <AuthSocialButton
+            onClick={() => void handleOAuth('google')}
+            disabled={oauthLoading || loading}
+            provider="google"
+            className={`${styles.githubButton}`}
+          >
+            <GoogleIcon className="h-[18px] w-[18px] shrink-0" />
+            {oauthLoading ? 'Connecting…' : 'Continue with Google'}
+          </AuthSocialButton>
+        }
+      />
 
       <AuthSocialButton
         onClick={() => void handleOAuth('github')}

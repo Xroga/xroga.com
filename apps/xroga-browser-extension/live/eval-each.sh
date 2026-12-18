@@ -4,7 +4,7 @@
 # Needs CHROME_PATH, NB_LIVE=1 and OPENAI_API_KEY in the environment, and a built .output/autorun.
 out="$1"; tmo="$2"; extra="$3"; shift 3
 for task in "$@"; do
-  args="{\"kind\":\"openai-compatible\",\"model\":\"deepseek-v4.1-flash-1017\",\"baseUrl\":\"https://api.zurelay.com/v1\",\"contextWindow\":64000,\"modes\":[\"auto\"],${extra}\"tasks\":[\"${task}\"]}"
+  args="{\"kind\":\"openai-compatible\",\"model\":\"deepseek-v4.1-flash-1214\",\"baseUrl\":\"https://api.zurelay.com/v1\",\"contextWindow\":64000,\"modes\":[\"auto\"],${extra}\"tasks\":[\"${task}\"]}"
   timeout $((tmo + 90)) node fixtures/autorun.mjs eval ${EV_BUILD:---no-build} --timeout "$tmo" --args "$args" > /dev/null 2>&1
   python - "$out" "$task" <<'EOF'
 import json, glob, os, sys, time

@@ -183,3 +183,22 @@ test('process-local reservation settlement and release cannot mutate another own
     assert.equal((await getProviderEntitlementStatus('reservation-other')).availableNowPercent,beforeOther.availableNowPercent);
   }
 });
+
+test('a reply cut off part way costs an estimate of what arrived, and one with nothing to go on stays held', async () => {
+  const userId = 'cut-reply';
+  const input = { userId, modelId: 'deepseek_v4_1_flash_1017' as const, estimatedInputTokens: 10_000, maximumOutputTokens: 393_216 };
+  const left = async () => (await getProviderEntitlementStatus(userId)).availableNowPercent!;
+  resetProviderBudgetMemoryForTests();
+  const start = await (async () => { await finishFailedProviderReservation({ userId, reservation: await reserveProviderBudget(input), error: new Error('released') }); return left(); })();
+  const held = await reserveProviderBudget(input);
+  const during = await left();
+  await finishFailedProviderReservation({ userId, reservation: held, error: Object.assign(new TypeError('terminated'), { xrogaStreamed: { inputTokens: 4_000, outputTokens: 2_000 } }) });
+  const after = await left();
+  assert.ok(after > during, `${after} ${during}`);
+  assert.ok(after < start || start - after < 0.2);
+  resetProviderBudgetMemoryForTests();
+  const unknown = await reserveProviderBudget(input);
+  const reserved = await left();
+  await finishFailedProviderReservation({ userId, reservation: unknown, error: new TypeError('terminated') });
+  assert.equal(await left(), reserved);
+});

@@ -71,6 +71,11 @@ export function findContainer(roots: ONode[], text: string): ONode {
   return hits[0]!;
 }
 
+/** A label without its case and without a trailing keyboard shortcut: "Bold (Ctrl+B)" is the control asked for as "Bold". A count such as "Drafts (4)" is left alone. */
+export function plainLabel(name: string): string {
+  return cleanText(name).toLowerCase().replace(/\s*\((?=[^)]*(?:ctrl|alt|shift|cmd|[⌘⌥⇧⌃]))[^)]*\)$/i, '');
+}
+
 /**
  * The ref of the one actionable node a semantic target names; it refuses to guess. `fresh` takes a new capture instead
  * of reusing a recent one, for `wait`, which looks for a change the page made on its own.
@@ -98,11 +103,16 @@ async function resolveSemantic(
   const role = target.role.toLowerCase();
   const name = target.name === undefined ? undefined : cleanText(target.name);
   const matches: ONode[] = [];
+  // Used only when nothing has the exact name and exactly one control differs by case or a shortcut hint.
+  const loose: ONode[] = [];
   const rowOf = new Map<ONode, string>();
   walk(roots, (n, ancestors) => {
     if (!n.ref) return;
     if (n.role.toLowerCase() !== role && n.rawRole.toLowerCase() !== role) return;
-    if (name !== undefined && n.name !== name) return;
+    if (name !== undefined && n.name !== name) {
+      if (plainLabel(n.name) === plainLabel(name)) loose.push(n);
+      return;
+    }
     matches.push(n);
     // The record the control belongs to: the nearest row-like ancestor's name, else the words around the control in the nearest ancestor that has any besides its own name.
     const row = [...ancestors].reverse().find(a => ROW_ROLES.has(a.role.toLowerCase()) && a.name);
@@ -117,6 +127,7 @@ async function resolveSemantic(
     }
   });
   const label = `${target.role}${name !== undefined ? ` ${quote(name)}` : ''}`;
+  if (!matches.length && loose.length === 1 && target.nth === undefined) return asShown(ctx, observation, loose[0]!.ref!);
   if (!matches.length) {
     // The page was just read: say at once what IS there under that name or role (a link where a heading was asked for, "Drafts 4" where "Drafts" was), so the next call
     // is aimed at a real control instead of another guess or a snapshot just to find out.

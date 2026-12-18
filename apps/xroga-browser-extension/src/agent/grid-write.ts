@@ -1,0 +1,144 @@
+// write_grid: a whole table into any spreadsheet-like grid (Excel Online, Google Sheets, database grids) in ONE tool call. Code types each cell and presses Tab
+// or Enter, so there is no model turn between cells and no clipboard (a paste makes some apps open a permission bubble the agent cannot see). One type call per
+// cell, because a Tab moves focus and the typing guard rightly stops a single text that crosses it. Every keystroke goes through the run's own gates.
+import { parseCsv } from './sheet-read';
+import type { AgentTool } from './tools';
+
+export interface GridStepResult { ok: boolean; text: string; errorCode?: string }
+export type GridCall = (tool: 'type' | 'press', input: Record<string, unknown>) => Promise<GridStepResult>;
+export interface GridArgs { rows: unknown[][]; cell?: string; tabId?: number; overwrite?: boolean }
+
+/** The shown values of a written range (read_sheet's answer), or null when the tab cannot be read this way. */
+export type ReadBack = (range: string) => Promise<string | null>;
+
+const ERROR_SHOWN = /^#(REF!|DIV\/0!|NAME\?|VALUE!|N\/A|NUM!|NULL!|ERROR!|SPILL!|CALC!)/;
+const numberOf = (s: string) => {
+  const t = s.replace(/[$€£¥₹₨,\s]/g, '');
+  const n = Number(t.replace(/%$/, ''));
+  return t === '' || !Number.isFinite(n) ? NaN : t.endsWith('%') ? n / 100 : n;
+};
+
+/** A formula passes when it shows no error; a value passes when the cell shows the same text or number. */
+export function sameShown(wrote: string, shown: string): boolean {
+  if (wrote.startsWith('=')) return !ERROR_SHOWN.test(shown);
+  if (wrote.trim().toLowerCase() === shown.trim().toLowerCase()) return true;
+  const a = numberOf(wrote), b = numberOf(shown);
+  return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 0.005;
+}
+
+const columnName = (n: number): string => (n > 26 ? columnName(Math.floor((n - 1) / 26)) : '') + String.fromCharCode(65 + ((n - 1) % 26));
+
+/**
+ * Closed loop: what was written is read back from the document itself and compared, so a wrong cell is named at once instead of being found (or missed) by looking.
+ * The observe-and-correct loop is the idea of SheetCopilot (GPL, no code taken); independent read-back before calling work done is excel-ops' rule (MIT, idea only).
+ */
+export async function verifyGrid(rows: unknown[][], col: number, row: number, readBack: ReadBack, pause = 1500): Promise<string | null> {
+  const width = Math.max(...rows.map(r => r.length));
+  const range = `${columnName(col)}${row}:${columnName(col + width - 1)}${row + rows.length - 1}`;
+  const check = async () => {
+    const text = await readBack(range);
+    if (text === null) return null;
+    const body = text.split('\n').filter(l => /^\d+\| /.test(l)).map(l => l.replace(/^\d+\| /, '')).join('\n');
+    const shown = parseCsv(body);
+    const wrong: string[] = [];
+    rows.forEach((r, i) => r.forEach((v, j) => {
+      const wrote = cellText(v), got = shown[i]?.[j] ?? '';
+      if (wrote && !sameShown(wrote, got)) wrong.push(`${columnName(col + j)}${row + i} wrote ${JSON.stringify(wrote.slice(0, 40))} shows ${JSON.stringify(got.slice(0, 40))}`);
+    }));
+    return wrong;
+  };
+  let wrong = await check();
+  // The document can lag its own screen (Excel saves a few seconds after typing): a difference is read again, waiting longer, before it is reported.
+  for (const wait of [pause, pause * 3]) {
+    if (!wrong?.length) break;
+    await new Promise(r => setTimeout(r, wait));
+    wrong = await check();
+  }
+  if (wrong === null) return null;
+  return wrong.length
+    ? `Read back ${range}: ${wrong.length} cell${wrong.length === 1 ? '' : 's'} differ: ${wrong.slice(0, 12).join('; ')}. A different number or date format can be fine; otherwise rewrite only these cells.`
+    : `Verified by reading ${range} back: every written cell matches, so no further read is needed.`;
+}
+
+/**
+ * The cells a write would replace (only those whose shown value differs). Typing over someone's data cannot be taken back by looking, so it is refused until
+ * the call says overwrite; pi-for-excel (MIT) guards its writes the same way. Null when the tab cannot be read.
+ */
+export async function occupiedCells(rows: unknown[][], col: number, row: number, readBack: ReadBack): Promise<string[] | null> {
+  const width = Math.max(...rows.map(r => r.length));
+  const text = await readBack(`${columnName(col)}${row}:${columnName(col + width - 1)}${row + rows.length - 1}`);
+  if (text === null) return null;
+  const shown = parseCsv(text.split('\n').filter(l => /^\d+\| /.test(l)).map(l => l.replace(/^\d+\| /, '')).join('\n'));
+  const taken: string[] = [];
+  rows.forEach((r, i) => r.forEach((v, j) => {
+    const wrote = cellText(v), had = shown[i]?.[j] ?? '';
+    if (wrote && had.trim() && (wrote.startsWith('=') || !sameShown(wrote, had))) taken.push(`${columnName(col + j)}${row + i} ${JSON.stringify(had.slice(0, 30))}`);
+  }));
+  return taken;
+}
+
+export function validateGrid(a: Partial<GridArgs>): string | null {
+  if (!Array.isArray(a.rows) || !a.rows.length || a.rows.some(r => !Array.isArray(r))) return 'rows must be a list of rows, each a list of cell values';
+  if (a.rows.every(r => !(r as unknown[]).length)) return 'rows have no cells';
+  if (a.cell !== undefined && !/^[A-Za-z]{1,3}\d{1,7}$/.test(String(a.cell))) return 'cell is an address such as A1';
+  return null;
+}
+
+const column = (s: string) => [...s.toUpperCase()].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
+const cellText = (v: unknown) => (v === null || v === undefined ? '' : String(v).replace(/[\t\r\n]+/g, ' '));
+
+export async function runWriteGrid(args: GridArgs, call: GridCall, readBack?: ReadBack): Promise<{ ok: boolean; text: string }> {
+  const tab = typeof args.tabId === 'number' ? { tabId: args.tabId } : {};
+  const intent = 'Fill the spreadsheet';
+  const at = args.cell ? /^([A-Za-z]+)(\d+)$/.exec(args.cell)! : null;
+  if (at && readBack && !args.overwrite) {
+    const taken = await occupiedCells(args.rows, column(at[1]!), Number(at[2]), readBack).catch(() => null);
+    if (taken?.length) return { ok: false, text: `write_grid · nothing written: ${taken.length} cell${taken.length === 1 ? '' : 's'} already hold data: ${taken.slice(0, 8).join('; ')}. If replacing them is what was asked, call again with overwrite true; otherwise write to empty cells.` };
+  }
+  if (at) {
+    // Excel exposes its Name Box as a combobox, Google Sheets as a text box.
+    let moved: GridStepResult = { ok: false, text: '' };
+    for (const role of ['combobox', 'textbox']) {
+      moved = await call('type', { ...tab, target: { role, name: 'Name Box' }, text: `${args.cell!.toUpperCase()}\n`, intent });
+      if (moved.ok) break;
+    }
+    if (!moved.ok) return { ok: false, text: `write_grid · nothing written: could not go to ${args.cell} by the Name Box. Click the start cell yourself, then call write_grid without cell.\n${moved.text.slice(0, 300)}` };
+  }
+  const press = (keys: string) => call('press', { ...tab, keys, intent });
+  let written = 0;
+  for (let r = 0; r < args.rows.length; r++) {
+    const row = args.rows[r]!;
+    for (let c = 0; c < row.length; c++) {
+      const text = cellText(row[c]);
+      let res: GridStepResult = { ok: true, text: '' };
+      if (text) res = await call('type', { ...tab, text, intent });
+      if (res.ok && c < row.length - 1) res = await press('Tab');
+      if (!res.ok) return { ok: false, text: `write_grid · stopped at row ${r + 1}, column ${c + 1} after ${written} rows. Check the sheet, then continue from there.\n${res.text.slice(0, 300)}` };
+    }
+    let end = await press('Enter');
+    // With a known start column the row always begins there again, whatever the app does after Enter.
+    if (end.ok && at && r < args.rows.length - 1) {
+      end = await press('Home');
+      for (let i = 1; end.ok && i < column(at[1]!); i++) end = await press('ArrowRight');
+    }
+    if (!end.ok) return { ok: false, text: `write_grid · stopped at the end of row ${r + 1}. Check the sheet, then continue from there.\n${end.text.slice(0, 300)}` };
+    written++;
+  }
+  const cells = args.rows.reduce((n, r) => n + r.length, 0);
+  const checked = at && readBack ? await verifyGrid(args.rows, column(at[1]!), Number(at[2]), readBack).catch(() => null) : null;
+  return { ok: true, text: `write_grid · typed ${written} rows (${cells} cells)${at ? ` from ${args.cell!.toUpperCase()}` : ''}. ${checked ?? 'Not yet verified: look at the sheet once (screenshot) and check the first and last rows.'}` };
+}
+
+export const WRITE_GRID_TOOL: AgentTool = {
+  name: 'write_grid',
+  source: 'agent',
+  group: 'acting',
+  description:
+    'Fill a spreadsheet-like grid on the page (Excel Online, Google Sheets, any table editor) with a whole table in ONE call: rows: [[cell, …], …]; strings starting = are formulas; cell: "A1" is where to start (via the Name Box). Use this instead of typing cells one by one, and never paste. Existing data is kept: replacing it needs overwrite true. Look once afterwards to verify.',
+  parameters: {
+    type: 'object',
+    properties: { rows: { type: 'array', items: { type: 'array' } }, cell: { type: 'string' }, tabId: { type: 'number' }, overwrite: { type: 'boolean' } },
+    required: ['rows'],
+    additionalProperties: false,
+  },
+};

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {GoogleDeliveryStore,requireCanonicalDeliveryClaim} from './googleDeliveryStore.js';
+import {admissionRefusal,GoogleDeliveryStore,requireCanonicalDeliveryClaim} from './googleDeliveryStore.js';
 import {GoogleDispatchError,type GoogleDispatchConfiguration} from './googleDispatch.js';
 import {createTenantContext} from '../security/tenantContext.js';
 import {fakeTable} from './__tests__/postgrestFilter.js';
@@ -116,4 +116,12 @@ test('enqueue refuses a malformed existing-project change id before any database
   for(const bad of ['../etc','not-a-uuid','',' ']){
     await assert.rejects(store.enqueue(context,run,{prompt:'synthetic',existingSourceChangeId:bad}),denied);
   }
+});
+test('a refused enqueue records the database reason and nothing the person wrote',async t=>{
+  const logged:unknown[][]=[];t.mock.method(console,'error',(...args:unknown[])=>{logged.push(args);});
+  assert.equal(admissionRefusal({code:'P0001',message:'CANONICAL_ADMISSION_PAUSED_OR_WRONG_SOURCE'}),'CANONICAL_ADMISSION_PAUSED_OR_WRONG_SOURCE');
+  assert.equal(admissionRefusal({code:'23505',message:'duplicate key PRIVATE_PROMPT_CANARY'}),'23505');
+  assert.equal(admissionRefusal({code:'bad code PRIVATE_PROMPT_CANARY',message:'PRIVATE PROMPT'}),'UNKNOWN');
+  assert.equal(admissionRefusal(null),'UNVERIFIED_RECEIPT');
+  assert.equal(logged.length,0);
 });

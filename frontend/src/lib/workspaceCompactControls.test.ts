@@ -21,7 +21,8 @@ test('Black Hole V sits beside the primary composer action, not the repo strip o
   const strip = DOCK.slice(DOCK.indexOf('xv-chatbar-context-strip'), DOCK.indexOf('</div>', DOCK.indexOf('xv-chatbar-context-strip')));
   assert.doesNotMatch(strip, /BlackHoleVButton/, 'Black Hole V still creates a wide gap in the repo row');
   assert.doesNotMatch(COMPANION, /BlackHoleVButton/);
-  assert.match(CHATBAR, /<ChatBarActionsMenu[\s\S]*<BlackHoleVButton compact className="xv-companion-blackhole" \/>/);
+  assert.doesNotMatch(CHATBAR, /<BlackHoleVButton/, 'the Black Hole icon is no longer in the chat bar');
+  assert.match(CHATBAR, /<\/ChatbarShell>\s*\{!isGuest && !incognito \? <UsageMeter \/> : null\}/, 'plan usage is shown under the chat bar');
   assert.doesNotMatch(COMPANION, /xv-companion-composer-label|>Smoky</, 'the companion name is still printed over the workspace');
   assert.doesNotMatch(COMPANION_RUNTIME, /message:\s*'Smoky\b/, 'the workspace status still exposes the companion name');
 });
@@ -48,8 +49,9 @@ test('mobile keeps the repo and branch compact while the menu owns new repositor
   assert.match(mobile, /\.xv-repo-chip--compact \.xv-repo-branch\s*\{[^}]*display:\s*block/);
 });
 
-test('switching a connected repository during a conversation starts a fresh task', () => {
-  assert.match(REPO, /if \(messages\.length > 0 \|\| \(previousKey && previousKey !== targetKey\)\)\s*\{\s*startNewChat\(\)/);
+test('switching an existing repository during a conversation starts a fresh task', () => {
+  const selectRepo = REPO.slice(REPO.indexOf('async function selectRepo('), REPO.indexOf('async function selectBranch('));
+  assert.match(selectRepo, /if \(previousKey && previousKey !== targetKey && messages\.length > 0\)\s*\{\s*startNewChat\(\)/);
   assert.match(REPO, /saveSelectedRepoContext\(\{ repo: fullName, branch \}\)/);
   assert.match(REPO, /notifyGithubRepoContext\(fullName, branch\)/);
   assert.match(REPO, /if \(changesContext\) startNewChat\(\)/);

@@ -4,9 +4,11 @@ import {randomUUID} from 'node:crypto';
 import {withTenantModelReservation,type TenantModelScope,type BoundModelDispatch} from '../tenantModelDispatch.js';
 import {requireTenantContext,requireResourceOwner} from '../../security/tenantContext.js';
 import {persistUsageAccounting} from '../usageAccounting.js';
+import {retryProviderRefusal} from '../providerRefusalRetry.js';
 import {PostCompletionAccountingError} from '../postCompletionAccounting.js';
 
 import {
+  providerReasoningControls,
   resolveEndpoint,
   snapshotModelEgressPayload,
   createModelProviderClient,
@@ -100,11 +102,12 @@ type FinishEvent =
     }
   >;
 
+/* High-effort thinking shares this limit with the code, so it holds both. */
 const DEFAULT_MAXIMUM_OUTPUT_TOKENS =
-  8_192;
+  32_768;
 
 const MAXIMUM_AGENT_OUTPUT_TOKENS =
-  16_384;
+  65_536;
 
 interface BufferedAgentTurn
   extends ProviderUsageResult {
@@ -414,6 +417,29 @@ function textContent(
     .join('\n');
 }
 
+/**
+ * DeepSeek thinking mode with tools needs the assistant's own `reasoning_content` sent back with its tool calls, or the
+ * next request is refused with a 400. The agent's message model has no place for it, so it is kept here by tool-call id
+ * (ids are unique per provider reply), bounded, and never logged or shown.
+ */
+const reasoningByToolCall = new Map<string, string>();
+const REASONING_KEPT = 4_000;
+function keepReasoning(ids: Iterable<string>, reasoning: string): void {
+  if (!reasoning) return;
+  for (const id of ids) {
+    reasoningByToolCall.delete(id);
+    reasoningByToolCall.set(id, reasoning);
+  }
+  while (reasoningByToolCall.size > REASONING_KEPT) reasoningByToolCall.delete(reasoningByToolCall.keys().next().value as string);
+}
+function keptReasoning(toolCalls: readonly { id: string }[]): string | undefined {
+  for (const call of toolCalls) {
+    const found = reasoningByToolCall.get(call.id);
+    if (found) return found;
+  }
+  return undefined;
+}
+
 function assistantToolCalls(
   message: AgentMessage,
 ): OpenAI.Chat.ChatCompletionMessageToolCall[] {
@@ -543,9 +569,10 @@ function toOpenAiMessages(
           ? {
               tool_calls:
                 toolCalls,
+              ...(keptReasoning(toolCalls) ? { reasoning_content: keptReasoning(toolCalls) } : {}),
             }
           : {}),
-      });
+      } as OpenAI.Chat.ChatCompletionMessageParam);
 
       continue;
     }
@@ -772,6 +799,12 @@ async function runSingleModelTurn(
                 max_tokens:
                   input.maximumOutputTokens,
 
+                ...providerReasoningControls(
+                  endpoint.provider,
+                  'high',
+                  input.modelId,
+                ),
+
                 stream:
                   true,
 
@@ -827,6 +860,8 @@ async function runSingleModelTurn(
           const toolCallIds =
             new Set<string>();
 
+          let reasoningText = '';
+
           const mapToolCallDelta =
             createToolCallDeltaMapper();
 
@@ -859,6 +894,9 @@ async function runSingleModelTurn(
                   delta.content,
               } as AgentModelEvent);
             }
+
+            const thought = (delta as { reasoning_content?: unknown } | undefined)?.reasoning_content;
+            if (typeof thought === 'string') reasoningText += thought;
 
             const toolCalls =
               delta?.tool_calls ??
@@ -944,6 +982,8 @@ async function runSingleModelTurn(
                 : {}),
             },
           } as AgentModelEvent);
+
+          keepReasoning(toolCallIds, reasoningText);
 
           events.push({
             type:
@@ -1056,7 +1096,7 @@ async function runBufferedTurn(
         1,
 
       timeoutMs:
-        180_000,
+        300_000,
 
       /*
        * runSingleModelTurn records the underlying provider request itself,
@@ -1073,7 +1113,7 @@ async function runBufferedTurn(
           modelId,
           signal,
         ) =>
-          runSingleModelTurn({
+          retryProviderRefusal(() => runSingleModelTurn({
             dispatchScope:input.dispatchScope,
             userId:
               input.userId,
@@ -1087,7 +1127,7 @@ async function runBufferedTurn(
               input.request,
 
             signal,
-          }),
+          }), { signal }),
     });
 
   const telemetry =

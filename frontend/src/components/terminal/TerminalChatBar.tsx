@@ -1,8 +1,16 @@
 'use client';
 
+import { builds } from '@/lib/browserBuilder/runner';
+import { isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
+import { pastedTextFile } from '@/lib/pastedText';
+import { followUpVideoAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
+import ComputerCard from './ComputerCard';
+import ModeMenu, { ComputerButton } from './ModeMenu';
+import { computer } from '@/lib/computer/store';
+import { VideoShelf } from './VideoShelf';
 import { isLocalChromeRequest, useWorkspaceBrowserOperator, WorkspaceBrowserProgress } from '@/components/browser/WorkspaceBrowserOperator';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useSyncExternalStore, useEffect, useRef, useState, useCallback } from 'react';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import { ChatBarActionsMenu } from './ChatBarActionsMenu';
 import { ProjectsQuickPopover } from './ProjectsQuickPopover';
@@ -14,7 +22,6 @@ import { useHydrated } from '@/hooks/useHydrated';
 import { uploadChatImage, type ChatAttachment } from '@/lib/api';
 import { IntegrationsModal } from './IntegrationsModal';
 import { GithubRepoModal } from './GithubRepoModal';
-import { RepoWorkspaceGateModal } from './RepoWorkspaceGateModal';
 import { ChatbarShell } from '@/components/ui/Uiverse';
 import {
   ChatBarDragOverlay,
@@ -26,13 +33,9 @@ import { autocorrectText } from '@/lib/chatSuggestions';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { dispatchCompanionEvent } from '@/lib/companion';
-import { BlackHoleVButton } from './BlackHoleVButton';
+import { UsageMeter } from './UsageMeter';
 import toast from 'react-hot-toast';
-import { checkRepoWorkspaceReady } from '@/lib/repoWorkspaceGate';
 import { ensureSelectedRepoFolder } from '@/lib/repoSessionsIndex';
-import { isGeneralAdviceOrKnowledgePrompt, isWebsiteBuildPrompt } from '@/lib/chatMemory';
-import { shouldRouteToPhase1 } from '@/lib/phase1Routing';
-import { requiresGitHubForBuild } from '@/lib/messageHelpers';
 import { composerMaxHeightForViewport } from '@/lib/chatComposerSizing';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
 import { useWorkspaceAuthGate } from '@/components/workspace/WorkspaceAuthGate';
@@ -41,15 +44,13 @@ import startStyles from '@/components/dashboard/WorkspaceNewTerminal.module.css'
 import { buildArtifactContextPreamble, useXrogaArtifactContext } from '@/lib/xrogaArtifactContext';
 import { appendVoiceTranscript } from '@/lib/terminal/voiceRecording';
 import { XrogaVoiceControl } from './XrogaVoiceControl';
+import { WorkingElsewhere } from './WorkingElsewhere';
 import { getSelectedRepoContext } from '@/lib/repoContext';
+import { nativeWorkSkillById, buildNativeWorkSkillPrompt } from '@/lib/nativeWorkSkills';
 
 const MIN_INPUT_H = 32;
 const COMPOSER_PLACEHOLDERS = [
   'Ask Xroga anything…',
-  'Build an app from an idea…',
-  'Research with cited sources…',
-  'Plan a workflow or scheduled task…',
-  'Test a website in the browser…',
 ] as const;
 const SLASH_ACTIONS = [
   { key: 'research', label: 'Research the web', text: 'Research this topic using current sources and cite the evidence: ' },
@@ -88,6 +89,8 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     loading,
     submit,
     stop,
+    startNewChat,
+    messages,
   } = useTerminalChat();
   const hydrated = useHydrated();
   const activeArtifactId = useXrogaArtifactContext((state) => state.activeArtifactId);
@@ -98,6 +101,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   const incognitoRaw = usePrivacyStore((s) => s.incognito);
   const incognito = hydrated && incognitoRaw;
   const fileRef = useRef<HTMLInputElement>(null);
+  const building = useSyncExternalStore(builds.subscribe, builds.anyRunning, () => false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -110,7 +114,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [shortcutIndex, setShortcutIndex] = useState(0);
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (COMPOSER_PLACEHOLDERS.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') setPlaceholderIndex(index => (index + 1) % COMPOSER_PLACEHOLDERS.length); }, 4500);
     return () => window.clearInterval(timer);
   }, []);
@@ -142,6 +146,29 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     }, 300);
     return () => window.clearTimeout(timer);
   }, [draft, prompt, setPrompt]);
+  // Library → Workspace: the selected native Skill is placed in the existing
+  // composer, never auto-sent and never opened in a second chat/mode.
+  useEffect(() => {
+    if (typeof window === 'undefined' || sessionRestoring) return;
+    const url = new URL(window.location.href);
+    const skill = nativeWorkSkillById(url.searchParams.get('nativeSkill'));
+    if (!skill || url.pathname !== '/workspace') return;
+    // Library starts a fresh, unassigned conversation in Recents; the plus-menu
+    // picker intentionally keeps its existing conversation instead.
+    startNewChat();
+    const scaffold = buildNativeWorkSkillPrompt(skill);
+    const next = scaffold;
+    setSelectedTool({label:skill.title,category:'Native Skill',description:skill.description,tone:'purple',scaffold});
+    setDraft(next);
+    draftRef.current = next;
+    lastExternalPrompt.current = next;
+    setPrompt(next);
+    url.searchParams.delete('nativeSkill');
+    window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
+    window.setTimeout(()=>textareaRef.current?.focus(),80);
+  },[setPrompt,sessionRestoring,startNewChat]);
+
+
   const [integrationsOpen, setIntegrationsOpen] = useState(false);
   const [projectsQuickOpen, setProjectsQuickOpen] = useState(false);
   const projectsButtonRef = useRef<HTMLButtonElement>(null);
@@ -150,17 +177,12 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   const [githubConnected, setGithubConnected] = useState(false);
   const [vercelConnected, setVercelConnected] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+  const [videoIds, setVideoIds] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [sendState, setSendState] = useState<SendButtonState>('idle');
   const [composerSignal, setComposerSignal] = useState(true);
   const composerSignalTimer = useRef<number | null>(null);
-  const [repoGate, setRepoGate] = useState<{
-    open: boolean;
-    reason: 'not_connected' | 'no_repo_selected';
-    message: string;
-  }>({ open: false, reason: 'not_connected', message: '' });
-
   const triggerComposerSignal = useCallback((duration = 1200) => {
     setComposerSignal(true);
     if (composerSignalTimer.current !== null) window.clearTimeout(composerSignalTimer.current);
@@ -223,9 +245,14 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     return () => window.removeEventListener('xroga-request-new-terminal', onNewTerminal);
   }, [incognito, triggerComposerSignal]);
 
+  const askRef = useRef(submit);
+  askRef.current = submit;
   useEffect(() => {
     const onCompanionAsk = (event: Event) => {
-      const text = (event as CustomEvent<{ text?: string }>).detail?.text?.trim() ?? '';
+      const detail = (event as CustomEvent<{ text?: string; send?: boolean }>).detail;
+      const text = detail?.text?.trim() ?? '';
+      // A button inside an answer, pressed by the reader, asks its question at once.
+      if (text && detail?.send && !incognito) { void askRef.current(text, false, false); return; }
       if (text) {
         setDraft(text);
         draftRef.current = text;
@@ -236,63 +263,22 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     };
     window.addEventListener('xroga:companion-ask', onCompanionAsk);
     return () => window.removeEventListener('xroga:companion-ask', onCompanionAsk);
-  }, [setPrompt]);
+  }, [incognito, setPrompt]);
 
-  async function ensureRepoWorkspace(promptText?: string): Promise<boolean> {
-    // Guest conversation is deliberately detached from repository/provider gates.
-    // The chat provider itself is the hard boundary that prevents guest execution.
-    if (isGuest || incognito) return true;
-    // Sandbox website/landing/chatbot/crypto builds must not be blocked by a flaky GitHub status
-    // when the user already selected a repo in the footer (or when building a simple site).
-    const p = (promptText || draftRef.current || prompt || '').trim();
-    // Advice / Q&A / research must never be blocked by the Connect-GitHub modal
-    if (
-      p &&
-      (isGeneralAdviceOrKnowledgePrompt(p) ||
-        shouldRouteToPhase1(p, [], undefined, { completedWebsiteBuild: false }))
-    ) {
-      return true;
-    }
-    if (p && (isWebsiteBuildPrompt(p) || requiresGitHubForBuild(p))) {
-      const selected = (await import('@/lib/repoContext')).getSelectedRepoContext();
-      if (selected?.repo?.includes('/')) {
-        ensureSelectedRepoFolder();
-        setGithubConnected(true);
-        return true;
-      }
-    }
-    // Do NOT auto-bind sticky default_repo here — that silently targets the wrong product
-    // when starting a new build. Updates get sticky only when the chat layer detects an update.
-    try {
-      const status = await api.github.status();
-      setGithubConnected(status.connected);
-    } catch {
-      /* gate will handle */
-    }
-    const ready = await checkRepoWorkspaceReady();
-    if (ready.ok) {
-      ensureSelectedRepoFolder();
-      return true;
-    }
-    // Website builds can run in sandbox without GitHub — never brick the user on Connect modal
-    if (p && (isWebsiteBuildPrompt(p) || requiresGitHubForBuild(p))) {
-      console.warn('[TerminalChatBar] allowing sandbox build without repo gate');
-      return true;
-    }
-    if (ready.reason === 'no_repo_selected') {
-      const { notifyOpenRepoPicker } = await import('@/lib/githubProjectEvents');
-      notifyOpenRepoPicker();
-    }
-    setRepoGate({ open: true, reason: ready.reason, message: ready.message });
-    return false;
+  async function ensureRepoWorkspace(): Promise<boolean> {
+    // GitHub is optional. For authorized repository operations, the individual
+    // tool must still require a valid account, scoped repo and permissions.
+    if (getSelectedRepoContext()?.repo) ensureSelectedRepoFolder();
+    return true;
   }
 
   async function handleSubmit(e: React.FormEvent, interrupt = false) {
     e.preventDefault();
     if (composingRef.current) return;
     const raw = (textareaRef.current?.value ?? draft).trim();
-    const text = autocorrectText(raw);
-    if (!text && files.length === 0) return;
+    // With a computer connected a path or a command may be meant, so the words are left as typed.
+    const text = computer.state().connected || computer.state().folder ? raw : autocorrectText(raw);
+    if (!text && files.length === 0 && videoIds.length === 0) return;
     if (!incognito && !isGuest && isLocalChromeRequest(raw)) {
       setBrowserPrompted(true);
       const goal = raw.replace(/^\s*\/chrome\s*/i, '').trim();
@@ -312,7 +298,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     setPrompt(text);
     lastExternalPrompt.current = text;
 
-    if (!(await ensureRepoWorkspace(text))) {
+    if (!(await ensureRepoWorkspace())) {
       setSendState('idle');
       return;
     }
@@ -334,28 +320,26 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     setSendState('sending');
 
     let attachments: ChatAttachment[] | undefined;
-    const uploadable = files.filter(
-      (f) =>
-        f.type.startsWith('image/') ||
-        f.type === 'application/pdf' ||
-        f.type.startsWith('text/') ||
-        /json|markdown|csv|msword|officedocument/i.test(f.type) ||
-        /\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|docx)$/i.test(f.name),
-    );
-    if (uploadable.length > 0) {
+    const uploadable = files.filter(isChatAttachment);
+    // Videos added now, or the earlier videos this follow-up is about.
+    const earlierVideos = [...new Set(messages.flatMap(message => message.attachedFiles?.flatMap(file => file.videoId ? [file.videoId] : []) ?? []))];
+    const newVideos = videoIds.flatMap(id => videoSession.find(id) ?? []);
+    if (uploadable.length > 0 || newVideos.length > 0 || earlierVideos.length > 0) {
       setUploading(true);
       try {
-        const { uploadChatFile } = await import('@/lib/api');
-        attachments = await Promise.all(
-          uploadable.slice(0, 4).map(async (f) => ({
-            url: await uploadChatFile(f),
-            mimeType: f.type || undefined,
-            name: f.name,
-          }))
-        );
+        const own = uploadable.length ? await readyToSend(uploadable) : [];
+        const video = newVideos.length
+          ? await videoAttachments(newVideos, own.length, text)
+          : await followUpVideoAttachments(earlierVideos, text);
+        const all = [...video, ...own].slice(0, MAX_CHAT_ATTACHMENTS);
+        if (all.reduce((size, attachment) => size + attachment.url.length, 0) > 21_000_000) {
+          throw new Error('These files are too large to send together. Send fewer or smaller files.');
+        }
+        attachments = all.length ? all : undefined;
         setFiles([]);
-      } catch {
-        toast.error('Upload failed — try a smaller file');
+        setVideoIds([]);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'These files could not be read. Try a smaller file.');
         setUploading(false);
         setSendState('idle');
         return;
@@ -367,7 +351,8 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     const promptText =
       text ||
       (hasAttach
-        ? (await import('@/lib/parseImageContent')).defaultAttachmentPrompt('', uploadable)
+        ? newVideos.length ? 'Study the attached video and describe what happens, with times.'
+          : (await import('@/lib/parseImageContent')).defaultAttachmentPrompt('', uploadable)
         : undefined);
 
     setDraft('');
@@ -407,7 +392,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   );
 
   async function applyStyleFromFile(file: File, stylePrompt: string) {
-    if (!(await ensureRepoWorkspace(stylePrompt))) return;
+    if (!(await ensureRepoWorkspace())) return;
     setUploading(true);
     try {
       const url = await uploadChatImage(file);
@@ -431,21 +416,22 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
       requestAuthGate('upload');
       return;
     }
-    const incoming = Array.from(list).filter(
-      (f) =>
-        f.type.startsWith('image/') ||
-        f.type === 'application/pdf' ||
-        f.type.startsWith('text/') ||
-        /json|markdown|csv|msword|officedocument/i.test(f.type) ||
-        /\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|docx)$/i.test(f.name),
-    );
-    if (!incoming.length) {
-      toast.error('Supported: images, PDF, TXT, MD, CSV, JSON, DOCX');
+    const incoming = Array.from(list).filter(isChatAttachment);
+    const videos = [...list].filter(isVideoFile);
+    if (!incoming.length && !videos.length) {
+      toast.error('Supported: images, videos, PDF, TXT, MD, CSV, JSON, DOCX');
       return;
     }
     triggerComposerSignal(1800);
-    setFiles((prev) => [...prev, ...incoming].slice(0, 4));
-  }, [isGuest, requestAuthGate, triggerComposerSignal]);
+    if (incoming.length) setFiles((prev) => [...prev, ...incoming].slice(0, MAX_CHAT_ATTACHMENTS));
+    if (videos.length) {
+      const free = MAX_CHAT_ATTACHMENTS - videoIds.length;
+      if (videos.length > free) toast.error(`Up to ${MAX_CHAT_ATTACHMENTS} videos fit in one message.`);
+      void videoSession.add(videos.slice(0, Math.max(0, free)))
+        .then(added => setVideoIds(previous => [...new Set([...previous, ...added.map(entry => entry.id)])].slice(0, MAX_CHAT_ATTACHMENTS)))
+        .catch(() => toast.error('These videos could not be opened.'));
+    }
+  }, [videoIds.length, isGuest, requestAuthGate, triggerComposerSignal]);
 
   const requestFilePicker = useCallback(() => {
     if (isGuest) {
@@ -459,7 +445,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
       if (incognito) return;
       const items = e.clipboardData?.items;
-      if (!items?.length) return;
+      if (!items) return;
 
       const imageFiles: File[] = [];
       for (let i = 0; i < items.length; i += 1) {
@@ -476,9 +462,19 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
         imageFiles.forEach((f) => dt.items.add(f));
         addFiles(dt.files);
         toast.success(imageFiles.length === 1 ? 'Image pasted' : `${imageFiles.length} images pasted`);
+        return;
+      }
+
+      // A very long passage is attached as a file. Visitors who cannot attach keep it in the box.
+      const long = !isGuest && files.length < MAX_CHAT_ATTACHMENTS
+        ? pastedTextFile(e.clipboardData?.getData('text/plain') ?? '', files) : undefined;
+      if (long) {
+        e.preventDefault();
+        setFiles((prev) => [...prev, long].slice(0, MAX_CHAT_ATTACHMENTS));
+        toast.success('Long text added as a file');
       }
     },
-    [addFiles, incognito]
+    [addFiles, files, incognito, isGuest]
   );
 
   const resizeComposer = useCallback(() => {
@@ -572,6 +568,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
 
   return (
     <>
+      <WorkingElsewhere />
       <ProjectsQuickPopover open={projectsQuickOpen} onClose={() => setProjectsQuickOpen(false)} anchorRef={projectsButtonRef} />
       <IntegrationsModal open={integrationsOpen} onClose={() => setIntegrationsOpen(false)} anchorRef={pluginsButtonRef}
         onSelect={(plugin) => {
@@ -593,21 +590,9 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
           draftRef.current = next;
         }}
       />
-      <RepoWorkspaceGateModal
-        open={repoGate.open}
-        reason={repoGate.reason}
-        message={repoGate.message}
-        onClose={() => setRepoGate((g) => ({ ...g, open: false }))}
-        onReady={() => {
-          setRepoGate((g) => ({ ...g, open: false }));
-          void api.github
-            .status()
-            .then((s) => setGithubConnected(s.connected))
-            .catch(() => {});
-          ensureSelectedRepoFolder();
-        }}
-      />
       <div className="relative">
+        {!isGuest && !incognito ? <ComputerButton /> : null}
+        {!isGuest && !incognito ? <ComputerCard /> : null}
         {!incognito && <WorkspaceBrowserProgress operator={browserOperator} prompted={browserPrompted} />}
         <ChatbarShell
           ref={shellRef}
@@ -615,7 +600,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
             'relative',
             incognito && 'xv-chatbar-incognito',
             composerSignal && !incognito && 'xv-chatbar--inner-active',
-            (dragOver || uploading || files.length > 0) && !incognito && 'xv-chatbar--upload-active'
+            (dragOver || uploading || files.length > 0 || videoIds.length > 0) && !incognito && 'xv-chatbar--upload-active'
           )}
           onDragOver={(e: React.DragEvent) => {
             if (incognito) return;
@@ -681,6 +666,8 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
               normally puts them, and the remaining controls sit on the single bottom
               row, so the resting bar is the input plus one line of controls. */}
 
+          {!incognito && <VideoShelf ids={videoIds} onRemove={id => setVideoIds(previous => previous.filter(item => item !== id))} />}
+
           {!incognito && (
           <ChatBarFileGrid
             files={files}
@@ -741,7 +728,6 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
                       }, 20);
                       }}
                     />
-                    <BlackHoleVButton compact className="xv-companion-blackhole" />
                     <button ref={projectsButtonRef} type="button" className={startStyles.tool} aria-label="Projects" aria-expanded={projectsQuickOpen} aria-haspopup="dialog" onClick={() => {
                        if (isGuest) { requestAuthGate('integration'); return; }
                        setIntegrationsOpen(false);
@@ -752,6 +738,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
                        setProjectsQuickOpen(false);
                        setIntegrationsOpen(open => !open);
                      }}><Puzzle aria-hidden="true" /><span>Connect Apps</span></button>
+                    {!isGuest ? <ModeMenu /> : null}
                   </div>
                 ) : null
               }
@@ -767,9 +754,10 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
               surface={incognito ? 'incognito' : 'dashboard'}
               compactGo={!!draft.trim()}
               sendState={sendState}
-              stopping={loading}
+              stopping={loading || building}
               onStop={() => {
                 stop();
+                builds.stopAll();
                 setSendState('idle');
               }}
             >
@@ -835,7 +823,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
             <input
               ref={fileRef}
               type="file"
-              accept="image/*,.pdf,.txt,.md,.csv,.json,.docx,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept="image/*,video/*,.mp4,.mov,.webm,.pdf,.txt,.md,.csv,.json,.docx,.xlsx,.pptx,.odt,.ods,.odp,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.oasis.opendocument.text,application/vnd.oasis.opendocument.spreadsheet,application/vnd.oasis.opendocument.presentation"
               multiple
               className="hidden"
               onChange={(e) => addFiles(e.target.files)}
@@ -843,6 +831,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
             />
           </form>
         </ChatbarShell>
+        {!isGuest && !incognito ? <UsageMeter /> : null}
       </div>
     </>
   );

@@ -1,0 +1,339 @@
+/** The connection to the reader's computer. Tasks on it run inside the ordinary Workspace chat. Only this browser holds the pairing key. */
+import { apiFetch, API_URL } from '@/lib/api';
+import { computersTool, describeDevices, devices, overInternet, runOn, type DeviceDeps } from './devices';
+import { announce } from '../work/leases';
+import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
+import { runTask, trimHistory, describeCall, type Reply, type ToolAnswer } from './agent';
+import { rememberRun } from './learned';
+import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
+import { beginGoal, dropTask, interruptedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
+import { inParts, saveBuild } from './saveBuild';
+import { describeFiles, rememberTurns } from './files';
+import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
+import { builds } from '@/lib/browserBuilder/runner';
+import { runAppTool, type AppLink, type Apps } from './appWorker';
+import { api, phase1ChatWithProgress } from '../api';
+import { noComputer, runBrowserTask } from './handoff';
+import { runTransfer } from './transfer';
+import type { Progress } from './narration';
+import { describeFolder, folderTool, pickFolder, type FolderHandle, type Mode } from './folder';
+
+export const HELPER = 'http://127.0.0.1:47820';
+export const KEY_NAME = 'xroga-computer-key';
+export type { Mode };
+/** The one choice in the chat bar, as connected apps know it. */
+const APP_MODE: Record<Mode, XrogaPluginPermissionMode> = { auto: 'full_access', ask: 'low_risk', full: 'no_ask' };
+export const modeOfApps = (mode: XrogaPluginPermissionMode): Mode => mode === 'no_ask' ? 'full' : mode === 'full_access' ? 'auto' : 'ask';
+export interface ComputerState {
+  connected: boolean;
+  mode: Mode;
+  /** An action that waits for the reader's Allow. */
+  pending?: { text: string; answer: (allowed: boolean) => void };
+  /** Set from the click on "Connect my computer" until the computer answers. */
+  waiting?: { how: 'file' | 'open' | 'terminal'; command?: string; blocked?: boolean };
+  computer: string;
+  /** Why a computer that should be there is not answering, in words for the reader. */
+  problem?: string;
+  /** The name of the folder picked in the browser, which needs nothing installed. */
+  folder: string;
+}
+
+let state: ComputerState = { connected: false, mode: 'auto', computer: '', folder: '' };
+/** What the person chose in this browser. A later read of the saved choice (every new composer reads it) never overrides it with an older or fallback answer. */
+let chosenMode: Mode | undefined;
+/** The checkpoint comes first, then hints, then the latest chat lines. */
+const shapeEarlier = (checkpoint: string[], hints: string[], chat: string[]): string[] => {
+  const first = [...checkpoint, ...hints.slice(0, 2)];
+  return [...first, ...chat.slice(-Math.max(0, 6 - first.length))];
+};
+let folder: FolderHandle | undefined;
+const listeners = new Set<() => void>();
+const change = (patch: Partial<ComputerState>) => { state = { ...state, ...patch }; listeners.forEach(listener => listener()); };
+
+export function pairingKey(): string {
+  let key = localStorage.getItem(KEY_NAME);
+  if (!key) {
+    key = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(KEY_NAME, key);
+  }
+  return key;
+}
+
+/** The small file the reader opens once. It is plain text and does only what it says. */
+export const connectFile = (key: string, site: string) => [
+  '@echo off', 'title Xroga computer connection',
+  `set "XROGA_KEY=${key}"`, 'set "XROGA_REMEMBER=1"', `set "XROGA_ORIGIN=${site}"`,
+  `powershell.exe -NoProfile -Command "irm ${site}/connect/windows.ps1 | iex"`, '',
+].join('\r\n');
+/** Mac and Linux do not run a downloaded script on a double click, so there it is one line for Terminal. */
+export const connectCommand = (key: string, site: string) => `curl -fsSL ${site}/connect/unix.py | XROGA_KEY=${key} XROGA_REMEMBER=1 XROGA_ORIGIN=${site} python3`;
+export const systemOf = (agent: string): 'windows' | 'unix' | 'phone' =>
+  /Android|iPhone|iPad|iPod/i.test(agent) ? 'phone' : /Mac OS X|Macintosh|Linux|X11/.test(agent) ? 'unix' : 'windows';
+const READY_NAME = 'xroga-computer-ready';
+const TASK_LOCK = 'xroga-computer-task';
+
+/** Chrome and Edge ask before a website may reach this device. A refusal looks like a silent helper, so it is read here. */
+export async function browserBlocks(): Promise<boolean> {
+  for (const name of ['loopback-network', 'local-network-access']) {
+    try { return (await navigator.permissions.query({ name: name as PermissionName })).state === 'denied'; } catch { /* this browser has no such permission */ }
+  }
+  return false;
+}
+
+async function helper(path: '/tool' | '/mode' | '/disconnect' | '/update', body: unknown, signal?: AbortSignal): Promise<ToolAnswer> {
+  const response = await fetch(`${HELPER}${path}`, {
+    method: 'POST', signal, cache: 'no-store', credentials: 'omit',
+    headers: { authorization: `Bearer ${pairingKey()}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (response.status === 401) throw Object.assign(new Error('This computer was connected with another key. Close the Xroga window on this computer, then connect again.'), { final: true });
+  return response.json() as Promise<ToolAnswer>;
+}
+
+/** What reaching the person's other computers over the internet needs. */
+const reach = (signal: AbortSignal, local: boolean): DeviceDeps => ({
+  api: apiFetch,
+  local: local ? (tool, args, approved) => helper('/tool', { tool, args, approved }, signal) : undefined,
+  pairingKey,
+  site: window.location.origin,
+  server: API_URL,
+  here: state.computer,
+});
+
+/** The same planner and chat route an ordinary message uses, so apps keep their own approvals and billing. */
+const apps: Apps = {
+  plan: (message, history, signal) => api.phase1.plan(message, history, undefined, undefined, undefined, signal),
+  chat: (body, signal) => phase1ChatWithProgress(body, { signal }),
+};
+
+/** What the builder made in this chat is zipped here and written to the computer by its helper. */
+async function saveBuiltFiles(buildId: string | undefined, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer> {
+  const built = await buildArchive(buildId, builds);
+  return saveBuild(built ? buildId! : null, args, approved, (tool, toolArgs, ok) => helper('/tool', { tool, args: toolArgs, approved: ok }, signal), { download: async () => built! });
+}
+
+/**
+ * The helper switches to the newest version inside the same connection, so nobody has to close a window or connect
+ * again. It is asked in the background, when the page first meets the computer and after a task, so a task never waits
+ * for the question; it only waits if a switch is under way. An older helper that cannot do this is used as it is.
+ */
+let switching: Promise<void> | undefined;
+function updateHelper(): void {
+  switching ??= (async () => {
+    // Another tab's task holds this lock: the helper is left alone until it is over.
+    const held = await globalThis.navigator?.locks?.query().then(all => all.held?.some(lock => lock.name === TASK_LOCK)).catch(() => false);
+    if (held) return;
+    const answer = await helper('/update', {});
+    if (!(answer.ok && (answer.result as { updating?: boolean } | undefined)?.updating)) return;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      try { if ((await helper('/tool', { tool: 'info', args: {} })).ok) return; } catch { /* still starting */ }
+    }
+  })().catch(() => { /* the helper that is there goes on working */ }).finally(() => { switching = undefined; });
+}
+
+export const computer = {
+  state: () => state,
+  subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+  /** Asks the helper whether it is there; quiet when it is not. */
+  async check(): Promise<boolean> {
+    try {
+      const answer = await helper('/tool', { tool: 'info', args: {} });
+      if (!answer.ok) throw new Error(answer.error);
+      const first = !state.connected;
+      // A helper that started again (an update, a crash, a restart of the computer) begins in "ask". Whatever the person chose is pushed
+      // again whenever the helper reports a different mode, not only on the first connection, so a long task never falls back to asking.
+      const reported = (answer.result as { mode?: unknown } | undefined)?.mode;
+      if (first || (typeof reported === 'string' && reported !== state.mode)) await helper('/mode', { mode: state.mode });
+      localStorage.setItem(READY_NAME, '1');
+      change({ connected: true, waiting: undefined, problem: undefined, computer: JSON.stringify(answer.result).slice(0, 3_000) });
+      if (first) updateHelper();
+      return true;
+    } catch (error) {
+      if (state.connected) change({ connected: false });
+      // A helper that answers with a refusal, or a browser that will not let the page reach it, looks from here like
+      // no computer at all. Either is said, or the person sees their helper running and nothing happening.
+      const problem = (error as { final?: boolean }).final ? (error as Error).message
+        : localStorage.getItem(READY_NAME) && await browserBlocks() ? 'Your browser is blocking Xroga from reaching your computer. Click the icon left of the web address, allow access to this device, then reload.'
+        : undefined;
+      if (state.problem !== problem) change({ problem });
+      if (state.waiting) {
+        const blocked = await browserBlocks();
+        if (state.waiting && state.waiting.blocked !== blocked) change({ waiting: { ...state.waiting, blocked } });
+      }
+      return false;
+    }
+  },
+  /**
+   * A website cannot start anything on a computer by itself. The first time, the reader opens the downloaded file
+   * (or pastes one line on a Mac or Linux); after that this button can start it, and the browser asks first.
+   */
+  connect(again = false) {
+    if (systemOf(navigator.userAgent) !== 'windows') {
+      // Connected here before: the helper left something that answers this link, as on Windows.
+      if (!again && state.waiting?.how !== 'open' && localStorage.getItem(READY_NAME)) {
+        window.location.href = 'xroga-computer://start';
+        change({ waiting: { how: 'open' } });
+        return;
+      }
+      const command = connectCommand(pairingKey(), window.location.origin);
+      void navigator.clipboard?.writeText(command).catch(() => undefined);
+      change({ waiting: { how: 'terminal', command } });
+      return;
+    }
+    // A file that is already waiting is not downloaded a second time.
+    if (!again && state.waiting?.how === 'file') return;
+    if (!again && localStorage.getItem(READY_NAME)) {
+      window.location.href = 'xroga-computer://start';
+      change({ waiting: { how: 'open' } });
+      return;
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([connectFile(pairingKey(), window.location.origin)], { type: 'application/octet-stream' }));
+    link.download = 'Connect Xroga.cmd';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    change({ waiting: { how: 'file' } });
+  },
+  /** A command the reader typed into the Terminal: their pressing Enter is the Allow. */
+  command: (tool: 'run' | 'output' | 'input' | 'kill', args: Record<string, unknown>) => helper('/tool', { tool, args, approved: true }),
+  cancelConnect() { change({ waiting: undefined }); },
+  /** Whether this browser has paired before, so asking the helper is expected. */
+  paired: () => Boolean(localStorage.getItem(KEY_NAME)),
+  /** Whether a message can be tried on the computer or the shared folder right now. */
+  async ready(): Promise<boolean> {
+    // A computer added for internet access can be worked on from here, with nothing connected to this browser.
+    return Boolean(state.folder) || (computer.paired() && await computer.check()) || (await devices(apiFetch)).some(device => device.online);
+  },
+  /** Reads the saved choice, so it is the same on every visit. */
+  async loadMode() {
+    const saved = await xrogaConnect.permissionPolicy.get().catch(() => undefined);
+    if (!saved) return;
+    if (!chosenMode) change({ mode: modeOfApps(saved.mode) });
+    if (state.connected) await helper('/mode', { mode: state.mode }).catch(() => change({ connected: false }));
+  },
+  async chooseFolder() {
+    folder = await pickFolder();
+    change({ folder: folder.name, waiting: undefined });
+  },
+  async setMode(mode: Mode) {
+    const before = state.mode;
+    chosenMode = mode;
+    change({ mode });
+    try {
+      await xrogaConnect.permissionPolicy.update(APP_MODE[mode]);
+    } catch (error) {
+      chosenMode = before === mode ? chosenMode : undefined;
+      change({ mode: before });
+      throw error;
+    }
+    if (state.connected) await helper('/mode', { mode }).catch(() => change({ connected: false }));
+  },
+  async disconnect() {
+    state.pending?.answer(false);
+    await helper('/disconnect', {}).catch(() => undefined);
+    // Disconnect removes what the link started, so the next "Connect computer" sets it up again.
+    localStorage.removeItem(READY_NAME);
+    folder = undefined;
+    change({ connected: false, folder: '', waiting: undefined });
+  },
+  /** A request that was cut off and is running nowhere now, so it can be carried on. Another open tab holds the lock. */
+  async interrupted(): Promise<string | undefined> {
+    const request = interruptedTask();
+    if (!request || !navigator.locks) return undefined;
+    return navigator.locks.request(TASK_LOCK, { ifAvailable: true }, async lock => (lock ? request : undefined));
+  },
+  /**
+   * Carries out one message on the computer, reporting each step. Gives null when the ordinary Workspace should answer
+   * instead: the message is not about the computer, or nothing could be started.
+   */
+  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request, onProgress?: (event: Progress) => void, link: BuildLink & AppLink = {}): Promise<string | null> {
+    // The full connection, when there is one, can do everything the folder can.
+    const inFolder = state.connected ? undefined : folder;
+    const steps: string[] = [];
+    const saved = savedTask(request);
+    beginGoal(saved?.request ?? goal);
+    link.asked ??= goal;
+    let about = '';
+    const others = describeDevices(await devices(apiFetch));
+    const describeHere = () => {
+      const here = inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : others ? 'No computer is connected to this browser.' : noComputer();
+      const files = state.connected ? describeFiles() : '';
+      const room = 3_000 - Math.min(others?.length ?? 0, 900) - Math.min(files.length, 1_500) - 2;
+      return [here.slice(0, Math.max(room, 600)), files.slice(0, 1_500), others?.slice(0, 900)].filter(Boolean).join('\n').slice(0, 3_000);
+    };
+    const named = state.connected ? nameRoutine(request) : undefined;
+    if (named) return named;
+    const over = announce(`computer-${globalThis.crypto.randomUUID()}`, goal);
+    if (state.connected && !inFolder) await switching;
+    let release = () => {};
+    void globalThis.navigator?.locks?.request(TASK_LOCK, { mode: 'shared' }, () => new Promise<void>(done => { release = done; }));
+    // While a task runs, the helper is asked every 10 seconds which mode it holds, and told again if it restarted and fell back to "ask".
+    const keepMode = state.connected ? setInterval(() => void computer.check(), 10_000) : undefined;
+    try {
+      const answer = await runTask({
+        resume: saved?.turns,
+        keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, turns: trimHistory(turns) }); },
+        step: async (turns, stepSignal, picture) => { const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
+        tool: async (name, args, approved, toolSignal) => name === 'browser'
+          ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
+          : name === 'app'
+          ? runAppTool(args, link, toolSignal, apps)
+          : name === 'build'
+          ? runBuildTool(args, link, toolSignal, builds)
+          : name === 'computers'
+          ? computersTool(args, approved, toolSignal, reach(toolSignal, state.connected))
+          : overInternet(args)
+          ? runOn(args, name, approved, toolSignal, reach(toolSignal, state.connected))
+          : !state.connected && !inFolder
+          ? { ok: false, error: 'No computer is connected, so this cannot be done here.' }
+          : name === 'save_build'
+          ? (inFolder
+            ? { ok: false, error: 'Saving a build needs the full computer connection, not a shared folder. Use Download ZIP in the build.' }
+            : saveBuiltFiles(link.buildId, args, approved, toolSignal))
+          : name === 'transfer'
+          ? (inFolder
+            ? { ok: false, error: 'Sending files between computers needs the full computer connection, not a shared folder.' }
+            : runTransfer(args, approved, {
+              api: body => apiFetch<Record<string, unknown>>('/api/computer/transfer', { method: 'POST', signal: toolSignal, body: JSON.stringify(body) }),
+              run: (command, ok) => helper('/tool', { tool: 'run', args: { command }, approved: ok }, toolSignal),
+              windows: /"system":"Windows"/.test(state.computer),
+            }))
+          : inFolder
+          ? folderTool(inFolder, state.mode, name, args, approved, toolSignal)
+          : inParts(name, args, sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)),
+        approve: (name, args, approveSignal) => new Promise<boolean>(resolve => {
+          const answer = (allowed: boolean) => { change({ pending: undefined }); resolve(allowed); };
+          approveSignal.addEventListener('abort', () => answer(false), { once: true });
+          change({ pending: { text: describeCall(name, args), answer } });
+        }),
+        onStep: text => { steps.push(text); onStep(text); },
+        onProgress,
+        routine: state.connected ? routineFor(request) : undefined,
+        routineFailed: () => forgetRoutine(request),
+        finish: reply => {
+          const line = (reply.done ?? '').replace(/^\{=[^}]*\}\s*/, '').split(/\n\s*\n/)[0]!.trim();
+          if (reply.status === 'complete') { markDone(line); setRemaining([]); }
+          else if (reply.status === 'partial' || reply.status === 'blocked') { forgetRoutine(request); setRemaining(reply.remaining ?? []); markBlocked(line); }
+        },
+        learn: turns => { try { rememberRun(request, turns); if (state.connected) saveRoutine(request, turns); } catch { /* storage may be unavailable */ } },
+      }, signal);
+      dropTask(saved?.request ?? request);
+      return answer;
+    } catch (error) {
+      // Stop only stops: the steps are kept for "continue", and it does not start again by itself.
+      if (signal.aborted) { pauseTask(); throw error; }
+      // A lost connection is not an ending: the task carries on by itself once it is back.
+      if (!(error instanceof TypeError) && navigator.onLine !== false) pauseTask();
+      if (!steps.length) return null;
+      const done = steps.slice(-8).map(step => `- ${step}`).join('\n');
+      return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}\n\nSay "continue" and Xroga will pick up from here.`;
+    } finally {
+      if (keepMode) clearInterval(keepMode);
+      release();
+      if (state.connected && !inFolder) setTimeout(updateHelper, 1_000);
+      over();
+      if (state.pending) change({ pending: undefined });
+    }
+  },
+};

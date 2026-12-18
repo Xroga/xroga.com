@@ -1,8 +1,11 @@
 import type { ChatMessage } from '@/context/TerminalChatContext';
 import { getSelectedRepoContext } from '@/lib/repoContext';
 import { messagesForStorage, safeStorageSet } from '@/lib/storageSafe';
+import { allArchiveEntries, deleteArchiveEntry, putArchiveEntries } from '@/lib/chatArchiveStore';
 
 const KEY = 'xroga_chat_archive';
+/** Characters the quick list in localStorage may use of the browser's roughly 5 MB. It is a cache: every chat is also kept whole in the local database (chatArchiveStore), and none is dropped. */
+const ARCHIVE_SHARE = 1_500_000;
 
 export interface ChatArchiveEntry {
   id: string;
@@ -17,13 +20,18 @@ export interface ChatArchiveEntry {
   createdAt: string;
 }
 
+let copied = false;
+
 export function loadChatArchive(): ChatArchiveEntry[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as ChatArchiveEntry[];
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    // Chats saved before the local database existed are copied into it once; the copy is repeatable and removes nothing.
+    if (!copied && parsed.length) void putArchiveEntries(parsed).then((done) => { copied = done; });
+    return parsed;
   } catch {
     return [];
   }
@@ -35,7 +43,12 @@ function save(entries: ChatArchiveEntry[]) {
     ...e,
     messages: messagesForStorage(e.messages),
   }));
-  safeStorageSet(localStorage, KEY, JSON.stringify(slim));
+  // The browser keeps about 5 MB for everything Xroga saves here, so this copy never takes more than its share. The newest
+  // chats are kept; when a write is still refused, the oldest local copies go first until it fits.
+  let keep = slim;
+  let json = JSON.stringify(keep);
+  while (keep.length > 1 && json.length > ARCHIVE_SHARE) { keep = keep.slice(0, Math.ceil(keep.length * 0.8)); json = JSON.stringify(keep); }
+  while (!safeStorageSet(localStorage, KEY, json) && keep.length > 1) { keep = keep.slice(0, Math.ceil(keep.length / 2)); json = JSON.stringify(keep); }
 }
 
 export function archiveChatTurn(opts: {
@@ -65,12 +78,24 @@ export function archiveChatTurn(opts: {
     createdAt: new Date().toISOString(),
   };
 
+  // The whole chat is kept in the local database first; the quick list below may be trimmed, this copy never is.
+  void putArchiveEntries([{ ...entry, messages: messagesForStorage(entry.messages) }]);
   const existing = loadChatArchive().filter((e) => e.id !== entry.id);
   save([entry, ...existing]);
   return entry;
 }
 
+/** Every saved chat on this computer: the whole local database and the quick list, newest first. */
+export async function loadFullChatArchive(): Promise<ChatArchiveEntry[]> {
+  const kept = new Map<string, ChatArchiveEntry>();
+  for (const entry of await allArchiveEntries()) kept.set(entry.id, entry);
+  for (const entry of loadChatArchive()) if (!kept.has(entry.id)) kept.set(entry.id, entry);
+  return [...kept.values()].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+}
+
+/** Only the person's own delete removes a chat. */
 export function removeChatArchiveEntry(id: string) {
+  void deleteArchiveEntry(id);
   save(loadChatArchive().filter((e) => e.id !== id));
 }
 

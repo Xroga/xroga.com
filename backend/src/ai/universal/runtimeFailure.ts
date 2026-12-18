@@ -103,6 +103,20 @@ export function publicRuntimeFailure(error: unknown): {
       },
     };
   }
+  // The reader is told what to change, rather than that something inside Xroga broke.
+  if (error && typeof error === 'object' && (error as { code?: unknown }).code === 'MODEL_CREDENTIAL_EGRESS_DENIED') {
+    return { status: 422, body: { error: 'Your message looks like it holds a password or secret key, so it was not sent to the AI. Remove it, or describe it in other words, and send again.',
+      code: 'SAFETY_BLOCKED', retryable: false } };
+  }
+  // A full plan is the reader's to know about, in plain words. It was answered as an internal error.
+  const limit = error as { code?: unknown; nextUnlockAt?: unknown; full?: unknown; message?: unknown } | null;
+  if (limit && typeof limit === 'object' && (limit.code === 'PAID_PROVIDER_CAPACITY_UNAVAILABLE' || limit.code === 'OUT_OF_TOKENS')) {
+    if (limit.full === false) return { status: 503, body: { error: String(limit.message), code: 'PROVIDER_UNAVAILABLE', retryable: true } };
+    const opens = typeof limit.nextUnlockAt === 'string' && !Number.isNaN(Date.parse(limit.nextUnlockAt))
+      ? ` More opens on ${new Date(limit.nextUnlockAt).toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).replace(' at ', ', ')} UTC.` : '';
+    return { status: 402, body: { error: `You have reached your plan’s usage limit for now.${opens} Your work is saved. You can see the meter under Plan usage, or upgrade your plan.`,
+      code: 'CAPABILITY_TEMPORARILY_UNAVAILABLE', retryable: false } };
+  }
   if (isRuntimeFailure(error)) {
     return {
       status: error.status,

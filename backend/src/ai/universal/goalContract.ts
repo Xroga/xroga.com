@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { answerObligationsSchema, assessPresentationCoverage, presentationPlanSchema } from '../responsePresentation.js';
+import { DEEPSEEK_QUERY_MAX, EXTRA_PUBLIC_SEARCHES } from '../researchSearchProvider.js';
 
 export const SEMANTIC_INTENTS = [
   'ANSWER',
@@ -201,6 +202,10 @@ export const goalContractSchema =
         officialDomains: [],
       }),
 
+    publicWebQuery: z.string().trim().min(1).refine(query => [...query].length <= DEEPSEEK_QUERY_MAX).nullish(),
+    /** Further public lookups the same question needs. Each passes the same checks and is priced like the first. */
+    publicWebQueries: z.array(z.string().trim().min(1).refine(query => [...query].length <= DEEPSEEK_QUERY_MAX)).max(EXTRA_PUBLIC_SEARCHES).optional(),
+
     previewRequirement:
   z
     .enum([
@@ -313,6 +318,8 @@ const GOAL_KEYS =
     'requiredAuthorities',
     'freshnessRequirement',
     'sourcePolicy',
+    'publicWebQuery',
+    'publicWebQueries',
     'previewRequirement',
     'publicationRequirement',
     'deploymentRequirement',
@@ -560,6 +567,22 @@ export function normalizePlannerDecisionCandidate(
       unknown
     >;
 
+  const query = typeof decision.publicWebQuery === 'string' ? decision.publicWebQuery.trim() : '';
+  // Keep actual project and attachment identifiers out of a public query.
+  // These are supplied context values, never a list of banned search words.
+  const contextIdentifiers = [input.projectContext?.repo, input.projectContext?.branch, input.projectContext?.projectRoot,
+    ...input.attachments.map(file => file.name)];
+  const includesContext = contextIdentifiers.some(identifier => identifier && /[./\\]/u.test(identifier) && identifier.length > 3
+    && query.toLowerCase().includes(identifier.toLowerCase()) && !input.message.toLowerCase().includes(identifier.toLowerCase()));
+  const publicWebQuery = query && [...query].length <= DEEPSEEK_QUERY_MAX && !includesContext ? query : null;
+  const namesContext = (candidate: string) => contextIdentifiers.some(identifier => identifier && /[./\\]/u.test(identifier) && identifier.length > 3
+    && candidate.toLowerCase().includes(identifier.toLowerCase()) && !input.message.toLowerCase().includes(identifier.toLowerCase()));
+  const publicWebQueries = publicWebQuery && Array.isArray(decision.publicWebQueries)
+    ? [...new Set(decision.publicWebQueries.flatMap(item => typeof item === 'string' ? [item.trim()] : []))]
+      .filter(item => item && item !== publicWebQuery && [...item].length <= DEEPSEEK_QUERY_MAX && !namesContext(item))
+      .slice(0, EXTRA_PUBLIC_SEARCHES)
+    : [];
+
   const strings = (
     candidate: unknown,
   ): string[] =>
@@ -759,6 +782,9 @@ export function normalizePlannerDecisionCandidate(
             .officialDomains,
         ),
     },
+
+    ...(decision.publicWebQuery !== undefined ? { publicWebQuery } : {}),
+    ...(publicWebQueries.length ? { publicWebQueries } : {}),
 
     previewRequirement:
       explicitPreviewRequirement ===

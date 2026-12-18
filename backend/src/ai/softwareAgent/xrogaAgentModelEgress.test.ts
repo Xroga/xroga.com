@@ -29,8 +29,8 @@ test('real SoftwareAgent factory preserves budgeted positive execution and rejec
     if(url.origin==='https://api.zurelay.com'){
       calls++;assert.equal(url.pathname,'/v1/chat/completions');assert.equal(new Headers(init?.headers).get('authorization'),'Bearer synthetic-provider-key');assert.equal(new Headers(init?.headers).get('x-zurelay-fallback'),'off');
       sent.push(JSON.parse(String(init?.body)));
-      const frame={id:'synthetic-software-agent-request',model:'deepseek-v4.1-flash-1017',choices:[{index:0,delta:{content:'ordinary result'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}};
-      return new Response('data: '+JSON.stringify(frame)+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-software-agent-request','x-zurelay-model':'deepseek-v4.1-flash-1017'}});
+      const frame={id:'synthetic-software-agent-request',model:'deepseek-v4.1-flash-1214',choices:[{index:0,delta:{content:'ordinary result'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}};
+      return new Response('data: '+JSON.stringify(frame)+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-software-agent-request','x-zurelay-model':'deepseek-v4.1-flash-1214'}});
     }
     assert.equal(url.origin,'http://127.0.0.1:55436');
     if(url.pathname==='/rest/v1/model_provider_health'){

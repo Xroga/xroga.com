@@ -1,6 +1,7 @@
 export const SETTINGS_SECTION_IDS = [
   'general',
   'personalization',
+  'memory',
   'privacy',
   'data-ai',
   'plan',
@@ -22,6 +23,7 @@ export function sectionFromQuery(raw: string | null | undefined): SettingsSectio
   if (q.includes('personal')) return 'personalization';
   if (q.includes('theme')) return 'personalization';
   if (q.includes('companion')) return 'personalization';
+  if (q.includes('memor')) return 'memory';
   if (q.includes('privacy')) return 'privacy';
   if (q.includes('data')) return 'data-ai';
   if (q.includes('general')) return 'general';

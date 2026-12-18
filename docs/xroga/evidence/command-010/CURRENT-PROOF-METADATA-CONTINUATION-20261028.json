@@ -6,7 +6,14 @@
       "path": "docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/TRANSPORT-LIFETIME-PROOF-87e33b94.json",
       "historicalSha256": "9950d43b6acdd1c5ad4e4bf784ef5115d47af775141905e918525f4ac3cfb4a0",
-      "currentSha256": "05efd04f8f2e3e1f41da824ba25be96000b4b827ed2eda7d0c359e6b83a5a139",
+      "currentSha256": "a945c6878253c87ef24eaecc5427a5b1189b8c4f976cd6e58c68a33b108befb7",
+      "beforeStreamedAnswerSha256": "4d397820ded57d188d10be7b161f60cc52ae68c62e3f3c8c3e3e1ac30adc90dd",
+      "beforeTxtDownloadRoutingSha256": "2f143e3f6a8962acdde67ce8f5672d676de383232d67dd4691b144dbb5c1ec8e",
+      "beforeNamedDocumentPromptFixtureSha256": "80b4ea2aadb2c6b492bad62182fb59e111ccdc5044b001a9db4c0c102563b6c7",
+      "beforeWorkspaceAutomaticSearchResultStorageSha256": "39263d4084db7bff9c4e6fd33b8d10bbe6c2bb260a60c8a62474a810e4117cbf",
+      "beforeInlineCalculatorRoutingSha256": "a9fcd233225d8a1e243b3a9c26a787b532e5db6e31a8be6c0e6ded490879fbaf",
+      "beforePlannerCompletionDiagnosticsSha256": "0b2b44c1e6c6c2f3f186e540669e78464ff8c9b71a3bec72c19ad5d0f59c63df",
+      "beforeNativeOpenUiBenchmarkSha256": "f7c19d49f9d3433032b7f5bc8a1489acbaab698e6e9b05953527cae38f4e1024",
       "beforeAuraContinuationSha256": "70e9f401245efccf5abceeb405820c5d0b4f74895c4006a5353671c6b27c14c6",
       "beforeVoiceContinuationSha256": "8986e802f6e8a1435e18f4fe2bf6bcbad03d6ad907bca974721e70919e97b16e",
       "beforeNativePublicationSha256": "90dd03551344cf373a15e641ea37042614f54bb4dfe1dfbbe77d6ef832defd96",
@@ -25,20 +32,269 @@
       "guestRichGuideContinuation": "docs/xroga/evidence/response-experience-v2-906/live-generation-contract.md",
       "beforeCompletionSDKBindingSha256": "b52400f8baec06ca69c642b519bb53fa81d98cdffc8a490f5f821022318efd6f",
       "beforeStructuredWorkspaceSha256": "7a44e2551379a4a160f350a9b1c7ecb3e3fd63f5df6e4304545b97b335443f47",
-      "previousCurrentSha256": "7a44e2551379a4a160f350a9b1c7ecb3e3fd63f5df6e4304545b97b335443f47"
+      "previousCurrentSha256": "7a44e2551379a4a160f350a9b1c7ecb3e3fd63f5df6e4304545b97b335443f47",
+      "beforeNativeWorkspaceRoutingSha256": "def2738775df3226ffcc5a7947c1f6b972948f9b9a9d22f413667bf0207811de",
+      "beforeNativePlainPromptSha256": "c664925ba8b8f73ea316f91de601e4da85f384c7df716f9061c10cb99e0cc482",
+      "beforeLiveChromePreservationSha256": "c5dc2789581a52c827f1b03ad7fb78052704c0779a6d3611a2e0040df3f06385",
+      "beforeHostedWorkspaceStagingSha256": "7e8a157348ede2c414695ef4faa2cb8d2d5ccb5d95da9f2ddeaa99651883bb50",
+      "beforeWorkspaceResponseQualitySha256": "22f777e37d6c8467f7476dfc166d2557f938e83799b20f56fa1c4e1b1cb694e0",
+      "beforeNativeReadableCopyTestSha256": "0f043314a811aec04573e64a9fffefc78690bf27b3932228169bf27cc4069fc0",
+      "beforeNativeReasoningAlignmentSha256": "73b13f4edb75d5c3d708a74457e085652ccc5ea2c4388964adb2f3c68a927363",
+      "beforeBufferedDeadlineSha256": "4ae9e8734a9340e2b49541a87c1c059409846e95b129484c1fa5ca74242f336e",
+      "beforePlainReasoningDefaultSha256": "212cfc486f9423fa5eb5ab6d06408e7eaf90970b726dab5640b1a02a3622f859",
+      "beforeDeadlineAlignmentSha256": "1d6ff451122294fb65167bf3cacad79191a96920da105d9a8502bf18abb14640",
+      "beforeConnectCatalogCountSha256": "0f9c4e687480410bc71e5fafe8ad5eb2fc05360ad3b14c71effeae731f3d9912",
+      "beforeDraftRoutingSha256": "f616f0050bb16000ba0d3005f9627069005a4d613f4e051a0a74591bda1bc1ab",
+      "beforeWorkspaceReview20261119Sha256": "1586d0ded81b662449825ee102a4784be0542cebdf5c9dd4a478fb1ed1f8c290",
+      "beforeWorkspaceAutomaticSearchSha256": "1e2e190e9757dc038f9127a99124aaa348214a4668ec6cf7b1ff678273d48b6e",
+      "beforeWorkspaceProcessingStreamSha256": "53313e77b148c9f4faa914269903a4e122a34e3338c13ab749405ac48b0015a8",
+      "beforeFastChatSha256": "47dbcc747bf291bbec3fec69cf7d53679d1e6b9609fa45bb65e72dc6096bdb3a",
+      "historyAndSearchLimitRebinding": {
+        "previousSha256": "2b5a40d0634f4fd71971f725cbb3c10a6d2da45f454397c5799f9c13016f3f6b",
+        "ownerApproval": "On 2026-11-28 the repository owner asked in chat for the answer, history and search limits to be removed. They were then told that the server history change edits a security-reviewed file, that the records would state their approval and that no separate human code review is claimed, and were asked \"May I change the protected file for the chat history limit?\". They replied \"Yes, change it\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the owner-approved history and search limit change; its reviewed content is otherwise unchanged."
+      },
+      "answerSpeedRebinding": {
+        "previousSha256": "acc9265d487a1bd58c5eeb4fdbcfc2470b723e3f4452d5d206c1a432713e2731",
+        "ownerApproval": "On 2026-11-28 the repository owner was told that answers were slow because the model thinks privately before writing, that making them start at once changes a file protected by the security review records, and that their approval would be recorded there as before. They replied \"Yes, fix speed\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the owner-approved answer speed change; its reviewed content is otherwise unchanged."
+      },
+      "beforeCalculatorOutlineSha256": "45a8392ade8017e98ef2fd2a1653eb0545d74826bb2d675525064b8119844ef8",
+      "answerStartRebinding": {
+        "previousSha256": "67ab88c1073cd9688798fd7ddf186c04d1f7da6ea963cef66b38aeb7a036ec5e",
+        "ownerApproval": "On 2026-11-28 the repository owner was asked: \"May I tighten the web search rule in a protected file, then release and test live?\" They replied in chat, in Hindi, asking for every answer presentation issue to be completed end to end without blockers, and wrote that answers taking 70 to 80 seconds to appear are wrong and must be sped up; they had also reported too many web searches. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the owner-approved answer start and search change; its reviewed content is otherwise unchanged."
+      },
+      "visualReasoningRebinding": {
+        "previousSha256": "2f5728acb96b763d8baf315583e9909a1432ad7757745ea1ad2ffd0a57c3933d",
+        "ownerApproval": "On 2026-11-28 the repository owner was asked: \"May I tighten the web search rule in a protected file, then release and test live?\" They replied in chat, in Hindi, asking for every answer presentation issue to be completed end to end without blockers, and wrote that answers taking 70 to 80 seconds to appear are wrong and must be sped up; they had also reported too many web searches. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the visual answer reasoning repair; its reviewed content is otherwise unchanged."
+      },
+      "promptRestoreRebinding": {
+        "previousSha256": "dc2946f25d3d48d7782d59244d2c028b02f4c05080ba8992b32916f78b1bf304",
+        "ownerApproval": "On 2026-11-28 the repository owner was asked: \"May I tighten the web search rule in a protected file, then release and test live?\" They replied in chat, in Hindi, asking for every answer presentation issue to be completed end to end without blockers, and wrote that answers taking 70 to 80 seconds to appear are wrong and must be sped up; they had also reported too many web searches. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the answer instruction repair; its reviewed content is otherwise unchanged."
+      },
+      "attachmentLimitRebinding": {
+        "previousSha256": "5337860ad77b2d83312021da93ccc9e043c43ac595d9397e875959e8a9ecbf68",
+        "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the attachment limit change; its reviewed content is otherwise unchanged."
+      },
+      "videoAndLimitRebinding": {
+        "previousSha256": "577181a3f9a2c35755312b9c626cc9d50abbc2abfbc7fb92391d38d9ec2fbf4c",
+        "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for video inspection and answer limits; its reviewed content is otherwise unchanged."
+      },
+      "adaptiveAnswerRebinding": {
+        "previousSha256": "8f55abf0fc2b9ab0bc3ec31e4b014064728ccf5ec60a675d6a7f336da4c74164",
+        "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority in chat, in Hindi, to make answers adaptive for every prompt, remove the random red warnings, stop the claim that web search is unavailable, search automatically and keep sources, end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the PDF reading repair; its reviewed content is otherwise unchanged."
+      },
+      "answerBlocksRebinding": {
+        "previousSha256": "dcaeee94e162a2c050f92da2d3c86ae10be20fe3a4e0fc7de7929c9db965f0d7",
+        "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the drawn answer blocks change; its reviewed content is otherwise unchanged."
+      },
+      "answerPicturesProofUpdate": {
+        "previousSha256": "f4f226ddf72c40c3bb32a04e475b603dc1d55320ef92c80c93b96e13788a30fd",
+        "finding": "The proof changed only for the approved answer pictures change."
+      },
+      "pictureAllowlistRebinding": {
+        "previousSha256": "e2da34f3957fbe1b2a58d09f184b2d6550a249844ea98ef9d0464ff2e0eb2682",
+        "ownerApproval": "On 2026-11-29 the repository owner asked in chat to build the visuals and complete the answer presentation end to end from all angles (\"take actions build things\"), having earlier granted full approvals and authority for pictures from searched pages. The picture address fix closes a gap an automated security review reported. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the picture address fix; its reviewed content is otherwise unchanged."
+      },
+      "multiSearchRebinding": {
+        "previousSha256": "b9ffa2cd0d95ad05e79a858fc763ba365eaa87abc5d348aab99120753562fbe5",
+        "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the multiple search change; its reviewed content is otherwise unchanged."
+      },
+      "writtenPathRebinding": {
+        "previousSha256": "474e1aa2c749daa11fad39c362bb315fbc353212c5919fcbbaeb1b2933b931a8",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the single written presentation path change; its reviewed content is otherwise unchanged."
+      },
+      "comparisonGapsRebinding": {
+        "previousSha256": "080e78a0d83e942a4c07b9a7c2ae840a35b944d9ba6cc5873f082e5bf542c58d",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the comparison test fixes; its reviewed content is otherwise unchanged."
+      },
+      "namedPhotosRebinding": {
+        "previousSha256": "fb595ee98afea3ad08bf52ca08e1a889df7bbb00ecc872de0e3da4fafcfe1a5b",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the named photo change; its reviewed content is otherwise unchanged."
+      },
+      "codeAnswerRebinding": {
+        "previousSha256": "b67f94ef768b9c01ff32b899b98c665dcee4c236238e3186d9c5552f9ab59da8",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to complete all remaining weak and missing things end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the code answer routing change; its reviewed content is otherwise unchanged."
+      },
+      "buildAdmissionRebinding": {
+        "previousSha256": "ff9c398be98db549f9aa29bee7c80202fa3b65eec6468b97b632f2230fb09980",
+        "ownerApproval": "On 2026-11-30 the repository owner asked for the task \"Fix app builds failing with 503 on live Xroga\" to be done. The owner has not separately reviewed these pinned records; production release of this change still needs the owner's approval.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the build admission change; its reviewed content is otherwise unchanged."
+      },
+      "photoAnswerRebinding": {
+        "previousSha256": "3eb8d15da59c14cd033dce44afe5c33693647fdd5be71e8dd252756e4d1126c3",
+        "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority (in Hindi) to complete Workspace answer presentation, photos, maps and speed end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "photoChoiceRebinding": {
+        "previousSha256": "f6e0807c183b28c26459d1f18bd9e7b55718d1de2eb67bc29f51b01d0ccf4731",
+        "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix photos\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "noRawBlocksRebinding": {
+        "previousSha256": "3c2de23fc2625d333d215cd31dffee138aa3ea61cd5e6edfd5754b31e76b4511",
+        "ownerApproval": "On 2026-11-30 the repository owner asked, in Hindi, to complete all remaining answer presentation failures end to end, including never showing raw code. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "compareGapsRebinding": {
+        "previousSha256": "4fb6eafcce32d36fff36e67b26660aec8dfc1063848f479454e0a9424986fade",
+        "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix and test\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "styleMemoryRebinding": {
+        "previousSha256": "f720ab2af92851b71552a1baa1663826e5e3181dc2bb9848a0e1b6740a650c54",
+        "ownerApproval": "On 2026-11-30 the repository owner gave full release approval and, shown that the secret-protection rule refused questions containing words like 'Bearer token' and that loosening it needed approval, answered 'complete and fix all things so no error or restrictions errors' quoting that item. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "universalPolishRebinding": {
+        "previousSha256": "8469845986a24af95da1762b949416e9e6ae1a429eb15961386ce9dd6fae7f56",
+        "ownerApproval": "On 2026-11-30 the repository owner, leaving for two hours, gave full authority to complete the Workspace without asking, and asked that no reader see errors from secret-key text and that answers be fast and adaptive. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "pastedWritingRebinding": {
+        "previousSha256": "130ff86ccf01f3bac1de5b06ea14bc0b391625b240c0cca630987ffb1d1ad49b",
+        "ownerApproval": "On 2026-11-30 the repository owner sent a screen recording asking for the same long paste handling and send-ready document answers, within the full authority given that day to complete answer presentation and release it without asking. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "answerMomentRebinding": {
+        "previousSha256": "66d088354990515d795e47bc2b02755ae0ea74ddab4454f72840f8943a8c2c4f",
+        "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority to complete Workspace answers and release without asking. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "everyPhotoRebinding": {
+        "previousSha256": "0ec03393b2e3726d215919246a649ee8877b8bc34bbe87be72c006bd329b8401",
+        "ownerApproval": "On 2026-11-30 the repository owner asked in this work that every item show a correct photo, taken by web search when needed, within the full authority given that day to complete and release without asking. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "itemLinksRebinding": {
+        "previousSha256": "24dc042afb0b23e6573a991391b9bf736c5e7bb452183ba1014067c66c2480d8",
+        "ownerApproval": "On 2026-11-30 the repository owner sent recordings asking for product links, buy buttons that open the seller's own site and a details panel, with full authority to complete and release. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "guideCompleteRebinding": {
+        "previousSha256": "534ec5faa3563d2bda7fd233b957aabe8e8606859449ae6f0a061807731b972c",
+        "ownerApproval": "On 2026-12-01 the repository owner sent recordings showing an unsearched, incomplete official-process answer and asked for it to be fixed end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "itemsEarlyRebinding": {
+        "previousSha256": "40fbaf98eaaf81fe3c934cc203236d0a333a66f2e7acf142d7a6de166ae853a3",
+        "ownerApproval": "On 2026-12-01 the repository owner asked for the remaining waits to be removed without items left blank, with full authority to complete and release. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "panelPolishRebinding": {
+        "previousSha256": "846aea4a8eb02f28dface9cd24c03f0442feeaff3ab8b4586fb36f8c36b1854b",
+        "ownerApproval": "On 2026-12-01 the repository owner gave authority to complete and release fixes found while testing. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "mediaVideosRebinding": {
+        "previousSha256": "b60b8153858efe134144886480259eeeb6f57ba7b459751ed62e0b90d1153b30",
+        "ownerApproval": "On 2026-12-01 the repository owner asked for videos and correct photos in answers and gave full authority to release. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "builderHighRebinding": {
+        "previousSha256": "fbc2403e9402aabc7fc2704311a5ae1e0c4bb72190e94e157be38dbbcf23b11b",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "builderResilientRebinding": {
+        "previousSha256": "1c476af4b24802f86cabd102a1fe89a11e04ede591dd18e2cf880c2d5f15c551",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the builder must not stop halfway and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "answerTimingRebinding": {
+        "previousSha256": "6eb410f95b81abe465d1ea6cbf298722eadfed499505d847f6fa737e50403a33",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that answers should be fast and asked to measure and improve the wait. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "pageOffersRebinding": {
+        "previousSha256": "0023217433011dec8e8f5e986dae26546c470dcb684b7214c6c23381adf7d171",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that shopping must fetch product pages for prices and sellers, and asked to complete it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "pageReadingRebinding": {
+        "previousSha256": "010f98942fba6c56cd55389eb7b7633b48a815dd6bade780914214ae86120724",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that searches and linked pages must be read for every kind of question. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "pagePassagesRebinding": {
+        "previousSha256": "80dfc8383e8cc5254976869cdaf59e56113a1968ec152656017ce3a885895817",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that page reading should be fast, deep and without tight limits. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "shopQualityRebinding": {
+        "previousSha256": "cdfb19553f22a3627db0de9629089cbf25a0f8c1512bc0b49a24cb1bace0491c",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that shopping answers showed wrong pictures and no links, and asked to fix them. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "buildVerdictRebinding": {
+        "previousSha256": "25e82ed87ed36555590f188dc823ded3746e59224cb769c2b36c71b464df3250",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that builds must finish fast, honestly and end to end; default effort none for simple builds and high for complex ones. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "previewFirstRebinding": {
+        "previousSha256": "4ec49a90df032358512cc8b7664a04d353c501f87bf42b79ff7665f9e8262be5",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that builds preview first and publish only when asked, and the builder shows its result like a normal answer. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "fasterBuildsRebinding": {
+        "previousSha256": "6f24335fc0cc992dbe6867f2cc9a0101118282edff24f19ba97ab1b204214b5d",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "buildStepsRebinding": {
+        "previousSha256": "bd679a97b461bbc1779e84954a94d356cbabcbb89449d1322aa78072eea594bc",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 for live builder output and gave authority to release. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "builderCheckRebinding": {
+        "previousSha256": "9ab6f4db9e1a1dca5592ea079c66acb8e9048e011ace7be5abb02ecbdc496104",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 to fix the builder first, including carried files, waiting time and button testing. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "answerLanguageRebinding": {
+        "previousSha256": "efd02a847cde7a553000735b66b576ecbb9b496fa9d9a0e663d8e4f3975d6fda",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner reported on 2026-12-01 raw marks, a wrong answer language and an unclear build plan, and asked for fixes. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "28f78892bb7c09210329aab3138bca8a1b2fa5485d3a2fb2ed5d86bf269013d6",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "beforeHistoryLimitLedgerSha256": "8c39f5c70ce2e286cf456282fbbaa34d44a872e5d9bb643dbb8c6f3767972e27"
     },
     {
       "path": "docs/xroga/evidence/command-010/SOURCE-LIFETIME-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/SOURCE-LIFETIME-PROOF-87e33b94.json",
       "historicalSha256": "e34b675dfe7fc24eba51e8c5e06a02ac15495f126c0a58c432207f0592bc0b48",
-      "currentSha256": "fd860f9148c98ac92c1586f1712690a14045e9936dfb54ae8a804502d08e0e75",
-      "previousCurrentSha256": "33634a689a7fbc5bce2a9965c6db6e6e91231ef4c0cedfce5ab245da7f2f525c"
+      "currentSha256": "7059aebd3fa193e1c9033d1c8b648b507d8894de24725064fb37b747c13f5689",
+      "previousCurrentSha256": "33634a689a7fbc5bce2a9965c6db6e6e91231ef4c0cedfce5ab245da7f2f525c",
+      "builderRouteRebinding": {
+        "previousSha256": "4eafaaf545df1a534f69b48042bdef80d0782c6936ec8f88419fe75bb99fd682",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/SOURCE-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "beforeHistoryLimitLedgerSha256": "13e3bd3c61784d35eba5e7cc99ae62a77ece4bc8b2484f2b018091c49ee9dae0"
     },
     {
       "path": "docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/MODEL-DISPATCH-PROOF-87e33b94.json",
       "historicalSha256": "7b04f1a944b9258329978770b9e273804653d5c7464a4ccfb2ac6c2e6f6849e1",
-      "currentSha256": "e6f50ffc7aef52b6cc365dfe72ec89183242c2c74976f1dcc2f97ba815f68a22",
+      "currentSha256": "8ef2316e395a052b2d4a5ce6e5252652ddee89f6afc1aa1bd74280a099019bdc",
+      "beforeNativeOpenUiBenchmarkSha256": "e6f50ffc7aef52b6cc365dfe72ec89183242c2c74976f1dcc2f97ba815f68a22",
       "beforeNativePublicationSha256": "f2467eb712a137ff897be9157c16cf8e17311597f712a83aa0280ca8aed27eac",
       "nativePublicationContinuation": "docs/xroga/evidence/command-010/NATIVE-ARTIFACT-AUTHORITY-20261028.json",
       "beforeCwsApprovalSha256": "ca3969dcc33e1c8d40133d088ec652598cdc1b983b97349349184e9017bea73b",
@@ -51,7 +307,93 @@
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/EGRESS-REVIEWS.json",
       "beforeResearchHandoffSha256": "edfbc914afac4123a09e47f09284a21314474a9ad5a0c8c0ad614d52976462ef",
       "beforeRichShareSha256": "254d2301346131790c7700021780a54e11228ceb8cac7573a86b827aebdb8d8e",
-      "previousCurrentSha256": "3fa435b95ed8f7f01f56c3c4cd92392e338264f5a4dfb0d2c4682ac180e1cdb4"
+      "previousCurrentSha256": "3fa435b95ed8f7f01f56c3c4cd92392e338264f5a4dfb0d2c4682ac180e1cdb4",
+      "beforeNativeWorkspaceRoutingSha256": "e92a07a27739aeed74adbe601e77ca49ff97c93ea4140d9242e0b14adc0c980a",
+      "beforeNativePlainPromptSha256": "40c3d57b33ac26d24bcd89e7cb49425888dd6dd0720b7dc0cb7e331207253e85",
+      "beforeWorkspaceResponseQualitySha256": "9e0d8aa9fc857f7ad01795246daae0c0e7c16b7ca610b37a6c3b834bcba79286",
+      "beforeNativeReasoningAlignmentSha256": "04f8f1820afe9fb6cd8b2b29388d6a19bd4ec047dc8976ff87e2f36c15d3450b",
+      "beforeBufferedDeadlineSha256": "5f8dda79654882a2d2e90f3cd86878edc4149874cb7e14fd297324694066266f",
+      "beforePlainReasoningDefaultSha256": "75ea9ce3619683f77f9c83d89ab2ccf895c6b37d40458170602da0a9cfb83b15",
+      "beforeDraftRoutingSha256": "98de1924ad59858873d5e48f9e8d29a5f2d4212332c397b005da3fdde3316665",
+      "beforeWorkspaceReview20261119Sha256": "0b67dc969fcc351be59c904fc76f6925bc07c9bfa375e99717ad37cc01715858",
+      "beforeWorkspaceAutomaticSearchSha256": "ae814b2c88ce86b855c94d52e3fd6195e73f7d88e09fcdbcad43a9247960cfa7",
+      "beforeFastChatSha256": "0d0a63b624dbe38f47e48309ec9203b1be2fe43051dbbf2b6549b40633a05748",
+      "historyAndSearchLimitRebinding": {
+        "previousSha256": "cea8e51b82eaee8708b5845418402ea1a949975c0d0c407fe23f67f8cd8b9641",
+        "ownerApproval": "On 2026-11-28 the repository owner asked in chat for the answer, history and search limits to be removed. They were then told that the server history change edits a security-reviewed file, that the records would state their approval and that no separate human code review is claimed, and were asked \"May I change the protected file for the chat history limit?\". They replied \"Yes, change it\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the owner-approved history and search limit change; its reviewed content is otherwise unchanged."
+      },
+      "beforeHistoryLimitLedgerSha256": "830f2af3380d1c920db8bcfe373ffc91cc5529d91b9f68e84332e5e743b0fee9",
+      "videoAndLimitRebinding": {
+        "previousSha256": "56f82d9d279807beeaaddcab92efe2e7679b14b6fc67d4b7c0cf2c437e2a841b",
+        "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for video inspection and answer limits; its reviewed content is otherwise unchanged."
+      },
+      "videoAndLimitProofRebinding": {
+        "previousSha256": "d21ce7a5089e3babf488707baa7d3c8455701a3a6f1e94bf9da643d0eb007be7",
+        "finding": "Only the current call positions in this proof moved; the archived historical file is unchanged."
+      },
+      "adaptiveAnswerRebinding": {
+        "previousSha256": "f27ba7330609275fe919837cae09fd76b8404cd515c0e73c43f9f256c10b0026",
+        "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority in chat, in Hindi, to make answers adaptive for every prompt, remove the random red warnings, stop the claim that web search is unavailable, search automatically and keep sources, end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the PDF reading repair; its reviewed content is otherwise unchanged."
+      },
+      "adaptiveAnswerProofRebinding": {
+        "previousSha256": "4cd45232b9a8cac6be75a9dcc95e0a1a3e6226d6b26217e45bec4cc128c2a534",
+        "finding": "Only the current source fingerprints or call positions in this proof moved; the archived historical file is unchanged."
+      },
+      "answerBlocksRebinding": {
+        "previousSha256": "d55eef246751c382a3fde1125638b2f58d63d30105c98fa6f0c71fdaa88ad4fe",
+        "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the drawn answer blocks change; its reviewed content is otherwise unchanged."
+      },
+      "answerBlocksCallPositions": {
+        "previousSha256": "497b5b2369fe2a30491109926711a8d634141881346b8f958644c974962216fc",
+        "finding": "The proof file changed only because reviewed call positions moved after the approved drawn answer blocks change."
+      },
+      "answerPicturesRebinding": {
+        "previousSha256": "be1543a5e87c3568a5078130a3e774656eecaba131921e1063614ec07b0e0aad",
+        "ownerApproval": "On 2026-11-29, after being told the search service returns no pictures and that pictures and maps need a new source and approval, the repository owner asked in Hindi for pictures taken from searched web pages and maps that match the prompt, to be completed end to end, and wrote \"i gave you full approvals and authority\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the answer pictures change; its reviewed content is otherwise unchanged."
+      },
+      "answerPicturesProofUpdate": {
+        "previousSha256": "a49c6b9fc41f580e5ddcd7dab87d752222e3e64ee4bc4099feb84ed2f8df7b48",
+        "finding": "The proof changed only for the approved answer pictures change."
+      },
+      "pictureAllowlistRebinding": {
+        "previousSha256": "d79c02a68333b55ac2bf6f5d05cc4d51caace5c08bd295e66804176cc3be64a5",
+        "ownerApproval": "On 2026-11-29 the repository owner asked in chat to build the visuals and complete the answer presentation end to end from all angles (\"take actions build things\"), having earlier granted full approvals and authority for pictures from searched pages. The picture address fix closes a gap an automated security review reported. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the picture address fix; its reviewed content is otherwise unchanged."
+      },
+      "pictureAllowlistProofUpdate": {
+        "previousSha256": "29655a2b0dde8c4313d4b853b6e792195885e49be711ce5010ee73fd259cf7c4",
+        "finding": "The proof changed only for the picture address fix."
+      },
+      "writtenPathRebinding": {
+        "previousSha256": "0d4d22d687c4b9023cf9ad50560416f35acc6eb1e17a1cbab086d5302a9d3e0e",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the single written presentation path change; its reviewed content is otherwise unchanged."
+      },
+      "namedPhotosRebinding": {
+        "previousSha256": "129bc48f93d48763f9ba64781595ac2b4ee81815b3e451af02ef0333166b0d54",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the named photo change; its reviewed content is otherwise unchanged."
+      },
+      "photoChoiceRebinding": {
+        "previousSha256": "f5ab7be7ae41d344f1e39293025206ba4fbec58038a9bcd6266de16f08ffded1",
+        "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix photos\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "pagePassagesRebinding": {
+        "previousSha256": "adf6cb558c5a2b17782f5c73f59ed960a1ec6a8ddd17b2242b50e1db86f24a63",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that page reading should be fast, deep and without tight limits. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "f99c1431ebd2f38d0c22705ac99c3e207ab241b52383c99bf2f4e42e05b7657e",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      }
     }
   ],
   "exactPersistenceRemaps": [
@@ -189,5 +531,31 @@
     "prNumber": 922,
     "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
     "basis": "The listed proof and register files were re-bound on PR 922 (see REBIND-REPORT.json); only currentSha256 values changed. historicalSha256 and the archived originals are untouched."
+  },
+  "workspaceReview20261119": {
+    "auditedBase": "5898449fad9adb60c6eaa98653f2ddec8d7d6e82",
+    "candidateSource": "eea565cc2377cd5d66fcf06cc6bd4da83cfc5681",
+    "quotaVariant": "cf036156e9bc7f12520239b594a31469e03b6354",
+    "fixtureSource": "b6dbd981bed013d1299d6732da0f5fe7d97bf100",
+    "scope": "The controlled fixture now counts quota reads for ordinary plain and rich answers and for file and approved Search turns. It verifies the single post-settlement refresh and exhausted-account denial before model reservation or attachment processing. Existing receipt and persistence checks still run. This source binding carries no new hosted, CI or production acceptance.",
+    "changedSources": [
+      {
+        "path": "backend/src/ai/pipeline.ts",
+        "previousSha256": "814b1ac7189f74142e4441796d200f11ee5f0f24eabc7f42face59d75a414add",
+        "currentSha256": "3eb2040d95ed469292f430d5e7b47f5a7d8bf1be2bf1a7b7fc617817141d1b56"
+      },
+      {
+        "path": "backend/src/ai/tenantModelDispatch.test.ts",
+        "previousSha256": "62d37e53a2d4abf418f9667341e4104672a712e9e9cc5dc0b7f8e35c25c632fb",
+        "currentSha256": "312d0338ebb8163b6b4649183a44c850a8d5ac83a4b3d67b1f9579218ed154bc"
+      }
+    ]
+  },
+  "workspaceAutomaticPublicSearch": {
+    "baseline": "da334bea3f2170d52ab6a97202edb36eecea07bf",
+    "candidate": "debcd15f9bc92c87e76ca288ac84b37eac6287f1",
+    "path": "docs/xroga/evidence/command-010/WORKSPACE-AUTOMATIC-PUBLIC-SEARCH-20261119.json",
+    "scope": "EXACT_SOURCE_AUTOMATIC_PUBLIC_READ_LOCAL_CONTROLLED_EVIDENCE",
+    "hostedAcceptance": false
   }
 }

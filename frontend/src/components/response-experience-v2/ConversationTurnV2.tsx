@@ -1,56 +1,71 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, Copy, Share2 } from 'lucide-react';
+import { Check, Copy, GitBranch, Pencil, Share2 } from 'lucide-react';
 import { MessageShareModal } from '@/components/terminal/MessageShareModal';
+import { AttachedFiles } from '@/components/terminal/AttachedFiles';
+import type { AttachmentCard } from '@/lib/video/cards';
 import { serializeAssistantCopy } from '@/lib/assistantCopy';
-import { conversationStatusV2 } from './conversation';
+import { publicAnswerExportText } from '@/lib/publicAnswerText';
 import styles from './conversation-v2.module.css';
+import { readingScript } from './conversation';
 import type { ResponseInputV2 } from './document';
 import { richShareSnapshot } from './shareSnapshot';
+import { NATIVE_SHARE_PREFIX } from '../../../../backend/src/ai/nativeOpenUiShare';
 
-function TurnActions({ role, content, prompt, message }: { role: 'user' | 'assistant'; content: string; prompt?: string; message?: ResponseInputV2 }) {
+function TurnActions({ role, content, prompt, message, richResponse, onEdit, onBranch }: { role: 'user' | 'assistant'; content: string; prompt?: string; message?: ResponseInputV2; richResponse?: string; onEdit?: () => void; onBranch?: () => void }) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [sharing, setSharing] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
+  const copiedText = role === 'assistant' ? serializeAssistantCopy(content, {
+    collapseDuplicateTables: richResponse?.startsWith(NATIVE_SHARE_PREFIX),
+  }) : content;
   async function copy() {
     try {
-      await navigator.clipboard.writeText(role === 'assistant' ? serializeAssistantCopy(content) : content);
+      await navigator.clipboard.writeText(copiedText);
       setCopyState('copied');
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopyState('idle'), 1800);
     } catch { setCopyState('failed'); }
   }
   if (!content.trim()) return null;
-  const snapshot = role === 'assistant' && message ? richShareSnapshot(message, serializeAssistantCopy(content)) : undefined;
+  const snapshot = role === 'assistant' && message && publicAnswerExportText(message.content) === message.content
+    ? richResponse ?? richShareSnapshot(message, copiedText)
+    : undefined;
   return <>
     <div className={styles.actions} aria-label={role === 'user' ? 'Your message actions' : 'Answer actions'}>
       <button type="button" onClick={() => void copy()} aria-label={copyState === 'copied' ? 'Copied' : 'Copy message'} title="Copy message">{copyState === 'copied' ? <Check /> : <Copy />}</button>
       <button type="button" onClick={() => setSharing(true)} aria-label="Share message" title="Share message"><Share2 /></button>
+      {onEdit ? <button type="button" onClick={onEdit} aria-label="Edit message" title="Edit and send again"><Pencil /></button> : null}
+      {onBranch ? <button type="button" onClick={onBranch} aria-label="Fork from here" title="Fork from here: starts a new chat from this point. This one stays as it is."><GitBranch /></button> : null}
       <span role="status">{copyState === 'failed' ? 'Could not copy. Select the text to copy it.' : copyState === 'copied' ? 'Copied' : ''}</span>
     </div>
-    <MessageShareModal open={sharing} onClose={() => setSharing(false)} prompt={role === 'assistant' ? prompt : undefined} response={role === 'assistant' ? serializeAssistantCopy(content) : content} richResponse={snapshot} richResponseUnavailable={role === 'assistant' && !!message && !snapshot} literalContent contentLabel={role === 'user' ? 'prompt' : 'answer'} />
+    <MessageShareModal open={sharing} onClose={() => setSharing(false)} prompt={role === 'assistant' ? prompt : undefined} response={copiedText} richResponse={snapshot} richResponseUnavailable={role === 'assistant' && !!message && !snapshot} literalContent contentLabel={role === 'user' ? 'prompt' : 'answer'} />
   </>;
 }
 
 /** Whole-turn presentation only. Submission, approvals and task mutations remain
  * owned by the canonical Workspace and arrive as unchanged control slots. */
-export function ConversationTurnV2({ role, content, copyContent = content, prompt, message, streaming, activity, controls, children }: {
+export function ConversationTurnV2({ role, content, copyContent = content, prompt, message, richResponse, streaming, activity, controls, attachedFiles, onEdit, onBranch, children }: {
   role: 'user' | 'assistant'; content: string; copyContent?: string; prompt?: string;
-  message?: ResponseInputV2;
+  message?: ResponseInputV2; richResponse?: string;
   streaming: boolean; activity?: ReactNode; controls?: ReactNode; children?: ReactNode;
+  attachedFiles?: ReadonlyArray<AttachmentCard>;
+  /** Puts the sent message back in the message box to change and send again. The earlier turn stays as it was. */
+  onEdit?: () => void;
+  /** Opens a new chat from this turn, with this chat's conversation up to here. */
+  onBranch?: () => void;
 }) {
-  const status = conversationStatusV2(streaming, content);
   return <div className={styles.turn} data-conversation-turn-v2={role}>
     {role === 'user' ? <>
-      <div className={styles.userMessage} dir="auto">{content}</div>
-      <TurnActions role={role} content={content} />
+      <AttachedFiles files={attachedFiles} />
+      {content ? <div className={styles.userMessage} dir="auto" data-script={readingScript(content)}>{content}</div> : null}
+      <TurnActions role={role} content={content} onEdit={onEdit} onBranch={onBranch} />
     </> : <>
       {activity && <div className={styles.activity}>{activity}</div>}
-      {status && <div className={styles.status} role="status"><span aria-hidden="true" />{status}</div>}
       {controls && <div className={styles.controls}>{controls}</div>}
-      <div className={styles.answer}>{children}</div>
-      {!streaming && <TurnActions role={role} content={copyContent} prompt={prompt} message={message} />}
+      <div className={styles.answer} data-script={readingScript(content || copyContent)}>{children}</div>
+      {!streaming && <TurnActions role={role} content={copyContent} prompt={prompt} message={message} richResponse={richResponse} onBranch={onBranch} />}
     </>}
   </div>;
 }

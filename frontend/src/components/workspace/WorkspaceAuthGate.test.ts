@@ -32,8 +32,8 @@ test('workspace mounts one reusable guest auth gate around the interactive shell
   assert.match(gate, /Create free account/);
   assert.match(gate, />\s*Sign in\s*</);
   assert.match(gate, /Continue as guest/);
-  assert.match(gate, /api\/guest\/claim/);
-  assert.match(gate, /Guest conversation restored/);
+  assert.doesNotMatch(gate, /api\/guest\/claim/);
+  assert.doesNotMatch(gate, /Guest conversation restored/);
 });
 
 test('guest sidebar destinations remain browseable while account-bound actions stay gated', () => {

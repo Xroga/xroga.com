@@ -22,3 +22,11 @@ test('the Google worker opens and closes a Builder run and never passes the raw 
   assert.ok(WORKER.indexOf('openBuilderRun(context')<WORKER.indexOf('runBuildPipeline({'));
   assert.ok(WORKER.indexOf('runBuildPipeline({')<WORKER.indexOf('closeBuilderRun(context,builderRun,{ok:result.success})'));
 });
+
+test('a run the worker has finished is never treated as cancelled', () => {
+  assert.match(WORKER, /\|\|finished\(\)\)return;checking=true;/);
+  assert.match(WORKER, /if\(cancelled&&!finished\(\)\)controller\.abort\(\);/);
+  assert.match(WORKER, /\(\)=>\{if\(!finished\(\)\)controller\.abort\(\);\}/);
+  // Only the worker's own completion counts: a cancelled run still stops it.
+  assert.match(WORKER, /status==='complete'\|\|status==='error';\}/);
+});

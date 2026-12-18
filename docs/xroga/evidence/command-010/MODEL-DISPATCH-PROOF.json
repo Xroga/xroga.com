@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "d3742ca4dccc50daf99aa71d9896449957dde73798dc6d7c2a9c5ca5536cff32",
+      "currentSha256": "e562ad91494b0764b9a67b1f2fbf1b6453e2054c41c5e9c744d8aa9605548fff",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "4431005001a8d288051f",
-        "ce02ccc6a928e44634de"
+        "d957b1adefefb72880f8",
+        "f15b12c3817982e29ce3"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4238,12 +4238,529 @@
           "bab7cb9676b8369a55a7"
         ],
         "basis": "Current hash and the current review ids were re-bound after the strict call-and-function comparison in REBIND-REPORT.json. The nearest-block hashes and every historical record are unchanged."
+      },
+      "beforeNativeWorkspaceRouting": {
+        "sourceSha256": "c5eee2fd7ac3c6211e1e0b53fa516357ef110a07504ff45c29111a4b5dbe6f43",
+        "afterIds": [
+          "7dc867931d0d296911dc",
+          "b11f02479d5943c73413"
+        ]
+      },
+      "beforeNativePlainPrompt": {
+        "sourceSha256": "07ab1714a6f3d3559d546e2172016cca626482f7a31857904f249fb27b1103af",
+        "scope": "Only the instructions for high-confidence prose answers change. The worker body is byte-identical. Model dispatch, scope, reservation and settlement are unchanged. This rebind does not certify a live run.",
+        "afterIds": [
+          "5b543818a91ad0c16240",
+          "9ed969847167feb788b9"
+        ]
+      },
+      "deterministicMonthlySourceReview": {
+        "previousSha256": "6934fe9714e36e4caa8cbdb93cc6f26d8e00039163f1804214e1fd975ae26471",
+        "scope": "ONLY_ORDINARY_CHAT_POST_SETTLEMENT_PRESENTATION_CONTEXT",
+        "method": "Exact source diff and two byte-identical enclosing-function caller comparisons. No change to dispatch, accounting, persistence, authorization or worker execution.",
+        "liveAcceptance": false,
+        "previousCurrentIds": [
+          "35f3549436f0298a207b",
+          "b48abe88189d416f59c4"
+        ]
+      },
+      "beforeWorkspaceResponseQuality": {
+        "currentSha256": "d981253fc491c75b4d2b90c6e080509aa541fd04d840276e133e81b39fe3eac6",
+        "afterIds": [
+          "b1d5a924ac6051d72aee",
+          "9ff832f34f606fa57c9e"
+        ]
+      },
+      "beforeAdaptiveWorkspaceBudget": {
+        "currentSha256": "e3ce3808eba24cd2461066d7b571ae5f96fd108ef3b8aaf807ba04b39b1b3dc8",
+        "afterIds": [
+          "5725855926bd46f4b2a1",
+          "108c0b015831530e885e"
+        ]
+      },
+      "beforeNativeReasoningAlignment": {
+        "source": "677b111f52097654f47e92b6807b45200c2a89ee",
+        "sha256": "245f60b9f9b04e0a67226b5354a4fd13ccf584a475e2219a09472d2f5d57000c",
+        "afterIds": [
+          "93a3b008dcb4d37d39ce",
+          "b01a01f65052e1222fd2"
+        ],
+        "scope": "Historical binding retained, no new security acceptance"
+      },
+      "beforeBufferedDeadlineSha256": "cbf67edd08efef2f05de9690ad359cd5c92dd7802c453cfb5e5d2062a5876a79",
+      "beforePlainReasoningDefault": {
+        "source": "31db9f69d27998460ceb506cbdebd5972a2121a3",
+        "sha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
+        "afterIds": [
+          "e5fc46a4de6acdba6654",
+          "9a60c892b04c3d76e56b"
+        ]
+      },
+      "beforeDraftRouting": {
+        "sha256": "85c08952d3469ffaff203a91df6d79e3d554478278e9244317929d7d5de73780",
+        "ids": [
+          "dae25c9daa57213c1180",
+          "6239699ce63ed3c3adfc"
+        ],
+        "scope": "Native prompt eligibility only. Dispatch, settlement and bound persistence calls remain byte-identical. Historical evidence and acceptance are unchanged."
+      },
+      "workspaceReview20261119": {
+        "auditedBase": "5898449fad9adb60c6eaa98653f2ddec8d7d6e82",
+        "candidateSource": "eea565cc2377cd5d66fcf06cc6bd4da83cfc5681",
+        "previousSha256": "814b1ac7189f74142e4441796d200f11ee5f0f24eabc7f42face59d75a414add",
+        "previousCallIds": [
+          "dd07efebd27fb2ef7b30",
+          "73e39773b083010d176b"
+        ],
+        "finding": "Ordinary text now relies on the existing just-in-time quota check. Attachment extraction, Search and approved continuations, repository evidence and Sonnet review retain the early gate. The complete callBuilderStream and runBuildPipeline functions and every runWebIntelligence request expression match the audited base. The current Search confirmation wording does not affect authority.",
+        "liveAcceptance": false
+      },
+      "workspaceAutomaticSearch": {
+        "baseline": "da334bea3f2170d52ab6a97202edb36eecea07bf",
+        "candidate": "debcd15f9bc92c87e76ca288ac84b37eac6287f1",
+        "previousSha256": "3eb2040d95ed469292f430d5e7b47f5a7d8bf1be2bf1a7b7fc617817141d1b56",
+        "previousCallerIds": [
+          "eb8532242b9c169bae0b",
+          "9372bc4c2d95f5c088d0"
+        ],
+        "evidencePath": "docs/xroga/evidence/command-010/WORKSPACE-AUTOMATIC-PUBLIC-SEARCH-20261119.json",
+        "liveAcceptance": false
+      },
+      "automaticResearchLedgerReservation": {
+        "parent": "3ee7bf57328167b94108eb12b8dc6db02a497557",
+        "applicationSource": "bc5175fb36e4a1b8210119cfd6a8f5255a3f4183",
+        "previousSha256": "c12b8c82d6d82f28f8dea53d2924127e9d92f9ec6eecb417c818e60620a45310",
+        "scope": "Only source positions moved for the reviewed, unchanged build conversions. Automatic public Search synthesis reserves through the existing account ledger while separate private research retains its signed bound."
+      },
+      "workspaceResearchPrivacy": {
+        "baseline": "8530c904c54b32dba220dc013cfdc7bc0c6ca76e",
+        "previousSha256": "8421acd5e8233fe3207a59285288db1366c2d3f266eb76966302d2488d3546b4",
+        "scope": "Recognize source-quoted, model-planned local downloads. Verified authority, model dispatch, storage and tenant call shapes are unchanged."
+      },
+      "beforeWorkspaceExplicitSearchRouting": {
+        "currentSha256": "0d72f9ebb7a4072e05fe675a956a4515ed5c2b52d37e2fefcde9f1a0830fc10c",
+        "afterIds": [
+          "9e04b3a2c9e71ccbcd4f",
+          "ab4e501256fc00026210"
+        ]
+      },
+      "fastChatRebinding": {
+        "previousSha256": "b598c509dacca47546033b195b3d7618cde4bc634f60aa88106c07797c968cd5",
+        "ownerApproval": "On 2026-11-27 the repository owner was told that faster ordinary chat changes a security-reviewed file and that their approval would be recorded here; they replied asking for it to be completed end to end, with no plan or extra thinking for ordinary chat. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Only two lines differ: one import list and the reasoningMode argument of the Workspace answer call, now answerReasoningMode(native, opts.goalContract). Line numbers are unchanged; caller identities, derived from character offsets, move with the longer import line. An ordinary written answer (ANSWER or INVESTIGATE, low or medium complexity, no planned outline) asks for no private reasoning; every other turn is as before. Destination, credential, reservation, receipt, settlement and output ceilings are unchanged.",
+        "previousAfterIds": [
+          "d231c120d15cdb303798",
+          "a89bee68ee14df41ddd5"
+        ]
+      },
+      "historyAndSearchLimitRebinding": {
+        "previousSha256": "0621b1e20fa1fb4d9a657b09ed8eb08eeccd5ded2713d76a2a26234a058ed1c5",
+        "ownerApproval": "On 2026-11-28 the repository owner asked in chat for the answer, history and search limits to be removed. They were then told that the server history change edits a security-reviewed file, that the records would state their approval and that no separate human code review is claimed, and were asked \"May I change the protected file for the chat history limit?\". They replied \"Yes, change it\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Only the two history mappings differ: both now keep up to 200 earlier messages (previously 8 and 12) without cutting message text (previously 4,000 and 8,000 characters). The credential filter for public research history, destinations, reservation, receipt, settlement and output ceilings are unchanged. More history raises input tokens inside the existing per-user budget. Line numbers are unchanged; caller identities, derived from character offsets, move with the shorter lines.",
+        "previousAfterIds": [
+          "9fd30d5a9fe01e2fa702",
+          "7b9661ffc196bf766028"
+        ]
+      },
+      "videoAndLimitRebinding": {
+        "previousSha256": "9773fb022073d3ff19613688ad8a5fe450b67cac2dc83b0c45e8e2a421525bb7",
+        "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Video instructions are added only when a message carries the video index; an unreadable visual answer is asked once more as text; an answer may reserve the model output limit and is asked again at the previous size when that is refused before any charge; an approved price keeps the previous size. Tenant, approval, credential and destination checks are unchanged."
+      },
+      "videoAndLimitCallPositions": {
+        "previousAfterIds": [
+          "aa4a60503dfcd3585a62",
+          "25780e5476afe0332e4b"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "adaptiveAnswerRebinding": {
+        "previousSha256": "b5a998f58d4f4c882a8d7e6633c07436259ed7cb64981fffc1fc980063f21d3a",
+        "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority in chat, in Hindi, to make answers adaptive for every prompt, remove the random red warnings, stop the claim that web search is unavailable, search automatically and keep sources, end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "backend/src/ai/pipeline.ts changed answer instructions, the public description of search, when a public search is chosen and follow-up sources; no authority, tenant, egress destination or approval path changed."
+      },
+      "adaptiveAnswerCallPositions": {
+        "previousAfterIds": [
+          "a331412a4ba3fcd9ccfc",
+          "b46e20c1553a7ac1e144"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "answerBlocksRebinding": {
+        "previousSha256": "f8306f692ba0db5e5ef1d1367161026876f7e3e50cad7a5ec9ba38311962ac4e",
+        "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The chat pipeline accepts an optional reader value and appends the validated browser language and time zone to the answer instructions sent to the existing model provider. The value is a hint only, is not stored, and no authority, tenant, approval, usage or destination changed."
+      },
+      "answerBlocksCallPositions": {
+        "previousAfterIds": [
+          "01e1a346e718f569c841",
+          "493badd47d474f2b7f3a"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "answerPicturesRebinding": {
+        "previousSha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
+        "ownerApproval": "On 2026-11-29, after being told the search service returns no pictures and that pictures and maps need a new source and approval, the repository owner asked in Hindi for pictures taken from searched web pages and maps that match the prompt, to be completed end to end, and wrote \"i gave you full approvals and authority\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "For searched native answers the pipeline reads up to four of the search result pages through the canonical credential-free public fetcher, offers their pictures to the existing model by id, and replaces picture blocks in the finished answer with only those offered. Attached-file answers can never add a picture address. No authority, tenant, approval or usage change."
+      },
+      "answerPicturesCallPositions": {
+        "previousAfterIds": [
+          "8e4cc4e6c8f98b5dbbad",
+          "6282f72312eeef34ea6b"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "pictureAllowlistRebinding": {
+        "previousSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
+        "ownerApproval": "On 2026-11-29 the repository owner asked in chat to build the visuals and complete the answer presentation end to end from all angles (\"take actions build things\"), having earlier granted full approvals and authority for pictures from searched pages. The picture address fix closes a gap an automated security review reported. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The searched answer now returns, outside its text, the list of picture addresses the server placed in it, so the browser can refuse any other address. No authority, tenant, approval, usage or destination change."
+      },
+      "pictureAllowlistCallPositions": {
+        "previousAfterIds": [
+          "a5bb58d4dbcb50db8e93",
+          "7064529471c355a70725"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "writtenPathRebinding": {
+        "previousSha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Workspace answers (chat, research and attachments) now use one written-answer instruction whose visuals are drawn blocks inside the answer; the separate OpenUI program and its source manifest are no longer requested. Tenant, reservation, settlement, approval and egress handling are unchanged."
+      },
+      "writtenPathCallPositions": {
+        "previousAfterIds": [
+          "13f0469bb8ed3c9ce2a4",
+          "f62c17e814de75c9ef34"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "namedPhotosRebinding": {
+        "previousSha256": "fc1e3f3a61aa96887c470e42386134bb9ec4733c38374e35370674fe8514a6a2",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Searched answers pass their finished text through the named photo step before picture ids are resolved. Tenant, reservation, settlement and approval handling are unchanged."
+      },
+      "namedPhotosCallPositions": {
+        "previousAfterIds": [
+          "7ad1b9e2fe6c817fa873",
+          "18c8b9537873a9dc7b60"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "buildAdmissionCallPositions": {
+        "previousAfterIds": [
+          "cbeab32fbfb5c04c8ba1",
+          "539d9a399db44bcb307c"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "buildAdmissionRebinding": {
+        "previousSha256": "f93b5663ac3e221d1ae1661c72b0186710ade9ccaa7a4c372a7e8dee01d68b92",
+        "ownerApproval": "On 2026-11-30 the repository owner asked for the task \"Fix app builds failing with 503 on live Xroga\" to be done. The owner has not separately reviewed these pinned records; production release of this change still needs the owner's approval.",
+        "finding": "Build code-writing, retry, repair and image-reading calls now ask for the model's output room instead of small fixed limits, and the shorter static-page time budget is gone. Calls, reservation, settlement and authority are unchanged."
+      },
+      "photoChoiceRebinding": {
+        "previousSha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb",
+        "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix photos\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
+        "finding": "The skipped-push message now names the real blocker instead of always saying the compile failed. Push conditions and authority are unchanged."
+      },
+      "noRawBlocksCallPositions": {
+        "previousAfterIds": [
+          "26c38bd9532b8b2247b4",
+          "d1707434fe8a4e75173a"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "noRawBlocksRebinding": {
+        "previousSha256": "7fab2781340c66542446f25429a8a723d63c0a354c79fb882604f186c39b7a11",
+        "ownerApproval": "On 2026-11-30 the repository owner asked, in Hindi, to complete all remaining answer presentation failures end to end, including never showing raw code. The owner has not separately reviewed these pinned records.",
+        "finding": "Typed Workspace answers without a search may now look up photos by public name; answers carrying repository evidence, connected-app data or approved research, and attachment answers, do not. Calls, reservation and authority are unchanged."
+      },
+      "compareGapsCallPositions": {
+        "previousAfterIds": [
+          "26357bcf549cc699cfbe",
+          "258254f32fe209b70506"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "compareGapsRebinding": {
+        "previousSha256": "12d41afd1f5c0454510a1993c21ea057c7e18688b78fc3951a8d50bf8065d29b",
+        "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix and test\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
+        "finding": "Uses that narrowed requirement list, and adds an optional second answer check for listed accounts only (off by default): one more builder call under the same reservation, settlement and authority, logging only timing and token counts."
+      },
+      "styleMemoryCallPositions": {
+        "previousAfterIds": [
+          "5d26142d407d7b9cd6d1",
+          "4e000d684938d68f7010"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "styleMemoryRebinding": {
+        "previousSha256": "b468d3d56c10970f4dd3a40dde593cd1e716cf0c681816218ab05a72f8bd9e53",
+        "ownerApproval": "On 2026-11-30 the repository owner gave full release approval and, shown that the secret-protection rule refused questions containing words like 'Bearer token' and that loosening it needed approval, answered 'complete and fix all things so no error or restrictions errors' quoting that item. The owner has not separately reviewed these pinned records.",
+        "finding": "Reads and saves the verified user's answer style, and removes credential-looking sentences from search results, page captions and earlier turns before the unchanged egress check."
+      },
+      "pastedWritingCallPositions": {
+        "previousAfterIds": [
+          "97bd72a78713131f1837",
+          "ae183a241926e25ce88b"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "pastedWritingRebinding": {
+        "previousSha256": "ac954acc8ac5b03895aa6f8a86ff56544af9040aa51065fa5ab167088ccf7e9e",
+        "ownerApproval": "On 2026-11-30 the repository owner sent a screen recording asking for the same long paste handling and send-ready document answers, within the full authority given that day to complete answer presentation and release it without asking. The owner has not separately reviewed these pinned records.",
+        "finding": "Documents that need a public search take the ordinary answer route; their text is added with keys hidden and never forms the search query."
+      },
+      "answerMomentCallPositions": {
+        "previousAfterIds": [
+          "c1235f024fe8db953185",
+          "960e31c8cc1c67ebfc2a"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "answerMomentRebinding": {
+        "previousSha256": "20dd4b2ea845ea161d7f7d17360b99a55c2dcb5ba3eb589e5ade2c610b150c7f",
+        "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority to complete Workspace answers and release without asking. The owner has not separately reviewed these pinned records.",
+        "finding": "Adds today's date and a reply-script hint to the instructions. No data source changes."
+      },
+      "everyPhotoCallPositions": {
+        "previousAfterIds": [
+          "dc056f689d156beae532",
+          "c134786630d2da2dfe2a"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "everyPhotoRebinding": {
+        "previousSha256": "1a0fb9e82ab5dbddec91b69aca7e6a5096154616916b47cfb4bc55ea3461f2b8",
+        "ownerApproval": "On 2026-11-30 the repository owner asked in this work that every item show a correct photo, taken by web search when needed, within the full authority given that day to complete and release without asking. The owner has not separately reviewed these pinned records.",
+        "finding": "Passes searched page pictures and the bounded photo search to the answer. Only answers that already searched the web search again."
+      },
+      "itemLinksCallPositions": {
+        "previousAfterIds": [
+          "32d04c7b56ded5022dac",
+          "89ab766b17131d5d72b6"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "itemLinksRebinding": {
+        "previousSha256": "0e3e6c54a2f8002eed19cc1d18cce528d10fde85bd129075d80f3dd611c29b0e",
+        "ownerApproval": "On 2026-11-30 the repository owner sent recordings asking for product links, buy buttons that open the seller's own site and a details panel, with full authority to complete and release. The owner has not separately reviewed these pinned records.",
+        "finding": "Adds server-chosen item links and a bounded search for an item own site. No payment or action is performed."
+      },
+      "guideCompleteCallPositions": {
+        "previousAfterIds": [
+          "ffd7d5732b4755f378fc",
+          "b3c8de93102e15c32203"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "guideCompleteRebinding": {
+        "previousSha256": "2e516e3ec475e2cfe4eddeb0c181ce385267a4ee1bac94b9a2c0f52535db3069",
+        "ownerApproval": "On 2026-12-01 the repository owner sent recordings showing an unsearched, incomplete official-process answer and asked for it to be fixed end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Draws a tickable checklist block. Presentation only."
+      },
+      "itemsEarlyCallPositions": {
+        "previousAfterIds": [
+          "2f5f6b8a594fb5e28abb",
+          "b53c6ffd300ae632c838"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "itemsEarlyRebinding": {
+        "previousSha256": "01c475423924f44d4c9ed139e3bc96b74bed7b3d602049f0d2b219f7e929afb7",
+        "ownerApproval": "On 2026-12-01 the repository owner asked for the remaining waits to be removed without items left blank, with full authority to complete and release. The owner has not separately reviewed these pinned records.",
+        "finding": "Item lookups start while the answer is written. Same providers, checks and limits."
+      },
+      "panelPolishCallPositions": {
+        "previousAfterIds": [
+          "32fa9c537cb62c479c72",
+          "17f477773f0141310cce"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "panelPolishRebinding": {
+        "previousSha256": "ad5cf057ed143d2d72321333429e860af034d8cbc9e15a5afb5aea1e04da3ea4",
+        "ownerApproval": "On 2026-12-01 the repository owner gave authority to complete and release fixes found while testing. The owner has not separately reviewed these pinned records.",
+        "finding": "Item searches add the city from the validated browser time zone. Same provider and checks."
+      },
+      "mediaVideosCallPositions": {
+        "previousAfterIds": [
+          "4422da5bb94b8fb44260",
+          "a5b5d5c2ed2e195f1943"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "mediaVideosRebinding": {
+        "previousSha256": "d6603ec00545a65390dda57fdc946162ab8342f82d081a1dbb5d42522430be2d",
+        "ownerApproval": "On 2026-12-01 the repository owner asked for videos and correct photos in answers and gave full authority to release. The owner has not separately reviewed these pinned records.",
+        "finding": "Adds video lookup and item own-page photos through the same search and fetch checks."
+      },
+      "builderHighCallPositions": {
+        "previousAfterIds": [
+          "1db548bd9339a0790af5",
+          "d7e0ae9fe9111d6489ad"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "builderHighRebinding": {
+        "previousSha256": "f2554afaf21e9709cdf0bc595b164b80ee8bb5e2006aee03bd5279877aadaaa1",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Runs building calls on high effort with limits that hold the thinking."
+      },
+      "builderResilientCallPositions": {
+        "previousAfterIds": [
+          "09150756d5b8995ea510",
+          "2e8059ac5d84bef0f8f0"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "builderResilientRebinding": {
+        "previousSha256": "30319a74dac794a20b3954ca40da6507687789afe2582817819a7a7b44d17c09",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the builder must not stop halfway and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Waits out rate limits and records why a build stopped."
+      },
+      "answerTimingCallPositions": {
+        "previousAfterIds": [
+          "b57f489cd32d937e39df",
+          "d8ad6bddead59e732e56"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "answerTimingRebinding": {
+        "previousSha256": "ad4c879b6861e0c8f05ffc36f482e47efaaab5ca94b09cdfe23b671f60f16dba",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that answers should be fast and asked to measure and improve the wait. The owner has not separately reviewed these pinned records.",
+        "finding": "Logs how long the plan and the first words take."
+      },
+      "pageOffersCallPositions": {
+        "previousAfterIds": [
+          "7813252dc48cc35a7e0f",
+          "d728868451c5d6b62070"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "pageOffersRebinding": {
+        "previousSha256": "f3579e383ed028fe785c4f6b7c2b1801dd9dc26952a2c9c27c97f05335651b44",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that shopping must fetch product pages for prices and sellers, and asked to complete it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Reads published prices from the product pages the search returned."
+      },
+      "pageReadingCallPositions": {
+        "previousAfterIds": [
+          "fcc853a7fcf7bfbb1289",
+          "0654799aefb46213347f"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "pageReadingRebinding": {
+        "previousSha256": "bd3074272f8bdf146b2809c64ce7814674ee6dc67aa4270a2cb90b13fa651ac2",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that searches and linked pages must be read for every kind of question. The owner has not separately reviewed these pinned records.",
+        "finding": "Reads linked and found pages as untrusted information for the answer."
+      },
+      "pagePassagesRebinding": {
+        "previousSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that page reading should be fast, deep and without tight limits. The owner has not separately reviewed these pinned records.",
+        "finding": "Reads long pages whole, keeps their structure and picks the relevant passages; the one page request now allows 8 MB, 8 seconds and 5 redirects."
+      },
+      "shopQualityCallPositions": {
+        "previousAfterIds": [
+          "dac91ba7e2b1e0fc85b7",
+          "55832b4350333081b1e9"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "shopQualityRebinding": {
+        "previousSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that shopping answers showed wrong pictures and no links, and asked to fix them. The owner has not separately reviewed these pinned records.",
+        "finding": "Checks pictures, links every seller and shows buying answers as cards."
+      },
+      "buildVerdictCallPositions": {
+        "previousAfterIds": [
+          "6dd57d344b342cc4ce4c",
+          "2583ad1df5390064a197"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "buildVerdictRebinding": {
+        "previousSha256": "0727f95199748086f5e056e4bb44cebdabea5212e6c0c0c6590685bb1eeb3798",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that builds must finish fast, honestly and end to end; default effort none for simple builds and high for complex ones. The owner has not separately reviewed these pinned records.",
+        "finding": "Reports live builds honestly, sets building effort and tidies status text and the phone header."
+      },
+      "previewFirstCallPositions": {
+        "previousAfterIds": [
+          "650a8faccbddeefcad23",
+          "a7e84f774ef4bd68fcd1"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "previewFirstRebinding": {
+        "previousSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that builds preview first and publish only when asked, and the builder shows its result like a normal answer. The owner has not separately reviewed these pinned records.",
+        "finding": "Publishes a build only when asked and shows the result like an answer."
+      },
+      "fasterBuildsCallPositions": {
+        "previousAfterIds": [
+          "7c40f2eeda49ba5565ec",
+          "f14719880c0846e59260"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "fasterBuildsRebinding": {
+        "previousSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+        "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+      },
+      "buildStepsCallPositions": {
+        "previousAfterIds": [
+          "8bfea78a99d62dd5cb4c",
+          "8d89e82275681d4459c6"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "buildStepsRebinding": {
+        "previousSha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 for live builder output and gave authority to release. The owner has not separately reviewed these pinned records.",
+        "finding": "Shows build steps, keeps the preview-only state and reviews whole files."
+      },
+      "builderCheckCallPositions": {
+        "previousAfterIds": [
+          "61e31daca64a2659066e",
+          "f360dced2eda40fb6e4d"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "builderCheckRebinding": {
+        "previousSha256": "96b4b0026bf76deaabdf79e3137501705c760c78100770136861c8e0502f5b27",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 to fix the builder first, including carried files, waiting time and button testing. The owner has not separately reviewed these pinned records.",
+        "finding": "Starts new builds clean, saves once and tries built controls in the browser."
+      },
+      "answerLanguageCallPositions": {
+        "previousAfterIds": [
+          "59aa3c9f36b347ded7ce",
+          "e21e66dcac76cbae99ea"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "answerLanguageRebinding": {
+        "previousSha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner reported on 2026-12-01 raw marks, a wrong answer language and an unclear build plan, and asked for fixes. The owner has not separately reviewed these pinned records.",
+        "finding": "Keeps saved marks rendered, honours a requested language and tidies the build plan."
+      },
+      "builderRouteCallPositions": {
+        "previousAfterIds": [
+          "21d7381fa76f66205077",
+          "7b09ec71109320a78635"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "d05b77df06a005e3b3b94c60ba12e72519bc4718bd23dd61e879851cb3369737",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
     {
       "path": "backend/src/routes/phase1.ts",
       "historicalSha256": "ff58f5c490ec150132c684e66ff60cfb2e63196cfc7144ce6938a8705f9b196b",
-      "currentSha256": "91b55da6a6beca61715b829c0087b10f90d2cc5bb7e2b7bce5500fbca50b2b7d",
+      "currentSha256": "f5be2f2a0c37bdd3906cb1c773038ee3809e518d2e918fa6ef0711ea6e750b36",
       "businessModelContinuationBinding": {
         "reference": "b183079ec8a00cb4d7a29a95e8cdfb517da81acb",
         "previousCurrentSha256": "7ad7b1f7dde453a4065e15ba260998fe5841c6992724d03ee299b71c8380c0f5",
@@ -4259,7 +4776,7 @@
         "ebede146c851a085d2b8"
       ],
       "afterIds": [
-        "fa04b8d8f9413c194ec5"
+        "49270b7ade29fb97b513"
       ],
       "unchangedNearestBlockSha256": [
         "c2096dbdee542d663ba05ee31829f741533e7ae3a6bd6aae397ced85681a4286"
@@ -4464,6 +4981,52 @@
           "78696e27dd5c1ca37c3a"
         ],
         "basis": "Current hash and the current review ids were re-bound after the strict call-and-function comparison in REBIND-REPORT.json. The nearest-block hashes and every historical record are unchanged."
+      },
+      "workspaceAutomaticSearch": {
+        "baseline": "da334bea3f2170d52ab6a97202edb36eecea07bf",
+        "candidate": "debcd15f9bc92c87e76ca288ac84b37eac6287f1",
+        "previousSha256": "768d23551b96e4e803da3767e3b4cb99b6d28cb2d97f84d9a6c8c300fbdfc845",
+        "previousCallerIds": [
+          "006420f2256a9d86cc5a"
+        ],
+        "evidencePath": "docs/xroga/evidence/command-010/WORKSPACE-AUTOMATIC-PUBLIC-SEARCH-20261119.json",
+        "liveAcceptance": false
+      },
+      "workspaceResearchPrivacy": {
+        "baseline": "077ea3640075b80eaa3bfebca28a2be5e58dc9a9",
+        "previousSha256": "8e116ae5296634e5a493aea0cee9434255186deaced4ce27754f92d05e760f43",
+        "scope": "Restrict consumer research serialization to answer, source, status and explicit consent fields. Stored authority and scoped caller behaviors are unchanged."
+      },
+      "answerBlocksRebinding": {
+        "previousSha256": "6f3c8a5367b3c97fc86685492ba3fc7e0b1424f1b61bec8cfd7d453711c01bfe",
+        "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The chat route passes the untrusted reader value from the request body to the chat pipeline, where only a well-formed language tag and a real time zone are used. Identity, tenant, quota and approval handling are unchanged."
+      },
+      "noRawBlocksRebinding": {
+        "previousSha256": "6a5466592e02b33e26190f9303931e90f822aeee8f1ed8b519a4a43622b7e8dd",
+        "ownerApproval": "On 2026-11-30 the repository owner asked, in Hindi, to complete all remaining answer presentation failures end to end, including never showing raw code. The owner has not separately reviewed these pinned records.",
+        "finding": "The ordinary chat reply returns the server-offered picture list, as the research reply already does. No authority change."
+      },
+      "pastedWritingRebinding": {
+        "previousSha256": "08102d60187bb53c1fc8ed9c470d3de5f42557b6a1d19ab37ce62b0ca993a1d8",
+        "ownerApproval": "On 2026-11-30 the repository owner sent a screen recording asking for the same long paste handling and send-ready document answers, within the full authority given that day to complete answer presentation and release it without asking. The owner has not separately reviewed these pinned records.",
+        "finding": "Returns the words read from the reader's own attached files to that reader, with keys hidden. Nothing new is stored."
+      },
+      "answerTimingRebinding": {
+        "previousSha256": "744ad385797bf55f66dc287669a2d14c2a053387a39044811559b0a52470dab7",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that answers should be fast and asked to measure and improve the wait. The owner has not separately reviewed these pinned records.",
+        "finding": "Logs how long the plan and the first words take."
+      },
+      "builderRouteCallPositions": {
+        "previousAfterIds": [
+          "477c38ada8121619c57b"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "f5be2f2a0c37bdd3906cb1c773038ee3809e518d2e918fa6ef0711ea6e750b36",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Also: connected-app full access default (owner decision 2026-12-07) and Plugins refresh on return."
       }
     },
     {

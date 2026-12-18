@@ -1,0 +1,110 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-ANSWER-FILES-20261129",
+  "baseSha": "8b5518d3cab9be6478d33c032adf5344d5b2041f",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "Every code or data block can be downloaded as a file of its kind. A requested web search with a long request is searched with a shortened query instead of refused; every privacy check still applies. Attached PDFs are read, and a read-only attachment question is asked once more if the reply fails.",
+  "changedFiles": [
+    "backend/src/ai/attachments.ts",
+    "backend/src/ai/attachmentsPdf.test.ts",
+    "backend/src/ai/workspacePublicSearch.ts",
+    "backend/src/ai/workspacePublicSearchRequested.test.ts",
+    "docs/operations/zurelay-two-model-20261103/CALLER-REVIEW.json",
+    "docs/operations/zurelay-two-model-20261103/PERSISTENCE-REVIEW.json",
+    "docs/xroga/missions/workspace-answer-files-20261129.json",
+    "docs/xroga/security/caller-reviews.json",
+    "docs/xroga/security/egress-caller-reviews.json",
+    "docs/xroga/security/egress-callers.json",
+    "docs/xroga/security/privileged-callers.json",
+    "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/lib/codeFile.test.ts",
+    "frontend/src/lib/codeFile.ts",
+    "frontend/src/lib/writeWhilePlanning.test.ts",
+    "frontend/src/lib/writeWhilePlanning.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "Code panel, copy button and existing document downloads"
+    ],
+    "extend": [
+      "Code panel with a local download"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "A local browser download of text already on screen.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes. The owner asked on November 29 for web search without refusals. On the same day the owner reported attached PDFs could not be read; attachment review records were rebound with that wording."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials changes."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Same search destination. An explicitly requested search whose whole request passes the existing private-reference, identity and secret checks may send its first 128 characters where it was refused before. Planner queries over the limit are shortened."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost changes."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/codeFile.test.ts",
+      "scope": "File names come from a fixed list, unknown or hostile languages become text, content is exact.",
+      "negative": true,
+      "reference": "frontend/src/lib/codeFile.test.ts"
+    }
+  ],
+  "rollout": "API and website.",
+  "rollback": "Return API traffic to xroga-api-answers-8d139254 and the website to dpl_AKBvke63sVBwQvX1bxH4CBaQ2oD5.",
+  "knownGaps": [
+    "Not yet verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/missions/workspace-answer-files-20261129.json"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner release approval and live timing."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

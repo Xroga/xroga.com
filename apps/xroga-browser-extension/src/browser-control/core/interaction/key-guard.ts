@@ -239,6 +239,7 @@ export class KeyPresser {
   /** One character, as typing sends it: a key when the layout has one, inserted text otherwise. */
   async type(char: string): Promise<DialogInfo | undefined> {
     if (this.port.isKey(char)) return this.press(char);
+    if (char === '\t' && this.port.isKey('Tab')) return this.press('Tab');
     return this.guard.unit(() => this.port.insertCharacter(char));
   }
 

@@ -8,7 +8,9 @@ test('recovery requires an email token before showing the new-password form', ()
   const page = read('../../app/auth/reset-password/ResetPasswordForm.tsx');
   assert.match(page, /get\('token_hash'\)/);
   assert.match(page, /verifyOtp\(\{[\s\S]*type: 'recovery'/);
-  assert.match(page, /!ready && recoveryToken[\s\S]*Verify email and continue/);
+  // The link is spent only when the person saves, never just by opening the page (mail scanners open links).
+  assert.match(page, /async function save\([\s\S]*verifyOtp/);
+  assert.match(page, /!ready && !recoveryToken[\s\S]*forgot-password/);
   assert.match(page, /password !== confirm/);
   assert.match(page, /auth\.updateUser\(\{ password \}\)/);
   assert.match(page, /auth\.signOut\(\)/);

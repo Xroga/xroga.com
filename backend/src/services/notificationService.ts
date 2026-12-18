@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from '../config/supabase.js';
 import { requireTenantContext, type TenantContext } from '../security/tenantContext.js';
+import { sendBrowserPush } from './browserPushService.js';
 
 export interface PushNotificationInput {
   title: string;
@@ -36,6 +37,10 @@ export function buildCompletionNotification(params: BuildCompleteNotificationPar
 } {
   const verifiedLive = params.fullyShipped && params.githubPushConfirmed && params.deployVerified && Boolean(params.deployUrl);
   const verifiedHandoff = params.handoffReady && params.githubPushConfirmed;
+  // A finished build that was not asked to publish is ready, not a problem.
+  if (params.handoffReady && !params.githubPushConfirmed && !params.deployUrl) {
+    return { title: 'Your XROGA build is ready', message: `${params.projectName} — open Workspace to preview it.`, type: 'success' };
+  }
   return {
     title: verifiedLive
       ? 'Your XROGA project is shipped'
@@ -75,6 +80,12 @@ export async function pushNotification(
   if (error || !data || data.user_id !== userId || typeof data.id !== 'string' || !data.id) {
     console.warn('[NotificationService] insert receipt unavailable');
     return null;
+  }
+  try {
+    await sendBrowserPush(context, { id: data.id, type: input.type ?? 'info', link: input.link });
+  } catch {
+    // The persistent inbox receipt is authoritative even when optional push delivery fails.
+    console.warn('[NotificationService] browser push unavailable');
   }
   return data?.id ?? null;
 }

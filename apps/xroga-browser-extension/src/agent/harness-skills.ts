@@ -73,6 +73,9 @@ export async function searchHarness(query: string, limit = 4): Promise<HarnessHi
   return ranked.filter(([, s]) => s >= top * 0.6).map(([row, s]) => hit(index.rows[row]!, Math.round(s * 100) / 100));
 }
 
+/** Domains many unrelated people publish under: a page on one of them says nothing about the other pages on it. */
+export const SHARED_HOSTING: ReadonlySet<string> = new Set(['github.io', 'gitlab.io', 'pages.dev', 'workers.dev', 'vercel.app', 'netlify.app', 'web.app', 'firebaseapp.com', 'herokuapp.com', 'onrender.com', 'fly.dev', 'glitch.me', 'repl.co', 'replit.app', 'azurewebsites.net', 'azurestaticapps.net', 'appspot.com', 'run.app', 'blogspot.com', 'wordpress.com', 'wixsite.com', 'framer.website', 'carrd.co', 'bubbleapps.io', 'surge.sh', 'ngrok.io', 'trycloudflare.com', 's3.amazonaws.com', 'cloudfront.net']);
+
 const labelOf = (host: string) => host.replace(/^www\./, '').split('.').slice(0, -1).join('').replace(/[^a-z0-9]/g, '');
 
 /** The field-tested guides for the site of this address: those whose files name the host, or whose folder is the site's name. */
@@ -87,7 +90,8 @@ export async function guidesForUrl(url: string, limit = 3): Promise<HarnessHit[]
   const { index } = await ready();
   const parts = host.split('.');
   const domains = new Set<string>();
-  for (let i = 0; i < parts.length - 1; i++) domains.add(parts.slice(i).join('.'));
+  // A shared hosting domain (github.io, pages.dev, vercel.app) is not one site: tracedraw.github.io is not the same site as every other github.io page.
+  for (let i = 0; i < parts.length - 1; i++) { const d = parts.slice(i).join('.'); if (!SHARED_HOSTING.has(d)) domains.add(d); }
   const label = labelOf(host);
   const found: Row[] = [];
   for (const r of index.rows) {

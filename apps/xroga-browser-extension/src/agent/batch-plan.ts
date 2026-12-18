@@ -29,6 +29,11 @@ export interface Step {
   args?: Record<string, unknown>;
   when?: Condition;
   unless?: Condition;
+  /**
+   * A postcondition: what must be true after this step ran (the same conditions as when). It is checked for up to ~3 s; if it never holds the step FAILS with the reason, so a click
+   * that did nothing is caught inside the batch, not a turn later. Idea from gsd-browser assertions (Apache-2.0), written fresh.
+   */
+  expect?: Condition;
   repeat?: Repeat;
   /** Return this step's own text in the result (a read, find or snapshot in the middle of a batch), not only the last step's. */
   keep?: boolean;
@@ -109,7 +114,7 @@ interface Output {
 
 export class BatchError extends Error {
   constructor(message: string, readonly trail: string) {
-    super(`${message}\n\nsteps run:\n${trail}`);
+    super(`${message}\n\nsteps run:\n${trail}${trail.includes('✓') ? '\nThe ✓ steps already happened and are NOT undone (a shape drawn by one is still on the page). Send only the failed step and the ones after it: repeating the ✓ steps would do them twice.' : ''}`);
   }
 }
 
@@ -198,6 +203,67 @@ function itemKey(item: unknown): string {
   return String(item).slice(0, 40);
 }
 
+/**
+ * A model often writes the element beside the other arguments ({ ref: "di256" } or { role, name }) where the tool wants it inside `target`. The strict schema then
+ * refuses the call and a whole turn is spent on a spelling. When `target` is missing and the element is named at the top level, it is moved inside; nothing else changes.
+ */
+export function withTarget(input: Record<string, unknown>): Record<string, unknown> {
+  if (input.target !== undefined) return input;
+  const keys = ['ref', 'role', 'name', 'nth', 'selector'] as const;
+  if (!keys.some(k => input[k] !== undefined)) return input;
+  if (input.ref === undefined && input.selector === undefined && input.role === undefined && input.name === undefined) return input;
+  const target: Record<string, unknown> = {};
+  const rest: Record<string, unknown> = { ...input };
+  for (const k of keys) {
+    if (input[k] !== undefined) {
+      target[k] = input[k];
+      delete rest[k];
+    }
+  }
+  return { ...rest, target };
+}
+
+const STEP_KEYS = new Set(['tool', 'args', 'when', 'unless', 'expect', 'repeat', 'keep', 'steps', 'foreach', 'continueOnError']);
+
+/**
+ * Steps as models actually write them: the arguments beside `tool` instead of inside `args`, or no `tool` at all when the arguments say it (keys: a key press; an action with a
+ * place: a canvas step). Reading them as meant costs nothing; refusing them costs a whole turn and, after the steps that already ran, a repeated drawing.
+ */
+export function readableStep(raw: unknown, known: ReadonlySet<string> = BATCH_TOOLS): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const step = raw as Record<string, unknown>;
+  // A group that also names a tool is still a group (the steps are what was meant); the stray tool would only fail the whole batch.
+  if (Array.isArray(step.steps)) { const { tool: _stray, ...rest } = step; return { ...rest, steps: step.steps.map(x => readableStep(x, known)) }; }
+  const extra = Object.keys(step).filter(k => !STEP_KEYS.has(k));
+  const args: Record<string, unknown> = { ...(step.args && typeof step.args === 'object' && !Array.isArray(step.args) ? (step.args as Record<string, unknown>) : {}) };
+  const out: Record<string, unknown> = {};
+  for (const k of STEP_KEYS) if (step[k] !== undefined && k !== 'args' && k !== 'tool') out[k] = step[k];
+  let tool = typeof step.tool === 'string' ? step.tool : undefined;
+  for (const k of extra) if (args[k] === undefined) args[k] = step[k];
+  if (tool !== undefined && !known.has(tool) && typeof args.action === 'string') {
+    args.tool = tool;
+    tool = 'canvas';
+  }
+  if (tool === undefined) {
+    if (typeof args.keys === 'string') tool = 'press';
+    else if (typeof args.action === 'string') tool = 'canvas';
+  }
+  return { ...(tool !== undefined ? { tool } : {}), ...(Object.keys(args).length ? { args } : {}), ...out };
+}
+
+/** What went wrong in a failed step: the first line, and the lines under an `error CODE` line that say why (which argument, what to use instead). Cut at the page-content marker. */
+export function failureLine(text: string): string {
+  const lines = text.split('\n');
+  const first = lines[0] || 'the step failed';
+  if (!/^error [A-Z_]+/.test(first)) return first;
+  const why: string[] = [];
+  for (const l of lines.slice(1, 6)) {
+    if (!l.trim() || /^(snapshot|diff|<<<|The text between)/.test(l)) break;
+    why.push(l.trim());
+  }
+  return `${first}${why.length ? ` — ${why.join(' ').slice(0, 400)}` : ''}`;
+}
+
 export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text: string; ran: number; ok: boolean; halted?: string }> {
   const { run, test, defaults = {}, stopOnError = true, forbidden = new Set<string>(), allow } = opts;
   if (!Array.isArray(steps) || !steps.length) throw new Error('batch needs at least one step');
@@ -223,7 +289,7 @@ export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text:
     const isGroup = Array.isArray(step.steps);
     if (!isGroup && !step.tool) throw new Error(`step ${label} needs a tool (or steps)`);
     if (isGroup && step.tool) throw new Error(`step ${label} has both tool and steps: a group has no tool of its own`);
-    if (step.tool && (forbidden.has(step.tool) || (allow && !allow(step.tool)))) throw new Error(`step ${label}: ${step.tool} cannot run inside a batch`);
+    if (step.tool && (forbidden.has(step.tool) || (allow && !allow(step.tool)))) throw new Error(`step ${label}: ${step.tool} cannot run inside a batch${step.tool === 'screenshot' ? ': take it as its own call right after the batch (both can go in the same turn)' : ''}`);
     if (isGroup && depth + 1 > MAX_NESTING) throw new Error(`step ${label}: groups nest at most ${MAX_NESTING} deep`);
     if (isGroup && !step.steps!.length) throw new Error(`step ${label}: an empty group does nothing`);
   };
@@ -236,7 +302,15 @@ export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text:
     if (++ops > MAX_OPS) throw new BatchError(`batch exceeded ${MAX_OPS} tool calls: a repeat is probably not terminating`, trailOf(outputs));
     try {
       const result = await run(step.tool!, args, { label, final: depth === 0 && label === String(finalIndex + 1) });
-      if (result.ok === false) throw new Error(result.text.split('\n')[0] || 'the step failed');
+      if (result.ok === false) throw new Error(failureLine(result.text));
+      if (step.expect) {
+        let held = false;
+        for (let k = 0; k < 6 && !held; k++) {
+          held = await evaluate(step.expect, 'expect');
+          if (!held && k < 5) await new Promise(r => setTimeout(r, 500));
+        }
+        if (!held) throw new Error(`error EXPECTATION_FAILED: after this step ${describe(step.expect)} was expected and did not hold within 3 s, so the step did not have its effect`);
+      }
       const prev = iteration > 1 ? [...outputs].reverse().find(o => o.label === label && o.ok && !o.skipped) : undefined;
       if (prev) {
         prev.text = result.text;
@@ -335,6 +409,7 @@ export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text:
       }
       if (step.when !== undefined && !isCondition(step.when)) throw new Error(`step ${label}: when needs a condition such as {for:"text", value:"Next"}`);
       if (step.unless !== undefined && !isCondition(step.unless)) throw new Error(`step ${label}: unless needs a condition such as {for:"text", value:"Next"}`);
+      if (step.expect !== undefined && !isCondition(step.expect)) throw new Error(`step ${label}: expect needs a condition such as {for:"text", value:"Saved"}`);
       normaliseRepeat(step.repeat);
       if (step.foreach !== undefined) {
         if (!Array.isArray(step.foreach) || !step.foreach.length) throw new Error(`step ${label}: foreach is a non-empty list of items`);
@@ -374,7 +449,8 @@ export const BATCH_TOOL = {
     'steps inside a step make a group. Targets must be known: use refs or role and name from a snapshot you have. The batch stops at the first failure and ' +
     'returns the trail of what ran plus the last result; add keep:true to a read, find or snapshot step in the middle to get its text back too (check ten items in one call). Do a snapshot or read afterwards to check the page. Consequential steps still need their approvals. ' +
     'foreach (a list of strings or {field: value} objects) runs a step or group once per item with ${item}, ${item.field} and ${index} filled into its arguments: ten drafts or fifty rows in ONE call; continueOnError records a failed item and goes on. ' +
-    'Do not put a batch inside a batch. Do not use it when a step needs what the previous one shows.',
+    'ON A CANVAS this is THE way to work the mouse: from ONE screenshot plan every pointer step and send them all in ONE batch of 10 to 40 steps, each {tool:"canvas", args:{action:"click"|"drag"|"key"|"type", px:[x,y], toPx:[x,y] for a drag, color:"#0000ff" to click a palette chip by its colour, key, text}} (no intent needed), ending with a screenshot step; the cursor then runs the whole plan without a model turn between steps, and you read the result once. ' +
+    'Do not put a batch inside a batch. Do not use it when a step needs what the previous one shows (a canvas plan is the exception: the positions come from the picture you already have).',
   parameters: {
     type: 'object',
     properties: {

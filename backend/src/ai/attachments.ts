@@ -5,6 +5,9 @@
 import { createRequire } from 'module';
 import type { ModelId } from './models.js';
 import { boundedPublicGet, publicHttpsUrl } from '../security/egress/urlPolicy.js';
+import { withoutCredentialLines } from './safeContext.js';
+import { focusDocument } from './documentFocus.js';
+import { docxText, odfText, pptxText, xlsxText } from './officeText.js';
 
 // Import implementation directly — package root runs demo code on load in ESM
 const require = createRequire(import.meta.url);
@@ -40,6 +43,9 @@ function guessMime(att: ChatAttachment): string {
   if (/\.docx$/i.test(name)) {
     return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   }
+  if (/\.pptx$/i.test(name)) return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  if (/\.xlsx$/i.test(name)) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  if (/\.(odt|ods|odp)$/i.test(name)) return 'application/vnd.oasis.opendocument.text';
   if (/\.md$/i.test(name)) return 'text/markdown';
   if (/\.csv$/i.test(name)) return 'text/csv';
   if (/\.json$/i.test(name)) return 'application/json';
@@ -110,7 +116,8 @@ async function fetchAsBuffer(url: string): Promise<Buffer> {
 
 async function extractPdfText(buf: Buffer): Promise<string> {
   try {
-    const parsed = await pdfParse(buf);
+    // The bundled reader misreads a Node Buffer and reports a broken file. A plain byte array reads correctly.
+    const parsed = await pdfParse(new Uint8Array(buf) as unknown as Buffer);
     return (parsed.text || '').trim();
   } catch (err) {
     console.warn('[attachments] pdf-parse failed:', (err as Error).message);
@@ -164,11 +171,14 @@ async function extractDocxText(buf: Buffer): Promise<string> {
 
 export async function prepareAttachments(
   raw: unknown,
-  opts?: { maxImages?: number; maxDocs?: number; maxDocChars?: number },
+  opts?: { maxImages?: number; maxDocs?: number; maxDocChars?: number; /** What the reader asked: when files must be cut, the parts about it are kept. */ question?: string },
 ): Promise<PreparedAttachments> {
-  const maxImages = opts?.maxImages ?? 4;
-  const maxDocs = opts?.maxDocs ?? 4;
-  const maxDocChars = opts?.maxDocChars ?? 80_000;
+  const maxImages = opts?.maxImages ?? 25;
+  const maxDocs = opts?.maxDocs ?? 25;
+  // The model reads about a million tokens; this leaves room for the question, history and answer.
+  const maxDocChars = opts?.maxDocChars ?? 3_000_000;
+  // With a question, a file is read whole (up to the answer's own limit) so the parts about it can be chosen, not just the start.
+  const readCap = opts?.question ? Math.max(maxDocChars, 3_000_000) : maxDocChars;
 
   const list = Array.isArray(raw) ? raw : [];
   const images: PreparedAttachments['images'] = [];
@@ -195,7 +205,7 @@ export async function prepareAttachments(
         documents.push({
           name,
           mimeType: 'application/pdf',
-          text: text.slice(0, maxDocChars),
+          text: text.slice(0, readCap),
           chars: text.length,
         });
       } else if (
@@ -203,25 +213,38 @@ export async function prepareAttachments(
         /\.docx$/i.test(name)
       ) {
         const buf = await fetchAsBuffer(att.url);
-        let text = await extractDocxText(buf);
+        let text = docxText(buf) || await extractDocxText(buf);
         if (!text.trim()) {
           text = '[DOCX received — could not extract text. Ask user to paste text or upload PDF/TXT.]';
         }
         documents.push({
           name,
           mimeType: mime,
-          text: text.slice(0, maxDocChars),
+          text: text.slice(0, readCap),
           chars: text.length,
         });
+      } else if (/presentationml|\.pptx$/i.test(mime + name) || /\.pptx$/i.test(name)) {
+        const text = pptxText(await fetchAsBuffer(att.url));
+        documents.push({ name, mimeType: mime, text: (text || '[PowerPoint received, but no text was found on its slides.]').slice(0, readCap), chars: text.length });
+      } else if (/spreadsheetml|\.xlsx$/i.test(mime + name)) {
+        const text = await xlsxText(await fetchAsBuffer(att.url));
+        documents.push({ name, mimeType: mime, text: (text || '[Excel file received, but no cells with values were found.]').slice(0, readCap), chars: text.length });
+      } else if (/opendocument|\.(odt|ods|odp)$/i.test(mime + name)) {
+        const text = odfText(await fetchAsBuffer(att.url));
+        documents.push({ name, mimeType: mime, text: (text || '[OpenDocument file received, but no text was found in it.]').slice(0, readCap), chars: text.length });
       } else if (isTextishMime(mime, name)) {
         const buf = await fetchAsBuffer(att.url);
         const text = buf.toString('utf8');
         documents.push({
           name,
           mimeType: mime,
-          text: text.slice(0, maxDocChars),
+          text: text.slice(0, readCap),
           chars: text.length,
         });
+      } else {
+        // A type nobody reads here is said out loud, so the answer tells the reader instead of ignoring the file.
+        const note = `[Could not read ${name}: files of type ${mime} are not read yet. Ask the reader for a PDF, Word, Excel, PowerPoint, text or image copy.]`;
+        documents.push({ name, mimeType: mime, text: note, chars: 0 });
       }
     } catch (err) {
       console.warn('[attachments] extract failed:', name, (err as Error).message);
@@ -234,10 +257,14 @@ export async function prepareAttachments(
     }
   }
 
+  // When the documents are longer than the answer can read, every one keeps an equal share.
+  const allFit = documents.reduce((sum, d) => sum + d.text.length, 0) <= maxDocChars;
+  const share = allFit ? maxDocChars : Math.max(1, Math.floor(maxDocChars / documents.length) - 200);
+  if (opts?.question && !allFit) for (const d of documents) if (d.text.length > share) d.text = focusDocument(d.text, opts.question, share);
   const documentBlock = documents
     .map(
       (d) =>
-        `--- FILE: ${d.name} (${d.mimeType}, ${d.chars} chars) ---\n${d.text || '(empty / scanned PDF with no extractable text)'}`,
+        `--- FILE: ${d.name} (${d.mimeType}, ${d.chars} chars) ---\n${d.text.slice(0, share) || '(empty / scanned PDF with no extractable text)'}`,
     )
     .join('\n\n')
     .slice(0, maxDocChars);
@@ -249,6 +276,21 @@ export async function prepareAttachments(
     hasImages: images.length > 0,
     hasDocuments: documents.length > 0,
   };
+}
+
+/** A reader's own documents read together with a public search take the ordinary answer route, with the files as evidence. */
+export function searchesWithDocuments(prepared: PreparedAttachments, requiredCapabilities: readonly string[] | undefined, download: unknown): boolean {
+  return prepared.hasDocuments && !prepared.hasImages && !download
+    && Boolean(requiredCapabilities?.includes('research.public-web'));
+}
+
+const REMEMBERED_FILE_CHARS = 200_000;
+
+/** The words read from the reader's own files, returned to that reader so a follow-up question can include them.
+ * Keys are hidden and nothing is stored on the server. */
+export function readFileTexts(prepared: PreparedAttachments): Array<{ name: string; text: string }> {
+  return prepared.documents.filter(d => d.chars > 0 && d.text.trim() && !d.text.startsWith('[DOCX received'))
+    .map(d => ({ name: d.name.slice(0, 120), text: withoutCredentialLines(d.text.slice(0, REMEMBERED_FILE_CHARS)) }));
 }
 
 /** Pick vision / doc model per product rules. */

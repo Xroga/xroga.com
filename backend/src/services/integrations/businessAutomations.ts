@@ -53,7 +53,7 @@ export async function createBusinessAutomationRule(userId: string, input: {
   const name = input.name.trim();
   const request = input.request.trim();
   if (name.length < 3 || name.length > 120 || request.length < 8 || request.length > 1_500) throw new Error('Provide a short name and an explicit workflow request.');
-  if (!isComposioConfigured()) throw new Error('Composio must be configured before creating an app automation.');
+  if (!isComposioConfigured()) throw new Error('Xroga Connect must be set up before creating an app automation.');
   const steps = explicitSteps(request);
   let triggerId: string | null = null;
   let checkApproval:(()=>Promise<void>)|undefined;
@@ -62,7 +62,7 @@ export async function createBusinessAutomationRule(userId: string, input: {
     intervalSeconds = input.schedule.intervalSeconds;
     if (!Number.isInteger(intervalSeconds) || intervalSeconds < 3_600 || intervalSeconds > 2_592_000) throw new Error('The interval must be between one hour and 30 days.');
   } else {
-    if (!process.env.COMPOSIO_WEBHOOK_SECRET?.trim()) throw new Error('A signed Composio webhook must be configured before event automations can be created.');
+    if (!process.env.COMPOSIO_WEBHOOK_SECRET?.trim()) throw new Error('Xroga Connect event delivery must be set up before event automations can be created.');
     const target=await resolveComposioTriggerTarget(actor,input.schedule),parameters={resource:`${target.toolkit}:${target.triggerSlug}:${target.connectedAccountId}`,connection:composioControlSource(actor),account:target.connectedAccountId,input};
     if(!admission)return prepareComposioControl(actor,'CREATE_AUTOMATION_TRIGGER',parameters,`Register only ${target.triggerSlug} for ${target.toolkit} account ${target.connectedAccountId} and save this exact automation as a paused draft. Provider events use the existing signed project webhook. No workflow is enabled.`);
     const approval=requireComposioControl(admission,actor,'CREATE_AUTOMATION_TRIGGER',parameters);checkApproval=approval.check;
@@ -121,7 +121,7 @@ export async function setBusinessAutomationEnabled(userId: string, ruleId: strin
     .eq('user_id', userId)
     .maybeSingle();
   if (readError || !validRule(existing)) throw new Error('Automation not found.');
-  if (enabled && existing.schedule_kind === 'trigger' && !process.env.COMPOSIO_WEBHOOK_SECRET?.trim()) throw new Error('Signed Composio webhook delivery is not configured.');
+  if (enabled && existing.schedule_kind === 'trigger' && !process.env.COMPOSIO_WEBHOOK_SECRET?.trim()) throw new Error('Xroga Connect event delivery is not set up.');
   const now = Date.now();
   const nextRunAt = enabled && existing.schedule_kind === 'interval'
     ? new Date(now + (existing.interval_seconds ?? 3_600) * 1_000).toISOString()

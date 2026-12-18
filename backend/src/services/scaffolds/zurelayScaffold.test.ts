@@ -17,7 +17,7 @@ test('generated application templates use only exact Zurelay and reject empty, t
       fetch:async(url:string,init:RequestInit)=>{
         calls++;assert.equal(url,'https://api.zurelay.com/v1/chat/completions');assert.equal(init.redirect,'error');
         assert.equal(new Headers(init.headers).get('x-zurelay-fallback'),'off');
-        const body=JSON.parse(String(init.body));assert.equal(body.model,'deepseek-v4.1-flash-1017');assert.ok(body.max_tokens>0);assert.equal(body.models,undefined);
+        const body=JSON.parse(String(init.body));assert.equal(body.model,'deepseek-v4.1-flash-1214');assert.ok(body.max_tokens>0);assert.equal(body.models,undefined);
         return Response.json({model:mode==='substituted'?'other':body.model,usage:{prompt_tokens:4,completion_tokens:3,total_tokens:7},
           choices:[{message:{content:mode==='empty'?'':'Synthetic output'},finish_reason:mode==='truncated'?'length':'stop'}]},
           {headers:{'x-request-id':'synthetic-request','x-zurelay-model':body.model}});

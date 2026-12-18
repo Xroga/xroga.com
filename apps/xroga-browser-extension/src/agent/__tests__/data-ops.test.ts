@@ -83,3 +83,32 @@ describe('csv', () => {
     expect(out.text).toContain('a,b\r\ny,2\r\nx,1');
   });
 });
+
+describe('wrong names, data tests and profiles', () => {
+  const rows = [{ email: 'a@x.com', stage: 'new', zip: '02134' }, { email: 'a@x.com', stage: 'wrong', zip: '10001' }, { email: '', stage: 'won', zip: '00501' }];
+  it('names the column that was meant instead of emptying the list', () => {
+    expect(() => runDataOps(rows, [{ op: 'filter', field: 'Emial', test: 'notempty' }])).toThrow('no column "Emial". Did you mean "email"?');
+  });
+  it('reports empties, repeats, unaccepted and orphan values', () => {
+    const [, note] = runDataOps(rows, [{ op: 'check', field: 'email', with: [{ email: 'b@x.com' }] }]).notes;
+    expect(note).toContain('1 empty. repeated: a@x.com in rows 1, 2');
+    expect(note).toContain('missing from the other list');
+    expect(runDataOps(rows, [{ op: 'check', field: 'stage', values: ['new', 'won'] }]).notes[1]).toContain('row 2 "wrong"');
+  });
+  it('keeps codes with leading zeros as text', () => {
+    expect(runDataOps(rows, [{ op: 'profile' }]).notes.join('\n')).toContain('zip: code with leading zeros (keep as text)');
+  });
+});
+
+describe('computed columns, windows, pivot and per-group limit', () => {
+  const sales = [{ shop: 'a', month: '1', sales: '10', cost: '4' }, { shop: 'a', month: '2', sales: '30', cost: '' }, { shop: 'b', month: '1', sales: '5', cost: '5' }];
+  it('works them out exactly', () => {
+    const d = runDataOps(sales, [{ op: 'derive', as: 'profit', kind: 'subtract', fields: ['sales', 'cost'] }]).rows;
+    expect(d.map(r => r.profit)).toEqual([6, null, 0]);
+    const w = runDataOps(sales, [{ op: 'window', field: 'sales', kind: 'running', by: 'shop' }, { op: 'window', field: 'sales', kind: 'share', by: 'shop' }, { op: 'window', field: 'sales', kind: 'change', by: 'shop' }, { op: 'window', field: 'sales', kind: 'rank' }]).rows;
+    expect(w.map(r => [r.sales_running, r.sales_share, r.sales_change, r.sales_rank])).toEqual([[10, 25, null, 2], [40, 75, 20, 1], [5, 100, null, 3]]);
+    expect(runDataOps(sales, [{ op: 'pivot', by: 'shop', field: 'month', fields: ['sales'] }]).rows).toEqual([{ shop: 'a', '1': 10, '2': 30 }, { shop: 'b', '1': 5, '2': 0 }]);
+    expect(runDataOps(sales, [{ op: 'limit', n: 1, by: 'shop' }, { op: 'append', with: [{ shop: 'c' }] }]).rows.map(r => r.shop)).toEqual(['a', 'b', 'c']);
+    expect(runDataOps(sales, [{ op: 'group', by: 'shop', fields: ['sales'] }]).groups![0]).toMatchObject({ sales_median: 20, sales_min: 10 });
+  });
+});

@@ -23,7 +23,7 @@ import { HTTP_GET_TOOL } from '@src/xroga/plugins';
 import { FakeHost, FakeLayer } from '@src/agent/testing/fake-layer';
 import type { FakeHandler } from '@src/agent/testing/fake-layer';
 
-export const MODEL = 'deepseek-v4.1-flash-1017';
+export const MODEL = 'deepseek-v4.1-flash-1214';
 
 export interface LiveCall { turn: number; tool: string; summary: string; ms: number; result?: string; input?: unknown }
 export interface LiveResult { appNotes: string[]; calls: LiveCall[]; toolsOffered: string[]; modelTurns: number; wallMs: number; inputTokens: number; outputTokens: number; end: string; finalText: string }

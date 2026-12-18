@@ -39,10 +39,10 @@ test('a cached SDK client cannot dispatch after its provider is disabled', async
   globalThis.fetch = async () => { wires++; throw Error('No network is permitted in this test'); };
   try {
     delete process.env.XROGA_DISABLED_PROVIDERS;
-    const client = createModelProviderClient({ provider: 'zurelay', apiModel: 'deepseek-v4.1-flash-1017',
+    const client = createModelProviderClient({ provider: 'zurelay', apiModel: 'deepseek-v4.1-flash-1214',
       apiKey: 'synthetic-disabled-provider-test', baseUrl: 'https://api.zurelay.com/v1' },async()=>{});
     process.env.XROGA_DISABLED_PROVIDERS = 'zurelay';
-    await assert.rejects(client.chat.completions.create({ model: 'deepseek-v4.1-flash-1017', max_tokens: 10,
+    await assert.rejects(client.chat.completions.create({ model: 'deepseek-v4.1-flash-1214', max_tokens: 10,
       messages: [{ role: 'user', content: 'synthetic' }] }), { code: 'MODEL_DESTINATION_DENIED', status: 400 });
     assert.equal(wires, 0);
   } finally {

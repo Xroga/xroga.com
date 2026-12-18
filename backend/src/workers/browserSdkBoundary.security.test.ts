@@ -50,6 +50,6 @@ for(const boundary of ['gateway','planner'] as const){
     fixture.reply=()=>Response.json({error:{message:'synthetic unavailable'}},{status:503});
     await assert.rejects(call(),(error:any)=>error.status===503);
     fixture.reply=success;await call();
-    assert.equal(fixture.bodies.at(-1).model,'deepseek-v4.1-flash-1017','Authorized provider recovery retains the configured model');
+    assert.equal(fixture.bodies.at(-1).model,'deepseek-v4.1-flash-1214','Authorized provider recovery retains the configured model');
   });
 }

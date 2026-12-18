@@ -1,0 +1,147 @@
+import { Router } from 'express';
+import { publicAiPayload } from '../lib/publicAiIdentity.js';
+import { withPartialSink, withProgressSink } from '../ai/progressChannel.js';
+import { splitNativeOpenUiAnswer } from '../ai/nativeOpenUi.js';
+import { resolvePictureBlocks } from '../ai/answerPictures.js';
+import { publicAiText } from '../lib/publicAiIdentity.js';
+import { redactSecrets } from '../lib/truthfulExecution.js';
+import type { AuthRequest } from '../middleware/auth.js';
+
+/**
+ * Optional live progress for the Workspace chat answer lane.
+ *
+ * `POST /api/phase1/chat` answers with one JSON body. A client that sends
+ * `Accept: text/event-stream` instead gets the same answer as the final `result` event,
+ * preceded by real progress frames, so the Workspace can show what is happening while the
+ * answer is prepared. Every other client is untouched: this router calls `next()` without
+ * changing anything.
+ *
+ * The reader sees real events only: what was searched, read or run, and the answer as it is written. No
+ * model call writes commentary about the request, and nothing here plans it. Plans belong to builds.
+ *
+ * What a frame may say:
+ * - that the request reached the answer lane and is being prepared.
+ * Nothing is reported that the server has not actually done, and there are no percentages.
+ *
+ * The existing handler is not modified. It still authorises, meters and answers exactly as
+ * before; this router only relays its single JSON response as the last frame, together with
+ * its HTTP status so a refusal or a quota error is still a refusal on the client.
+ */
+const router = Router();
+
+const HEARTBEAT_MS = 10_000;
+
+/** Timing of what is shown while an answer is prepared. Tests replace these. */
+export const progressTiming = {
+  /** How often a long request says it is still running. */
+  everyMs: 12_000,
+};
+
+/** Each line only restates what is known while the request is still open. */
+function stillWorking(sourceCount: number): readonly string[] {
+  const found = sourceCount ? ` with ${sourceCount} ${sourceCount === 1 ? 'source' : 'sources'}` : '';
+  return [
+    `Still working on your answer${found}`,
+    'Still working. A longer answer takes a little more time',
+    'This one is taking longer than usual and is still running',
+  ];
+}
+
+function wantsStream(accept: unknown): boolean {
+  return typeof accept === 'string' && accept.toLowerCase().includes('text/event-stream');
+}
+
+router.post('/chat', (req: AuthRequest, res, next) => {
+  if (!wantsStream(req.headers.accept)) return next();
+
+  res.status(200);
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
+  let open = true;
+  const write = (event: string, data: unknown) => {
+    if (!open || res.writableEnded || res.destroyed) return;
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+
+  const heartbeat = setInterval(() => {
+    if (open && !res.writableEnded && !res.destroyed) res.write(': keep-alive\n\n');
+  }, HEARTBEAT_MS);
+  heartbeat.unref?.();
+  res.once('close', () => { open = false; clearInterval(heartbeat); });
+
+  // A long answer reports nothing while the model writes, so this says it is still running, in its own step.
+  const sourceUrls = new Set<string>();
+  let updates = 0;
+  const still = (activityStatus: 'running' | 'completed' | 'failed', text: string) => write('progress', publicAiPayload({
+    agent: 'session', status: 'step', activityId: 'still-working', activityStatus, message: text, swarmActivity: text,
+  }));
+  const reminder = setInterval(() => {
+    const lines = stillWorking(sourceUrls.size);
+    still('running', lines[Math.min(updates++, lines.length - 1)]!);
+  }, progressTiming.everyMs);
+  reminder.unref?.();
+  res.once('close', () => clearInterval(reminder));
+
+  // One real step that spans the whole handler: it ends when the handler's answer (or refusal) arrives.
+  const preparing = (activityStatus: 'running' | 'completed' | 'failed', text: string) => write('progress', {
+    agent: 'session',
+    status: 'preparing_answer',
+    activityId: 'preparing-answer',
+    activityStatus,
+    message: text,
+    swarmStatusLabel: 'Working',
+    swarmActivity: text,
+  });
+  preparing('running', 'Preparing your answer');
+
+  // Files that arrived with this request, by their own names. Nothing is claimed about reading them.
+  const files = Array.isArray(req.body?.attachments) ? req.body.attachments.slice(0, 8) : [];
+  if (files.length) {
+    const names = files.map((file: unknown) => String((file as { name?: unknown } | null)?.name ?? '').slice(0, 60)).filter(Boolean);
+    const text = `Received ${files.length} attached ${files.length === 1 ? 'file' : 'files'}${names.length ? `: ${names.slice(0, 4).join(', ')}` : ''}`;
+    write('progress', publicAiPayload({ agent: 'session', status: 'step', activityId: 'attached-files', activityStatus: 'completed', message: text, swarmActivity: text }));
+  }
+
+  // Relay the handler's one JSON body (and its status) as the final frame.
+  const sendJson = res.json.bind(res);
+  const originalStatus = res.status.bind(res);
+  let status = 200;
+  res.status = ((code: number) => { status = code; return res; }) as typeof res.status;
+  res.json = ((body: unknown) => {
+    clearInterval(heartbeat);
+    clearInterval(reminder);
+    res.status = originalStatus;
+    res.json = sendJson;
+    if (status < 400) preparing('completed', 'Prepared your answer');
+    else preparing('failed', 'Could not prepare the answer');
+    if (updates) still(status < 400 ? 'completed' : 'failed', status < 400 ? 'Finished the answer' : 'Could not finish the answer');
+    write('result', { status, body });
+    open = false;
+    res.end();
+    return res;
+  }) as typeof res.json;
+
+  // The answer as it is written: readable prose only, with the same identity and secret filtering as the
+  // finished reply. The checked result that follows replaces it.
+  let shown = '';
+  let finished = false;
+  const partial = (raw: string, written?: boolean) => {
+    // Pictures appear only in the checked reply, so a half-written draft can never load an address.
+    const text = publicAiText(redactSecrets(resolvePictureBlocks(splitNativeOpenUiAnswer(raw, true).text, []))).trim();
+    if (!text || text.startsWith('{') || (text === shown && (finished || !written))) return;
+    shown = text;
+    finished = Boolean(written);
+    write('partial', { text, ...(written ? { written: true } : {}) });
+  };
+
+  return withPartialSink(partial, () => withProgressSink((frame) => {
+    for (const source of frame.sources ?? []) sourceUrls.add(source.url);
+    write('progress', publicAiPayload({ ...frame }));
+  }, () => next()));
+});
+
+export default router;

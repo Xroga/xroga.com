@@ -4,19 +4,15 @@ import { prepareAnswerCoverage, requestedAnswerObligations, requiredAccessBounda
 import { createPresentationProjection, presentationRequestInstructions, type PresentationPlan } from './responsePresentation.js';
 import {readFileSync} from 'node:fs';
 
-test('persistent access-boundary systems need ownership records and a scope contrast independently of component roles',()=>{
+test('a topic never forces extra tables or cards onto an answer', () => {
   for(const prompt of [
     'Explain a small multi-tenant SaaS architecture using Next.js, Supabase and Stripe. Include a useful architecture diagram and describe tenant isolation and the role of each component. This is an explanation only, do not build or execute anything.',
     'Describe the architecture of a document database for isolated organizations, with organization-scoped records.',
   ]){
     const plan:PresentationPlan=[{kind:'table',heading:'Component roles',instruction:'Describe component responsibilities.',covers:['roles']}];
     const result=prepareAnswerCoverage(prompt,plan,[{id:'roles',description:'Explain component responsibilities.',origin:'requested',formats:['table']}]);
-    assert.equal(result.coverage.complete,true);
-    assert.ok(result.plan.some(s=>s.kind==='table'&&s.covers?.includes('support-ownership-records')));
-    assert.ok(result.plan.some(s=>s.kind==='cards'&&s.covers?.includes('support-access-contrast')));
-    assert.ok(!result.plan[0].covers?.includes('support-ownership-records'),'A role table cannot satisfy the ownership data structure');
-    const support=result.requirements.filter(r=>r.id.startsWith('support-'));
-    assert.ok(support.every(r=>r.origin==='necessary-support'&&!r.sourceQuote),'Derived support never invents a user quotation');
+    assert.equal(result.requirements.some(r=>r.id.startsWith('support-')),false);
+    assert.equal(result.plan.some(s=>s.kind==='cards'),false);
   }
 });
 
@@ -103,6 +99,10 @@ test('a planner-generated ID collision cannot erase an explicit requirement or c
 test('natural calculator phrasing and branching workflows select the right presentation without padding simple questions', () => {
   const calc = requestedAnswerObligations('If I invest $5,000 at 7% for 10 years, show me what I end up with and let me change the numbers.');
   assert.deepEqual(calc.map(o => [o.id, o.formats[0]]), [['requested-calculator', 'calculator']]);
+  const splitWordPrompt = 'Build an interactive compound-interest calculat or with principal, interest rate and years.';
+  const [splitWord] = requestedAnswerObligations(splitWordPrompt);
+  assert.deepEqual(splitWord?.formats, ['calculator']);
+  assert.equal(splitWord?.sourceQuote, splitWordPrompt);
   const flow = requestedAnswerObligations('Show me a lead-capture automation workflow, including what happens on failure.');
   assert.deepEqual(flow.map(o => [o.id, o.formats]), [['requested-workflow', ['graph']]]);
   const plain = requestedAnswerObligations('Show me a step-by-step workflow for onboarding a new employee.');

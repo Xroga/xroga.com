@@ -1,0 +1,34 @@
+/** Generated code is previewed in a frame with no origin of its own, so it cannot reach Xroga's sign-in or storage. */
+export const PREVIEW_FRAME_SANDBOX = 'allow-scripts allow-forms allow-popups allow-modals';
+
+/** Storage a built page expects is kept in memory for the life of the preview, so it keeps working. */
+const MEMORY_STORAGE = "<script>['localStorage','sessionStorage'].forEach(function(name){try{window[name].length}catch(e){var kept=new Map();"
+  + "Object.defineProperty(window,name,{configurable:true,value:{getItem:function(k){k=String(k);return kept.has(k)?kept.get(k):null},"
+  + "setItem:function(k,v){kept.set(String(k),String(v))},removeItem:function(k){kept.delete(String(k))},clear:function(){kept.clear()},"
+  + "key:function(i){return Array.from(kept.keys())[i]||null},get length(){return kept.size}}})}})</script>";
+
+/** A preview frame often refuses the clipboard API. Copy buttons then fall back to selecting text and the older copy command, which a click allows. */
+const CLIPBOARD_FALLBACK = "<script>(function(){try{var c=navigator.clipboard;if(!c||!c.writeText)return;var w=c.writeText.bind(c);"
+  + "var legacy=function(t){var a=document.createElement('textarea');a.value=String(t);a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';"
+  + "document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok};"
+  + "Object.defineProperty(c,'writeText',{configurable:true,value:function(t){return w(t).catch(function(e){if(legacy(t))return;throw e})}})}catch(e){}})()</script>";
+
+/** In a preview the page's address is the workspace's own, so following a "#section" link would load the workspace
+ * inside the frame and show a broken page. Such a link scrolls to its section instead, unless the page handled it. */
+const SECTION_LINKS = "<script>window.addEventListener('click',function(e){if(e.defaultPrevented)return;"
+  + "var a=e.target&&e.target.closest&&e.target.closest('a[href^=\\\"#\\\"]');if(!a)return;e.preventDefault();"
+  + "var id=a.getAttribute('href').slice(1);var mark=id&&(document.getElementById(id)||document.getElementsByName(id)[0]);"
+  + "if(mark)mark.scrollIntoView({behavior:'smooth'});else if(!id)window.scrollTo({top:0,behavior:'smooth'})})</script>";
+
+/** The stand-in is placed first, before any of the page's own code runs. */
+export function withMemoryStorage(page: string): string {
+  const head = /<head[^>]*>/i.exec(page);
+  return head ? page.slice(0, head.index + head[0].length) + MEMORY_STORAGE + CLIPBOARD_FALLBACK + SECTION_LINKS + page.slice(head.index + head[0].length) : MEMORY_STORAGE + CLIPBOARD_FALLBACK + SECTION_LINKS + page;
+}
+
+/**
+ * A built page that loads a code engine (a database, a chart library, a package) from a public source, builds code at run time, or
+ * calls a web API, cannot run in a plain preview frame: that frame follows Xroga's own strict policy. Such a page is shown in the run frame instead,
+ * which allows only the pinned engine and package sources and has no origin of its own.
+ */
+export const needsEngineFrame = (page: string): boolean => /https:\/\/(?:cdn\.jsdelivr\.net|esm\.sh|unpkg\.com|cdnjs\.cloudflare\.com)\/|new\s+Function\s*\(|\beval\s*\(|\bfetch\s*\(|\bXMLHttpRequest\b|\bnew\s+(?:WebSocket|EventSource)\s*\(/.test(page);

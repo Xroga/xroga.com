@@ -38,7 +38,8 @@ describe('the bundled pool', () => {
       if (!text || !parsed?.ok || parsed.skill.body.trim().length < 80) bad.push(r[0]);
     }
     expect(bad.slice(0, 20), `${bad.length} skills do not open or are empty`).toEqual([]);
-  });
+    // It opens every bundled skill: under the load of a full run the default 5 seconds is not enough (it passed alone every time).
+  }, 120_000);
 
   it('a skill opens through the same path the agent uses', async () => {
     const c = await poolCandidate(rows[10]![0]);

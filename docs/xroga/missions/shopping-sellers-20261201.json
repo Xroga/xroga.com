@@ -1,0 +1,110 @@
+{
+  "version": "1.0",
+  "missionId": "SHOPPING-SELLERS-20261201",
+  "baseSha": "8f3bf0f18bc2b9ddf84d191b98311877679bdbb3",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "A product card lists the sellers found for it with their published prices, each linked to that seller page of the item. Nothing is bought or paid in Xroga.",
+  "changedFiles": [
+    "backend/src/ai/itemLinks.ts",
+    "backend/src/ai/itemSellers.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "docs/xroga/missions/shopping-sellers-20261201.json",
+    "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
+    "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/cardSellers.test.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress change."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/itemSellers.test.ts",
+      "scope": "Seller links come only from found pages.",
+      "negative": true,
+      "reference": "backend/src/ai/itemSellers.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/cardSellers.test.ts",
+      "scope": "Seller list drawing.",
+      "negative": true,
+      "reference": "frontend/src/lib/cardSellers.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "Prices come from search evidence and may be out of date.",
+    "No store API, cart or checkout.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/itemSellers.test.ts",
+    "frontend/src/lib/cardSellers.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

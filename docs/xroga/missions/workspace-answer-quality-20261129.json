@@ -1,0 +1,113 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-ANSWER-QUALITY-20261129",
+  "baseSha": "92e0162623dd0f120bf1a4b7fa48886317e1e6d0",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "Answers without long dashes, in a serif reading face with clear heading levels; written answers sized to the question; a failed read-only reply asked once more.",
+  "changedFiles": [
+    "backend/src/ai/nativeOpenUi.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "docs/xroga/missions/workspace-answer-quality-20261129.json",
+    "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx",
+    "frontend/src/components/terminal/ReasoningAndFollowUps.tsx",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/assistantCopy.ts",
+    "frontend/src/lib/longDashes.test.ts",
+    "frontend/src/lib/longDashes.ts",
+    "frontend/src/lib/writeWhilePlanning.test.ts",
+    "frontend/src/lib/writeWhilePlanning.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "Instructions for answers that build a visual, validators, planner, model route and budget settlement"
+    ],
+    "extend": [
+      "Written-answer instructions, answer display and copy, turn error handling"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Same routes and renderers.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes. The owner directed in chat on November 29 that errors be solved end to end before asking again."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials changes."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress changes."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Shorter written answers lower output tokens; a failed read-only reply can be requested once more."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/nativeOpenUi.test.ts",
+      "scope": "Written answers get the sizing guidance; visual answers keep the proven instructions.",
+      "negative": true,
+      "reference": "backend/src/ai/nativeOpenUi.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/longDashes.test.ts frontend/src/lib/writeWhilePlanning.test.ts",
+      "scope": "Dash removal without touching code; retry only where nothing can happen twice.",
+      "negative": true,
+      "reference": "frontend/src/lib/longDashes.test.ts"
+    }
+  ],
+  "rollout": "API then website. Test a short question, a detailed request and a calculator live at once.",
+  "rollback": "Return API traffic to xroga-api-answers-21c96541 and the website to dpl_3Syvfd6XQAKwwy2rf52z2Q57g79p; no database changes.",
+  "knownGaps": [
+    "Live length and calculator behaviour verified only after release.",
+    "Calculator speed unchanged.",
+    "The exact Claude typeface is proprietary; the bundled serif stand-in is used."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/missions/workspace-answer-quality-20261129.json"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner release approval and live timing."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

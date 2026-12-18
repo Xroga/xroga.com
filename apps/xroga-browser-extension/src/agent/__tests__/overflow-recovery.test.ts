@@ -115,7 +115,9 @@ describe('the long-run scenario on a 16k window, with the full tool list', () =>
       type: 'message',
       message: { role: 'user', parts: [{ type: 'text', text: 'Save every listing under 900.' }] },
     });
-    const { fn, refused } = provider(16_384, (_call, i) => ({
+    // The window is 16k plus room for the answer-style lines of the system prompt (about 150 tokens), which this tight scenario had no spare room for.
+    const WINDOW = 20_500;
+    const { fn, refused } = provider(WINDOW, (_call, i) => ({
       text: `Looking at listing ${i}. `.repeat(30),
       toolCalls:
         i < 40
@@ -126,7 +128,7 @@ describe('the long-run scenario on a 16k window, with the full tool list', () =>
             ]
           : [{ name: 'done', input: { outcome: 'success', summary: 'Saved.' }, id: 'd' }],
     }));
-    const { loop, scripted, profile } = loopFor(c.id, fn, flatsLayer(), 16_384);
+    const { loop, scripted, profile } = loopFor(c.id, fn, flatsLayer(), WINDOW);
     const end = await loop.run();
     expect(end).toMatchObject({ status: 'done' });
     expect(refused).toEqual([]);
@@ -292,13 +294,15 @@ describe('the context set', () => {
       message: { role: 'user', parts: [{ type: 'text', text: 'Pay my bills.' }] },
     });
     let asked = false;
-    // Xroga's system prompt is longer than upstream's, so the limit here is 9,500 where upstream uses 7,000 (it grew with the scope and completion rules).
+    // Xroga's system prompt is longer than upstream's, so the limit here is 9,700 (it was 9,500 until the prompt gained its time rules) where upstream uses 7,000 (it grew with the scope and completion rules).
     // The simulated server limit sits a little above the bare system prompt and tools. It was 6,300 before the prompt gained one sentence (about 62 tokens); the smallest limit at which compaction and overflow recovery still work was 6,900 until the prompt gained half a sentence about signed-in tabs (about 25 tokens); it is 7,000 now.
-    const { fn, refused: refusedAsk } = provider(9_500, (_call, i) => {
+    const { fn, refused: refusedAsk } = provider(9_700, (_call, i) => {
       if (i === 0)
         return {
           toolCalls: [{ name: 'ask_user', input: { kind: 'input', message: 'Which account should I use?' }, id: 'q' }],
         };
+      // One click: a run that changed something is read by the completion judge, whose request the small server refuses (the overflow this test recovers from).
+      if (i === 1) return { toolCalls: [{ name: 'click', input: { ref: 'a1' }, id: 'c1' }] };
       if (i < 30) return { text: `Step ${i}. `.repeat(150), toolCalls: [{ name: 'read', input: { offset: i * 1000 }, id: `r${i}` }] };
       return { toolCalls: [{ name: 'done', input: { outcome: 'success', summary: 'Done.' }, id: 'd' }] };
     });
@@ -363,7 +367,7 @@ describe('the context set', () => {
         });
       },
     });
-    const { loop, scripted } = loopFor(c.id, fn, tabs, 16_384);
+    const { loop, scripted } = loopFor(c.id, fn, tabs, 18_432);
     await loop.run();
     const branch = await activeBranch(c.id);
     expect(branch.some(e => e.type === 'compaction' && (e as EntryOf<'compaction'>).cutUpTo)).toBe(true);

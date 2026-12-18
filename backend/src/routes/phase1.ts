@@ -1,4 +1,6 @@
-import { readResearchResult } from '../services/integrations/researchResult.js';
+import { readerPlaceRule } from '../ai/readerContext.js';
+import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
+import { publicWorkspaceResearchAnswer } from '../ai/researchAnswer.js';
 import {readModelResult} from '../services/integrations/modelResult.js';
 import {isTerminalModelFailure} from '../ai/providerRuntime.js';
 import { requireTenantContext } from '../security/tenantContext.js';
@@ -32,6 +34,7 @@ import {
   getProviderEntitlementStatus,
 } from '../ai/providerBudget.js';
 
+import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import {
   enforceExplicitBusinessWorkflowControls,
   enforceExplicitExecutionControls,
@@ -99,6 +102,9 @@ import {
   createBusinessActionConfirmation,
   getBusinessActionConfirmation,
 } from '../services/integrations/businessActionConfirmations.js';
+import { confirmedReadResultMarkdown } from '../services/integrations/businessActionResultUi.js';
+import { runsWithoutAsking } from '../services/integrations/standingConsent.js';
+import { getUserPluginPermissionMode } from '../services/integrations/pluginPermissionPolicy.js';
 
 const router =
   Router();
@@ -511,13 +517,26 @@ router.post(
         );
       }
 
+      const planStarted = Date.now();
+      // A client that has stopped waiting (it asks again after a stall) must not leave this call running and paid for.
+      const gone = new AbortController();
+      const onGone = () => { if (!res.writableEnded) gone.abort(); };
+      res.once('close', onGone);
+      const tenant = requireTenantContext(req.tenantContext);
+      // The person's saved notes are read while the plan is prepared; a failure simply leaves them out.
+      const savedNotes = await loadMemoryBlock(tenant, 'chat', message);
       const plan =
         await planSemanticRequest(
           {
             userId,
-            tenantContext: requireTenantContext(req.tenantContext),
+            signal: gone.signal,
+            tenantContext: tenant,
+            savedNotes,
 
             message,
+
+            placeRule: readerPlaceRule(req.body?.reader),
+            computerConnected: req.body?.computerConnected === true,
 
             history:
               boundedSemanticHistory(
@@ -571,6 +590,9 @@ router.post(
                 : undefined,
           },
         );
+
+      // Numbers only: how long a reader waits before the answer can be shown.
+      console.info('[plan-timing]', JSON.stringify({ ms: Date.now() - planStarted }));
 
       return res.json(
         enforceExplicitPublicResearchControls(
@@ -1068,6 +1090,19 @@ router.post(
           );
         }
 
+        // With full access, an everyday create or edit uses its one-use approval record at once.
+        if (
+          execution.status === 'confirmation_required' &&
+          runsWithoutAsking(execution.plan, await getUserPluginPermissionMode(userId, execution.plan.toolkit))
+        ) {
+          try {
+            const standing = await createBusinessActionConfirmation(userId, execution.plan);
+            execution = (await confirmBusinessAction(requireTenantContext(req.tenantContext), standing.id)).execution;
+          } catch (error) {
+            throw businessRuntimeFailure(error, 'Xroga Connect could not complete the requested connected-app action.');
+          }
+        }
+
         if (
           execution.status ===
           'confirmation_required'
@@ -1553,10 +1588,17 @@ router.post(
             )
           : message.trim();
 
+      const automaticSearch = new AbortController();
+      const onClientClose = () => automaticSearch.abort();
+      if (res.destroyed) onClientClose();
+      else res.once('close', onClientClose);
+      let readFiles: Array<{ name: string; text: string }> = [];
       const result =
         await runChatPipeline(
           {
             userId,
+            onFilesRead: files => { readFiles = files; },
+
             tenantContext:requireTenantContext(req.tenantContext),
 
             prompt:
@@ -1565,6 +1607,12 @@ router.post(
             history,
 
             attachments,
+
+            reader: req.body?.reader,
+
+            savedNotes: await loadMemoryBlock(requireTenantContext(req.tenantContext), 'chat', promptForChat),
+
+            mayHandOn: req.body?.mayHandOn === true,
 
             goalContract:
               semanticGoal
@@ -1575,8 +1623,16 @@ router.post(
                   projectEvidence,
                 }
               : {}),
+            workspaceSearch: {
+              prompt: businessEvidence || businessToolkit ? undefined : message.trim(),
+              signal: automaticSearch.signal,
+            },
           },
-        );
+        ).finally(() => res.off('close', onClientClose));
+
+      if (result.publicWebRetrieved || result.intent === 'research_unavailable') {
+        return res.json({ ...publicWorkspaceResearchAnswer(result), ...(readFiles.length ? { readFiles } : {}) });
+      }
 
       return res.json(
         {
@@ -1587,6 +1643,8 @@ router.post(
             result.completion,
 
           ...(result.responseSource ? { responseSource: result.responseSource } : {}),
+          ...(result.pictureUrls?.length ? { pictureUrls: result.pictureUrls } : {}),
+          ...(readFiles.length ? { readFiles } : {}),
 
           intent:
             result.intent,
@@ -1924,7 +1982,7 @@ router.get(
 
       return res.json(
         {
-          confirmation,
+          confirmation: workspaceResearchConfirmationView(confirmation),
           researchResult,
           researchResultUnavailable,
           modelResult,
@@ -2001,16 +2059,22 @@ router.post(
         continuationNeedsAttention = true;
       }
 
+      const confirmation = workspaceResearchConfirmationView(result.confirmation);
       return res.json(
         {
           ok:
             true,
 
           confirmation:
-            result.confirmation,
+            confirmation,
 
           response:
-            `The provider reported completion: ${result.confirmation.summary}. Receipt ${result.confirmation.id}.` +
+            (confirmation.toolkit === 'xroga-native-research'
+              ? 'Open the saved research result.'
+              : `The provider reported completion: ${confirmation.summary}. Receipt ${confirmation.id}.`) +
+            (confirmation.toolkit !== 'xroga-native-research' && confirmation.risk === 'read' && !continuation
+              ? confirmedReadResultMarkdown(result.execution.resultText)
+              : '') +
             (continuation ? `\n\n${businessWorkflowProgressMarkdown(continuation)}` : '') +
             (continuationNeedsAttention ? '\n\nThe external action completed, but Xroga could not advance the saved workflow. Check the workflow status before doing anything else.' : ''),
 
@@ -2098,7 +2162,7 @@ router.post(
             confirmation.status ===
             'cancelled',
 
-          confirmation,
+          confirmation: workspaceResearchConfirmationView(confirmation),
           workflowCancelNeedsAttention,
         },
       );

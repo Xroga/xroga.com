@@ -59,3 +59,9 @@ test('429 cooldown respects bounded numeric and date Retry-After without retryin
   assert.equal(providerCooldownSeconds('999999'),300);assert.equal(providerCooldownSeconds('bad'),60);
   assert.equal(providerCooldownSeconds('Wed, 04 Nov 2026 07:02:00 GMT',Date.parse('2026-11-04T07:00:00Z')),120);
 });
+test('a finished reply does not wait for the slot to be released',async()=>{
+  let asked=false;
+  const response=releasePacingWithBody(new Response('done'),()=>{asked=true;return new Promise<void>(()=>{});});
+  assert.equal(await response.text(),'done');
+  assert.equal(asked,true);
+});

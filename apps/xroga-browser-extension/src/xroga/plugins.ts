@@ -1,4 +1,5 @@
 import type { AgentTool } from '@src/agent/tools';
+import { visibleText } from '../agent/visible-text';
 import { looksLikeHtml, trimHtml } from './html-trim';
 import { workspaceRequest } from './bridge';
 import { pluginFailureMessage, type PluginFailureKind } from './plugin-failures';
@@ -35,8 +36,23 @@ export const PLUGIN_TOOLS: AgentTool[] = [
 export const HTTP_GET_TOOL: AgentTool = {
   name: 'http_get', source: 'agent', group: 'working',
   description: 'Read a public https address directly (an official free API endpoint, API documentation, a JSON or text data file). No login, no credentials, no private networks. Returns the status, content type and the text (long answers are cut). Use this when a service publishes a free public API for what is needed: check its documentation first if you are unsure of the address, then call the exact endpoint. It only reads; changes to a service need its own connected tool.',
-  parameters: { type: 'object', properties: { url: { type: 'string', maxLength: 2000 }, outline: { type: 'boolean', description: 'Only the headings (Markdown # lines, HTML h1 to h4, JSON top-level keys): see the shape of a long page first' }, filter: { type: 'string', maxLength: 200, description: 'Only the lines containing this text (case-insensitive) with one line of context' }, raw: { type: 'boolean', description: 'A web page as its markup, not trimmed' }, offset: { type: 'integer', minimum: 0, description: 'continue from this character' } }, required: ['url'], additionalProperties: false },
+  parameters: { type: 'object', properties: { url: { type: 'string', maxLength: 2000 }, outline: { type: 'boolean', description: 'Only the headings (Markdown # lines, HTML h1 to h4, JSON top-level keys): see the shape of a long page first' }, filter: { type: 'string', maxLength: 200, description: 'Only the lines containing this text (case-insensitive) with one line of context, across the whole page' }, raw: { type: 'boolean', description: 'A web page as its markup, not trimmed' }, offset: { type: 'integer', minimum: 0, description: 'continue from this character' }, pages: { type: 'integer', minimum: 2, maximum: 25, description: 'A JSON list that comes in pages: follow its next-page address this many pages and get one list' } }, required: ['url'], additionalProperties: false },
 };
+
+/** The records of one page of a JSON list and the address of the next, from the places services put them (Airbyte's next-page and record selectors, written here). */
+export function pageOf(body: string, address: string): { records: unknown[]; next?: string } | undefined {
+  let v: unknown;
+  try { v = JSON.parse(body); } catch { return undefined; }
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, any>;
+  const records = Array.isArray(v) ? v : Object.values(o).filter(Array.isArray).sort((a, b) => b.length - a.length)[0];
+  if (!records) return undefined;
+  const link = [o.next, o.next_url, o.next_page_url, o.nextPageUrl, o.links?.next, o._links?.next?.href, o.paging?.next, o.pagination?.next_url, o.meta?.next, o['@odata.nextLink']]
+    .find(x => typeof x === 'string' && /^(https:\/\/|\/)/.test(x)) as string | undefined;
+  if (!link) return { records };
+  const next = new URL(link, address);
+  return { records, ...(next.host === new URL(address).host && next.protocol === 'https:' ? { next: next.href } : {}) };
+}
 
 /** Outline or filter of a text answer, made here so the model reads the part it needs of a long document. */
 export function shapeBody(body: string, opts: { outline?: boolean; filter?: string }): string {
@@ -74,13 +90,17 @@ export function shapeBody(body: string, opts: { outline?: boolean; filter?: stri
 const FETCH_CACHE_MS = 10 * 60_000;
 const FETCH_CACHE_MAX = 80;
 const fetchCache = new Map<string, { at: number; value: { status?: number; contentType?: string; finalUrl?: string; body?: string; truncated?: boolean; totalChars?: number; note?: string } }>();
+const BUSY = new Set([429, 502, 503, 504]);
+let busyWaitMs = 1_500;
+/** For tests. */
+export function setBusyWait(ms: number): void { busyWaitMs = ms; }
 /** For tests. */
 export function clearFetchCache(): void { fetchCache.clear(); }
 
 async function runPublicGetNow(runId: string, input: unknown, signal: AbortSignal, wrap: (text: string, source: string) => string): Promise<{ text: string; isError: boolean }> {
   try {
     // The model adds an `intent` to its calls like it does on every tool; the server's request check rejects unknown fields, so only the address goes.
-    const { outline, filter, raw, intent: _intent, ...serverInput } = (input ?? {}) as { outline?: boolean; filter?: string; raw?: boolean; url?: string; offset?: number; intent?: string };
+    const { outline, filter, raw, pages, intent: _intent, ...serverInput } = (input ?? {}) as { pages?: number; outline?: boolean; filter?: string; raw?: boolean; url?: string; offset?: number; intent?: string };
     type Got = { status?: number; contentType?: string; finalUrl?: string; body?: string; truncated?: boolean; totalChars?: number; nextOffset?: number; note?: string };
     // The same address read again in one run (an outline, then a filter, then a re-check) is answered from the first read: no second request to the server, no wait.
     const key = `${runId} ${String(serverInput.url ?? '')} ${Number(serverInput.offset) > 0 ? Number(serverInput.offset) : 0}`;
@@ -90,24 +110,78 @@ async function runPublicGetNow(runId: string, input: unknown, signal: AbortSigna
     if (hit && Date.now() - hit.at < FETCH_CACHE_MS) { value = hit.value; reused = true; }
     else {
       value = await workspaceRequest('public-get', { runId, body: serverInput }, signal) as Got;
+      // A busy service is asked once more after a moment, as wrangler and Airbyte's loaders do: never at once on a 429.
+      if (BUSY.has(value.status ?? 0) && !signal.aborted) {
+        await new Promise(done => setTimeout(done, busyWaitMs));
+        if (!signal.aborted) value = await workspaceRequest('public-get', { runId, body: serverInput }, signal) as Got;
+      }
       if (typeof value.status === 'number' && value.status < 400) {
         if (fetchCache.size >= FETCH_CACHE_MAX) fetchCache.delete(fetchCache.keys().next().value as string);
         fetchCache.set(key, { at: Date.now(), value });
       }
     }
     const failed = typeof value.status === 'number' && value.status >= 400;
-    const whole = String(value.body ?? '');
+    let whole = String(value.body ?? '');
+    // The server cuts a long page into parts. An outline or a filter is asked about the WHOLE page: the following parts are read too (up to six more), so a fact far down a long
+    // page (the points and comment count on a Hacker News thread) is found instead of the model paging through it by offset or opening the page in a tab.
+    if ((filter || outline) && value.truncated && typeof value.nextOffset === 'number' && !failed) {
+      let next: number | undefined = value.nextOffset;
+      let rounds = 0;
+      while (typeof next === 'number' && rounds++ < 6 && !signal.aborted) {
+        const more = await workspaceRequest('public-get', { runId, body: { ...serverInput, offset: next } }, signal) as Got;
+        if (typeof more.status === 'number' && more.status >= 400) break;
+        whole += String(more.body ?? '');
+        next = more.truncated && typeof more.nextOffset === 'number' ? more.nextOffset : undefined;
+      }
+      value = { ...value, truncated: typeof next === 'number', nextOffset: next };
+    }
+    const wanted = Math.min(25, Math.floor(Number(pages) || 0));
+    if (wanted > 1 && !failed && !value.truncated) {
+      const address = String(serverInput.url ?? '');
+      let page = pageOf(whole, address);
+      if (page) {
+        const records = [...page.records];
+        const seen = new Set([address]);
+        let read = 1;
+        while (page?.next && read < wanted && !seen.has(page.next) && !signal.aborted) {
+          seen.add(page.next);
+          const url: string = page.next;
+          const more = await workspaceRequest('public-get', { runId, body: { url } }, signal) as Got;
+          if ((more.status ?? 0) >= 400 || more.truncated) break;
+          const then = pageOf(String(more.body ?? ''), url);
+          if (!then?.records.length) { page = then; break; }
+          records.push(...then.records);
+          page = then;
+          read++;
+        }
+        const all = JSON.stringify(records);
+        const note = `HTTP ${value.status ?? '?'} ${records.length} records from ${read} page(s)${page?.next ? `; more follow at ${page.next}` : page ? '; no next page was given' : ''}${all.length > 120_000 ? `; only the first 120000 of ${all.length} characters are shown, ask with filter for the rest` : ''}`;
+        return { text: note + '\n' + wrap(visibleText(filter ? shapeBody(all.replace(/\},\{/g, '},\n{'), { filter }) : all.slice(0, 120_000)), 'public web address'), isError: false };
+      }
+    }
     // A web page is returned without its scripts, styles, comments and drawings (PinchTab's trim); raw gives the markup as it came.
     const trimmed = !raw && !outline && !filter && looksLikeHtml(value.contentType, whole);
     const head = `HTTP ${value.status ?? '?'} ${value.contentType ?? ''} ${value.finalUrl ?? ''}${reused ? ' (read earlier in this run; reused)' : ''}${trimmed ? ' (scripts, styles and drawings removed; raw true gives the markup as it came)' : ''}${value.truncated ? ` (${value.totalChars} characters in total${typeof value.nextOffset === 'number' ? `; this is the part before ${value.nextOffset}, offset ${value.nextOffset} continues` : ''})` : ''}${value.note ? '\n' + value.note : ''}`;
     const body = outline || filter ? shapeBody(whole, { outline: !!outline, filter: typeof filter === 'string' && filter ? filter : undefined }) : trimmed ? trimHtml(whole) : whole;
-    return { text: head + '\n' + wrap(body, 'public web address'), isError: failed };
+    return { text: head + '\n' + wrap(visibleText(body), 'public web address') + (failed ? '\n' + failedReadHint(String(value.finalUrl ?? serverInput.url ?? ''), value.status) : ''), isError: failed };
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
+    const where = String(((input ?? {}) as { url?: unknown }).url ?? '');
     if (code === 'BROWSER_POLICY_DENIED') return { text: 'That address is not allowed: only public https addresses without ports or logins can be read directly. Use the browser for anything else.', isError: true };
-    if (code === 'BROWSER_PUBLIC_GET_FAILED') return { text: 'The address did not answer in time or could not be reached. Check the address in the service documentation, or open it in the browser.', isError: true };
-    return { text: 'The direct read could not be completed. Try the browser for this address.', isError: true };
+    if (code === 'BROWSER_PUBLIC_GET_FAILED') return { text: 'The address did not answer in time or could not be reached. ' + failedReadHint(where) + ' Do not ask for the same address again.', isError: true };
+    return { text: 'The direct read could not be completed. ' + failedReadHint(where) + ' Do not ask for the same address again.', isError: true };
   }
+}
+
+/** One line of what to do next when a direct read failed: a site's data API when there is one, else the browser. Never a repeat of the same address. */
+export function failedReadHint(address: string, status?: number): string {
+  let host = '';
+  try { host = new URL(address).hostname; } catch { /* not an address */ }
+  if (host === 'news.ycombinator.com') return 'Read this from the Hacker News API instead: https://hacker-news.firebaseio.com/v0/item/<id>.json (score, descendants, title) or https://hn.algolia.com/api/v1/items/<id>.';
+  if (host.endsWith('wikipedia.org')) return 'Read this from the Wikipedia REST API instead: https://en.wikipedia.org/api/rest_v1/page/summary/<Title> or the normal article page.';
+  if (host === 'api.github.com') return 'This service refused the direct read; open the repository page https://github.com/<owner>/<repo> in the browser (or read its raw files from raw.githubusercontent.com).';
+  if (status === 401 || status === 403) return 'This site refuses direct reads; open it in the browser tab instead.';
+  return 'Open the address in the browser instead, or use the site\'s documented data API.';
 }
 
 /**
@@ -517,7 +591,7 @@ export async function runPluginChain(steps: unknown, deps: ChainDeps): Promise<{
     const r = await deps.call(call.name, call.body);
     results.push(r.text);
     if (!r.isError && r.result) last = r.result;
-    lines.push(`Step ${n} (${tool}) ${r.isError ? 'FAILED' : 'ok'}:\n${r.text.slice(0, 3500)}`);
+    lines.push(`Step ${n} (${tool}) ${r.isError ? 'FAILED' : 'ok'}:\n${r.text.slice(0, 12_000)}`);
     if (r.isError) return { text: lines.join('\n') + CHAIN_STOP, isError: true, result: last };
   }
   return { text: lines.join('\n'), isError: false, result: last };

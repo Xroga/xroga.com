@@ -1,0 +1,110 @@
+{
+  "version": "1.0",
+  "missionId": "NO-RAW-BLOCKS-20261130",
+  "baseSha": "3ea6e5c81dd80db4a1091dc22377e555889dcb83",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Drawn answer blocks are never shown as code: calculators accept long units and drop only lines that cannot work, flows draw without stray arrows and with readable details, an undrawable block reads as plain lines, photo galleries lay out as one large and two small pictures, and instructions ask for visible app connections in automation flows. Answers no longer add unrequested warnings, routine icons, closing next steps or one fixed outline. Any typed Workspace answer without private sources may show photos looked up by public name, decided by the answer content rather than its topic.",
+  "changedFiles": [
+    "backend/src/ai/answerPictures.test.ts",
+    "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/buildOutputRoom.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/prompts.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/routes/phase1.ts",
+    "docs/xroga/missions/no-raw-blocks-20261130.json",
+    "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
+    "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/lib/answerBlocks.test.ts",
+    "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/flowSteps.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credential changes."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Names the model marks for photos in typed Workspace answers without a web search are now also looked up on en.wikipedia.org. Excluded: attachment answers, repository evidence, connected-app data and approved research. Names containing credentials, emails, addresses or long numbers are refused. A public-looking name taken from the conversation could still be sent."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No paid calls change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/answerBlocks.test.ts",
+      "scope": "Partly invalid calculators, undrawable blocks and flow arrows.",
+      "negative": true,
+      "reference": "frontend/src/lib/answerBlocks.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "Model behaviour is verified only on a few live questions after release.",
+    "A name Wikipedia has no matching photo for shows no photo.",
+    "Which names the model marks for photos is guided by instruction, not enforced by a classifier."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "frontend/src/lib/answerBlocks.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

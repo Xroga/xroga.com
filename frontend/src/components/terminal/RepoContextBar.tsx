@@ -268,8 +268,11 @@ export function RepoContextBar({ outside, compact }: RepoContextBarProps) {
       if (hadCache) void refresh(true);
     });
     const onConnected = () => void refresh(true);
-    const onStorage = () => {
-      void refresh(true);
+    // Another tab's write to storage is not a reason to ask GitHub again: this list writes its own cache to storage, so
+    // two open tabs answering each other's writes asked GitHub every few seconds for as long as both stayed open.
+    // Only a change of the chosen repository is followed, and that needs no request.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY) onCanonicalContext();
     };
     const onCanonicalContext = () => {
       const context = getSelectedRepoContext();
@@ -338,7 +341,9 @@ export function RepoContextBar({ outside, compact }: RepoContextBarProps) {
       return;
     }
     let startedFreshSession = false;
-    if (messages.length > 0 || (previousKey && previousKey !== targetKey)) {
+    // Attaching a first repository keeps the conversation. Changing from an
+    // existing repository to another creates a new task to prevent wrong-repo writes.
+    if (previousKey && previousKey !== targetKey && messages.length > 0) {
       startNewChat();
       startedFreshSession = true;
     }
@@ -459,7 +464,7 @@ export function RepoContextBar({ outside, compact }: RepoContextBarProps) {
               className={textTriggerClass}
             >
               <span className="xv-repo-name" title={selectedRepo ?? undefined}>
-                <SidebarMovingTitle text={selectedRepo?.split('/').at(-1) ?? 'New repository'} />
+                <SidebarMovingTitle text={selectedRepo?.split('/').at(-1) ?? 'No repository'} />
               </span>
               <ChevronDown className={cn('w-3 h-3 opacity-50 transition-transform', open === 'repo' && 'rotate-180')} />
             </button>

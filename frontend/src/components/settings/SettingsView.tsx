@@ -13,6 +13,7 @@ import { DataAiSettingsPanel } from '@/components/settings/DataAiSettingsPanel';
 import { PlanUsageSettingsPanel } from '@/components/settings/PlanUsageSettingsPanel';
 import { SecuritySettingsPanel } from '@/components/settings/SecuritySettingsPanel';
 import { NotificationsSettingsPanel } from '@/components/settings/NotificationsSettingsPanel';
+import { MemorySettingsPanel } from '@/components/settings/MemorySettingsPanel';
 import { ThemeSettingsPanel } from '@/components/settings/ThemeSettingsPanel';
 import type { SettingsSectionId } from '@/lib/settingsSections';
 import { useShellIdentity } from '@/components/layout/ShellIdentityContext';
@@ -39,6 +40,7 @@ const CompanionCustomizer = dynamic(
 const SECTIONS = [
   { id: 'general', label: 'General', icon: <AnimatedIcon icon={UserRoundPenIcon} size={16} intro={false} /> },
   { id: 'personalization', label: 'Personalization', icon: <AnimatedIcon icon={PaletteIcon} size={16} intro={false} /> },
+  { id: 'memory', label: 'Memory', icon: <AnimatedIcon icon={DatabaseBackupIcon} size={16} intro={false} /> },
   { id: 'privacy', label: 'Privacy', icon: <AnimatedIcon icon={ShieldCheckIcon} size={16} intro={false} /> },
   { id: 'data-ai', label: 'Data & AI', icon: <AnimatedIcon icon={DatabaseBackupIcon} size={16} intro={false} /> },
   { id: 'plan', label: 'Plan & Usage', icon: <AnimatedIcon icon={WalletIcon} size={16} intro={false} /> },
@@ -115,6 +117,7 @@ export function SettingsView({ initialSection = 'general' }: { initialSection?: 
                 </div>
               </div>
             )}
+            {section === 'memory' && <MemorySettingsPanel />}
             {section === 'privacy' && <PrivacySettingsPanel />}
             {section === 'data-ai' && <DataAiSettingsPanel email={email} />}
             {section === 'plan' && <PlanUsageSettingsPanel />}

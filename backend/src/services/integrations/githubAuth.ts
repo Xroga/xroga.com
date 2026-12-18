@@ -58,10 +58,10 @@ export async function getGitHubStorageMeta(userId: string): Promise<{
 } | null> {
   if (!(await getGitHubToken(userId))) return null;
   const { data: stored, error } = await getSupabaseAdmin().from('github_integrations')
-    .select('user_id,username,repo_strategy,default_repo').eq('user_id', userId).maybeSingle();
+    .select('user_id,github_username,repo_strategy,default_repo').eq('user_id', userId).maybeSingle();
   if (error || stored?.user_id !== userId) return null;
   return {
-    username: stored.username,
+    username: stored.github_username,
     repo_strategy: stored.repo_strategy,
     default_repo: stored.default_repo,
   };
