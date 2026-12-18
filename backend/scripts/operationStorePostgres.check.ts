@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import { PostgresContentStore } from '../src/browserOps/contentStore.js';
+import { createHash } from 'node:crypto';
 import { PostgresOperationStore } from '../src/browserOps/operationStore.js';
 import { OperationExecutor, OperationFailure } from '../src/browserOps/operationExecutor.js';
 
@@ -12,6 +14,7 @@ const { PGlite } = await import(pathToFileURL(req.resolve('@electric-sql/pglite'
 const db = new PGlite();
 await db.exec(`create role anon; create role authenticated;`);
 await db.exec(readFileSync(new URL('../../supabase/migrations/20261218180000_run_operations.sql', import.meta.url), 'utf8'));
+await db.exec(readFileSync(new URL('../../supabase/migrations/20261219120000_run_content.sql', import.meta.url), 'utf8'));
 // The store only needs pool.query(text, params) -> { rows }.
 const pool = { query: (t: string, p?: unknown[]) => db.query(t, p as any[]) } as any;
 const store = new PostgresOperationStore(pool);
@@ -53,4 +56,17 @@ const exec = new OperationExecutor(store, { 'plugin-read': async (op: any) => { 
 const res: any = await exec.drive(U, R2);
 assert.equal(res.succeeded.length, 41); assert.ok(max > 1); ok(`executor on real Postgres: 41 succeeded, max in flight ${max}`);
 assert.equal((await store.get(U, dep.operation.id))?.status, 'succeeded'); ok('dependent ran after parent');
+// Chunked content on real Postgres.
+const cs = new PostgresContentStore(pool);
+const big = 'é😀 line\n'.repeat(400_000);
+const cid = await cs.begin(U, R);
+const pieces: string[] = []; for (let i = 0; i < big.length; i += 900_000) pieces.push(big.slice(i, i + 900_000));
+for (let i = pieces.length - 1; i >= 0; i--) await cs.putChunk(U, R, cid, i, pieces[i]);
+await cs.putChunk(U, R, cid, 0, pieces[0]); ok('chunks stored out of order; a repeat is harmless');
+await assert.rejects(cs.putChunk(U, R, cid, 0, 'different')); ok('different text for a stored chunk refused');
+await assert.rejects(cs.seal(U, R, cid, pieces.length, '0'.repeat(64))); ok('wrong checksum refused');
+await assert.rejects(cs.seal(U, R, cid, pieces.length + 1, createHash('sha256').update(big).digest('hex'))); ok('missing chunk refused');
+assert.equal((await cs.seal(U, R, cid, pieces.length, createHash('sha256').update(big).digest('hex'))).chars, big.length); ok(`sealed ${big.length} characters`);
+assert.equal(await cs.read(U, R, cid), big); ok('every character read back');
+assert.equal(await cs.read(V, R, cid), null); ok('other tenant reads nothing');
 console.log(`ALL ${n} CHECKS PASSED`);

@@ -16,6 +16,7 @@ import { classifyOutboundData } from '../security/egress/dataClassification.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import { createPool } from '../storage/runtime.js';
 import { PostgresOperationStore, type OperationStore } from '../browserOps/operationStore.js';
+import { ContentError, PostgresContentStore, type ContentStore } from '../browserOps/contentStore.js';
 import { OperationExecutor, OperationFailure, type FailureClass } from '../browserOps/operationExecutor.js';
 import { BROWSER_RUN_DEFAULTS } from '../workers/browserCapability.js';
 import { parseBrowserJob } from '../workers/browserJob.js';
@@ -273,9 +274,11 @@ const imagePart = z.object({
   type: z.literal('image_url'),
   image_url: z.object({ url: z.string().max(1_800_000).regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/), detail: z.enum(['low', 'high', 'auto']).optional() }).strict(),
 }).strict();
+// Large text lives in the content store (sent in verified chunks); a turn carries only its identifier, resolved to the stored text before the model sees it.
+const contentRefPart = z.object({ type: z.literal('content_ref'), contentId: z.string().uuid() }).strict();
 const message = z.object({
   role: z.enum(['system', 'user', 'assistant', 'tool']),
-  content: z.union([z.string().max(REQUEST_LIMITS.textChars), z.array(z.union([textPart, imagePart])), z.null()]).optional(),
+  content: z.union([z.string().max(REQUEST_LIMITS.textChars), z.array(z.union([textPart, imagePart, contentRefPart])), z.null()]).optional(),
   tool_calls: z.array(toolCall).optional(),
   tool_call_id: z.string().max(200).optional(),
   /** The model's own reasoning for a tool call it made, returned with its tool result when the provider needs it. Private: never shown or stored. */
@@ -308,7 +311,7 @@ const endBody = z.object({
 const DIRECT_READ_ACTIONS = new Set(['navigate', 'read']);
 const DIRECT_READ_RESULT_MAX = 600;
 
-type Runtime = { runs: BrowserRunStore; leases: LeaseStore; ops?: OperationStore;
+type Runtime = { runs: BrowserRunStore; leases: LeaseStore; ops?: OperationStore; content?: ContentStore;
   /** Tests inject the owner's permission choice; production reads it from the account settings. */
   permissionMode?: (userId: string, toolkit: string) => Promise<PluginPermissionMode> };
 let runtime: Runtime | undefined;
@@ -316,7 +319,7 @@ const configured = () => {
   if (process.env.XROGA_LOCAL_BROWSER_ENABLED !== 'true') return null;
   if (!runtime) {
     const pool = createPool();
-    runtime = { runs: new PostgresBrowserRunStore(pool), leases: new PostgresLeaseStore(pool), ops: new PostgresOperationStore(pool) };
+    runtime = { runs: new PostgresBrowserRunStore(pool), leases: new PostgresLeaseStore(pool), ops: new PostgresOperationStore(pool), content: new PostgresContentStore(pool) };
   }
   return runtime;
 };
@@ -980,6 +983,26 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
   // ---- Durable, asynchronous connected-app reads (operation table). No run lease, no 45 s wait: the request only accepts the work.
   // A read that auto-approves runs on the worker side and is stored as its own operation row; a read that needs the person's
   // approval keeps using the synchronous route above, because approving it is a human step that already has its own durable state.
+  const contentOf = (rt: Runtime): ContentStore => { if (!rt.content) throw new BrowserRequestError(503, 'BROWSER_CONTENT_UNAVAILABLE'); return rt.content; };
+  const contentFailure = (error: unknown): never => {
+    if (error instanceof ContentError) throw new BrowserRequestError(error.code === 'CONTENT_NOT_FOUND' ? 404 : error.code === 'CONTENT_SEALED' ? 409 : 400, `BROWSER_${error.code}`);
+    throw error;
+  };
+  /** Replaces each content reference in a turn with the sealed text it names (same owner, same run). Unknown or unsealed content refuses the turn. */
+  const resolveContent = async (rt: Runtime, ownerId: string, runId: string, messages: Array<z.infer<typeof message>>): Promise<Array<z.infer<typeof message>>> => {
+    if (!messages.some(m => Array.isArray(m.content) && m.content.some(p => p.type === 'content_ref'))) return messages;
+    const store = contentOf(rt);
+    return Promise.all(messages.map(async m => {
+      if (!Array.isArray(m.content)) return m;
+      const parts = await Promise.all(m.content.map(async p => {
+        if (p.type !== 'content_ref') return p;
+        const text = await store.read(ownerId, runId, p.contentId);
+        if (text === null) throw new BrowserRequestError(404, 'BROWSER_CONTENT_NOT_FOUND');
+        return { type: 'text' as const, text };
+      }));
+      return { ...m, content: parts };
+    }));
+  };
   const opsOf = (rt: Runtime): OperationStore => { if (!rt.ops) throw new BrowserRequestError(503, 'BROWSER_OPERATIONS_UNAVAILABLE'); return rt.ops; };
   const classifyFailure = (error: unknown): OperationFailure => {
     if (error instanceof OperationFailure) return error;
@@ -1044,6 +1067,30 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       input: { sessionId: source.sessionId, query: source.query, slug: data.slug, toolkit: tool.toolkit, arguments: data.arguments } });
     driveRun(req, rt, row.runId);
     return res.status(202).json({ operationId: operation.id, runId: row.runId, status: operation.status });
+  }));
+
+  // Chunked content: lease-free, owner- and run-scoped, verified by chunk count and SHA-256 before it can be used.
+  const ownRun = async (req: BrowserDeviceRequest, rt: Runtime) => {
+    const ctx = requireTenantContext(req.tenantContext);
+    if (!req.revalidateBrowserDevice || !await req.revalidateBrowserDevice()) throw new BrowserRequestError(403, 'BROWSER_DEVICE_REVOKED');
+    const runId = id.parse(req.params.runId);
+    localRecord(await rt.runs.load(ctx.userId, runId), ctx.userId);
+    return { ownerId: ctx.userId, runId };
+  };
+  router.post('/runs/:runId/content', route(async (req, res, rt) => {
+    const { ownerId, runId } = await ownRun(req, rt);
+    try { return res.status(201).json({ contentId: await contentOf(rt).begin(ownerId, runId) }); } catch (e) { return contentFailure(e); }
+  }));
+  router.put('/runs/:runId/content/:contentId/:index', route(async (req, res, rt) => {
+    const { ownerId, runId } = await ownRun(req, rt);
+    const data = z.object({ text: z.string().max(1_000_000) }).strict().parse(req.body);
+    const index = z.coerce.number().int().min(0).parse(req.params.index);
+    try { await contentOf(rt).putChunk(ownerId, runId, id.parse(req.params.contentId), index, data.text); return res.status(204).end(); } catch (e) { return contentFailure(e); }
+  }));
+  router.post('/runs/:runId/content/:contentId/seal', route(async (req, res, rt) => {
+    const { ownerId, runId } = await ownRun(req, rt);
+    const data = z.object({ chunks: z.number().int().min(1), sha256: z.string().regex(/^[0-9a-f]{64}$/) }).strict().parse(req.body);
+    try { return res.json(await contentOf(rt).seal(ownerId, runId, id.parse(req.params.contentId), data.chunks, data.sha256)); } catch (e) { return contentFailure(e); }
   }));
 
   router.get('/runs/:runId/operations/:operationId', route(async (req, res, rt) => {
@@ -1142,7 +1189,8 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
   router.post('/runs/:runId/turn', withLease(async (req, res, rt, row, lease) => {
     active(row);
     const ctx = requireTenantContext(req.tenantContext);
-    const { turn, vision_probe_png: probe, reasoning_effort: askedEffort, ...body } = turnBody.parse(req.body);
+    const { turn, vision_probe_png: probe, reasoning_effort: askedEffort, ...parsedBody } = turnBody.parse(req.body);
+    const body = { ...parsedBody, messages: await resolveContent(rt, ctx.userId, row.runId, parsedBody.messages) };
     const vetted = vetTurnImages(body.messages, !!resolveModelSpec(MODEL)?.supportsImages);
     checkDataBounded(vetted.textOnly);
     const image = probe ? visionProbe(row.runId, turn, probe) : undefined;
@@ -1165,7 +1213,8 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const maxTokens = Math.min(body.max_tokens ?? policy.maxTokens, policy.maxTokens);
     // Images are bounded on their own (count, size and dimensions above); the text cap counts everything else.
     const requestBytes = Buffer.byteLength(JSON.stringify({ ...body, messages }).replace(/data:image\/png;base64,[A-Za-z0-9+/=]+/g, 'data:image/png;base64,'));
-    if (requestBytes > MAX_TURN_REQUEST_BYTES) throw new BrowserRequestError(400, 'BROWSER_CONTEXT_TOO_LARGE');
+    // The 8 MB bound is for what travels in this one request; stored content (resolved above) is limited only by what the model can take in.
+    if (Buffer.byteLength(JSON.stringify(parsedBody)) > MAX_TURN_REQUEST_BYTES) throw new BrowserRequestError(400, 'BROWSER_CONTEXT_TOO_LARGE');
     // A turn without reasoning has a small ceiling, but the model's input is cheap and a long task has a long history: the ceiling for a turn is at least what this
     // request's own reservation costs, never above the 'high' ceiling, so a long conversation is never refused for a limit meant for short ones.
     const turnCeiling = browserTurnCeiling(policy.ceilingMicros, requestBytes, maxTokens);
