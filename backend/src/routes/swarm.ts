@@ -1,4 +1,6 @@
 import { normalizeCursor, replayRunEvents } from '../ai/eventReplay.js';
+import { activeSubAgentRuns, createSubAgentRun, DbCheckpointStore, modelExecutor, summarize } from '../ai/subAgentService.js';
+import { SubAgentRun } from '../ai/subAgents.js';
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import type { AuthRequest } from '../middleware/auth.js';
@@ -506,5 +508,81 @@ async function saveConversationHandler(req: AuthRequest, res: import('express').
 
 router.post('/runs/:runId/conversation', saveConversationHandler);
 router.patch('/runs/:runId/conversation', saveConversationHandler);
+
+
+// Sub-agents: a parent agent plans parts, the parts run together, a join combines them. Owner-scoped and checkpointed.
+const runParam = (req: AuthRequest): string => { const value = String(req.params.runId ?? ''); return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ? value : '00000000-0000-0000-0000-000000000000'; };
+router.post('/subagents', (req: AuthRequest, res) => withRunAttempt(async () => {
+  const goal = typeof req.body?.goal === 'string' ? req.body.goal.trim() : '';
+  if (!req.userId) return res.status(401).json({ error: 'Sign in required', code: 'UNAUTHORIZED' });
+  if (!goal) return res.status(400).json({ error: 'goal required' });
+  try {
+    const context = requireTenantContext(req.tenantContext);
+    const runId = randomUUID();
+    const controller = new AbortController();
+    req.on('close', () => { if (!res.writableEnded) controller.abort(); });
+    const run = createSubAgentRun(runId, context, { context, userId: req.userId }, goal, controller.signal);
+    activeSubAgentRuns.set(runId, run);
+    try { await run.run(); } finally { activeSubAgentRuns.delete(runId); }
+    return res.json(summarize(run.snapshot));
+  } catch (error) {
+    if (error instanceof TenantAccessError) return res.status(error.status).json({ error: error.message, code: error.code });
+    if ((error as { code?: string })?.code === 'OUT_OF_TOKENS') return res.status(402).json({ error: publicAiText((error as Error).message), code: 'OUT_OF_ACTIONS' });
+    console.error('[subagents] failed', (error as Error).message);
+    return res.status(500).json({ error: 'Sub-agent run failed.', code: 'SUBAGENT_FAILED' });
+  }
+}));
+
+router.get('/subagents/:runId', async (req: AuthRequest, res) => {
+  if (!req.userId) return res.status(401).json({ error: 'Sign in required' });
+  try {
+    const snapshot = await new DbCheckpointStore(requireTenantContext(req.tenantContext)).load(runParam(req));
+    if (!snapshot) return res.status(404).json({ error: 'Run not found.' });
+    return res.json(summarize(snapshot));
+  } catch (error) {
+    if (error instanceof TenantAccessError) return res.status(error.status).json({ error: error.message, code: error.code });
+    return res.status(500).json({ error: 'Sub-agent run could not be read.' });
+  }
+});
+
+router.post('/subagents/:runId/cancel', async (req: AuthRequest, res) => {
+  if (!req.userId) return res.status(401).json({ error: 'Sign in required' });
+  try {
+    const context = requireTenantContext(req.tenantContext);
+    const store = new DbCheckpointStore(context);
+    const stored = await store.load(runParam(req));
+    if (!stored) return res.status(404).json({ error: 'Run not found.' });
+    const live = activeSubAgentRuns.get(runParam(req));
+    if (live) await live.cancel('root', 'Cancelled by the user.');
+    else {
+      for (const task of stored.tasks) if (task.state === 'pending' || task.state === 'failed') { task.state = 'skipped'; task.detail = 'Cancelled by the user.'; }
+      stored.revision += 1;
+      await store.save(stored);
+    }
+    return res.json({ cancelled: true });
+  } catch (error) {
+    if (error instanceof TenantAccessError) return res.status(error.status).json({ error: error.message, code: error.code });
+    return res.status(500).json({ error: 'Cancel failed.' });
+  }
+});
+
+router.post('/subagents/:runId/resume', (req: AuthRequest, res) => withRunAttempt(async () => {
+  if (!req.userId) return res.status(401).json({ error: 'Sign in required' });
+  try {
+    const context = requireTenantContext(req.tenantContext);
+    if (activeSubAgentRuns.has(runParam(req))) return res.status(409).json({ error: 'This run is already working.' });
+    const store = new DbCheckpointStore(context);
+    const stored = await store.load(runParam(req));
+    if (!stored) return res.status(404).json({ error: 'Run not found.' });
+    const goal = stored.tasks.find(task => task.id === 'root')?.prompt ?? '';
+    const { run, interrupted } = await SubAgentRun.resume(runParam(req), { store, execute: modelExecutor({ context, userId: req.userId! }, goal) });
+    activeSubAgentRuns.set(runParam(req), run);
+    try { await run.run(); } finally { activeSubAgentRuns.delete(runParam(req)); }
+    return res.json({ ...summarize(run.snapshot), interrupted });
+  } catch (error) {
+    if (error instanceof TenantAccessError) return res.status(error.status).json({ error: error.message, code: error.code });
+    return res.status(500).json({ error: 'Resume failed.' });
+  }
+}));
 
 export default router;
