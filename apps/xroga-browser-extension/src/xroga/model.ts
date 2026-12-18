@@ -95,7 +95,7 @@ export async function startXrogaModelRun(
   let requestInterrupted = false;
   let lastErrorCode: string | undefined;
   // An older Xroga server lists at most 32 tools per request; once it says so the cap is kept for the rest of the run.
-  let toolCap: number | undefined = typeof start.limits?.tools === 'number' && start.limits.tools >= 1 ? Math.floor(start.limits.tools) : undefined;
+  const toolCap: number | undefined = typeof start.limits?.tools === 'number' && start.limits.tools >= 1 ? Math.floor(start.limits.tools) : undefined;
   let allowance: { nextUnlockAt?: string } | undefined;
   const remainingTurns = (start.maxTurns ?? 12) - turn;
   const remainingMs = start.remainingMs ?? 600_000;
@@ -160,14 +160,6 @@ export async function startXrogaModelRun(
               }
               if (code === 'BROWSER_DATA_DENIED' && !strict && !signal.aborted) {
                 strict = true;
-                turn--;
-                continue;
-              }
-              // Refused before anything ran because the list is longer than this server allows: asked again with the first 32 tools (the
-              // built-ins come first; an app tool left out is still reachable through plugin_read / plugin_act), under the same turn number.
-              const fields = (busy as { detail?: { fields?: string[] } } | null)?.detail?.fields;
-              if (code === 'BROWSER_REQUEST_INVALID' && !toolCap && !signal.aborted && fields?.includes('tools:too_big') && Array.isArray(request.tools) && request.tools.length > 32) {
-                toolCap = 32;
                 turn--;
                 continue;
               }

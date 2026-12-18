@@ -62,7 +62,7 @@ describe('a canonical run', () => {
     expect(turns).toEqual([1, 1]);
   });
 
-  it('asks again with 32 tools when an older server refuses a longer list, under the same turn, and keeps that cap', async () => {
+  it('does not cut the tool list to 32 behind the person\'s back: a refused list is reported, not silently shortened', async () => {
     const bridge = await import('../bridge');
     const send = bridge.workspaceRequest as unknown as ReturnType<typeof vi.fn>;
     const old = async (op: string, value: unknown) => {
@@ -81,12 +81,9 @@ describe('a canonical run', () => {
     const many = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`tool_${i}`, { description: 'd', parameters: { type: 'object', properties: {} } }]));
     const ask = () => streamTurn({ chat: run.model.chat, system: 's', messages: [{ role: 'user', content: 'hi' }], tools: many, signal: new AbortController().signal } as never);
     const reply = await ask();
-    expect(reply.error).toBeFalsy();
-    await ask();
     const sent = requests.filter(r => r.op === 'turn').map(r => r.value as { body: { turn: number; tools: unknown[] } });
-    expect(sent.map(s => s.body.turn)).toEqual([1, 1, 2]);
-    expect(sent.map(s => s.body.tools.length)).toEqual([40, 32, 32]);
-    expect(run.requestInterrupted).toBe(false);
+    expect(sent.every(s => s.body.tools.length === 40)).toBe(true); // never shortened to 32
+    expect(reply.error).toBeTruthy();
     } finally {
       send.mockImplementation(original as never);
     }

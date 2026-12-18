@@ -42,3 +42,13 @@ describe('limits a server states for itself', () => {
     expect((fitRequest(req, { textChars: 200_000 }).messages[0] as { content: string }).content).toBe(long);
   });
 });
+
+describe('no silent loss of work', () => {
+  it('resends every earlier tool call and every message part when the server states no count limit', async () => {
+    const { fitRequest } = await import('../fit-request');
+    const calls = Array.from({ length: 150 }, (_, i) => ({ id: 'c' + i, type: 'function', function: { name: 'f', arguments: '{}' } }));
+    const parts = Array.from({ length: 80 }, (_, i) => ({ type: 'text', text: 'p' + i }));
+    const out = fitRequest({ messages: [{ role: 'assistant', tool_calls: calls, content: parts }] }) as { messages: Array<{ tool_calls: unknown[]; content: unknown[] }> };
+    expect(out.messages[0].tool_calls).toHaveLength(150); expect(out.messages[0].content).toHaveLength(80);
+  });
+});

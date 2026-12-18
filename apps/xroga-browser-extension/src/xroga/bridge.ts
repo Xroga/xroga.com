@@ -539,6 +539,12 @@ export async function workspaceRequest(op: Operation, value: unknown, signal?: A
       if (op === 'start' || op === 'document' || !runId) return deviceRequest(device, path, 'POST', op === 'start' ? value : body, signal);
       // A search and a public read take no lease on the server, so several run at once.
       if (op === 'web-search' || op === 'public-get') return deviceRequest(device, path, 'POST', body, signal);
+      // A connected-app read is accepted by the server as its own durable operation and collected here, so it needs no run queue, may overlap
+      // other reads of the run, and has no waiting limit of ours. A read that needs the person's approval, or a server without the route, uses the old path.
+      if (op === 'plugin-read') {
+        const done = await asyncPluginRead(device, runId, body, signal);
+        if (done !== undefined) return done;
+      }
       return inRunQueue(runId, signal, () => deviceRequest(device, path, 'POST', body, signal));
     }
   }
@@ -550,15 +556,54 @@ export async function workspaceRequest(op: Operation, value: unknown, signal?: A
   return relayRequest(op, value, signal);
 }
 
+const sleepFor = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
+  if (signal?.aborted) return reject(signal.reason ?? new Error('Stopped'));
+  const timer = setTimeout(() => { signal?.removeEventListener('abort', stop); resolve(); }, ms);
+  const stop = () => { clearTimeout(timer); reject(signal!.reason ?? new Error('Stopped')); };
+  signal?.addEventListener('abort', stop, { once: true });
+});
+
+/** Accepts the read, then asks for its result until it is done. Waits as long as the app takes; the person's stop is the only end. undefined = use the synchronous route. */
+export async function asyncPluginRead(device: Parameters<typeof deviceRequest>[0], runId: string, body: unknown, signal?: AbortSignal): Promise<unknown | undefined> {
+  const requestId = crypto.randomUUID(); // one id per call, reused if the accept is retried, so a retry never reads twice
+  let accepted: { operationId?: string } | undefined;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      accepted = await deviceRequest(device, '/runs/' + runId + '/plugin-read-async', 'POST', { ...(body as object), requestId }, signal) as { operationId?: string };
+      break;
+    } catch (error) {
+      const status = (error as { status?: number })?.status;
+      if (status === 404 || status === 405 || status === 503) return undefined; // an older or non-durable server
+      if (signal?.aborted || (status !== undefined && status < 500 && status !== 429)) throw error;
+      await sleepFor(Math.min(10_000, 300 * 2 ** Math.min(attempt, 6)), signal); // a transient fault: ask again, same request id
+    }
+  }
+  if (!accepted?.operationId || !UUID.test(accepted.operationId)) return undefined;
+  let wait = 200;
+  for (;;) {
+    await sleepFor(wait, signal);
+    const state = await deviceRequest(device, '/runs/' + runId + '/operations/' + accepted.operationId, 'GET', undefined, signal)
+      .catch(error => { if (signal?.aborted) throw error; return undefined; }) as
+      { status?: string; output?: unknown; failureClass?: string; retryAt?: string } | undefined;
+    if (!state) { wait = Math.min(wait * 2, 5_000); continue; } // the network blinked: the task is saved on the server, just ask again
+    if (state.status === 'succeeded') return state.output;
+    if (state.status === 'failed' || state.status === 'cancelled') {
+      if (state.failureClass === 'denied') return undefined; // needs the person's approval: the approval route handles it
+      throw new Error('The connected app read did not complete (' + (state.failureClass ?? state.status) + ').');
+    }
+    // Waiting for a retry: sleep until the server's own wake-up time, not on a fixed beat.
+    const due = state.retryAt ? Date.parse(state.retryAt) - Date.now() : 0;
+    wait = due > 0 ? Math.min(due, 30_000) : Math.min(Math.round(wait * 1.5), 2_000);
+  }
+}
+
 function relayRequest(op: Operation, value: unknown, signal?: AbortSignal): Promise<unknown> {
   const port = workspace;
   if (!port) return Promise.reject(new Error('Connect the Xroga Workspace first.'));
   return new Promise((resolve, reject) => {
     const id = crypto.randomUUID();
-    // A model turn may write a long reply (a whole table or document): the server allows it five minutes.
-    const timer = setTimeout(() => stop(), op === 'turn' ? 320_000 : 85_000);
+    // No timer of ours: a request ends when the page answers, the run's signal stops it, or the port closes (which fails every pending request).
     const cleanup = () => {
-      clearTimeout(timer);
       pending.delete(id);
       signal?.removeEventListener('abort', stop);
     };
