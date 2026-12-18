@@ -36,7 +36,7 @@ import { addSubjectPictures, collectPictures, pictureInstruction, resolvePicture
 import { pictureSearch } from './pictureSearch.js';
 import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
-import { observePartial, showDraft } from './progressChannel.js';
+import { observePartial, partialReporter, showDraft } from './progressChannel.js';
 import { ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
@@ -781,6 +781,8 @@ export async function callBuilderStream(
      * written, how large it has grown — without releasing its contents.
      */
     onStreamDelta?: (delta: string) => void;
+    /** Display only: each provider piece as it arrives (see chatCompletion). */
+    onProviderDelta?: (delta: string) => void;
   },
 ): Promise<Awaited<ReturnType<typeof chatCompletionStream>>> {
   const context=requireTenantContext(opts.tenantContext);requireResourceOwner(context,opts.userId);
@@ -824,6 +826,7 @@ export async function callBuilderStream(
               temperature: opts.temperature,
               reasoningMode: opts.reasoningMode,
               responseFormat: opts.responseFormat,
+              onProviderDelta: opts.onProviderDelta,
               onDelta: (delta) => {
                 opts.onStreamDelta?.(delta);
                 opts.onDelta?.(delta);
@@ -1373,6 +1376,10 @@ export async function runChatPipeline(opts: {
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);
   timing.writing = Date.now() - startedAt;
+  // Live display while the structured JSON is written: each section is shown as soon as it is complete and readable. The
+  // checked reply replaces it. Display only; a second projection keeps the committed one untouched.
+  const liveProjection = presentation?.length && !native ? createPresentationProjection(presentation) : undefined;
+  let draftReport: ReturnType<typeof partialReporter>;
   const result = await observePartial(text => { timing.firstText ??= Date.now() - startedAt; if (mayShowPictures && process.env.NODE_ENV !== 'test') { prefetch.follow(text); videos.follow(text); } }, () => callBuilderStream(
     route.builder,
     [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: askedContent }],
@@ -1395,6 +1402,7 @@ export async function runChatPipeline(opts: {
       modelRevalidateBeforeDispatch:opts.modelScope?.revalidateBeforeDispatch,
       signal: publicWebRetrieved ? opts.workspaceSearch?.signal : undefined,
       temperature: 0.5,
+      onProviderDelta: liveProjection ? delta => { const visible = liveProjection.append(delta); if (visible) (draftReport ??= partialReporter())?.(visible); } : undefined,
       // The provider adapter publishes only after canonical usage settlement.
       onDelta: native || publicWebRetrieved ? undefined
         : projection ? delta => { const visible = projection.append(delta); if (visible) opts.onDelta?.(visible); } : opts.onDelta,

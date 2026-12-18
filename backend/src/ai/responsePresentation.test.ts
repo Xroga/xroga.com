@@ -267,3 +267,34 @@ test('layout labels are not shown as headings, while content headings are kept',
   assert.doesNotMatch(result.response, /## Headline monthly numbers/);
   assert.match(result.response, /## House or condo: what you pay each month/);
 });
+
+test('a fragmented stream gives the same answer at every split, and the first section appears before the last piece arrives', () => {
+  const raw = JSON.stringify(values);
+  const whole = createPresentationProjection(plan); const expected = whole.append(raw);
+  assert.ok(expected.includes('Explanation') || expected.includes(values.s0.markdown));
+  for (let cut = 1; cut < raw.length; cut++) {
+    const projection = createPresentationProjection(plan);
+    const first = projection.append(raw.slice(0, cut)), second = projection.append(raw.slice(cut));
+    assert.equal(first + second, expected, `split at ${cut}`);
+  }
+  // Pieces of one to seven characters, including splits inside an escape, a quoted brace and a multi-byte letter.
+  for (const size of [1, 2, 3, 5, 7]) {
+    const projection = createPresentationProjection(plan); let streamed = '', firstAt = -1;
+    for (let at = 0; at < raw.length; at += size) {
+      const piece = projection.append(raw.slice(at, at + size));
+      if (piece && firstAt < 0) firstAt = at + size; streamed += piece;
+    }
+    assert.equal(streamed, expected, `size ${size}`);
+    assert.ok(firstAt > 0 && firstAt < raw.length - 20, `first section shown at ${firstAt} of ${raw.length}`);
+    assert.equal(projection.finish(raw).ok, true);
+  }
+});
+
+test('a truncated or malformed stream never reports success and keeps the sections that were complete', () => {
+  const raw = JSON.stringify(values), cutAt = raw.indexOf('"s2"') - 1;
+  const projection = createPresentationProjection(plan);
+  const shown = projection.append(raw.slice(0, cutAt));
+  const result = projection.finish(raw.slice(0, cutAt));
+  assert.equal(result.ok, false);
+  assert.ok(shown.includes('Explanation') || shown.includes(values.s0.markdown), 'sections complete before the cut stay');
+});

@@ -414,6 +414,8 @@ export async function chatCompletionStream(
     maxTokens?: number;
     temperature?: number;
     onDelta?: (delta: string) => void;
+    /** Display only: each provider piece as it arrives, for a draft shown while the answer is written. */
+    onProviderDelta?: (delta: string) => void;
     /** Provider stream activity, including private reasoning chunks. */
     onActivity?: (answerCharacters?:number) => void;
     /** Called when a streamed request is about to leave: after any wait in the queue and after the guard allowed it. */
@@ -511,6 +513,7 @@ export async function chatCompletionStream(
         if(text.length+delta.length>DEFAULT_BUILDER_BUDGET.maxOutputChars)throw Object.assign(Error('Provider exceeded the bounded output buffer'),{code:'BUILDER_OUTPUT_LIMIT'});
         text += delta;
         showPartial?.(delta);
+        try { opts.onProviderDelta?.(delta); } catch { /* Display only. */ }
       }
 
       if (chunk.usage) usage = chunk.usage;
