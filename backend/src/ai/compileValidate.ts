@@ -50,8 +50,6 @@ export interface CompileValidateResult {
   harnessUnavailable?: boolean;
 }
 
-const MAX_FILES = 80;
-const MAX_FILE_BYTES = 200_000;
 // Cold Fly machines frequently need more than 90 seconds to download a real
 // framework dependency tree. Keep the validation bounded, but do not turn a
 // normal cold install into a false code failure.
@@ -238,12 +236,11 @@ export async function compileValidateProject(
   try {
     const limited = files
       .filter((f) => f.path && !f.path.includes('..') && !f.path.startsWith('/'))
-      .filter((f) => !/node_modules\/|package-lock\.json|\.(png|jpe?g|gif|webp|ico)$/i.test(f.path))
-      .slice(0, MAX_FILES);
+      .filter((f) => !/node_modules\/|package-lock\.json|\.(png|jpe?g|gif|webp|ico)$/i.test(f.path));
 
     for (const f of limited) {
-      const content =
-        f.content.length > MAX_FILE_BYTES ? f.content.slice(0, MAX_FILE_BYTES) : f.content;
+      // The whole file is checked: a cut-off file would fail on its own cut and hide the real result.
+      const content = f.content;
       const full = join(dir, f.path);
       await mkdir(dirname(full), { recursive: true });
       await writeFile(full, content, 'utf8');
