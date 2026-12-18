@@ -62,8 +62,12 @@ export function pairingKey(): string {
 /** The small file the reader opens once. It is plain text and does only what it says. */
 export const connectFile = (key: string, site: string) => [
   '@echo off', 'title Xroga computer connection',
-  `set "XROGA_KEY=${key}"`, 'set "XROGA_REMEMBER=1"', `set "XROGA_ORIGIN=${site}"`,
-  `powershell.exe -NoProfile -Command "irm ${site}/connect/windows.ps1 | iex"`, '',
+  `set "XROGA_KEY=${key}"`, `set "XROGA_ORIGIN=${site}"`,
+  // The helper is saved as a visible file and started from there. Nothing is piped into a shell.
+  'if not exist "%LOCALAPPDATA%\\Xroga" mkdir "%LOCALAPPDATA%\\Xroga"',
+  `curl.exe -fsS -o "%LOCALAPPDATA%\\Xroga\\connect.ps1" "${site}/connect/windows.ps1"`,
+  'if errorlevel 1 (echo Xroga could not be reached. Check the internet connection and open this file again.& pause& exit /b 1)',
+  'powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "%LOCALAPPDATA%\\Xroga\\connect.ps1"', '',
 ].join('\r\n');
 /** Mac and Linux do not run a downloaded script on a double click, so there it is one line for Terminal. */
 export const connectCommand = (key: string, site: string) => `curl -fsSL ${site}/connect/unix.py | XROGA_KEY=${key} XROGA_REMEMBER=1 XROGA_ORIGIN=${site} python3`;
@@ -183,11 +187,6 @@ export const computer = {
     }
     // A file that is already waiting is not downloaded a second time.
     if (!again && state.waiting?.how === 'file') return;
-    if (!again && localStorage.getItem(READY_NAME)) {
-      window.location.href = 'xroga-computer://start';
-      change({ waiting: { how: 'open' } });
-      return;
-    }
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([connectFile(pairingKey(), window.location.origin)], { type: 'application/octet-stream' }));
     link.download = 'Connect Xroga.cmd';

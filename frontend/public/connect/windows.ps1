@@ -2452,18 +2452,10 @@ Write-Host '  Super Intelligence, running on your computer' -ForegroundColor Blu
 Write-Host ''
 Write-Host 'Xroga is connected to this computer.' -ForegroundColor Green
 Write-Host 'Everything it does is listed below. Close this window to disconnect; a command already running goes on until it finishes.'
-if ($remember -and $key -match '^[0-9a-f]{32,}$') {
-  try {
-    New-Item -ItemType Directory -Force -Path $home_ | Out-Null
-    Set-Content -LiteralPath $starter -Encoding ASCII -Value @('@echo off', 'title Xroga computer connection', "set `"XROGA_KEY=$key`"", "set `"XROGA_ORIGIN=$($origins[0])`"", "powershell.exe -NoProfile -Command `"irm $($origins[0])/connect/windows.ps1 | iex`"")
-    New-Item -Path "$protocol\shell\open\command" -Force | Out-Null
-    Set-ItemProperty -Path $protocol -Name '(default)' -Value 'URL:Xroga computer connection'
-    Set-ItemProperty -Path $protocol -Name 'URL Protocol' -Value ''
-    # The address that was clicked is not passed on: any page that opens it can only start this same connection.
-    Set-ItemProperty -Path "$protocol\shell\open\command" -Name '(default)' -Value "`"$env:SystemRoot\System32\cmd.exe`" /c `"`"$starter`"`""
-    Write-Host 'Next time, "Connect my computer" in Xroga is enough.'
-  } catch { Write-Host 'Next time, open the downloaded Xroga file again.' }
-}
+# Earlier versions registered a browser link that started this helper through cmd.exe. That link is removed: the one way to
+# start is the downloaded Xroga file, so the browser never asks to open a Windows Command Processor.
+try { if (Test-Path -LiteralPath $protocol) { Remove-Item -LiteralPath $protocol -Recurse -Force -ErrorAction Stop } } catch {}
+try { if (Test-Path -LiteralPath $starter) { Remove-Item -LiteralPath $starter -Force -ErrorAction Stop } } catch {}
 Write-Host ''
 # What the website serves now; a later difference means there is a newer version to switch to.
 try { $state.source = [string](Invoke-RestMethod -UseBasicParsing -TimeoutSec 8 "$($origins[0])/connect/windows.ps1") } catch {}
@@ -2503,6 +2495,10 @@ if ($state.update) {
   $env:XROGA_KEY = $key
   $env:XROGA_REMEMBER = $(if ($remember) { '1' })
   $env:XROGA_MODE = $state.mode
-  Invoke-Expression $state.update
+  # The newer version is saved as a file and run from there, never executed from text held in memory.
+  New-Item -ItemType Directory -Force -Path $home_ | Out-Null
+  $next = Join-Path $home_ 'connect.ps1'
+  [IO.File]::WriteAllText($next, $state.update, (New-Object Text.UTF8Encoding($true)))
+  & $next
 }
 }
