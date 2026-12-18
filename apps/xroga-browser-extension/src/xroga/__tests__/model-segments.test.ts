@@ -4,6 +4,7 @@ import { streamTurn } from '@src/llm';
 const requests: Array<{ op: string; value: unknown }> = [];
 let turnFails: unknown;
 vi.mock('../bridge', () => ({
+  contentApi: async () => undefined,
   workspaceRequest: vi.fn(async (op: string, value: unknown) => {
     requests.push({ op, value });
     if (op === 'start') return { runId: '11111111-1111-4111-8111-111111111111', turns: 0, maxTurns: 48, remainingMs: 2_400_000 };

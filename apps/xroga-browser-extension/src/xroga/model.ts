@@ -1,8 +1,9 @@
 import { createModel, resolveProfile } from '@src/llm';
 import { diagnoseSecretShape, scrubDeep } from '@src/browser-control';
 import type { ResolvedModel } from '@src/agent/run';
-import { workspaceRequest } from './bridge';
-import { fitRequest, type RequestLimits } from './fit-request';
+import { contentApi, workspaceRequest } from './bridge';
+import { fitRequest, MAX_TEXT, type RequestLimits } from './fit-request';
+import { offloadLargeText } from './content-offload';
 import { fitTools, protectedFor, SERVER_TOOL_LIMIT } from './fit-tools';
 import { EffortControl, outputRoom } from './effort';
 
@@ -93,6 +94,7 @@ export async function startXrogaModelRun(
   const runId = start.runId;
   let turn = start.turns ?? 0;
   let requestInterrupted = false;
+  const contentCache = new Map<string, string>();
   let lastErrorCode: string | undefined;
   // An older Xroga server lists at most 32 tools per request; once it says so the cap is kept for the rest of the run.
   const toolCap: number | undefined = typeof start.limits?.tools === 'number' && start.limits.tools >= 1 ? Math.floor(start.limits.tools) : undefined;
@@ -116,7 +118,11 @@ export async function startXrogaModelRun(
         if (String(url) !== `${MODEL_URL}/chat/completions` || typeof init?.body !== 'string') {
           throw new Error('Unexpected browser model request.');
         }
-        const request = fitRequest(JSON.parse(init.body), start.limits ?? {});
+        // Text over the inline limit is stored on the server in verified chunks and sent as a reference, so nothing is cut. Without the store
+        // (an older server, no sign-in here) the same text is fitted as before. Either way the request below never exceeds what the server takes inline.
+        const inlineLimit = start.limits?.textChars ?? MAX_TEXT;
+        const store = await contentApi(runId, signal).catch(() => undefined);
+        const request = fitRequest(JSON.parse(init.body), store ? { ...(start.limits ?? {}), textChars: Number.MAX_SAFE_INTEGER } : start.limits ?? {});
         try {
           // Compaction's summary call is a model request too, and the server counts it. The loop's own turn count does not, so a
           // request can reach the end of the segment before the loop asks for the next one: renew it here, before it is refused.
@@ -134,7 +140,7 @@ export async function startXrogaModelRun(
                   body: {
                     turn: ++turn,
                     // Whatever a page, a file or an earlier step put into the conversation, nothing credential-shaped leaves the browser: the server refuses the whole turn for it.
-                    messages: scrubDeep(request.messages, strict),
+                    messages: store ? (fitRequest({ messages: await offloadLargeText(scrubDeep(request.messages, strict), inlineLimit, store, contentCache) }, start.limits ?? {}) as { messages: unknown }).messages : scrubDeep(request.messages, strict),
                     // Never more than the server accepts, and never cut by position: the least-needed tools go first, so the image maker and file tools stay.
                     tools: Array.isArray(request.tools) ? fitTools(request.tools, toolCap ?? SERVER_TOOL_LIMIT, protectedFor(firstUserText(request.messages), request.tools)) : request.tools,
                     tool_choice: request.tool_choice,

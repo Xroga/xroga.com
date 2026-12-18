@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../bridge', () => ({ workspaceRequest: vi.fn() }));
+vi.mock('../bridge', () => ({
+  contentApi: async () => undefined, workspaceRequest: vi.fn() }));
 import { resumeRun } from '../model';
 
 const busy = () => Object.assign(new Error('BROWSER_RUN_BUSY'), { status: 409, code: 'BROWSER_RUN_BUSY' });

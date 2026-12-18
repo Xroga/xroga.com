@@ -4,6 +4,7 @@ let reply: unknown;
 let failure: unknown;
 let sent: { op: string; body: unknown } | undefined;
 vi.mock('../bridge', () => ({
+  contentApi: async () => undefined,
   workspaceRequest: vi.fn(async (op: string, args: { body: unknown }) => {
     sent = { op, body: args.body };
     if (failure) throw failure;

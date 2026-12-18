@@ -520,6 +520,19 @@ export function postWorkspace(value: Record<string, unknown>) {
   }
 }
 
+/** The server's content store, for text too long to send inline. Only the signed-in extension can use it; anything else gets undefined and the text is fitted as before. */
+export async function contentApi(runId: string, signal?: AbortSignal): Promise<import('./content-offload').ContentApi | undefined> {
+  if (!directConfigured()) return undefined;
+  const device = await savedDevice();
+  if (!device || !UUID.test(runId)) return undefined;
+  const base = '/runs/' + runId + '/content';
+  return {
+    begin: async () => ((await deviceRequest(device, base, 'POST', {}, signal)) as { contentId: string }).contentId,
+    put: async (id, index, text) => { await deviceRequest(device, `${base}/${id}/${index}`, 'PUT', { text }, signal); },
+    seal: async (id, chunks, sha256) => { await deviceRequest(device, `${base}/${id}/seal`, 'POST', { chunks, sha256 }, signal); },
+  };
+}
+
 export async function workspaceRequest(op: Operation, value: unknown, signal?: AbortSignal): Promise<unknown> {
   // The microphone works with the extension's own sign-in; no Workspace tab has to be open.
   if (op === 'voice' && directConfigured()) {
