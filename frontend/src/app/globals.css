@@ -15044,6 +15044,9 @@ body.xv-sidebar-resizing .xv-terminal-dock {
 /* Phones and tablets: the panel is a whole screen of its own, with the same look. */
 @media (max-width: 1023px) {
   body .xv-dev-workspace.xv-dev-workspace { position: fixed; inset: 0; z-index: 250; width: auto; max-width: none; height: 100dvh; min-height: 0; border: 0; border-radius: 0; background: var(--app-panel, var(--background)); }
+  /* The fixed mobile header sits above the panel, which hid the panel's own header, and with it the Exit preview button.
+     Start the panel below that header; full screen (header hidden) keeps the whole screen. */
+  body:not(.xv-workspace-expanded-active) .xv-dev-workspace.xv-dev-workspace { top: calc(max(8px, env(safe-area-inset-top)) + 52px); height: auto; }
   .xv-workspace-resize { display: none; }
   .xv-dev-workspace .xv-ws-tab { padding: 8px 10px; }
 }
