@@ -57,10 +57,9 @@ import BuildDelivery from '@/components/workspace/BuildDelivery';
 import DiffView, { asAdded } from '@/components/code/DiffView';
 import codeStyles from '@/components/code/code.module.css';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
-import { buildWorking, panelBuild, previewWaits } from '@/lib/browserBuilder/panelBuild';
+import { panelBuild, previewWaits } from '@/lib/browserBuilder/panelBuild';
 import ComputerTerminal from './ComputerTerminal';
 import { BuildCodeSave, editBuild } from './BuildCodeSave';
-import { ArrangeSections, editableSections } from './ArrangeSections';
 import { PreviewProblem } from './PreviewProblem';
 import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
@@ -362,10 +361,6 @@ export function DevWorkspacePanel({
   const upsertFile = useProjectWorkspaceStore((s) => s.upsertFile);
   const deleteFile = useProjectWorkspaceStore((s) => s.deleteFile);
   const buildId = useSyncExternalStore(panelBuild.subscribe, panelBuild.get, () => undefined);
-  // Only a build that passed its check can have its sections rearranged.
-  const unfinished = useSyncExternalStore(previewWaits.subscribe, previewWaits.get, () => false);
-  const working = useSyncExternalStore(buildWorking.subscribe, buildWorking.get, () => false);
-  const arrangeable = buildId && !unfinished && !working ? editableSections(projectFiles) : undefined;
   const lastFileTrail = useProjectWorkspaceStore((s) => s.lastFileTrail);
   const terminalLog = useProjectWorkspaceStore((s) => s.terminalLog);
   const deployUrl = useProjectWorkspaceStore((s) => s.deployUrl);
@@ -529,11 +524,13 @@ export function DevWorkspacePanel({
           </button>
           <button
             type="button"
-            onClick={() => setWorkspaceOpen(false)}
-            className="p-1.5 rounded-md text-[var(--muted)] hover:text-[var(--foreground)]"
-            aria-label="Close workspace"
+            onClick={() => { setExpanded(false); setWorkspaceOpen(false); }}
+            className="ml-1 inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--card-border)] px-2 py-1 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--card-border)]/30"
+            aria-label="Exit preview and go back to the chat"
+            title="Exit preview and go back to the chat"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Exit preview</span>
           </button>
         </div>
       </header>
@@ -766,7 +763,6 @@ export function DevWorkspacePanel({
                 ) : null}
               </div>
             </div>
-            {arrangeable ? <ArrangeSections name={arrangeable.path} html={arrangeable.content} /> : null}
             <div className="flex-1 min-h-[280px] overflow-auto bg-[var(--foreground)]/5 p-2">
               <PreviewPane viewport={viewport} nonce={previewNonce} />
             </div>
