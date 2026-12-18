@@ -3,6 +3,9 @@ import { isDeepStrictEqual } from 'node:util';
 import { getSupabaseAdmin } from '../config/supabase.js';
 import { requireResourceOwner, requireTenantContext, type TenantContext } from '../security/tenantContext.js';
 import { MODELS, assertActiveModelId, isZurelayInclusiveUsageModel, requirePricing, resolveModelSpec, type ModelId } from './models.js';
+
+/** The database admits provider requests under the routes it knows. The Browser Operator model books under the 1017 route (same price, same pool) until a migration names 1214. */
+export function reservationRoute(modelId: ModelId): ModelId { return modelId === 'deepseek_v4_1_flash_1214' ? 'deepseek_v4_1_flash_1017' : modelId; }
 import { normalizeProviderError } from './providerRuntime.js';
 import { capacityUnavailableError } from './capacityUnavailable.js';
 import { PostCompletionAccountingError, recordCompletedProviderUsage } from './postCompletionAccounting.js';
@@ -346,7 +349,7 @@ export async function reserveProviderBudget(input: {
       p_user_id: input.userId,
       p_idempotency_key: idempotencyKey,
       p_purpose: purpose,
-      p_internal_route: input.modelId,
+      p_internal_route: reservationRoute(input.modelId),
       p_price_version: PROVIDER_PRICE_VERSION,
       p_estimated_input_tokens: Math.max(0, Math.round(input.estimatedInputTokens)),
       p_maximum_output_tokens: Math.max(0, Math.round(input.maximumOutputTokens)),
@@ -369,7 +372,7 @@ export async function reserveProviderBudget(input: {
     const row = result.data as Record<string, unknown> | null;
     if (!row || Array.isArray(row) || typeof row.id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(row.id) ||
       row.user_id !== input.userId || row.idempotency_key !== idempotencyKey ||
-      row.internal_route !== input.modelId || row.purpose !== purpose || row.status !== 'reserved' ||
+      row.internal_route !== reservationRoute(input.modelId) || row.purpose !== purpose || row.status !== 'reserved' ||
       !exactAccountingCount(row.estimated_input_tokens, input.estimatedInputTokens) ||
       !exactAccountingCount(row.maximum_output_tokens, input.maximumOutputTokens) ||
       !exactAccountingCount(row.reserved_micro_usd, amount) ||
@@ -448,7 +451,7 @@ export async function reserveOperationsProviderBudget(input: {
     p_actor: input.actorId,
     p_expected: input.admittedAction,
     p_idempotency_key: input.idempotencyKey,
-    p_internal_route: input.modelId,
+    p_internal_route: reservationRoute(input.modelId),
     p_price_version: PROVIDER_PRICE_VERSION,
     p_estimated_input_tokens: Math.max(0, Math.round(input.estimatedInputTokens)),
     p_maximum_output_tokens: Math.max(0, Math.round(input.maximumOutputTokens)),
@@ -464,7 +467,7 @@ export async function reserveOperationsProviderBudget(input: {
   if (!row || Array.isArray(row) || typeof row.id !== 'string'
     || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(row.id)
     || row.user_id !== input.ownerId || row.idempotency_key !== input.idempotencyKey
-    || row.internal_route !== input.modelId || row.purpose !== 'completion' || row.status !== 'reserved'
+    || row.internal_route !== reservationRoute(input.modelId) || row.purpose !== 'completion' || row.status !== 'reserved'
     || row.authority_action_id !== input.admittedAction.id
     || !exactAccountingCount(row.estimated_input_tokens, input.estimatedInputTokens)
     || !exactAccountingCount(row.maximum_output_tokens, input.maximumOutputTokens)
@@ -567,7 +570,7 @@ export async function settleProviderBudget(input: {
     const exactCount = exactAccountingCount;
     if (!row || Array.isArray(row) ||
       row.id !== input.reservation.id || row.user_id !== input.userId || row.status !== 'settled' ||
-      row.internal_route !== input.modelId || row.price_version !== input.reservation.priceVersion ||
+      row.internal_route !== reservationRoute(input.modelId) || row.price_version !== input.reservation.priceVersion ||
       !exactCount(row.reserved_micro_usd, input.reservation.reservedMicroUsd) ||
       !exactCount(row.settled_micro_usd, actual) ||
       row.provider_request_id !== (input.result.providerRequestId?.trim() || null) ||

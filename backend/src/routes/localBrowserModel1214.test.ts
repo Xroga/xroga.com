@@ -6,6 +6,7 @@ import { poolRoleFor } from '../ai/quota.js';
 import { actualProviderCostMicroUsd } from '../ai/providerBudget.js';
 import { browserTurnPolicy, classifyModelFailure } from './localBrowser.js';
 import { validateZurelayRequest } from '../ai/zurelayWire.js';
+import { reservationRoute } from '../ai/providerBudget.js';
 import { providerReasoningControls } from '../ai/openaiCompat.js';
 
 test('the Browser Operator model is 1214 on Zurelay and the Workspace model is unchanged', () => {
@@ -65,4 +66,9 @@ test('1214 thinks or does not think by the documented Zurelay controls, and Sonn
   assert.deepEqual(providerReasoningControls('zurelay', 'none', BROWSER_OPERATOR_MODEL_ID), { thinking: { type: 'disabled' } });
   assert.deepEqual(providerReasoningControls('zurelay', 'high', BROWSER_OPERATOR_MODEL_ID), { reasoning_effort: 'high' });
   assert.deepEqual(providerReasoningControls('zurelay', 'none', 'claude_sonnet_5_5'), {});
+});
+
+test('the Operator books its provider reservation under the route the database admits', () => {
+  assert.equal(reservationRoute(BROWSER_OPERATOR_MODEL_ID), 'deepseek_v4_1_flash_1017');
+  assert.equal(reservationRoute('claude_sonnet_5_5'), 'claude_sonnet_5_5');
 });
