@@ -528,8 +528,8 @@ export async function workspaceRequest(op: Operation, value: unknown, signal?: A
       const path = op === 'start' ? '/runs' : op === 'document' ? '/documents' : '/runs/' + runId + '/' + op;
       if (op !== 'start' && op !== 'document' && (!runId || !UUID.test(runId))) throw new Error('Invalid Xroga run.');
       if (op === 'start' || op === 'document' || !runId) return deviceRequest(device, path, 'POST', op === 'start' ? value : body, signal);
-      // A search takes no lease on the server, so several run at once.
-      if (op === 'web-search') return deviceRequest(device, path, 'POST', body, signal);
+      // A search and a public read take no lease on the server, so several run at once.
+      if (op === 'web-search' || op === 'public-get') return deviceRequest(device, path, 'POST', body, signal);
       return inRunQueue(runId, signal, () => deviceRequest(device, path, 'POST', body, signal));
     }
   }
