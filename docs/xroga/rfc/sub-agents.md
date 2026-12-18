@@ -1,6 +1,6 @@
 # RFC: durable sub-agent orchestration (extension of the task graph, not a new orchestrator)
 
-Status: code-complete as a library, tested; NOT wired into a live route; storage migration written, NOT applied.
+Status: live since release 6e22f557 (routes under /api/swarm/subagents; table sub_agent_runs applied). Not yet shown in the UI.
 
 ## Decision (INV-01 / INV-02)
 No new scheduler. `backend/src/ai/taskGraph.ts` and `taskGraphRunner.ts` already hold the persisted snapshot, task states, `dependsOn` edges, `recoverGraph`, `propagateBlocked`, `CheckpointStore`. `backend/src/ai/subAgents.ts` adds only what a parent agent needs on top of them. Evidence of the call path: `taskGraphRunner` had no production caller before this change (only tests), so there is no second live control plane to collide with. Wiring it into the Swarm route is the next step and needs its own review.
