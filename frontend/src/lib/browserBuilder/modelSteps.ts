@@ -13,7 +13,7 @@ interface Reply { parts?: unknown; agreement?: unknown; plan?: unknown; skills?:
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
 
 /** A long error keeps its start and its end, where the cause usually is, within what the server accepts. */
-const shorten = (text: string) => (text.length <= 1_000 ? text : text.slice(0, 480) + '\n…\n' + text.slice(-480));
+const shorten = (text: string) => (text.length <= 12_000 ? text : text.slice(0, 5_900) + '\n…\n' + text.slice(-5_900));
 
 /** Failures that usually pass on their own (LangGraph's retry rule): the server was busy or the reply was unusable. */
 const PASSING = new Set([429, 502, 503, 504]);
@@ -34,7 +34,7 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       // fifteen minute one failed the whole build). It is asked again as a plain patch, which answers in seconds.
       // A plain repair has no such limit: the model writes about 30 tokens a second (measured 2026-12-16), so a
       // four minute limit cut off replies that were still being written and started them again from nothing.
-      const thinking = body.step === 'repair' && body.effort === 'high';
+      const thinking = body.step === 'repair' && (body.effort === 'high' || body.effort === 'max');
       const own = new AbortController();
       const stop = () => own.abort();
       signal?.addEventListener('abort', stop, { once: true });
@@ -43,7 +43,7 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       try {
         return (await send({ ...body, attempt: newAttempt() }, own.signal)) as Reply;
       } catch (error) {
-        if (late && !signal?.aborted) { error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 }); if (thinking && body.effort === 'high') body = { ...body, effort: 'none' }; }
+        if (late && !signal?.aborted) { error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 }); if (thinking) body = { ...body, effort: 'none' }; }
         if (tried >= 3 || signal?.aborted || !PASSING.has((error as { status?: number }).status ?? 0)) throw error;
         await wait(1_000 * 2 ** (tried - 1) * (0.75 + Math.random() * 0.5));
       } finally {
@@ -71,7 +71,7 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
     write: async (request, plan, _effort, signal, base, more) => files(await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: base } : {}), ...more, ...given, ...kind }, signal)),
     repair: async (request, current, failures, effort, signal, more) => {
       const rest = { ...more, written: undefined };
-      return files(await ask({ step: 'repair', request, files: current, failures: failures.slice(0, 40).map(shorten), effort, ...rest, ...kind }, signal));
+      return files(await ask({ step: 'repair', request, files: current, failures: failures.slice(0, 400).map(shorten), effort, ...rest, ...kind }, signal));
     },
   };
 }

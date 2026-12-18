@@ -4,7 +4,7 @@
  * requires.
  */
 import { withHelpers } from './helpers';
-export type Effort = 'none' | 'high';
+export type Effort = 'none' | 'high' | 'max';
 export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
 export type BuildFiles = Record<string, string>;
@@ -373,7 +373,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const failures = session.check?.failures ?? [];
         // The same problem met on different files: the earlier fix did not work.
         const before = session.seen.slice(0, -1).filter((met) => met.startsWith(fingerprint([...failures].sort()) + '|')).length;
-        const { files: changed, unapplied, need, question } = read(await deps.repair(session.request, session.files, [...approach(before), ...failures], before > 1 ? 'high' : 'none', signal, more(session)));
+        const { files: changed, unapplied, need, question } = read(await deps.repair(session.request, session.files, [...approach(before), ...failures], before > 3 ? 'max' : before > 1 ? 'high' : 'none', signal, more(session)));
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         // The same check runs again on whatever came back; unchanged files are caught there.
