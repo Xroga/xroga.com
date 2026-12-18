@@ -15,6 +15,8 @@ import { getUserPluginPermissionMode, type PluginPermissionMode } from '../servi
 import { classifyOutboundData } from '../security/egress/dataClassification.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import { createPool } from '../storage/runtime.js';
+import { PostgresOperationStore, type OperationStore } from '../browserOps/operationStore.js';
+import { OperationExecutor, OperationFailure, type FailureClass } from '../browserOps/operationExecutor.js';
 import { BROWSER_RUN_DEFAULTS } from '../workers/browserCapability.js';
 import { parseBrowserJob } from '../workers/browserJob.js';
 import type { Lease, LeaseStore } from '../workers/leaseStore.js';
@@ -308,13 +310,15 @@ const endBody = z.object({
 const DIRECT_READ_ACTIONS = new Set(['navigate', 'read']);
 const DIRECT_READ_RESULT_MAX = 600;
 
-type Runtime = { runs: BrowserRunStore; leases: LeaseStore };
+type Runtime = { runs: BrowserRunStore; leases: LeaseStore; ops?: OperationStore;
+  /** Tests inject the owner's permission choice; production reads it from the account settings. */
+  permissionMode?: (userId: string, toolkit: string) => Promise<PluginPermissionMode> };
 let runtime: Runtime | undefined;
 const configured = () => {
   if (process.env.XROGA_LOCAL_BROWSER_ENABLED !== 'true') return null;
   if (!runtime) {
     const pool = createPool();
-    runtime = { runs: new PostgresBrowserRunStore(pool), leases: new PostgresLeaseStore(pool) };
+    runtime = { runs: new PostgresBrowserRunStore(pool), leases: new PostgresLeaseStore(pool), ops: new PostgresOperationStore(pool) };
   }
   return runtime;
 };
@@ -972,6 +976,90 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const receipt = confirmation.receipt;
     if (execution.toolSlug !== action.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
     return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
+  }));
+
+  // ---- Durable, asynchronous connected-app reads (operation table). No run lease, no 45 s wait: the request only accepts the work.
+  // A read that auto-approves runs on the worker side and is stored as its own operation row; a read that needs the person's
+  // approval keeps using the synchronous route above, because approving it is a human step that already has its own durable state.
+  const opsOf = (rt: Runtime): OperationStore => { if (!rt.ops) throw new BrowserRequestError(503, 'BROWSER_OPERATIONS_UNAVAILABLE'); return rt.ops; };
+  const classifyFailure = (error: unknown): OperationFailure => {
+    if (error instanceof OperationFailure) return error;
+    const text = `${(error as { name?: string })?.name ?? ''} ${(error as { code?: string })?.code ?? ''} ${(error as Error)?.message ?? ''}`;
+    const status = Number((error as { status?: number; statusCode?: number })?.status ?? (error as { statusCode?: number })?.statusCode);
+    let cls: FailureClass = 'internal';
+    if (status === 429 || /rate.?limit|too many requests/i.test(text)) cls = 'rate_limited';
+    else if (status === 401 || /unauthori[sz]ed|expired|reconnect/i.test(text)) cls = 'auth_expired';
+    else if (status === 403) cls = 'denied';
+    else if (status >= 500 || /timeout|abort|ECONN|ETIMEDOUT|ENOTFOUND|fetch failed|socket|network/i.test(text)) cls = 'transient';
+    return new OperationFailure(cls, cls);
+  };
+  const readAdapter = (req: BrowserDeviceRequest, rt: Runtime) => async (op: { runId: string; input: unknown }, { signal }: { signal: AbortSignal }) => {
+    const actor = await assertPluginRun(req, localRecord(await rt.runs.load(requireTenantContext(req.tenantContext).userId, op.runId), requireTenantContext(req.tenantContext).userId));
+    const d = op.input as { sessionId: string; query: string; slug: string; toolkit: string; arguments: Record<string, unknown> };
+    try {
+      const result = await plugins.prepare(actor.userId, { sessionId: d.sessionId, useCase: d.query, toolSlug: d.slug, arguments: d.arguments, tenantContext: actor, signal });
+      const approval = result.confirmation;
+      if (!result.needsConfirmation || !approval || !id.safeParse(approval.id).success || !approval.approval) throw new OperationFailure('internal', 'BROWSER_PLUGIN_APPROVAL_UNAVAILABLE');
+      const mode = await (rt.permissionMode ?? getUserPluginPermissionMode)(actor.userId, d.toolkit).catch((): PluginPermissionMode => 'always_ask');
+      if (!autoApprovesCall('read', d.slug, process.env, mode)) {
+        await plugins.cancel(actor.userId, approval.id).catch(() => undefined);
+        throw new OperationFailure('denied', 'BROWSER_PLUGIN_USE_SYNC_READ');
+      }
+      const { confirmation, execution } = await plugins.confirm(actor, approval.id, { toolkit: d.toolkit.toLowerCase(), toolSlug: d.slug });
+      const receipt = confirmation.receipt;
+      if (execution.toolSlug !== d.slug || !receipt) throw new OperationFailure('internal', 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
+      return { receiptId: receipt.id, result: execution.resultText };
+    } catch (error) { throw classifyFailure(error); }
+  };
+  const driveRun = (req: BrowserDeviceRequest, rt: Runtime, runId: string) => {
+    const ctx = requireTenantContext(req.tenantContext);
+    const executor = new OperationExecutor(opsOf(rt), { 'plugin-read': readAdapter(req, rt) as never }, { workerId: `api-${randomUUID()}` });
+    // Durable state is the source of truth: if this process is stopped, the next status request drives the run again.
+    void executor.drive(ctx.userId, runId).catch(error => console.error('[operations] drive failed', (error as Error)?.message));
+  };
+
+  router.post('/runs/:runId/plugin-read-async', route(async (req, res, rt) => {
+    const ops = opsOf(rt);
+    const ctx = requireTenantContext(req.tenantContext);
+    const row = localRecord(await rt.runs.load(ctx.userId, id.parse(req.params.runId)), ctx.userId);
+    const actor = await assertPluginRun(req, row);
+    const data = z.object({ slug: z.string().regex(/^[a-z0-9_-]{3,200}$/i), arguments: z.record(z.string(), z.unknown()),
+      requestId: z.string().trim().min(1).max(120).optional() }).strict().parse(req.body);
+    checkData(data);
+    const state = runPlugins(row);
+    const source = [...state.discoveries].reverse().find(item => item.tools.some(tool => tool.slug === data.slug));
+    const tool = source?.tools.find(tool => tool.slug === data.slug);
+    if (!source?.sessionId || !tool) throw new BrowserRequestError(403, 'BROWSER_PLUGIN_NOT_DISCOVERED');
+    assertToolArguments(data.arguments, tool.args);
+    const digest = preparedActionDigest({ slug: data.slug, arguments: data.arguments });
+    // A stable key: the same logical read (same tool call id, or the same tool and arguments) is the same operation on every retry.
+    const key = createHash('sha256').update(`plugin-read:${data.requestId ?? digest}`).digest('hex');
+    const { operation } = await ops.create({ ownerId: actor.userId, runId: row.runId, idempotencyKey: key, kind: 'plugin-read', effect: 'authenticated_read',
+      resourceKey: `${tool.toolkit}:${digest}`, toolCallId: data.requestId ?? null,
+      input: { sessionId: source.sessionId, query: source.query, slug: data.slug, toolkit: tool.toolkit, arguments: data.arguments } });
+    driveRun(req, rt, row.runId);
+    return res.status(202).json({ operationId: operation.id, runId: row.runId, status: operation.status });
+  }));
+
+  router.get('/runs/:runId/operations/:operationId', route(async (req, res, rt) => {
+    const ops = opsOf(rt); const ctx = requireTenantContext(req.tenantContext);
+    if (!req.revalidateBrowserDevice || !await req.revalidateBrowserDevice()) throw new BrowserRequestError(403, 'BROWSER_DEVICE_REVOKED');
+    const runId = id.parse(req.params.runId);
+    const op = await ops.get(ctx.userId, id.parse(req.params.operationId));
+    if (!op || op.runId !== runId) throw new BrowserRequestError(404, 'BROWSER_OPERATION_NOT_FOUND');
+    // A queued or due-for-retry operation (for example after a restart of the process that accepted it) is driven by the next look at it.
+    if (op.status === 'queued' || (op.status === 'retry_scheduled' && op.nextEligibleAt.getTime() <= Date.now())) driveRun(req, rt, runId);
+    const waiting = op.status.startsWith('waiting_') || op.status === 'retry_scheduled';
+    return res.json({ operationId: op.id, status: op.status, attempt: op.attempt, waiting,
+      retryAt: op.status === 'retry_scheduled' ? op.nextEligibleAt.toISOString() : undefined,
+      failureClass: op.failureClass ?? undefined, ...(op.status === 'succeeded' ? { output: op.output } : {}) });
+  }));
+
+  router.get('/runs/:runId/events', route(async (req, res, rt) => {
+    const ops = opsOf(rt); const ctx = requireTenantContext(req.tenantContext);
+    if (!req.revalidateBrowserDevice || !await req.revalidateBrowserDevice()) throw new BrowserRequestError(403, 'BROWSER_DEVICE_REVOKED');
+    const after = Math.max(0, Number.parseInt(String(req.query.after ?? '0'), 10) || 0);
+    return res.json({ events: await ops.eventsAfter(ctx.userId, id.parse(req.params.runId), after) });
   }));
 
   router.post('/runs/:runId/plugin-read', withLease(async (req, res, { runs }, row, lease) => {
