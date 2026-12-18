@@ -64,7 +64,7 @@ test('actual semantic planner carries issued actor, platform reservation and exa
       assert.deepEqual(suppliedContext.projectState, contextualLiteral ? contextualLiteral.projectState : suppliedProjectState);
       assert.doesNotMatch(JSON.stringify(body), /synthetic-platform-credential/);
       assert.equal(new Headers(init?.headers).get('x-zurelay-fallback'),'off');assert.equal(body.model,'deepseek-v4.1-flash-1214');assert.deepEqual(body.thinking,{type:'disabled'});
-      assert.equal(body.max_tokens, 8192);
+      assert.equal(body.max_tokens, 393216);
       assert.deepEqual(body.response_format, { type: 'json_object' });
       if (mode === 'truncated') {
         return Response.json({ id: 'synthetic-truncated', model: 'deepseek-v4.1-flash-1214', choices: [{
@@ -94,7 +94,7 @@ test('actual semantic planner carries issued actor, platform reservation and exa
     if (url.pathname.endsWith('/reserve_xroga_provider_budget')) {
       assert.equal(body.p_user_id, owner); reservations++;
       if (mode === 'literal-answer') assert.ok(body.p_maximum_output_tokens >= 16384);
-      else assert.equal(body.p_maximum_output_tokens, 8192);
+      else assert.equal(body.p_maximum_output_tokens, 393216);
       const row = { id: randomUUID(), user_id: mode === 'foreign-reservation' ? foreign : owner, status: 'reserved',
         idempotency_key: body.p_idempotency_key, internal_route: body.p_internal_route, purpose: body.p_purpose,
         price_version: body.p_price_version, estimated_input_tokens: body.p_estimated_input_tokens,
