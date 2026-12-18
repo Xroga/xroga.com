@@ -194,6 +194,11 @@ export function resolveEndpoint(modelId: ModelId, credentialOverride?: string): 
   };
 }
 
+/** Numbers only (no prompt, no reasoning text): shows whether the provider's prefix cache is being hit and how a call ended. */
+function logModelUsage(result: ChatResult): void {
+  console.info('[model-usage]', JSON.stringify({ requestId: result.providerRequestId, model: result.apiModel, inputTokens: result.inputTokens, cachedInputTokens: result.cachedInputTokens, outputTokens: result.outputTokens, reasoningTokens: result.reasoningTokens, finish: result.finishReason }));
+}
+
 export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispatch?:(wireBody:string)=>Promise<void>,reservationGuard=beforeDispatch,
   onTiming?: (phase: 'queue' | 'provider_headers', elapsedMs: number) => void, totalTimeoutMs = MODEL_PROVIDER_TIMEOUT_MS): OpenAI {
   publicHttpsUrl(endpoint.baseUrl);
@@ -382,6 +387,7 @@ export async function chatCompletion(
       reasoningTokens: usage.completion_tokens_details?.reasoning_tokens ?? 0,
       providerRequestId: modelTransportReceipt(endpoint).requestId,
     };
+    logModelUsage(result);
     // A verified receipt can carry reasoning usage without any publishable text.
     requirePublicCompletion(text, modelId, diagnostics, error => admission.recordEmptyCompletion(result, error, checkCancellation));
     admission.complete(result,()=>opts.publishAfterVerification?.(text),checkCancellation);
@@ -532,6 +538,7 @@ export async function chatCompletionStream(
       reasoningTokens: usage.completion_tokens_details?.reasoning_tokens ?? 0,
       providerRequestId: modelTransportReceipt(endpoint).requestId,
     };
+    logModelUsage(result);
     requirePublicCompletion(text, modelId, diagnostics, error => admission.recordEmptyCompletion(result, error, checkCancellation));
     admission.complete(result,()=>opts.onDelta?.(text),checkCancellation);
     recordModelExecution(modelId, { ok: true, latencyMs: Date.now() - started });
