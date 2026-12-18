@@ -1,6 +1,6 @@
 // The same twelve tasks sent straight to the model, so Xroga's own time can be told apart from the model's.
 // Usage: ZURELAY_API_KEY=... node scripts/xroga/bench-direct.mjs [trials] > results.json
-const key = process.env.ZURELAY_API_KEY, trials = Number(process.argv[2] ?? 5), model = 'deepseek-v4.1-flash-1017';
+const key = process.env.ZURELAY_API_KEY, trials = Number(process.argv[2] ?? 5), model = 'deepseek-v4.1-flash-1214';
 if (!key) throw new Error('ZURELAY_API_KEY is not set');
 const app = "const items = [];\nfunction add(name) { items.push({ name, done: false }); }\nfunction list() { return items.map(i => i.name); }\n";
 export const TASKS = {

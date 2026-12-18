@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { verifyZurelayResponse } from './zurelayWire.js';
 
-const model = 'deepseek-v4.1-flash-1017';
+const model = 'deepseek-v4.1-flash-1214';
 const chunk = (body: object) => `data: ${JSON.stringify({ model, ...body })}\n\n`;
 const usage = (prompt: number, completion: number) => ({ prompt_tokens: prompt, completion_tokens: completion, total_tokens: prompt + completion });
 const read = async (...parts: string[]) => (await verifyZurelayResponse(new Response(parts.join(''), {
