@@ -446,8 +446,8 @@ export class RunManager {
 
   /** The conversation's layer session for a run, holding the tabs bound to it. */
   async #openSession(conversationId: string): Promise<Session> {
-    const controller = await controllerReady;
-    await this.permissions.ready();
+    // Controller start-up and the permission store load do not depend on each other.
+    const [controller] = await Promise.all([controllerReady, this.permissions.ready()]);
     const session = createAgentSession(controller, {
       decideWrite: question => this.permissions.decide(this.#modes.get(conversationId) ?? 'ask', question),
       urlPolicy: this.permissions.navigationPolicy(),
@@ -464,10 +464,9 @@ export class RunManager {
       },
     });
     this.#sessions.set(conversationId, session);
-    for (const tabId of await this.scope.tabsOf(conversationId)) {
-      // A tab on a blocked site stays out; the run says so through the layer's refusals.
-      await session.share(tabId).catch(() => undefined);
-    }
+    // A tab on a blocked site stays out; the run says so through the layer's refusals.
+    // Tabs are attached side by side: each attach is its own round trip into Chrome.
+    await Promise.all((await this.scope.tabsOf(conversationId)).map(tabId => session.share(tabId).catch(() => undefined)));
     return session;
   }
 
@@ -1685,8 +1684,8 @@ export class RunManager {
     if ((owner && this.#runs.has(owner)) || (conversationId && this.#runs.has(conversationId))) {
       return say('The agent is working in this tab. Stop it first, or wait until it finishes.');
     }
-    const controller = await controllerReady;
-    await this.permissions.ready();
+    // Controller start-up and the permission store load do not depend on each other.
+    const [controller] = await Promise.all([controllerReady, this.permissions.ready()]);
     const session = createAgentSession(controller, {
       urlPolicy: { allow: [], deny: [], blocked: this.permissions.blockedSites() },
     });
