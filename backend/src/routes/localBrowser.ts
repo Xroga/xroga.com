@@ -43,7 +43,8 @@ const MAX_TURNS = 2_000;
  * What one model request may carry. Advertised to the extension with every run (`limits` in the allowance), which fits its requests to exactly these numbers, so the two cannot
  * drift: raise a number here and a new extension uses it at once, while an older server (no `limits`) keeps the extension on the earlier numbers.
  */
-export const REQUEST_LIMITS = { tools: 128, textChars: 200_000, descriptionChars: 20_000, argumentChars: 64_000, toolCalls: 64, contentParts: 64 } as const;
+// Counts of tool calls and message parts are not limited: a response may carry any number of parallel calls and a message any number of parts.
+export const REQUEST_LIMITS = { tools: 128, textChars: 200_000, descriptionChars: 20_000, argumentChars: 64_000 } as const;
 // A run is admitted in segments: when it reaches the end of one, `extend` grants the next, so a task is bounded by its outcome, not by a
 // turn or time count. Money is bounded where it is spent: every model turn reserves and settles against the owner's canonical
 // entitlement ledger, and a refused reservation stops the run with its progress saved (BROWSER_ALLOWANCE_EXHAUSTED).
@@ -88,9 +89,6 @@ const SEGMENT_MS = 90 * MINUTE;
 const RENEW_BEFORE_MS = 10 * MINUTE;
 const MAX_GOAL = 200_000;
 // These bound the size of one run's saved state, not what a person may do: a long task makes many searches, reads and changes.
-const MAX_PLUGIN_ACTIONS = 5_000;
-const MAX_PLUGIN_DISCOVERIES = 2_000;
-const MAX_PLUGIN_READS = 10_000;
 
 /**
  * Whether a connected-app call runs without a card. Reading never needs one, and neither does a change that only touches the owner's own
@@ -220,17 +218,17 @@ type ToolArgs = z.infer<typeof toolArgs>;
 const pluginState = z.object({
   discoveries: z.array(z.object({
     query: z.string(), sessionId: z.string().optional(), tools: z.array(z.object({ slug: z.string(), toolkit: z.string(), args: toolArgs.optional() })).max(24),
-  })).max(MAX_PLUGIN_DISCOVERIES),
+  })),
   reads: z.array(z.object({
     digest: z.string(), slug: z.string(), toolkit: z.string(), approvalId: z.string().uuid().optional(), used: z.boolean(),
-  })).max(MAX_PLUGIN_READS),
+  })),
   /** Changes the agent asked to make through a connected app; each needs the user's approval on its own card. */
   actions: z.array(z.object({
     digest: z.string(), slug: z.string(), toolkit: z.string(), approvalId: z.string().uuid().optional(), used: z.boolean(),
-  })).max(MAX_PLUGIN_ACTIONS).default([]),
+  })).default([]),
   actionDiscoveries: z.array(z.object({
     query: z.string(), sessionId: z.string().optional(), tools: z.array(z.object({ slug: z.string(), toolkit: z.string(), args: toolArgs.optional() })).max(24),
-  })).max(MAX_PLUGIN_DISCOVERIES).default([]),
+  })).default([]),
 });
 function runPlugins(row: BrowserRunRecord) {
   return pluginState.parse(row.state.productManifest.localBrowserPlugins ?? { discoveries: [], reads: [], actions: [], actionDiscoveries: [] });
@@ -277,8 +275,8 @@ const imagePart = z.object({
 }).strict();
 const message = z.object({
   role: z.enum(['system', 'user', 'assistant', 'tool']),
-  content: z.union([z.string().max(REQUEST_LIMITS.textChars), z.array(z.union([textPart, imagePart])).max(REQUEST_LIMITS.contentParts), z.null()]).optional(),
-  tool_calls: z.array(toolCall).max(REQUEST_LIMITS.toolCalls).optional(),
+  content: z.union([z.string().max(REQUEST_LIMITS.textChars), z.array(z.union([textPart, imagePart])), z.null()]).optional(),
+  tool_calls: z.array(toolCall).optional(),
   tool_call_id: z.string().max(200).optional(),
   /** The model's own reasoning for a tool call it made, returned with its tool result when the provider needs it. Private: never shown or stored. */
   reasoning_content: z.string().max(24_000).optional(),
@@ -820,7 +818,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const { query } = z.object({ query: z.string().trim().min(2).max(120) }).strict().parse(req.body);
     checkData(query);
     const state = runPlugins(row);
-    if (state.discoveries.length >= MAX_PLUGIN_DISCOVERIES || state.discoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
+    if (state.discoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
       throw new BrowserRequestError(409, 'BROWSER_PLUGIN_DISCOVERY_LIMIT');
     }
     const discovery: typeof state.discoveries[number] = { query, tools: [] };
@@ -862,7 +860,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const { query } = z.object({ query: z.string().trim().min(2).max(120) }).strict().parse(req.body);
     checkData(query);
     const state = runPlugins(row);
-    if (state.actionDiscoveries.length >= MAX_PLUGIN_DISCOVERIES || state.actionDiscoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
+    if (state.actionDiscoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
       throw new BrowserRequestError(409, 'BROWSER_PLUGIN_DISCOVERY_LIMIT');
     }
     const discovery: typeof state.actionDiscoveries[number] = { query, tools: [] };
@@ -903,7 +901,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     if (!source?.sessionId || !tool) throw new BrowserRequestError(403, 'BROWSER_PLUGIN_NOT_DISCOVERED');
     assertToolArguments(data.arguments, tool.args);
     const digest = preparedActionDigest(data);
-    if (state.actions.length >= MAX_PLUGIN_ACTIONS || state.actions.some(item => item.digest === digest)) {
+    if (state.actions.some(item => item.digest === digest)) {
       throw new BrowserRequestError(409, 'BROWSER_PLUGIN_ACTION_ALREADY_REQUESTED');
     }
     if (state.actions.some(item => item.approvalId && !item.used)) throw new BrowserRequestError(409, 'BROWSER_PLUGIN_APPROVAL_PENDING');
@@ -1079,8 +1077,6 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       throw new BrowserRequestError(403, 'BROWSER_PLUGIN_NOT_DISCOVERED');
     }
     assertToolArguments(data.arguments, tool.args);
-    // The same read may be repeated (polling a run, re-reading after a change); only the size of the saved state is bounded.
-    if (state.reads.length >= MAX_PLUGIN_READS) state.reads.splice(0, state.reads.length - MAX_PLUGIN_READS + 1);
     const read: typeof state.reads[number] = { digest, slug: data.slug, toolkit: tool.toolkit, used: false };
     state.reads.push(read);
     row.state.productManifest.localBrowserPlugins = state;
