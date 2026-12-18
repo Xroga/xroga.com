@@ -789,7 +789,7 @@ ${ledger}` : ''),
     // Sending 20k tokens of page with every first turn cost seconds on a request that often needs one line of it.
     const budget = Math.max(2_000, Math.min(OPENING_OUTLINE_CHARS, this.options.model.profile.contextWindow * 4 * 0.2));
     // Said once, in words the model acts on: this outline is the page as it is now, so a snapshot before the first action only costs a turn.
-    const outline = `[Current outline of the page, already captured for you. Act on it directly; do not take a snapshot first.]\n${held}` +
+    const outline = `[Current outline of the page, already captured for you. Act on it directly; do not take a snapshot first. The active tab is ${active.url}${active.title ? ` (${active.title})` : ''}: if it already is what the request asks for, say so and finish without navigating; do not name the signed-in account unless asked.]\n${held}` +
       cutText(result.text, budget, '… the outline was cut; take a snapshot to see more.');
     const user = [...(await activeBranch(this.options.conversationId))]
       .reverse()
