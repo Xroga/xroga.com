@@ -1,6 +1,6 @@
 // Real-model tasks through the side panel and the run manager (the full product toolset: downloads kept as task files, uploads, workers, plugins), graded
 // by what the fixture server received, not by what the agent says.
-//   NB_LIVE=1 node fixtures/autorun.mjs panel-real --args '{"model":"deepseek-v4.1-flash-1017","baseUrl":"https://api.zurelay.com/v1","effort":"high","tasks":[{"name":"x","url":"http://localhost:8787/f-export.html?t=a1","text":"...","posts":{"count":1,"includes":["ORD-a1"]}}]}'
+//   NB_LIVE=1 node fixtures/autorun.mjs panel-real --args '{"model":"deepseek-v4.1-flash-1214","baseUrl":"https://api.zurelay.com/v1","effort":"high","tasks":[{"name":"x","url":"http://localhost:8787/f-export.html?t=a1","text":"...","posts":{"count":1,"includes":["ORD-a1"]}}]}'
 import { listConversations } from '@src/store/conversations';
 import { runManager } from '@src/extension/index';
 import { FIXTURE_ORIGIN } from '../fixtures-config';

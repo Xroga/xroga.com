@@ -5,17 +5,33 @@ export type ModelId =
   | 'kimi_k3'
   | 'glm_5_3'
   | 'glm_5_3_flash'
-  | 'deepseek_v4_flash';
+  | 'deepseek_v4_flash'
+  | BrowserOperatorModelId;
 
 export type ActiveModelId = 'deepseek_v4_1_flash_1017' | 'claude_sonnet_5_5';
 export const ACTIVE_MODEL_IDS: readonly ActiveModelId[] = Object.freeze(['deepseek_v4_1_flash_1017', 'claude_sonnet_5_5']);
 export const DEFAULT_MODEL_ID: ActiveModelId = 'deepseek_v4_1_flash_1017';
+/**
+ * The one model the Browser Operator (the Chrome extension and the `/local-browser` routes) runs on.
+ *
+ * It is executable but deliberately NOT in `ACTIVE_MODEL_IDS`: that list feeds the Workspace routers, capability
+ * registry and dashboards, and the Workspace model must not change because the Operator moved. Anything that
+ * must be able to SEND a request (policy, reservation, wire checks, pricing) uses `EXECUTABLE_MODEL_IDS`.
+ */
+export type BrowserOperatorModelId = 'deepseek_v4_1_flash_1214';
+export const BROWSER_OPERATOR_MODEL_ID: BrowserOperatorModelId = 'deepseek_v4_1_flash_1214';
+export type ExecutableModelId = ActiveModelId | BrowserOperatorModelId;
+export const EXECUTABLE_MODEL_IDS: readonly ExecutableModelId[] = Object.freeze([...ACTIVE_MODEL_IDS, BROWSER_OPERATOR_MODEL_ID]);
+/** Zurelay models whose completion_tokens already include reasoning and whose cached-input rate is published. */
+export function isZurelayInclusiveUsageModel(id: string): boolean {
+  return id === 'deepseek_v4_1_flash_1017' || id === 'claude_sonnet_5_5' || id === BROWSER_OPERATOR_MODEL_ID;
+}
 export const ZURELAY_BASE_URL = 'https://api.zurelay.com/v1';
 export type ProviderKind = 'zurelay' | 'openrouter' | 'moonshot' | 'zhipu';
-export function isActiveModelId(id: unknown): id is ActiveModelId {
-  return ACTIVE_MODEL_IDS.includes(id as ActiveModelId);
+export function isActiveModelId(id: unknown): id is ExecutableModelId {
+  return EXECUTABLE_MODEL_IDS.includes(id as ExecutableModelId);
 }
-export function assertActiveModelId(id: unknown): asserts id is ActiveModelId {
+export function assertActiveModelId(id: unknown): asserts id is ExecutableModelId {
   if (!isActiveModelId(id)) throw Object.assign(new Error('This historical or unknown model cannot execute.'), { code: 'MODEL_DESTINATION_DENIED', status: 400 });
 }
 
@@ -89,6 +105,17 @@ export const MODELS: Record<ModelId, ModelDef> = {
     budgetUsd: 16.5, monthlyTokens: 6_172_222, inputTokens: 3_086_111, outputTokens: 3_086_111,
     inputUsdPer1M: 0.03, outputUsdPer1M: 0.12, contextWindow: 1_000_000,
     modalities: { text: true, images: false }, imagesEnv: 'ZURELAY_DEEPSEEK_VISION_VERIFIED', tagline: 'Everyday intelligence',
+  },
+  // The Browser Operator model. Same Zurelay key and base URL as every other model; priced from the Zurelay model page (checked 2026-12-18:
+  // $0.03 in, $0.12 out, $0.00074 cached per 1M, 1M context, 384K output, image input, tool use, reasoning none/high/max).
+  // It has no pool of its own: its usage is booked to the Xroga Intelligence pool (see poolRoleFor), so entitlements do not change.
+  deepseek_v4_1_flash_1214: {
+    id: 'deepseek_v4_1_flash_1214', modelIdEnv: 'ZURELAY_BROWSER_OPERATOR_MODEL_ID',
+    label: 'Xroga Intelligence', role: 'Browser Operator: computer use, parallel tool calls and long browser tasks',
+    apiModel: 'deepseek-v4.1-flash-1214', provider: 'zurelay', baseUrl: ZURELAY_BASE_URL, secretKey: 'ZURELAY_API_KEY',
+    budgetUsd: 0, monthlyTokens: 0, inputTokens: 0, outputTokens: 0,
+    inputUsdPer1M: 0.03, outputUsdPer1M: 0.12, contextWindow: 1_000_000,
+    modalities: { text: true, images: true }, tagline: 'Browser Operator',
   },
   claude_sonnet_5_5: {
     id: 'claude_sonnet_5_5', modelIdEnv: 'ZURELAY_SONNET_MODEL_ID',

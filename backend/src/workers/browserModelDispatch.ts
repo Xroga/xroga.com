@@ -31,7 +31,9 @@ export function requireBrowserModelAuthority(job:BrowserJob,authority:BrowserMod
 export async function dispatchBrowserModel(input:{job:BrowserJob;authority:BrowserModelAuthority|undefined;signal:AbortSignal;
   modelId:ModelId;body:Record<string,unknown>&{messages:unknown;tools?:unknown};estimatedInputTokens:number;maximumOutputTokens:number;
   idempotencyKey:string;client?:()=>BrowserModelClient;platformCostCeiling?:number;
-  onTiming?:(phase:'queue'|'provider_headers'|'reservation'|'settled',elapsedMs:number)=>void}):Promise<any>{
+  onTiming?:(phase:'queue'|'provider_headers'|'reservation'|'settled',elapsedMs:number)=>void;
+  /** The provider's own request id and the model name it answered with: for traces only, never a secret. */
+  onReceipt?:(receipt:{providerRequestId:string;answeredModel:string|undefined})=>void}):Promise<any>{
   const job=structuredClone(input.job);
   const authority=requireBrowserModelAuthority(job,input.authority);
   const scope={context:authority.context,userId:authority.context.userId,
@@ -71,6 +73,7 @@ export async function dispatchBrowserModel(input:{job:BrowserJob;authority:Brows
       if(!Number.isSafeInteger(cachedInputTokens)||cachedInputTokens<0||cachedInputTokens>inputTokens)throw new PostCompletionAccountingError();
       const usage={modelId:input.modelId,inputTokens,outputTokens,cachedInputTokens,reasoningTokens,providerRequestId};
       admission.complete(usage,()=>{},checkCancellation);
+      input.onReceipt?.({providerRequestId,answeredModel:typeof completion?.model==='string'?completion.model:undefined});
       return {...usage,completion};
     }});
   // Settlement can await I/O too. Denied ownership/cancellation never publishes

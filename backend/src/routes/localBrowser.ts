@@ -5,7 +5,7 @@ import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { createCanonicalExecutionState, type ExecutableTaskNode } from '../ai/executionRuntime.js';
 import { actualProviderCostMicroUsd, estimateProviderReservationMicroUsd } from '../ai/providerBudget.js';
-import { resolveModelSpec } from '../ai/models.js';
+import { BROWSER_OPERATOR_MODEL_ID, resolveModelSpec } from '../ai/models.js';
 import { DIRECT_READ_MAX_AGE_MS, isPlainOpenAndRead, namesSite } from './localBrowserDirectRead.js';
 import { browserDeviceExtension, localBrowserAccountAllowed, type BrowserDeviceRequest } from './localBrowserDevice.js';
 import { boundedPublicGet, publicHttpsUrl } from '../security/boundedPublicGet.js';
@@ -33,7 +33,9 @@ import { isFinancialAction, prepareBusinessAction } from '../services/integratio
 import { createBusinessActionConfirmation } from '../services/integrations/businessActionConfirmations.js';
 import { drawingCatalogue, readingShapeRule } from '../ai/nativeOpenUiPrompt.js';
 
-const MODEL = 'deepseek_v4_1_flash_1017';
+// The Browser Operator runs on exactly one model: DeepSeek V4.1 Flash 1214 through Zurelay. There is no second model, no alias and no fallback:
+// a failed turn is classified and asked again on this same model (the extension retries temporary codes), never sent anywhere else.
+const MODEL = BROWSER_OPERATOR_MODEL_ID;
 const MAX_TURNS = 2_000;
 /**
  * What one model request may carry. Advertised to the extension with every run (`limits` in the allowance), which fits its requests to exactly these numbers, so the two cannot
@@ -61,8 +63,8 @@ const TURN_POLICY: Record<BrowserEffort, { maxTokens: number; ceilingMicros: num
   none: { maxTokens: 48_000, ceilingMicros: 10_000, timeoutMs: 300_000 },
   // The model reads a million tokens at about three cents per million (cached input far less), so a turn is bounded by room to think and a cost ceiling that a
   // 200,000-token request fits under, not by a small window. A long task (many pages read, many items handled) must not stop for a limit the model does not have.
-  high: { maxTokens: 64_000, ceilingMicros: 120_000, timeoutMs: 600_000 },
-  max: { maxTokens: 96_000, ceilingMicros: 150_000, timeoutMs: 800_000 },
+  high: { maxTokens: 128_000, ceilingMicros: 120_000, timeoutMs: 600_000 },
+  max: { maxTokens: 256_000, ceilingMicros: 150_000, timeoutMs: 800_000 },
 };
 /** The spend ceiling of one turn: the effort's own ceiling, raised to what this request's reservation costs when its history is long, never above the high ceiling. A turn without reasoning has a small ceiling meant for short requests; a long task must not be refused for it. */
 export function browserTurnCeiling(policyCeilingMicros: number, requestBytes: number, maxTokens: number): number {
@@ -277,7 +279,7 @@ const turnBody = z.object({
   messages: z.array(message).min(1).max(2_000),
   tools: z.array(tool).max(REQUEST_LIMITS.tools).optional(),
   tool_choice: z.enum(['auto', 'none', 'required']).optional(),
-  max_tokens: z.number().int().min(1).max(131_072).optional(),
+  max_tokens: z.number().int().min(1).max(384_000).optional(),
   reasoning_effort: z.enum(['none', 'high', 'max']).optional(),
   vision_probe_png: z.string().min(32).max(24_000).regex(/^[A-Za-z0-9+/]+={0,2}$/).optional(),
 }).strict();
@@ -374,6 +376,23 @@ function checkData(value: unknown) {
     if (classifyOutboundData(value).classification !== 'CREDENTIAL_SECRET') return;
   } catch { /* unbounded or invalid payload */ }
   throw new BrowserRequestError(400, 'BROWSER_DATA_DENIED');
+}
+
+/**
+ * What went wrong with a model request, as a fixed reason the extension and the logs can act on. Null when the failure is not the model's (ownership,
+ * budget, cancellation...) and keeps its own handling. A request the provider refused for its size is reported as too large, so the extension
+ * compacts and asks again on the same model instead of failing the run.
+ */
+export function classifyModelFailure(error: unknown, clientGone = false): { reason: 'MODEL_TIMEOUT' | 'MODEL_CONTEXT_EXCEEDED' | 'MODEL_PROVIDER_ERROR' | 'MODEL_RATE_LIMITED' } | null {
+  if (clientGone) return null;
+  const e = error as { name?: unknown; status?: unknown; code?: unknown; message?: unknown } | null;
+  const name = String(e?.name ?? ''), status = typeof e?.status === 'number' ? e.status : undefined, message = String(e?.message ?? '');
+  if (name === 'TimeoutError' || /timed? ?out|ETIMEDOUT/i.test(message) && !status) return { reason: 'MODEL_TIMEOUT' };
+  if (status === 400 && /context|maximum.*tokens|too (long|large)|max_tokens/i.test(message)) return { reason: 'MODEL_CONTEXT_EXCEEDED' };
+  if (status === 429) return { reason: 'MODEL_RATE_LIMITED' };
+  if (typeof status === 'number' && status >= 500) return { reason: 'MODEL_PROVIDER_ERROR' };
+  if (name === 'APIConnectionError' || name === 'APIConnectionTimeoutError') return { reason: 'MODEL_PROVIDER_ERROR' };
+  return null;
 }
 
 function sendError(res: Response, error: unknown) {
@@ -579,7 +598,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         executionTarget: 'local_chrome', goal: data.goal, startUrl, allowedOrigins: [new URL(startUrl).origin],
         limits, plan: null, driveProject: null,
       } });
-      return res.status(201).json({ runId: state.runId, turns: 0, maxTurns: admitted.turns, remainingMs: admitted.durationMs, activeRunLimit: activeRunLimit(),
+      return res.status(201).json({ runId: state.runId, turns: 0, maxTurns: admitted.turns, remainingMs: admitted.durationMs, activeRunLimit: activeRunLimit(), limits: REQUEST_LIMITS,
         ...(resolveModelSpec(MODEL)?.supportsImages ? { vision: true } : {}),
         ...(req.revalidateBrowserDevice && plugins.configured() ? { plugins: true } : {}) });
     } finally {
@@ -1102,6 +1121,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const digest = createHash('sha256').update(`local-browser:${row.runId}:${turn}`).digest('hex');
     const started = performance.now();
     const timings: Record<string, number> = {};
+    let providerRequestId: string | undefined;
     try {
       // Each attempt is a separately reserved call; see stallRace. Only turns without reasoning, whose answers are
       // normally back in seconds, are raced.
@@ -1110,6 +1130,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         return dispatch({ job, authority: { context: ctx, revalidate },
           modelId: MODEL, signal: AbortSignal.any([cancelled, AbortSignal.timeout(policy.timeoutMs)]),
           onTiming: (phase, elapsed) => { timings[phase] = Math.round(elapsed); },
+          onReceipt: receipt => { providerRequestId = receipt.providerRequestId; },
           body: { ...body, messages: told, stream: false, ...(policy.effort === 'none' ? { thinking: { type: 'disabled' } } : { reasoning_effort: policy.effort }), max_tokens: maxTokens },
           estimatedInputTokens: Math.ceil(requestBytes / 3),
           maximumOutputTokens: maxTokens, platformCostCeiling: turnCeiling,
@@ -1129,7 +1150,8 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       const saveStarted = performance.now();
       await rt.runs.stateStore(ctx.userId, () => lease).save(row.state);
       timings.save = Math.round(performance.now() - saveStarted);
-      console.info('[browser-turn]', { runId: row.runId, turn, timings, checks, requestBytes,
+      console.info('[browser-turn]', { runId: row.runId, turn, model: MODEL, providerModel: result.model, providerRequestId, toolCalls: choice.message.tool_calls?.length ?? 0,
+        finishReason: choice.finish_reason, timings, checks, requestBytes,
         elapsedMs: Math.round(performance.now() - started), inputTokens: result.usage.prompt_tokens,
         cachedTokens: result.usage.prompt_tokens_details?.cached_tokens ?? 0, outputTokens: result.usage.completion_tokens,
         settledMicroUsd: settled, effort: policy.effort, reasoningTokens: result.usage.completion_tokens_details?.reasoning_tokens ?? 0 });
@@ -1146,6 +1168,15 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         await rt.runs.stateStore(ctx.userId, () => lease).save(row.state).catch(() => undefined);
         res.setHeader('Retry-After', '3');
         throw new BrowserRequestError(429, 'BROWSER_MODEL_BUSY', { retryAfterMs: ['3000'] });
+      }
+      // Classified, never swapped: a provider failure is reported under a fixed reason and the same model is asked again by the extension.
+      const klass = classifyModelFailure(error, abort.signal.aborted && !res.writableFinished);
+      if (klass) {
+        row.state.productManifest.localBrowserSpendMicros = priorSpend;
+        await rt.runs.stateStore(ctx.userId, () => lease).save(row.state).catch(() => undefined);
+        console.error('[browser-turn] model failed', { runId: row.runId, turn, model: MODEL, reason: klass.reason, providerRequestId, timings });
+        if (klass.reason === 'MODEL_CONTEXT_EXCEEDED') throw new BrowserRequestError(400, 'BROWSER_CONTEXT_TOO_LARGE');
+        throw new BrowserRequestError(503, 'BROWSER_GATEWAY_UNAVAILABLE', { reason: [klass.reason], model: [MODEL] });
       }
       throw error;
     } finally {

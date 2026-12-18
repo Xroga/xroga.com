@@ -98,7 +98,7 @@ const MODEL_FALLBACKS: Record<
   ModelId[]
 > = {
   deepseek_v4_1_flash_1017: [],
-  claude_sonnet_5_5: [],
+  claude_sonnet_5_5: [], deepseek_v4_1_flash_1214: [],
   kimi_k3: [], glm_5_3: [], glm_5_3_flash: [], deepseek_v4_flash: [],
 };
 

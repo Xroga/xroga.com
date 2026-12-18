@@ -82,7 +82,7 @@ export class EffortControl {
   }
 }
 
-/** The output room a request asks for: reasoning tokens count against it, so a thinking turn needs more than the 2,048 a non-thinking one does. The server caps it. */
+/** The output room a request asks for: reasoning tokens count against it, so a thinking turn needs far more than a plain one. 1214 can write 384K tokens; the server sets the real ceiling per effort and never delivers less than is asked up to it. */
 export function outputRoom(effort: Effort): number {
-  return effort === 'max' ? 96_000 : effort === 'high' ? 64_000 : 16_384;
+  return effort === 'max' ? 256_000 : effort === 'high' ? 128_000 : 32_000;
 }
