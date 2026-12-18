@@ -53,7 +53,7 @@ import type { Entry, EntryOf, GuardState, MessagePart, PermissionMode, RunStatus
 import { addUsage, ZERO_USAGE } from '@src/store/types';
 import type { AgentEvent, ToolRow } from '@src/ui/protocol';
 import { contextChars, elideStaleObservations, toModelMessages } from './context';
-import { directNavigation, type DirectNavigation } from './direct-url';
+import { alreadyThere, directNavigation, opensOnly, type DirectNavigation } from './direct-url';
 import {  } from './routing';
 import { BlockedQueue, challengeNote, detectChallenge } from './challenge';
 import { BATCH_TOOLS, readableStep, runPlan, withTarget, type Condition, type Step } from './batch-plan';
@@ -766,6 +766,18 @@ ${ledger}` : ''),
     this.#restorePlan(branch as never);
     const direct = asked && !earlierResults ? directNavigation(userText(asked)) : null;
 
+    // Already there: a request that only asks to open a page the active tab already shows is answered from the tab's own address,
+    // with no navigation and no model turn.
+    if (direct && !direct.newTab && opensOnly(this.#requestText)) {
+      const here = await this.options.layer.tabs().catch(() => null);
+      const shown = here?.tabs.find(t => t.tabId === here.activeTabId);
+      if (shown && alreadyThere(direct.url, shown.url)) {
+        const text = `Already open in this tab: ${shown.url}`;
+        const entry = await this.writer.message({ role: 'assistant', parts: [{ type: 'text', text }] });
+        this.options.emit({ type: 'message_end', entry: assistantDisplay(entry) });
+        return this.#end({ status: 'done', outcome: 'success', summary: text, chat: true });
+      }
+    }
     if (direct) {
       await this.#openDirect(direct);
       this.preActions.push('navigate');
@@ -773,6 +785,14 @@ ${ledger}` : ''),
     const tabs = await this.options.layer.tabs().catch(() => null);
     const active = tabs?.tabs.find(t => t.tabId === tabs.activeTabId);
     if (!active || !/^https?:/i.test(active.url)) return;
+    // A short request that only opens something needs the list of tabs, not the page: the model decides from the addresses and
+    // either says it is already open or navigates. The page itself is read with a snapshot when a later step needs it.
+    if (!direct && opensOnly(this.#requestText) && tabs) {
+      await this.writer.appNote(
+        `Open tabs (the active one first): ${[active, ...tabs.tabs.filter(t => t.tabId !== active.tabId)].map(t => `${t.url}${t.title ? ` (${t.title})` : ''}`).join('; ')}. If a tab already is what the request asks for, say so and finish without navigating. Do not name the signed-in account unless asked.`,
+      );
+      return;
+    }
     const result = await this.options.layer.call(
       'snapshot',
       { tabId: active.tabId, mode: 'all', window: 'near' },
@@ -1734,6 +1754,11 @@ ${ledger}` : ''),
         this.#overflowStage = 0;
         const outcomes = await this.#time('tools', () => this.#runBatch(reply));
         if (signal.aborted && !outcomes.some(o => o.done)) return this.#end({ status: 'stopped' });
+        // One successful navigation that answers an opening-only request needs no second model turn to say so: the tab's final address is the proof.
+        const only = outcomes.length === 1 ? outcomes[0] : undefined;
+        if (only && !only.isError && !only.skipped && !only.done && only.call.toolName === 'navigate' && opensOnly(this.#requestText) && only.result?.page?.url) {
+          only.done = { outcome: 'success', summary: `Opened ${only.result.page.url}` };
+        }
         const end = await this.#time('finish', () => this.finishTurn(reply, outcomes));
         if (end) {
           // done's summary is the answer the user reads, written as the agent's message.

@@ -38,3 +38,25 @@ export function directNavigation(request: string): DirectNavigation | null {
     return null;
   }
 }
+
+/** A request that only asks to open something ("open the ads library", "go to xroga.com"): one short line with no second step in it. */
+export function opensOnly(request: string): boolean {
+  const text = request.trim();
+  if (!text || text.length > 90 || /\n/.test(text) || !OPENING.test(text)) return false;
+  return !/\b(?:and|then|after|before|click|press|type|fill|search|log ?in|sign ?in|read|find|tell|show|extract|download|upload|compare|summari[sz]e|if|when)\b|[,;]/i.test(text.replace(OPENING, ''));
+}
+
+/** Whether the page the tab shows already is the destination a request names: same site, same path, and every asked query value present. */
+export function alreadyThere(asked: string, shown: string): boolean {
+  try {
+    const a = new URL(asked);
+    const s = new URL(shown);
+    const host = (u: URL) => u.hostname.replace(/^www\./, '').toLowerCase();
+    const path = (u: URL) => u.pathname.replace(/\/+$/, '') || '/';
+    if (host(a) !== host(s) || path(a) !== path(s)) return false;
+    for (const [k, v] of a.searchParams) if (s.searchParams.get(k) !== v) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
