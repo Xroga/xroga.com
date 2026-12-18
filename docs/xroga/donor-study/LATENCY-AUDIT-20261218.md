@@ -87,3 +87,37 @@ Active key row: `dispatch_interval_ms=600`, `max_in_flight=8`, `max_per_user=2` 
 - Every model call by every user starts at least 600 ms after the previous one (at most 100 starts a minute). A chat turn makes two calls (plan and early answer), so the platform serves about 50 chat turns a minute before calls queue, and under load each queued call adds 0.6 s. Observed `leaseMs` of 0.6 to 1.4 s on the second of two overlapped calls matches this.
 - `max_per_user=2`: one user can have two model calls in flight. Plan plus answer already use both. Anything else from the same user waits, including parallel agents and sub-agents. This is an Xroga fairness setting, not a provider limit.
 - These values were set to stay under Zurelay's saved limit for the exact key. The ops note says the gate must never exceed what the provider allows. I have not changed them because Zurelay's actual limit is not something I can verify without the key. Setting `max_per_user` higher (the table allows up to 64 with the wider-bounds migration) and shortening the interval is a one-row `UPDATE` once the provider's confirmed limit is known.
+
+## Live percentiles, release 0a4d399c (2026-12-18 16:29–16:36 UTC; small samples, read as indications)
+Six turns (translate, intervals function, current weather, Hamlet summary, Lisbon itinerary, espresso comparison), signed in, each in a fresh chat. From Cloud Run logs.
+
+| Span | n | P50 | P90 | P95 | Max |
+|---|---|---|---|---|---|
+| Provider first byte (`headersMs`; whole reply for the non-streamed planner) | 15 | 4.1 s | 6.6 s | 9.6 s | 16.7 s |
+| Lease and request binding (`leaseMs`, our database and the 600 ms gate) | 15 | 0.25 s | 0.65 s | 0.75 s | 0.94 s |
+| Planner reservation (`reserveMs`) | 6 | 0.27 s | 0.31 s | 0.31 s | 0.31 s |
+| `/plan` total | 6 | 6.8 s | 8.8 s | 9.0 s | 9.2 s |
+| Chat answer shown, no web | 6 | 5.0, 6.3, 7.7, 7.8, 8.6 s and one 32.5 s | | | |
+| Chat answer shown, with web search (from the `/chat` request) | 3 | 14.7, 37.5, 42.6 s | | | |
+
+- The 32.5 s plain answer (a five-bullet Hamlet summary) is one provider stall: first byte after 16.7 s, then 14 s of output. No Xroga step explains it.
+- Output speed measured on the long research answer: 906 output tokens took about 25 s, roughly 36 tokens a second. Input was 30,268 tokens; a one-line chat turn sends about 12,000 input tokens; the planner about 4,200. Prompt size and provider speed set the floor for every mode.
+- `cachedInputTokens` was 0 on every call. DeepSeek reports cache use as `prompt_cache_hit_tokens`, which Xroga did not read; release 7c45ba4d logs both fields and the names of every usage field, so the next samples show whether prefix caching is working.
+- After the text is written, photos, links, prices and videos can take longer than the writing: 11.6 s (itinerary), 5.0 s (espresso), 0.2 s (weather). A structured answer was not shown until that finished, because its draft was JSON. 7c45ba4d shows the checked text first.
+- Per-turn extra model calls on ordinary chat: two (plan and early answer), both billed and both through the same 600 ms gate. The plan is kept because it carries the presentation plan and the goal contract; the early answer is what the reader sees.
+
+## What changed on the strength of this evidence
+| Change | Commit | Status |
+|---|---|---|
+| `[model-timing]` per call (request id, returned model, lease, first byte) | 58a120047 | live since ae5f8f76 |
+| Hedged planner request instead of abort-and-ask-again at 12 s | 0a4d399cd | live; not exercised in the 6 turns above (no planner reply was slower than the hedge delay) |
+| Gate wait has no 90 s bound (queue until granted or cancelled) | c9f115075 | in 7c45ba4d, staged |
+| `[model-usage]` with provider cache fields | 4a9bb7dda, 79cb035de | in 7c45ba4d, staged |
+| Checked answer text shown before enrichment | 7c45ba4d6 | in 7c45ba4d, staged |
+
+## Not done, with the reason
+- Per-user concurrency (`max_per_user=2`) and the 600 ms gate: a production configuration row tied to Zurelay's saved limit; changing it without the provider's confirmed limit risks 429s.
+- Streaming of structured research answers while they are written: `openaiCompat.ts` turns partial reporting off whenever a response format is set (JSON), and no incremental JSON reader exists. Needs a streaming reader for the structured `text` field; not started.
+- Provider hedging on the answer call: `executeHedgedPlannerFallback` states one admitted request, no hedge or replay, as an invariant of the reservation model. Hedging the answer would need its own admission per attempt; not started.
+- Computer Agent step latency (4.6 to 14.5 s): not re-measured. The loop polls the helper every 1 s (first 10 s) then 5 s (`frontend/src/lib/computer/agent.ts`), so a finished command is noticed up to 1 to 5 s late; changing it needs the helper API, which could not be tested because no computer was connected.
+- The other developer's `cc3bbbbd7` and `e56805ffd` (overlapped ownership reads and pacing claim on the model dispatch path, `tenantModelDispatch.ts`, `browserModelDispatch.ts`) are not on production; they belong to that release line and were not merged here.
