@@ -995,6 +995,12 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
   const readAdapter = (req: BrowserDeviceRequest, rt: Runtime) => async (op: { runId: string; input: unknown }, { signal }: { signal: AbortSignal }) => {
     const actor = await assertPluginRun(req, localRecord(await rt.runs.load(requireTenantContext(req.tenantContext).userId, op.runId), requireTenantContext(req.tenantContext).userId));
     const d = op.input as { sessionId: string; query: string; slug: string; toolkit: string; arguments: Record<string, unknown> };
+    // Revalidate at dispatch time, not only at accept time: the stored operation is data, so the run's own record must still
+    // list this exact tool (same toolkit, same session, read-only) with arguments that fit its declared schema.
+    const live = runPlugins(localRecord(await rt.runs.load(actor.userId, op.runId), actor.userId));
+    const found = live.discoveries.filter(item => item.sessionId === d.sessionId).flatMap(item => item.tools).find(tool => tool.slug === d.slug);
+    if (!found || found.toolkit !== d.toolkit) throw new OperationFailure('denied', 'BROWSER_PLUGIN_NOT_DISCOVERED');
+    try { assertToolArguments(d.arguments, found.args); } catch { throw new OperationFailure('invalid', 'BROWSER_PLUGIN_ARGUMENTS_REJECTED'); }
     try {
       const result = await plugins.prepare(actor.userId, { sessionId: d.sessionId, useCase: d.query, toolSlug: d.slug, arguments: d.arguments, tenantContext: actor, signal });
       const approval = result.confirmation;
