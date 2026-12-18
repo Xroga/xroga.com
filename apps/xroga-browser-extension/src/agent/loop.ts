@@ -1998,6 +1998,27 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
         i = j;
         continue;
       }
+      // Mutations aimed at different tabs by id do not touch each other: they run together, one queue per tab. Anything without its own tab id stays in order.
+      if (kind === 'mutate' && typeof (call.input as Record<string, unknown> | undefined)?.tabId === 'number' && !this.hasSteering()) {
+        const tabs = new Set<number>();
+        let j = i;
+        while (j < runnable.length) {
+          const c = runnable[j]!;
+          const tid = (c.input as Record<string, unknown> | undefined)?.tabId;
+          if (typeof tid !== 'number' || tabs.has(tid) || kindOf(c.toolName, (c.input ?? {}) as Record<string, unknown>) !== 'mutate' || KEEPS_STATE.has(c.toolName) || c.toolName === 'done' || c.toolName === 'ask_user') break;
+          tabs.add(tid);
+          j++;
+        }
+        if (j - i > 1) {
+          const results = await Promise.all(runnable.slice(i, j).map(c => this.#execute(c)));
+          for (const o of results) {
+            outcomes.push(o);
+            await this.#record(o);
+          }
+          i = j;
+          continue;
+        }
+      }
       // A later call whose target the last diff removed, or a message from the user, stops the batch.
       const ref = targetRef((call.input ?? {}) as Record<string, unknown>);
       if (ref && removed.has(ref)) {

@@ -275,6 +275,25 @@ describe('the loop', () => {
     expect(end.status).not.toBe('done');
   }, 4000);
 
+  it('runs clicks on different tabs together and clicks on one tab in order', async () => {
+    let inFlight = 0;
+    let most = 0;
+    const slow = async () => {
+      most = Math.max(most, ++inFlight);
+      await new Promise(r => setTimeout(r, 20));
+      inFlight--;
+      return ok('clicked');
+    };
+    const layer = new FakeLayer({ click: slow });
+    const { loop } = await setup(
+      [{ toolCalls: [call('click', { target: { ref: 'a' }, tabId: 1 }, 'a'), call('click', { target: { ref: 'b' }, tabId: 2 }, 'b'), call('click', { target: { ref: 'c' }, tabId: 1 }, 'c')] }, done()],
+      layer,
+    );
+    await loop.run();
+    expect(most).toBe(2);
+    expect(layer.calls.filter(x => x.tool === 'click' && x.args.tabId === 1).map(x => (x.args.target as { ref: string }).ref)).toEqual(['a', 'c']);
+  });
+
   it('runs reads together, but one at a time those that build on what the last one kept', async () => {
     for (const [name, together] of [['read', 2], ['memory', 1]] as const) {
       const layer = new FakeLayer();
