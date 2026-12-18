@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ParallelWorkers, PARALLEL_TOOLS, MAX_ACTIVE_WORKERS, MAX_INSTRUCTION, MAX_RESULT, MAX_TASKS, type WorkerDeps, type WorkerJob } from '../parallel-workers';
+import { ParallelWorkers, PARALLEL_TOOLS, MAX_ACTIVE_WORKERS, MAX_INSTRUCTION, MAX_RESULT, type WorkerDeps, type WorkerJob } from '../parallel-workers';
 import { kindOf } from '@src/agent/tools';
 
 function harness(overrides: Partial<WorkerDeps> = {}) {
@@ -83,18 +83,19 @@ describe('starting workers', () => {
     expect((await h.workers.start('other', { tasks: [task(6)] })).isError).toBe(false);
   });
 
-  it('refuses a task beyond the limit, counting those running and waiting', async () => {
+  it('has no limit on how many tasks a parent assigns: 501 are all kept, three run at once and the rest wait their turn', async () => {
     const h = harness();
-    await h.workers.start('parent', { tasks: Array.from({ length: 3 }, (_, i) => task(i + 1)) });
-    const r = await h.workers.start('parent', { tasks: Array.from({ length: MAX_TASKS - 2 }, (_, i) => task(i + 10)) });
-    expect(r.isError).toBe(true);
-    expect(r.text).toContain(`at most ${MAX_TASKS}`);
+    const r = await h.workers.start('parent', { tasks: Array.from({ length: 501 }, (_, i) => task(i + 1)) });
+    expect(r.isError).toBe(false);
+    expect(h.opened).toHaveLength(MAX_ACTIVE_WORKERS);
+    const more = await h.workers.start('parent', { tasks: Array.from({ length: 600 }, (_, i) => ({ ...task(i + 1000), id: `more${i}` })) });
+    expect(more.text.slice(0, 200)).not.toMatch(/^error/);
     expect(h.opened).toHaveLength(MAX_ACTIVE_WORKERS);
   });
 
   it('refuses empty, missing and oversized input', async () => {
     const h = harness();
-    for (const input of [{}, { tasks: [] }, { tasks: [{ instruction: '', url: 'https://a.example' }] }, { tasks: [{ instruction: 'x'.repeat(MAX_INSTRUCTION + 1), url: 'https://a.example' }] }, { tasks: Array.from({ length: MAX_TASKS + 1 }, (_, i) => task(i + 1)) }]) {
+    for (const input of [{}, { tasks: [] }, { tasks: [{ instruction: '', url: 'https://a.example' }] }, { tasks: [{ instruction: 'x'.repeat(MAX_INSTRUCTION + 1), url: 'https://a.example' }] }]) {
       expect((await h.workers.start('parent', input)).isError).toBe(true);
     }
     expect(h.opened).toHaveLength(0);

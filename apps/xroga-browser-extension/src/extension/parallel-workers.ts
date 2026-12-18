@@ -23,8 +23,6 @@ export function workersFor(activeRunLimit: number | undefined): number {
   if (!Number.isInteger(activeRunLimit) || (activeRunLimit as number) < 2) return MAX_ACTIVE_WORKERS;
   return Math.max(1, Math.min(MAX_ACTIVE_WORKERS_CEILING, (activeRunLimit as number) - 1));
 }
-/** Tasks one parent may have assigned (running or waiting). How many of them run at once depends on the account's limit; the rest wait. */
-export const MAX_TASKS = 500;
 export const MAX_INSTRUCTION = 100_000;
 export const MAX_RESULT = 100_000;
 /** What one finished task hands to a task that comes after it, and the most all of them may hand over together. */
@@ -111,7 +109,6 @@ export const PARALLEL_TOOLS: AgentTool[] = [
         tasks: {
           type: 'array',
           minItems: 1,
-          maxItems: MAX_TASKS,
           items: {
             type: 'object',
             properties: {
@@ -310,14 +307,10 @@ export class ParallelWorkers {
         return { text: 'error: a worker cannot start more workers.', isError: true };
       }
       const raw = (input as { tasks?: unknown } | null)?.tasks;
-      if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_TASKS) {
-        return { text: `error INVALID_ARGUMENT (nothing started): give 1 to ${MAX_TASKS} tasks.`, isError: true };
+      if (!Array.isArray(raw) || raw.length < 1) {
+        return { text: 'error INVALID_ARGUMENT (nothing started): give at least one task.', isError: true };
       }
       await this.#prune(jobs);
-      const pending = Object.values(jobs).filter(j => j.parentId === parentId && !isEnded(j.state)).length;
-      if (pending + raw.length > MAX_TASKS) {
-        return { text: `error (nothing started): at most ${MAX_TASKS} tasks can be running or waiting; ${pending} already are. Collect their results first.`, isError: true };
-      }
       const planned = this.#plan(parentId, raw, jobs);
       if ('error' in planned) return { text: planned.error, isError: true };
       const created: WorkerJob[] = planned.plans.map(p => ({
