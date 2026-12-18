@@ -598,7 +598,8 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const lease = await leases.acquire({ tenantId: ctx.tenantId, runId: ctx.userId, taskId: 'local-chrome-admission' }, `chrome-api-${randomUUID()}`, 10_000);
     if (!lease) throw new BrowserRequestError(429, 'BROWSER_ADMISSION_BUSY');
     try {
-      if (await runs.countActive(ctx.tenantId) >= activeRunLimit()) throw new BrowserRequestError(429, 'BROWSER_RUN_LIMIT');
+      // No refusal by count: a run beyond what the account's workers can serve waits its turn at the shared model gate (BROWSER_MODEL_BUSY is
+      // answered with a wait, never an error), and every run is saved. activeRunLimit() is only the number of Chrome windows the extension opens at once.
       const admitted = runAllowance(data.goal, data.attachmentCount);
       const state = createCanonicalExecutionState({
         projectId: `user:${ctx.userId}`, requiredCapabilities: ['browser_automation'], tasks: [browserTask(data.goal, admitted.durationMs)],
