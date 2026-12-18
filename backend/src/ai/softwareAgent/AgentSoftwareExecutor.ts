@@ -3,7 +3,7 @@ import {
 } from '@cline/sdk';
 
 /** The SDK default is unbounded; a looping model must hit a ceiling instead of spending without limit. */
-const SOFTWARE_AGENT_MAX_ITERATIONS = 60;
+const SOFTWARE_AGENT_MAX_ITERATIONS = 1000;
 
 import type {
   SoftwareExecutionContract,

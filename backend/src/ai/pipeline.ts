@@ -1186,7 +1186,7 @@ export async function runChatPipeline(opts: {
       const web = await runWebIntelligence({
         userId: opts.userId,
         dispatchScope:{...opts.modelScope!,context:requireTenantContext(opts.tenantContext),userId:opts.userId,connectedAccountId:'platform',
-          researchAnswer:{prompt:opts.prompt,...(opts.history?{history:opts.history.slice(-12).map(h=>({role:h.role,content:h.content.slice(0,8000)}))}:{}),
+          researchAnswer:{prompt:opts.prompt,...(opts.history?{history:opts.history.slice(-60).map(h=>({role:h.role,content:h.content.slice(0,40000)}))}:{}),
             ...(opts.goalContract?{goalContract:opts.goalContract}:{}),...(opts.projectEvidence?{projectEvidence:opts.projectEvidence}:{} )}},
         prompt: opts.prompt,
         workspaceSearch: opts.workspaceSearch,

@@ -144,12 +144,12 @@ export function mergeHistories(
   db: SessionMessage[],
   client: Array<{ role: 'user' | 'assistant'; content: string }>,
 ): Array<{ role: 'user' | 'assistant'; content: string }> {
-  if (!db.length) return client.slice(-12);
+  if (!db.length) return client.slice(-400);
   if (!client.length) {
     return db
       .filter((m) => m.role === 'user' || m.role === 'assistant')
       .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }))
-      .slice(-12);
+      .slice(-400);
   }
   const merged = [
     ...db
@@ -163,5 +163,5 @@ export function mergeHistories(
     if (prev && prev.role === m.role && prev.content === m.content) continue;
     out.push(m);
   }
-  return out.slice(-12);
+  return out.slice(-400);
 }
