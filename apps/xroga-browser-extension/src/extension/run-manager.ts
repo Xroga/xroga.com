@@ -62,6 +62,7 @@ import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
 import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
 import { withServerSearch } from '@src/agent/server-search';
 import { serverSearch } from '@src/xroga/web-search';
+import { AdaptiveCapacity } from './capacity';
 import { ParallelWorkers, PARALLEL_TOOLS, workersFor, type WorkerJob } from './parallel-workers';
 import { BATCH_TOOL } from '@src/agent/batch-plan';
 import { FIND_SKILL_TOOL, READ_SKILL_TOOL } from '@src/agent/skill-catalog';
@@ -220,6 +221,7 @@ export class RunManager {
   readonly #workers: ParallelWorkers;
   /** The account's active-run limit the server reported when each conversation's run started. */
   readonly #activeRunLimits = new Map<string, number>();
+  readonly #capacity = new AdaptiveCapacity();
   /** Used when a conversation's run reported no limit (a fixture model has no server to ask). Only the real-Chrome checks set it. */
   #fallbackActiveRunLimit: number | undefined;
 
@@ -235,7 +237,8 @@ export class RunManager {
       load: async () => ((await chrome.storage.local.get(WORKER_JOBS_KEY))[WORKER_JOBS_KEY] as Record<string, WorkerJob> | undefined) ?? {},
       save: jobs => chrome.storage.local.set({ [WORKER_JOBS_KEY]: jobs }),
       open: (parentId, task) => this.#openWorker(parentId, task),
-      activeLimit: parentId => workersFor(this.#activeRunLimits.get(parentId) ?? this.#fallbackActiveRunLimit),
+      activeLimit: () => this.#capacity.limit(),
+      onWorkerOutcome: outcome => (outcome === 'success' ? this.#capacity.success() : this.#capacity.pressure()),
       defaultUrl: SEARCH_HOME,
       stop: conversationId => this.#stop(conversationId),
       closeWindow: windowId => chrome.windows.remove(windowId),

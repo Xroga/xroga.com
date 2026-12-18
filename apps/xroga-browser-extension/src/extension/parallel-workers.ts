@@ -81,6 +81,8 @@ export interface WorkerDeps {
   open: (parentId: string, task: WorkerTask) => Promise<{ conversationId: string; windowId?: number }>;
   /** How many workers this parent may run at once (from the account limit the server reported). Three when absent. */
   activeLimit?: (parentId: string) => number;
+  /** Told how each worker went, so capacity can adapt: a clean finish makes room, a failure to start or a failed end shows pressure. */
+  onWorkerOutcome?: (outcome: 'success' | 'pressure') => void;
   /** How long a worker may run before the coordinator stops waiting for it (default 15 minutes). */
   deadlineMs?: number;
   stop: (conversationId: string) => void;
@@ -275,7 +277,7 @@ export class ParallelWorkers {
           continue;
         }
         if (deps.some(d => d && !isEnded(d.state))) continue;
-        if (mine.filter(j => isActive(j.state)).length >= Math.max(1, Math.min(MAX_ACTIVE_WORKERS_CEILING, this.deps.activeLimit?.(parentId) ?? MAX_ACTIVE_WORKERS))) continue;
+        if (mine.filter(j => isActive(j.state)).length >= Math.max(1, this.deps.activeLimit?.(parentId) ?? MAX_ACTIVE_WORKERS)) continue;
         // Exclusive control of a shared thing: wait while another task holds the same resource.
         if (job.resource && mine.some(j => j !== job && isActive(j.state) && j.resource === job.resource)) continue;
         job.state = 'starting';
@@ -292,6 +294,7 @@ export class ParallelWorkers {
           job.state = 'failed';
           job.endedAt = this.deps.now();
           job.result = `The worker could not start: ${error instanceof Error ? error.message : 'unknown error'}`.slice(0, 300);
+          this.deps.onWorkerOutcome?.('pressure');
         }
         await this.deps.save(jobs);
         changed = true;
@@ -393,6 +396,7 @@ export class ParallelWorkers {
       job.outcome = end.outcome;
       job.endedAt = this.deps.now();
       job.result = (end.result?.trim() || end.reason || (job.state === 'cancelled' ? 'Stopped.' : 'The worker ended without a result.')).slice(0, MAX_RESULT);
+      if (job.state !== 'cancelled') this.deps.onWorkerOutcome?.(job.state === 'completed' ? 'success' : 'pressure');
       await this.deps.save(jobs);
       if (job.windowId !== undefined) await this.deps.closeWindow(job.windowId).catch(() => undefined);
       await this.#dispatch(job.parentId, jobs);
