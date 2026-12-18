@@ -29,3 +29,21 @@
 
 ## Skills (what was duplicated model knowledge)
 Removed as redundant: builder `three-d` showcase text, `blender-and-3d-files`, `from-photo-or-video-to-scene`, `systems-and-performance`, `change-an-existing-repository`, `prove-it-works`, `design-files-and-posters`, the motion merge; computer `web-3d-and-motion-project` and `game-project`. Kept as optional tool knowledge: computer `blender-render` (headless CLI flags, install paths), `video-and-media` (ffmpeg/ffprobe commands), `image-and-design-tools` (ImageMagick/Inkscape commands). Nothing gates on a skill: they are looked up by the model or by words, and the model can ask for any by id.
+
+## Ledger of limits read in the live request paths (2026-12-18, V7)
+This lists only what was opened and read while tracing chat, research, Builder and Computer Agent. It is not a complete repo-wide inventory; the earlier regex scan (about 71 limit-style constants) still has entries that are not dispositioned.
+
+| Limit | Where | Kind | Disposition |
+|---|---|---|---|
+| Plan request cancelled at 12 s and asked again | `frontend/src/context/TerminalChatContext.tsx` | Xroga timer | Replaced by a hedged request: first request kept, second sent at the 90th percentile of recent replies, first reply wins (0a4d399cd) |
+| 90 s maximum wait for the model-request gate, then a busy error | `backend/src/ai/providerPacing.ts` | Xroga timer | Removed: waits until granted or cancelled (c9f115075, in 7c45ba4d) |
+| 600 ms gap between model-call starts, 8 in flight per key | `xroga_model_request_capacity` row | Provider-protection setting (saved Zurelay limit, 120 per minute) | Kept; value belongs to the provider's confirmed limit |
+| 2 model calls in flight per user | same row, `max_per_user` | Xroga fairness setting | Kept; limits parallel agents and sub-agents; widening needs the provider's concurrency limit |
+| Planner route timeout 28 s, planner total timeout | `semanticRequestPlanner.ts` | Xroga timer | Kept; the live planner took up to 15 s, so it is not the binding limit today; revisit if the provider slows |
+| SDK call timeout 310 s | `openaiCompat.ts` (`MODEL_PROVIDER_TIMEOUT_MS`) | Xroga timer | Kept; includes gate wait, so a queue longer than about 5 minutes still fails |
+| Computer step answer timeout 330 s and retry waits | `frontend/src/lib/computer/agent.ts` (`STEP_MS`, `STEP_WAITS`) | Xroga timer | Not changed; not measured |
+| Command and file polling at 1 s then 5 s | same file | Fixed polling | Not changed; needs a blocking wait in the local helper |
+| Computer history kept 300 turns, results 59,000 characters | same file | Context bound | Not changed |
+| Item/page lookup `AbortSignal.timeout(4000)` in answer enrichment | `backend/src/ai/pipeline.ts` | Xroga timer | Not changed; enrichment now follows the shown text instead of delaying it |
+| Early-answer start is skipped when the prompt contains words such as "search" or a web address | `frontend/src/lib/writeWhilePlanning.ts` (`ASKS_FOR_THE_WEB`) | Prompt-text hint | Not changed: it only skips a speculative call; the plan still decides every capability. Removing it adds a call and about 0.6 s of gate wait to web turns |
+| Output caps 12,000 to 393,216, step ceilings, memory and repository budgets | many files | Xroga caps | Lifted earlier; see MIGRATION-1214-20261218.md |
