@@ -146,6 +146,8 @@ function stoppable(layer: LayerPort, run: AbortSignal): LayerPort {
 }
 const STOP_GRACE_MS = 2_000;
 /** These change no page, but each call builds on what the one before it kept: run together, one result overwrites the other. */
+/** Characters of the active page attached to the first turn. Further reading is a snapshot away. */
+const OPENING_OUTLINE_CHARS = 8_000;
 const KEEPS_STATE = new Set(['python_repl', 'memory', 'run_repository', 'change_repository', 'knowledge', 'known_sites', 'table', 'page_changes', 'plan']);
 
 export const RESULT_CAP = 250_000;
@@ -783,7 +785,9 @@ ${ledger}` : ''),
     // A page that shows a table or list has its rows held at once, with their exact number: counting, merging and ranking are done by data_ops, not by eye.
     const held = /(^|\n)\s*(table|grid)\b/i.test(result.text) ? await this.#holdRows() : '';
     // Kept within budget: a share of the window, at 4 characters a token.
-    const budget = Math.max(2_000, Math.min(400_000, this.options.model.profile.contextWindow * 4 * 0.2));
+    // The opening look is a preview: the model reads a long page as far as the task needs with a snapshot, which it is told how to ask for.
+    // Sending 20k tokens of page with every first turn cost seconds on a request that often needs one line of it.
+    const budget = Math.max(2_000, Math.min(OPENING_OUTLINE_CHARS, this.options.model.profile.contextWindow * 4 * 0.2));
     // Said once, in words the model acts on: this outline is the page as it is now, so a snapshot before the first action only costs a turn.
     const outline = `[Current outline of the page, already captured for you. Act on it directly; do not take a snapshot first.]\n${held}` +
       cutText(result.text, budget, '… the outline was cut; take a snapshot to see more.');

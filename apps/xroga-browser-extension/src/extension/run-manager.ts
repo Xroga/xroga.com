@@ -2462,7 +2462,9 @@ The name ${asked} was not offered in this task. Do not search again: call one of
               ...(end?.chat ? { chat: true as const } : {}),
               localStatus: record.status,
             };
-            await this.#setStatus(record, 'interrupted', 'Syncing the saved result with Workspace.');
+            // A verified browser goal is done now. Saving the result to Workspace runs after it and only speaks up if it fails.
+            if (status === 'completed') await this.#setStatus(record, 'done', undefined);
+            else await this.#setStatus(record, 'interrupted', 'Syncing the saved result with Workspace.');
             // Release the debugger before waiting for the network to settle the outcome.
             await this.#closeSession(conversationId).catch(() => undefined);
             await this.#settleBrowserFinish(record);
