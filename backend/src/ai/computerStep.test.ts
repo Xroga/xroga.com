@@ -86,8 +86,17 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 66);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 66);
+  assert.equal(COMPUTER_SKILLS.length, 71);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 71);
+});
+
+test('creative requests reach the creative playbooks', () => {
+  const top = (request: string) => pickComputerSkills(request, 3).map(skill => skill.id);
+  assert.ok(top('rebuild this room in blender from the photo and render it').includes('blender-render'));
+  assert.ok(top('extract frames from this mp4 with ffmpeg').includes('video-and-media'));
+  assert.ok(top('make a cinematic three.js product showcase website with scroll animation').includes('web-3d-and-motion-project'));
+  assert.ok(top('design a poster as layered svg and export png').includes('image-and-design-tools'));
+  assert.ok(top('build a platformer game in godot').includes('game-project'));
 });
 
 test('the right playbooks are chosen from plain requests, and plain tasks get none', () => {
