@@ -239,6 +239,13 @@ const startBody = z.object({
   attachmentCount: z.number().int().min(0).max(5).default(0),
 }).strict();
 
+/** A goal that only asks to open something: one short line starting with an opening verb and holding no second step. Mirrors the extension's check. */
+const OPENING_GOAL = /^\s*(?:please\s+)?(?:(?:can|could) you\s+)?(?:go to|goto|open|visit|navigate to|browse to|head to|load|take me to)\b/i;
+function opensOnlyGoal(goal: string): boolean {
+  const text = goal.trim();
+  if (!text || text.length > 90 || /\n/.test(text) || !OPENING_GOAL.test(text)) return false;
+  return !/\b(?:and|then|after|before|click|press|type|fill|search|log ?in|sign ?in|read|find|tell|show|extract|download|upload|compare|summari[sz]e|if|when)\b|[,;]/i.test(text.replace(OPENING_GOAL, ''));
+}
 function runAllowance(goal: string, attachmentCount: number) {
   const extended = attachmentCount > 0 || goal.length > 2_000;
   const configuredTurns = Number(process.env.XROGA_LOCAL_BROWSER_MAX_TURNS);
@@ -291,6 +298,8 @@ const endBody = z.object({
   direct: z.literal(true).optional(),
   /** A conversational answer with no browser action (extension #chatFirst). Accepted only after a settled model turn of this run. */
   chat: z.literal(true).optional(),
+  /** An open request whose page the extension found already open in the active tab: no navigation and no model turn. See `satisfied` in finish. */
+  satisfied: z.literal(true).optional(),
 }).strict();
 /**
  * The only actions a result without a model turn may report: opening a page and reading it. Nothing that changes anything can be
@@ -652,8 +661,12 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     route(async (req, res, rt) => {
       const ctx = requireTenantContext(req.tenantContext);
       const runId = id.parse(req.params.runId);
-      localRecord(await rt.runs.load(ctx.userId, runId), ctx.userId);
-      const lease = await rt.leases.acquire({ tenantId: ctx.tenantId, runId, taskId: 'execute' }, `chrome-api-${randomUUID()}`, 100_000);
+      // The lease and the first look at the run start together: the database is far from this server, and a run that fails the look
+      // gives its lease straight back.
+      const leasing = rt.leases.acquire({ tenantId: ctx.tenantId, runId, taskId: 'execute' }, `chrome-api-${randomUUID()}`, 100_000);
+      try { localRecord(await rt.runs.load(ctx.userId, runId), ctx.userId); }
+      catch (error) { void leasing.then(held => held && rt.leases.release(held)).catch(() => undefined); throw error; }
+      const lease = await leasing;
       if (!lease) throw new BrowserRequestError(409, 'BROWSER_RUN_BUSY');
       try {
         return await handler(req, res, rt, localRecord(await rt.runs.load(ctx.userId, runId), ctx.userId), lease);
@@ -1236,7 +1249,15 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         && !(task0?.evidence?.length);
       // A conversation answer needs no browser action, but it does need a real, settled model turn of this run and a non-empty reply.
       const chat = data.chat === true && !data.actions.length && !!row.state.productManifest.localBrowserTurn && !!data.result?.trim();
-      if (!chat && (!data.actions.length || !data.result?.trim() || (!row.state.productManifest.localBrowserTurn && !direct))) {
+      // The page was already open: the run's own goal is a plain opening request, the answer names the site the run started on, the run has
+      // no model turn, no evidence and no action, and is young. Nothing that changes anything can be completed this way.
+      const satisfied = data.satisfied === true && !data.actions.length && !row.state.productManifest.localBrowserTurn
+        && (data.result?.length ?? 0) <= DIRECT_READ_RESULT_MAX && !!data.result?.trim()
+        && opensOnlyGoal(String(row.spec.goal ?? ''))
+        && namesSite(data.result ?? '', String(row.spec.startUrl ?? ''))
+        && Date.now() - Date.parse(row.state.createdAt) <= DIRECT_READ_MAX_AGE_MS
+        && !(row.state.tasks[0]?.evidence?.length);
+      if (!chat && !satisfied && (!data.actions.length || !data.result?.trim() || (!row.state.productManifest.localBrowserTurn && !direct))) {
         throw new BrowserRequestError(400, 'BROWSER_RESULT_UNVERIFIED');
       }
     }
@@ -1245,7 +1266,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     task.completedAt = new Date().toISOString();
     row.state.updatedAt = task.completedAt;
     if (task.status === 'completed') task.output = { source: 'local_chrome', text: data.result ?? '' };
-    task.evidence = (data.actions.length || data.status !== 'completed' || data.chat !== true ? data.actions : ['conversation_answer']).map(action => ({
+    task.evidence = (data.actions.length || data.status !== 'completed' || (data.chat !== true && data.satisfied !== true) ? data.actions : [data.satisfied === true ? 'already_open' : 'conversation_answer']).map(action => ({
       id: randomUUID(), kind: 'local_browser_receipt', summary: action, timestamp: task.completedAt!,
     }));
     await runs.stateStore(row.userId, () => lease).save(row.state);

@@ -208,6 +208,21 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     const { runId: otherRun } = await other.json() as { runId: string };
     assert.equal((await send(`/runs/${otherRun}/finish`, 'POST', { status: 'completed', result: answer, actions: ['navigate', 'read'], direct: true })).status, 400, 'an ineligible goal');
 
+    // An open request whose page was already open completes with no model turn and no action, and only with the run's own goal and site.
+    const openRun = await send('/runs', 'POST', { goal: 'open example.com', startUrl: 'https://example.com/' });
+    const { runId: openId } = await openRun.json() as { runId: string };
+    const here = 'Already open in this tab: https://example.com/';
+    assert.equal((await send(`/runs/${openId}/finish`, 'POST', { status: 'completed', result: here, actions: [] })).status, 400, 'not marked satisfied');
+    assert.equal((await send(`/runs/${openId}/finish`, 'POST', { status: 'completed', result: 'Already open.', actions: [], satisfied: true })).status, 400, 'the answer must name the site');
+    assert.equal((await send(`/runs/${openId}/finish`, 'POST', { status: 'completed', result: here, actions: ['click'], satisfied: true })).status, 400, 'an action is never satisfied');
+    assert.equal((await send(`/runs/${openId}/finish`, 'POST', { status: 'completed', result: here, actions: [], satisfied: true }, true)).status, 404, 'another account cannot finish it');
+    const openDone = await send(`/runs/${openId}/finish`, 'POST', { status: 'completed', result: here, actions: [], satisfied: true });
+    assert.equal(openDone.status, 200);
+    assert.deepEqual(await openDone.json(), { status: 'completed' });
+    const readOnly = await send('/runs', 'POST', { goal: 'Open example.com and delete my account', startUrl: 'https://example.com/' });
+    const { runId: riskyId } = await readOnly.json() as { runId: string };
+    assert.equal((await send(`/runs/${riskyId}/finish`, 'POST', { status: 'completed', result: here, actions: [], satisfied: true })).status, 400, 'a goal with a second step is never satisfied by an open tab');
+
     // A conversational answer needs no browser action, but only after a real model turn of this run, and never without a reply.
     const chatRun = await send('/runs', 'POST', { goal: 'hi', startUrl: 'https://example.com/' });
     const { runId: chatId } = await chatRun.json() as { runId: string };
