@@ -37,7 +37,7 @@ This lists only what was opened and read while tracing chat, research, Builder a
 |---|---|---|---|
 | Plan request cancelled at 12 s and asked again | `frontend/src/context/TerminalChatContext.tsx` | Xroga timer | Replaced by a hedged request: first request kept, second sent at the 90th percentile of recent replies, first reply wins (0a4d399cd) |
 | 90 s maximum wait for the model-request gate, then a busy error | `backend/src/ai/providerPacing.ts` | Xroga timer | Removed: waits until granted or cancelled (c9f115075, in 7c45ba4d) |
-| 600 ms gap between model-call starts, 8 in flight per key | `xroga_model_request_capacity` row | Provider-protection setting (saved Zurelay limit, 120 per minute) | Kept; value belongs to the provider's confirmed limit |
+| 600 ms gap between model-call starts, 8 in flight per key | `xroga_model_request_capacity` row | Provider-protection setting (saved Zurelay limit, 120 per minute) | Removed from the request path on 2026-12-19; replaced by reacting to provider 429/Retry-After |
 | 2 model calls in flight per user | same row, `max_per_user` | Xroga fairness setting | Kept; limits parallel agents and sub-agents; widening needs the provider's concurrency limit |
 | Planner route timeout 28 s, planner total timeout | `semanticRequestPlanner.ts` | Xroga timer | Kept; the live planner took up to 15 s, so it is not the binding limit today; revisit if the provider slows |
 | SDK call timeout 310 s | `openaiCompat.ts` (`MODEL_PROVIDER_TIMEOUT_MS`) | Xroga timer | Kept; includes gate wait, so a queue longer than about 5 minutes still fails |
