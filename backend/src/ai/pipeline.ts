@@ -1454,7 +1454,12 @@ export async function runChatPipeline(opts: {
     const researchPresentation = publicWebRetrieved
       ? presentPublicResearchAnswer(answer.response, answer.completion, sources, opts.prompt) : undefined;
     const { completion } = researchPresentation ?? answer;
-    const shown = await withItems((researchPresentation ?? answer).response);
+    const checked = (researchPresentation ?? answer).response;
+    // A structured answer is written as JSON, which cannot be shown while it arrives, and the photos, links, prices and videos added
+    // below can take longer than the writing (11.6 s after the text in a live itinerary). Once the text is read and checked it is
+    // put on screen, and the finished reply replaces it. Display only.
+    if (checked !== UNREADABLE_NATIVE_ANSWER) showDraft(checked);
+    const shown = await withItems(checked);
     const response = resolvePictureBlocks(shown.answer, shown.pictures);
     logTiming();
     opts.onDelta?.(response);
