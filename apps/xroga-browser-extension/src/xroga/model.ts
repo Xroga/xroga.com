@@ -122,9 +122,7 @@ export async function startXrogaModelRun(
           // request can reach the end of the segment before the loop asks for the next one: renew it here, before it is refused.
           if (turn + 1 > maxTurns) await renew(false);
           // Many people share the model: when its gate is full the server says so before any provider call, charges nothing and
-          // the task simply waits its turn. Up to 20 minutes of waiting, with a growing pause, instead of an error for the person.
-          const deadline = Date.now() + 20 * 60_000;
-          let stalls = 0;
+          // the task simply waits its turn. It waits, with a growing pause, for as long as the person lets the task run: no deadline of our own.
           // Set after the server refused a request for looking like it carried a secret: the retry is cleaned more strictly.
           let strict = false;
           for (let wait = 2_000; ; wait = Math.min(15_000, Math.round(wait * 1.5))) {
@@ -174,9 +172,9 @@ export async function startXrogaModelRun(
                 continue;
               }
               const temporary = code === 'BROWSER_GATEWAY_UNAVAILABLE' || code === 'BROWSER_MODEL_EMPTY';
-              if (temporary && !signal.aborted && stalls < 12) stalls++;
+              if (temporary && !signal.aborted) { /* a transient provider fault: ask again after the growing pause; only the person's stop ends the wait */ }
               // BROWSER_RUN_BUSY is the server's lease check (an earlier request of this run still being finished, for at most its 100 s lease), answered before any provider call or charge: wait and ask again like a full model gate, instead of pausing the run for a person to resume it.
-              else if ((code !== 'BROWSER_MODEL_BUSY' && code !== 'BROWSER_RUN_BUSY') || Date.now() + wait > deadline) throw busy;
+              else if ((code !== 'BROWSER_MODEL_BUSY' && code !== 'BROWSER_RUN_BUSY') ) throw busy;
               // The lease check is answered before the server records the turn, and it accepts only the next number: ask again under the same one.
               if (code === 'BROWSER_RUN_BUSY') turn--;
               await new Promise<void>((resolve, reject) => {

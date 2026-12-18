@@ -172,16 +172,21 @@ describe('a model request that stalls', () => {
     }
   });
 
-  it('keeps asking through a gateway outage of a couple of minutes, and still pauses after twelve stalls in a row, so a real outage does not loop', async () => {
+  it('keeps asking through a gateway outage of any length (no stall ceiling) and ends only when the person stops it', async () => {
     vi.useFakeTimers();
     try {
       const run = await startXrogaModelRun('goal', 'https://example.com', new AbortController().signal, 0);
       turnFails = Object.assign(new Error('x'), { code: 'BROWSER_GATEWAY_UNAVAILABLE' });
-      const pending = streamTurn({ chat: run.model.chat, system: 's', messages: [{ role: 'user', content: 'hi' }], tools: {}, signal: new AbortController().signal } as never);
-      await vi.advanceTimersByTimeAsync(400_000);
+      const stop = new AbortController();
+      let settled = false;
+      const pending = streamTurn({ chat: run.model.chat, system: 's', messages: [{ role: 'user', content: 'hi' }], tools: {}, signal: stop.signal } as never)
+        .finally(() => { settled = true; });
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(settled).toBe(false);
+      stop.abort(new Error('Stopped'));
+      await vi.advanceTimersByTimeAsync(20_000);
       const reply = await pending;
-      expect(reply.error).toBeTruthy();
-      expect(run.requestInterrupted).toBe(true);
+      expect(reply.finish).toBe('aborted');
     } finally {
       vi.useRealTimers();
     }
