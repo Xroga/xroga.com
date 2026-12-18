@@ -184,7 +184,7 @@ export class BlackHoleExhaustedError extends Error {
   }
 }
 
-const DEFAULT_MAX_OUTPUT_TOKENS = 4_096;
+const DEFAULT_MAX_OUTPUT_TOKENS = 393_216;
 
 /**
  * The provider adapter the gateway drives.

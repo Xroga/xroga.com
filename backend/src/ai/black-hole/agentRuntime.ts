@@ -33,7 +33,8 @@ export type AgentStopReason =
   | 'failed';
 
 export interface AgentBudget {
-  readonly maxSteps: number;
+  /** Optional. Left out, the run has no step count at all: it ends on completion, cancellation, its deadline, its cost budget or a diagnosed lack of progress. */
+  readonly maxSteps?: number;
   readonly maxToolCalls: number;
   /** Absolute epoch milliseconds. */
   readonly deadlineAt: number;
@@ -90,9 +91,6 @@ export interface AgentRunInput {
   }) => Promise<AgentStepResult>;
 }
 
-/** A ceiling the loop cannot exceed even if a caller passes an absurd `maxSteps`. */
-const ABSOLUTE_STEP_CEILING = 200;
-
 export class AgentBudgetError extends Error {
   readonly code = 'AGENT_BUDGET_INVALID' as const;
   constructor(message: string) {
@@ -109,7 +107,7 @@ export class AgentBudgetError extends Error {
  * effective limit at all.
  */
 export function assertAgentBudget(budget: AgentBudget, now = Date.now()): void {
-  if (!Number.isFinite(budget.maxSteps) || budget.maxSteps < 1) {
+  if (budget.maxSteps !== undefined && Number.isFinite(budget.maxSteps) && budget.maxSteps < 1) {
     throw new AgentBudgetError('maxSteps must be a positive number of steps.');
   }
   if (!Number.isFinite(budget.maxToolCalls) || budget.maxToolCalls < 0) {
@@ -132,7 +130,10 @@ export async function runAgent(input: AgentRunInput): Promise<AgentOutcome> {
   let estimatedCostUsd = 0;
   let consecutiveNoProgress = 0;
 
-  const stepCeiling = Math.min(input.budget.maxSteps, ABSOLUTE_STEP_CEILING);
+  // A caller may still pass its own maxSteps; Xroga adds none of its own.
+  const stepCeiling = input.budget.maxSteps !== undefined && Number.isFinite(input.budget.maxSteps) ? input.budget.maxSteps : Number.POSITIVE_INFINITY;
+  let repeatedSummary = 0;
+  let lastSummary = '';
 
   const finish = (status: AgentStopReason, explanation: string): AgentOutcome => ({
     status,
@@ -169,7 +170,7 @@ export async function runAgent(input: AgentRunInput): Promise<AgentOutcome> {
         index,
         history: steps,
         remaining: {
-          steps: stepCeiling - index,
+          steps: Number.isFinite(stepCeiling) ? stepCeiling - index : Number.MAX_SAFE_INTEGER,
           toolCalls: Math.max(0, input.budget.maxToolCalls - toolCallsUsed),
           costUsd: Math.max(0, input.budget.maxEstimatedCostUsd - estimatedCostUsd),
           milliseconds: Math.max(0, input.budget.deadlineAt - clock()),
@@ -199,6 +200,13 @@ export async function runAgent(input: AgentRunInput): Promise<AgentOutcome> {
 
     // Two consecutive steps that achieve nothing is the shape of a model looping on itself.
     // Waiting for the step ceiling to catch it spends the entire budget confirming it.
+    // The same report again and again, with nothing marked as progress, is a loop even if each step claims to be new.
+    const sameAgain = result.madeProgress !== true && result.summary === lastSummary;
+    repeatedSummary = sameAgain ? repeatedSummary + 1 : 0;
+    lastSummary = result.summary;
+    if (repeatedSummary >= 3) {
+      return finish('no_progress', `The same result came back ${repeatedSummary + 1} times with no progress; stopped after ${steps.length} step(s).`);
+    }
     if (result.madeProgress === false) {
       consecutiveNoProgress += 1;
       if (consecutiveNoProgress >= 2) {
@@ -215,7 +223,7 @@ export async function runAgent(input: AgentRunInput): Promise<AgentOutcome> {
 
   return finish(
     'max_steps',
-    `Step budget of ${stepCeiling} exhausted without completing. Generation that stops at its ` +
+    `The caller's step budget of ${stepCeiling} was used up without completing. Generation that stops at its ` +
       'step ceiling is not a success.',
   );
 }

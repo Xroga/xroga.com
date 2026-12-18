@@ -14,8 +14,8 @@ import type { ProjectFile } from '../ai/patches.js';
 import { preservesRequiredSymbols, type ModelCandidate } from './incrementalImplementation.js';
 
 export const MAX_COHERENT_FILES = 24;
-export const COHERENT_BUNDLE_MAX_TOKENS = 32_000;
-export const COHERENT_CONTINUATION_MAX_TOKENS = 20_000;
+export const COHERENT_BUNDLE_MAX_TOKENS = 393_216;
+export const COHERENT_CONTINUATION_MAX_TOKENS = 393_216;
 export const COHERENT_FIRST_TOKEN_TIMEOUT_MS = 60_000;
 export const COHERENT_ACTIVE_TIMEOUT_MS = 240_000;
 export const COHERENT_CONTEXT_TOKENS = 24_000;

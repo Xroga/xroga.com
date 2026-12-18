@@ -18,7 +18,7 @@ const outline = z.string().optional();
 
 /** The requests that led here, oldest first. */
 const history = z.array(z.string()).optional();
-const skills = z.array(z.string().max(60)).max(4).optional();
+const skills = z.array(z.string().max(60)).max(16).optional();
 const plan = z.array(z.string());
 /** One share of a large build, written at the same time as the others. */
 const part = z.object({ files: z.array(path).min(1).max(40), others: z.array(path).max(120), agreement: z.string(), first: z.boolean() }).strict();
@@ -34,7 +34,7 @@ const extra = { repository: z.boolean().optional(), outline, history, skills, no
 export const builderStepSchema = z.discriminatedUnion('step', [
   z.object({ step: z.literal('plan'), attempt, request, history, ...given }).strict(),
   z.object({ step: z.literal('write'), attempt, request, plan, files: files.optional(), written: z.array(path).max(100).optional(), part: part.optional(), shell: z.boolean().optional(), ...extra, ...given }).strict(),
-  z.object({ step: z.literal('repair'), attempt, request, files, failures: z.array(z.string()).min(1), effort: z.enum(['none', 'high']).optional(), ...extra }).strict(),
+  z.object({ step: z.literal('repair'), attempt, request, files, failures: z.array(z.string()).min(1), effort: z.enum(['none', 'high', 'max']).optional(), ...extra }).strict(),
   z.object({ step: z.literal('review'), attempt, request, files, history, picture, ...given }).strict(),
 ]);
 export type BuilderStep = z.infer<typeof builderStepSchema>;
@@ -90,7 +90,7 @@ function asked(step: BuilderStep): ChatMessage[] {
   // Every new page or app gets the design and motion skills; the rest are the ones named for this request.
   const fresh = step.step === 'write' && !step.files && !step.repository;
   const named = [...(fresh ? ['interface-design', 'animated-sites'] : []), ...(step.skills ?? [])];
-  const guidance = [skillGuidance(named), step.step === 'write' && !step.skills?.length ? answerSkillGuidance(step.request, 3, true) : '']
+  const guidance = [skillGuidance(named), step.step === 'write' && !step.skills?.length ? answerSkillGuidance(step.request, 6, true) : '']
     .filter(Boolean).join('\n\n');
   const rest = (guidance ? `\n\nGuidance for this kind of work:\n${guidance}` : '')
     + (step.outline ? `\n\nThe repository also holds these files, which you have not been shown. Only their names and some definitions follow. You may use what they define; never write or edit them.\n${step.outline}` : '')
@@ -109,10 +109,10 @@ const FILES_SHELL = FILES.replace('Write every file a page points to; use no loc
 const shellAsk = () => `Write the page the person opens first, as index.html, complete, with its markup and every id and class name final. When the page uses its own stylesheet or script, link each by name (styles.css, script.js) and do not write them: other writers produce every linked file at the same time, reading your page, so the page is the agreement between them. Then reply with the files only: no report and no checks. When the build cannot be split like this (a framework project with a package.json, or a page with everything inline), write every file of it instead, and then follow this: ${TESTS} ${REPORT}`;
 
 /** The server decides how hard the model thinks: only a problem that a repair did not remove thinks long. */
-export function builderStepLimits(step: BuilderStep): { reasoningMode: 'none' | 'high'; maxTokens: number } {
+export function builderStepLimits(step: BuilderStep): { reasoningMode: 'none' | 'high' | 'max'; maxTokens: number } {
   // No step has a token cap of its own: the model writes what the step needs, and the account pays only for what is used.
   return step.step === 'plan' || step.step === 'review' ? { reasoningMode: 'none', maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS }
-    : { reasoningMode: step.step === 'repair' && step.effort !== 'none' ? 'high' : 'none', maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
+    : { reasoningMode: step.step === 'repair' && step.effort !== 'none' ? (step.effort === 'max' ? 'max' : 'high') : 'none', maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
 }
 
 const safePath = (name: string) => /^[A-Za-z0-9_.@[(][A-Za-z0-9_ .@()[\]+\-/]{0,190}$/.test(name) && !name.split('/').some(part => !part || part === '..' || part === '.' || part === '.git');
@@ -211,11 +211,11 @@ export function readBuilderStep(step: BuilderStep['step'], text: string, current
     const steps = lines(300).min(1).safeParse((Array.isArray(written) && !written.length ? undefined : written) ?? split.parts?.map((files) => `Write ${files.join(', ')}`.slice(0, 300)) ?? json(text, /\[[\s\S]*\]/));
     if (!steps.success) return;
     const picked = lines(60).safeParse(whole?.skills);
-    return { plan: steps.data, ...(picked.success && picked.data.length ? { skills: picked.data.slice(0, 3) } : {}), ...split };
+    return { plan: steps.data, ...(picked.success && picked.data.length ? { skills: picked.data.slice(0, 12) } : {}), ...split };
   }
   if (step === 'review') {
     const findings = lines(900).safeParse(json(text, /\[[\s\S]*\]/));
-    return findings.success ? { findings: findings.data.slice(0, 10) } : undefined;
+    return findings.success ? { findings: findings.data.slice(0, 50) } : undefined;
   }
   const pairs = renames(text);
   text = text.replace(/```rename[ \t]*\n[\s\S]*?```/g, '');

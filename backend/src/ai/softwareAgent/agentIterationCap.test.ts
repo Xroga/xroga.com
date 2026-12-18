@@ -4,12 +4,13 @@ import test from 'node:test';
 
 const source = readFileSync(new URL('./AgentSoftwareExecutor.ts', import.meta.url), 'utf8');
 
-test('every Agent construction carries a finite maxIterations ceiling', () => {
-  assert.match(source, /const SOFTWARE_AGENT_MAX_ITERATIONS = \d+;/);
+test('no Agent construction carries an iteration ceiling, and tool calls of one reply may run together', () => {
+  assert.doesNotMatch(source, /SOFTWARE_AGENT_MAX_ITERATIONS/);
+  assert.doesNotMatch(source, /maxIterations:/);
   const constructions = source.match(/new Agent\(\{/g) ?? [];
-  const caps = source.match(/maxIterations:\s*SOFTWARE_AGENT_MAX_ITERATIONS/g) ?? [];
+  const parallel = source.match(/maxParallelToolCalls:\s*1_000/g) ?? [];
   assert.equal(constructions.length, 2);
-  assert.equal(caps.length, constructions.length);
+  assert.equal(parallel.length, constructions.length);
 });
 
 test('each tool execution logs only the step, tool name and argument key names', () => {

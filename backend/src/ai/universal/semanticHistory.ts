@@ -1,6 +1,6 @@
-export const SEMANTIC_HISTORY_MAX_ITEMS = 12;
-export const SEMANTIC_HISTORY_MAX_ITEM_CHARS = 2_000;
-export const SEMANTIC_HISTORY_MAX_TOTAL_CHARS = 16_000;
+export const SEMANTIC_HISTORY_MAX_ITEMS = 40;
+export const SEMANTIC_HISTORY_MAX_ITEM_CHARS = 12_000;
+export const SEMANTIC_HISTORY_MAX_TOTAL_CHARS = 120_000;
 
 /**
  * Keep recent conversational intent without resending whole research reports,

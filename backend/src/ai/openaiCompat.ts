@@ -353,7 +353,7 @@ export async function chatCompletion(
         {
           model: endpoint.apiModel,
           messages: messages as OpenAI.Chat.ChatCompletionMessageParam[],
-          max_tokens: opts.maxTokens ?? 8192,
+          max_tokens: opts.maxTokens ?? 393_216,
           ...(temperature === undefined ? {} : { temperature }),
           ...providerReasoningControls(endpoint.provider, opts.reasoningMode,modelId),
           ...providerPriceControls(modelId, endpoint.provider),
@@ -453,7 +453,7 @@ export async function chatCompletionStream(
         {
           model: endpoint.apiModel,
           messages: messages as OpenAI.Chat.ChatCompletionMessageParam[],
-          max_tokens: opts.maxTokens ?? 8192,
+          max_tokens: opts.maxTokens ?? 393_216,
           ...(temperature === undefined ? {} : { temperature }),
           ...providerReasoningControls(endpoint.provider, opts.reasoningMode,modelId),
           ...providerPriceControls(modelId, endpoint.provider),

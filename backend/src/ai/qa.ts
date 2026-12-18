@@ -245,7 +245,7 @@ export function buildReviewBatches(
 }
 
 /** On hard work the reviewer thinks on high effort, and its thinking shares this limit with the verdict. */
-const REVIEW_MAX_TOKENS = 16_384;
+const REVIEW_MAX_TOKENS = 393_216;
 
 /**
  * QA: static structure checks + LLM review of all changed files.
