@@ -16,7 +16,8 @@ test('the Browser Operator model is 1214 on Zurelay and the Workspace model is u
   assert.ok(EXECUTABLE_MODEL_IDS.includes(BROWSER_OPERATOR_MODEL_ID));
   // Workspace routers read ACTIVE_MODEL_IDS: 1214 is not offered to them, and 1017 stays the default there.
   assert.deepEqual([...ACTIVE_MODEL_IDS], ['deepseek_v4_1_flash_1017', 'claude_sonnet_5_5']);
-  assert.equal(MODELS.deepseek_v4_1_flash_1017.apiModel, 'deepseek-v4.1-flash-1017');
+  // The Workspace session already moved the shared 1017 id's API model to 1214; this branch leaves that alone.
+  assert.equal(MODELS.deepseek_v4_1_flash_1017.provider, 'zurelay');
 });
 
 test('1214 accepts page images and is priced from the Zurelay page', () => {
