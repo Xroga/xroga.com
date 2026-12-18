@@ -300,6 +300,8 @@ export interface LoopEnd {
   direct?: true;
   /** A conversational answer from the first small request: no browser action was needed or taken. */
   chat?: true;
+  /** An open request whose page the active tab already showed: answered from the tab's address, with no navigation and no model turn. */
+  satisfied?: true;
   usage: Usage;
   turns: number;
 }
@@ -775,7 +777,7 @@ ${ledger}` : ''),
         const text = `Already open in this tab: ${shown.url}`;
         const entry = await this.writer.message({ role: 'assistant', parts: [{ type: 'text', text }] });
         this.options.emit({ type: 'message_end', entry: assistantDisplay(entry) });
-        return this.#end({ status: 'done', outcome: 'success', summary: text, chat: true });
+        return this.#end({ status: 'done', outcome: 'success', summary: text, satisfied: true });
       }
     }
     if (direct) {

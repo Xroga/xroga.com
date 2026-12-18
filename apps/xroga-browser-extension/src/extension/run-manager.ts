@@ -2410,7 +2410,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
           );
           let status: 'cancelled' | 'completed' | 'failed' = controller.signal.aborted
             ? 'cancelled'
-            : end?.status === 'done' && end.outcome === 'success' && (actions.length > 0 || end.chat === true)
+            : end?.status === 'done' && end.outcome === 'success' && (actions.length > 0 || end.chat === true || end.satisfied === true)
               ? 'completed'
               : 'failed';
           const assistant = branch.findLast(entry => entry.type === 'message' && entry.message.role === 'assistant');
@@ -2460,6 +2460,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
               result: status === 'completed' ? result?.slice(0, 200_000) : undefined,
               ...(end?.direct ? { direct: true as const } : {}),
               ...(end?.chat ? { chat: true as const } : {}),
+              ...(end?.satisfied ? { satisfied: true as const } : {}),
               localStatus: record.status,
             };
             // A verified browser goal is done now. Saving the result to Workspace runs after it and only speaks up if it fails.
