@@ -32,8 +32,11 @@ export async function acquireModelRequestLease(input:{binding:PacingBinding;cred
   store?:PacingStore;maximumWaitMs?:number;now?:()=>number;wait?:(ms:number,signal?:AbortSignal)=>Promise<void>}){
   if(!uuid.test(input.binding.userId)||!uuid.test(input.binding.reservationId)||!input.credential)throw unavailable();
   const store=input.store??durablePacingStore,now=input.now??Date.now;
-  const maximumWaitMs=input.maximumWaitMs??90_000;
-  if(!Number.isInteger(maximumWaitMs)||maximumWaitMs<0||maximumWaitMs>90_000)throw unavailable();
+  // Waiting for capacity is queueing, not failure: without an explicit bound the call waits until the shared gate grants
+  // it or the caller cancels. Progress is guaranteed by the database, since every lease expires and every cooldown ends.
+  // A fixed bound turned a long queue of parallel agents into a busy error for the calls at its back.
+  const maximumWaitMs=input.maximumWaitMs??Number.POSITIVE_INFINITY;
+  if(maximumWaitMs!==Number.POSITIVE_INFINITY&&(!Number.isInteger(maximumWaitMs)||maximumWaitMs<0))throw unavailable();
   const end=now()+maximumWaitMs,token=randomUUID();
   // No credential or reversible encoding leaves this process or enters logs.
   const key=createHash('sha256').update('zurelay-key-v1\0').update(input.credential).digest('hex');

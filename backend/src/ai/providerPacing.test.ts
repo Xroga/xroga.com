@@ -23,6 +23,12 @@ test('capacity and cooldown waits are bounded and cancellation prevents acquisit
     wait:async ms=>{now+=ms;}}),{code:'MODEL_PROVIDER_BUSY'});
   assert.ok(now<=12_000);
 });
+test('without an explicit bound a long queue waits for the gate instead of failing',async()=>{
+  let now=0,claims=0;
+  const store:PacingStore={async claim(){claims++;return{granted:now>=300_000,retry_after_ms:Math.max(0,300_000-now)};},async release(){}};
+  const lease=await acquireModelRequestLease({binding,credential:'synthetic',store,now:()=>now,wait:async ms=>{now+=ms;}});
+  assert.ok(now>=300_000&&claims>1);await lease.release();
+});
 test('cancellation during the wait sends no subsequent admission request',async()=>{
   let calls=0;const controller=new AbortController();
   const store:PacingStore={async claim(){calls++;return{granted:false,retry_after_ms:100};},async release(){assert.fail();}};
