@@ -999,8 +999,10 @@ export async function fetchRepositoryBranches(userId: string, repoName: string, 
   return branches.map((item) => item.name);
 }
 
-const UNIVERSAL_REPOSITORY_FILE_LIMIT = 80;
-const UNIVERSAL_REPOSITORY_TOTAL_BYTES = 1_500_000;
+/** Dependency, build output and lock files are left out by name; nothing else is dropped for being the 81st file. */
+const GENERATED_PATH = /(^|\/)(node_modules|vendor|dist|build|out|\.next|\.nuxt|\.git|target|__pycache__|\.venv|coverage)\/|(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|poetry\.lock|go\.sum)$|\.min\.(js|css)$|\.map$/i;
+/** The snapshot is limited by what a request can carry (about 1.5 million tokens of text is far past the model), not by a count of files. */
+const UNIVERSAL_REPOSITORY_TOTAL_BYTES = 8_000_000;
 const UNIVERSAL_REPOSITORY_FILE_BYTES = 250_000;
 
 /** Decode a Git blob without assuming a language, framework, or filename extension. */
@@ -1050,18 +1052,17 @@ export async function fetchRepositoryTextFilesFromGitHub(
 
   const candidates = (tree.tree ?? [])
     .filter((entry): entry is { path: string; type: 'blob'; sha: string; size?: number } =>
-      entry.type === 'blob' && Boolean(entry.path) && Boolean(entry.sha) &&
+      entry.type === 'blob' && Boolean(entry.path) && Boolean(entry.sha) && !GENERATED_PATH.test(entry.path ?? '') &&
       (entry.size ?? 0) <= UNIVERSAL_REPOSITORY_FILE_BYTES)
     .sort((a, b) => {
       const depth = a.path.split('/').length - b.path.split('/').length;
       return depth || (a.size ?? 0) - (b.size ?? 0) || a.path.localeCompare(b.path);
-    })
-    .slice(0, UNIVERSAL_REPOSITORY_FILE_LIMIT);
+    });
 
   const files: ProjectFile[] = [];
   let totalBytes = 0;
-  for (let offset = 0; offset < candidates.length && totalBytes < UNIVERSAL_REPOSITORY_TOTAL_BYTES; offset += 8) {
-    const batch = candidates.slice(offset, offset + 8);
+  for (let offset = 0; offset < candidates.length && totalBytes < UNIVERSAL_REPOSITORY_TOTAL_BYTES; offset += 16) {
+    const batch = candidates.slice(offset, offset + 16);
     const decoded = await Promise.all(batch.map(async (entry) => {
       const response = await source.request(token, `/repos/${owner}/${repo}/git/blobs/${encodeURIComponent(entry.sha)}`);
       if (!response.ok) return null;
@@ -1096,7 +1097,7 @@ export async function fetchGitHubFilesByPaths(
   const { owner, repo } = parseRepoName(repoName);
   const token = integration.access_token;
   const source = await createGitHubSourceReader(userId, token, `${owner}/${repo}`, tenantContext);
-  const unique = [...new Set(paths.map((p) => p.replace(/^\//, '')))].slice(0, 40);
+  const unique = [...new Set(paths.map((p) => p.replace(/^\//, '')))].slice(0, 400);
 
   const out: ProjectFile[] = [];
   for (const path of unique) {

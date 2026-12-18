@@ -6,8 +6,9 @@ import { z } from 'zod';
  */
 export const MEMORY_SCOPES = ['all', 'chat', 'builder', 'computer', 'extension'] as const;
 export type MemoryScope = (typeof MEMORY_SCOPES)[number];
-export const MAX_ACTIVE_ITEMS = 200;
-const BLOCK_LIMIT = 1_500;
+export const MAX_ACTIVE_ITEMS = 5_000;
+/** A request budget for notes (about 6,000 tokens), reached only by someone with very many notes; the most relevant always lead. */
+const BLOCK_LIMIT = 24_000;
 
 export const memoryItemSchema = z.object({
   text: z.string().trim().min(1).max(500),
@@ -44,7 +45,7 @@ const words = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\p{N}]{3
  */
 export function selectNotes(items: readonly MemoryItem[], mode: Exclude<MemoryScope, 'all'>, request: string): MemoryItem[] {
   const asked = words(request);
-  const rank = (item: MemoryItem) => item.importance * 100 + [...words(item.text)].filter((word) => asked.has(word)).length * 10;
+  const rank = (item: MemoryItem) => item.importance * 100 + [...words(item.text)].filter((word) => asked.has(word)).length * 100;
   // Notes apply everywhere: chat, builder, computer and extension. The person is not asked where a note applies.
   const fits = items;
   const ordered = [...fits].sort((a, b) => rank(b) - rank(a) || Date.parse(b.updated_at) - Date.parse(a.updated_at));

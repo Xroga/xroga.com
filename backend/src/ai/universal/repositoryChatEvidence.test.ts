@@ -20,16 +20,18 @@ test('repository chat evidence includes exact arbitrary paths and their real con
   assert.match(selected[1]!.content, /normalize\("NFC"/);
 });
 
-test('repository chat evidence is bounded without inventing or rewriting source', () => {
+test('repository chat evidence is bounded by bytes and names what did not fit', () => {
   const files = Array.from({ length: 40 }, (_, index) => ({
     path: `source/module-${index}.txt`,
     content: `source-${index}-` + 'x'.repeat(10_000),
   }));
   const selected = selectRepositoryChatEvidence(files, 'Review the repository', 30_000);
   assert.ok(selected.length > 0);
-  assert.ok(selected.length < files.length);
-  assert.ok(selected.reduce((sum, file) => sum + Buffer.byteLength(file.path + file.content), 0) <= 30_000);
-  assert.match(selected[0]!.content, /^source-0-/);
+  const shown = selected.filter((file) => !file.path.startsWith('[not shown'));
+  assert.ok(shown.length < files.length);
+  assert.ok(shown.reduce((sum, file) => sum + Buffer.byteLength(file.path + file.content), 0) <= 30_000);
+  assert.match(shown[0]!.content, /^source-0-/);
+  assert.match(selected.at(-1)!.content, /module-39\.txt/);
 });
 
 test('repository chat evidence excludes credential files and redacts recognizable secret values', () => {
@@ -41,4 +43,12 @@ test('repository chat evidence excludes credential files and redacts recognizabl
   ], 'Review configuration');
   assert.deepEqual(selected.map((file) => file.path), ['.env.example', 'src/config.ts']);
   assert.doesNotMatch(JSON.stringify(selected), /ghp_abcdefghijklmnopqrstuvwxyz123456/);
+});
+
+test('a file beyond the old 24 files and 160 KB limits is found by what it contains', () => {
+  const files = Array.from({ length: 60 }, (_, index) => ({ path: `src/m${index}.ts`, content: `export const v${index} = 1;\n` + 'filler line\n'.repeat(900) }));
+  files.push({ path: 'src/deep/z_last.ts', content: 'export function reconcileLedgerEntries() { return 42; }\n' });
+  const selected = selectRepositoryChatEvidence(files, 'Where is reconcileLedgerEntries used?');
+  assert.equal(selected[0]!.path, 'src/deep/z_last.ts');
+  assert.ok(selected.filter((file) => !file.path.startsWith('[not')).length > 24);
 });

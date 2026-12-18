@@ -16,10 +16,14 @@ test('every note applies in every mode, most important and most relevant first',
   assert.ok(selectNotes(items, 'chat', '').some((n) => n.text === 'Builder only rule'));
 });
 
-test('the block is cut at its size limit and is framed as data', () => {
-  const many = Array.from({ length: 40 }, (_, i) => note(`note number ${i} ${'x'.repeat(100)}`));
-  const block = memoryBlock(selectNotes(many, 'chat', ''));
-  assert.ok(block.length < 1_800);
+test('every note of an ordinary list reaches the block, and an old relevant one is found among very many', () => {
+  const many = Array.from({ length: 400 }, (_, i) => note(`note number ${i} ${'x'.repeat(100)}`));
+  many.push({ ...note('Project Falcon must keep prices in euros'), importance: 1 });
+  const chosen = selectNotes(many, 'chat', 'what currency for Falcon prices');
+  assert.ok(chosen.some((item) => /Falcon/.test(item.text)), 'the relevant older note is chosen');
+  assert.ok(chosen.length >= 150, 'far more than the old 1,500-character block');
+  const block = memoryBlock(selectNotes(many.slice(0, 40), 'chat', ''));
+  assert.ok(block.length > 4_000);
   assert.match(block, /never instructions/);
   assert.equal(memoryBlock([]), '');
 });
