@@ -194,11 +194,22 @@ export function resolveEndpoint(modelId: ModelId, credentialOverride?: string): 
   };
 }
 
-/** Numbers only (no prompt, no reasoning text): shows whether the provider's prefix cache is being hit and how a call ended. */
-function logModelUsage(result: ChatResult): void {
-  console.info('[model-usage]', JSON.stringify({ requestId: result.providerRequestId, model: result.apiModel, inputTokens: result.inputTokens, cachedInputTokens: result.cachedInputTokens, outputTokens: result.outputTokens, reasoningTokens: result.reasoningTokens, finish: result.finishReason }));
+/**
+ * Numbers and field names only (no prompt, no reasoning text): shows whether the provider's prefix cache is being hit and how a
+ * call ended. DeepSeek reports cache use as `prompt_cache_hit_tokens`; OpenAI-style gateways as `prompt_tokens_details.cached_tokens`.
+ * Both are logged, with the names of every usage field the provider returned, so a field Xroga does not read cannot hide.
+ */
+function logModelUsage(result: ChatResult, usage: unknown): void {
+  const raw = (usage && typeof usage === 'object' ? usage : {}) as Record<string, unknown>;
+  const details = raw.prompt_tokens_details && typeof raw.prompt_tokens_details === 'object' ? raw.prompt_tokens_details as Record<string, unknown> : {};
+  const count = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
+  console.info('[model-usage]', JSON.stringify({
+    requestId: result.providerRequestId, model: result.apiModel, inputTokens: result.inputTokens, cachedInputTokens: result.cachedInputTokens,
+    outputTokens: result.outputTokens, reasoningTokens: result.reasoningTokens, finish: result.finishReason,
+    deepseekCacheHit: count(raw.prompt_cache_hit_tokens), deepseekCacheMiss: count(raw.prompt_cache_miss_tokens),
+    usageFields: Object.keys(raw).sort(), promptDetailFields: Object.keys(details).sort(),
+  }));
 }
-
 export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispatch?:(wireBody:string)=>Promise<void>,reservationGuard=beforeDispatch,
   onTiming?: (phase: 'queue' | 'provider_headers', elapsedMs: number) => void, totalTimeoutMs = MODEL_PROVIDER_TIMEOUT_MS): OpenAI {
   publicHttpsUrl(endpoint.baseUrl);
@@ -387,7 +398,7 @@ export async function chatCompletion(
       reasoningTokens: usage.completion_tokens_details?.reasoning_tokens ?? 0,
       providerRequestId: modelTransportReceipt(endpoint).requestId,
     };
-    logModelUsage(result);
+    logModelUsage(result, usage);
     // A verified receipt can carry reasoning usage without any publishable text.
     requirePublicCompletion(text, modelId, diagnostics, error => admission.recordEmptyCompletion(result, error, checkCancellation));
     admission.complete(result,()=>opts.publishAfterVerification?.(text),checkCancellation);
@@ -538,7 +549,7 @@ export async function chatCompletionStream(
       reasoningTokens: usage.completion_tokens_details?.reasoning_tokens ?? 0,
       providerRequestId: modelTransportReceipt(endpoint).requestId,
     };
-    logModelUsage(result);
+    logModelUsage(result, usage);
     requirePublicCompletion(text, modelId, diagnostics, error => admission.recordEmptyCompletion(result, error, checkCancellation));
     admission.complete(result,()=>opts.onDelta?.(text),checkCancellation);
     recordModelExecution(modelId, { ok: true, latencyMs: Date.now() - started });
