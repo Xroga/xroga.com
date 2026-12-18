@@ -1,8 +1,6 @@
 import type { ChatMessage } from '@/context/TerminalChatContext';
 import { isSimpleChat, isTrivialPrompt } from '@/lib/promptClassifier';
 
-const MAX_CONTEXT_TURNS = 10;
-const MAX_SNIPPET = 320;
 
 const UPDATE_HINT =
   /\b(update|change|edit|modify|redo|regenerate|same|previous|earlier|last|that image|those images|again)\b/i;
@@ -261,7 +259,7 @@ function isBuildClarificationFollowUp(prompt: string, messages: ChatMessage[]): 
 function formatContextBlock(messages: ChatMessage[], current: string): string {
   const recent = messages
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && (m.content || m.featureOutput))
-    .slice(-MAX_CONTEXT_TURNS);
+    ;
 
   const lines = recent.map((m) => {
     const label = m.role === 'user' ? 'User' : 'Assistant';
@@ -273,7 +271,7 @@ function formatContextBlock(messages: ChatMessage[], current: string): string {
       else if (o.type === 'landing_page')
         body = `[Built website: ${(o as { deployUrl?: string }).deployUrl ?? 'live preview'}]`;
     }
-    return `${label}: ${body.slice(0, MAX_SNIPPET)}`;
+    return `${label}: ${body}`;
   });
 
   return `[Previous conversation for context — refer when user asks about earlier messages]\n${lines.join('\n')}\n\n[Current message]\n${current}`;
