@@ -74,6 +74,10 @@ export interface GraphTask {
   evidence: TaskEvidence[];
   /** Paths this task is expected to touch. Used to detect two tasks racing one file. */
   touches?: readonly string[];
+  /** The task that spawned this one, when it is a sub-agent task. */
+  parentId?: string;
+  /** What the sub-agent was asked to do. */
+  prompt?: string;
 }
 
 export interface TaskGraphSnapshot {
