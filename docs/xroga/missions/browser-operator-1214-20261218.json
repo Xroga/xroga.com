@@ -1,0 +1,127 @@
+{
+  "version": "1.0",
+  "missionId": "BROWSER-OPERATOR-1214-20261218",
+  "baseSha": "0d684acc8522f60d64602601054180c1766503fb",
+  "requirementIds": [
+    "XR-MISSION-054"
+  ],
+  "state": "IN_PROGRESS",
+  "risk": "high",
+  "scope": "Move the Browser Operator (extension and /local-browser routes) from DeepSeek V4.1 Flash 1017 to 1214 on the same Zurelay key and base URL. No second model, no fallback. Workspace model unchanged. Remove the 2,048-token plain-turn output ceiling and the 48,000-character field limits.",
+  "changedFiles": [
+    "apps/xroga-browser-extension/live/eval-each.sh",
+    "apps/xroga-browser-extension/live/harness.ts",
+    "apps/xroga-browser-extension/src/background/checks/chaos-restore.ts",
+    "apps/xroga-browser-extension/src/background/checks/panel-real.ts",
+    "apps/xroga-browser-extension/src/background/checks/parallel-real.ts",
+    "apps/xroga-browser-extension/src/extension/run-manager.ts",
+    "apps/xroga-browser-extension/src/xroga/__tests__/effort.test.ts",
+    "apps/xroga-browser-extension/src/xroga/effort.ts",
+    "apps/xroga-browser-extension/src/xroga/model.ts",
+    "backend/src/ai/models.ts",
+    "backend/src/ai/openaiCompat.ts",
+    "backend/src/ai/providerBudget.ts",
+    "backend/src/ai/providerPolicy.ts",
+    "backend/src/ai/quota.ts",
+    "backend/src/ai/zurelay1214.live.test.ts",
+    "backend/src/ai/zurelayWire.ts",
+    "backend/src/lib/adaptiveOrchestrator.ts",
+    "backend/src/routes/localBrowser.test.ts",
+    "backend/src/routes/localBrowser.ts",
+    "backend/src/routes/localBrowserModel1214.test.ts",
+    "backend/src/workers/browserModelDispatch.ts",
+    "docs/xroga/missions/browser-operator-1214-20261218.json"
+  ],
+  "decisions": {
+    "keep": [
+      "Canonical Swarm/pipeline, tenant reservation and settlement, Zurelay wire checks (fallback off, exact model echo), Workspace model 1017"
+    ],
+    "extend": [
+      "models.ts catalog and providerPolicy with one executable-only model id; localBrowser turn route"
+    ],
+    "replace": [
+      "Browser Operator model id 1017 -> 1214 and its output/field ceilings"
+    ],
+    "deprecate": [
+      "1017 on the Browser Operator path"
+    ]
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No migration. Usage books to the existing default pool.",
+    "rollback": "Redeploy the previous API revision and extension build; no data change."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "Unchanged."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "Unchanged: same actor, owner, run lease and revalidation."
+    },
+    "approval": {
+      "changed": false,
+      "description": "Unchanged: consequential actions keep their cards."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "Same ZURELAY_API_KEY secret reference. No new key, no key in extension code or logs."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Exact model deepseek-v4.1-flash-1214 on the fixed Zurelay base URL; routing fields still refused; x-zurelay-fallback off and routed-from refused."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Same price as 1017 ($0.03/$0.12/$0.00074 per 1M). High and max turns may write up to 128,000 and 256,000 tokens (plain turns keep the live 48,000); reservation, settlement and per-effort spend ceilings are unchanged."
+    },
+    "billing": {
+      "changed": true,
+      "description": "1214 is booked to the default pool; no new allowance."
+    }
+  },
+  "tests": [
+    {
+      "command": "node --import tsx --test backend/src/routes/localBrowserModel1214.test.ts backend/src/routes/localBrowser.test.ts backend/src/routes/localBrowserEffort.test.ts",
+      "scope": "Model id, pricing, pool, wire checks, classified failures, policy and run flow",
+      "negative": true,
+      "reference": "backend/src/routes/localBrowserModel1214.test.ts"
+    },
+    {
+      "command": "ZURELAY_API_KEY=... node --import tsx --test backend/src/ai/zurelay1214.live.test.ts",
+      "scope": "Live Zurelay: exact model echo, parallel and ordered tool calls, failed-tool recovery, image input, output room",
+      "negative": true,
+      "reference": "backend/src/ai/zurelay1214.live.test.ts"
+    }
+  ],
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "One model id added to the existing catalog and the existing browser turn route; no scheduler, loop or control plane added.",
+    "rfc": null
+  },
+  "rollout": "API release with the Cloud Run job, worker image setting and database fence moved together; then the extension build through the fixed load folder.",
+  "rollback": "Previous Cloud Run revision and previous extension build. The extension and server agree on limits through the run's start response.",
+  "knownGaps": [
+    "Same-batch parallel execution runs independent reads concurrently; independent changes on different tabs still run in order.",
+    "The extension change is built from the extension line claude/extension-finish-20261215 (branch claude/extension-1214); the server decides the model, so the two release independently.",
+    "Authenticated signed-in Chrome run against production is verified separately after release."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/zurelay1214.live.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Production release and live verification not yet done"
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "BLOCKED",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}
