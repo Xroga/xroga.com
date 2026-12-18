@@ -589,7 +589,7 @@ export function App() {
           {(paired || direct) && (paired || !empty) ? (
             <div className="flex items-center justify-between gap-2">
               <span role="status" className="text-xs text-nb-muted">
-                {paired ? (direct ? 'Signed in to Xroga' : 'Workspace connected') : 'Xroga session unavailable'}
+                {paired ? (direct ? 'Signed in to Xroga' : 'Workspace connected') : direct ? 'Reconnecting to Xroga…' : 'Xroga session unavailable'}
               </span>
               {direct && !connecting ? (
                 <button type="button" disabled={active} className="text-xs text-nb-muted hover:text-nb-fg"
