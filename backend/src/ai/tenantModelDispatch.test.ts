@@ -122,7 +122,7 @@ test('actual pipeline, completion and SoftwareAgent calls bind tenant, account r
     }
     if(url.pathname==='/rest/v1/user_integrations'){
       assert.equal(url.searchParams.get('user_id'),'eq.'+owner);assert.equal(url.searchParams.get('provider'),'eq.apikey_zurelay');credentialReads++;
-      if(mode==='projectAtWire'&&credentialReads===5)ownerNow=foreign;
+      if(mode==='projectAtWire'&&credentialReads===4)ownerNow=foreign;
       return Response.json(mode==='foreignCredential'?{...row,user_id:foreign}:row);
     }
     if(url.pathname==='/rest/v1/user_token_usage'){
