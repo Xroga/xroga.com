@@ -26,6 +26,7 @@ import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
 import { closeUnanswered } from '@/lib/closeUnanswered';
 import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan, writtenBuildPlan } from '@/lib/writeWhilePlanning';
+import { hedgedRequest, notePlanLatency, planHedgeDelayMs } from '@/lib/hedgedRequest';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
@@ -3108,23 +3109,15 @@ const stopRequestedRunIdRef =
             planStop.abort();
             return writtenAnswerPlan(displayPrompt);
           })]) : plan);
-        // The planner returns a small answer. When the first request is still unanswered after 12 seconds the model call
-        // has stalled (the same message is answered in a few seconds when asked again), so it is asked once more, one
-        // request after the other, each with its own admission. The second one is left to run to its own end.
-        const requestPlan = async (): ReturnType<typeof planWith> => {
-          const first = new AbortController();
-          const stop = () => first.abort();
-          controller.signal.addEventListener('abort', stop, { once: true });
-          const timer = setTimeout(() => first.abort(), 12_000);
-          try {
-            return await planWith(first.signal);
-          } catch (error) {
-            if (controller.signal.aborted || !first.signal.aborted) throw error;
-          } finally {
-            clearTimeout(timer);
-            controller.signal.removeEventListener('abort', stop);
-          }
-          return planWith(controller.signal);
+        // The planner returns a small answer, but the provider is sometimes slow to give it. The first request is never
+        // cancelled: when it is still unanswered after the wait the recent replies suggest (90th percentile, 12 seconds
+        // before enough are known), the same request is sent a second time and whichever reply comes first is used.
+        const requestPlan = (): ReturnType<typeof planWith> => {
+          const askedAt = performance.now();
+          return hedgedRequest(planWith, planHedgeDelayMs(), controller.signal).then((plan) => {
+            notePlanLatency(performance.now() - askedAt);
+            return plan;
+          });
         };
         // Planning and the lead read the same message together. Once the plan says it is only something to build, and
         // nothing has been done on the computer, the lead is let go and the builder starts: no second decision to wait on.
