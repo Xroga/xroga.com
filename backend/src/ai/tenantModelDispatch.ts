@@ -125,10 +125,9 @@ export async function withTenantModelReservation<T extends ProviderUsageResult>(
     if(data.user_id!==context.userId||data.provider!==expectedAccount)denied();
     return structuredClone(data) as CredentialRow;
   };
-  await project();
-  await execution();
+  // Three independent reads of far-away state: run them together, all must pass before anything is reserved.
   // Platforms remain explicit and don't inherit a user key discovered later.
-  const selected=scope.connectedAccountId==='platform'?null:await read();
+  const [,,selected]=await Promise.all([project(),execution(),scope.connectedAccountId==='platform'?Promise.resolve(null):read()]);
   const connected=scope.connectedAccountId===expectedAccount||Boolean(selected?.access_token&&selected.metadata?.revoked!==true);
   if(connected&&(typeof selected?.access_token!=='string'||!selected.access_token||selected.metadata?.revoked===true||!selected.access_token.startsWith('vault:v3:')
     ||typeof selected.credential_revision!=='string'||! /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(selected.credential_revision)))denied();
@@ -180,12 +179,10 @@ export async function withTenantModelReservation<T extends ProviderUsageResult>(
           if(payload.responseFormat!==undefined
             ? !isDeepStrictEqual(wire.response_format,payload.responseFormat)
             : wire.response_format?.type==='json_schema')denied();
-          await project();
-          await execution();
-          if(connected&&!isDeepStrictEqual(await read(),selected))denied();
-          await project();
-          await execution();
-          await scope.revalidateBeforeDispatch?.();
+          // One pass of every pre-send check, side by side (they were two sequential passes of the same reads).
+          // Nothing is sent until all of them have passed.
+          const [,,again]=await Promise.all([project(),execution(),connected?read():Promise.resolve(null),scope.revalidateBeforeDispatch?.()]);
+          if(connected&&!isDeepStrictEqual(again,selected))denied();
           checkAuthority();
           assertModelSelection(modelId, reservationCeiling, scope.escalation);
           if (modelId === 'claude_sonnet_5_5') await consumeAuthorityPermit(scope.escalation!.permit, scope.escalation!.binding);

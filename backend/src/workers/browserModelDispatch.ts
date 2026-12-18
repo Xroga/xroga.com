@@ -55,7 +55,9 @@ export async function dispatchBrowserModel(input:{job:BrowserJob;authority:Brows
       const request=snapshotModelEgressPayload({...body,model:endpoint.apiModel,messages:dispatch.payload.messages,
         ...(dispatch.payload.tools?{tools:dispatch.payload.tools}:{})},endpoint.apiKey);
       const wire=JSON.stringify(request);
-      const beforeDispatch=async(serialized:string)=>{await current();await dispatch.beforeDispatch(serialized);await current();};
+      // Ownership recheck and pacing claim are independent reads of different state; run them together.
+      // Nothing is sent until both pass, and the recheck still completes immediately before egress.
+      const beforeDispatch=async(serialized:string)=>{checkCancellation();await Promise.all([authority.revalidate(),dispatch.beforeDispatch(serialized)]);checkCancellation();};
       const admission=requireModelSdkAdmission(dispatch.beforeDispatch,input.modelId,dispatch.credentialOverride);
       // Keep the existing no-retry browser policy. Ordinary provider outages can
       // recover through a later authorized call, security/accounting denials cannot.
@@ -78,7 +80,7 @@ export async function dispatchBrowserModel(input:{job:BrowserJob;authority:Brows
     }});
   // Settlement can await I/O too. Denied ownership/cancellation never publishes
   // an already completed answer or authorizes a second provider request.
-  await requireModelProjectBinding(scope);await current();
+  checkCancellation();await Promise.all([requireModelProjectBinding(scope),authority.revalidate()]);checkCancellation();
   input.onTiming?.('settled', performance.now() - reserveStarted);
   return result.completion;
 }
