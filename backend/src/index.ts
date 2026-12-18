@@ -1,3 +1,4 @@
+import { hopTrace } from './lib/hopTrace.js';
 import './runtime/installSafeLogging.js';
 import './loadPlatformEnvironment.js';
 import 'dotenv/config';
@@ -294,7 +295,7 @@ app.use('/api/media', authMiddleware, mediaRouter);
 app.use('/api/drive', authMiddleware, driveRouter);
 app.use('/api/browser/runs', authMiddleware, browserRunsRouter);
 app.use('/api/browser/local/device', createBrowserDeviceRouter());
-app.use('/api/browser/local', createLocalBrowserAuth(), localBrowserRouter);
+app.use('/api/browser/local', hopTrace(), createLocalBrowserAuth(), localBrowserRouter);
 app.use('/api/builder', authMiddleware, builderRouter);
 app.use('/api/capabilities', authMiddleware, capabilitiesRouter);
 app.use('/api/debug', authMiddleware, debugRouter);
