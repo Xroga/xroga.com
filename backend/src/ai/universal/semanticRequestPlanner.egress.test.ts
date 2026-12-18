@@ -35,7 +35,7 @@ test('actual semantic planner carries issued actor, platform reservation and exa
       assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer ' + env.ZURELAY_API_KEY);
       assert.equal(init?.redirect, 'manual');
       if (mode === 'literal-answer') {
-        assert.equal(body.model, 'deepseek-v4.1-flash-1017');
+        assert.equal(body.model, 'deepseek-v4.1-flash-1214');
         assert.equal(body.messages.at(-1).content, literalPrompt);
         assert.deepEqual(body.thinking, {type:'disabled'});
         assert.ok(body.max_tokens >= 16384);
@@ -63,23 +63,23 @@ test('actual semantic planner carries issued actor, platform reservation and exa
       assert.deepEqual(suppliedContext.history, contextualLiteral ? contextualLiteral.history : suppliedHistory);
       assert.deepEqual(suppliedContext.projectState, contextualLiteral ? contextualLiteral.projectState : suppliedProjectState);
       assert.doesNotMatch(JSON.stringify(body), /synthetic-platform-credential/);
-      assert.equal(new Headers(init?.headers).get('x-zurelay-fallback'),'off');assert.equal(body.model,'deepseek-v4.1-flash-1017');assert.deepEqual(body.thinking,{type:'disabled'});
+      assert.equal(new Headers(init?.headers).get('x-zurelay-fallback'),'off');assert.equal(body.model,'deepseek-v4.1-flash-1214');assert.deepEqual(body.thinking,{type:'disabled'});
       assert.equal(body.max_tokens, 8192);
       assert.deepEqual(body.response_format, { type: 'json_object' });
       if (mode === 'truncated') {
-        return Response.json({ id: 'synthetic-truncated', model: 'deepseek-v4.1-flash-1017', choices: [{
+        return Response.json({ id: 'synthetic-truncated', model: 'deepseek-v4.1-flash-1214', choices: [{
           message: { content: '{"semanticIntent":"ANSWER","presentation":[{"heading":"fixture-private-fragment' },
           finish_reason: 'length',
         }], usage: { prompt_tokens: 3348, completion_tokens: 8192, total_tokens: 11540 } },
-        { headers: { 'x-request-id': 'synthetic-truncated', 'x-zurelay-model': 'deepseek-v4.1-flash-1017' } });
+        { headers: { 'x-request-id': 'synthetic-truncated', 'x-zurelay-model': 'deepseek-v4.1-flash-1214' } });
       }
       const decision = mode === 'misrouted-calculator'
         ? { semanticIntent: 'MODIFY', requiredCapabilities: ['software.implement', 'validation.run'] }
         : { semanticIntent: 'ANSWER', requiredCapabilities: ['conversation.respond'] };
       const id = 'synthetic-planner-' + mode;
-      return Response.json({ id,model:'deepseek-v4.1-flash-1017', choices: [{ message: { content: JSON.stringify({
+      return Response.json({ id,model:'deepseek-v4.1-flash-1214', choices: [{ message: { content: JSON.stringify({
         ...decision, freshnessRequirement: 'NONE', confidence: 0.9,
-      }) }, finish_reason: 'stop' }], usage: { prompt_tokens: 2, completion_tokens: 2,total_tokens:4 } },{headers:{'x-request-id':id,'x-zurelay-model':'deepseek-v4.1-flash-1017'}});
+      }) }, finish_reason: 'stop' }], usage: { prompt_tokens: 2, completion_tokens: 2,total_tokens:4 } },{headers:{'x-request-id':id,'x-zurelay-model':'deepseek-v4.1-flash-1214'}});
     }
     assert.equal(url.origin, env.SUPABASE_URL, 'No unlisted transport is allowed');
     if (url.pathname === '/rest/v1/user_token_usage') {

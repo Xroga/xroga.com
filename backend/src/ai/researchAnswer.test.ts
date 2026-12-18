@@ -354,7 +354,7 @@ test('one exact research approval completes its original rich answer, saves evid
    return Response.json({results},{headers:{'x-ds-trace-id':'synthetic-search-'+searches}});
   }
   if(url.origin==='https://api.zurelay.com'){
-   models++;assert.equal(body.model,'deepseek-v4.1-flash-1017');assert.equal(new Headers(init?.headers).get('x-zurelay-fallback'),'off');
+   models++;assert.equal(body.model,'deepseek-v4.1-flash-1214');assert.equal(new Headers(init?.headers).get('x-zurelay-fallback'),'off');
    assert.match(JSON.stringify(body.messages),/Public source excerpt/);assert.match(JSON.stringify(body.messages),/untrusted|external data/i);
    if(mode==='automatic'||mode==='automatic-official'||mode.startsWith('automatic-ranking')||mode==='automatic-parity'){
     const trace='synthetic-search-'+searches;

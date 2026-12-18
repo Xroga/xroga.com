@@ -30,10 +30,10 @@ export function registerSoftwareAgentSdkTests(admin:SupabaseClient):void{
       const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);
       if(url.origin==='https://api.zurelay.com'){
         assert.equal(url.href,'https://api.zurelay.com/v1/chat/completions');assert.equal(init?.redirect,'manual');
-        const body=JSON.parse(String(init?.body));assert.equal(body.stream,true);assert.equal(body.model,'deepseek-v4.1-flash-1017');
+        const body=JSON.parse(String(init?.body));assert.equal(body.stream,true);assert.equal(body.model,'deepseek-v4.1-flash-1214');
         assert.equal(new Headers(init?.headers).get('authorization'),'Bearer synthetic-agent-sdk-key');
         assert.doesNotMatch(String(init?.body),/synthetic-agent-sdk-key|SYNTHETIC_CREDENTIAL/);providerCalls++;
-        return new Response('data: '+JSON.stringify({id:'synthetic-sdk-'+randomUUID(),choices:[{delta:{content:'synthetic owned result'},finish_reason:'stop'}],model:'deepseek-v4.1-flash-1017',usage:{prompt_tokens:3,completion_tokens:2,total_tokens:5}})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-integration-trace','x-zurelay-model':'deepseek-v4.1-flash-1017'}});
+        return new Response('data: '+JSON.stringify({id:'synthetic-sdk-'+randomUUID(),choices:[{delta:{content:'synthetic owned result'},finish_reason:'stop'}],model:'deepseek-v4.1-flash-1214',usage:{prompt_tokens:3,completion_tokens:2,total_tokens:5}})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-integration-trace','x-zurelay-model':'deepseek-v4.1-flash-1214'}});
       }
       assert.equal(url.origin,process.env.SUPABASE_URL,'No unknown provider or production transport');
       const response=await nativeFetch(input,init);

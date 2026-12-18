@@ -39,7 +39,7 @@ test('actual repository memo binds platform scope, worker, JSON payload and comp
       assert.doesNotMatch(JSON.stringify(body),/foreign source|SYNTHETIC_CREDENTIAL/);
       assert.match(JSON.stringify(body),/original owned source/);assert.equal(body.max_tokens,700);
       if(mode==='providerFailure')return Response.json({error:{message:'SYNTHETIC_CREDENTIAL must not reach logs'}},{status:400});
-      return Response.json({id:'synthetic-memo-receipt',choices:[{message:{content:'Owned repository memo'},finish_reason:'stop'}],model:'deepseek-v4.1-flash-1017',usage:{prompt_tokens:8,completion_tokens:4,total_tokens:12}},{headers:{'x-request-id':'synthetic-memo-receipt','x-zurelay-model':'deepseek-v4.1-flash-1017'}});
+      return Response.json({id:'synthetic-memo-receipt',choices:[{message:{content:'Owned repository memo'},finish_reason:'stop'}],model:'deepseek-v4.1-flash-1214',usage:{prompt_tokens:8,completion_tokens:4,total_tokens:12}},{headers:{'x-request-id':'synthetic-memo-receipt','x-zurelay-model':'deepseek-v4.1-flash-1214'}});
     }
     assert.equal(url.origin,env.SUPABASE_URL,'No real external transport is allowed');
     if(url.pathname==='/rest/v1/model_provider_health')return Response.json(null);

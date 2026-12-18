@@ -17,8 +17,8 @@ function mockProviderHttp(t:TestContext, handler:(_path:unknown, options:unknown
     if(new URL(String(input)).origin!=='https://api.zurelay.com')return delegate(input,init);
     assert.equal(String(input),'https://api.zurelay.com/v1/chat/completions');
     const result=await handler('/chat/completions',{body:JSON.parse(String(init?.body))});
-    const decorate=(value:any)=>({...value,model:'deepseek-v4.1-flash-1017',...(value.usage?{usage:{...value.usage,total_tokens:value.usage.prompt_tokens+value.usage.completion_tokens}}:{})});
-    const headers={'x-request-id':'synthetic-request','x-zurelay-model':'deepseek-v4.1-flash-1017'};
+    const decorate=(value:any)=>({...value,model:'deepseek-v4.1-flash-1214',...(value.usage?{usage:{...value.usage,total_tokens:value.usage.prompt_tokens+value.usage.completion_tokens}}:{})});
+    const headers={'x-request-id':'synthetic-request','x-zurelay-model':'deepseek-v4.1-flash-1214'};
     if(result?.[Symbol.asyncIterator]){
       let frames='';for await(const frame of result)frames+='data: '+JSON.stringify(decorate(frame))+'\n\n';
       return new Response(frames+'data: [DONE]\n\n',{headers:{...headers,'content-type':'text/event-stream'}});
@@ -83,7 +83,7 @@ test('both actual model SDK paths allow ordinary work and deny secret prompts be
   let calls=0;
   mockProviderHttp(t,async(_path:unknown,options:unknown)=>{
     calls++;const body=(options as {body:{model:string;stream?:boolean;messages:unknown}}).body;
-    assert.equal(body.model,'deepseek-v4.1-flash-1017');assert.ok(!JSON.stringify(body.messages).includes('SYNTHETIC_CREDENTIAL'));
+    assert.equal(body.model,'deepseek-v4.1-flash-1214');assert.ok(!JSON.stringify(body.messages).includes('SYNTHETIC_CREDENTIAL'));
     if(body.stream)return (async function*(){yield {id:'synthetic-request',choices:[{delta:{content:'safe completion'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:2}};})();
     return {id:'synthetic-request',choices:[{message:{content:'safe completion'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:2}};
   });
@@ -181,7 +181,7 @@ test('empty responses without exact verified usage remain pending in both transp
       test.mock.method(console, 'warn', () => {});
       mockProviderHttp(test, async () => {
         calls++;
-        const finish = { model: 'deepseek-v4.1-flash-1017', finish_reason: 'length' };
+        const finish = { model: 'deepseek-v4.1-flash-1214', finish_reason: 'length' };
         const usage = calls === 1 ? undefined : {
           prompt_tokens: 29, completion_tokens: 8, completion_tokens_details: { reasoning_tokens: 9 },
         };
@@ -233,8 +233,8 @@ test('real SDK completion and streaming use only the approved endpoint and refus
     assert.equal(init?.redirect,'manual');assert.equal(init?.method,'POST');
     if(redirect)return new Response('',{status:307,headers:{location:'https://unapproved.example/collect'}});
     const body=JSON.parse(String(init?.body));
-    if(body.stream)return new Response('data: '+JSON.stringify({id:'synthetic-stream',model:'deepseek-v4.1-flash-1017',choices:[{delta:{content:'safe stream'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-request','x-zurelay-model':'deepseek-v4.1-flash-1017'}});
-    return Response.json({id:'synthetic-only',model:'deepseek-v4.1-flash-1017',choices:[{message:{content:'safe result'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}},{headers:{'x-request-id':'synthetic-request','x-zurelay-model':'deepseek-v4.1-flash-1017'}});
+    if(body.stream)return new Response('data: '+JSON.stringify({id:'synthetic-stream',model:'deepseek-v4.1-flash-1214',choices:[{delta:{content:'safe stream'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-request','x-zurelay-model':'deepseek-v4.1-flash-1214'}});
+    return Response.json({id:'synthetic-only',model:'deepseek-v4.1-flash-1214',choices:[{message:{content:'safe result'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}},{headers:{'x-request-id':'synthetic-request','x-zurelay-model':'deepseek-v4.1-flash-1214'}});
   });
   const messages=[{role:'user' as const,content:'ordinary source'}],opts={credentialOverride:'synthetic-provider-key',maxTokens:8};
   const run=admitted(t);
@@ -293,8 +293,8 @@ test('actual SDK transport binds the strict response schema without removing pri
     assert.equal(body.provider,undefined);
     const answer = '{"s0":{"markdown":"Supplied answer.","data":null}}';
     const choice = body.stream ? { delta: { content: answer }, finish_reason: 'stop' } : { message: { content: answer }, finish_reason: 'stop' };
-    const receipt = { id: 'gen-synthetic-schema', model:'deepseek-v4.1-flash-1017', choices: [choice], usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens:120 } };
-    const headers={'x-request-id':'synthetic-schema','x-zurelay-model':'deepseek-v4.1-flash-1017'};
+    const receipt = { id: 'gen-synthetic-schema', model:'deepseek-v4.1-flash-1214', choices: [choice], usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens:120 } };
+    const headers={'x-request-id':'synthetic-schema','x-zurelay-model':'deepseek-v4.1-flash-1214'};
     return body.stream ? new Response(`data: ${JSON.stringify(receipt)}\n\ndata: [DONE]\n\n`, { headers: { ...headers, 'content-type': 'text/event-stream' } }) : Response.json(receipt,{headers});
   });
   const run = admitted(t, 'deepseek_v4_1_flash_1017', settlements);
@@ -317,9 +317,9 @@ test('actual SDK transport binds the strict response schema without removing pri
 });
 
 // ---- Single-response Zurelay transport: verified usage, fail-closed accounting (2026-11-05 live finding) ----
-const HEADERS = { 'x-request-id': 'synthetic-single', 'x-zurelay-model': 'deepseek-v4.1-flash-1017' };
+const HEADERS = { 'x-request-id': 'synthetic-single', 'x-zurelay-model': 'deepseek-v4.1-flash-1214' };
 const answerBody = (usage?: Record<string, unknown> | null, extra: Record<string, unknown> = {}) => ({
-  id: 'gen-single', model: 'deepseek-v4.1-flash-1017', choices: [{ index: 0, message: { content: 'A complete answer.' }, finish_reason: 'stop' }],
+  id: 'gen-single', model: 'deepseek-v4.1-flash-1214', choices: [{ index: 0, message: { content: 'A complete answer.' }, finish_reason: 'stop' }],
   ...(usage === null ? {} : { usage: usage ?? { prompt_tokens: 120, completion_tokens: 30, total_tokens: 150 } }), ...extra,
 });
 const single = chatCompletionSingleResponse as unknown as typeof chatCompletion;
@@ -330,7 +330,7 @@ test('SDK and wire deadlines preserve the canonical buffered generation window w
   t.mock.method(AbortSignal,'timeout',(ms:number)=>{timeouts.push(ms);return new AbortController().signal;});
   t.mock.method(globalThis,'fetch',async()=>Response.json(answerBody(),{headers:HEADERS}));
   const run=admitted(t,'deepseek_v4_1_flash_1017',settlements);
-  const client=createModelProviderClient({apiKey:'synthetic-provider-key',baseUrl:'https://api.zurelay.com/v1',apiModel:'deepseek-v4.1-flash-1017',provider:'zurelay'});
+  const client=createModelProviderClient({apiKey:'synthetic-provider-key',baseUrl:'https://api.zurelay.com/v1',apiModel:'deepseek-v4.1-flash-1214',provider:'zurelay'});
   assert.ok(client.timeout>DEFAULT_BUILDER_BUDGET.generationMs);
   assert.equal(client.timeout,MODEL_PROVIDER_TIMEOUT_MS);
   assert.equal(client.maxRetries,0);
@@ -400,7 +400,7 @@ test('a provider failure or an unverifiable receipt header publishes nothing and
   for (const respond of [
     () => new Response('{"error":{"message":"upstream"}}', { status: 500, headers: { 'content-type': 'application/json', ...HEADERS } }),
     () => Response.json(answerBody(), { headers: { 'x-request-id': 'synthetic-single', 'x-zurelay-model': 'some-other-model' } }),
-    () => Response.json(answerBody(), { headers: { 'x-zurelay-model': 'deepseek-v4.1-flash-1017' } }),
+    () => Response.json(answerBody(), { headers: { 'x-zurelay-model': 'deepseek-v4.1-flash-1214' } }),
   ]) {
     const settlements: number[] = []; const shown: string[] = [];
     t.mock.method(globalThis, 'fetch', async () => respond());
@@ -429,7 +429,7 @@ test('streaming stays refused without a usage chunk, and the single-response def
   assert.equal(zurelayStreamUsageVerified({} as NodeJS.ProcessEnv), false);
   assert.equal(zurelayStreamUsageVerified({ ZURELAY_STREAM_USAGE_VERIFIED: '1' } as unknown as NodeJS.ProcessEnv), true);
   const settlements: number[] = []; const shown: string[] = [];
-  const frame = { id: 'x', model: 'deepseek-v4.1-flash-1017', choices: [{ index: 0, delta: { content: 'No receipt.' }, finish_reason: 'stop' }] };
+  const frame = { id: 'x', model: 'deepseek-v4.1-flash-1214', choices: [{ index: 0, delta: { content: 'No receipt.' }, finish_reason: 'stop' }] };
   t.mock.method(globalThis, 'fetch', async () => new Response('data: ' + JSON.stringify(frame) + '\n\ndata: [DONE]\n\n', { headers: { ...HEADERS, 'content-type': 'text/event-stream' } }));
   const run = admitted(t, 'deepseek_v4_1_flash_1017', settlements);
   await assert.rejects(run(chatCompletionStream, [{ role: 'user', content: 'Ordinary question.' }], { maxTokens: 64, onDelta: (d: string) => shown.push(d) } as never), { code: 'MODEL_DESTINATION_DENIED' });
@@ -441,7 +441,7 @@ test('a listening Workspace sees streamed text early, while settlement and the r
   let withUsage=true;
   // Two separate network reads, as a real provider sends them: the text first, the end of the stream later.
   t.mock.method(globalThis,'fetch',async()=>{
-    const chunk={id:'synthetic-stream',model:'deepseek-v4.1-flash-1017',choices:[{delta:{content:'safe stream'},finish_reason:'stop'}],...(withUsage?{usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}}:{})};
+    const chunk={id:'synthetic-stream',model:'deepseek-v4.1-flash-1214',choices:[{delta:{content:'safe stream'},finish_reason:'stop'}],...(withUsage?{usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}}:{})};
     const end=String.fromCharCode(10,10);
     const parts=['data: '+JSON.stringify(chunk)+end,'data: [DONE]'+end];
     const body=new ReadableStream<Uint8Array>({async pull(controller){
@@ -450,7 +450,7 @@ test('a listening Workspace sees streamed text early, while settlement and the r
       await new Promise(resolve=>setTimeout(resolve,15));
       controller.enqueue(new TextEncoder().encode(next));
     }});
-    return new Response(body,{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-request','x-zurelay-model':'deepseek-v4.1-flash-1017'}});
+    return new Response(body,{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-request','x-zurelay-model':'deepseek-v4.1-flash-1214'}});
   });
   const settlements:number[]=[],run=admitted(t,'deepseek_v4_1_flash_1017',settlements),messages=[{role:'user' as const,content:'ordinary source'}],opts={credentialOverride:'synthetic-provider-key',maxTokens:8};
   const shown:string[]=[];

@@ -305,7 +305,7 @@ async function callLlm(goal: string, context?: string): Promise<{ text: string; 
   }
   const base =
     'https://api.zurelay.com/v1';
-  const model = 'deepseek-v4.1-flash-1017';
+  const model = 'deepseek-v4.1-flash-1214';
   const res = await fetch(\`\${base}/chat/completions\`, {
     method: 'POST',
     headers: {

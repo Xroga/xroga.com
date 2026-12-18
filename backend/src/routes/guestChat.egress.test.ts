@@ -23,7 +23,7 @@ test('actual guest HTTP route preserves anonymous text and cannot launder a reje
     assert.equal(url.origin,'https://api.zurelay.com');assert.equal(url.pathname,'/v1/chat/completions');assert.equal(new Headers(init?.headers).get('x-zurelay-fallback'),'off');effects++;
     if(mode==='revokeDuringRetry')resetGuestChatRateLimitsForTest();
     if(mode==='outage'||mode==='revokeDuringRetry')return Response.json({error:{message:'Synthetic outage'}},{status:503});
-    return Response.json({id:'synthetic-guest-receipt',model:'deepseek-v4.1-flash-1017',choices:[{message:{content:'ordinary guest answer'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:mode==='invalidUsage'?901:2,total_tokens:mode==='invalidUsage'?903:4}},{headers:{'x-request-id':'synthetic-guest-receipt','x-zurelay-model':'deepseek-v4.1-flash-1017'}});
+    return Response.json({id:'synthetic-guest-receipt',model:'deepseek-v4.1-flash-1214',choices:[{message:{content:'ordinary guest answer'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:mode==='invalidUsage'?901:2,total_tokens:mode==='invalidUsage'?903:4}},{headers:{'x-request-id':'synthetic-guest-receipt','x-zurelay-model':'deepseek-v4.1-flash-1214'}});
   });
   const post=(body:unknown)=>fetch(base+'/guest/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
   const positive=await post({guestSessionId:randomUUID(),message:'Plan an ordinary product'});

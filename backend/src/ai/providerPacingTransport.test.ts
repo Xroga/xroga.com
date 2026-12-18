@@ -8,7 +8,7 @@ test('production transport acquires capacity before revalidating authority and r
   const previous=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));Object.assign(process.env,env);
   t.after(()=>{for(const k of Object.keys(env)){if(previous[k]===undefined)delete process.env[k];else process.env[k]=previous[k];}});
   const events:string[]=[],binding={userId:'11111111-1111-4111-8111-111111111111',reservationId:'22222222-2222-4222-8222-222222222222'};
-  const model='deepseek-v4.1-flash-1017';let rejectAuthority=false,limited=false,wires=0;
+  const model='deepseek-v4.1-flash-1214';let rejectAuthority=false,limited=false,wires=0;
   t.mock.method(globalThis,'fetch',async(input:string|URL|Request,init?:RequestInit)=>{
     const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);
     if(url.pathname.endsWith('/claim_xroga_model_request')){

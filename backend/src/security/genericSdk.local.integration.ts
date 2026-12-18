@@ -30,10 +30,10 @@ export function registerGenericSdkTests(admin:SupabaseClient):void{
       if(url.origin==='https://api.zurelay.com'){
         assert.equal(url.href,'https://api.zurelay.com/v1/chat/completions');assert.equal(init?.redirect,'manual');
         assert.equal(new Headers(init?.headers).get('authorization'),'Bearer synthetic-generic-sdk-key');
-        const body=JSON.parse(String(init?.body));assert.equal(body.model,'deepseek-v4.1-flash-1017');
+        const body=JSON.parse(String(init?.body));assert.equal(body.model,'deepseek-v4.1-flash-1214');
         assert.doesNotMatch(String(init?.body),/synthetic-generic-sdk-key|SYNTHETIC_CREDENTIAL/);sends++;
-        const receipt={id:'synthetic-generic-'+randomUUID(),choices:[body.stream?{delta:{content:'synthetic owned result'},finish_reason:'stop'}:{message:{content:'synthetic owned result'},finish_reason:'stop'}],model:'deepseek-v4.1-flash-1017',usage:{prompt_tokens:3,completion_tokens:2,total_tokens:5}};
-        return body.stream?new Response('data: '+JSON.stringify(receipt)+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-integration-trace','x-zurelay-model':'deepseek-v4.1-flash-1017'}}):Response.json(receipt,{headers:{'x-request-id':'synthetic-integration-trace','x-zurelay-model':'deepseek-v4.1-flash-1017'}});
+        const receipt={id:'synthetic-generic-'+randomUUID(),choices:[body.stream?{delta:{content:'synthetic owned result'},finish_reason:'stop'}:{message:{content:'synthetic owned result'},finish_reason:'stop'}],model:'deepseek-v4.1-flash-1214',usage:{prompt_tokens:3,completion_tokens:2,total_tokens:5}};
+        return body.stream?new Response('data: '+JSON.stringify(receipt)+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-integration-trace','x-zurelay-model':'deepseek-v4.1-flash-1214'}}):Response.json(receipt,{headers:{'x-request-id':'synthetic-integration-trace','x-zurelay-model':'deepseek-v4.1-flash-1214'}});
       }
       assert.equal(url.origin,process.env.SUPABASE_URL);
       const response=await nativeFetch(input,init);

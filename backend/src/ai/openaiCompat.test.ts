@@ -16,6 +16,6 @@ test('the serialized nonthinking control cannot be removed and hidden provider a
  const expected={...providerReasoningControls('zurelay','none',id)};
  assert.doesNotThrow(()=>assertProviderControls(JSON.stringify(expected),id,'zurelay','none'));
  for(const changed of [{},{reasoning_effort:'none'},{reasoning_effort:'high'},{thinking:undefined}])assert.throws(()=>assertProviderControls(JSON.stringify(changed),id,'zurelay','none'),{code:'MODEL_DISPATCH_BINDING_DENIED'});
- const request={model:'deepseek-v4.1-flash-1017',max_tokens:64,messages:[{role:'user',content:'Fixture'}],...expected};
+ const request={model:'deepseek-v4.1-flash-1214',max_tokens:64,messages:[{role:'user',content:'Fixture'}],...expected};
  for(const extra of [{provider:{max_price:{prompt:.03}}},{models:['claude-sonnet-5-5']},{routing:'auto'}])assert.throws(()=>validateZurelayRequest({...request,...extra},request.model),{code:'MODEL_DESTINATION_DENIED'});
 });

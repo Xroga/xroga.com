@@ -77,7 +77,7 @@ export function modelTransportReceipt(endpoint: ResolvedEndpoint): {requestId:st
   return {...receipt};
 }
 
-export type ReasoningMode = 'default' | 'none' | 'high';
+export type ReasoningMode = 'default' | 'none' | 'high' | 'max';
 
 /** Documented Zurelay DeepSeek modes: `none` for compact output, `high` written explicitly for building so a
  * changed provider default cannot lower it. Sonnet cannot disable thinking with `none`, so neither is sent for it. */
@@ -89,7 +89,8 @@ export function providerReasoningControls(
   // `reasoning_effort: 'none'` makes Zurelay hold the request for 40 s or more (measured 2026-12-11, repeatedly), while turning
   // thinking off with `thinking: {type: 'disabled'}` answers normally with no reasoning tokens. Same meaning, so that is what is sent.
   if(provider==='zurelay' && mode==='none' && modelId==='deepseek_v4_1_flash_1017')return {thinking:{type:'disabled'}};
-  if(provider==='zurelay' && mode==='high' && modelId==='deepseek_v4_1_flash_1017')return {reasoning_effort:mode};
+  // Zurelay documents none, high and max for 1214; `max` is for work that genuinely needs the most thinking.
+  if(provider==='zurelay' && (mode==='high'||mode==='max') && modelId==='deepseek_v4_1_flash_1017')return {reasoning_effort:mode};
   return {};
 }
 

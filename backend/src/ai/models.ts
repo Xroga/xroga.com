@@ -85,7 +85,7 @@ export const MODELS: Record<ModelId, ModelDef> = {
   deepseek_v4_1_flash_1017: {
     id: 'deepseek_v4_1_flash_1017', modelIdEnv: 'ZURELAY_DEEPSEEK_MODEL_ID',
     label: 'Xroga Intelligence', role: 'Default conversation, research synthesis and engineering',
-    apiModel: 'deepseek-v4.1-flash-1017', provider: 'zurelay', baseUrl: ZURELAY_BASE_URL, secretKey: 'ZURELAY_API_KEY',
+    apiModel: 'deepseek-v4.1-flash-1214', provider: 'zurelay', baseUrl: ZURELAY_BASE_URL, secretKey: 'ZURELAY_API_KEY',
     budgetUsd: 16.5, monthlyTokens: 6_172_222, inputTokens: 3_086_111, outputTokens: 3_086_111,
     inputUsdPer1M: 0.03, outputUsdPer1M: 0.12, contextWindow: 1_000_000,
     modalities: { text: true, images: false }, imagesEnv: 'ZURELAY_DEEPSEEK_VISION_VERIFIED', tagline: 'Everyday intelligence',

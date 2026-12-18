@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
+import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from '../ai/responsePresentation.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
@@ -16,7 +17,6 @@ import { getGlobalSupabaseAdmin, getTenantSupabaseAdmin } from '../security/serv
 import { R2ObjectStore, r2ConfigFromEnv } from '../storage/r2ObjectStore.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
-const MAX_TOKENS = 12_000;
 const router = Router();
 /** `XROGA_COMPUTER_CONNECT=off` closes it. */
 const closed = () => process.env.XROGA_COMPUTER_CONNECT?.trim().toLowerCase() === 'off';
@@ -38,8 +38,8 @@ router.post('/step', (_req, res, next) => {
     const notes = await loadMemoryBlock(context, computerNotesScope(body.data), body.data.request);
     const messages: ChatMessage[] = computerStepMessages(body.data, notes);
     const effort = computerStepEffort(body.data);
-    // Thinking is billed as output, so a hard step gets room for it.
-    const maxTokens = effort === 'high' ? MAX_TOKENS * 2 : MAX_TOKENS;
+    // Thinking is billed as output; the step may use what the model supports, and is billed only for what it writes.
+    const maxTokens = WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS;
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
     const ask = (turn: ChatMessage[], key: string) => withTenantModelReservation({
       scope: {

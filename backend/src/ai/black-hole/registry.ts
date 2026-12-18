@@ -165,7 +165,7 @@ const codingCapabilities = (
  * purpose of a canonical registry.
  */
 export const BLACK_HOLE_MODELS: readonly BlackHoleModelDefinition[] = [
-  { id:'deepseek_v4_1_flash_1017',provider:'zurelay',providerModel:'deepseek-v4.1-flash-1017',providerModelEnv:null,credentialEnv:'ZURELAY_API_KEY',
+  { id:'deepseek_v4_1_flash_1017',provider:'zurelay',providerModel:'deepseek-v4.1-flash-1214',providerModelEnv:null,credentialEnv:'ZURELAY_API_KEY',
     capabilities:codingCapabilities({longContext:true}),authority:ENGINEERING_AUTHORITY,contextWindow:1_000_000,costClass:'low',preferredRoles:['chat','coding','synthesis','planning'],prohibitedRoles:[] },
   { id:'claude_sonnet_5_5',provider:'zurelay',providerModel:'claude-sonnet-5-5',providerModelEnv:null,credentialEnv:'ZURELAY_API_KEY',
     capabilities:codingCapabilities({longContext:true}),authority:ENGINEERING_AUTHORITY,contextWindow:1_000_000,costClass:'premium',preferredRoles:['authorized_complex_engineering'],prohibitedRoles:['ordinary_chat','formatting','automatic_fallback'] },

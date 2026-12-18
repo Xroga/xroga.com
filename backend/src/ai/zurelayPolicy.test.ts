@@ -7,7 +7,7 @@ import { getRouterAdminConfig } from './routerConfig.js';
 import { resolveEndpoint, createModelProviderClient } from './openaiCompat.js';
 import { validateZurelayRequest, validateZurelayUsage, verifyZurelayResponse } from './zurelayWire.js';
 
-const model = 'deepseek-v4.1-flash-1017';
+const model = 'deepseek-v4.1-flash-1214';
 const headers = { 'x-request-id':'synthetic-request-1', 'x-zurelay-model':model };
 const usage = {prompt_tokens:25,completion_tokens:40,total_tokens:65};
 const endpoint = {apiKey:'offline-fixture-key',baseUrl:'https://api.zurelay.com/v1',apiModel:model,provider:'zurelay'};
