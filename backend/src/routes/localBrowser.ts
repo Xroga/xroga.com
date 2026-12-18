@@ -698,8 +698,10 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
   // A direct read of a public web address (an official free API, a documentation page, a data file) for the browser agent. Credential-free:
   // nothing of the user's is attached, the address must be public HTTPS (no private network, no ports, no embedded logins), the answer is
   // size- and time-bounded and returned as untrusted text. It reads only; a change to a service goes through its own authorised tool.
-  router.post('/runs/:runId/public-get', withLease(async (req, res, _rt, row) => {
-    active(row);
+  router.post('/runs/:runId/public-get', route(async (req, res, { runs }) => {
+    // Reads only and changes nothing in the run, so (like web-search) it takes no lease: several reads of one run overlap.
+    const ctx0 = requireTenantContext(req.tenantContext);
+    active(localRecord(await runs.load(ctx0.userId, id.parse(req.params.runId)), ctx0.userId));
     if (!req.revalidateBrowserDevice || !await req.revalidateBrowserDevice()) throw new BrowserRequestError(403, 'BROWSER_DEVICE_REVOKED');
     requireTenantContext(req.tenantContext);
     const { url, offset } = z.object({ url: z.string().trim().min(10).max(2_000), offset: z.number().int().min(0).max(5_000_000).optional() }).strict().parse(req.body);
