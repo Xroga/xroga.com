@@ -1,5 +1,5 @@
 // Real-model measurement of the worker path against doing the same job in one agent: four independent three-step pages, each giving a code after a short load.
-//   NB_LIVE=1 node fixtures/autorun.mjs parallel-real --args '{"model":"deepseek-v4.1-flash-1017","baseUrl":"https://api.zurelay.com/v1","arms":["parallel","single"]}'
+//   NB_LIVE=1 node fixtures/autorun.mjs parallel-real --args '{"model":"deepseek-v4.1-flash-1214","baseUrl":"https://api.zurelay.com/v1","arms":["parallel","single"]}'
 // Grading is by the answer containing the four codes (the page decides them); wall time, workers seen at once and the codes found are reported per arm.
 import { runManager } from '@src/extension/index';
 import { listConversations } from '@src/store/conversations';
