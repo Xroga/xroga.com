@@ -267,6 +267,8 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
           const requestId=verified.headers.get('x-request-id')!;
           if (containsCredentialSecretText(requestId) || (endpoint.apiKey.length >= 8 && requestId.includes(endpoint.apiKey))) throw Error('Invalid trace');
           transportReceipts.set(endpoint,{requestId,model:endpoint.apiModel});
+          // Safe evidence per provider call: no key, no prompt, no reasoning. `model` is the response header that verifyZurelayResponse already required to equal the pinned model.
+          console.info('[model-timing]',JSON.stringify({requestId,model:verified.headers.get('x-zurelay-model'),provider:endpoint.provider,leaseMs:Math.round(providerStarted-queuedAt),headersMs:Math.round(performance.now()-providerStarted)}));
         }
         return verified as unknown as Awaited<ReturnType<NonNullable<ClientOptions['fetch']>>>;
       } catch {
