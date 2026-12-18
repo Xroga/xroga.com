@@ -1,8 +1,6 @@
 import type { ProjectFile } from '../patches.js';
 import { redactSecrets } from '../../lib/truthfulExecution.js';
 
-/** A request budget, sized to the model's 1M-token context (about 4 bytes a token), not a count of files: no file is left out for being number 25. */
-export const REPOSITORY_CHAT_EVIDENCE_MAX_BYTES = 1_600_000;
 /** A single very large file is shown as the window around what the question mentions, with its line numbers. */
 const PER_FILE_MAX_BYTES = 240_000;
 const IDENTIFIER = /[A-Za-z_][A-Za-z0-9_]{3,}/g;
@@ -49,7 +47,7 @@ function relevance(file: ProjectFile, prompt: string, terms: readonly string[] =
 export function selectRepositoryChatEvidence(
   files: readonly ProjectFile[],
   prompt: string,
-  maxBytes = REPOSITORY_CHAT_EVIDENCE_MAX_BYTES,
+  maxBytes = Number.POSITIVE_INFINITY,
 ): ProjectFile[] {
   const terms = promptTerms(prompt);
   const ranked = files
@@ -80,5 +78,7 @@ export function selectRepositoryChatEvidence(
   }
   // What did not fit is named, never hidden, so the model can ask for it by path instead of assuming the picture is complete.
   if (left.length) selected.push({ path: '[not shown: ask for these by path]', content: left.join('\n') });
+  // The complete path index is always present, so nothing in the repository is undiscoverable.
+  selected.push({ path: '[repository index: every file path]', content: files.map((file) => file.path).join('\n') });
   return selected;
 }

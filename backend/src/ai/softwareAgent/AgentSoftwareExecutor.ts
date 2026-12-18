@@ -475,7 +475,8 @@ export class AgentSoftwareExecutor {
               registeredTools,
 
             // No iteration count: the run ends when the work is done, cancelled, or no longer progressing. Independent tool calls of one reply run together.
-            maxParallelToolCalls: 1_000,
+            // No Xroga ceiling: every independent call is dispatched at once; Zurelay and tool quotas apply backpressure downstream.
+            maxParallelToolCalls: Number.MAX_SAFE_INTEGER,
           })
         : new Agent({
             providerId:
@@ -517,7 +518,8 @@ export class AgentSoftwareExecutor {
               registeredTools,
 
             // No iteration count: the run ends when the work is done, cancelled, or no longer progressing. Independent tool calls of one reply run together.
-            maxParallelToolCalls: 1_000,
+            // No Xroga ceiling: every independent call is dispatched at once; Zurelay and tool quotas apply backpressure downstream.
+            maxParallelToolCalls: Number.MAX_SAFE_INTEGER,
           });
 
     let externallyAborted =

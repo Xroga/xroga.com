@@ -82,6 +82,8 @@ export interface AgentRunInput {
   readonly step: (context: {
     readonly index: number;
     readonly history: readonly AgentStepRecord[];
+    /** Set when the last steps changed nothing. The step is expected to change its approach (another tool, query or order), not repeat itself. */
+    readonly recovery?: { readonly attempt: number; readonly diagnosis: string };
     readonly remaining: {
       readonly steps: number;
       readonly toolCalls: number;
@@ -128,11 +130,12 @@ export async function runAgent(input: AgentRunInput): Promise<AgentOutcome> {
   const steps: AgentStepRecord[] = [];
   let toolCallsUsed = 0;
   let estimatedCostUsd = 0;
-  let consecutiveNoProgress = 0;
 
   // A caller may still pass its own maxSteps; Xroga adds none of its own.
   const stepCeiling = input.budget.maxSteps !== undefined && Number.isFinite(input.budget.maxSteps) ? input.budget.maxSteps : Number.POSITIVE_INFINITY;
-  let repeatedSummary = 0;
+  let stalled = 0;
+  let stallDiagnosis = '';
+  let identicalAfterRecovery = 0;
   let lastSummary = '';
 
   const finish = (status: AgentStopReason, explanation: string): AgentOutcome => ({
@@ -169,6 +172,7 @@ export async function runAgent(input: AgentRunInput): Promise<AgentOutcome> {
       result = await input.step({
         index,
         history: steps,
+        ...(stalled >= 2 ? { recovery: { attempt: stalled - 1, diagnosis: stallDiagnosis } } : {}),
         remaining: {
           steps: Number.isFinite(stepCeiling) ? stepCeiling - index : Number.MAX_SAFE_INTEGER,
           toolCalls: Math.max(0, input.budget.maxToolCalls - toolCallsUsed),
@@ -198,26 +202,27 @@ export async function runAgent(input: AgentRunInput): Promise<AgentOutcome> {
       return finish('completed', `Completed in ${steps.length} step(s).`);
     }
 
-    // Two consecutive steps that achieve nothing is the shape of a model looping on itself.
-    // Waiting for the step ceiling to catch it spends the entire budget confirming it.
-    // The same report again and again, with nothing marked as progress, is a loop even if each step claims to be new.
-    const sameAgain = result.madeProgress !== true && result.summary === lastSummary;
-    repeatedSummary = sameAgain ? repeatedSummary + 1 : 0;
+    // A step that changed nothing is a signal to diagnose and change approach, not a reason to end the run.
+    // Only a recovery attempt that still returns exactly the same report, with nothing marked as progress,
+    // is an unrecoverable loop; any change of report or any progress resets the diagnosis.
+    const sameAgain = result.summary === lastSummary;
+    const idle = result.madeProgress === false || (result.madeProgress !== true && sameAgain);
     lastSummary = result.summary;
-    if (repeatedSummary >= 3) {
-      return finish('no_progress', `The same result came back ${repeatedSummary + 1} times with no progress; stopped after ${steps.length} step(s).`);
-    }
-    if (result.madeProgress === false) {
-      consecutiveNoProgress += 1;
-      if (consecutiveNoProgress >= 2) {
+    if (!idle) {
+      stalled = 0;
+      identicalAfterRecovery = 0;
+    } else {
+      stalled += 1;
+      stallDiagnosis = sameAgain
+        ? 'The same report came back with no progress; use a different tool, query or order, or fetch missing evidence.'
+        : 'The last step reported no progress; change approach.';
+      if (stalled >= 3 && sameAgain) identicalAfterRecovery += 1;
+      if (identicalAfterRecovery >= 2) {
         return finish(
           'no_progress',
-          `Two consecutive steps made no progress; stopped after ${steps.length} step(s) rather ` +
-            'than spending the remaining budget confirming it.',
+          `After ${identicalAfterRecovery} recovery attempts the same result still came back with no progress; stopped after ${steps.length} step(s). The work done so far is kept and can be resumed.`,
         );
       }
-    } else {
-      consecutiveNoProgress = 0;
     }
   }
 

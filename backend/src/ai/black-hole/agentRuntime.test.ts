@@ -129,15 +129,24 @@ test('completion is reported when a step says it is done', async () => {
   assert.equal(outcome.steps.length, 2);
 });
 
-test('two consecutive steps with no progress end the run early', async () => {
-  // The shape of a model looping on itself. Waiting for the step ceiling spends the whole
-  // budget confirming it.
+test('no progress triggers recovery first, and only an unchanged result after recovery ends the run', async () => {
+  const sawRecovery: number[] = [];
   const outcome = await runAgent({
     budget: budget({ maxSteps: 50 }),
-    step: async () => step({ madeProgress: false }),
+    step: async ({ recovery }) => { if (recovery) sawRecovery.push(recovery.attempt); return step({ madeProgress: false }); },
   });
   assert.equal(outcome.status, 'no_progress');
-  assert.equal(outcome.steps.length, 2);
+  assert.ok(sawRecovery.length >= 1, 'the step was told to change approach before the run ended');
+});
+
+test('a recovery that changes approach continues the run to completion', async () => {
+  let calls = 0;
+  const outcome = await runAgent({
+    budget: budget({ maxSteps: 50 }),
+    step: async ({ recovery }) => { calls += 1; return recovery ? { ...step(), done: true, summary: 'new approach worked' } : step({ madeProgress: false }); },
+  });
+  assert.equal(outcome.status, 'completed');
+  assert.ok(calls >= 3);
 });
 
 test('progress resets the no-progress counter', async () => {

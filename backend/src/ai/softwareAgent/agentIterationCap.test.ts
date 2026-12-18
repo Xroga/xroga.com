@@ -8,7 +8,7 @@ test('no Agent construction carries an iteration ceiling, and tool calls of one 
   assert.doesNotMatch(source, /SOFTWARE_AGENT_MAX_ITERATIONS/);
   assert.doesNotMatch(source, /maxIterations:/);
   const constructions = source.match(/new Agent\(\{/g) ?? [];
-  const parallel = source.match(/maxParallelToolCalls:\s*1_000/g) ?? [];
+  const parallel = source.match(/maxParallelToolCalls:\s*Number\.MAX_SAFE_INTEGER/g) ?? [];
   assert.equal(constructions.length, 2);
   assert.equal(parallel.length, constructions.length);
 });

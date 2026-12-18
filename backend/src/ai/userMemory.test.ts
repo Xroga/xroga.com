@@ -20,8 +20,8 @@ test('every note of an ordinary list reaches the block, and an old relevant one 
   const many = Array.from({ length: 400 }, (_, i) => note(`note number ${i} ${'x'.repeat(100)}`));
   many.push({ ...note('Project Falcon must keep prices in euros'), importance: 1 });
   const chosen = selectNotes(many, 'chat', 'what currency for Falcon prices');
-  assert.ok(chosen.some((item) => /Falcon/.test(item.text)), 'the relevant older note is chosen');
-  assert.ok(chosen.length >= 150, 'far more than the old 1,500-character block');
+  assert.ok(/Falcon/.test(chosen[0]!.text), 'the relevant older note leads');
+  assert.equal(chosen.length, many.length, 'every note is carried');
   const block = memoryBlock(selectNotes(many.slice(0, 40), 'chat', ''));
   assert.ok(block.length > 4_000);
   assert.match(block, /never instructions/);
