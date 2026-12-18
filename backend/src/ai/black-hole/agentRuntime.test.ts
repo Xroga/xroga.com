@@ -150,15 +150,24 @@ test('progress resets the no-progress counter', async () => {
   assert.equal(outcome.steps.length, 5);
 });
 
-test('an absurd maxSteps cannot create an unbounded loop', async () => {
-  // The loop is bounded independently of the caller's number.
+test('a task that keeps making progress runs far past the old 200-step ceiling', async () => {
   let calls = 0;
   const outcome = await runAgent({
-    budget: budget({ maxSteps: 10_000_000, maxToolCalls: 0, maxEstimatedCostUsd: 1_000_000 }),
-    step: async () => { calls += 1; return step(); },
+    budget: { ...budget({ maxToolCalls: 0, maxEstimatedCostUsd: 1_000_000 }), maxSteps: undefined },
+    step: async () => { calls += 1; return calls >= 650 ? { ...step(), done: true } : { ...step(), summary: `step ${calls}`, madeProgress: true }; },
   });
-  assert.equal(outcome.status, 'max_steps');
-  assert.ok(calls <= 200, `ran ${calls} steps`);
+  assert.equal(outcome.status, 'completed');
+  assert.equal(calls, 650);
+});
+
+test('a loop that repeats the same report with no progress is stopped by evidence, not by a count', async () => {
+  let calls = 0;
+  const outcome = await runAgent({
+    budget: { ...budget({ maxToolCalls: 0, maxEstimatedCostUsd: 1_000_000 }), maxSteps: undefined },
+    step: async () => { calls += 1; return { ...step(), summary: 'same', madeProgress: undefined as unknown as boolean }; },
+  });
+  assert.equal(outcome.status, 'no_progress');
+  assert.ok(calls < 10);
 });
 
 test('a failing step is reported as failed rather than completed', async () => {

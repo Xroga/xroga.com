@@ -2099,8 +2099,8 @@ const universalRequestPrompt =
     },
     goalInterpreter: async ({ message, history, projectContext, attachments, projectState, availableCapabilityIds, modelId }) => {
       if (meta?.semanticGoalContract) return meta.semanticGoalContract;
-      // Thinking shares this limit with the contract, so it holds both.
-      const maximumOutputTokens = 16_384;
+      // The contract may be long (many deliverables, evidence, dependencies): it gets the model's own output capacity.
+      const maximumOutputTokens = WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS;
       const messages: ChatMessage[] = [
         { role: 'system', content: `Translate the complete user request into one semantic GoalContract. Do not classify a product, framework, language, or file type. Select only capability IDs supplied below. Return strict JSON with exactly: version "1.0", goal, desiredOutcome, semanticIntent (ANSWER|INVESTIGATE|PROPOSE|MODIFY|EXTERNAL_ACTION|MIXED), constraints[], acceptance[], historyContext[], projectContext, deliverables[] (id, mediaType, description, required, acceptance[]), requiredCapabilities[], requiredAuthorities[], previewRequirement (NONE|PREFERRED|REQUIRED), publicationRequirement (NONE|REQUESTED), deploymentRequirement (NONE|REQUESTED), risks[], confidence 0..1, blockers[], contextComplexity (low|medium|high|unknown). Available capability IDs: ${availableCapabilityIds.join(', ')}` },
         { role: 'user', content: JSON.stringify({ message, history, projectContext, attachments, projectState }) },
