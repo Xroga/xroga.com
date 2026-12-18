@@ -35,3 +35,18 @@ CORRECTION (found later the same day): the stage times above are NOT additive. T
 - No P50/P90/P95: only 3 chat samples; not enough for percentiles.
 - No live Builder, Computer Agent, Black Hole, subagent or creative run was performed in this pass.
 - One suspect citation in the Node.js answer (a support date attributed to an unrelated source) is not investigated.
+
+## Live `[model-timing]` evidence (release ae5f8f76, 2026-12-18 15:34–15:45 UTC, 5 provider calls from 3 signed-in chats)
+Every call logged `model: deepseek-v4.1-flash-1214`, provider `zurelay`, with a request ID (shape `req_…`). This is the first logged proof of the returned model; it came through `verifyZurelayResponse`, which rejects any other value.
+
+| Call | leaseMs (lease + reservation bind, DB) | headersMs (Zurelay first byte / full body for the non-streamed planner) | Planner `reserveMs` |
+|---|---|---|---|
+| planner, TCP/UDP chat | n/a | n/a (modelMs 4.35 s, 172 tokens) | 0.28 s |
+| haiku planner | 256 | 2,275 | 650 |
+| haiku answer | 1,251 | 2,666 | n/a |
+| answer, third chat | 631 | 5,355 | n/a |
+| planner, third chat (40 output tokens) | 648 | 12,196 | 643 |
+
+Reading (5 samples; not percentiles): our own database-bound steps cost 0.3–1.3 s of lease plus 0.3–0.7 s of reservation per call. Zurelay's time to first byte varied from 2.3 s to 12.2 s for similar small outputs. A 40-token planner reply took 12.2 s once and 2.3 s another time, so provider-side variance, not application orchestration, is the largest and least stable component in these samples. We cannot separate Zurelay's gateway from DeepSeek's own queue without a direct baseline, which needs credentials we have not used.
+
+Open levers that stay inside the application (none implemented yet): fewer database round trips per call (lease + reservation + settlement), smaller planner prompt (about 20,000 characters on every turn), a stable-prefix prompt order so provider prefix caching can hit (cache hit/miss is not logged yet), and removal of the keyword regex in `writeWhilePlanning.ts`.
