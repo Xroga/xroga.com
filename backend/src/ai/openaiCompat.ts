@@ -16,7 +16,7 @@ import { ProviderPolicyError, requiredCodingTransport, assertModelProviderDestin
 import {containsCredentialSecretText} from '../security/egress/dataClassification.js';
 import {publicHttpsUrl} from '../security/egress/urlPolicy.js';
 import {requireModelSdkAdmission,modelAdmissionDenied,MODEL_REDIRECT_AFTER_DISPATCH,admittedModelReservation} from './modelSdkAdmission.js';
-import {acquireModelRequestLease,providerCooldownSeconds,releasePacingWithBody} from './providerPacing.js';
+import {noteProviderSuccess,noteProviderThrottle,waitForProviderCapacity} from './providerPacing.js';
 import {DEFAULT_BUILDER_BUDGET} from './builderAttempt.js';
 import { CompletionDiagnostics, requirePublicCompletion } from './completionDiagnostics.js';
 import { PostCompletionAccountingError } from './postCompletionAccounting.js';
@@ -232,19 +232,9 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       // before an operator disabled the provider. Never send those bytes first.
       try { assertModelProviderDestination(endpoint.provider,endpoint.baseUrl); }
       catch { return deniedResponse('MODEL_DESTINATION_DENIED'); }
-      let lease:Awaited<ReturnType<typeof acquireModelRequestLease>>|undefined;
-      let cooldown=0;
-      const release=async()=>{try{await lease?.release(cooldown);}catch{console.warn('[model-pacing] release unavailable; bounded lease remains conservative');}};
       const queuedAt = performance.now();
-      if(process.env.NODE_ENV==='production'){
-        try{
-          const binding=admittedModelReservation(reservationGuard);
-          lease=await acquireModelRequestLease({binding,credential:endpoint.apiKey,signal:init.signal as AbortSignal|undefined});
-        }catch{
-          return Response.json({error:{message:'Model request capacity is temporarily busy. No provider retry was made.',code:'MODEL_PROVIDER_BUSY'}},
-            {status:429,headers:{'x-should-retry':'false','retry-after':'60'}}) as unknown as Awaited<ReturnType<NonNullable<ClientOptions['fetch']>>>;
-        }
-      }
+      // No spacing and no per-user cap. The only wait is a pause the provider itself asked for with a 429.
+      await waitForProviderCapacity(init.signal as AbortSignal|undefined);
       onTiming?.('queue', performance.now() - queuedAt);
       try {
         if (!beforeDispatch) modelAdmissionDenied();
@@ -252,7 +242,6 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
         await beforeDispatch(init.body);
       }
       catch {
-        await release();
         // Let the SDK preserve the local policy code, rather than wrapping a
         // thrown fetch error as a retryable/uncertain provider connection error.
         return deniedResponse('MODEL_DISPATCH_BINDING_DENIED');
@@ -261,18 +250,22 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       headers.set('x-zurelay-fallback', 'off');
       let response:Response;
       const providerStarted = performance.now();
-      try{
-        const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),AbortSignal.timeout(totalTimeoutMs)]);
+      const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),AbortSignal.timeout(totalTimeoutMs)]);
+      // A 429 is the provider declining before it does any work, so it is safe to ask again once it says when. The request
+      // keeps waiting for the provider's own signal until it succeeds, the caller cancels, or the request's total time ends.
+      for(;;){
         response=await globalThis.fetch(url,{method:'POST',body:init.body,headers,signal,redirect:'manual'});
-      }catch(error){await release();throw error;}
+        if(response.status!==429)break;
+        noteProviderThrottle(response.headers.get('retry-after'));
+        await response.body?.cancel().catch(()=>undefined);
+        await waitForProviderCapacity(signal);
+      }
       onTiming?.('provider_headers', performance.now() - providerStarted);
-      if(response.status===429){cooldown=providerCooldownSeconds(response.headers.get('retry-after'));await release();}
+      if(response.ok)noteProviderSuccess();
       if(response.redirected||(response.status>=300&&response.status<400)){
         await response.body?.cancel().catch(()=>undefined);
-        await release();
         return deniedResponse('MODEL_DESTINATION_DENIED',true);
       }
-      if(lease)response=releasePacingWithBody(response,release);
       // SDK v4's Node typings require node-fetch-only convenience methods, but
       // its chat JSON/SSE parser consumes the standard Response surface. Keep
       // this Node22 interoperability cast at the transport boundary and test
@@ -284,12 +277,11 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
           if (containsCredentialSecretText(requestId) || (endpoint.apiKey.length >= 8 && requestId.includes(endpoint.apiKey))) throw Error('Invalid trace');
           transportReceipts.set(endpoint,{requestId,model:endpoint.apiModel});
           // Safe evidence per provider call: no key, no prompt, no reasoning. `model` is the response header that verifyZurelayResponse already required to equal the pinned model.
-          console.info('[model-timing]',JSON.stringify({requestId,model:verified.headers.get('x-zurelay-model'),provider:endpoint.provider,leaseMs:Math.round(providerStarted-queuedAt),headersMs:Math.round(performance.now()-providerStarted)}));
+          console.info('[model-timing]',JSON.stringify({requestId,model:verified.headers.get('x-zurelay-model'),provider:endpoint.provider,waitMs:Math.round(providerStarted-queuedAt),headersMs:Math.round(performance.now()-providerStarted)}));
         }
         return verified as unknown as Awaited<ReturnType<NonNullable<ClientOptions['fetch']>>>;
       } catch {
         await response.body?.cancel().catch(() => undefined);
-        await release();
         return deniedResponse('MODEL_DESTINATION_DENIED', true);
       }
     },
