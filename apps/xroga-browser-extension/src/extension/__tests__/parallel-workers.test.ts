@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ParallelWorkers, PARALLEL_TOOLS, MAX_ACTIVE_WORKERS, MAX_INSTRUCTION, MAX_RESULT, type WorkerDeps, type WorkerJob } from '../parallel-workers';
+import { ParallelWorkers, PARALLEL_TOOLS, MAX_ACTIVE_WORKERS, type WorkerDeps, type WorkerJob } from '../parallel-workers';
 import { kindOf } from '@src/agent/tools';
 
 function harness(overrides: Partial<WorkerDeps> = {}) {
@@ -95,7 +95,7 @@ describe('starting workers', () => {
 
   it('refuses empty, missing and oversized input', async () => {
     const h = harness();
-    for (const input of [{}, { tasks: [] }, { tasks: [{ instruction: '', url: 'https://a.example' }] }, { tasks: [{ instruction: 'x'.repeat(MAX_INSTRUCTION + 1), url: 'https://a.example' }] }]) {
+    for (const input of [{}, { tasks: [] }, { tasks: [{ instruction: '', url: 'https://a.example' }] }]) {
       expect((await h.workers.start('parent', input)).isError).toBe(true);
     }
     expect(h.opened).toHaveLength(0);
@@ -135,12 +135,12 @@ describe('collecting results', () => {
   it('truncates a long result and maps each ending to a state', async () => {
     const h = harness();
     await h.workers.start('parent', { tasks: [task(1), task(2), task(3)] });
-    await h.workers.ended('conv-1', { status: 'done', outcome: 'partial', result: 'x'.repeat(MAX_RESULT + 20_000) });
+    await h.workers.ended('conv-1', { status: 'done', outcome: 'partial', result: 'x'.repeat(300_000) });
     await h.workers.ended('conv-2', { status: 'failed', reason: 'The run failed.' });
     await h.workers.ended('conv-3', { status: 'stopped' });
     const s = parse(await h.workers.status('parent', 0)).workers;
     expect(s.map((w: { state: string }) => w.state)).toEqual(['completed', 'failed', 'cancelled']);
-    expect(s[0].result.length).toBe(MAX_RESULT);
+    expect(s[0].result.length).toBe(300_000);
     expect(s[1].result).toBe('The run failed.');
   });
 

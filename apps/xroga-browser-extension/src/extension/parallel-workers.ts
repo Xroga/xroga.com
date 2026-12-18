@@ -23,8 +23,6 @@ export function workersFor(activeRunLimit: number | undefined): number {
   if (!Number.isInteger(activeRunLimit) || (activeRunLimit as number) < 2) return MAX_ACTIVE_WORKERS;
   return Math.max(1, Math.min(MAX_ACTIVE_WORKERS_CEILING, (activeRunLimit as number) - 1));
 }
-export const MAX_INSTRUCTION = 100_000;
-export const MAX_RESULT = 100_000;
 /** What one finished task hands to a task that comes after it, and the most all of them may hand over together. */
 const HANDOFF_EACH = 2_000;
 const HANDOFF_ALL = 6_000;
@@ -196,8 +194,8 @@ export class ParallelWorkers {
     for (const [i, item] of raw.entries()) {
       const t = (item ?? {}) as Record<string, unknown>;
       const instruction = typeof t.instruction === 'string' ? t.instruction.trim() : '';
-      if (!instruction || instruction.length > MAX_INSTRUCTION) {
-        return { error: `error INVALID_ARGUMENT (nothing started): task ${i + 1} needs an instruction of up to ${MAX_INSTRUCTION} characters.` };
+      if (!instruction) {
+        return { error: `error INVALID_ARGUMENT (nothing started): task ${i + 1} needs an instruction.` };
       }
       const label = typeof t.id === 'string' && t.id.trim() ? t.id.trim() : `t${i + 1}`;
       if (!LABEL.test(label)) return { error: `error INVALID_ARGUMENT (nothing started): task ${i + 1}: an id is a short name of letters, digits, - and _.` };
@@ -379,7 +377,7 @@ export class ParallelWorkers {
           state: j.state,
           ...(j.after.length ? { after: j.after } : {}),
           ...(j.outcome ? { outcome: j.outcome } : {}),
-          ...(isEnded(j.state) ? { result: (j.result ?? '').slice(0, MAX_RESULT) } : {}),
+          ...(isEnded(j.state) ? { result: (j.result ?? '') } : {}),
         })),
       }),
       isError: false,
@@ -395,7 +393,7 @@ export class ParallelWorkers {
       job.state = end.status === 'stopped' ? 'cancelled' : end.status === 'done' ? 'completed' : 'failed';
       job.outcome = end.outcome;
       job.endedAt = this.deps.now();
-      job.result = (end.result?.trim() || end.reason || (job.state === 'cancelled' ? 'Stopped.' : 'The worker ended without a result.')).slice(0, MAX_RESULT);
+      job.result = (end.result?.trim() || end.reason || (job.state === 'cancelled' ? 'Stopped.' : 'The worker ended without a result.'));
       if (job.state !== 'cancelled') this.deps.onWorkerOutcome?.(job.state === 'completed' ? 'success' : 'pressure');
       await this.deps.save(jobs);
       if (job.windowId !== undefined) await this.deps.closeWindow(job.windowId).catch(() => undefined);
