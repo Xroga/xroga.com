@@ -67,11 +67,24 @@ export interface Touch {
 export interface LeadStore {
   get(): Promise<Lead[]>;
   set(leads: Lead[]): Promise<void>;
+  /** What the person sells and to whom (see SalesProfile). Kept on this device with the book. */
+  profile?: { get(): Promise<SalesProfile>; set(p: SalesProfile): Promise<void> };
 }
+
+/** What the person sells and who buys it, learned once (from their site, files or chat) and used for every hunt, so they are not asked again. Every field is the person's own words or read from their own pages. */
+export interface SalesProfile {
+  offer?: string; buyers?: string; regions?: string; budget?: string; proof?: string; avoid?: string; tone?: string; website?: string; updatedAt?: string;
+}
+export const PROFILE_KEY = 'xroga-sales-profile';
+const PROFILE_FIELDS = ['offer', 'buyers', 'regions', 'budget', 'proof', 'avoid', 'tone', 'website'] as const;
 
 export const browserLeadStore: LeadStore = {
   get: async () => ((await chrome.storage.local.get(LEADS_KEY))[LEADS_KEY] as Lead[] | undefined) ?? [],
   set: leads => chrome.storage.local.set({ [LEADS_KEY]: leads }),
+  profile: {
+    get: async () => ((await chrome.storage.local.get(PROFILE_KEY))[PROFILE_KEY] as SalesProfile | undefined) ?? {},
+    set: p => chrome.storage.local.set({ [PROFILE_KEY]: p }),
+  },
 };
 
 const STOP = 'do_not_contact';
@@ -92,7 +105,8 @@ export const LEADS_TOOL: AgentTool = {
   parameters: {
     type: 'object',
     properties: {
-      action: { type: 'string', enum: ['save', 'update', 'list', 'remove', 'csv', 'board', 'rank', 'duplicates', 'merge'] },
+      action: { type: 'string', enum: ['save', 'update', 'list', 'remove', 'csv', 'board', 'rank', 'duplicates', 'merge', 'profile', 'funnel'] },
+      profile: { type: 'object', description: 'For profile: fields to set (offer, buyers, regions, budget, proof, avoid, tone, website). Without it, profile shows what is stored', properties: { offer: { type: 'string' }, buyers: { type: 'string' }, regions: { type: 'string' }, budget: { type: 'string' }, proof: { type: 'string' }, avoid: { type: 'string' }, tone: { type: 'string' }, website: { type: 'string' } }, additionalProperties: false },
       leads: {
         type: 'array',
         description: 'For save: the leads. For update: each needs id, email or url, plus what changes.',
@@ -196,6 +210,30 @@ function apply(lead: Lead, row: Row, now: string, today: string): void {
   if (!lead.observedAt || text(row.evidence) || text(row.url)) lead.observedAt = today;
   if (text(row.note)) lead.notes.push({ at: today, text: text(row.note) });
   lead.updatedAt = now;
+}
+
+function showProfile(p: SalesProfile): string {
+  return PROFILE_FIELDS.filter(f => p[f]).map(f => `${f}: ${p[f]}`).join('\n');
+}
+
+/** What the hunt produced and what became of it: counts by stage, source, buyer, demand and contact quality, and replies by source. Counts only; a rate over a handful of leads is not a trend. */
+export function funnel(all: Lead[]): string {
+  if (!all.length) return 'leads · funnel: the book is empty.';
+  const tally = (key: (l: Lead) => string) => { const m = new Map<string, number>(); for (const l of all) m.set(key(l), (m.get(key(l)) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', '); };
+  const src = (l: Lead) => hostOf(l.url || l.website) || low(l.source) || 'unknown';
+  const contacted = all.filter(l => (l.touches?.length ?? 0) > 0);
+  const replied = all.filter(l => (l.replies?.length ?? 0) > 0);
+  const bySource = new Map<string, { n: number; c: number; r: number }>();
+  for (const l of all) { const e = bySource.get(src(l)) ?? { n: 0, c: 0, r: 0 }; e.n++; if (l.touches?.length) e.c++; if (l.replies?.length) e.r++; bySource.set(src(l), e); }
+  return [
+    `leads · funnel for ${all.length} leads`,
+    `stages: ${tally(l => l.stage)}`,
+    `demand: ${tally(l => l.intent ?? 'not recorded')}`,
+    `buyers: ${tally(l => l.buyer ?? 'unknown')}`,
+    `contact: ${tally(l => l.email ? (l.emailVerification ?? 'unverified').replace(/_/g, ' ') : l.contactPage ? 'contact page only' : l.route ? 'route only' : 'none found')}`,
+    `written to: ${contacted.length}, answered: ${replied.length}${contacted.length ? ` (${Math.round((replied.length / contacted.length) * 100)}% of those written to; few messages make this a rough guide only)` : ''}`,
+    `by source (leads / written to / answered): ${[...bySource].sort((a, b) => b[1].n - a[1].n).slice(0, 12).map(([k, v]) => `${k} ${v.n}/${v.c}/${v.r}`).join(', ')}`,
+  ].join('\n');
 }
 
 /** Where the book's leads came from. One site giving most of them, or one kind of buyer, is said plainly so the search moves to other places. */
@@ -438,6 +476,21 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
     return ok(`leads · ${found.length} of ${all.length} (${[...counts].map(([s, n]) => `${s} ${n}`).join(', ') || 'none saved yet'}) · today ${today}${spread(all)}${fit(found.map(line))}`);
   }
   if (action === 'board') return ok(board(all, today));
+  if (action === 'funnel') return ok(funnel(all));
+  if (action === 'profile') {
+    const ps = store.profile;
+    if (!ps) return bad('this lead book keeps no profile.');
+    const current = await ps.get();
+    const given = (args.profile ?? undefined) as Row | undefined;
+    if (given && typeof given === 'object') {
+      const next: SalesProfile = { ...current };
+      for (const f of PROFILE_FIELDS) if (text(given[f])) next[f] = text(given[f]).slice(0, 1000);
+      next.updatedAt = today;
+      await ps.set(next);
+      return ok(`leads · profile saved on this device.\n${showProfile(next)}`);
+    }
+    return ok(Object.keys(current).length ? `leads · profile\n${showProfile(current)}` : 'leads · no profile saved yet. Learn it from what the person said or their website, save it with action profile, and ask only for what is missing and would change who to look for.');
+  }
   if (action === 'duplicates') return ok(duplicateCandidates(all));
   if (action === 'merge') {
     const ids = (Array.isArray(args.ids) ? args.ids : []).map(text);

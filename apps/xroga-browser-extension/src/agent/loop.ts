@@ -1661,7 +1661,16 @@ ${ledger}` : ''),
 
   #coach = new Coach();
   /** Not a limit and not a stop: when the evidence says the run is in trouble (calls failing, no step finished for minutes), a separate read of the recent trace suggests one different approach. Never throws. */
+  /** Tool results since the model last touched the plan. A plan nobody updates reads "0 of 5" however much was done, so the model is reminded, in code and without a model call. */
+  #sincePlan = 0;
+  async #planReminder(): Promise<void> {
+    if (!this.#plan.active || this.#sincePlan < 12) return;
+    this.#sincePlan = 0;
+    await this.writer.appNote(`The plan has not been updated for many steps and shows ${this.#plan.render().split('\n').filter(l => l.startsWith('[x]') || l.startsWith('[?]')).length} done. Mark every finished step done (plan update), and revise the plan with plan set if it no longer fits what you are doing.`);
+  }
+
   async #paceNote(): Promise<void> {
+    await this.#planReminder();
     const why = this.#coach.due();
     if (!why || this.options.signal.aborted) return;
     try {
@@ -1970,6 +1979,7 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
     const status: ToolRow['status'] = outcome.skipped ? 'skipped' : outcome.isError ? 'failed' : 'done';
     // A page load (an address opened, a reload, back or forward, a click that opened a new document) is what "it persisted" is measured against (plan ledger).
     if (!outcome.isError && (outcome.call.toolName === 'navigate' || outcome.call.toolName === 'tabs' || outcome.result?.receipt?.navigation)) { this.#loadSeq++; this.#lastPlain = undefined; }
+    if (outcome.call.toolName === 'plan') this.#sincePlan = 0; else if (!outcome.skipped) this.#sincePlan++;
     const planChanged = this.#plan.active && outcome.call.toolName !== 'plan' && outcome.call.toolName !== 'done' && !outcome.skipped && (outcome.isError ? this.#plan.markFailure() : this.#plan.markSuccess());
     this.options.emit(
       {

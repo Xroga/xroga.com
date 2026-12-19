@@ -35,3 +35,32 @@ describe('platform etiquette check', () => {
     expect(platformProblems('anything', 'email')).toEqual([]);
   });
 });
+
+import { routeFor } from '../router';
+describe('client hunting always offers workers', () => {
+  it('routes a hunt to the multi-agent path, and leaves a plain question alone', () => {
+    expect(routeFor('Find me 10 clients for my video editing service').offerWorkers).toBe(true);
+    expect(routeFor('bring me potential customers for web design').route).toBe('multi');
+    expect(routeFor('what is the capital of France').offerWorkers).toBe(false);
+  });
+});
+
+describe('sales profile and funnel', () => {
+  const withProfile = (): LeadStore => { let d: Lead[] = []; let p = {}; return { get: async () => d, set: async x => { d = x; }, profile: { get: async () => p, set: async x => { p = x; } } }; };
+  it('keeps what the person sells and shows it back', async () => {
+    const s = withProfile();
+    expect((await manageLeads({ action: 'profile' }, s, clock)).text).toContain('no profile saved yet');
+    await manageLeads({ action: 'profile', profile: { offer: 'video editing for creators', avoid: 'agencies, public tenders' } }, s, clock);
+    const shown = (await manageLeads({ action: 'profile' }, s, clock)).text;
+    expect(shown).toContain('offer: video editing for creators');
+    expect(shown).toContain('avoid: agencies, public tenders');
+  });
+  it('reports the funnel by source, demand and contact quality', async () => {
+    const s = withProfile();
+    await save(s, [{ name: 'A', url: 'https://reddit.com/r/x/1', intent: 'explicit', buyer: 'individual' }, { name: 'B', url: 'https://x.com/b', email: 'b@b.example', email_source: 'https://b.example/contact' }]);
+    const f = (await manageLeads({ action: 'funnel' }, s, clock)).text;
+    expect(f).toContain('funnel for 2 leads');
+    expect(f).toContain('explicit 1');
+    expect(f).toContain('none found 1');
+  });
+});

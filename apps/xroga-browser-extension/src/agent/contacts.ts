@@ -2,6 +2,7 @@
 // Each site opens in its own background tab of the person's browser, so pages built by scripts are read and no server is
 // asked; the home page is read first, then its contact and about pages. It only reads: nothing is clicked or sent.
 // Which pages hold contacts, and reading technology beside them, follow Houseofmvps/opentechalyzer (MIT); written here.
+import { extractPeople } from './people';
 import type { LayerPort } from './ports';
 import type { AgentTool } from './tools';
 import { createGate } from './subagents';
@@ -87,6 +88,8 @@ export interface Found {
   phones: Set<string>;
   social: Set<string>;
   tech: Set<string>;
+  /** People with a role read from the pages themselves ("Name, Founder"), each with the line that paired them. */
+  people?: Map<string, string>;
 }
 
 /** Takes the contact lines of a `read` in data format. */
@@ -153,6 +156,10 @@ export function emailKind(email: string, site: string): string {
 }
 
 /** Adds what a page's HTML gave to a site's findings. */
+function takePeople(into: Found, html: string): void {
+  for (const p of extractPeople(html, 8)) (into.people ??= new Map()).set(`${p.name}, ${p.title}`, p.evidence);
+}
+
 function addFacts(into: Found, facts: PageFacts): void {
   for (const e of facts.emails) into.emails.add(e.toLowerCase());
   for (const p of facts.phones) into.phones.add(p);
@@ -182,6 +189,7 @@ async function readSiteFast(deps: ContactDeps, home: URL): Promise<SiteResult | 
   if (facts.challenge || (facts.textChars < SCRIPT_BUILT_CHARS && !facts.emails.length)) return null;
   const result: SiteResult = { site: bare(home.hostname), ...(facts.title ? { title: facts.title.slice(0, 120) } : {}), found: { emails: new Set(), phones: new Set(), social: new Set(), tech: new Set() }, read: [got.url], direct: true, gaps: facts.gaps };
   addFacts(result.found, facts);
+  takePeople(result.found, got.html);
   let more = contactLinks(facts.links, landed);
   if (!more.length && deps.sitemapPages && !deps.signal.aborted) more = await deps.sitemapPages(landed).catch(() => []);
   const pages = await Promise.all(more.map(link => (deps.allowed && !deps.allowed(link) ? null : fetchPage(link, deps.signal))));
@@ -195,6 +203,7 @@ async function readSiteFast(deps: ContactDeps, home: URL): Promise<SiteResult | 
     }
     if (!isPublicHost(at.hostname)) continue;
     addFacts(result.found, readHtml(page.html, at));
+    takePeople(result.found, page.html);
     result.read.push(page.url);
   }
   return result;
@@ -298,6 +307,7 @@ export async function findContacts(input: unknown, deps: ContactDeps): Promise<{
         `## ${r.site}${r.title ? ` · ${r.title}` : ''}`,
         ...(r.problem ? [`problem: ${r.problem}`] : []),
         `emails: ${emails.join(', ') || 'none published on the pages read'}`,
+        ...(r.found.people?.size ? [`people (named with a role on the company's own pages; their e-mail is not known unless shown above): ${[...r.found.people.keys()].slice(0, 6).join('; ')}`] : []),
         ...(r.found.phones.size ? [`phones: ${[...r.found.phones].slice(0, 6).join(', ')}`] : []),
         ...(r.found.social.size ? [`social: ${[...r.found.social].slice(0, 8).join(' ')}`] : []),
         ...(r.found.tech.size ? [`built with: ${[...r.found.tech].join(', ')}`] : []),
