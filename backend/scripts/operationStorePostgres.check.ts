@@ -69,4 +69,5 @@ await assert.rejects(cs.seal(U, R, cid, pieces.length + 1, createHash('sha256').
 assert.equal((await cs.seal(U, R, cid, pieces.length, createHash('sha256').update(big).digest('hex'))).chars, big.length); ok(`sealed ${big.length} characters`);
 assert.equal(await cs.read(U, R, cid), big); ok('every character read back');
 assert.equal(await cs.read(V, R, cid), null); ok('other tenant reads nothing');
+await cs.purgeRun(U, R); assert.equal(await cs.read(U, R, cid), null); ok('purgeRun removes a run\'s content');
 console.log(`ALL ${n} CHECKS PASSED`);

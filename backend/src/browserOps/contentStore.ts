@@ -12,6 +12,8 @@ export interface ContentStore {
   seal(ownerId: string, runId: string, id: string, chunks: number, sha256: string): Promise<{ chars: number }>;
   /** The whole text, only when sealed, only for its owner and run. */
   read(ownerId: string, runId: string, id: string): Promise<string | null>;
+  /** Removes every piece of a run's content (the run ended). The text lives here only to reach the model, never as the user's archive; the device keeps its own copy. */
+  purgeRun(ownerId: string, runId: string): Promise<void>;
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const need = (...ids: string[]) => { for (const i of ids) if (!uuid.test(i)) throw new ContentError('CONTENT_INVALID', 'malformed identifier'); };
@@ -21,6 +23,8 @@ export class PostgresContentStore implements ContentStore {
   constructor(private readonly pool: Pick<Pool, 'query'>) {}
   async begin(ownerId: string, runId: string) {
     need(ownerId, runId);
+    // Content older than a day belongs to a run that ended without finishing; it is not kept.
+    await this.pool.query("delete from public.run_content where owner_id=$1 and created_at < now() - interval '1 day'", [ownerId]).catch(() => undefined);
     const r = await this.pool.query('insert into public.run_content (owner_id, run_id) values ($1,$2) returning id', [ownerId, runId]);
     return r.rows[0].id as string;
   }
@@ -57,6 +61,10 @@ export class PostgresContentStore implements ContentStore {
     await this.pool.query("update public.run_content set status='sealed', chunk_count=$2, total_chars=$3, sha256=$4, sealed_at=now() where id=$1 and status='open'", [id, chunks, text.length, sha256]);
     return { chars: text.length };
   }
+  async purgeRun(ownerId: string, runId: string) {
+    need(ownerId, runId);
+    await this.pool.query('delete from public.run_content where owner_id=$1 and run_id=$2', [ownerId, runId]);
+  }
   async read(ownerId: string, runId: string, id: string) {
     const h = await this.header(ownerId, runId, id).catch(() => null);
     if (!h || h.status !== 'sealed') return null;
@@ -86,6 +94,7 @@ export class MemoryContentStore implements ContentStore {
     x.sealed = true; x.sha = sha256; x.count = chunks;
     return { chars: whole.length };
   }
+  async purgeRun(o: string, r: string) { need(o, r); for (const [id, x] of this.items) if (x.owner === o && x.run === r) this.items.delete(id); }
   async read(o: string, r: string, id: string) {
     let x; try { x = this.get(o, r, id); } catch { return null; }
     if (!x.sealed) return null;

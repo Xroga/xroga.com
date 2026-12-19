@@ -1373,10 +1373,13 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     return res.json({ ...next, ...(resolveModelSpec(MODEL)?.supportsImages ? { vision: true } : {}), ...(req.revalidateBrowserDevice && plugins.configured() ? { plugins: true } : {}) });
   }));
 
-  router.post('/runs/:runId/finish', withLease(async (req, res, { runs }, row, lease) => {
+  router.post('/runs/:runId/finish', withLease(async (req, res, rt, row, lease) => {
+    const { runs } = rt;
     const data = endBody.parse(req.body);
     checkData(data);
-    if (isTerminalRunStatus(row.status)) return res.json({ status: row.status });
+    // Whatever the outcome, the run is over: its large text is removed from the server (the person's device keeps its own copy).
+    const purge = () => { void rt.content?.purgeRun(requireTenantContext(req.tenantContext).userId, row.runId).catch(() => undefined); };
+    if (isTerminalRunStatus(row.status)) { purge(); return res.json({ status: row.status }); }
     if (data.status === 'completed') {
       active(row);
       // The flag alone proves nothing: the run's own recorded goal has to be a plain open-and-read request, the answer has to name the
@@ -1412,6 +1415,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       id: randomUUID(), kind: 'local_browser_receipt', summary: action, timestamp: task.completedAt!,
     }));
     await runs.stateStore(row.userId, () => lease).save(row.state);
+    purge();
     return res.json({ status: task.status });
   }));
 
