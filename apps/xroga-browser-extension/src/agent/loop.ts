@@ -14,7 +14,6 @@ import { Coach } from './coach';
 import { SKILLS, pagePlaybooks, playbookBody } from './skills';
 import { alternativesNote } from './capability-router';
 import { lookAhead } from './navigator';
-import { collects } from './router';
 import { discoverSiteGuides, renderSiteGuides } from './site-guides';
 import { repoNote } from './repo-notes';
 import { chromeStore, controlsFor, recordControl, recordKey, renderControls } from './app-memory';
@@ -1696,13 +1695,10 @@ ${ledger}` : ''),
     if (this.#turnNo - this.#serialNotedTurn < 5 && !navigate) return;
     const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
     const asked = branch.filter(e => e.message.role === 'assistant').map(e => e.message.parts.filter(p => p.type === 'tool-call') as Array<{ toolName: string; input: unknown }>);
-    // The look ahead (navigator.ts): for a task that collects people or items, which kinds of places are still untried. No model call.
+    // The look ahead (navigator.ts): whether the run's sources have stayed in one or two places, for any task. No model call.
     if (navigate) {
-      const task = branch.find(e => e.message.role === 'user' && !e.appOwned)?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join(' ') ?? '';
-      if (collects(task)) {
-        const advice = lookAhead(asked.flat());
-        if (advice) { this.#navigatedTurn = this.#turnNo; await this.writer.appNote(`Navigator: ${advice} This is advice, not an order.`); }
-      }
+      const advice = lookAhead(asked.flat());
+      if (advice) { this.#navigatedTurn = this.#turnNo; await this.writer.appNote(`Navigator: ${advice} This is advice, not an order.`); }
     }
     if (this.#turnNo - this.#serialNotedTurn < 5) return;
     const last = asked.slice(-3);
