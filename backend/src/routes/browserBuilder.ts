@@ -17,8 +17,8 @@ import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
-/** Kept under the browser's own wait for a step. */
-const LONGEST_STEP_MS = 900_000;
+/** The most often a sign of life is sent to a caller that reads lines, so a busy reply is not a flood of lines. */
+const BEAT_EVERY_MS = 2_000;
 
 import { liveFiles, liveFilesFromWhole } from '../ai/liveFiles.js';
 import { withPartialSink } from '../ai/progressChannel.js';
@@ -96,7 +96,8 @@ router.post('/step', (req, res, next) => {
   const cancel = () => { if (!res.writableEnded) controller.abort(); };
   res.once('close', cancel);
   // A caller that can read lines is told each file's name as the model starts writing it, then given the reply.
-  const live = req.headers.accept === 'application/x-ndjson' && (body.data.step === 'write' || body.data.step === 'repair');
+  const lines = req.headers.accept === 'application/x-ndjson';
+  const live = lines && (body.data.step === 'write' || body.data.step === 'repair');
   // A reply that arrives in pieces is working within seconds. One that sends nothing for this long is stuck, and asking
   // again is quick (a failed request is not charged); waiting out the full minute and a quarter made a one-line edit take
   // a minute and a half when the first call stalled and the second answered in twelve seconds.
@@ -110,6 +111,16 @@ router.post('/step', (req, res, next) => {
     res.write(JSON.stringify({ writing }) + '\n');
   };
   const tell = liveFiles(said);
+  // The caller has no fixed ceiling on a step: it gives up only when nothing at all arrives. So every real sign of life from
+  // the model (an answer piece or private reasoning) is passed on as a line. It carries no model text, only how much so far.
+  let beatAt = 0;
+  const beat = () => {
+    const now = Date.now();
+    if (!lines || res.destroyed || now - beatAt < BEAT_EVERY_MS) return;
+    beatAt = now;
+    if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    res.write(JSON.stringify({ alive: received.length }) + '\n');
+  };
   // The early-text channel hands over the whole text so far while it is written, so a file is named as it is started.
   const early = liveFilesFromWhole(said);
   const whileWriting = <T,>(run: () => Promise<T>): Promise<T> => (live ? withPartialSink(early, run) : run());
@@ -137,16 +148,16 @@ router.post('/step', (req, res, next) => {
       maximumOutputTokens: limits.maxTokens,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
         maxTokens: limits.maxTokens, temperature: 0.3, reasoningMode: limits.reasoningMode,
-        // A large repair is still being written after the ordinary five minutes. A silent call is stopped by the quiet
-        // limit below, so the total only has to bound a reply that never ends.
-        totalTimeoutMs: LONGEST_STEP_MS,
+        // No clock on the whole call: a large repair is still being written after any fixed time. A call that has gone
+        // silent is stopped by the quiet limit below, and the caller's own signal ends it when the person stops it.
+        totalTimeoutMs: 0,
         // A plan is one JSON object. Without this the model sometimes writes the whole build instead, or broken JSON.
         ...(body.data.step === 'plan' ? { json: true } : {}),
         // Silence means a hung call only when the reply arrives in pieces. A reply that arrives whole is silent while
         // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
         beforeDispatch: dispatch.beforeDispatch, onDispatch: () => quiet.alive(),
-        onActivity: () => { firstAt ||= Date.now(); quiet.alive(); }, signal: quiet.signal,
+        onActivity: () => { firstAt ||= Date.now(); quiet.alive(); beat(); }, signal: quiet.signal,
         credentialOverride: dispatch.credentialOverride,
         onDelta: (piece: string) => { received += piece; if (live) tell(piece); },
       }).finally(() => quiet.done()),

@@ -6,7 +6,7 @@ const screen = readFileSync(new URL('./runner.ts', import.meta.url), 'utf8');
 const steps = readFileSync(new URL('./modelSteps.ts', import.meta.url), 'utf8');
 
 test('builder steps leave the browser only through the signed-in Xroga API call to one fixed path', () => {
-  assert.match(screen, /modelSteps\(\(body, signal\) => apiFetchLines\('\/api\/browser-builder\/step', body, signal,/);
+  assert.match(screen, /modelSteps\(\(body, signal, alive\) => apiFetchLines\('\/api\/browser-builder\/step', body, signal,/);
   assert.doesNotMatch(screen + steps, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|https?:\/\//);
 });
 
@@ -36,4 +36,23 @@ test('a plain repair that has not answered in time is asked again, and the secon
   const out = await modelSteps(send, () => 'id', false, async () => undefined, {}, 20).repair('r', { 'a.js': 'y' }, ['f'], 'none');
   assert.equal(calls, 2);
   assert.deepEqual(out, { 'a.js': 'z' });
+});
+
+test('a reply that keeps showing signs of life is never cut off, however long it takes; silence is', async () => {
+  const { modelSteps } = await import('./modelSteps');
+  let calls = 0;
+  // Ten signs of life 8 ms apart: 80 ms in all, longer than the 30 ms silence limit, but never silent for 30 ms.
+  const steady = modelSteps((_body, signal, alive) => new Promise<unknown>((resolve, reject) => {
+    calls++;
+    signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    let beats = 0;
+    const tick = setInterval(() => { alive?.(); if (++beats === 10) { clearInterval(tick); resolve({ plan: ['a'] }); } }, 8);
+  }), () => 'id', false, async () => undefined, {}, 30);
+  assert.deepEqual(await steady.plan('x', 'none'), ['a']);
+  assert.equal(calls, 1);
+  calls = 0;
+  const silent = modelSteps((_body, signal) => new Promise<unknown>((_, reject) => { calls++; signal?.addEventListener('abort', () => reject(new Error('aborted'))); }),
+    () => 'id', false, async () => undefined, {}, 30);
+  await assert.rejects(silent.plan('x', 'none'), /took too long/);
+  assert.equal(calls, 3);
 });

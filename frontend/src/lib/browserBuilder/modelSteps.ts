@@ -4,7 +4,8 @@
  */
 import type { BuilderDeps, BuildFiles, Given, Need, Written } from './loop';
 
-export type SendStep = (body: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
+/** `alive` is called whenever the server sends anything for this step, so the wait is for silence, not for a clock. */
+export type SendStep = (body: Record<string, unknown>, signal?: AbortSignal, alive?: () => void) => Promise<unknown>;
 
 const isFiles = (value: unknown): value is BuildFiles =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value) && Object.values(value as object).every((body) => typeof body === 'string');
@@ -17,31 +18,39 @@ const shorten = (text: string) => (text.length <= 12_000 ? text : text.slice(0, 
 
 /** Failures that usually pass on their own (LangGraph's retry rule): the server was busy or the reply was unusable. */
 const PASSING = new Set([429, 502, 503, 504]);
-/** A step that has not answered by now is given up on and tried again, as LangGraph's run timeout does. */
-// Longer than the server's own limit, so a large file still being written is never thrown away here; the server
-// gives up on a silent call itself, after 75 seconds.
-const STEP_MS = 930_000;
-/** How long a repair that thinks hard is waited for before it is asked again without that. */
-const THINKING_MS = 240_000;
+/**
+ * A step is given up on only when nothing arrives for this long, and every sign of life from the server starts the
+ * count again, so a large reply that is still being written is never cut off by a clock. The server sends a line at
+ * least every couple of seconds while the model works and itself stops a silent model after 25 to 75 seconds, so this
+ * is only reached when the server or the connection has gone quiet.
+ */
+const SILENT_MS = 120_000;
+/**
+ * Before the first sign of life the server may be reading attached files and linked pages or waiting for its turn,
+ * none of which sends anything, and an older server sends nothing until the reply is whole. That wait is bounded
+ * separately and longer. It is not measured: it only has to outlast the server's own silent-call limit and preparation.
+ */
+const FIRST_SIGN_MS = 300_000;
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
-export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}, limit = STEP_MS): Pick<BuilderDeps, 'plan' | 'write' | 'repair'> {
+export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}, limit?: number): Pick<BuilderDeps, 'plan' | 'write' | 'repair'> {
   const kind = repository ? { repository: true } : {};
   const ask = async (first: Record<string, unknown>, signal?: AbortSignal) => {
     let body = first;
     for (let tried = 1; ; tried++) {
-      // A repair that thinks for a long time and has not answered in four minutes gets nothing back later either (a
-      // fifteen minute one failed the whole build). It is asked again as a plain patch, which answers in seconds.
-      // A plain repair has no such limit: the model writes about 30 tokens a second (measured 2026-12-16), so a
-      // four minute limit cut off replies that were still being written and started them again from nothing.
+      // A repair that thinks hard and then goes silent gets nothing back later either (a fifteen minute one failed the
+      // whole build). It is asked again as a plain patch, which answers in seconds. Only silence ends a step: a reply that
+      // is still arriving, thinking or writing, is never cut off by a fixed time and started again from nothing.
       const thinking = body.step === 'repair' && (body.effort === 'high' || body.effort === 'max');
       const own = new AbortController();
       const stop = () => own.abort();
       signal?.addEventListener('abort', stop, { once: true });
       let late = false;
-      const timer = setTimeout(() => { late = true; own.abort(); }, thinking ? Math.min(limit, THINKING_MS) : limit);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const arm = (ms: number) => { clearTimeout(timer); timer = setTimeout(() => { late = true; own.abort(); }, ms); };
+      arm(limit ?? FIRST_SIGN_MS);
       try {
-        return (await send({ ...body, attempt: newAttempt() }, own.signal)) as Reply;
+        return (await send({ ...body, attempt: newAttempt() }, own.signal, () => arm(limit ?? SILENT_MS))) as Reply;
       } catch (error) {
         if (late && !signal?.aborted) { error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 }); if (thinking) body = { ...body, effort: 'none' }; }
         if (tried >= 3 || signal?.aborted || !PASSING.has((error as { status?: number }).status ?? 0)) throw error;
