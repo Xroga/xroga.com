@@ -1,0 +1,101 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-BUILD-RUN-RECORD-20261219",
+  "baseSha": "f85eb47c5d0b51a8458cab332996b5c00f23959f",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "A browser build reports its status, effort, request label and a timeline of file names and sizes to a server-side record owned by the person, so a refresh or another device can see how it went. File contents are never sent or stored.",
+  "changedFiles": [
+    "supabase/migrations/20261219170000_build_runs.sql",
+    "backend/src/routes/buildRuns.ts",
+    "backend/src/routes/buildRuns.test.ts",
+    "backend/src/index.ts",
+    "frontend/src/lib/browserBuilder/buildRecorder.ts",
+    "frontend/src/lib/browserBuilder/buildRecorder.test.ts",
+    "frontend/src/lib/browserBuilder/runner.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "Local IndexedDB build session and resume",
+      "Files stay on the person's device"
+    ],
+    "extend": [
+      "Browser builder runner: one optional report hook"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Metadata record beside the existing browser builder; no second orchestrator, no server-side build execution.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": true,
+    "migrations": [
+      "20261219170000_build_runs.sql"
+    ],
+    "rollout": "Additive: one new table public.xroga_build_runs with RLS (owner read only); writes only through the API with the service role. Applied to project nzenxdfumxrnsmybazmo on 2026-12-19 with the owner's approval given in chat (\"Yes, write and apply\").",
+    "rollback": "drop table public.xroga_build_runs;"
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": true,
+      "description": "Session and message ids from the body only select rows of the verified user; the owner is always the verified tenant context. Cancel is keyed by verified user plus message id."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials changes."
+    },
+    "egress": {
+      "changed": false,
+      "description": "Same two first-party routes; the early request carries no files, project or web access."
+    },
+    "cost": {
+      "changed": true,
+      "description": "A run is no longer cancelled when the browser leaves, so an abandoned answer is completed and paid for. Reservation and settlement are unchanged; asking again for the same message cancels the earlier run."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    "backend: npx tsx --test src/routes/buildRuns.test.ts",
+    "frontend: TSX_TSCONFIG_PATH=frontend/tsconfig.json node --import tsx --test frontend/src/lib/browserBuilder/*.test.ts (148 pass)"
+  ],
+  "rollout": "API and website together. The browser sends records best-effort, so a missing or failing endpoint never affects a build.",
+  "rollback": "Redeploy the previous API revision and website deployment; then drop the table if the record is no longer wanted.",
+  "knownGaps": [
+    "No server-side resume: steps still run in the browser",
+    "Normal chat, Black Hole and Computer Agent do not write build records",
+    "No live proof until released"
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/missions/workspace-chat-reply-survives-leaving-20261219.json"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Not released yet"
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

@@ -8,6 +8,7 @@ import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCh
 import { dataWarnings, staticProblems } from './guards';
 import { projectKind } from './programs';
 import { runPlan, runWords } from './runPlan';
+import { createBuildRecorder } from './buildRecorder';
 import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
 import { browserDisk, createBuilderStore } from './builderStore';
@@ -24,7 +25,7 @@ export interface BuildView { session?: BuildSession; running: boolean; problem?:
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
-type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase };
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase; /** Tells the server how the build is going; never waited on. */ report?: (session: BuildSession, final?: boolean) => void };
 
 export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given) => Promise<Deps>, readRepository?: (repo: Repo) => Promise<{ files: Record<string, string>; outline?: string }>, ready?: () => Promise<void>) {
   const views = new Map<string, BuildView>();
@@ -94,9 +95,10 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           return found.length ? { ...ran, failures: [...found, ...ran.failures] } : ran;
         },
         save: async (next) => saveSession(storage(), mine, next),
-        onChange: (next) => { latest = next; show(next, true); },
+        onChange: (next) => { latest = next; show(next, true); steps.report?.(next); },
       }, controller.signal);
       show(finished, false);
+      steps.report?.(finished, true);
     } catch (error) {
       // A lost connection is not an ending: the build carries on once it is back.
       cut = !controller.signal.aborted && (error instanceof TypeError || globalThis.navigator?.onLine === false);
@@ -235,6 +237,7 @@ export const builds = createRunner(
     const watch: NonNullable<Deps['watch']> = {};
     // One id for this whole build, sent with every step, so a slow build can be followed through the API's logs.
     const trace = crypto.randomUUID();
+    const recorder = createBuildRecorder(trace, (record) => apiFetch('/api/build-runs', { method: 'POST', body: JSON.stringify(record) }));
     return {
       ...modelSteps((body, signal, alive) => apiFetchLines('/api/browser-builder/step', body, signal,
         (line) => {
@@ -242,6 +245,7 @@ export const builds = createRunner(
           else if (typeof line.effort === 'string' || typeof line.thought === 'number') watch.reasoning?.({ ...(typeof line.effort === 'string' ? { effort: line.effort } : {}), ...(typeof line.thought === 'number' ? { characters: line.thought } : {}) });
         }, alive, { 'X-Xroga-Trace': trace }), undefined, repository, undefined, given),
       watch,
+      report: (session, final) => recorder.record(session, final),
       look: (need, repo, signal) => apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...need, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal }),
       check: checkInBrowser,
       syntax: checkSyntax,
