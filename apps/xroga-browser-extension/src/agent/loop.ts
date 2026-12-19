@@ -155,9 +155,9 @@ export const RESULT_CAP = 250_000;
 export const MESSAGE_SOFT_LIMIT = 1_800;
 /** Tools that change a page or make something. A run that used none of them has not done what it may claim to have done. */
 /** How long after an action a screenshot waits, so it shows the page after the action (a sheet or tab switch repaints in about a second). */
-const SETTLE_AFTER_ACT_MS = 1200;
+const SETTLE_AFTER_ACT_MS = 500;
 /** When the action's own receipt already saw the page change and settle (its structure moved, then went quiet), a short repaint wait is enough. A page that draws on a canvas reports no change of its own, so it keeps the full wait. */
-const SETTLE_AFTER_SEEN_CHANGE_MS = 250;
+const SETTLE_AFTER_SEEN_CHANGE_MS = 120;
 const WORK_TOOLS = ['click', 'type', 'press', 'canvas', 'set', 'drag', 'fill_form', 'upload', 'batch', 'write_grid', 'site_action', 'make_document', 'edit_xlsx', 'compose_video', 'convert_image', 'convert_media', 'save_file', 'run_script_console', 'menu_path', 'plugin_act'];
 
 /** An answer that says something was made or done, from a run that took no action: the result may have been there already, or the claim may be false. The second opinion reads it. */

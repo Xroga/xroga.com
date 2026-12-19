@@ -991,6 +991,31 @@ Approvals: reading is free; sending, posting, applying and submitting forms need
   {
     verified: 'curated',
     md: `---
+name: handle-a-client-conversation
+description: Run a client conversation for the person from first message to deal: answer replies professionally, read the files a client sends, make and attach the documents they ask for, and tell from each answer whether the client is a real prospect or one who excludes the person.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: client reply answer respond follow up follow-up attachment rfp brief requirements proposal quote pdf document send file inbox thread conversation professional pitch eligible only usa country agency freelancer
+  requires: browser
+  risk: write
+  docs: ""
+---
+- Work in the person's own mailbox or platform tab (see work-with-the-persons-own-accounts), at the permission level in leads profile. Open the thread, read the whole of it and the lead's saved notes before writing.
+- Read what the client sent: open each attachment or linked file with read_file (Word, Excel, PowerPoint, PDF, CSV, text) or the provider's own viewer, and list their real requirements, dates, budget, deliverables and conditions. A file that cannot be read is said so; never answer as if it had been read.
+- Decide first whether the client can be served: a client who writes "only USA agencies", "no freelancers", "must be licensed", "local firms only" or "do not contact again if you are not X" excludes whoever is not X. Compare it with the person's real country, size and licences in leads profile. If the person does not qualify, record it with outreach reply kind not_eligible (the company is closed, nothing more is sent, and the reason is noted), say so to the person in one line, and write no pitch. If they do qualify, say so plainly in the answer. Never claim to be something the person is not.
+- Classify every answer for the lead book: interested, question, meeting, not_now, not_interested, unsubscribe, not_eligible, out_of_office, bounced, wrong_person; record it with outreach reply and the reply text, and use its result to decide the next step.
+- Answer like a professional: thank them for the specific thing they said, answer each of their questions in the order asked, state what the person will deliver with a timeline and a price or range only if the person gave one, propose one clear next step (a call time, a sample, a quote by a date), and keep it short. Use their name and their words; no template phrases; no promises the person did not make.
+- When they want a document (a proposal, quote, capability statement, answer to the requirements), build it from the person's real facts and the requirements you read, with save_file as docx or pdf, check it by reading it back, and attach it in the mail composer in the person's tab with upload. Say in the answer what is attached.
+- Run follow-ups from outreach due: a short, new, useful reminder at the planned gap, never the same text twice, stopping at the first no.
+- Before each send run outreach check (draft, channel, address) and fix what it names, then send within the person's permission level; after it is sent record it with outreach log and look for the sent confirmation. Report each thread in one line: client, what they wanted, what was sent, what happens next.
+Verify: every requirement in the answer comes from a file or message that was read; every attachment was opened after saving.
+Approvals: sending follows the person's permission level; any price, discount or commitment the person did not state is left for them.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
 name: work-with-the-persons-own-accounts
 description: Do a task through the services the person already uses (their sheet or CRM, business mailbox, SMS, social accounts, forms): find what they have, pick the way that works, do the work there, check it happened, and say what was really done.
 license: Xroga-internal

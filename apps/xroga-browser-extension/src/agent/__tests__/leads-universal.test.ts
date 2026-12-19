@@ -101,3 +101,17 @@ describe('the person\'s own accounts in the profile', () => {
     expect(shown).toContain('permission: ask_each');
   });
 });
+
+describe('clients that exclude the person', () => {
+  it('not_eligible closes the lead and the company', async () => {
+    const s = mem();
+    await save(s, [{ name: 'A', company: 'Acme', email: 'a@acme.example', email_source: 'https://acme.example/c' }, { name: 'B', company: 'Acme', email: 'b@acme.example', email_source: 'https://acme.example/c' }]);
+    const all = await s.get();
+    await manageOutreach({ action: 'log', entries: [{ id: all[0]!.id, channel: 'email', text: 'Hello A, saw your post.' }, { id: all[1]!.id, channel: 'email', text: 'Hello B, saw your site.' }] }, s, clock);
+    await manageOutreach({ action: 'reply', entries: [{ id: all[0]!.id, kind: 'not_eligible', note: 'only US agencies' }] }, s, clock);
+    const after = await s.get();
+    expect(after[0]!.stage).toBe('not_eligible');
+    expect(after[0]!.nextFollowUp).toBeUndefined();
+    expect(after[1]!.nextFollowUp).toBeUndefined();
+  });
+});

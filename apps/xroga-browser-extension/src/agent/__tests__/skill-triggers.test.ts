@@ -54,6 +54,7 @@ const SHOULD: Array<[string, string]> = [
   ['find dentists in leeds on google maps and linkedin company pages, give me the direct search urls', 'known-sites-direct-urls'],
   ['find dental clinics in manchester that need a new website, qualify each as a lead with a reason and give me the contact emails', 'find-and-qualify-local-leads'],
   ['find companies from an industry association member directory and public tender notices that could buy web design, and get their contacts', 'find-clients-from-directories-and-news'],
+  ['a client replied with an rfp pdf attached, read it, answer professionally and send back a proposal pdf', 'handle-a-client-conversation'],
   ['save these leads into my own google sheet and send the first email from my spacemail mailbox, i use hostinger for my site', 'work-with-the-persons-own-accounts'],
   ['i found twelve possible customers, decide which are worth contacting, who decides at each and drop the weak ones', 'qualify-a-prospect'],
   ['write the first message to this lead from the fact that they posted asking for a developer, do not make anything up', 'write-a-first-message-from-a-signal'],

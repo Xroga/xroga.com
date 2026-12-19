@@ -13,7 +13,7 @@ const MAIL_BODY_CHARS = 1_800;
 /** Mailboxes people own, not companies: two addresses at one of these are two unrelated people. */
 const PERSONAL_MAIL = /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|aol|proton|protonmail|gmx|mail|zoho|qq|163|yandex)\./i;
 const ENDED = new Set([STOP_STAGE, 'won', 'lost', 'not_interested', 'wrong_person', 'bounced']);
-const KINDS = ['interested', 'question', 'meeting', 'not_now', 'not_interested', 'unsubscribe', 'out_of_office', 'bounced', 'wrong_person'] as const;
+const KINDS = ['interested', 'question', 'meeting', 'not_now', 'not_interested', 'unsubscribe', 'out_of_office', 'bounced', 'wrong_person', 'not_eligible'] as const;
 
 export const OUTREACH_TOOL: AgentTool = {
   name: 'outreach',
@@ -297,10 +297,10 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<Result> 
         lead.stage = STOP_STAGE;
         lead.nextFollowUp = undefined;
         outcome = 'marked do not contact: never write to them again';
-      } else if (kind === 'not_interested' || kind === 'wrong_person') {
+      } else if (kind === 'not_interested' || kind === 'wrong_person' || kind === 'not_eligible') {
         lead.stage = kind;
         lead.nextFollowUp = undefined;
-        outcome = kind === 'wrong_person' ? 'closed; ask them who is the right person' : 'closed, no more follow-ups';
+        outcome = kind === 'wrong_person' ? 'closed; ask them who is the right person' : kind === 'not_eligible' ? 'closed: they only work with a kind of supplier (a country, size or licence) this person is not; never contact them again' : 'closed, no more follow-ups';
       } else if (kind === 'bounced') {
         lead.emailBad = true;
         const other = !!(lead.url || lead.phone || lead.website);
@@ -320,7 +320,7 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<Result> 
         stopSequence();
         outcome = `they answered: reply to them by ${lead.nextFollowUp}; the automatic follow-ups stopped`;
       }
-      if (!['out_of_office', 'wrong_person', 'bounced'].includes(kind) && kind !== 'interested' && kind !== 'question' && kind !== 'meeting') {
+      if (!['out_of_office', 'wrong_person', 'bounced'].includes(kind) /* not_eligible closes the company too */ && kind !== 'interested' && kind !== 'question' && kind !== 'meeting') {
         // A closed conversation closes the company's other sequences too, so nobody there is written to the next day.
         const dom = companyDomain(lead);
         for (const o of all) if (dom && o !== lead && companyDomain(o) === dom && o.stage !== STOP_STAGE && o.nextFollowUp) { o.nextFollowUp = undefined; o.notes.push({ at: today, text: `follow-ups stopped: ${who(lead)} at the same company answered ${kind}` }); }
