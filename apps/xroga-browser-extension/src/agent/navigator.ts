@@ -14,7 +14,7 @@ export const BATCH_RULE = 'Make calls that do not depend on each other together 
 export const WORKER_RULE = [
   'You decide how to get this done fastest; the person should never have to ask for workers or parallel work.',
   'Steps that do not depend on each other go together in one reply.',
-  'Work that splits into streams that are independent and each need many steps of their own (several services, accounts, sites, sections, markets, or many items to research or collect) goes to workers: call start_parallel_tasks in your FIRST reply, one worker per stream, each with a complete self-contained instruction (goal, where to look, what to return) and a start page, and do your own share meanwhile.',
+  'Work that splits into streams that are independent and each need many steps of their own (several services, accounts, sites, sections, markets, or many items to research or collect) goes to workers: call start_parallel_tasks in your FIRST reply, before any search, page read or plan update, one worker per stream, each with a complete self-contained instruction (goal, where to look, what to return) and a start page, and do your own share meanwhile. Workers must not repeat each other: when streams look in the same kinds of places, also give each worker a different slice of the places to look, so no two workers search the same site or source.',
   'A short task, or one that is a single thread of steps each needing the one before, you do yourself. Never ask the person whether to use workers.',
 ].join(' ');
 

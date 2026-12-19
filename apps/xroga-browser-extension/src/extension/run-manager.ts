@@ -60,7 +60,6 @@ import { toolsForRun } from '@src/agent/tools';
 import { skillFetch } from '@src/xroga/skill-fetch';
 import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
 import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
-import { serverSearch } from '@src/xroga/web-search';
 import { isStartOrResults } from '@src/browser-control/core/tools/web-search';
 import { AdaptiveCapacity } from './capacity';
 import { localContent } from '../local';
@@ -2253,8 +2252,8 @@ export class RunManager {
               // Read-only helpers, each in its own tab, run together; they never act, so nothing here needs an approval.
               const { jobs, problems } = parseJobs(call.input);
               if (!jobs.length) return { text: `error INVALID_ARGUMENT (nothing started)\n${problems.join('\n')}`, isError: true };
-              const search = canonical ? (query: string, stop?: AbortSignal) => serverSearch(canonical!.runId, query, stop) : undefined;
-              return runSubagents({ layer: layerPort(session, this.border), signal, search }, jobs, problems);
+              // Helpers search in the person's own browser tabs, where it can be seen, never through a hidden server search.
+              return runSubagents({ layer: layerPort(session, this.border), signal }, jobs, problems);
             }
             if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session, this.border), signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml, allowed: url => !isBlockedSite(url, this.permissions.blockedSites()) });
             if (call.toolName === 'outreach') return manageOutreach(call.input);
