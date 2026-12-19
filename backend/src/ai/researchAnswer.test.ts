@@ -416,7 +416,7 @@ test('one exact research approval completes its original rich answer, saves evid
    return Response.json(row);
   }
   if(url.pathname.endsWith('/settle_xroga_provider_budget')){
-   if(String(body.p_provider_request_id).startsWith('estimate:')){estimated++;assert.equal(body.p_output_tokens,0);}
+   if(String(body.p_provider_request_id).startsWith('estimate:')){estimated++;assert.ok(body.p_output_tokens<=100,'what a dropped call is charged is bounded by the time it was out');}
    const row=reservations.get(body.p_reservation_id);Object.assign(row,{status:'settled',settled_micro_usd:body.p_actual_micro_usd,provider_request_id:body.p_provider_request_id,
     actual_input_tokens:body.p_actual_input_tokens,cached_input_tokens:body.p_cached_input_tokens,output_tokens:body.p_output_tokens,reasoning_tokens:body.p_reasoning_tokens,tool_calls:body.p_tool_calls,search_calls:body.p_search_calls});return Response.json(row);
   }

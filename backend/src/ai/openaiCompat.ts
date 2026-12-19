@@ -220,10 +220,16 @@ function logModelUsage(result: ChatResult, usage: unknown): void {
  * for ever as "unknown". It is charged like a cut reply instead (owner decision 2026-12-15): for what was sent, with nothing
  * received. A refusal the provider itself answered (it has an HTTP status) is classified and handled as before.
  */
-export function withSentEstimate<E>(error: E, sent: boolean, modelId: ModelId, messages: unknown): E {
+export function withSentEstimate<E>(error: E, sent: boolean, modelId: ModelId, messages: unknown, generatedFor?: { sinceMs: number; maxTokens: number }): E {
   if (!sent || !(error instanceof Error) || (error as { status?: unknown }).status !== undefined || (error as { xrogaStreamed?: unknown }).xrogaStreamed) return error;
-  return Object.assign(error, { xrogaStreamed: { modelId, inputTokens: Math.ceil(JSON.stringify(messages).length / 4), outputTokens: 0, requestId: null } });
+  // A reply that arrives whole shows nothing until it is finished, so none seen does not mean none written: what the provider
+  // may have generated while the request was out is estimated at the speed measured for it (about 100 tokens a second), up
+  // to the most the call could write. A streamed reply shows its pieces as they come, so nothing arriving means nothing written.
+  const outputTokens = generatedFor ? Math.min(generatedFor.maxTokens, Math.max(0, Math.floor(generatedFor.sinceMs / 1000 * GENERATION_TOKENS_PER_SECOND))) : 0;
+  return Object.assign(error, { xrogaStreamed: { modelId, inputTokens: Math.ceil(JSON.stringify(messages).length / 4), outputTokens, requestId: null } });
 }
+
+const GENERATION_TOKENS_PER_SECOND = 100;
 
 export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispatch?:(wireBody:string)=>Promise<void>,reservationGuard=beforeDispatch,
   onTiming?: (phase: 'queue' | 'provider_headers', elapsedMs: number) => void, totalTimeoutMs = MODEL_PROVIDER_TIMEOUT_MS): OpenAI {
@@ -366,6 +372,8 @@ export async function chatCompletion(
       ? process.env.ZURELAY_JSON_SCHEMA_VERIFIED === '1' ? opts.responseFormat : { type: 'json_object' as const }
       : opts.json ? { type: 'json_object' as const } : undefined;
     messages=snapshotModelEgressPayload(messages,endpoint.apiKey);
+    let requestSent=false;
+    let sentAt=0;
     const client = createModelProviderClient(endpoint,async wire=>{
       checkCancellation();
       const current=resolveEndpoint(modelId,opts.credentialOverride);
@@ -373,8 +381,12 @@ export async function chatCompletion(
       assertProviderControls(wire,modelId,endpoint.provider,taskReasoningMode(opts.reasoningMode));
       if(!isDeepStrictEqual(JSON.parse(wire).response_format,responseFormat))modelAdmissionDenied();
       await opts.beforeDispatch!(wire);checkCancellation();
+      requestSent=true;
+      sentAt=Date.now();
     },opts.beforeDispatch,undefined,opts.signal?0:undefined);
-    const completion = await withProviderTemperature(modelId === 'claude_sonnet_5_5' ? undefined : opts.temperature ?? 0.4, (temperature) =>
+    let completion;
+    try {
+    completion = await withProviderTemperature(modelId === 'claude_sonnet_5_5' ? undefined : opts.temperature ?? 0.4, (temperature) =>
       client.chat.completions.create(
         {
           model: endpoint.apiModel,
@@ -388,6 +400,7 @@ export async function chatCompletion(
         opts.signal ? { signal: opts.signal } : undefined,
       ),
     );
+    } catch (error) { throw withSentEstimate(error, requestSent, modelId, messages, { sinceMs: Date.now() - sentAt, maxTokens: opts.maxTokens ?? 393_216 }); }
     const diagnostics = new CompletionDiagnostics();
     diagnostics.observe(completion, false);
     const usage = completion.usage;
