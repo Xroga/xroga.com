@@ -991,6 +991,72 @@ Approvals: reading is free; sending, posting, applying and submitting forms need
   {
     verified: 'curated',
     md: `---
+name: inspect-and-improve-a-database
+description: Analyse and improve a database the person owns (schema, indexes, slow queries, data quality, design) through their own admin page or a connected tool: read-only inspection first, in parallel; one careful writer afterwards.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: database sql postgres postgresql mysql mariadb sqlite supabase mongodb schema index indexes slow query queries performance duplicates clean data migration backup table tables row rows admin phpmyadmin adminer dashboard optimize
+  requires: browser
+  risk: write
+  docs: ""
+---
+- Find the way in that the person already has: a connected tool or app listed for this run, or the provider's own admin page open and signed in (a SQL editor in the Supabase, Neon, PlanetScale or cloud console, phpMyAdmin, Adminer, a hosting panel). Never ask for a password or connection string in chat and never type one; if a sign-in is needed, say so and wait.
+- Inspect first and change nothing: list tables with row counts, columns and types, keys and relations, indexes, and the slowest or most frequent queries the tool shows (query statistics, logs, an explain plan on the suspect query). Independent inspections (structure, query speed, data quality, size and growth) are read-only and go to separate workers at the same time when the database is large; a small one you read yourself.
+- Data quality checks to run as read-only queries: duplicate keys or near-duplicate rows, missing values in required columns, rows pointing at records that no longer exist, impossible dates or amounts, inconsistent formats. Report each with a count and a few example rows.
+- Report findings before any change: what is wrong, how sure you are, the evidence (a count, a plan, a timing), the proposed fix, and what could go wrong. Rank by effect.
+- Changes are made by ONE writer, one at a time, never by several workers: take a backup or export first (or run inside a transaction you can roll back), change the smallest thing, check the effect with the same query as before, and only then do the next. Deleting data, dropping or renaming columns, and anything on a production database need the person's yes for that exact statement.
+- Show before and after numbers for every fix (row counts, query time, plan) and keep a short log of the statements run.
+Verify: every claimed improvement has a before and after taken from the database itself.
+Approvals: reading is free; every write, delete, schema change or index on a live database is shown first and waits for the person's yes.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: use-connected-tool-servers
+description: Use the connected apps and tool servers (MCP) available to this run, or find and add a suitable one with the person's approval, when one call can do what many page steps would.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: mcp tool server connector connected app plugin integration api use connect add server tools available github slack notion drive calendar gmail sheets crm zapier
+  requires: connected_app
+  risk: write
+  docs: ""
+---
+- Look at what this run already has: the tools whose names begin with plugin_ or mcp, and the connected apps in the run's notes. A connected app that answers in one call beats clicking through its web pages; use it for reading, searching and bulk work, and check what it returns against the page when the result matters.
+- If nothing connected fits, the notes may list public tool servers that fit the request. Say what the server is, what it can do and that it is third-party, and add it only after the person approves (the mcp action). Never add one silently and never send the person's private data to a server they did not approve.
+- Many independent calls to a connected app (reading ten records, listing ten files) go in one reply together. Calls that change something follow the person's permission level and are shown first when they are not covered.
+- When a connected app is not signed in or a call fails, say exactly which and what the person must do (sign in, approve access), carry on with the browser meanwhile, and retry once the person says it is done. A missing connector never ends the task: the person's own tab on the same service is the fallback.
+Verify: anything saved or sent through a connected app is read back from that app.
+Approvals: adding a server and every call that changes data outside this browser need the person's approval unless their permission level already covers it.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: plan-and-prepare-an-ads-campaign
+description: Study a business and prepare a Google Ads or Meta Ads campaign from parallel research (business, keywords or audiences, structure, competitors, tracking, account history), then build it paused and hand it over for approval.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: ads campaign plan google ads meta ads keywords audiences budget bidding structure competitors landing page conversion tracking account performance qualified customers leads profitable prepare launch
+  requires: browser
+  risk: write
+  docs: ""
+---
+- Understand the business first: what it sells, to whom, where, at what price, and what one customer is worth; the goal (calls, forms, sales, messages); the landing page that will receive the traffic and whether it works and tracks. Ask once for anything that decides the plan and is not on the website.
+- Run the studies side by side as read-only workers (see split-work-across-specialist-workers): business and offer; keywords or audiences and their intent; competitors and their ads, offers and pages; tracking and landing-page check; and, if the person's ad account is open and signed in, its history, spend, waste and what already works. Each returns facts with sources, not opinions.
+- Then decide as one: campaign types, structure, targeting, budget split, bidding, ad copy angles and the tracking that must exist. The structure follows the research; say which finding supports each choice. Use the Google Ads and Meta Ads skills for the account screens.
+- Build only as drafts: campaigns created paused, with budgets and bids set but nothing live. Read the finished draft back from the account and give the person a clear summary: structure, budget, targeting, ad texts, tracking, what is still missing.
+- Never turn a campaign on, raise a budget, add a payment method or change a live campaign without the person's explicit yes for that exact change; spending money is always theirs to approve.
+Verify: the draft shown in the account matches the plan.
+Approvals: launching, budget changes, payment and edits to live campaigns each need the person's yes.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
 name: split-work-across-specialist-workers
 description: Turn a request with several independent parts (several service categories to find clients for, a wide ad or database study, research across many sources) into specialist workers that run at the same time, then merge, check and save one result.
 license: Xroga-internal
