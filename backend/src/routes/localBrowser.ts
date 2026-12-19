@@ -954,7 +954,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       const { confirmation: done, execution } = finished;
       const receipt = done.receipt;
       if (execution.toolSlug !== action.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
+      return res.json({ receiptId: receipt.id, result: execution.resultText });
     }
     return res.json({ approval: { id: confirmation.id, summary: confirmation.summary, account: confirmation.approval.accountReference,
       argumentsPreview: confirmation.argumentsPreview, risk: outcome.plan.risk } });
@@ -977,7 +977,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const { confirmation, execution } = await plugins.confirm(actor, approvalId, { toolkit: action.toolkit.toLowerCase(), toolSlug: action.slug });
     const receipt = confirmation.receipt;
     if (execution.toolSlug !== action.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
+    return res.json({ receiptId: receipt.id, result: execution.resultText });
   }));
 
   // ---- Durable, asynchronous connected-app reads (operation table). No run lease, no 45 s wait: the request only accepts the work.
@@ -1159,7 +1159,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       await assertPluginRun(req, localRecord(await runs.load(actor.userId, row.runId), actor.userId));
       const receipt = confirmation.receipt;
       if (execution.toolSlug !== read.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
+      return res.json({ receiptId: receipt.id, result: execution.resultText });
     }
     return res.json({ approval: { id: approval.id, summary: approval.summary,
       account: approval.approval.accountReference, argumentsPreview: approval.argumentsPreview } });
@@ -1183,7 +1183,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     await assertPluginRun(req, localRecord(await runs.load(actor.userId, row.runId), actor.userId));
     const receipt = confirmation.receipt;
     if (execution.toolSlug !== read.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
+    return res.json({ receiptId: receipt.id, result: execution.resultText });
   }));
 
   router.post('/runs/:runId/turn', withLease(async (req, res, rt, row, lease) => {
