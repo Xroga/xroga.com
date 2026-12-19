@@ -81,7 +81,7 @@ export interface RetryPolicy {
   maxMs: number;
 }
 
-export const DEFAULT_RETRY: RetryPolicy = { attempts: 3, baseMs: 1000, maxMs: 30_000 };
+export const DEFAULT_RETRY: RetryPolicy = { attempts: 6, baseMs: 400, maxMs: 10_000 };
 
 export interface TurnRequest {
   chat: ChatModel;

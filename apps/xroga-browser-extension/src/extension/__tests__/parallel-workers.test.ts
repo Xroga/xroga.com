@@ -329,3 +329,16 @@ describe('a worker that goes silent', () => {
     expect(h.opened.length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('workers start at the same moment', () => {
+  it('three workers take about one start time, not three', async () => {
+    let n = 0;
+    const { workers } = harness({ open: async () => { n++; await new Promise(r => setTimeout(r, 120)); return { conversationId: `c${n}`, windowId: 7, tabId: n }; }, activeLimit: () => 6 });
+    const t0 = performance.now();
+    await workers.start('parent', { tasks: [task(1), task(2), task(3), task(4)] });
+    const took = performance.now() - t0;
+    // the first opens the window (120 ms), the other three join it together (120 ms): well under four in a row (480 ms)
+    expect(took).toBeLessThan(380);
+    expect(n).toBe(4);
+  });
+});

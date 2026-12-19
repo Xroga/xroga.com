@@ -277,6 +277,9 @@ export class ParallelWorkers {
     while (changed) {
       changed = false;
       const mine = Object.values(jobs).filter(j => j.parentId === parentId);
+      // Every task that may start now is chosen first and marked starting (so the limit and the shared-thing rule count it), then they are all opened together:
+      // workers start at the same moment, not one after another.
+      const batch: WorkerJob[] = [];
       for (const job of mine.filter(j => j.state === 'waiting')) {
         const deps = job.after.map(label => mine.find(j => j.label === label));
         const broken = deps.find(d => d && isEnded(d.state) && d.state !== 'completed');
@@ -292,21 +295,34 @@ export class ParallelWorkers {
         // Exclusive control of a shared thing: wait while another task holds the same resource.
         if (job.resource && mine.some(j => j !== job && isActive(j.state) && j.resource === job.resource)) continue;
         job.state = 'starting';
+        batch.push(job);
+      }
+      if (batch.length) {
         await this.deps.save(jobs);
-        try {
-          const opened = await this.deps.open(parentId, { instruction: this.#handoff(job, jobs), url: job.url, window: mine.find(j => j !== job && isActive(j.state) && j.windowId !== undefined)?.windowId });
-          job.conversationId = opened.conversationId;
-          job.windowId = opened.windowId;
-          job.tabId = opened.tabId;
-          if (!isEnded(job.state)) {
-            job.state = 'running';
-            job.startedAt = this.deps.now();
+        const openOne = async (job: WorkerJob) => {
+          try {
+            const opened = await this.deps.open(parentId, { instruction: this.#handoff(job, jobs), url: job.url, window: mine.find(j => j !== job && isActive(j.state) && j.windowId !== undefined)?.windowId });
+            job.conversationId = opened.conversationId;
+            job.windowId = opened.windowId;
+            job.tabId = opened.tabId;
+            if (!isEnded(job.state)) {
+              job.state = 'running';
+              job.startedAt = this.deps.now();
+            }
+          } catch (error) {
+            job.state = 'failed';
+            job.endedAt = this.deps.now();
+            job.result = `The worker could not start: ${error instanceof Error ? error.message : 'unknown error'}`.slice(0, 300);
+            this.deps.onWorkerOutcome?.('pressure');
           }
-        } catch (error) {
-          job.state = 'failed';
-          job.endedAt = this.deps.now();
-          job.result = `The worker could not start: ${error instanceof Error ? error.message : 'unknown error'}`.slice(0, 300);
-          this.deps.onWorkerOutcome?.('pressure');
+        };
+        // The first window of a parent is made once; the rest join it, all at the same time.
+        const haveWindow = mine.some(j => isActive(j.state) && j.windowId !== undefined);
+        if (!haveWindow) {
+          await openOne(batch[0]!);
+          await Promise.all(batch.slice(1).map(openOne));
+        } else {
+          await Promise.all(batch.map(openOne));
         }
         await this.deps.save(jobs);
         changed = true;
