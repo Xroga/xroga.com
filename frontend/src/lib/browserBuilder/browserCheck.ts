@@ -118,7 +118,7 @@ export function checkFromReport(report: PreviewCheckReport | undefined): CheckRe
       ...report.failed.map((item) => `Using “${item.name}” raised: ${item.error}`),
       ...report.quiet.map((name) => `Nothing happens when “${name}” is used. Make it do what its label says, or remove it.`),
     ],
-    checked: ['Opened the page', `Tried ${report.pressed} ${report.pressed === 1 ? 'control' : 'controls'}`, ...(report.responded ? ['Used the keyboard and the pointer on the screen, and it responded'] : [])],
+    checked: ['Opened the page', ...(report.pressed > 0 ? [`Tried ${report.pressed} ${report.pressed === 1 ? 'control' : 'controls'}`] : []), ...(report.responded ? ['Used the keyboard and the pointer on the screen, and it responded'] : [])],
     unchecked: [...(!report.responded && report.canvas ? ['Used the keyboard and the pointer on the screen, but a drawing on a canvas cannot be read, so its response was not seen'] : []), ...NOT_TRIED],
   };
 }

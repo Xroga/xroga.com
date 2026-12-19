@@ -77,7 +77,8 @@ export function buildSummary(session: BuildSession): string {
     made.length ? `Made with ${made.map(logoed).join(', ')}` : '',
     services(changed.map((name) => session.files[name]!)),
     // The model's own words already say what was made; the plan stands in when it said nothing.
-    own ? '' : part('hammer blue', finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
+    // A finished build's steps are already shown ticked in the plan above; listing them again was a second copy of the same story.
+    own || finished ? '' : part('hammer blue', 'Done so far', steps.filter((step) => step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),
     // "Outside services, sign-in and saved data" is only worth saying when the code reaches for one.
     checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), (session.check?.unchecked ?? []).filter((item) => !/^Outside services, sign-in/.test(item) || /fetch\(|XMLHttpRequest|WebSocket|supabase|<form[^>]*action|sign.?in|log.?in|password/i.test(code))),

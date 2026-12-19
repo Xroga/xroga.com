@@ -9,7 +9,7 @@ import { inPlainWords } from '@/lib/browserBuilder/summary';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { asAdded } from '@/components/code/DiffView';
 import type { BuildSession } from '@/lib/browserBuilder/loop';
-import { changedFiles, closingSummary, phaseWhy } from '@/lib/browserBuilder/cardNotes';
+import { changedFiles, phaseWhy } from '@/lib/browserBuilder/cardNotes';
 
 const NOW_DOING = { planning: 'Thinking', writing: 'Writing the files', checking: 'Running and checking it', repairing: 'Fixing what failed' } as const;
 
@@ -91,9 +91,7 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   if (why) say('now', why);
   if (running && doing) stream.push({ type: 'step', id: 'now', family: session.status === 'checking' ? 'verify' : session.status === 'planning' ? 'other' : 'write', state: 'live', text: doing });
 
-  // The closing line carries the real counts of what the finished build did.
-  const closing = running ? undefined : closingSummary(session, time?.end ? time.end - time.start : undefined);
-  if (closing) say('summary', closing);
+  // The finished build's counts are in the header above and in the one summary below; a third copy here repeated them.
   const steps = stream.filter((entry) => entry.type === 'step');
   const completed = steps.filter((entry) => entry.state === 'done').length;
   const failed = steps.filter((entry) => entry.state === 'failed').length;
