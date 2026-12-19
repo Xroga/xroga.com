@@ -70,16 +70,8 @@ export function resolveStartEffort(prompt: string | undefined | null): StartDeci
   if (!text) return { effort: 'none', reason: 'default' };
   if (EXPLICIT_MAX.test(text)) return { effort: 'max', reason: 'explicit_effort' };
   if (EXPLICIT_HIGH.test(text)) return { effort: 'high', reason: 'explicit_effort' };
-  const hits = advancedHits(text);
-  const exceptional = EXCEPTIONAL.test(text);
-  const keepFast = KEEP_FAST.test(text);
-  if (FULL_CAPABILITY.test(text) && !keepFast && text.length >= SUBSTANTIAL_CHARS) {
-    // "All capabilities" is a capability request; it reaches max only when the task is plainly exceptional as well.
-    return exceptional && hits >= 3 ? { effort: 'max', reason: 'explicit_capability' } : { effort: 'high', reason: 'explicit_capability' };
-  }
-  if (keepFast && !(exceptional && hits >= 3)) return { effort: 'none', reason: 'default' };
-  if (exceptional && hits >= 3) return { effort: 'max', reason: 'explicit_complexity' };
-  if (hits >= 2 || (hits >= 1 && text.length >= 400)) return { effort: 'high', reason: 'explicit_complexity' };
+  // Owner decision 2026-12-19: wording that describes advanced work ("advanced", "premium", "full potential") never raises the
+  // starting level. A task starts at none and moves up only after genuine failed attempts; only an explicit effort request counts.
   return { effort: 'none', reason: 'default' };
 }
 

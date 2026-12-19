@@ -83,7 +83,7 @@ test('the same failure id replayed after a reconnect or resume is not counted tw
 
 // ── V14 §8 items 9-11: early escalation ────────────────────────────────────────────────────────────────────────────────
 
-test('V14-9: clearly advanced requirements start at high, ordinary and merely "advanced website" requests do not start at max', () => {
+test('V14-9 (changed 2026-12-19): advanced wording starts at none; effort rises only after failures', () => {
   for (const prompt of [
     'Build a highly advanced, premium UI/UX with complex animations and interactions.',
     'Create a sophisticated animated 3D scene.',
@@ -93,14 +93,13 @@ test('V14-9: clearly advanced requirements start at high, ordinary and merely "a
     'Build a premium highly advanced dashboard with sophisticated transitions, data visualizations and responsive interactions.',
   ]) {
     const start = resolveStartEffort(prompt);
-    assert.equal(start.effort, 'high', prompt);
-    assert.equal(start.reason, 'explicit_complexity');
+    assert.deepEqual(start, { effort: 'none', reason: 'default' }, prompt);
   }
 });
 
-test('V14-10: exceptional complexity can start at max when the wording is clearly exceptional', () => {
+test('V14-10 (changed 2026-12-19): exceptional complexity wording still starts at none', () => {
   const start = resolveStartEffort('Build an exceptionally complex interactive 3D scene with multiple interdependent systems, sophisticated animation and a distributed multi-service backend.');
-  assert.deepEqual(start, { effort: 'max', reason: 'explicit_complexity' });
+  assert.deepEqual(start, { effort: 'none', reason: 'default' }, 'wording about complexity never raises the starting level');
 });
 
 test('V14-11: refinement counts only when the feedback agrees with a recorded check of the artifact, never on a keyword alone', () => {
@@ -208,11 +207,11 @@ test('V15-1/2/3: ordinary starts at none; explicit full High effort starts at hi
   assert.equal(resolveStartEffort('Set max retries to 5 and use max-width on the card').effort, 'none');
 });
 
-test('V15-4: full potential and all capabilities on a substantial task starts at high; max only when plainly exceptional', () => {
-  assert.deepEqual(resolveStartEffort('Use your full potential and all capabilities. ' + SUBSTANTIAL), { effort: 'high', reason: 'explicit_capability' });
+test('V15-4 (changed 2026-12-19): full potential, all capabilities and exceptional wording still start at none', () => {
+  assert.deepEqual(resolveStartEffort('Use your full potential and all capabilities. ' + SUBSTANTIAL), { effort: 'none', reason: 'default' });
   assert.equal(resolveStartEffort('Use your full potential.').effort, 'none', 'a short request is not a substantial task');
   const exceptional = 'Use your full potential and all capabilities. Build an exceptionally complex interactive 3D scene with multiple interdependent systems, sophisticated animation and a distributed multi-service backend.';
-  assert.equal(resolveStartEffort(exceptional).effort, 'max');
+  assert.equal(resolveStartEffort(exceptional).effort, 'none');
 });
 
 test('V15-5: "use all tools but keep it fast" and quick/simple requests stay at none', () => {
