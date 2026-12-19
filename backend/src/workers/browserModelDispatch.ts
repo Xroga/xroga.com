@@ -49,6 +49,8 @@ export async function dispatchBrowserModel(input:{job:BrowserJob;authority:Brows
   const result=await withTenantModelReservation({scope,modelId:input.modelId,
     payload:{messages:body.messages,tools:body.tools},estimatedInputTokens:input.estimatedInputTokens,
     maximumOutputTokens:input.maximumOutputTokens,idempotencyKey:input.idempotencyKey,
+    // A browser turn that is cancelled or times out gives its reservation back at once; the plan is not held for a call that returned nothing.
+    releaseUncertain:true,
     execute:async dispatch=>{
       input.onTiming?.('reservation', performance.now() - reserveStarted);
       const endpoint=resolveEndpoint(input.modelId,dispatch.credentialOverride);
