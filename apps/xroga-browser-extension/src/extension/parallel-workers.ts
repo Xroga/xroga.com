@@ -55,6 +55,8 @@ export interface WorkerJob {
   parentId: string;
   conversationId?: string;
   windowId?: number;
+  /** The worker's own tab inside the (shared) worker window. */
+  tabId?: number;
   instruction: string;
   url: string;
   state: WorkerState;
@@ -72,6 +74,8 @@ export interface WorkerJob {
 export interface WorkerTask {
   instruction: string;
   url: string;
+  /** An existing background window of this parent's workers: the worker opens a tab there instead of a new window. */
+  window?: number;
 }
 
 export interface WorkerDeps {
@@ -80,7 +84,7 @@ export interface WorkerDeps {
   load: () => Promise<Record<string, WorkerJob>>;
   save: (jobs: Record<string, WorkerJob>) => Promise<void>;
   /** Opens the worker's window and conversation and starts its run. Resolves once the run has started. */
-  open: (parentId: string, task: WorkerTask) => Promise<{ conversationId: string; windowId?: number }>;
+  open: (parentId: string, task: WorkerTask) => Promise<{ conversationId: string; windowId?: number; tabId?: number }>;
   /** How many workers this parent may run at once (from the account limit the server reported). Three when absent. */
   activeLimit?: (parentId: string) => number;
   /** Told how each worker went, so capacity can adapt: a clean finish makes room, a failure to start or a failed end shows pressure. */
@@ -92,6 +96,8 @@ export interface WorkerDeps {
   deadlineMs?: number;
   stop: (conversationId: string) => void;
   closeWindow: (windowId: number) => Promise<void>;
+  /** Closes one worker's tab. With it, workers share one background window (closed with its last worker) instead of one window each. */
+  closeTab?: (tabId: number) => Promise<void>;
   /** The reason a start page is not allowed (not HTTPS, a blocked site), or null. */
   refuse: (url: string) => string | null;
   wait: (ms: number, signal?: AbortSignal) => Promise<void>;
@@ -288,9 +294,10 @@ export class ParallelWorkers {
         job.state = 'starting';
         await this.deps.save(jobs);
         try {
-          const opened = await this.deps.open(parentId, { instruction: this.#handoff(job, jobs), url: job.url });
+          const opened = await this.deps.open(parentId, { instruction: this.#handoff(job, jobs), url: job.url, window: mine.find(j => j !== job && isActive(j.state) && j.windowId !== undefined)?.windowId });
           job.conversationId = opened.conversationId;
           job.windowId = opened.windowId;
+          job.tabId = opened.tabId;
           if (!isEnded(job.state)) {
             job.state = 'running';
             job.startedAt = this.deps.now();
@@ -351,7 +358,7 @@ export class ParallelWorkers {
         job.endedAt = this.deps.now();
         job.result = `This worker produced no result within ${Math.round(limit / 60_000)} minutes and was stopped. Do the part it was given yourself, or start it again with a narrower task.`;
         if (job.conversationId) toStop.push(job.conversationId);
-        if (job.windowId !== undefined) await this.deps.closeWindow(job.windowId).catch(() => undefined);
+        await this.#release(job, jobs);
         changed = true;
       }
       if (changed) {
@@ -407,7 +414,7 @@ export class ParallelWorkers {
       }
       if (job.state !== 'cancelled') this.deps.onWorkerOutcome?.(job.state === 'completed' ? 'success' : 'pressure');
       await this.deps.save(jobs);
-      if (job.windowId !== undefined) await this.deps.closeWindow(job.windowId).catch(() => undefined);
+      await this.#release(job, jobs);
       await this.#dispatch(job.parentId, jobs);
     });
   }
@@ -423,27 +430,37 @@ export class ParallelWorkers {
         job.endedAt = this.deps.now();
         job.result = reason;
         if (job.conversationId) toStop.push(job.conversationId);
-        if (job.windowId !== undefined) await this.deps.closeWindow(job.windowId).catch(() => undefined);
+        await this.#release(job, jobs);
       }
       await this.deps.save(jobs);
     });
     for (const id of toStop) this.deps.stop(id);
   }
 
-  /** A worker window was closed by the person: only that worker fails, and the tasks after it do not start. */
+  /** Frees what a finished worker held: its tab, and the shared window once no other worker of any state still needs it. */
+  async #release(job: WorkerJob, jobs: Record<string, WorkerJob>): Promise<void> {
+    if (job.tabId !== undefined && this.deps.closeTab) await this.deps.closeTab(job.tabId).catch(() => undefined);
+    if (job.windowId === undefined) return;
+    const shared = Object.values(jobs).some(j => j !== job && j.windowId === job.windowId && !isEnded(j.state));
+    if (!shared) await this.deps.closeWindow(job.windowId).catch(() => undefined);
+  }
+
+  /** A worker window was closed by the person: every worker in it fails, and the tasks after them do not start. */
   async windowClosed(windowId: number): Promise<void> {
-    let stop: string | undefined;
+    const stop: string[] = [];
     await this.#locked(async () => {
       const jobs = await this.#jobs();
-      const job = Object.values(jobs).find(j => j.windowId === windowId && !isEnded(j.state));
-      if (!job) return;
-      job.state = 'failed';
-      job.endedAt = this.deps.now();
-      job.result = 'The worker window was closed.';
-      stop = job.conversationId;
+      const hit = Object.values(jobs).filter(j => j.windowId === windowId && !isEnded(j.state));
+      if (!hit.length) return;
+      for (const job of hit) {
+        job.state = 'failed';
+        job.endedAt = this.deps.now();
+        job.result = 'The worker window was closed.';
+        if (job.conversationId) stop.push(job.conversationId);
+      }
       await this.deps.save(jobs);
-      await this.#dispatch(job.parentId, jobs);
+      for (const parentId of new Set(hit.map(j => j.parentId))) await this.#dispatch(parentId, jobs);
     });
-    if (stop) this.deps.stop(stop);
+    for (const id of stop) this.deps.stop(id);
   }
 }

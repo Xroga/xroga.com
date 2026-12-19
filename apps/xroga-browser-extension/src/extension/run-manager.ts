@@ -64,6 +64,7 @@ import { withServerSearch } from '@src/agent/server-search';
 import { serverSearch } from '@src/xroga/web-search';
 import { AdaptiveCapacity } from './capacity';
 import { localContent } from '../local';
+import { requestPersistence } from '../local/content-store';
 import { ParallelWorkers, PARALLEL_TOOLS, workersFor, type WorkerJob } from './parallel-workers';
 import { BATCH_TOOL } from '@src/agent/batch-plan';
 import { FIND_SKILL_TOOL, READ_SKILL_TOOL } from '@src/agent/skill-catalog';
@@ -245,6 +246,7 @@ export class RunManager {
       defaultUrl: SEARCH_HOME,
       stop: conversationId => this.#stop(conversationId),
       closeWindow: windowId => chrome.windows.remove(windowId),
+      closeTab: tabId => chrome.tabs.remove(tabId),
       refuse: url => {
         if (!isStartUrl(url) || (XROGA_PRODUCT && !browserTarget(url))) return 'the start page must be an https page.';
         return isBlockedSite(url, this.permissions.blockedSites()) ? 'that site is blocked in Settings.' : null;
@@ -256,6 +258,8 @@ export class RunManager {
         }),
     });
     // While a run is in progress the worker is poked every 20 seconds so Chrome does not suspend it mid-task (agent-webbridge's keepalive).
+    // Ask the browser to keep this device's stored task results unless the person clears them; a refusal changes nothing.
+    void requestPersistence().catch(() => undefined);
     startHeartbeat(() => this.#runs.size > 0, () => void chrome.runtime.getPlatformInfo?.(() => undefined));
     // Tabs the agent opens are muted when opened in the background and closed after a long idle time; the person's own tabs are never touched.
     onLayerTabOpened((tabId, background) => void trackAgentTab(tabId, background).catch(() => undefined));
@@ -2519,11 +2523,15 @@ The name ${asked} was not offered in this task. Do not search again: call one of
    * Opens one worker: a window on its start page, a conversation of its own that owns that tab, the assignment as its first message, and
    * a run of its own (a canonical run in the product, with its own turn counter and reservations). It has the parent's mode and live model.
    */
-  async #openWorker(parentId: string, task: { instruction: string; url: string }): Promise<{ conversationId: string; windowId?: number }> {
-    const created = await chrome.windows.create({ url: task.url, focused: false, type: 'normal' });
+  async #openWorker(parentId: string, task: { instruction: string; url: string; window?: number }): Promise<{ conversationId: string; windowId?: number; tabId?: number }> {
+    // Workers of one parent share one background window and each gets a tab in it; a window is created only for the first worker (or when the shared one is gone).
+    let sharedTab: chrome.tabs.Tab | undefined;
+    if (task.window !== undefined) sharedTab = await chrome.tabs.create({ windowId: task.window, url: task.url, active: false }).catch(() => undefined);
+    const created = sharedTab ? ({ id: sharedTab.windowId, tabs: [sharedTab] } as chrome.windows.Window) : await chrome.windows.create({ url: task.url, focused: false, type: 'normal' });
     const tabId = created?.tabs?.[0]?.id;
     if (!created || created.id === undefined || tabId === undefined) {
-      if (created?.id !== undefined) await chrome.windows.remove(created.id).catch(() => undefined);
+      if (sharedTab?.id !== undefined) await chrome.tabs.remove(sharedTab.id).catch(() => undefined);
+      else if (created?.id !== undefined) await chrome.windows.remove(created.id).catch(() => undefined);
       throw new Error('Chrome did not open a worker window.');
     }
     const win = created as chrome.windows.Window & { id: number };
@@ -2552,9 +2560,10 @@ The name ${asked} was not offered in this task. Do not search again: call one of
       if (updated) this.emit(conversation.id, { type: 'conversation', conversation: updated });
       this.emit(conversation.id, { type: 'message_end', entry: { kind: 'user', id: entry.id, text, at: entry.at } });
       this.#launch(conversation.id, undefined, live);
-      return { conversationId: conversation.id, windowId: win.id };
+      return { conversationId: conversation.id, windowId: win.id, tabId };
     } catch (error) {
-      await chrome.windows.remove(win.id).catch(() => undefined);
+      if (sharedTab) await chrome.tabs.remove(tabId).catch(() => undefined);
+      else await chrome.windows.remove(win.id).catch(() => undefined);
       if (made && !this.#runs.has(made)) {
         this.#workerConversations.delete(made);
         await deleteConversation(made).catch(() => undefined);

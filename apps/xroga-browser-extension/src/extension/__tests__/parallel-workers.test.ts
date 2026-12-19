@@ -163,6 +163,31 @@ describe('collecting results', () => {
     expect(parse(await h.workers.status('parent', 0)).workers[0].result.length).toBe(50_000);
   });
 
+  it('runs workers as tabs of one shared window, closing a tab when its worker ends and the window with the last one', async () => {
+    const asked: Array<number | undefined> = []; const tabs: number[] = []; const windows: number[] = []; let n = 0;
+    const h = harness({
+      activeLimit: () => 5,
+      open: async (_p, t) => { asked.push(t.window); n++; return { conversationId: `conv-${n}`, windowId: t.window ?? 700, tabId: 800 + n }; },
+      closeTab: async id => { tabs.push(id); },
+      closeWindow: async id => { windows.push(id); },
+    });
+    await h.workers.start('parent', { tasks: [task(1), task(2), task(3)] });
+    expect(asked).toEqual([undefined, 700, 700]); // one window made, the others join it
+    await h.workers.ended('conv-1', { status: 'done', outcome: 'success', result: 'a' });
+    await h.workers.ended('conv-2', { status: 'done', outcome: 'success', result: 'b' });
+    expect(tabs).toEqual([801, 802]); expect(windows).toEqual([]);
+    await h.workers.ended('conv-3', { status: 'done', outcome: 'success', result: 'c' });
+    expect(tabs).toEqual([801, 802, 803]); expect(windows).toEqual([700]);
+  });
+
+  it('fails every worker of a shared window when the person closes it', async () => {
+    let n = 0;
+    const h = harness({ activeLimit: () => 5, open: async (_p, t) => { n++; return { conversationId: `conv-${n}`, windowId: t.window ?? 700, tabId: 800 + n }; }, closeTab: async () => undefined });
+    await h.workers.start('parent', { tasks: [task(1), task(2)] });
+    await h.workers.windowClosed(700);
+    expect(parse(await h.workers.status('parent', 0)).workers.map((w: { state: string }) => w.state)).toEqual(['failed', 'failed']);
+  });
+
   it('waits for a change, up to the limit, and stops waiting as soon as something finishes', async () => {
     const h = harness();
     await h.workers.start('parent', { tasks: [task(1)] });
