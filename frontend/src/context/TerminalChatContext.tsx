@@ -1472,7 +1472,11 @@ const stopRequestedRunIdRef =
       // A reply this browser is writing right now is not waiting on the server's copy.
       if (stopped || abortRef.current) return;
       const { loadCloudTerminalSession } = await import('@/lib/cloudTerminalSessions');
-      const saved = (await loadCloudTerminalSession(sessionId))?.messages?.find((message) => message.id === waitingReplyId);
+      // The same stores the chat is saved to: the sidebar table for repository-free chats, the terminal API otherwise.
+      const { loadSidebarChatById } = await import('@/lib/sidebarOrganization');
+      const entry = (workspaceIdentity.userId ? await loadSidebarChatById(workspaceIdentity.userId, sessionId).catch(() => null) : null)
+        ?? await loadCloudTerminalSession(sessionId);
+      const saved = entry?.messages?.find((message) => message.id === waitingReplyId);
       if (stopped || !saved || sessionIdRef.current !== sessionId) return;
       if (!saved.content?.trim() && saved.replyState !== 'failed') return;
       setMessages((current) => current.map((message) => message.id === waitingReplyId && !message.content?.trim()
@@ -1482,7 +1486,7 @@ const stopRequestedRunIdRef =
     const timer = window.setInterval(() => { void look(); }, 4000);
     void look();
     return () => { stopped = true; window.clearInterval(timer); };
-  }, [incognito, waitingReplyId, workspaceIdentity.status]);
+  }, [incognito, waitingReplyId, workspaceIdentity.status, workspaceIdentity.userId]);
 
   const loadIsolatedThread = useCallback(
     (thread: ChatMessage[], threadPrompt: string, jumpMessageId?: string) => {
@@ -3103,6 +3107,15 @@ const stopRequestedRunIdRef =
         // Every answer path is told what is really connected, and may hand a message to the lead that can use it.
         const devicesNow = incognito || attachments?.length || resumeRunId ? '' : [computer.state().connected && 'computer', browserOperatorReady() && 'browser'].filter(Boolean).join(' ');
         document.documentElement.dataset.xrogaDevices = devicesNow;
+        let answerStore: 'sidebar' | 'terminal' = 'sidebar';
+        // The saved conversation must exist on the server before the answer can be stored on it, so it is saved now,
+        // with this question and the waiting reply, rather than at the next autosave.
+        if (!incognito && workspaceIdentity.status !== 'guest') {
+          const placeholder: ChatMessage = { id: assistantId, role: 'assistant', content: '', createdAt: Date.now(), replyState: 'running' };
+          const entry = saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: originatingSessionId, prompt: displayPrompt, messages: [...threadForMemory, placeholder], flushSidebar: true });
+          answerStore = entry?.githubRepoName?.includes('/') ? 'terminal' : 'sidebar';
+          if (entry?.messages?.length && answerStore === 'terminal') void import('@/lib/cloudTerminalSessions').then(({ flushTerminalSessionToCloud }) => flushTerminalSessionToCloud(entry)).catch(() => undefined);
+        }
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
@@ -3110,18 +3123,11 @@ const stopRequestedRunIdRef =
           hasProject: Boolean(canonicalProjectContext),
           isBuildWork: startingHeavyBuild || startingHeavyJob || isBuildAnswer || Boolean(resumeRunId),
         })
-          ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt), ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId }) }, controller.signal, phase1ChatWithProgress)
+          ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt), ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }) }, controller.signal, phase1ChatWithProgress)
           : null;
-        // The saved conversation must exist on the server before the answer can be stored on it, so it is saved now,
-        // with this question and the waiting reply, rather than at the next autosave.
-        if (!incognito && workspaceIdentity.status !== 'guest') {
-          const placeholder: ChatMessage = { id: assistantId, role: 'assistant', content: '', createdAt: Date.now(), replyState: 'running' };
-          const entry = saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: originatingSessionId, prompt: displayPrompt, messages: [...threadForMemory, placeholder] });
-          if (entry?.messages?.length) void import('@/lib/cloudTerminalSessions').then(({ flushTerminalSessionToCloud }) => flushTerminalSessionToCloud(entry)).catch(() => undefined);
-        }
         // A turn whose answer waits for its plan (it may search the web) is started anyway if the person leaves first.
         unsentAnswerRef.current = !earlyAnswer && !incognito && !attachments?.length && !canonicalProjectContext && !resumeRunId && !startingHeavyBuild && !startingHeavyJob && !isBuildAnswer
-          ? () => { void phase1ChatWithProgress({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt), sessionId: originatingSessionId, assistantMessageId: assistantId }).catch(() => undefined); }
+          ? () => { void phase1ChatWithProgress({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt), sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }).catch(() => undefined); }
           : null;
         // Looking for a computer takes about a second, so the answer is already on its way before it starts.
         // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
@@ -3390,7 +3396,7 @@ if (
                 if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
               } };
             let sentAttachments = attachments;
-            const sendAnswerRequest = () => (unsentAnswerRef.current = null, phase1ChatWithProgress({ message: displayPrompt, history, ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId }), ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers));
+            const sendAnswerRequest = () => (unsentAnswerRef.current = null, phase1ChatWithProgress({ message: displayPrompt, history, ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }), ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers));
             const askForAnswer = () => sendAnswerRequest().catch((answerError: unknown) => {
               if (controller.signal.aborted || !worthAskingAgain(semanticPlan, answerError)) throw answerError;
               return sendAnswerRequest();

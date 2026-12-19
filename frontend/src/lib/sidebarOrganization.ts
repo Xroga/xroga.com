@@ -1,6 +1,7 @@
 'use client';
 import { createClient } from '@/lib/supabase/client';
 import { isEmptyAssistantPlaceholder, sidebarMessagesForStorage } from '@/lib/storageSafe';
+import { hasUnfinishedAssistant, keepFinishedReplies } from '@/lib/chatRunControl';
 import type { TerminalHistoryEntry } from '@/lib/terminalHistory';
 import { getActiveSidebarProject, type ActiveSidebarProject } from '@/lib/sidebarProjectTask';
 import { stableConversationTitle } from './conversationTitle';
@@ -51,8 +52,14 @@ export async function loadSidebarChatById(userId:string,id:string):Promise<Termi
 }
 export async function saveSidebarChat(userId:string,entry:TerminalHistoryEntry):Promise<void>{
  if(entry.githubRepoName?.includes('/')||!entry.messages?.length) return;
- const messages=sidebarMessagesForStorage(entry.messages).slice(-300);
+ let messages=sidebarMessagesForStorage(entry.messages).slice(-300);
  if(!messages.length) return;
+ // The server may have finished a reply while this browser was away. An empty copy of it must not replace the finished one;
+ // the stored copy wins (the database also enforces this on update, so a race here cannot lose the reply).
+ if(hasUnfinishedAssistant(messages)){
+  const stored=await owned(userId).from('xroga_sidebar_chats').select('messages').eq('user_id',userId).eq('id',entry.id).maybeSingle();
+  if(!stored.error) messages=keepFinishedReplies(messages,stored.data?.messages);
+ }
  const {error}=await owned(userId).from('xroga_sidebar_chats').upsert({
   user_id:userId,id:entry.id,title:meaningfulSidebarTitle(entry.title,entry.prompt),prompt:(entry.prompt||'').slice(0,20000),
   preview:(entry.preview||'').slice(0,500),messages,
