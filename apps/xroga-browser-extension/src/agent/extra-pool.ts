@@ -59,7 +59,7 @@ export async function searchExtra(query: string, limit = 3): Promise<ExtraHit[]>
   return ranked.filter(([row, s]) => s >= top * 0.6 && s >= 2.5 && ((matched.get(row) ?? 0) >= 2 || words.length === 1)).map(([row, s]) => hit(index.rows[row]!, Math.round(s * 100) / 100));
 }
 
-export const EXTRA_POOL_REPOS = ['coreyhaines31/marketingskills', 'amzn/selling-partner-agentic-toolkit', 'remotion-dev/skills', 'jackwener/opencli', 'browser-act/skills', 'browserbase/skills'] as const;
+export const EXTRA_POOL_REPOS = ['coreyhaines31/marketingskills', 'amzn/selling-partner-agentic-toolkit', 'remotion-dev/skills', 'jackwener/opencli', 'browser-act/skills', 'browserbase/skills', 'fourteenwm/ppc-ai-skills', 'mardab96/google-ads-skills', 'eliasmalmsandberg/google-ads-skills'] as const;
 const ID = /^(?:mkt|amzn|rmt|opc|bact|bbs)-[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}$/;
 
 export async function extraCandidate(id: string): Promise<OnlineCandidate | undefined> {
