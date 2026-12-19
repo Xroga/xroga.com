@@ -97,9 +97,11 @@ test('every build and change starts without reasoning; only what follows a failu
   assert.deepEqual(providerReasoningControls('zurelay', 'high', 'deepseek_v4_1_flash_1017'), { reasoning_effort: 'high' });
   assert.deepEqual(providerReasoningControls('zurelay', 'high', 'claude_sonnet_5_5'), {});
   const pipeline = read('./pipeline.ts');
-  // The retry follows a failure, so it stays on high effort; the repair is high whenever a check failed.
-  assert.equal(pipeline.match(/maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,\s+reasoningMode: 'high',/g)?.length, 1);
-  assert.match(pipeline, /reasoningMode: buildEffort\(\{ complexity: meta\?\.semanticGoalContract\?\.contextComplexity, isUpdate \}\),/);
+  // No call is fixed at high any more: the update retry and the first build start by the request's own wording, and the repair
+  // climbs the shared two-failure ladder (reasoningPolicy.ts).
+  assert.equal(pipeline.match(/maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,\s+reasoningMode: 'high',/g)?.length ?? 0, 0);
+  assert.match(pipeline, /reasoningMode: buildEffort\(\{ prompt: userFacingPrompt, complexity: meta\?\.semanticGoalContract\?\.contextComplexity, isUpdate \}\),/);
+  assert.match(pipeline, /reasoningMode: polishing \? 'none' : effortForRequest\(userFacingPrompt, repairLoops\),/);
   assert.match(pipeline, /maxTokens: maximumOutputTokens,\s+reasoningMode: 'none',/);
   assert.match(read('./qa.ts'), /const reasoningMode = opts\.effort \?\? 'high';/);
   assert.equal(read('./qa.ts').match(/maxTokens: REVIEW_MAX_TOKENS[^}]*json: true, reasoningMode \}/g)?.length, 2);

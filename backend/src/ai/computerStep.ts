@@ -4,6 +4,7 @@ import { CROSSWALK, METHOD, pickComputerSkills, skillCatalogue } from './compute
  * the reader's browser runs the tool through the local helper, which enforces the permission mode.
  */
 import { z } from 'zod';
+import { classifyFailure, effortAfterFailures, resolveStartEffort, type ReasoningEffort } from './reasoningPolicy.js';
 import type { ChatMessage } from './openaiCompat.js';
 import { withoutCredentialLines } from './safeContext.js';
 import { readingShapeRule } from './nativeOpenUiPrompt.js';
@@ -273,9 +274,18 @@ export function stuckNote(turns: ComputerStep['turns']): string | undefined {
   return `[Xroga check: the last three steps ${failing ? 'all failed' : 'were nearly the same action'}:\n${tried}\nThat way is not working. Do not try it a fourth time with different wording. Work out from the results what is actually wrong, then use a different method or a tool built for the job, or finish with what is proven and say what is not.]`;
 }
 
-/** Quick by default; the model thinks hard once the last two actions did not work, or the steps went round in a circle. */
-export const computerStepEffort = (step: ComputerStep): 'none' | 'high' =>
-  (step.turns.length >= 2 && step.turns.slice(-2).every(turn => FAILED.test(turn.result))) || stuckNote(step.turns) ? 'high' : 'none';
+/**
+ * The shared reasoning policy (reasoningPolicy.ts) applied to this task's own turn list, so a reconnect, a resume or a
+ * sub-agent handed the same request and turns lands on the same level. The task starts at none unless its wording asks
+ * for more. A failed action is a failed attempt when it is the task's own failure (a permission, network, credential or
+ * missing-tool result is not) and the model did not put it right with its very next action. Two failed attempts move the
+ * task to high, two more to max.
+ */
+export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
+  const failed = step.turns.map(turn => FAILED.test(turn.result));
+  const attempts = step.turns.flatMap((turn, index) => failed[index] && (index === step.turns.length - 1 || failed[index + 1]) && classifyFailure(turn.result) === 'reasoning' ? [{ id: `turn:${index}` }] : []);
+  return effortAfterFailures(resolveStartEffort(step.request), attempts);
+};
 
 /** The model sometimes answers in its own tool-call markup instead of the JSON asked for. Only the first call is read. */
 function readMarkupCall(text: string): ComputerReply | undefined {
