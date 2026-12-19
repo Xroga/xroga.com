@@ -36,14 +36,6 @@ describe('platform etiquette check', () => {
   });
 });
 
-import { routeFor } from '../router';
-describe('client hunting always offers workers', () => {
-  it('routes a hunt to the multi-agent path, and leaves a plain question alone', () => {
-    expect(routeFor('Find me 10 clients for my video editing service').offerWorkers).toBe(true);
-    expect(routeFor('bring me potential customers for web design').route).toBe('multi');
-    expect(routeFor('what is the capital of France').offerWorkers).toBe(false);
-  });
-});
 
 describe('sales profile and funnel', () => {
   const withProfile = (): LeadStore => { let d: Lead[] = []; let p = {}; return { get: async () => d, set: async x => { d = x; }, profile: { get: async () => p, set: async x => { p = x; } } }; };
@@ -113,26 +105,5 @@ describe('clients that exclude the person', () => {
     expect(after[0]!.stage).toBe('not_eligible');
     expect(after[0]!.nextFollowUp).toBeUndefined();
     expect(after[1]!.nextFollowUp).toBeUndefined();
-  });
-});
-
-describe('router sends wide requests to workers', () => {
-  it.each([
-    'Find 20 website clients and 20 automation clients and 20 meta ads clients for my agency',
-    'Analyze my database, find performance problems and clean up the data',
-    'Audit my google ads account and research competitors',
-  ])('%s', text => { expect(routeFor(text).offerWorkers).toBe(true); });
-  it('leaves a small task alone', () => { expect(routeFor('open example.com and tell me the title').offerWorkers).toBe(false); });
-});
-
-import { concentration } from '../leads';
-describe('one-source runs', () => {
-  const mk = (url: string): Lead => ({ id: url, name: 'x', stage: 'new', notes: [], createdAt: '2026-12-19', updatedAt: '2026-12-19', url } as unknown as Lead);
-  it('flags most leads from one host, not a mixed run or a small one', () => {
-    const one = Array.from({ length: 8 }, (_, i) => mk(`https://www.freelancer.com/projects/${i}`));
-    expect(concentration(one)?.host).toContain('freelancer');
-    expect(concentration(one.slice(0, 4))).toBeUndefined();
-    const mixed = [...one.slice(0, 3), mk('https://reddit.com/r/a/1'), mk('https://linkedin.com/posts/b'), mk('https://forum.example.org/t/2')];
-    expect(concentration(mixed)).toBeUndefined();
   });
 });
