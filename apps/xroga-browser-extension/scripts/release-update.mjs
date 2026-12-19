@@ -13,7 +13,7 @@ const keyFile = process.env.XROGA_UPDATE_KEY_FILE || join(homedir(), '.xroga-rel
 const privateKey = createPrivateKey({ key: JSON.parse(readFileSync(keyFile, 'utf8')), format: 'jwk' });
 
 if (!process.argv.includes('--no-build')) execSync('npx wxt build', { stdio: 'inherit' });
-const { build, commit } = writeBuildInfo('dist');
+const { build, commit } = writeBuildInfo('dist', process.env.XROGA_RELEASE_BUILD ? Number(process.env.XROGA_RELEASE_BUILD) : undefined);
 
 const walk = dir => readdirSync(dir).flatMap(n => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
 const files = walk('dist').sort().map(p => ({ name: `Xroga-Extension/${relative('dist', p).split('\\').join('/')}`, data: readFileSync(p) }));
