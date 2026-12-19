@@ -65,7 +65,6 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   const say = (id: string, text: string) => stream.push({ type: 'note', id: 'say:' + id, text });
   // The updates stay in the order they happened, so the whole story can be read back.
   const changedNames = changedFiles(session);
-  if (changedNames.length) say('write', `${running && session.status === 'writing' ? 'Writing' : 'Wrote'} ${changedNames.length} ${changedNames.length === 1 ? 'file' : 'files'} for this request${session.plan.length > 4 ? ', following the plan below' : ''}.`);
   for (const name of Object.keys(session.files).sort()) {
     const before = session.base?.[name];
     const now_ = session.files[name]!;
@@ -81,9 +80,7 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   if (running) for (const name of session.writing ?? []) if (session.files[name] === undefined || session.status === 'repairing') {
     stream.push({ type: 'step', loose: true, id: 'writing:' + name, family: 'write', state: 'live', text: `${session.files[name] === undefined ? 'Writing' : 'Fixing'} ${name}` });
   }
-  // The rows already say that files were written and checked; a sentence is added only when something had to be repaired.
-  if (session.repairs && (session.check?.checked.length || session.check?.failures.length)) say('check', `I improved the code ${session.repairs === 1 ? 'once' : `${session.repairs} times`} after trying it, and ran the checks again.`);
-  if (session.check?.checked.length) say('tried', 'The files are written, so I opened the app and tried it. These are the checks and what they found.');
+  // Files and checks are shown as the rows they are; no scripted sentence stands between them.
   session.check?.checked.forEach((text, index) => stream.push({ type: 'step', id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));
   // What went wrong is said in everyday words; the raw message stays in the terminal for whoever wants it.
   // While the build is still working, what a check found is being fixed and is not shown: only a problem that is left is.

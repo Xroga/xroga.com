@@ -66,7 +66,7 @@ export function buildSummary(session: BuildSession): string {
   const said = session.report?.trim() ?? '';
   const own = said.endsWith(':') ? '' : said;
   const opening = own
-    || (finished ? `**${verb} ${files}** for your request.` : `**Partly done.** ${verb} ${files}, but the work is not finished.`);
+    || (finished ? `**${verb} ${changed.slice(0, 6).join(', ')}${changed.length > 6 ? ` and ${changed.length - 6} more` : ''}.**` : `**Partly done.** ${verb} ${files}, but the work is not finished.`);
   const steps = session.plan.filter((step) => step.id !== 'check');
   // Languages come from the file names, libraries from what the files ask for.
   const code = Object.values(session.files).join('\n');
@@ -79,7 +79,8 @@ export function buildSummary(session: BuildSession): string {
     // The model's own words already say what was made; the plan stands in when it said nothing.
     own ? '' : part('hammer blue', finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),
-    checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), session.check?.unchecked ?? []),
+    // "Outside services, sign-in and saved data" is only worth saying when the code reaches for one.
+    checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), (session.check?.unchecked ?? []).filter((item) => !/^Outside services, sign-in/.test(item) || /fetch\(|XMLHttpRequest|WebSocket|supabase|<form[^>]*action|sign.?in|log.?in|password/i.test(code))),
     finished || failures.length ? '' : `### {arrow-right-circle blue} What to do next\nSend **continue** and I will finish the remaining steps from these files.`,
   ].filter(Boolean).join('\n\n');
 }
