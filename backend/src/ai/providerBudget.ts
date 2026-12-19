@@ -628,13 +628,19 @@ export async function finishFailedProviderReservation(input: {
   userId: string;
   reservation: ProviderReservation;
   error: unknown;
+  /** A caller that owns the decision (the browser operator, owner decision 2026-12-20) gives an uncertain outcome back instead of holding it. */
+  releaseUncertain?: boolean;
 }): Promise<void> {
   const failure = normalizeProviderError(input.error);
-  const pending = ['timeout', 'cancelled', 'transient', 'unknown'].includes(failure.kind)
+  const uncertain = ['timeout', 'cancelled', 'transient', 'unknown'].includes(failure.kind)
     || (input.error as {type?:unknown})?.type===MODEL_REDIRECT_AFTER_DISPATCH;
+  // Only a call that was stopped or timed out is given back: nothing proves it was answered. An unknown or transient failure, or a reply
+  // the guards refused, may already have cost money, so those stay held for reconciliation.
+  const returnable = failure.kind === 'timeout' || failure.kind === 'cancelled';
+  const pending = uncertain && !(input.releaseUncertain && returnable);
   // A reply cut off part way has no receipt. Holding the whole reservation for it charged the plan many times what was
   // used, and nothing ever gave it back, so what was sent and what arrived are charged instead (owner decision 2026-12-15).
-  if (pending && await chargedEstimate(input)) return;
+  if (uncertain && await chargedEstimate(input)) return;
   if (hasDurableStore()) {
     const { error } = await getSupabaseAdmin().rpc('release_xroga_provider_budget', {
       p_user_id: input.userId,
@@ -664,6 +670,8 @@ export async function withProviderReservation<T extends ProviderUsageResult>(inp
   maximumOutputTokens: number;
   purpose?: BudgetPurpose;
   idempotencyKey?: string;
+  /** Cancelled and timed-out calls are released, not held for reconciliation. A reply that was cut part way is still charged from what arrived. */
+  releaseUncertain?: boolean;
   execute: (reservation:ProviderReservation) => Promise<T>;
 }): Promise<T> {
   let reservation: ProviderReservation;
@@ -694,7 +702,7 @@ export async function withProviderReservation<T extends ProviderUsageResult>(inp
       }
       throw new PostCompletionAccountingError();
     }
-    try { await finishFailedProviderReservation({ userId: input.userId, reservation, error }); }
+    try { await finishFailedProviderReservation({ userId: input.userId, reservation, error, ...(input.releaseUncertain ? { releaseUncertain: true } : {}) }); }
     catch {
       // An unverified release must not become permission to spend again.
       throw Object.assign(new Error('Provider budget release could not be verified.'),

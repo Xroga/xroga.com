@@ -77,6 +77,7 @@ export async function withTenantModelReservation<T extends ProviderUsageResult>(
   estimatedInputTokens:number;maximumOutputTokens:number;
   purpose?:BudgetPurpose;
   idempotencyKey?:string;
+  releaseUncertain?:boolean;
   validateResponse?:(result:T)=>void;
   execute:(dispatch:BoundModelDispatch)=>Promise<T>;
 }):Promise<T>{
@@ -159,6 +160,7 @@ export async function withTenantModelReservation<T extends ProviderUsageResult>(
   )>({userId:context.userId,modelId,
     escalation: scope.escalation,
     estimatedInputTokens,maximumOutputTokens,purpose,idempotencyKey:input.idempotencyKey,
+    ...(input.releaseUncertain?{releaseUncertain:true}:{}),
     execute:async(reservation)=>{
       let active=true;
       try{
