@@ -5043,6 +5043,11 @@ concurrency:
   },
 
   phase1: {
+    /** Stop one answer on the server. Leaving the chat is not a stop; only this call is. */
+    cancelChat: (assistantMessageId: string) => apiFetch<{ cancelled: boolean }>('/api/phase1/chat/cancel', {
+      method: 'POST',
+      body: JSON.stringify({ assistantMessageId }),
+    }),
     plan:
       (
         message:

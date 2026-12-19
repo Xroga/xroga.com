@@ -16,6 +16,7 @@ import { approximateBytes, recordSupabaseCall } from '../lib/supabaseCallCounter
 import { requireTenantContext } from '../security/tenantContext.js';
 import { persistOwnedTerminal } from '../security/ownedTerminalPersistence.js';
 import { TenantAccessError } from '../security/tenantErrors.js';
+import { hasUnfinishedReply, keepFinishedReplies } from './chatReplyPersistence.js';
 
 const router = Router();
 router.use((req: AuthRequest,res,next) => {
@@ -223,7 +224,7 @@ router.put('/:id', async (req: AuthRequest, res) => {
     return;
   }
 
-  const messages = body.messages.slice(-300);
+  let messages = body.messages.slice(-300);
   const messageCount = messages.length;
   if (messageCount === 0) {
     res.status(400).json({ error: 'messages required' });
@@ -239,6 +240,14 @@ router.put('/:id', async (req: AuthRequest, res) => {
       .eq('id', id)
       .maybeSingle();
     if (existingError) throw new TenantAccessError(503, 'RESOURCE_ACCESS_UNAVAILABLE');
+
+    // A reply the server finished while the browser was away must not be replaced by this snapshot's empty copy of it.
+    // The stored messages are read only when the snapshot still has an assistant message without words.
+    if (existing && hasUnfinishedReply(messages)) {
+      const stored = await supabase.from('terminal_sessions').select('messages').eq('user_id', userId).eq('id', id).maybeSingle();
+      if (stored.error) throw new TenantAccessError(503, 'RESOURCE_ACCESS_UNAVAILABLE');
+      messages = keepFinishedReplies(messages, stored.data?.messages);
+    }
 
     // Sticky: once a terminal is under a repo, never relocate it on upsert.
     const githubRepoName =

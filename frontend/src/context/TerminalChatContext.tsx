@@ -1,5 +1,6 @@
 'use client';
 
+import { leaveRun, replyStillRunning, stopRun } from '@/lib/chatRunControl';
 import { summarizeSteps, type StepEvidence, type StepKind } from '@/lib/computer/narration';
 import {
   createContext,
@@ -529,6 +530,12 @@ export interface ChatMessage {
   thoughtMs?: number;
   /** Persisted public execution receipts. Never contains private chain-of-thought. */
   executionActivity?: XrogaActivityPresentation[];
+  /**
+   * A reply the server may still be writing (running) or could not finish (failed, with the real reason). Saved with the
+   * conversation so coming back to the chat shows the true state instead of an empty answer.
+   */
+  replyState?: 'running' | 'failed';
+  replyError?: string;
   /** User stopped mid-build — show Retry card, keep in history */
 buildStopped?: boolean;
 
@@ -1389,7 +1396,8 @@ const stopRequestedRunIdRef =
       }, opts.sessionId, sessionRestoring, prompt);
       restoringRef.current = true;
       setSessionRestoring(true);
-      abortRef.current?.abort();
+      // Leaving a chat lets go of this browser's connection only; the server finishes the answer and stores it.
+      leaveRun(abortRef.current);
       lightAbortRef.current?.abort();
       setHeavyLoading(false);
       setLightLoading(false);
@@ -1444,10 +1452,33 @@ const stopRequestedRunIdRef =
     return () => window.removeEventListener('xroga-resume-workspace', onResume);
   }, [hydrateFromSession]);
 
+  // Coming back to a chat whose reply the server was still writing: ask the saved conversation until the reply (or its
+  // real failure) arrives, so the empty answer is never taken for the end of the turn.
+  const waitingReplyId = useMemo(() => messages.find((message) => replyStillRunning(message))?.id ?? null, [messages]);
+  useEffect(() => {
+    if (incognito || !waitingReplyId || workspaceIdentity.status === 'guest') return;
+    const sessionId = sessionIdRef.current;
+    let stopped = false;
+    const look = async () => {
+      // A reply this browser is writing right now is not waiting on the server's copy.
+      if (stopped || abortRef.current) return;
+      const { loadCloudTerminalSession } = await import('@/lib/cloudTerminalSessions');
+      const saved = (await loadCloudTerminalSession(sessionId))?.messages?.find((message) => message.id === waitingReplyId);
+      if (stopped || !saved || sessionIdRef.current !== sessionId) return;
+      if (!saved.content?.trim() && saved.replyState !== 'failed') return;
+      setMessages((current) => current.map((message) => message.id === waitingReplyId && !message.content?.trim()
+        ? { ...message, ...saved, replyState: saved.replyState, replyError: saved.replyError }
+        : message));
+    };
+    const timer = window.setInterval(() => { void look(); }, 4000);
+    void look();
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, [incognito, waitingReplyId, workspaceIdentity.status]);
+
   const loadIsolatedThread = useCallback(
     (thread: ChatMessage[], threadPrompt: string, jumpMessageId?: string) => {
       if (incognito) return;
-      abortRef.current?.abort();
+      leaveRun(abortRef.current);
       lightAbortRef.current?.abort();
       setHeavyLoading(false);
       setLightLoading(false);
@@ -1797,7 +1828,8 @@ const stopRequestedRunIdRef =
     const request = abortRef.current;
     if (request) {
       interruptRef.current = true;
-      request.abort();
+      // An explicit Stop cancels the answer on the server too; closing the connection alone would not.
+      stopRun(request, lastTurnRef.current?.assistantId, api.phase1.cancelChat);
       return;
     }
   }
@@ -2154,7 +2186,7 @@ const stopRequestedRunIdRef =
   const startNewChat = useCallback(() => {
     const discard = discardNextNewChatRef.current;
     discardNextNewChatRef.current = false;
-    abortRef.current?.abort();
+    leaveRun(abortRef.current);
     if (!discard && !usePrivacyStore.getState().incognito && messages.length > 0) {
       // Keep prior chat under the selected GitHub repo (#N) in permanent account storage
       // BEFORE wiping the live workspace — so clicking #1 later restores exact history.
@@ -2358,7 +2390,7 @@ const stopRequestedRunIdRef =
     } else if (loading && !heavyBuildActiveRef.current) {
       skipNextQueueRef.current = true;
       interruptRef.current = true;
-      abortRef.current?.abort();
+      stopRun(abortRef.current, lastTurnRef.current?.assistantId, api.phase1.cancelChat);
       cleanupInProgressAssistant();
       setHeavyLoading(false);
       setLightLoading(false);
@@ -2714,7 +2746,7 @@ const stopRequestedRunIdRef =
         }
         skipNextQueueRef.current = true;
         interruptRef.current = true;
-        abortRef.current?.abort();
+        stopRun(abortRef.current, lastTurnRef.current?.assistantId, api.phase1.cancelChat);
         cleanupInProgressAssistant();
         setHeavyLoading(false);
         setLightLoading(false);
@@ -2858,7 +2890,7 @@ const stopRequestedRunIdRef =
 
       try {
         // Paint assistant row immediately — don't wait on auth before the bubble appears
-        setMessages((m) => [...m, { id: assistantId, role: 'assistant', content: '', createdAt: Date.now() }]);
+        setMessages((m) => [...m, { id: assistantId, role: 'assistant', content: '', createdAt: Date.now(), replyState: 'running' }]);
         setAnimatingId(assistantId);
         setPipelineMessage(null);
 
@@ -3069,7 +3101,7 @@ const stopRequestedRunIdRef =
           hasProject: Boolean(canonicalProjectContext),
           isBuildWork: startingHeavyBuild || startingHeavyJob || isBuildAnswer || Boolean(resumeRunId),
         })
-          ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress)
+          ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt), ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId }) }, controller.signal, phase1ChatWithProgress)
           : null;
         // Looking for a computer takes about a second, so the answer is already on its way before it starts.
         // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
@@ -3338,7 +3370,7 @@ if (
                 if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
               } };
             let sentAttachments = attachments;
-            const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history, ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
+            const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history, ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId }), ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
             const askForAnswer = () => sendAnswerRequest().catch((answerError: unknown) => {
               if (controller.signal.aborted || !worthAskingAgain(semanticPlan, answerError)) throw answerError;
               return sendAnswerRequest();
@@ -3392,6 +3424,8 @@ if (
                   ? {
                       ...message,
                       content: enhanced.content,
+                      replyState: undefined,
+                      replyError: undefined,
                       featureOutput: enhanced.output,
                       agent: 'Xroga AI Brain',
                       // A follow-up that rewrites or translates keeps the numbered sources of the answer it repeats.
