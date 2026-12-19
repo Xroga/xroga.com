@@ -1,5 +1,5 @@
 import { normalizeCursor, replayRunEvents } from '../ai/eventReplay.js';
-import { activeSubAgentRuns, createSubAgentRun, DbCheckpointStore, modelExecutor, summarize } from '../ai/subAgentService.js';
+import { activeSubAgentRuns, createSubAgentRun, DbCheckpointStore, modelExecutor, providerWaitNow, summarize } from '../ai/subAgentService.js';
 import { SubAgentRun } from '../ai/subAgents.js';
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
@@ -536,9 +536,9 @@ router.post('/subagents', (req: AuthRequest, res) => withRunAttempt(async () => 
 router.get('/subagents/:runId', async (req: AuthRequest, res) => {
   if (!req.userId) return res.status(401).json({ error: 'Sign in required' });
   try {
-    const snapshot = await new DbCheckpointStore(requireTenantContext(req.tenantContext)).load(runParam(req));
-    if (!snapshot) return res.status(404).json({ error: 'Run not found.' });
-    return res.json(summarize(snapshot));
+    const found = await new DbCheckpointStore(requireTenantContext(req.tenantContext)).read(runParam(req));
+    if (!found) return res.status(404).json({ error: 'Run not found.' });
+    return res.json(summarize(found.snapshot, found));
   } catch (error) {
     if (error instanceof TenantAccessError) return res.status(error.status).json({ error: error.message, code: error.code });
     return res.status(500).json({ error: 'Sub-agent run could not be read.' });
@@ -548,18 +548,14 @@ router.get('/subagents/:runId', async (req: AuthRequest, res) => {
 router.post('/subagents/:runId/cancel', async (req: AuthRequest, res) => {
   if (!req.userId) return res.status(401).json({ error: 'Sign in required' });
   try {
-    const context = requireTenantContext(req.tenantContext);
-    const store = new DbCheckpointStore(context);
-    const stored = await store.load(runParam(req));
-    if (!stored) return res.status(404).json({ error: 'Run not found.' });
-    const live = activeSubAgentRuns.get(runParam(req));
-    if (live) await live.cancel('root', 'Cancelled by the user.');
-    else {
-      for (const task of stored.tasks) if (task.state === 'pending' || task.state === 'failed') { task.state = 'skipped'; task.detail = 'Cancelled by the user.'; }
-      stored.revision += 1;
-      await store.save(stored);
-    }
-    return res.json({ cancelled: true });
+    const store = new DbCheckpointStore(requireTenantContext(req.tenantContext));
+    const generation = await store.requestCancel(runParam(req), 'Cancelled by the user.');
+    if (generation === null) return res.status(404).json({ error: 'Run not found.' });
+    // The instance that works the run sees the new epoch on its next beat. Work already running is stopped there; this answer
+    // is a request, not a finished cancel.
+    const here = activeSubAgentRuns.get(runParam(req));
+    if (here) void here.cancel('root', 'Cancelled by the user.');
+    return res.json({ status: 'cancellation_requested', generation });
   } catch (error) {
     if (error instanceof TenantAccessError) return res.status(error.status).json({ error: error.message, code: error.code });
     return res.status(500).json({ error: 'Cancel failed.' });
@@ -575,7 +571,7 @@ router.post('/subagents/:runId/resume', (req: AuthRequest, res) => withRunAttemp
     const stored = await store.load(runParam(req));
     if (!stored) return res.status(404).json({ error: 'Run not found.' });
     const goal = stored.tasks.find(task => task.id === 'root')?.prompt ?? '';
-    const { run, interrupted } = await SubAgentRun.resume(runParam(req), { store, execute: modelExecutor({ context, userId: req.userId! }, goal) });
+    const { run, interrupted } = await SubAgentRun.resume(runParam(req), { store, execute: modelExecutor({ context, userId: req.userId! }, goal), control: store.control(runParam(req), providerWaitNow) });
     activeSubAgentRuns.set(runParam(req), run);
     try { await run.run(); } finally { activeSubAgentRuns.delete(runParam(req)); }
     return res.json({ ...summarize(run.snapshot), interrupted });

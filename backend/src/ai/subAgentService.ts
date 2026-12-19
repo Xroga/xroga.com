@@ -4,39 +4,74 @@
  */
 import { chatCompletion, estimateMessageTokens, type ChatMessage } from './openaiCompat.js';
 import { withTenantModelReservation, type BoundModelDispatch, type TenantModelScope } from './tenantModelDispatch.js';
-import { SubAgentRun, type SubAgentExecutor, type SubAgentSpec } from './subAgents.js';
+import { SubAgentRun, type RunControl, type SubAgentExecutor, type SubAgentSpec } from './subAgents.js';
+import { randomUUID } from 'node:crypto';
+import { providerSignals } from './providerPacing.js';
 import type { CheckpointStore } from './taskGraphRunner.js';
 import type { TaskGraphSnapshot } from './taskGraph.js';
 import { getTenantSupabaseAdmin } from '../security/serviceRoleGuard.js';
 import type { TenantContext } from '../security/tenantContext.js';
 
-/** Saves the graph in `sub_agent_runs`. Every read and write is bound to the run's owner. */
+/** Saves the graph in `sub_agent_runs`. Every read and write is bound to the run's owner and, once a worker holds the run, to that worker. */
 export class DbCheckpointStore implements CheckpointStore {
-  constructor(private readonly context: TenantContext) {}
+  constructor(private readonly context: TenantContext, readonly workerId: string = randomUUID()) {}
 
   async save(snapshot: TaskGraphSnapshot): Promise<void> {
     const db = getTenantSupabaseAdmin(this.context);
     const row = { revision: snapshot.revision, snapshot, updated_at: new Date().toISOString() };
-    const updated = await db.from('sub_agent_runs').update(row).eq('run_id', snapshot.runId).eq('tenant_id', this.context.tenantId).eq('user_id', this.context.userId).select('run_id');
+    const updated = await db.from('sub_agent_runs').update(row).eq('run_id', snapshot.runId).eq('tenant_id', this.context.tenantId).eq('user_id', this.context.userId)
+      .or(`worker_id.is.null,worker_id.eq.${this.workerId}`).select('run_id');
     if (updated.error) throw new Error('Sub-agent run could not be saved.');
     if (updated.data?.length) return;
+    const exists = await db.from('sub_agent_runs').select('run_id').eq('run_id', snapshot.runId).eq('tenant_id', this.context.tenantId).eq('user_id', this.context.userId).maybeSingle();
+    if (exists.data) throw Object.assign(new Error('Another worker holds this run.'), { code: 'RUN_FENCED' });
     const inserted = await db.from('sub_agent_runs').insert({ run_id: snapshot.runId, tenant_id: this.context.tenantId, user_id: this.context.userId, ...row });
     if (inserted.error) throw new Error('Sub-agent run could not be saved.');
   }
 
   async load(runId: string): Promise<TaskGraphSnapshot | null> {
+    return (await this.read(runId))?.snapshot ?? null;
+  }
+
+  /** The snapshot with the control columns, for the status route. */
+  async read(runId: string): Promise<{ snapshot: TaskGraphSnapshot; cancelGeneration: number; cancelAck: number; waitState: string | null; waitUntil: string | null; heartbeatAt: string | null } | null> {
     const db = getTenantSupabaseAdmin(this.context);
-    const found = await db.from('sub_agent_runs').select('snapshot').eq('run_id', runId).eq('tenant_id', this.context.tenantId).eq('user_id', this.context.userId).maybeSingle();
+    const found = await db.from('sub_agent_runs').select('snapshot,cancel_generation,cancel_ack_generation,wait_state,wait_until,heartbeat_at,worker_id').eq('run_id', runId).eq('tenant_id', this.context.tenantId).eq('user_id', this.context.userId).maybeSingle();
     if (found.error) throw new Error('Sub-agent run could not be read.');
-    return (found.data?.snapshot as TaskGraphSnapshot | undefined) ?? null;
+    if (!found.data) return null;
+    const d = found.data as Record<string, unknown>;
+    return { snapshot: d.snapshot as TaskGraphSnapshot, cancelGeneration: Number(d.cancel_generation ?? 0), cancelAck: Number(d.cancel_ack_generation ?? 0), waitState: (d.wait_state as string | null) ?? null, waitUntil: (d.wait_until as string | null) ?? null, heartbeatAt: (d.heartbeat_at as string | null) ?? null };
+  }
+
+  /** Raises the cancellation epoch in the database. Every instance working the run sees it on its next beat. */
+  async requestCancel(runId: string, reason: string): Promise<number | null> {
+    const result = await getTenantSupabaseAdmin(this.context).rpc('sub_agent_request_cancel', { p_run: runId, p_tenant: this.context.tenantId, p_user: this.context.userId, p_reason: reason });
+    if (result.error) throw new Error('Cancel could not be recorded.');
+    return typeof result.data === 'number' ? result.data : null;
+  }
+
+  control(runId: string, providerWait?: RunControl['providerWait'], intervalMs?: number): RunControl {
+    const db = () => getTenantSupabaseAdmin(this.context);
+    const ids = { p_run: runId, p_tenant: this.context.tenantId, p_user: this.context.userId, p_worker: this.workerId };
+    return {
+      intervalMs, providerWait,
+      beat: async wait => {
+        const r = await db().rpc('sub_agent_beat', { ...ids, p_stale_seconds: 20, p_wait_state: wait?.state ?? null, p_wait_until: wait ? new Date(wait.until).toISOString() : null });
+        if (r.error) throw new Error('beat failed');
+        const row = (Array.isArray(r.data) ? r.data[0] : r.data) as { held: boolean; cancel_generation: number } | undefined;
+        return { held: !!row?.held, generation: Number(row?.cancel_generation ?? 0) };
+      },
+      ack: async generation => { await db().rpc('sub_agent_ack_cancel', { ...ids, p_generation: generation }); },
+      release: async () => { await db().rpc('sub_agent_release', ids); },
+    };
   }
 }
 
 const MAX_OUT = 4000;
-async function ask(scope: TenantModelScope, system: string, user: string, json: boolean): Promise<string> {
+async function ask(scope: TenantModelScope, system: string, user: string, json: boolean, signal?: AbortSignal): Promise<string> {
   const messages: ChatMessage[] = [{ role: 'system', content: system }, { role: 'user', content: user }];
   const execute = (dispatch: BoundModelDispatch) => chatCompletion('deepseek_v4_1_flash_1017', dispatch.payload.messages as ChatMessage[], {
-    maxTokens: MAX_OUT, temperature: 0.3, json, credentialOverride: dispatch.credentialOverride, beforeDispatch: dispatch.beforeDispatch,
+    maxTokens: MAX_OUT, temperature: 0.3, json, signal, credentialOverride: dispatch.credentialOverride, beforeDispatch: dispatch.beforeDispatch,
   });
   const result = await withTenantModelReservation({
     scope, modelId: 'deepseek_v4_1_flash_1017', payload: { messages },
@@ -72,18 +107,18 @@ export function parsePlan(text: string): SubAgentSpec[] {
 export function modelExecutor(scope: TenantModelScope, goal: string): SubAgentExecutor {
   return async ctx => {
     if (ctx.task.id === 'root') {
-      const specs = parsePlan(await ask(scope, PLAN_SYSTEM, goal, true));
+      const specs = parsePlan(await ask(scope, PLAN_SYSTEM, goal, true, ctx.signal));
       if (!specs.length) return { state: 'failed', detail: 'The goal could not be split into parts.' };
       await ctx.spawn(specs, { id: 'join', title: 'Combine the results', prompt: `Combine the results into one answer to: ${goal}` });
       return { state: 'succeeded', evidence: [{ kind: 'result', detail: `Planned ${specs.length} parts.` }] };
     }
     if (ctx.task.id === 'join') {
       const parts = Object.entries(ctx.inputs).filter(([id]) => id !== 'root').map(([id, text]) => `### ${id}\n${text}`).join('\n\n');
-      const text = await ask(scope, 'You combine the results of several agents into one clear, complete answer for the person who asked. Do not mention the agents.', `Goal: ${goal}\n\nResults:\n${parts}`, false);
+      const text = await ask(scope, 'You combine the results of several agents into one clear, complete answer for the person who asked. Do not mention the agents.', `Goal: ${goal}\n\nResults:\n${parts}`, false, ctx.signal);
       return { state: 'succeeded', evidence: [{ kind: 'result', detail: text }] };
     }
     const earlier = Object.entries(ctx.inputs).map(([id, text]) => `### ${id}\n${text}`).join('\n\n');
-    const text = await ask(scope, `You are one of several agents working on a larger goal: ${goal}\nDo only your part, fully and accurately.`, earlier ? `${ctx.task.prompt}\n\nResults you may use:\n${earlier}` : ctx.task.prompt ?? ctx.task.title, false);
+    const text = await ask(scope, `You are one of several agents working on a larger goal: ${goal}\nDo only your part, fully and accurately.`, earlier ? `${ctx.task.prompt}\n\nResults you may use:\n${earlier}` : ctx.task.prompt ?? ctx.task.title, false, ctx.signal);
     return { state: 'succeeded', evidence: [{ kind: 'result', detail: text }] };
   };
 }
@@ -91,16 +126,27 @@ export function modelExecutor(scope: TenantModelScope, goal: string): SubAgentEx
 /** Runs of this process that can still be cancelled while they work. */
 export const activeSubAgentRuns = new Map<string, SubAgentRun>();
 
+/** A provider wait is reported only while the provider's own signal is holding calls back. */
+export const providerWaitNow = (): { state: string; until: number } | null =>
+  providerSignals.cooldownUntil > Date.now() ? { state: 'waiting_for_provider', until: providerSignals.cooldownUntil } : null;
+
 export function createSubAgentRun(runId: string, context: TenantContext, scope: TenantModelScope, goal: string, signal?: AbortSignal): SubAgentRun {
-  return SubAgentRun.create(runId, { id: 'root', title: 'Plan the work', prompt: goal }, { store: new DbCheckpointStore(context), execute: modelExecutor(scope, goal), signal });
+  const store = new DbCheckpointStore(context);
+  return SubAgentRun.create(runId, { id: 'root', title: 'Plan the work', prompt: goal }, { store, execute: modelExecutor(scope, goal), signal, control: store.control(runId, providerWaitNow) });
 }
 
-export function summarize(snapshot: TaskGraphSnapshot) {
+export interface RunMeta { cancelGeneration: number; cancelAck: number; waitState: string | null; waitUntil: string | null }
+
+export function summarize(snapshot: TaskGraphSnapshot, meta?: RunMeta) {
   const join = snapshot.tasks.find(task => task.id === 'join');
   const answer = join?.state === 'succeeded' ? join.evidence.filter(item => item.kind === 'result').map(item => item.detail).join('\n') : undefined;
+  const running = snapshot.tasks.some(task => task.state === 'running');
+  const cancelling = !!meta && meta.cancelGeneration > meta.cancelAck;
+  const cancelled = !!meta && meta.cancelGeneration > 0 && !cancelling && !running && !answer;
   return {
     runId: snapshot.runId, revision: snapshot.revision,
-    status: snapshot.tasks.some(task => task.state === 'running') ? 'running' : answer ? 'succeeded' : snapshot.tasks.some(task => task.state === 'pending') ? 'incomplete' : 'failed',
+    status: cancelling ? 'cancellation_requested' : cancelled ? 'cancelled' : running ? (meta?.waitState ?? 'running') : answer ? 'succeeded' : snapshot.tasks.some(task => task.state === 'pending') ? 'incomplete' : 'failed',
+    waitUntil: meta?.waitState ? meta.waitUntil : undefined,
     answer,
     tasks: snapshot.tasks.map(task => ({ id: task.id, title: task.title, parentId: task.parentId, dependsOn: task.dependsOn, state: task.state, attempts: task.attempts, detail: task.detail })),
   };

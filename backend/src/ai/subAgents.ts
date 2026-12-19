@@ -125,11 +125,27 @@ const descendantsOf = (snapshot: TaskGraphSnapshot, rootId: string): GraphTask[]
   return snapshot.tasks.filter(task => found.has(task.id));
 };
 
+/**
+ * What lets several server instances act as one run. The database row is the truth; a notification would only be a wake-up.
+ * `beat` is called on a timer by whichever instance works the run: it keeps the claim alive, reports a provider wait, and returns
+ * the cancellation epoch. `held: false` means another live worker owns the run, so this one must stop at once.
+ */
+export interface RunControl {
+  beat(wait: { state: string; until: number } | null): Promise<{ held: boolean; generation: number }>;
+  ack(generation: number): Promise<void>;
+  release(): Promise<void>;
+  /** Defaults to one second. */
+  intervalMs?: number;
+  /** Reports an active provider wait, or null. */
+  providerWait?: () => { state: string; until: number } | null;
+}
+
 export interface SubAgentRunOptions {
   snapshot: TaskGraphSnapshot;
   store: CheckpointStore;
   execute: SubAgentExecutor;
   signal?: AbortSignal;
+  control?: RunControl;
 }
 
 export class SubAgentRun {
@@ -140,12 +156,17 @@ export class SubAgentRun {
   private readonly inFlight = new Map<string, Promise<void>>();
   private saving: Promise<void> = Promise.resolve();
   private readonly outer?: AbortSignal;
+  private readonly control?: RunControl;
+  private seenGeneration = 0;
+  /** True once another worker took the run: nothing more is dispatched or saved from here. */
+  fenced = false;
 
   constructor(options: SubAgentRunOptions) {
     this.snapshot = options.snapshot;
     this.store = options.store;
     this.execute = options.execute;
     this.outer = options.signal;
+    this.control = options.control;
   }
 
   static create(runId: string, root: SubAgentSpec, options: Omit<SubAgentRunOptions, 'snapshot'>): SubAgentRun {
@@ -163,7 +184,7 @@ export class SubAgentRun {
   }
 
   private checkpoint(): Promise<void> {
-    this.saving = this.saving.then(() => this.store.save(JSON.parse(JSON.stringify(this.snapshot)) as TaskGraphSnapshot));
+    this.saving = this.saving.then(() => this.fenced ? undefined : this.store.save(JSON.parse(JSON.stringify(this.snapshot)) as TaskGraphSnapshot));
     return this.saving;
   }
 
@@ -229,8 +250,46 @@ export class SubAgentRun {
 
   /** Runs until nothing can start and nothing is running. Each task starts the moment its dependencies have succeeded. */
   async run(): Promise<{ snapshot: TaskGraphSnapshot; progress: RunProgress }> {
+    const stopBeating = this.startControl();
+    try { return await this.runLoop(); } finally { await stopBeating(); }
+  }
+
+  private startControl(): () => Promise<void> {
+    const control = this.control;
+    if (!control) return async () => {};
+    let stopped = false;
+    let busy: Promise<void> = Promise.resolve();
+    const tick = () => {
+      busy = busy.then(async () => {
+        if (stopped || this.fenced) return;
+        try {
+          const state = await control.beat(control.providerWait?.() ?? null);
+          if (!state.held) {
+            // Another live worker owns this run. Stop everything here and record nothing more.
+            this.fenced = true;
+            for (const controller of this.controllers.values()) controller.abort();
+            return;
+          }
+          if (state.generation > this.seenGeneration) {
+            this.seenGeneration = state.generation;
+            await this.cancel('root', 'Cancelled by the user.');
+            await control.ack(state.generation);
+          }
+        } catch { /* the next beat tries again; the database stays the truth */ }
+      });
+    };
+    tick();
+    const timer = setInterval(tick, control.intervalMs ?? 1000);
+    return async () => {
+      stopped = true; clearInterval(timer);
+      await busy.catch(() => undefined);
+      if (!this.fenced) { await control.release().catch(() => undefined); }
+    };
+  }
+
+  private async runLoop(): Promise<{ snapshot: TaskGraphSnapshot; progress: RunProgress }> {
     for (;;) {
-      if (this.outer?.aborted) break;
+      if (this.outer?.aborted || this.fenced) break;
       for (const task of readyTasks(this.snapshot)) {
         if (this.inFlight.has(task.id)) continue;
         const running = this.start(task).finally(() => { this.inFlight.delete(task.id); });
