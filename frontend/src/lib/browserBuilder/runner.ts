@@ -242,6 +242,7 @@ export const builds = createRunner(
       ...modelSteps((body, signal, alive) => apiFetchLines('/api/browser-builder/step', body, signal,
         (line) => {
           if (typeof line.writing === 'string') watch.file?.(line.writing);
+          else if (typeof line.text === 'string' && typeof line.add === 'string') watch.text?.(line.text, line.add);
           else if (Array.isArray(line.plan)) watch.plan?.(line.plan.filter((step): step is string => typeof step === 'string'));
           else if (typeof line.effort === 'string' || typeof line.thought === 'number') watch.reasoning?.({ ...(typeof line.effort === 'string' ? { effort: line.effort } : {}), ...(typeof line.thought === 'number' ? { characters: line.thought } : {}) });
         }, alive, { 'X-Xroga-Trace': trace }), undefined, repository, undefined, given),

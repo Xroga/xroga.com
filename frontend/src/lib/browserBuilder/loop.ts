@@ -37,6 +37,8 @@ export type BuildStatus = 'planning' | 'writing' | 'checking' | 'repairing' | 'd
 export interface BuildSession {
   /** Files the model has started writing in the step now running. */
   writing?: string[];
+  /** What each of those files holds so far. Shown while the step runs and never saved. */
+  live?: Record<string, string>;
   /** What the server reported about the step now running before any file appeared: the effort and how much reasoning so far. */
   reasoning?: { effort?: string; characters: number };
   id: string;
@@ -92,7 +94,7 @@ export interface BuilderDeps {
   save(session: BuildSession): Promise<void>;
   onChange?(session: BuildSession): void;
   /** The loop sets `file` to hear each file's name as the model starts writing it. */
-  watch?: { file?: (path: string) => void; plan?: (steps: string[]) => void; reasoning?: (note: { effort?: string; characters?: number }) => void };
+  watch?: { file?: (path: string) => void; text?: (path: string, add: string) => void; plan?: (steps: string[]) => void; reasoning?: (note: { effort?: string; characters?: number }) => void };
 }
 
 export const newBuildSession = (id: string, request: string, base?: BuildFiles): BuildSession =>
@@ -270,11 +272,17 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     const held = (session.locked ?? []).filter((name) => was(name) !== undefined);
     if (change.files) change = { ...change, files: withHelpers(change.files) };
     if (change.files && held.length) change = { ...change, files: { ...change.files, ...Object.fromEntries(held.map((name) => [name, was(name)!])) } };
-    session = { ...session, ...(change.status ? { writing: undefined, reasoning: undefined } : {}), ...change };
-    await deps.save(session);
+    session = { ...session, ...(change.status || change.files ? { writing: change.status ? undefined : session.writing, reasoning: change.status ? undefined : session.reasoning, live: undefined } : {}), ...change };
+    await deps.save({ ...session, live: undefined });
     deps.onChange?.(session);
   };
   if (deps.watch) deps.watch.file = (path) => { if (!signal?.aborted) void keep({ writing: [...new Set([...(session.writing ?? []), path])] }); };
+  // The text of a file as it is written is for the screen only: it is not saved, and the finished file replaces it.
+  if (deps.watch) deps.watch.text = (path, add) => {
+    if (signal?.aborted) return;
+    session = { ...session, live: { ...session.live, [path]: (session.live?.[path] ?? '') + add } };
+    deps.onChange?.(session);
+  };
   if (deps.watch) deps.watch.plan = (steps) => { if (!signal?.aborted) void keep({ plan: applyModelPlan(session.plan, steps) }); };
   if (deps.watch) deps.watch.reasoning = (note) => { if (!signal?.aborted) void keep({ reasoning: { effort: note.effort ?? session.reasoning?.effort, characters: note.characters ?? session.reasoning?.characters ?? 0 } }); };
   const stopped = () => Boolean(signal?.aborted);

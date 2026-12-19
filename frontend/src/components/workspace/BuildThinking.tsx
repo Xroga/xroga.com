@@ -78,7 +78,10 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   }
   // A file shows as soon as the model starts on it, so there is always something true to read while it works.
   if (running) for (const name of session.writing ?? []) if (session.files[name] === undefined || session.status === 'repairing') {
-    stream.push({ type: 'step', loose: true, id: 'writing:' + name, family: 'write', state: 'live', text: `${session.files[name] === undefined ? 'Writing' : 'Fixing'} ${name}` });
+    // What the model has written of the file so far can be opened while it is still being written.
+    const soFar = session.live?.[name];
+    stream.push({ type: 'step', loose: true, id: 'writing:' + name, family: 'write', state: 'live', text: `${session.files[name] === undefined ? 'Writing' : 'Fixing'} ${name}`,
+      ...(soFar ? { detail: `+${soFar.replace(/\n$/, '').split('\n').length}`, evidence: { diff: asAdded(soFar) } } : {}) });
   }
   // Files and checks are shown as the rows they are; no scripted sentence stands between them.
   session.check?.checked.forEach((text, index) => stream.push({ type: 'step', id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));

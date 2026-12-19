@@ -24,7 +24,7 @@ const REASONING_WITHOUT_OUTPUT_MS = 120_000;
 const BEAT_EVERY_MS = 2_000;
 
 import { planFrom } from '../ai/buildPlan.js';
-import { liveFiles, liveFilesFromWhole } from '../ai/liveFiles.js';
+import { liveContent, liveFiles, liveFilesFromWhole } from '../ai/liveFiles.js';
 import { withPartialSink } from '../ai/progressChannel.js';
 import { readOpenSource } from '../ai/openSource.js';
 import { withoutHiddenText } from '../ai/hiddenText.js';
@@ -139,8 +139,17 @@ router.post('/step', (req, res, next) => {
   const files = liveFilesFromWhole(said);
   // The model's own plan is passed on the moment its list is complete, so the card shows this task's steps while the files are written.
   let planSent = false;
+  // The text of each file as it is written, in short pieces, so the person can open a row and read what is being written now.
+  let contentAt = 0;
+  const content = liveContent((path, add) => {
+    if (res.destroyed) return;
+    if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    res.write(JSON.stringify({ text: path, add }) + '\n');
+  });
   const early = (whole: string) => {
     files(whole);
+    const now = Date.now();
+    if (now - contentAt >= 200) { contentAt = now; content(whole); }
     if (planSent || res.destroyed) return;
     const steps = planFrom(whole);
     if (!steps.length) return;
