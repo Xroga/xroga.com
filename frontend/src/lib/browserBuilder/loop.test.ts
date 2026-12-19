@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { linkedFiles, newBuildSession, runBuild, type BuilderDeps, type BuildSession, type CheckResult } from './loop';
+import { importedFiles, linkedFiles, newBuildSession, runBuild, type BuilderDeps, type BuildSession, type CheckResult } from './loop';
 
 const pass: CheckResult = { failures: [], checked: ['Opened the page'], unchecked: [] };
 const fail = (message: string): CheckResult => ({ failures: [message], checked: [], unchecked: [] });
@@ -276,4 +276,36 @@ test('a large new build cut off by its length writes the rest of the files it li
   assert.equal(done.status, 'done');
   assert.equal(most, 2);
   assert.deepEqual(kinds, ['shell', 'part', 'part'], 'no sequential continuation call is made');
+});
+
+test('the modules a framework entry imports but nobody wrote are found, named like their importer', () => {
+  const files = {
+    'src/App.tsx': "import Board from './components/Board';\nimport { useStore } from './store';\nimport './app.css';\nimport React from 'react';\nexport default function App(){return null}",
+    'src/store.ts': "export const useStore = () => 1;",
+    'src/main.tsx': "import App from './App';",
+  };
+  assert.deepEqual(importedFiles(files).sort(), ['src/app.css', 'src/components/Board.tsx']);
+  assert.deepEqual(importedFiles({ ...files, 'src/components/Board.tsx': 'x', 'src/app.css': 'y' }), []);
+});
+
+test('a new framework build with unwritten imports has them written at the same time from the files already there', async () => {
+  const kinds: string[] = [];
+  let running = 0; let most = 0;
+  const { deps } = world([pass], {
+    write: async (_r, _p, _e, _s, _b, more) => {
+      kinds.push(more?.shell ? 'shell' : more?.part ? 'part' : 'continue');
+      if (more?.shell) return { 'package.json': '{}', 'src/App.tsx': "import A from './components/A';\nimport B from './components/B';" };
+      running++; most = Math.max(most, running);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      running--;
+      const name = more!.part!.files[0]!;
+      assert.match(more!.part!.agreement, /src\/App\.tsx/);
+      return { files: { [name]: 'export default 1' } };
+    },
+  });
+  const done = await runBuild(newBuildSession('f1', 'Build a big React app'), deps);
+  assert.equal(done.status, 'done');
+  assert.equal(most, 2);
+  assert.deepEqual(kinds, ['shell', 'part', 'part']);
+  assert.ok(done.files['src/components/A.tsx'] && done.files['src/components/B.tsx']);
 });

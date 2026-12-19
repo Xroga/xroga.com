@@ -188,6 +188,31 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
   return { files, report, whole: missing().every((share) => !share.length) };
 }
 
+/**
+ * The modules a framework project's own code imports by a relative path that nobody has written yet (an unwritten
+ * component, page or stylesheet), named as the importer would: the same kind of file, beside it or in the folder asked for.
+ */
+export function importedFiles(files: BuildFiles): string[] {
+  const have = (name: string) => Object.keys(files).includes(name);
+  const found: string[] = [];
+  for (const [from, code] of Object.entries(files)) {
+    if (!/\.(?:tsx?|jsx?|mjs)$/.test(from) || /\.test\./.test(from)) continue;
+    const dir = from.includes('/') ? from.slice(0, from.lastIndexOf('/')) : '';
+    for (const match of code.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'](\.{1,2}\/[^"'?#]+)["']/g)) {
+      const parts = (dir ? dir.split('/') : []).concat(match[1]!.split('/'));
+      const out: string[] = [];
+      for (const part of parts) { if (part === '.' || part === '') continue; if (part === '..') out.pop(); else out.push(part); }
+      const target = out.join('/');
+      if (!target || !/^[A-Za-z0-9_.@\-/]{1,120}$/.test(target)) continue;
+      const withExtension = /\.[A-Za-z0-9]{1,5}$/.test(target.split('/').pop()!);
+      const ext = from.match(/\.(tsx|ts|jsx|js|mjs)$/)![1]!;
+      const candidates = withExtension && !/\.(?:tsx?|jsx?|mjs)$/.test(target) ? [target] : [target, ...['tsx', 'ts', 'jsx', 'js', 'mjs'].map((e) => `${target}.${e}`), ...['tsx', 'ts', 'jsx', 'js'].map((e) => `${target}/index.${e}`)];
+      if (!candidates.some((name) => have(name) || withHelpers(files)[name] !== undefined)) found.push(withExtension ? target : `${target}.${ext === 'ts' || ext === 'js' || ext === 'mjs' ? ext : ext === 'jsx' ? 'jsx' : 'tsx'}`);
+    }
+  }
+  return [...new Set(found)];
+}
+
 /** The files a page links by name (its scripts first, then its stylesheets), as the reader's browser would ask for them. */
 export function linkedFiles(page: string): string[] {
   const local = (pattern: RegExp) => Array.from(page.matchAll(pattern), (match) => match[1]!.replace(/^\.?\//, '').split(/[?#]/)[0]!)
@@ -208,7 +233,9 @@ async function writeLinked(session: BuildSession, wanted: string[], deps: Builde
   const groups: string[][] = [[], []];
   wanted.forEach((name, at) => groups[at % 2]!.push(name));
   const shares = groups.filter((share) => share.length);
-  const agreement = `The page index.html is already written and is the agreement. Use exactly its ids, class names, structure and the file names it links, and write nothing it does not use. Its full text:\n${page}`;
+  const agreement = page
+    ? `The page index.html is already written and is the agreement. Use exactly its ids, class names, structure and the file names it links, and write nothing it does not use. Its full text:\n${page}`
+    : `These files are already written and are the agreement: ${Object.keys(session.files).join(', ')}. Use exactly the names, exports, props and types they import from the files you write, and write nothing they do not use. Their full text:\n${Object.entries(session.files).map(([name, code]) => `## ${name}\n${code}`).join('\n\n')}`;
   const files: BuildFiles = {};
   let report: string | undefined;
   let fault: unknown;
@@ -324,7 +351,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ ...done, status: 'checking', plan, notes: undefined });
       } else if (session.status === 'writing' && session.shelled && !session.written?.length) {
-        const wanted = linkedFiles(session.files['index.html'] ?? '').filter((name) => withHelpers(session.files)[name] === undefined);
+        const wanted = [...new Set([...linkedFiles(session.files['index.html'] ?? ''), ...importedFiles(session.files)])].filter((name) => withHelpers(session.files)[name] === undefined);
         const { files, report, need } = wanted.length ? await writeLinked(session, wanted, deps, signal, (share) => keep({ files: { ...session.files, ...share } })) : { files: {}, report: undefined, need: undefined };
         if (stopped()) continue;
         if (need) { if (await lookUp(need)) continue; return session; }
@@ -359,7 +386,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         }
         if (!Object.keys(files).length) { await keep({ status: 'needs_reader', question: 'No files were written. Try again, or describe the request differently.' }); return session; }
         // The page links files that are not written yet: they are written now, at the same time.
-        if (fresh && !unapplied.length && linkedFiles(files['index.html'] ?? '').some((name) => withHelpers(files)[name] === undefined)) {
+        if (fresh && !unapplied.length && (linkedFiles(files['index.html'] ?? '').some((name) => withHelpers(files)[name] === undefined) || importedFiles(files).length)) {
           await keep({ files, shelled: true });
           continue;
         }
