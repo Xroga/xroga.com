@@ -35,6 +35,9 @@ export function placesSeen(calls: Array<{ toolName: string; input: unknown }>): 
   return seen;
 }
 
+/** The run's opening plan for a task that collects people or items, known before the first model turn: the calls to make together in the first reply, so no turn is spent deciding them one by one. */
+export const FIRST_REPLY_BATCH = 'Plan for the first reply: make all of these calls together in that one reply, not one per turn. Several web_search calls at once, each for a different kind of place where people ask for this in their own words (communities and forums, professional network posts, groups and chats, marketplaces, social posts), each result opening in the person\'s own tab; then open the best pages of each side by side and read them in the same turn. Afterwards write what you found to the lead book, and for the next round make all the follow-up calls together again.';
+
 /** The advice, or '' when there is nothing to add. */
 export function lookAhead(calls: Array<{ toolName: string; input: unknown }>): string {
   if (calls.length < 4) return '';
