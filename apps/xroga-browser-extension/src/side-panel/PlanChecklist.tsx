@@ -1,6 +1,6 @@
 // The run's plan as a checklist. Every state comes from the loop (observed results and verified checks), never from the model's own words:
 // verified = the milestone's check was seen on the page; reported = the model says it is done and nothing independent confirms it.
-import { CircleAlert, CircleCheck, CircleHelp, LoaderCircle, Pause, RotateCw } from 'lucide-react';
+import { Circle, CircleAlert, CircleCheck, CircleHelp, LoaderCircle, Pause, RotateCw } from 'lucide-react';
 import type { ToolRow } from '@src/ui/protocol';
 import styles from './plan-card.module.css';
 import type { Milestone, MilestoneStatus, PlanSnapshot } from '@src/agent/task-plan';
@@ -35,9 +35,10 @@ function stateOf(status: MilestoneStatus): 'pending' | 'active' | 'done' | 'unve
   }
 }
 
-function Mark({ status, index }: { status: MilestoneStatus; index: number }) {
+function Mark({ status }: { status: MilestoneStatus; index?: number }) {
   const state = stateOf(status);
-  if (state === 'pending') return <span className={styles.number} aria-hidden="true">{index + 1}</span>;
+  // Steps to come show an empty circle, not a number: the list is kept up to date as the run learns more, and a number would go stale.
+  if (state === 'pending') return <span className={styles.mark} aria-hidden="true"><Circle className={styles.icon} strokeWidth={1.6} /></span>;
   const Icon = state === 'active' ? LoaderCircle : state === 'done' ? CircleCheck : state === 'unverified' ? CircleHelp : state === 'recovering' ? RotateCw : state === 'waiting' ? Pause : CircleAlert;
   return <span className={styles.mark} aria-hidden="true"><Icon className={styles.icon} strokeWidth={state === 'done' ? 2.6 : 2} /></span>;
 }

@@ -35,6 +35,18 @@ export async function clearCutOff(conversationId: string, store: Store = default
   await store.set({ [KEY]: t });
 }
 
+/** One conversation, if it is due: the same counting as takeToResume, for a run the worker's own restart cut off. */
+export async function takeOne(conversationId: string, store: Store = defaultStore(), now: number = Date.now()): Promise<boolean> {
+  const t = await read(store);
+  const e = t[conversationId];
+  if (!e?.pending) return false;
+  const count = e.at !== undefined && now - e.at > STABLE_MS ? 0 : e.count;
+  if (count >= MAX_AUTO) { delete t[conversationId]; await store.set({ [KEY]: t }); return false; }
+  t[conversationId] = { pending: false, count: count + 1, at: now };
+  await store.set({ [KEY]: t });
+  return true;
+}
+
 /** The conversations to resume now (each counted), oldest bookkeeping first; those past the limit are dropped. */
 export async function takeToResume(store: Store = defaultStore(), now: number = Date.now()): Promise<string[]> {
   const t = await read(store);

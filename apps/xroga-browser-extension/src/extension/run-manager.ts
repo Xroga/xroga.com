@@ -3,7 +3,7 @@
 import { capabilityNote, ON_DEMAND_TOOLS } from '@src/agent/capability-router';
 import { pdfName, printTab } from './page-pdf';
 import { spendOf } from './spend';
-import { clearCutOff, markCutOff, takeToResume } from './auto-resume';
+import { clearCutOff, markCutOff, takeOne, takeToResume } from './auto-resume';
 import { CALCULATE_TOOL } from '@src/agent/calculate';
 import { JOB_ALERTS_TOOL, jobAlerts } from '@src/agent/job-alerts';
 import { DATA_OPS_TOOL } from '@src/agent/data-ops';
@@ -642,8 +642,24 @@ export class RunManager {
         [...this.connections].find(c => c.conversationId === conversationId),
       );
       if (plan.reopen) void this.#reopen(conversationId, record, plan.reopen);
+      // The restart (not the person) cut this run: it goes on by itself from its saved state. A run on the Workspace connection waits for that connection
+      // (reportCanonicalCheckpoint resumes it); a run in this browser starts again now. Quick repeated cuts are counted, a run that held for a while is not.
+      if (run.status === 'running' && plan.status === 'interrupted' && !takenOver(run)) {
+        void markCutOff(conversationId).catch(() => undefined);
+        if (!run.canonicalBrowserRunId) void this.#resumeAfterRestart(conversationId);
+      }
     }
     await this.#watchdog();
+  }
+
+  async #resumeAfterRestart(conversationId: string): Promise<void> {
+    await new Promise(resolve => setTimeout(resolve, 1_500));
+    if (!(await takeOne(conversationId).catch(() => false))) return;
+    await this.#continue(
+      conversationId,
+      'interrupted',
+      'the extension restarted for a moment and the run went on by itself. Look at the page again, then continue the task from where it stopped; never repeat a write whose delivery is unknown.',
+    ).catch(() => undefined);
   }
 
   /** One alarm, while any run is unfinished, wakes the worker so an interrupted run is found. */

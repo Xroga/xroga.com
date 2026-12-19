@@ -41,26 +41,37 @@ export async function webSearch(ctx: ToolContext, args: WebSearchArgs): Promise<
     const note = `web_search · every engine asked for a human check a short while ago and is being left alone. Do not search again now: read the pages already found, open a firm's own site, or ask the person to pass a check in a tab.`;
     return { data: { engine: asked, query, hits: [], blocked: 'all engines resting' }, lines: [note] };
   }
-  const engine = chosen as Engine;
-  const pause = gate.wait(engine);
-  if (pause > 0) await new Promise(r => setTimeout(r, pause));
-  const previous = ctx.session.activeTabId;
-  const opened = await openTab(ctx, { action: 'open', url: (engineOverride[engine] ?? ENGINES[engine])(query) });
-  const tabId = opened.data!.opened;
+  // An engine that answers with nothing, or with a human check, is not the end of the search: the next engine is asked in the same call, so no model turn is spent on it.
+  const order: Engine[] = [chosen as Engine, ...(Object.keys(ENGINES) as Engine[]).filter(e => e !== chosen)];
+  let engine = order[0]!;
   let hits: SearchHit[] = [];
   let blocked: string | undefined;
-  try {
-    const child: ToolContext = { ...ctx, tabId, tab: () => ctx.controller.tabState(tabId), attach: () => ctx.controller.attach(tabId) };
-    const attachment = await child.attach();
-    const frame = (await attachment.topology.frames())[0];
-    const found = await child.tab().probe!.callGlobal<{ hits: SearchHit[]; blocked?: string }>(frame, 'searchResults', engine, args.limit ?? 10);
-    hits = found.hits;
-    blocked = found.blocked;
-  } finally {
-    await closeTab(ctx, { action: 'close', tabId }).catch(() => undefined);
-    if (previous !== null && previous !== undefined && ctx.session.hasTab(previous)) ctx.session.setActive(previous);
+  const skipped: string[] = [];
+  for (const candidate of order) {
+    if (candidate !== order[0] && gate.pick(candidate, [candidate]) !== candidate) continue;
+    engine = candidate;
+    const pause = gate.wait(engine);
+    if (pause > 0) await new Promise(r => setTimeout(r, pause));
+    const previous = ctx.session.activeTabId;
+    const opened = await openTab(ctx, { action: 'open', url: (engineOverride[engine] ?? ENGINES[engine])(query) });
+    const tabId = opened.data!.opened;
+    hits = [];
+    blocked = undefined;
+    try {
+      const child: ToolContext = { ...ctx, tabId, tab: () => ctx.controller.tabState(tabId), attach: () => ctx.controller.attach(tabId) };
+      const attachment = await child.attach();
+      const frame = (await attachment.topology.frames())[0];
+      const found = await child.tab().probe!.callGlobal<{ hits: SearchHit[]; blocked?: string }>(frame, 'searchResults', engine, args.limit ?? 10);
+      hits = found.hits;
+      blocked = found.blocked;
+    } finally {
+      await closeTab(ctx, { action: 'close', tabId }).catch(() => undefined);
+      if (previous !== null && previous !== undefined && ctx.session.hasTab(previous)) ctx.session.setActive(previous);
+    }
+    gate.record(engine, query, { hits, ...(blocked ? { blocked } : {}) });
+    if (hits.length) break;
+    skipped.push(`${engine} ${blocked ? 'asked for a check' : 'returned nothing'}`);
   }
-  gate.record(engine, query, { hits, ...(blocked ? { blocked } : {}) });
-  const moved = engine !== asked ? [`(${asked} is resting after a check, so ${engine} was used)`] : [];
+  const moved = engine !== asked ? [`(${skipped.join('; ') || `${asked} is resting after a check`}, so ${engine} was used)`] : [];
   return { data: { engine, query, hits, ...(blocked ? { blocked } : {}) }, lines: [...moved, ...describeHits(engine, query, hits, blocked)] };
 }

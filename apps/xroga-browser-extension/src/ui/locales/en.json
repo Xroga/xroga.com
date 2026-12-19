@@ -71,7 +71,7 @@
   "activity.working": "Running a tool",
   "activity.starting": "Starting request…",
   "activity.blackHoleWorking": "Thinking",
-  "activity.between": "Waiting for the next update…",
+  "activity.between": "Reading the results and choosing the next step…",
   "activity.writing": "Writing response…",
   "activity.stepOutcome": "{action} · {outcome}",
   "activity.unconfirmed": "No completion update",
