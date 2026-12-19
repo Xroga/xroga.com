@@ -28,7 +28,7 @@ const withProviderTemperature = <T>(temperature: number | undefined, execute: (v
 
 // The canonical attempt owns the generation deadline. Neither SDK nor fetch
 // should cancel a buffered answer before that deadline has elapsed.
-export const MODEL_PROVIDER_TIMEOUT_MS = DEFAULT_BUILDER_BUDGET.generationMs + 10_000;
+export const MODEL_PROVIDER_TIMEOUT_MS = 310_000;
 
 export type ContentPart =
   | { type: 'text'; text: string }
@@ -250,7 +250,8 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       headers.set('x-zurelay-fallback', 'off');
       let response:Response;
       const providerStarted = performance.now();
-      const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),AbortSignal.timeout(totalTimeoutMs)]);
+      // totalTimeoutMs 0 means the caller owns the lifetime (its own signal plus a stall watchdog); a long build must not be cut by the clock.
+      const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),...(totalTimeoutMs>0?[AbortSignal.timeout(totalTimeoutMs)]:[])]);
       // A 429 is the provider declining before it does any work, so it is safe to ask again once it says when. The request
       // keeps waiting for the provider's own signal until it succeeds, the caller cancels, or the request's total time ends.
       for(;;){
@@ -357,7 +358,7 @@ export async function chatCompletion(
       assertProviderControls(wire,modelId,endpoint.provider,opts.reasoningMode);
       if(!isDeepStrictEqual(JSON.parse(wire).response_format,responseFormat))modelAdmissionDenied();
       await opts.beforeDispatch!(wire);checkCancellation();
-    },opts.beforeDispatch);
+    },opts.beforeDispatch,undefined,opts.signal?0:undefined);
     const completion = await withProviderTemperature(modelId === 'claude_sonnet_5_5' ? undefined : opts.temperature ?? 0.4, (temperature) =>
       client.chat.completions.create(
         {

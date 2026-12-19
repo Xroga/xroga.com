@@ -331,7 +331,7 @@ test('SDK and wire deadlines preserve the canonical buffered generation window w
   t.mock.method(globalThis,'fetch',async()=>Response.json(answerBody(),{headers:HEADERS}));
   const run=admitted(t,'deepseek_v4_1_flash_1017',settlements);
   const client=createModelProviderClient({apiKey:'synthetic-provider-key',baseUrl:'https://api.zurelay.com/v1',apiModel:'deepseek-v4.1-flash-1214',provider:'zurelay'});
-  assert.ok(client.timeout>DEFAULT_BUILDER_BUDGET.generationMs);
+  assert.ok(client.timeout>DEFAULT_BUILDER_BUDGET.stallMs);
   assert.equal(client.timeout,MODEL_PROVIDER_TIMEOUT_MS);
   assert.equal(client.maxRetries,0);
   const result=await run(single,[{role:'user',content:'A complete buffered answer.'}],{maxTokens:64});
@@ -375,7 +375,7 @@ test('the buffered SDK route survives the stream deadline and publishes only aft
   assert.equal(completionResponseMode('deepseek_v4_1_flash_1017'),'buffered');
   const result=await runBuilderAttempt(({signal,onActivity})=>run(chatCompletionStream,[{role:'user',content:'Ordinary question.'}],{
     maxTokens:64,signal,onActivity,onDelta:(text:string)=>{assert.equal(settlements.length,1);shown.push(text);},
-  } as never),{responseMode:completionResponseMode('deepseek_v4_1_flash_1017'),budget:{firstTokenMs:10,generationMs:5000}});
+  } as never),{responseMode:completionResponseMode('deepseek_v4_1_flash_1017'),budget:{firstTokenMs:10,stallMs:5000}});
   assert.equal(result.value.text,'A complete answer.');
   assert.equal(calls,1);
   assert.deepEqual(shown,['A complete answer.']);
