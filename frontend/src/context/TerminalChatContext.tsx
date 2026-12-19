@@ -1856,6 +1856,13 @@ const stopRequestedRunIdRef =
     )?.runId ??
     null;
 
+  // A build that runs in this browser has no server run to cancel: stopping it ends its own steps. That is a stop, not a lost connection.
+  const browserBuildId = lastBuildId(buildChatRef.current);
+  if (!runId && browserBuildId && builds.view(browserBuildId).running) {
+    builds.stop(browserBuildId);
+    return;
+  }
+
   if (
     !runId
   ) {
