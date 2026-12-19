@@ -65,6 +65,7 @@ import { serverSearch } from '@src/xroga/web-search';
 import { AdaptiveCapacity } from './capacity';
 import { localContent } from '../local';
 import { requestPersistence } from '../local/content-store';
+import { projectFolder, writeInFolder } from '../local/project-folder';
 import { ParallelWorkers, PARALLEL_TOOLS, workersFor, type WorkerJob } from './parallel-workers';
 import { BATCH_TOOL } from '@src/agent/batch-plan';
 import { FIND_SKILL_TOOL, READ_SKILL_TOOL } from '@src/agent/skill-catalog';
@@ -240,7 +241,12 @@ export class RunManager {
       save: jobs => chrome.storage.local.set({ [WORKER_JOBS_KEY]: jobs }),
       open: (parentId, task) => this.#openWorker(parentId, task),
       activeLimit: () => this.#capacity.limit(),
-      storeResult: async (parentId, text) => (await (await localContent()).putText(parentId, 'worker-result', text)).id,
+      storeResult: async (parentId, text) => {
+        const ref = await (await localContent()).putText(parentId, 'worker-result', text);
+        // If the person chose a project folder, a visible copy is saved there too (best effort; the stored copy above is the one the run uses).
+        void projectFolder().then(folder => folder && writeInFolder(folder, `xroga-results/${parentId.slice(0, 8)}/${ref.id.slice(0, 8)}.txt`, text)).catch(() => undefined);
+        return ref.id;
+      },
       loadResult: async ref => (await localContent()).getText(ref),
       onWorkerOutcome: outcome => (outcome === 'success' ? this.#capacity.success() : this.#capacity.pressure()),
       defaultUrl: SEARCH_HOME,
