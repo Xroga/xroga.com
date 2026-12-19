@@ -4,6 +4,7 @@ import { t } from '@src/ui/i18n';
 import { LICENCES } from './licences';
 import { websiteUrl } from '@src/ui/links';
 import { XROGA_PRODUCT } from '@src/xroga/product';
+import { UpdateCard } from './UpdateCard';
 
 export function AboutSection() {
   const manifest = chrome.runtime.getManifest();
@@ -22,6 +23,7 @@ export function AboutSection() {
           </a>
         </p>
       </SettingsCard>
+      {XROGA_PRODUCT && <UpdateCard />}
       <SettingsCard title={t('about.licences')}>
         {XROGA_PRODUCT && (
           <p className="mb-3 text-sm text-nb-muted">

@@ -106,3 +106,6 @@ Not done: a source-policy manifest registry, Crawlee/Crawl4AI/Trafilatura/Dedupe
 | Android Chrome | no extension support planned (Chromium group, Oct 2026) | n/a | n/a | needs a different adapter |
 | Android other browsers / companion app | unverified | app sandbox | Storage Access Framework | not built |
 | iOS | Safari Web Extension only | app sandbox | document picker | not built |
+
+## Signed updates for unpacked installs (built 2026-12-20, not published, not tried in real Chrome)
+Settings → About → Updates. The background checks `latest.json` at `UPDATE_BASE` (src/update/updater.ts) on start and every 180 minutes; a build is installed only if its ECDSA P-256 signature (key compiled into src/update/key.ts) and the zip's SHA-256 match. The person chooses the extension folder once (File System Access API; the folder must hold this extension's own manifest key); "Update now" writes every file, manifest.json last, then reloads the extension. `build.json` (written by update:local and the release script) tells the extension its own build. `npm run` script: `node scripts/release-update.mjs` signs a release into ~/xroga-releases and uploads nothing. The private key is ~/.xroga-release/update-private.jwk (outside the repo). Hosting is not set up: UPDATE_BASE points at a repository that does not exist yet.

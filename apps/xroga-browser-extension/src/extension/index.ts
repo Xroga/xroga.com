@@ -1,5 +1,6 @@
 // The product's wiring in the service worker. Listener registration stays synchronous at worker start.
 import './panel';
+import '../update/background';
 import { addFirstShortcuts } from './first-run';
 import { listenForPanels } from './panel-port';
 import { RunManager } from './run-manager';

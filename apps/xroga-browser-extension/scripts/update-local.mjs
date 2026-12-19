@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { writeBuildInfo } from './lib/build-info.mjs';
 
 const target = process.env.XROGA_EXTENSION_FOLDER || join(homedir(), 'Xroga-Extension');
 execSync('npx wxt build', { stdio: 'inherit' });
@@ -14,4 +15,5 @@ if (existsSync(target) && readdirSync(target).length) {
 }
 mkdirSync(target, { recursive: true });
 cpSync('dist', target, { recursive: true });
+writeBuildInfo(target);
 console.log(`Updated ${target}. Press Reload on Xroga in chrome://extensions.`);
