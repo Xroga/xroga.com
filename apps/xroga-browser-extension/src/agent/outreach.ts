@@ -53,6 +53,7 @@ export const OUTREACH_TOOL: AgentTool = {
         },
       },
       text: { type: 'string', description: 'For check: the draft' },
+      channel: { type: 'string', description: 'For check: where it will be posted or sent (email, reddit, linkedin, other). A platform has its own rules, and breaking them can get the person\'s account banned' },
       to: { type: 'string', description: 'For mailto' },
       subject: { type: 'string', description: 'For mailto' },
       body: { type: 'string', description: 'For mailto' },
@@ -61,6 +62,21 @@ export const OUTREACH_TOOL: AgentTool = {
     additionalProperties: false,
   },
 };
+
+/** What a platform's own etiquette would reject. A ban on the person's account costs far more than a lost lead, so these are said before anything is posted. */
+export function platformProblems(draft: string, channel: string): string[] {
+  const c = channel.toLowerCase();
+  const out: string[] = [];
+  if (c === 'reddit') {
+    if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(com|io|co|net|org|dev|app)\b/i.test(draft)) out.push('reddit: a link in a comment reads as promotion and is often removed; most communities ban it');
+    if (/\b(we offer|our (services?|agency|team|company)|i offer|hire (me|us)|dm me|message me|check out my|book a call|my portfolio)\b/i.test(draft)) out.push('reddit: this advertises a service. Answer the person\'s actual problem first, give real help, and leave the pitch out; offer to talk only if they ask');
+    if (draft.length < 120) out.push('reddit: very short replies look like spam; say something specific to their post');
+  } else if (c === 'linkedin') {
+    if (draft.length > 300) out.push('linkedin: a connection note is limited to about 300 characters');
+    if (/\b(dear sir|i hope this (message|email) finds you|touch base|synergy)\b/i.test(draft)) out.push('linkedin: this reads like a template; mention something specific from their post or profile');
+  }
+  return out;
+}
 
 type Row = Record<string, unknown>;
 type Result = { text: string; isError: boolean };
@@ -135,6 +151,7 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<Result> 
     const left = draft.match(PLACEHOLDER);
     if (left) problems.push(`a placeholder is still in it: ${left[0]}`);
     for (const m of closest(all, draft)) problems.push(`${Math.round(m.score * 100)}% the same as the message sent to ${who(m.lead)} on ${m.at}: write this one from this lead's own facts`);
+    problems.push(...platformProblems(draft, text(args.channel)));
     return ok(problems.length ? `outreach · do not send yet:\n- ${problems.join('\n- ')}` : 'outreach · nothing wrong found: no placeholder left in, and not close to any earlier message.');
   }
 

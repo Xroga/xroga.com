@@ -37,6 +37,14 @@ export interface Lead {
   emailVerification?: EmailVerification;
   emailSource?: string;
   contactPage?: string;
+  /** Who the buyer is: a person, a small business, a company, an agency, a public body. A client is anyone with the need; this only describes them. */
+  buyer?: 'individual' | 'small_business' | 'company' | 'agency' | 'public_body' | 'unknown';
+  /** Observed facts that explain the fit, each with what was seen ("asked for a video editor on r/x", "no online booking"). Append-only in spirit: new sightings are added, old ones stay. */
+  signals?: string[];
+  /** A budget only when the source states it, in its words. Never estimated. */
+  budget?: string;
+  /** The best way to reach them, from what is actually available: e-mail, contact form, a comment or message on the platform where they asked. */
+  route?: string;
   /** The address bounced or was refused: never use it again. */
   emailBad?: boolean;
   createdAt: string;
@@ -111,12 +119,19 @@ export const LEADS_TOOL: AgentTool = {
             email_source: { type: 'string', description: 'The page where the e-mail was read. Without it the address is stored as unverified' },
             email_verification: { type: 'string', enum: ['published_on_official_site', 'listed_in_authoritative_directory', 'syntax_valid', 'domain_mx_present', 'unverified'] },
             contact_page: { type: 'string', description: 'The official contact page, when no e-mail is published' },
+            buyer: { type: 'string', enum: ['individual', 'small_business', 'company', 'agency', 'public_body', 'unknown'], description: 'Who they are. Solo people count as clients' },
+            signals: { type: 'array', items: { type: 'string' }, description: 'Facts seen that explain the fit, each short and sourced' },
+            budget: { type: 'string', description: 'Only if the source states one, in its words' },
+            route: { type: 'string', description: 'How to reach them: email, contact form, reply on the post, message on the platform, with the link' },
           },
           additionalProperties: false,
         },
       },
       ids: { type: 'array', items: { type: 'string' }, description: 'For remove. For merge: the lead to keep first, then the ones folded into it' },
       query: { type: 'string', description: 'For list and csv: words to look for' },
+      intent: { type: 'string', enum: ['explicit', 'strong_inferred', 'weak_inferred'], description: 'For list, rank and csv: only this level of demand' },
+      buyer: { type: 'string', description: 'For list, rank and csv: only this kind of buyer' },
+      has_email: { type: 'boolean', description: 'For list, rank and csv: only leads with (true) or without (false) an e-mail' },
       stage: { type: 'string', description: 'For list and csv' },
       due: { type: 'boolean', description: 'For list and csv: only follow-ups due today or earlier' },
     },
@@ -167,6 +182,10 @@ function apply(lead: Lead, row: Row, now: string, today: string): void {
   if (INTENTS.includes(text(row.intent) as never)) lead.intent = text(row.intent) as Lead['intent'];
   if (text(row.published_at)) lead.publishedAt = text(row.published_at);
   if (text(row.contact_page)) lead.contactPage = text(row.contact_page);
+  if (['individual', 'small_business', 'company', 'agency', 'public_body', 'unknown'].includes(text(row.buyer))) lead.buyer = text(row.buyer) as Lead['buyer'];
+  if (Array.isArray(row.signals)) lead.signals = [...new Set([...(lead.signals ?? []), ...row.signals.map(text).filter(Boolean)])];
+  if (text(row.budget)) lead.budget = text(row.budget);
+  if (text(row.route)) lead.route = text(row.route);
   if (text(row.email)) {
     // An address counts as found only with the page it was read on; anything else is kept, but labelled as not verified.
     const source = text(row.email_source);
@@ -179,12 +198,28 @@ function apply(lead: Lead, row: Row, now: string, today: string): void {
   lead.updatedAt = now;
 }
 
+/** Where the book's leads came from. One site giving most of them, or one kind of buyer, is said plainly so the search moves to other places. */
+export function spread(all: Lead[]): string {
+  if (all.length < 4) return '';
+  const hosts = new Map<string, number>();
+  for (const l of all) { const h = hostOf(l.url || l.website) || low(l.source) || 'unknown'; hosts.set(h, (hosts.get(h) ?? 0) + 1); }
+  const [top, n] = [...hosts].sort((a, b) => b[1] - a[1])[0]!;
+  const kinds = new Map<string, number>();
+  for (const l of all) kinds.set(l.buyer ?? 'unknown', (kinds.get(l.buyer ?? 'unknown') ?? 0) + 1);
+  const mix = [...kinds].map(([k, c]) => `${k} ${c}`).join(', ');
+  const warn = n / all.length > 0.5 ? ` WARNING: ${n} of ${all.length} leads come from ${top}. Search other kinds of places before saving more from it.` : '';
+  return ` · from ${hosts.size} site${hosts.size === 1 ? '' : 's'} · buyers: ${mix}${warn}`;
+}
+
 function matching(all: Lead[], args: Row, today: string): Lead[] {
   const words = low(text(args.query)).split(/\s+/).filter(Boolean);
   const stage = low(text(args.stage)).replace(/[\s-]+/g, '_');
   return all.filter(lead => {
     if (stage && lead.stage !== stage) return false;
     if (args.due && !(lead.nextFollowUp && lead.nextFollowUp <= today)) return false;
+    if (text(args.intent) && lead.intent !== text(args.intent)) return false;
+    if (text(args.buyer) && lead.buyer !== text(args.buyer)) return false;
+    if (typeof args.has_email === 'boolean' && !!lead.email !== args.has_email) return false;
     if (!words.length) return true;
     const hay = low([...TEXT_FIELDS.map(f => lead[f]), lead.stage, ...(lead.tags ?? []), ...lead.notes.map(n => n.text)].join(' '));
     return words.every(w => hay.includes(w));
@@ -197,6 +232,9 @@ const line = (lead: Lead) =>
     [lead.name, lead.company].filter(Boolean).join(', '),
     lead.email && `${lead.email} (${(lead.emailVerification ?? 'unverified').replace(/_/g, ' ')})`,
     !lead.email && lead.contactPage && `no e-mail verified; contact page ${lead.contactPage}`,
+    lead.buyer && lead.buyer !== 'unknown' && lead.buyer.replace('_', ' '),
+    lead.budget && `budget: ${lead.budget}`,
+    !lead.email && lead.route && `reach via: ${lead.route}`,
     lead.phone,
     lead.url ?? lead.website,
     lead.value,
@@ -397,7 +435,7 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
     const found = matching(all, args, today);
     const counts = new Map<string, number>();
     for (const l of all) counts.set(l.stage, (counts.get(l.stage) ?? 0) + 1);
-    return ok(`leads · ${found.length} of ${all.length} (${[...counts].map(([s, n]) => `${s} ${n}`).join(', ') || 'none saved yet'}) · today ${today}${fit(found.map(line))}`);
+    return ok(`leads · ${found.length} of ${all.length} (${[...counts].map(([s, n]) => `${s} ${n}`).join(', ') || 'none saved yet'}) · today ${today}${spread(all)}${fit(found.map(line))}`);
   }
   if (action === 'board') return ok(board(all, today));
   if (action === 'duplicates') return ok(duplicateCandidates(all));

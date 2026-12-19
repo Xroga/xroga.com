@@ -975,9 +975,11 @@ metadata:
   risk: read
   docs: ""
 ---
-- Say in two lines what the person sells and who buys it. If the request does not say which kind of client is wanted, ask ONE question with the choices (a few big firms with large budgets; many small local businesses with small budgets; clients few others are chasing; businesses that lack something the person offers) and carry on with the answer. If they already said, do not ask.
-- Pick sources by that kind, not by habit. Big firms: public tenders (find_opportunities uktenders, eutenders), news about funding, expansion or a launch, association member lists, then the right team or decision maker from the company site. Small local clients: find_businesses for the kind of business and place, then find_contacts on their websites. Few competitors: places where the person is the only one asking, such as tenders, niche directories, hiring posts for the service (find_hiring, find_opportunities job boards, job_alerts) and communities where it is asked for in words. Businesses lacking something: find_businesses then find_contacts with gaps true, which lists what each home page shows it has or lacks (booking, chat, shop, form, mobile tag, platform, copyright year); a vendor not detected is not proof of absence, so check the few best ones in a tab.
-- Always add the buyer-intent sources too (find_opportunities across its sources; web_search with site: for Reddit, LinkedIn, Upwork and Facebook groups): someone who asked for the service is warmer than a list.
+- Say in two lines what the person sells and who buys it. A client is anyone with the need: a solo founder, a creator, a small business, a company, or an individual asking for help; never assume firms or companies. If the request does not say which kind is wanted, work out the likeliest buyers from the service yourself and start at once; do not stop to ask. If the person says "not firms" or "solo clients", obey it for the whole run.
+- Choose the sources from the service, not from habit, and use several kinds at the same time: places where people ask for the service right now (Reddit and other communities, LinkedIn posts, X, Facebook groups, forums, Discord or Slack the person is in), search for people describing the problem, project announcements and launches, hiring posts that could be outsourced, directories and local listings (find_businesses) for local trades, and marketplaces only when the person wants them. Use the site's own search box and filters in the person's tab, and web_search with site: or plain words. Public tenders and government sites are for the person who asks for them; do not use them otherwise.
+- Do not take the whole list from one site. When leads(list) warns that most come from one host, search different kinds of places before saving more. Fresh posts matter more than old ones; open the post, do not rely on a search snippet.
+- Qualify every lead on what the source shows: direct request (intent explicit), clear signs of need (strong_inferred), only a fit (weak_inferred); the buyer type; any budget the post states in its words (never invent one); how recent it is. Drop spam, bots, agencies selling the same service and posts that are old or closed. Save signals as short sourced facts.
+- Reach: for each lead record the best route from what really exists: a published e-mail (find_contacts, or the find-a-clients-email skill), the official contact form, or the platform where they asked. Reddit comments and posts must follow the community's rules: help first, no links, no service pitch, never from a new or bare account; draft the reply, run outreach check with channel reddit, and let the person post it. For LinkedIn write a short, specific connection note or message (channel linkedin) and let the person send it. Never post, comment, connect or message without the person's approval for that message, so their accounts stay safe.
 - Send the independent searches together in one turn. Save each client in the lead book (leads add) THE MOMENT you find them, with its source, evidence and any email and where you saw it; never keep clients only in your head or for a final step, because the person may ask for the list at any time and must always get it. When the person gives no number, aim for about 15 well-evidenced clients, then stop searching, give the list and offer to find more; a search with no end is a failure. Close each tab you opened once it is read and saved. If the person asks for the list or the emails while you work, answer from the lead book at once, then continue.
 - Contacts: find_contacts on the websites in one call. Prefer a named person or a business mailbox on the company's own domain; the result labels each address. Never guess an address; report none published when none is.
 - Outreach: write each first message from what the lead showed (the notice, the post, the missing feature), short, one clear offer, one easy reply, and check it with the outreach tool (check) for leftover placeholders and for sameness. To send from the person's own Gmail or Workspace mail, outreach mailto gives a Gmail compose link: open it in their tab so the message is ready; send only after the person's approval for that message or batch, then log it and plan the follow-ups with outreach due. Stop a lead who asks to stop. Nothing is sent without that approval.
@@ -985,6 +987,27 @@ metadata:
 - End with a coverage report that is true to what happened: each site actually opened (link), the queries typed and filters applied there, how many results were read, what it gave; the number of distinct clients, how many show a real need, how many have a verified website, how many have a published e-mail and where; duplicates removed; and what was not covered or blocked, with the exact step and reason. Never list a site that was not opened.
 Verify: each row's evidence link shows what the row claims; every address appears on a page that was read.
 Approvals: reading is free; sending, posting, applying and submitting forms need the person's approval.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: answer-a-leads-reply
+description: A lead wrote back (interested, a question, an objection, a price push, not now, unsubscribe): read the whole conversation, classify the reply, record it, and draft the next message for the person to send.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: reply replied answered objection too expensive not interested unsubscribe follow up lead responded interested meeting negotiate price handle response inbox
+  requires: browser
+  risk: read
+  docs: ""
+---
+- Read the lead in the lead book first (leads list) and the earlier messages (outreach), then the reply in full, in the person's own mail or platform tab. Answer what was said, not a template.
+- Classify it: interested, question, meeting, not_now, not_interested, unsubscribe, out_of_office, bounced, wrong_person. Record it with outreach reply, which stops or delays follow-ups as that answer means. An unsubscribe, a "stop" or a bounce ends all contact with that person; no later message may override it.
+- Draft the answer for the person to send: for a question, answer it plainly from facts the person gave; for a price objection, ask what they need first and offer options, never invent a discount or a promise; for not now, agree a date; for interest, propose one concrete next step. Check it with outreach check using the channel (email, reddit, linkedin).
+- Never claim work, prices, results or availability the person has not given. If the reply is unclear, sensitive or about money or a contract, say so and ask the person instead of guessing. Messages are sent only by the person.
+Verify: the reply is recorded on the lead, the next follow-up date matches its meaning, and no contact is planned for anyone who opted out.
+Approvals: reading is free; sending, posting and submitting need the person's approval.`,
   },
   {
     verified: 'curated',
