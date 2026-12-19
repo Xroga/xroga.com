@@ -60,6 +60,8 @@ Recording 12-19 16:23 (audit from the server log, project xroga-api, 16:24-16:28
 
 Recording 12-19 16:29 (same run as the 16:23 one, built before 031e173c0): 15 leads in 5 min 12 s, all from freelancer.com; the lists came from `find_opportunities` (public APIs read inside the extension, no tab) after a server-side search. Change: `done` as success is sent back once when more than 60% of at least 6 leads saved in this run come from fewer than three hosts (`concentration`), naming the places to search in the person's own tabs; `find_opportunities` now says it is only a start. Unverified: that the model then really searches Reddit/LinkedIn/groups in tabs.
 
+Wiring (12-19, late): the coach's extra model call (fires when no step finished for 4 min or 3 of 12 calls failed) no longer blocks the run: it runs beside it and its advice joins the next request; three single read-only calls in a row bring a note to ask lookups together and hand separate parts to workers; a curated skill that clearly leads the match (score >= 20 and 1.4x the next) is opened in the first request instead of only listed. Unit-tested only.
+
 ## Not built, with reasons (decided, not forgotten)
 - **Native Messaging host:** needs a signed binary and a registry entry; V19 forbids an unsigned `.cmd` bootstrapper and Defender-evasion, and nothing in the extension needs more than the browser APIs already used. Revisit only for a task that fails without it.
 - **Whole-run lease removal:** the lease also protects spend accounting; removing it without a versioned run-state design risks double charges.

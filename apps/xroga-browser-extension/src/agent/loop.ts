@@ -1681,19 +1681,42 @@ ${ledger}` : ''),
     await this.writer.appNote(`The plan has not been updated for many steps and shows ${this.#plan.render().split('\n').filter(l => l.startsWith('[x]') || l.startsWith('[?]')).length} done. Mark every finished step done (plan update), and revise the plan with plan set if it no longer fits what you are doing.`);
   }
 
+  #serialNotedTurn = -99;
+  #turnNo = 0;
+  /**
+   * Lookups done one per turn, one after the other, when they could be asked together or handed to workers: three single read-only calls in a row. Said once in a while,
+   * as a note on the next request, never an order (the model knows whether the lookups depend on each other).
+   */
+  async #serialNote(): Promise<void> {
+    this.#turnNo++;
+    if (this.#turnNo - this.#serialNotedTurn < 5) return;
+    const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
+    const asked = branch.filter(e => e.message.role === 'assistant').map(e => e.message.parts.filter(p => p.type === 'tool-call') as Array<{ toolName: string; input: unknown }>);
+    const last = asked.slice(-3);
+    if (last.length < 3 || !last.every(calls => calls.length === 1 && kindOf(calls[0]!.toolName, (calls[0]!.input ?? {}) as Record<string, unknown>) === 'read')) return;
+    const workersOffered = this.options.tools.some(t => t.name === 'start_parallel_tasks');
+    const workersUsed = asked.some(calls => calls.some(c => c.toolName === 'start_parallel_tasks'));
+    this.#serialNotedTurn = this.#turnNo;
+    await this.writer.appNote(`Three turns in a row each made one lookup. Lookups that do not depend on each other go in ONE reply as several tool calls (they run at the same time)${workersOffered && !workersUsed ? ', and separate parts of the job (another service, another source, another side of the study) go to workers with start_parallel_tasks, which run in their own windows at the same time' : ''}. If the next lookup needs the last result, carry on as you are.`);
+  }
+
   async #paceNote(): Promise<void> {
     await this.#planReminder();
+    await this.#serialNote().catch(() => undefined);
     const why = this.#coach.due();
     if (!why || this.options.signal.aborted) return;
-    try {
-      const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
-      const task = branch.find(e => e.message.role === 'user' && !e.appOwned)?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join(String.fromCharCode(10)) ?? '';
-      if (!task) return;
-      const note = await this.#coach.look(this.options.model, task, branch, why, this.options.signal);
-      if (note) await this.writer.appNote(`Coach: ${why} ${note.advice} This is advice, not an order; use it if it fits.`);
-    } catch {
-      /* the coach never holds a run up */
-    }
+    // The coach is a model call that can take 20 s or more: it runs beside the run, and its advice joins the next request when it arrives, so the run never waits for it.
+    void (async () => {
+      try {
+        const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
+        const task = branch.find(e => e.message.role === 'user' && !e.appOwned)?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join(String.fromCharCode(10)) ?? '';
+        if (!task) return;
+        const note = await this.#coach.look(this.options.model, task, branch, why, this.options.signal);
+        if (note) this.#lateNotes.push(`Coach: ${why} ${note.advice} This is advice, not an order; use it if it fits.`);
+      } catch {
+        /* the coach never holds a run up */
+      }
+    })();
   }
 
   #lastSaid = '';
@@ -2651,6 +2674,11 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
         const full = cand ? await loadBundledCandidate(cand).catch(() => null) : null;
         if (full?.text) open(full);
       }
+      // A curated skill that clearly fits (well ahead of the next one) is opened now too: the model starts with the method instead of spending a turn to ask for it.
+      if (!loadedId && bundled[0] && bundled[0].score >= 20 && bundled[0].score >= (bundled[1]?.score ?? 0) * 1.4) {
+        loadedId = bundled[0].card.id;
+        loadedText = `Skill ${bundled[0].card.id}:\n${bundled[0].card.body}`;
+      }
       // Neither the makers nor the pool has a clear answer: look once in the public catalogs with a few keywords of the request (bounded to 4 s; never blocks the task).
       let publicFound: Array<{ id: string; name: string }> = [];
       // Online discovery is not a last resort: when the makers' own skill was not found it always looks, so a product nothing on the device covers still gets its method.
@@ -2670,7 +2698,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       this.#lateNotes.push(renderBrief({
         tools: this.options.tools,
         skills: [
-          ...bundled.map(h => ({ id: h.card.id, name: `${h.card.summary.slice(0, 110)}; bundled, curated`, loaded: false })),
+          ...bundled.map(h => ({ id: h.card.id, name: `${h.card.summary.slice(0, 110)}; bundled, curated`, loaded: h.card.id === loadedId })),
           ...vendorFound.map(c => ({ id: c.id, name: `${c.name}; the maker's own skill, unverified`, loaded: c.id === loadedId })),
           ...fit.filter(h => h.score >= POOL_SUGGEST_MIN || sharedWords(asked, `${h.id} ${h.name}`) >= 2).map(h => ({ id: `online:aas:${h.id}`, name: h.name, loaded: `online:aas:${h.id}` === loadedId, weak: h.score < POOL_SUGGEST_MIN })),
           ...extraHits.map(h => ({ id: `online:xpool:${h.id}`, name: `${h.name}; ${h.repo}, unverified`, loaded: false })),

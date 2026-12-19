@@ -32,3 +32,23 @@ describe('extension time per turn', () => {
     expect(perTurn).toBeLessThan(400);
   });
 });
+
+describe('serial lookups are noticed', () => {
+  it('three single reads in a row bring one note about doing them together', async () => {
+    const c = await createConversation({ mode: 'ask' });
+    await appendEntry(c.id, { type: 'message', message: { role: 'user', parts: [{ type: 'text', text: 'Read the page and tell me what it says' }] } });
+    const layer = new FakeLayer({ snapshot: () => ({ ok: true, text: 'heading "Hello"', page: { tabId: 1, url: 'https://a.example.test/', title: 't', rev: 1 } as never }), wait: () => ok('wait · met') });
+    layer.tabsData = { tabs: [{ tabId: 1, url: 'https://a.example.test/', title: 't', active: true }], activeTabId: 1 } as never;
+    const steps = Array.from({ length: 5 }, (_, i) => ({ toolCalls: [{ name: 'snapshot', id: `s${i}`, input: {} }] }));
+    const scripted = new ScriptedModel([...steps, { toolCalls: [{ name: 'done', id: 'd', input: { outcome: 'success', summary: 'Hello' } }] }]);
+    const loop = new AgentLoop({
+      conversationId: c.id, runId: 'r2',
+      model: { ref: { providerId: 'p', model: 'm' }, chat: scripted.chat(), profile: resolveProfile({ kind: 'openai-compatible', modelName: 'm' }), reasoning: 'none' },
+      system: 's', tools: toolsForRun({ vision: false, pointAt: false }), layer, host: new FakeHost(),
+      signal: new AbortController().signal, emit: () => {}, turnCap: 20,
+    });
+    await loop.run();
+    const seen = JSON.stringify(scripted.calls.map(call => call.prompt));
+    expect(seen).toContain('Three turns in a row each made one lookup');
+  });
+});
