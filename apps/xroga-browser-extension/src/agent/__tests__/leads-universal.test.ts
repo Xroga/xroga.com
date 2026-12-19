@@ -115,3 +115,12 @@ describe('clients that exclude the person', () => {
     expect(after[1]!.nextFollowUp).toBeUndefined();
   });
 });
+
+describe('router sends wide requests to workers', () => {
+  it.each([
+    'Find 20 website clients and 20 automation clients and 20 meta ads clients for my agency',
+    'Analyze my database, find performance problems and clean up the data',
+    'Audit my google ads account and research competitors',
+  ])('%s', text => { expect(routeFor(text).offerWorkers).toBe(true); });
+  it('leaves a small task alone', () => { expect(routeFor('open example.com and tell me the title').offerWorkers).toBe(false); });
+});

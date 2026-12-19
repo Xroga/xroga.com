@@ -991,6 +991,30 @@ Approvals: reading is free; sending, posting, applying and submitting forms need
   {
     verified: 'curated',
     md: `---
+name: split-work-across-specialist-workers
+description: Turn a request with several independent parts (several service categories to find clients for, a wide ad or database study, research across many sources) into specialist workers that run at the same time, then merge, check and save one result.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: parallel workers sub agents subagents split delegate multiple categories each category several services website development automation custom software meta ads google ads keywords competitors database audit research many sources at the same time faster hire specialists
+  requires: browser
+  risk: write
+  docs: ""
+---
+- First list the parts in one line: each category, deliverable or side of the study, with its own count, and which parts need another part's result first. Decide how many workers the work needs: one per part that takes a few minutes by itself; small parts stay with you; never a fixed number, never a worker for a single page or a short lookup.
+- Start every independent worker together with start_parallel_tasks in ONE call, before doing anything else yourself. Name each worker by its part. A part that needs another's result is given \"after\" that part. Parts that write to the same shared thing (one sheet, one table, one account page) get the same resource so they take turns.
+- Each worker's instruction is complete without this conversation: its own part and count, the person's offer and region from leads profile (say what the profile holds), what counts as a real match (evidence, dated, a way to reach them), where to look (many kinds of places, never one site), how to save (leads save with the part as a tag, each one at once, source and evidence on every lead), to close tabs it opened, not to message anyone, and to finish with a short structured list: how many found, how many with a contact, the sources used, what blocked it.
+- While workers run, do your own part if you have one; otherwise wait with parallel_task_status (it sleeps until a worker finishes). A worker that fails is looked at alone: read why, then start that part again with a different method or sources; never restart finished parts and never run the same failed method twice.
+- When all are back: merge with leads duplicates and leads merge, check every lead has evidence and a source, count per part against what was asked (say plainly when a part came up short and what was tried), and give the person ONE result with the counts per part. If the person keeps leads in their own sheet or CRM, write the merged rows there (see work-with-the-persons-own-accounts) and read them back.
+- Wide studies work the same way: for an ad account the business, keywords, campaign structure, competitors, tracking and account history are separate workers that only read; the final plan comes from you after they return, and nothing is launched, spent or changed without the person's approval. For a database the inspection, slow queries, data quality and design are read-only workers; any change is made by you alone, one at a time, with a backup or transaction and the person's yes.
+- Never show progress that did not happen: say which workers are running, finished or failed from parallel_task_status only.
+Verify: the counts you report per part match the saved leads or findings.
+Approvals: workers only read and collect; spending, sending, schema changes and account changes are yours and need the person's approval.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
 name: handle-a-client-conversation
 description: Run a client conversation for the person from first message to deal: answer replies professionally, read the files a client sends, make and attach the documents they ask for, and tell from each answer whether the client is a real prospect or one who excludes the person.
 license: Xroga-internal
