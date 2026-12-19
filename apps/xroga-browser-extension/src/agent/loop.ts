@@ -1706,10 +1706,11 @@ ${ledger}` : ''),
           sent = { ...sent, messages: [...sent.messages, say as never], tools: [DONE_TOOL] };
         }
         this.options.timings?.mark('first-model-request');
-        const reply = await this.#time('model', () => this.#stream(sent));
+        const reply = await this.#time('model', () => this.#stream(sent, true));
         this.options.timings?.mark('first-model-reply');
         emit({ type: 'turn_end', turn: this.#turns });
         if (reply === 'aborted') return this.#end({ status: 'stopped' });
+        if (reply === 'steered') { this.#turns--; continue; }
         // A server that reports more input than the window truncated the request silently: the reply was written from a
         // cut context, so none of its calls runs.
         const silent = !reply.error && !!reply.usage && reply.usage.input > this.options.model.profile.contextWindow;
@@ -1801,7 +1802,9 @@ ${ledger}` : ''),
   }
 
   /** One model call; the reply is written when its stream ends, partial text kept on Stop. */
-  async #stream(request: Request): Promise<TurnResult | 'aborted'> {
+  async #stream(request: Request, interruptible?: false): Promise<TurnResult | 'aborted'>;
+  async #stream(request: Request, interruptible: true): Promise<TurnResult | 'aborted' | 'steered'>;
+  async #stream(request: Request, interruptible = false): Promise<TurnResult | 'aborted' | 'steered'> {
     const { emit, model, signal } = this.options;
     const { messages, tools } = request;
     const id = newId();
@@ -1825,16 +1828,20 @@ ${ledger}` : ''),
     });
     // A model call that sends nothing for a long time is a hung connection, not thinking: it is cut and asked once more, so a stall costs minutes, never the whole run. Stop by the person is never retried.
     let touch = (): void => undefined;
+    let steered = false;
     const guarded = async () => {
       const ctl = new AbortController();
       const onStop = () => ctl.abort();
       signal.addEventListener('abort', onStop, { once: true });
       let timer = setTimeout(() => ctl.abort(), MODEL_STALL_MS);
       touch = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), MODEL_STALL_MS); };
-      try { return await callOnce(ctl.signal); } finally { clearTimeout(timer); signal.removeEventListener('abort', onStop); }
+      // A message the person sends while the model is thinking is not made to wait for that reply: the call is dropped (nothing of it was used yet) and the next request carries the message.
+      const watch = setInterval(() => { if (interruptible && this.hasSteering()) { steered = true; ctl.abort(); } }, 400);
+      try { return await callOnce(ctl.signal); } finally { clearTimeout(timer); clearInterval(watch); signal.removeEventListener('abort', onStop); }
     };
     let reply = await guarded();
-    if (reply.finish === 'aborted' && !signal.aborted) { text = ''; reply = await guarded(); }
+    if (steered && !signal.aborted) return 'steered';
+    if (reply.finish === 'aborted' && !signal.aborted) { text = ''; reply = await guarded(); if (steered && !signal.aborted) return 'steered'; }
     learnFrom(model, reply);
     if (reply.firstTokenMs !== undefined) this.options.timings?.add('model.first', reply.firstTokenMs);
     if (reply.reasoningDropped) await this.#noteDropped();
