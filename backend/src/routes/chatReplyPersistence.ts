@@ -20,13 +20,23 @@ const MAX_MESSAGES = 300;
 /** The most characters of a failure reason kept on a message. */
 const MAX_REASON = 300;
 
-export type ChatRunIds = { sessionId: string; assistantMessageId: string };
+/**
+ * Which saved-conversation tables hold a signed-in chat. The browser itself writes chats that are not bound to a repository
+ * straight into `xroga_sidebar_chats` (frontend/src/lib/sidebarOrganization.ts), and repository chats go through the
+ * terminal-sessions API into `terminal_sessions`. The reply must land in whichever table the Workspace reads back.
+ */
+export const CHAT_STORE_TABLES = { sidebar: 'xroga_sidebar_chats', terminal: 'terminal_sessions' } as const;
+export type ChatStore = keyof typeof CHAT_STORE_TABLES;
+
+export type ChatRunIds = { sessionId: string; assistantMessageId: string; store: ChatStore };
 
 export function chatRunIds(body: unknown): ChatRunIds | null {
   const source = body && typeof body === 'object' ? body as Record<string, unknown> : {};
   const { sessionId, assistantMessageId } = source;
   if (typeof sessionId !== 'string' || typeof assistantMessageId !== 'string') return null;
-  return ID.test(sessionId) && ID.test(assistantMessageId) ? { sessionId, assistantMessageId } : null;
+  // The store is only a hint about which of the caller's own tables to look in first; it grants nothing.
+  const store: ChatStore = source.chatStore === 'terminal' ? 'terminal' : 'sidebar';
+  return ID.test(sessionId) && ID.test(assistantMessageId) ? { sessionId, assistantMessageId, store } : null;
 }
 
 // ── Cancel signal ─────────────────────────────────────────────────────────────
@@ -129,8 +139,7 @@ const RETURN_COLUMNS = 'id, message_count, updated_at';
  * autosave route uses. The write is checked by reading the message back; if a simultaneous autosave replaced it, the reply
  * is applied again (the autosave side keeps finished replies, so the two cannot undo each other for long).
  */
-export async function persistChatReply(db: SupabaseClient, context: TenantContext, ids: ChatRunIds, reply: ChatReply): Promise<PersistOutcome> {
-  const scope = requireTenantContext(context);
+async function patchTerminal(db: SupabaseClient, scope: { userId: string }, ids: ChatRunIds, reply: ChatReply): Promise<PersistOutcome> {
   // Preferred: one atomic patch under a row lock (migration 20261219130000). Until it exists the read-modify-write below is used.
   const atomic = await db.rpc('terminal_session_patch_message', { p_user: scope.userId, p_session: ids.sessionId, p_message: ids.assistantMessageId, p_patch: replyFields(reply) });
   if (!atomic.error && (atomic.data === 'saved' || atomic.data === 'kept' || atomic.data === 'no_session')) return atomic.data;
@@ -158,7 +167,7 @@ export async function persistChatReply(db: SupabaseClient, context: TenantContex
       message_count: merged.messages.length,
       updated_at: new Date().toISOString(),
     };
-    const written = await persistOwnedTerminal(db, scope, row, RETURN_COLUMNS);
+    const written = await persistOwnedTerminal(db, scope as TenantContext, row, RETURN_COLUMNS);
     if (written.error) throw written.error;
     const check = await db.from('terminal_sessions').select('messages').eq('user_id', scope.userId).eq('id', ids.sessionId).maybeSingle();
     if (check.error) throw check.error;
@@ -169,6 +178,63 @@ export async function persistChatReply(db: SupabaseClient, context: TenantContex
     if (present) return 'saved';
   }
   return 'unconfirmed';
+}
+
+const RPC_MISSING = /PGRST202|42883|could not find the function/i;
+
+/** `xroga_sidebar_chats`: one atomic patch under a row lock when the function exists, else read-modify-write. */
+async function patchSidebar(db: SupabaseClient, scope: { userId: string }, ids: ChatRunIds, reply: ChatReply, create: { prompt: string } | null): Promise<PersistOutcome> {
+  const table = CHAT_STORE_TABLES.sidebar;
+  const atomic = await db.rpc('xroga_sidebar_chat_patch_message', {
+    p_user: scope.userId, p_session: ids.sessionId, p_message: ids.assistantMessageId, p_patch: replyFields(reply),
+    p_prompt: create ? create.prompt.slice(0, 20_000) : null, p_create: Boolean(create),
+  });
+  if (!atomic.error && (atomic.data === 'saved' || atomic.data === 'kept' || atomic.data === 'no_session')) return atomic.data;
+  if (atomic.error && !RPC_MISSING.test(`${atomic.error.code ?? ''} ${atomic.error.message ?? ''}`)) throw atomic.error;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await db.from(table).select('messages').eq('user_id', scope.userId).eq('id', ids.sessionId).maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      if (!create) return 'no_session';
+      const question = create.prompt.trim();
+      const first = question ? [{ id: `q-${ids.assistantMessageId}`, role: 'user', content: question.slice(0, 20_000), createdAt: Date.now() - 1 }] : [];
+      const started = applyReplyToMessages(first, ids.assistantMessageId, reply);
+      const inserted = await db.from(table).upsert({
+        user_id: scope.userId, id: ids.sessionId, title: (question || 'Untitled conversation').slice(0, 60), prompt: question.slice(0, 20_000),
+        preview: '', messages: started.messages, kind: 'chat', status: 'active', message_count: started.messages.length,
+      }, { onConflict: 'user_id,id', ignoreDuplicates: true });
+      if (inserted.error) throw inserted.error;
+      continue;
+    }
+    const merged = applyReplyToMessages((data as { messages?: unknown }).messages, ids.assistantMessageId, reply);
+    if (!merged.changed) return attempt === 0 ? 'kept' : 'saved';
+    const written = await db.from(table).update({ messages: merged.messages, message_count: merged.messages.length, updated_at: new Date().toISOString() })
+      .eq('user_id', scope.userId).eq('id', ids.sessionId).select('id').maybeSingle();
+    if (written.error) throw written.error;
+    const check = await db.from(table).select('messages').eq('user_id', scope.userId).eq('id', ids.sessionId).maybeSingle();
+    if (check.error) throw check.error;
+    const present = Array.isArray(check.data?.messages) && check.data.messages.some((item: unknown) => {
+      const message = asMessage(item);
+      return message?.id === ids.assistantMessageId && (reply.kind === 'failed' ? message.replyState === 'failed' || hasWords(message) : hasWords(message));
+    });
+    if (present) return 'saved';
+  }
+  return 'unconfirmed';
+}
+
+/**
+ * Stores the reply on the owner's saved conversation, in the table the Workspace reads it back from. The sidebar table is
+ * tried first (repository-free chats, written by the browser itself), then terminal_sessions, and only when neither holds
+ * the chat is a sidebar row created from the question, so a reply is never lost for want of a row.
+ */
+export async function persistChatReply(db: SupabaseClient, context: TenantContext, ids: ChatRunIds, reply: ChatReply, options: { prompt?: string } = {}): Promise<PersistOutcome> {
+  const scope = requireTenantContext(context);
+  if (ids.store === 'terminal') return patchTerminal(db, scope, ids, reply);
+  const sidebar = await patchSidebar(db, scope, ids, reply, null);
+  if (sidebar !== 'no_session') return sidebar;
+  const terminal = await patchTerminal(db, scope, ids, reply);
+  if (terminal !== 'no_session') return terminal;
+  return patchSidebar(db, scope, ids, reply, { prompt: options.prompt ?? '' });
 }
 
 /** What the person would have been shown, as the message the saved conversation keeps. */
@@ -191,7 +257,8 @@ export async function storeReplyIfClientGone(
   const run = chatRunIds(body);
   if (!run || cancelled || !(res.destroyed || !res.writable)) return;
   try {
-    const outcome = await persistChatReply(db, context, run, reply);
+    const asked = body && typeof body === 'object' ? (body as { message?: unknown }).message : undefined;
+    const outcome = await persistChatReply(db, context, run, reply, { prompt: typeof asked === 'string' ? asked : '' });
     console.info('[phase1/chat] stored reply after disconnect', { outcome, kind: reply.kind });
   } catch (storeError) {
     console.error('[phase1/chat] could not store reply after disconnect', { message: (storeError as Error).message });

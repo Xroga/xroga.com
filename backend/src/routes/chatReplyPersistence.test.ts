@@ -3,29 +3,34 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
+import { readFileSync } from 'node:fs';
 import { createTenantContext } from '../security/tenantContext.js';
 import { TenantAccessError } from '../security/tenantErrors.js';
 import router from './phase1.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import {
-  applyReplyToMessages, beginChatRun, replyFromBody, storeReplyIfClientGone, cancelChatRun, chatRunIds, hasUnfinishedReply, keepFinishedReplies, persistChatReply,
+  applyReplyToMessages, beginChatRun, CHAT_STORE_TABLES, replyFromBody, storeReplyIfClientGone, cancelChatRun, chatRunIds, hasUnfinishedReply, keepFinishedReplies, persistChatReply,
 } from './chatReplyPersistence.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
 const other = '22222222-2222-4222-8222-222222222222';
-const ids = { sessionId: 'session-aaaa-1111', assistantMessageId: 'assistant-bbbb-2222' };
+const ids = { sessionId: 'session-aaaa-1111', assistantMessageId: 'assistant-bbbb-2222', store: 'terminal' as const };
+const sidebarIds = { ...ids, store: 'sidebar' as const };
 type Row = Record<string, unknown>;
 
 /** A small in-memory PostgREST for terminal_sessions: filters by user_id and id like the real routes do. */
-function fakeDatabase(rows: Row[], rpc?: (body: unknown) => Response) {
+function fakeDatabase(terminalRows: Row[], rpc?: (body: unknown) => Response, sidebarRows: Row[] = []) {
+  const paths: string[] = [];
   const writes: Array<{ method: string; body: unknown }> = [];
   const rpcCalls: unknown[] = [];
-  const pick = (url: URL) => rows.filter(row => ['user_id', 'id'].every(key => {
+  const tableRows = (url: URL) => (url.pathname.endsWith('/xroga_sidebar_chats') ? sidebarRows : terminalRows);
+  const pick = (url: URL) => tableRows(url).filter(row => ['user_id', 'id'].every(key => {
     const filter = url.searchParams.get(key);
     return !filter || row[key] === filter.replace(/^eq\./, '');
   }));
   const db = createClient('http://127.0.0.1:1', 'fixture-only', { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: async (input, init) => {
     const url = new URL(String(input));
+    paths.push(url.pathname);
     const method = init?.method ?? 'GET';
     const asObject = new Headers(init?.headers).get('accept')?.includes('vnd.pgrst.object+json');
     const reply = (found: Row[]) => asObject
@@ -36,14 +41,14 @@ function fakeDatabase(rows: Row[], rpc?: (body: unknown) => Response) {
     const body = JSON.parse(String(init?.body));
     writes.push({ method, body });
     if (method === 'POST') {
-      if (!rows.some(row => row.id === body.id)) rows.push({ ...body });
+      if (!tableRows(url).some(row => row.id === body.id && (!body.user_id || row.user_id === body.user_id))) tableRows(url).push({ ...body });
       return Response.json([]);
     }
     const found = pick(url);
     for (const row of found) Object.assign(row, body);
     return reply(found);
   } } });
-  return { db, writes, rpcCalls };
+  return { db, writes, rpcCalls, paths };
 }
 
 const savedConversation = (messages: unknown[]): Row => ({
@@ -126,7 +131,8 @@ test('applyReplyToMessages touches only the named message', () => {
 });
 
 test('ids from the request are validated and nothing else is trusted', () => {
-  assert.deepEqual(chatRunIds(ids), ids);
+  assert.deepEqual(chatRunIds({ sessionId: ids.sessionId, assistantMessageId: ids.assistantMessageId, chatStore: 'terminal' }), ids);
+  assert.equal(chatRunIds({ sessionId: ids.sessionId, assistantMessageId: ids.assistantMessageId })?.store, 'sidebar');
   assert.equal(chatRunIds({ sessionId: 'short', assistantMessageId: ids.assistantMessageId }), null);
   assert.equal(chatRunIds({ sessionId: ids.sessionId, assistantMessageId: "x'; drop table--" }), null);
   assert.equal(chatRunIds(null), null);
@@ -227,4 +233,64 @@ test('a client that stays connected saves for itself; a stopped run stores nothi
   assert.equal(writes.length, 0);
   assert.equal(replyFromBody({ response: '[[more:build]]' }, true).kind, 'failed');
   assert.equal(replyFromBody({ response: '' }, false).kind, 'failed');
+});
+
+const sidebarConversation = (messages: unknown[], user = owner): Row => ({ user_id: user, id: ids.sessionId, title: 'T', prompt: '', preview: '', messages, kind: 'chat', status: 'active', message_count: messages.length });
+
+test('the server writes the table the browser reads: repository-free chats live in xroga_sidebar_chats', async () => {
+  // The browser's own loader and saver, read from source, name the same table the server patches.
+  const client = readFileSync(new URL('../../../frontend/src/lib/sidebarOrganization.ts', import.meta.url), 'utf8');
+  assert.match(client, /loadSidebarChatById[\s\S]{0,400}\.from\('xroga_sidebar_chats'\)/);
+  assert.match(client, /saveSidebarChat[\s\S]{0,1200}\.from\('xroga_sidebar_chats'\)\.upsert/);
+  assert.equal(CHAT_STORE_TABLES.sidebar, 'xroga_sidebar_chats');
+  const sidebar = [sidebarConversation([question, pending])];
+  const terminal = [savedConversation([question, pending])];
+  const { db, paths } = fakeDatabase(terminal, undefined, sidebar);
+  const outcome = await persistChatReply(db, createTenantContext({ userId: owner, via: 'local_jwt' }), sidebarIds, { kind: 'answer', content: 'Sidebar answer.' });
+  assert.equal(outcome, 'saved');
+  assert.equal((sidebar[0]!.messages as Row[])[1]!.content, 'Sidebar answer.');
+  assert.equal((terminal[0]!.messages as Row[])[1]!.content, '');
+  assert.ok(paths.some(path => path.endsWith('/xroga_sidebar_chats')));
+  assert.ok(!paths.some(path => path.endsWith('/terminal_sessions')));
+});
+
+test('a sidebar chat of another user is never touched', async () => {
+  const sidebar = [sidebarConversation([question, pending], other)];
+  const { db } = fakeDatabase([], undefined, sidebar);
+  const outcome = await persistChatReply(db, createTenantContext({ userId: owner, via: 'local_jwt' }), sidebarIds, { kind: 'answer', content: 'Mine now?' }, { prompt: 'Hello there' });
+  assert.equal((sidebar.find(row => row.user_id === other)!.messages as Row[])[1]!.content, '');
+  // The owner has no row, so a new one is created for the owner only.
+  assert.equal(outcome, 'saved');
+  const created = sidebar.find(row => row.user_id === owner);
+  assert.ok(created);
+});
+
+test('when the browser never saved the chat, the row is created from the question with the reply', async () => {
+  const sidebar: Row[] = [];
+  const { db } = fakeDatabase([], undefined, sidebar);
+  const outcome = await persistChatReply(db, createTenantContext({ userId: owner, via: 'local_jwt' }), sidebarIds, { kind: 'answer', content: 'Created answer.' }, { prompt: 'What is new?' });
+  assert.equal(outcome, 'saved');
+  const messages = sidebar[0]!.messages as Row[];
+  assert.deepEqual(messages.map(message => message.role), ['user', 'assistant']);
+  assert.equal(messages[0]!.content, 'What is new?');
+  assert.equal(messages[1]!.content, 'Created answer.');
+  assert.equal(sidebar[0]!.user_id, owner);
+});
+
+test('a repository chat missing from the sidebar table is found in terminal_sessions', async () => {
+  const terminal = [savedConversation([question, pending])];
+  const sidebar: Row[] = [];
+  const { db } = fakeDatabase(terminal, undefined, sidebar);
+  const outcome = await persistChatReply(db, createTenantContext({ userId: owner, via: 'local_jwt' }), sidebarIds, { kind: 'answer', content: 'Repo answer.' }, { prompt: 'x' });
+  assert.equal(outcome, 'saved');
+  assert.equal((terminal[0]!.messages as Row[])[1]!.content, 'Repo answer.');
+  assert.equal(sidebar.length, 0);
+});
+
+test('the atomic sidebar function is called with the verified owner and creation only when asked', async () => {
+  const { db, rpcCalls } = fakeDatabase([], () => Response.json('saved'));
+  await persistChatReply(db, createTenantContext({ userId: owner, via: 'local_jwt' }), sidebarIds, { kind: 'answer', content: 'A.' }, { prompt: 'Q' });
+  const first = rpcCalls[0] as Record<string, unknown>;
+  assert.equal(first.p_user, owner);
+  assert.equal(first.p_create, false);
 });

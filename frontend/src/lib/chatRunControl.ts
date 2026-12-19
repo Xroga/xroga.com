@@ -47,3 +47,31 @@ export function unfinishedReplyText(message: SavedReply, now = Date.now()): stri
     ? 'Still working on this reply. It will appear here when it is ready.'
     : 'This reply did not finish. Send the question again.';
 }
+
+type Row = Record<string, unknown>;
+const row = (value: unknown): Row | null => value && typeof value === 'object' && !Array.isArray(value) ? value as Row : null;
+const hasWords = (message: Row | null) => typeof message?.content === 'string' && message.content.trim().length > 0;
+
+/** True when a saved conversation still holds an assistant message without words (so a stored copy may be newer). */
+export function hasUnfinishedAssistant(messages: unknown[]): boolean {
+  return messages.some((item) => { const message = row(item); return message?.role === 'assistant' && !hasWords(message); });
+}
+
+/**
+ * The browser's own autosave may carry an empty copy of a reply the server has since finished. Matching by message id,
+ * the stored finished copy wins over an empty one; everything else stays as the browser has it.
+ */
+export function keepFinishedReplies<T>(incoming: T[], stored: unknown): T[] {
+  if (!Array.isArray(stored)) return incoming;
+  const finished = new Map<string, T>();
+  for (const item of stored) {
+    const message = row(item);
+    if (message && message.role === 'assistant' && typeof message.id === 'string' && hasWords(message)) finished.set(message.id, item as T);
+  }
+  if (!finished.size) return incoming;
+  return incoming.map((item) => {
+    const message = row(item);
+    if (!message || message.role !== 'assistant' || typeof message.id !== 'string' || hasWords(message)) return item;
+    return finished.get(message.id) ?? item;
+  });
+}

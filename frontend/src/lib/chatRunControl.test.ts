@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { leaveRun, replyStillRunning, stopRun, unfinishedReplyText } from './chatRunControl';
+import { hasUnfinishedAssistant, keepFinishedReplies, leaveRun, replyStillRunning, stopRun, unfinishedReplyText } from './chatRunControl';
 
 test('leaving a chat never cancels the answer on the server', () => {
   const cancelled: string[] = [];
@@ -33,4 +33,17 @@ test('an empty saved reply says whether it is running or failed, with the real r
   assert.equal(unfinishedReplyText(base, now), null);
   assert.equal(unfinishedReplyText({ role: 'assistant', content: 'Words', replyState: 'running' }, now), null);
   assert.equal(replyStillRunning({ ...base, replyState: 'running', createdAt: now - 1000 }, now), true);
+});
+
+test('the browser autosave never replaces a stored finished reply with its empty copy', () => {
+  const stored = [{ id: 'q1', role: 'user', content: 'Hi' }, { id: 'a1', role: 'assistant', content: 'Finished.', agent: 'Xroga AI Brain' }];
+  const snapshot = [{ id: 'q1', role: 'user', content: 'Hi' }, { id: 'a1', role: 'assistant', content: '', replyState: 'running' }, { id: 'q2', role: 'user', content: 'More' }];
+  assert.equal(hasUnfinishedAssistant(snapshot), true);
+  const merged = keepFinishedReplies(snapshot, stored);
+  assert.equal(merged[1]!.content, 'Finished.');
+  assert.equal(merged[2]!.content, 'More');
+  // The browser's own finished copy wins over nothing, and unrelated ids are not invented.
+  assert.equal(keepFinishedReplies([{ id: 'a1', role: 'assistant', content: 'Browser copy' }], stored)[0]!.content, 'Browser copy');
+  assert.equal(keepFinishedReplies([{ id: 'zz', role: 'assistant', content: '' }], stored)[0]!.content, '');
+  assert.deepEqual(keepFinishedReplies(snapshot, null), snapshot);
 });
