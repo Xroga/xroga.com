@@ -37,3 +37,9 @@ export function noteChecked(plan: PlanStep[], checked: string[]): PlanStep[] {
   const settled = plan.map((step) => (step.id.startsWith(NOTE + 'repair-') ? { ...step, status: 'done' as const } : step));
   return put(settled, checked.map((line, index) => ({ id: NOTE + 'checked-' + index, title: line, status: 'done' as const })));
 }
+
+/** The first step says what this request is, in the person's own words, instead of a line that fits every build. */
+export function requestTitle(request: string, changing: boolean): string {
+  const text = request.replace(/\s+/g, ' ').trim();
+  return (changing ? 'Change: ' : 'Build: ') + (text ? short(text, 80) : changing ? 'the change you asked for' : 'what you asked for');
+}

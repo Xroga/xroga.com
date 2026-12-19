@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isModelStep, noteChecked, noteRepair, noteWritten } from './planNotes.ts';
+import { isModelStep, noteChecked, noteRepair, noteWritten, requestTitle } from './planNotes.ts';
 import type { PlanStep } from './loop.ts';
 
 const base: PlanStep[] = [{ id: 'step-0', title: 'Write the code', status: 'done' }, { id: 'check', title: 'Run it and check the result', status: 'active' }];
@@ -22,4 +22,10 @@ test('a long list of files is shortened honestly and the builder test file is no
   const files = Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map(n => [n + '.js', '']).concat([['xroga.test.js', '']]));
   const note = noteWritten(base, files, false).find(s => s.id === 'note-written')!;
   assert.equal(note.title, 'Wrote 6 files: a.js, b.js, c.js, d.js and 2 more');
+});
+
+test('the first step names the request, not a line that fits every build', () => {
+  assert.equal(requestTitle('Build a Pomodoro timer', false), 'Build: Build a Pomodoro timer');
+  assert.ok(requestTitle('x'.repeat(300), true).length <= 88);
+  assert.equal(requestTitle('  ', false), 'Build: what you asked for');
 });

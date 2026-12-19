@@ -3,7 +3,7 @@
  * running of the site and the saving are given to it, so each can be the reader's browser or the server as the design
  * requires.
  */
-import { isModelStep, noteChecked, noteRepair, noteWritten } from './planNotes';
+import { isModelStep, noteRepair, requestTitle } from './planNotes';
 import { withHelpers } from './helpers';
 export type Effort = 'none' | 'high' | 'max';
 export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
@@ -301,7 +301,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         // No call is spent on a plan: the first reply writes the work, or asks its one question when the request names
         // nothing to make. A planning call held every build back before its first line of code.
         const changing = Boolean(session.base && Object.keys(session.base).length);
-        const plan: PlanStep[] = [{ id: 'step-0', title: changing ? 'Make the change you asked for' : 'Write the code', status: 'active' }];
+        const plan: PlanStep[] = [{ id: 'step-0', title: requestTitle(session.request, changing), status: 'active' }];
         await keep({ status: 'writing', plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
       } else if (session.status === 'writing' && session.parts) {
         const { files, report, whole, need } = await writeShares(session, deps, signal, (share) => keep({ files: { ...session.files, ...share } }));
@@ -309,7 +309,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         if (need) { if (await lookUp(need)) continue; return session; }
         const done = { files, report, parts: undefined, agreement: undefined };
         if (!whole || !Object.keys(files).length) { await keep({ ...done, written: Object.keys(files).length ? Object.keys(files) : undefined }); continue; }
-        const plan = noteWritten(mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP), files, Boolean(session.base && Object.keys(session.base).length));
+        const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ ...done, status: 'checking', plan, notes: undefined });
       } else if (session.status === 'writing' && session.shelled && !session.written?.length) {
         const wanted = linkedFiles(session.files['index.html'] ?? '').filter((name) => withHelpers(session.files)[name] === undefined);
@@ -320,7 +320,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const left = wanted.filter((name) => withHelpers(all)[name] === undefined);
         if (report) await keep({ report });
         if (left.length) { await keep({ files: all, written: Object.keys(all), shelled: undefined }); continue; }
-        const plan = noteWritten(mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP), all, Boolean(session.base && Object.keys(session.base).length));
+        const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ files: all, status: 'checking', plan, shelled: undefined, notes: undefined, written: undefined });
       } else if (session.status === 'writing') {
         const fresh = !session.written?.length && !session.shelled && !session.repo && !Object.keys(session.base ?? {}).length && !Object.keys(session.files).length;
@@ -343,7 +343,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
           await keep({ files, shelled: true });
           continue;
         }
-        const plan = noteWritten(mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP), files, Boolean(session.base && Object.keys(session.base).length));
+        const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ status: 'checking', files, plan, unapplied, notes: undefined, written: undefined });
       } else if (session.status === 'checking') {
         const { picture: _picture, ...ran } = await deps.check(session.files, signal);
@@ -352,7 +352,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
         // A control that still does nothing after one repair is told to the reader; it never holds the build back.
         if (!check.failures.length || (session.repairs > 0 && check.failures.every((failure) => DEAD.test(failure))) || (session.repairs >= 2 && check.failures.every((failure) => OWN_CHECK.test(failure) || DEAD.test(failure)))) {
-          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: noteChecked(mark(session.plan, 'done'), check.checked) });
+          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
           return session;
         }
         const met = fingerprint([...check.failures].sort()) + '|' + fingerprint(sorted(session.files));
@@ -362,11 +362,11 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         // already opens and runs, so it is shown with the problem noted instead of the reader waiting on it for an hour.
         const same = fingerprint([...check.failures].sort()) + '|';
         if (session.repairs >= 3 && session.seen.slice(-3).every((earlier) => earlier.startsWith(same))) {
-          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: noteChecked(mark(session.plan, 'done'), check.checked) });
+          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
           return session;
         }
         if (session.seen.filter((earlier) => earlier === met).length >= 2 * METHODS.length) {
-          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: noteChecked(mark(session.plan, 'done'), check.checked) });
+          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
           return session;
         }
         await keep({ status: 'repairing', check, seen: [...session.seen, met], plan: noteRepair(session.plan, check.failures, session.repairs + 1) });
