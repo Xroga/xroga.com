@@ -92,7 +92,7 @@ describe('streamTurn', () => {
     expect(result.attempts).toBe(3);
   });
 
-  it('stops after 3 attempts', async () => {
+  it('stops after 6 attempts', async () => {
     const scripted = new ScriptedModel(() => ({ error: apiError(500) }));
     const result = await streamTurn({
       chat: scripted.chat(),
@@ -101,7 +101,7 @@ describe('streamTurn', () => {
       sleep: noSleep,
     });
     expect(result.finish).toBe('error');
-    expect(result.attempts).toBe(3);
+    expect(result.attempts).toBe(6);
     expect(result.error?.status).toBe(500);
   });
 
@@ -281,9 +281,9 @@ describe('requestOutputLimit', () => {
 describe('backoffMs', () => {
   it('honours Retry-After and grows exponentially with jitter otherwise', () => {
     expect(backoffMs(1, DEFAULT_RETRY, apiError(429, '', { 'retry-after': '2' }))).toBe(2000);
-    expect(backoffMs(1, DEFAULT_RETRY, apiError(429, '', { 'Retry-After': '120' }))).toBe(30_000);
-    expect(backoffMs(1, DEFAULT_RETRY, apiError(500), () => 0)).toBe(500);
-    expect(backoffMs(2, DEFAULT_RETRY, apiError(500), () => 1)).toBe(2000);
+    expect(backoffMs(1, DEFAULT_RETRY, apiError(429, '', { 'Retry-After': '120' }))).toBe(10_000);
+    expect(backoffMs(1, DEFAULT_RETRY, apiError(500), () => 0)).toBe(200);
+    expect(backoffMs(2, DEFAULT_RETRY, apiError(500), () => 1)).toBe(800);
   });
 });
 
