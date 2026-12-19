@@ -7,6 +7,16 @@ const MEMORY_STORAGE = "<script>['localStorage','sessionStorage'].forEach(functi
   + "setItem:function(k,v){kept.set(String(k),String(v))},removeItem:function(k){kept.delete(String(k))},clear:function(){kept.clear()},"
   + "key:function(i){return Array.from(kept.keys())[i]||null},get length(){return kept.size}}})}})</script>";
 
+/**
+ * A page with no origin of its own may not change its address or set a cookie: both throw a SecurityError. Pages
+ * written to remember a value in the address (history.replaceState) or a cookie would fail in a preview that works once
+ * shipped. The address is left as it is and the cookie is kept in memory, so the page behaves as it will when deployed.
+ */
+const HISTORY_AND_COOKIE = "<script>(function(){['pushState','replaceState'].forEach(function(n){var real=history[n];"
+  + "try{history[n]=function(){try{return real.apply(history,arguments)}catch(x){if(!x||x.name!=='SecurityError')throw x}}}catch(y){}});"
+  + "try{document.cookie}catch(e){var jar={};try{Object.defineProperty(document,'cookie',{configurable:true,get:function(){return Object.keys(jar).map(function(k){return k+'='+jar[k]}).join('; ')},"
+  + "set:function(v){var p=String(v).split(';')[0].split('=');var k=p.shift().trim();if(k)jar[k]=p.join('=')}})}catch(z){}}})()</script>";
+
 /** A preview frame often refuses the clipboard API. Copy buttons then fall back to selecting text and the older copy command, which a click allows. */
 const CLIPBOARD_FALLBACK = "<script>(function(){try{var c=navigator.clipboard;if(!c||!c.writeText)return;var w=c.writeText.bind(c);"
   + "var legacy=function(t){var a=document.createElement('textarea');a.value=String(t);a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';"
@@ -23,7 +33,7 @@ const SECTION_LINKS = "<script>window.addEventListener('click',function(e){if(e.
 /** The stand-in is placed first, before any of the page's own code runs. */
 export function withMemoryStorage(page: string): string {
   const head = /<head[^>]*>/i.exec(page);
-  return head ? page.slice(0, head.index + head[0].length) + MEMORY_STORAGE + CLIPBOARD_FALLBACK + SECTION_LINKS + page.slice(head.index + head[0].length) : MEMORY_STORAGE + CLIPBOARD_FALLBACK + SECTION_LINKS + page;
+  return head ? page.slice(0, head.index + head[0].length) + MEMORY_STORAGE + HISTORY_AND_COOKIE + CLIPBOARD_FALLBACK + SECTION_LINKS + page.slice(head.index + head[0].length) : MEMORY_STORAGE + HISTORY_AND_COOKIE + CLIPBOARD_FALLBACK + SECTION_LINKS + page;
 }
 
 /**
