@@ -13,12 +13,20 @@ Labels: **built+tested** = unit/integration tested in this repo; **not built** =
 - Model inference (Zurelay, DeepSeek 1214) via the existing server route. The shared Zurelay key is not in the extension (checked: key is read only from Secret Manager by the API).
 - Only the prompt and the context for the current step are sent.
 
-## Not built (open)
-- User-selected project folder export (`browser-fs-access`): no UI yet.
-- Native Messaging host / signed local host: not built; the existing "Connect computer" helper belongs to another session and was not audited here.
-- DuckDB-Wasm, Pyodide lazy modules; SQLite-WASM (not adopted: IndexedDB via `idb` already covers task metadata; no benchmark shows a need).
-- Durable local operation queue in IndexedDB (worker table is still in `chrome.storage.local`; results are not).
-- Mobile adapters. Matrix below is from documentation, **not tested on devices**.
+## Project folder (built+tested, 12-19)
+- Settings > Data > Project folder: choose one folder once (File System Access picker, used directly; `browser-fs-access` was not added because it only wraps this call and adds a dependency for no gain on desktop Chrome). Access is limited to that folder, can be revoked in the page, and is re-checked on every use. Paths are validated (no `..`, no absolute or drive paths, no reserved names); writes commit atomically on close. When a folder is chosen, long worker results are also mirrored there as `xroga-results/<run>/<id>.txt` (best effort).
+
+## Decisions made on evidence (not left open)
+- **Streaming the model call: not connected, on purpose.** Measured against Zurelay with the real model on 12-19: with `stream_options.include_usage` the usage receipt does arrive (so billing could be settled), but the provider holds the reply until generation is nearly done: a tool-call turn delivered its first tool delta 3.47 s in and finished at 3.54 s; a 12-line text reply sent its first byte at 6.46 s and finished at 7.66 s. Early dispatch could save about 0.1 s on tool turns and about 1 s on long text, at the cost of rewriting the extension's agent loop and the server's per-turn billing. The server keeps its verified single-response mode (`completionResponseMode`) until a provider that streams earlier is in use. The decoder (`toolCallStream.ts`) stays ready and tested.
+- **Run lease: kept for turn, finish, resume, extend and approval-required actions.** The lease is also the fence for the run's spend counters and replay guard (INV-07); in the product these calls are already sequential per run. What was parallel and now needs no lease: connected-app reads (durable operations, any number at once), searches and public reads, and content uploads.
+- **DuckDB-Wasm, Pyodide, SQLite-WASM: not adopted.** The extension already has an in-browser table and data engine (`agent/data-ops.ts`, `agent/table-store.ts`, office readers) that works on local data without upload. No benchmark shows a task it cannot do; each runtime adds many MB. Add one only when a concrete task fails for lack of it.
+- **Native host: no second helper.** The "Connect computer" helper (`frontend/public/connect/windows.ps1`, RFC-002) is another session's open work: a localhost PowerShell helper with a pairing key, origin and host checks. It is not signed and is not part of the extension. A Native Messaging host would be a second helper for the same job; it should be considered only if RFC-002's helper is retired. Not built here.
+- **Per-tool display trims (for example CSV views cut at 200,000 characters)** remain in individual agent tools; they bound what is shown to the model in one tool result, not what is stored. Whole content is in the run's local entries.
+
+## Still open (real)
+- The worker job table is still in `chrome.storage.local` (results are not).
+- Mobile adapters: none built; matrix below is from documentation only, not tested on devices.
+- Signed-in and Chrome-reconnect checks against production: run by the owner in Chrome.
 
 ## Mobile capability matrix (documentation only, untested)
 | Platform | Extension API | Local storage | Files | Status |
