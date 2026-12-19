@@ -503,7 +503,13 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
     await store.set(all.filter(l => !drop.includes(l)));
     return ok(`leads · merged ${drop.map(d => d.id).join(', ')} into ${keep.id}; nothing was lost: empty fields were filled, notes and messages kept.${fit([line(keep)])}`);
   }
-  if (action === 'rank') return ok(rankLeads(matching(all, args, today), today));
+  if (action === 'rank') {
+    const avoid = low((await store.profile?.get().catch(() => ({} as SalesProfile)))?.avoid).split(/[,;\n]+/).map(w => w.trim()).filter(w => w.length > 2);
+    const found = matching(all, args, today);
+    const hit = (l: Lead) => avoid.find(w => low([l.name, l.company, l.fit, l.evidence, l.source, l.buyer, ...(l.tags ?? [])].join(' ')).includes(w));
+    const flagged = found.filter(hit);
+    return ok(rankLeads(found.filter(l => !hit(l)), today) + (flagged.length ? `\nleft out because the profile says to avoid them: ${flagged.map(l => `${l.id} (${hit(l)})`).join(', ')}` : ''));
+  }
   if (action === 'csv') {
     const found = matching(all, args, today);
     return ok(found.length ? leadsCsv(found) : all.length

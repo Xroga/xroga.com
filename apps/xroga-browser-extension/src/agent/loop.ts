@@ -1484,6 +1484,7 @@ ${ledger}` : ''),
       }
     }
     this.#doneRefusals = 0;
+    if (outcomeArg === 'success' && this.#plan.active && this.#plan.settleForSuccess()) this.#emitPlan();
     const lost = unverifiedLines(this.#debt);
     if (lost.length) summary = `${summary}\n\n${lost.map(l => `- ${l}`).join('\n')}`;
     if (this.#blocked.size) summary = `${summary}\n\nSites that need you:\n${this.#blocked.lines().join('\n')}`;
@@ -1842,8 +1843,10 @@ ${ledger}` : ''),
       const ctl = new AbortController();
       const onStop = () => ctl.abort();
       signal.addEventListener('abort', onStop, { once: true });
-      let timer = setTimeout(() => ctl.abort(), MODEL_STALL_MS);
-      touch = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), MODEL_STALL_MS); };
+      // How long silence is believed: a turn without thinking that has said nothing for a minute and a half is a dead connection; deeper thinking is given longer. Cut, it is asked again at once.
+      const stallMs = reasoning === 'none' ? 90_000 : reasoning === 'high' ? 150_000 : MODEL_STALL_MS;
+      let timer = setTimeout(() => ctl.abort(), stallMs);
+      touch = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), stallMs); };
       // A message the person sends while the model is thinking is not made to wait for that reply: the call is dropped (nothing of it was used yet) and the next request carries the message.
       const watch = setInterval(() => { if (interruptible && this.hasSteering()) { steered = true; ctl.abort(); } }, 400);
       try { return await callOnce(ctl.signal); } finally { clearTimeout(timer); clearInterval(watch); signal.removeEventListener('abort', onStop); }

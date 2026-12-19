@@ -64,3 +64,28 @@ describe('sales profile and funnel', () => {
     expect(f).toContain('none found 1');
   });
 });
+
+import { hardKind, manageOutreach } from '../outreach';
+describe('outreach hard rules', () => {
+  it('catches opt-outs and threats in code, whatever kind the model filed', async () => {
+    expect(hardKind('Please remove me from your list')).toBe('unsubscribe');
+    expect(hardKind('Stop or I will contact my lawyer')).toBe('escalate');
+    expect(hardKind('Sounds good, tell me more')).toBeUndefined();
+    const s = mem();
+    await save(s, [{ name: 'A', company: 'Acme', email: 'a@acme.example', email_source: 'https://acme.example/c' }, { name: 'B', company: 'Acme', email: 'b@acme.example', email_source: 'https://acme.example/c' }]);
+    const all = await s.get();
+    await manageOutreach({ action: 'log', entries: [{ id: all[0]!.id, channel: 'email', text: 'Hello A, saw your post about editing.' }, { id: all[1]!.id, channel: 'email', text: 'Hello B, a note about your site.' }] }, s, clock);
+    await manageOutreach({ action: 'reply', entries: [{ id: all[0]!.id, kind: 'interested', text: 'Please stop emailing me, unsubscribe' }] }, s, clock);
+    const after = await s.get();
+    expect(after[0]!.stage).toBe('do_not_contact');
+    expect(after[1]!.nextFollowUp).toBeUndefined();
+  });
+  it('check tests the address and the wording', async () => {
+    const s = mem();
+    await save(s, [{ name: 'A', email: 'a@acme.example' }]);
+    const r = await manageOutreach({ action: 'check', to: 'a@acme.example', text: 'Act now for guaranteed results, click here' }, s, clock);
+    expect(r.text).toContain('spam wording');
+    expect(r.text).toContain('unverified');
+    expect((await manageOutreach({ action: 'check', to: 'nobody@x.example', text: 'Hello there, a specific note.' }, s, clock)).text).toContain('not on any lead');
+  });
+});

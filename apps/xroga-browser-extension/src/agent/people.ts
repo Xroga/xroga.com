@@ -1,6 +1,18 @@
 // Who decides, read from a company's own pages: names with a role, found where the page itself pairs them ("Name, Founder", "Founder: Name", a schema.org person).
 // Only the pairing the page makes is taken. A name near a title in running prose, a customer quoted in a testimonial, a former holder, or "assistant to the CEO" is not a decision maker.
-export interface Person { name: string; title: string; evidence: string }
+export interface Person { name: string; title: string; evidence: string; /** How surely this title decides: owner 100 down to a manager 40 and other staff 10. */ rank: number }
+
+/** How surely a title is the one who decides. Whole words only: "Vice President" is not "President", "Partnerships Manager" is not a partner. */
+export function titleRank(title: string): number {
+  const t = ` ${title.toLowerCase().replace(/[^a-z& ]+/g, ' ')} `;
+  if (/\b(vice|vp|deputy|assistant|associate)\b/.test(t) && !/\b(owner|founder)\b/.test(t)) return /\b(vice president|vp)\b/.test(t) ? 55 : 15;
+  if (/\b(co ?owner|owner|proprietor|founder|co ?founder)\b/.test(t)) return 100;
+  if (/\b(ceo|chief executive|president|principal)\b/.test(t)) return 95;
+  if (/\bpartner\b/.test(t) && !/\b(partnerships?|channel)\b/.test(t)) return 80;
+  if (/\b(managing director|general manager)\b/.test(t)) return 70;
+  if (/\b(director|head of|chief|cto|cmo|coo|cfo|manager)\b/.test(t)) return 40;
+  return 10;
+}
 
 const ROLE = '(?:founder|co-?founder|owner|co-?owner|ceo|chief executive(?: officer)?|managing (?:director|partner)|director|principal|president|proprietor|partner|head of [a-z ]{3,24}|chief [a-z]+ officer|cto|cmo|coo|cfo|marketing (?:manager|director|lead)|general manager|practice manager|clinic manager|office manager|operations (?:manager|director))';
 const NAME = "([A-Z][a-z]+(?:[-'][A-Z][a-z]+)?(?: [A-Z]\\.)?(?: [A-Z][a-z]+(?:[-'][A-Z][a-z]+)?){1,2})";
@@ -18,7 +30,7 @@ export function extractPeople(source: string, limit = 50): Person[] {
     name = name.trim();
     if (NOT_NAME.test(name) || BAD_CONTEXT.test(evidence)) return;
     const key = name.toLowerCase();
-    if (!found.has(key)) found.set(key, { name, title: title.trim().replace(/\s+/g, ' '), evidence: evidence.trim().slice(0, 160) });
+    if (!found.has(key)) found.set(key, { name, title: title.trim().replace(/\s+/g, ' '), evidence: evidence.trim().slice(0, 160), rank: titleRank(title) });
   };
   for (const m of source.matchAll(/"@type"\s*:\s*"Person"[^{}]*?"name"\s*:\s*"([^"]{3,60})"[^{}]*?"jobTitle"\s*:\s*"([^"]{2,60})"/gi)) add(m[1]!, m[2]!, `${m[1]} - ${m[2]}`);
   const text = clean(source);
@@ -28,5 +40,5 @@ export function extractPeople(source: string, limit = 50): Person[] {
     m = new RegExp(`^(${ROLE})\\s*(?::|-|–|—|\\|)\\s*${NAME}\\s*$`, 'i').exec(line);
     if (m) add(m[2]!, m[1]!, line);
   }
-  return [...found.values()].slice(0, limit);
+  return [...found.values()].sort((a, b) => b.rank - a.rank).slice(0, limit);
 }

@@ -45,6 +45,7 @@ function listItems(request: string): number {
 
 /** The route for a request. `hasWorkers` is true when this conversation already started workers, whose status a follow-up still needs. */
 /** Hunting for clients, leads or prospects is many independent searches and reads: workers are always offered for it, whatever the wording. */
+const MANY = /\b(find|collect|gather|compile|research|list|build|get)\b[^.\n]{0,30}\b(\d{2,3})\b[^.\n]{0,40}\b(companies|businesses|people|leads|clients|customers|prospects|contacts|emails?|sites|websites|products|candidates|influencers|creators|competitors|listings|jobs|opportunities)\b|\bfor each of (these|the) \d+/i;
 const HUNT = /\b(find|get|bring|hunt|search|look)\b[^.\n]{0,60}\b(clients?|customers?|leads?|prospects?|buyers?)\b|\b(client|lead|prospect)\s+(hunt|hunting|generation|research)\b/i;
 
 export function routeFor(request: string, options: { hasWorkers?: boolean } = {}): RouteDecision {
@@ -66,7 +67,8 @@ export function routeFor(request: string, options: { hasWorkers?: boolean } = {}
 
   // One reason is a hint, not a proof: a short request that merely mentions "then" stays with one agent. It takes a clear signal.
   if (HUNT.test(text)) reasons.push('hunting for clients is many independent searches');
-  const clear = HUNT.test(text) || PARALLEL_WORDS.test(text) || sites >= 3 || items >= 3 || reasons.length >= 2;
+  if (MANY.test(text)) reasons.push('a long list of independent items to collect');
+  const clear = MANY.test(text) || HUNT.test(text) || PARALLEL_WORDS.test(text) || sites >= 3 || items >= 3 || reasons.length >= 2;
   if (clear || options.hasWorkers) {
     return { route: 'multi', offerWorkers: true, reasons: reasons.length ? reasons : ['this conversation already has workers'] };
   }

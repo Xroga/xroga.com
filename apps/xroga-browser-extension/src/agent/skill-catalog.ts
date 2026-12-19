@@ -991,6 +991,50 @@ Approvals: reading is free; sending, posting, applying and submitting forms need
   {
     verified: 'curated',
     md: `---
+name: qualify-a-prospect
+description: Decide whether a found person or business is worth reaching out to: need, authority, budget, timing, reachability; sort them into tiers, drop the weak ones, and find the person who decides.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: qualify qualification prospect lead score tier worth decide decision maker budget authority fit disqualify who to contact enrich
+  requires: browser
+  risk: read
+  docs: ""
+---
+- Ask four things of what the source showed, not of a guess: is there a need (they asked for it, or showed the problem); can they decide or pay (an owner or a solo buyer decides; in a firm, find who does); is there a budget sign (a stated figure, a funded or hiring business, a paid listing; never invent one); is there a time sign (a recent post, an open request, a launch). Record each as a short sourced signal on the lead (leads save: signals, budget, intent, buyer).
+- Tiers: direct request with a recent date and a way to reach them first; clear need but no request next; only a fit last; weak or old, spam, bots, agencies selling the same service and anyone who opted out are dropped. Say how many fell in each tier.
+- Disqualify honestly: wrong country or language for the service, far outside the person's price range, a deeply tied-in competitor with no sign of switching, no way to reach them, an old closed request.
+- Who to reach: for a small purchase the user of the service or the owner; for a mid-size one a director or head of the area; for a large one a senior person after a champion. For a business, read the company's own team, about and contact pages (find_contacts lists the people it finds with their role) and pick the best-ranked role; never email several people at one company in the same week.
+- Enrich in this order, stopping when enough: who they are and what they do; the decision maker; a published address or the official form; recent news or posts to write from; the technology or gaps their site shows. Every fact keeps its source link.
+Verify: each tier count adds up to the leads found, and every saved signal has a source.
+Approvals: reading is free.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: write-a-first-message-from-a-signal
+description: Write the first message to a lead from one real, dated fact about them, in the voice of the channel (e-mail, Reddit, LinkedIn), with no invented detail, then check it before the person sends it.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: write first message cold email outreach draft personalised opening hook signal reply pitch linkedin note comment introduction message to lead
+  requires: browser
+  risk: read
+  docs: ""
+---
+- Use exactly ONE fact as the reason for writing, in the first sentence, as an observation: what they asked for, the role they are hiring, the launch, a gap on their site. Pick the freshest and most actionable (a direct request beats a hiring post beats a launch beats a site gap beats an industry problem). Keep the others for a follow-up.
+- Say only what the source showed, as it showed it: quote the title or words they used, give the date honestly ("posted last week"), say where you looked. Never invent a number, a budget, a reason, a name, a mutual contact or "I saw your post" that was not read. A post older than about two months is spoken of as the topic, not as new. If there is no real fact, say a true problem the role or industry has, plainly, and do not pretend to personalise.
+- Shape: short; one clear offer; one easy reply; a real sentence about how you would help with their case, not a list of services; no flattery, no "I hope this finds you well", no pile of links.
+- By channel: e-mail needs a plain subject that matches the body; Reddit helps first, no link and no pitch, and invites a message only if they want it; a LinkedIn connection note is under 300 characters with no pitch, and the first message after it asks a real question. Messages to anyone who said no, on any channel, are never written.
+- Check it with outreach check (the draft, the channel and the address it goes to) and fix every problem it names. The person sends it; nothing is posted or sent by Xroga.
+Verify: every claim in the draft is in a source you opened.
+Approvals: drafting is free; sending, posting and connecting need the person's approval for each message.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
 name: answer-a-leads-reply
 description: A lead wrote back (interested, a question, an objection, a price push, not now, unsubscribe): read the whole conversation, classify the reply, record it, and draft the next message for the person to send.
 license: Xroga-internal
@@ -1004,6 +1048,7 @@ metadata:
 ---
 - To look for replies: open the person's own mail tab (Gmail, Outlook), search for the addresses of leads they have written to (outreach due or leads list shows them), read each answer there, and handle it as below. Report what was found and what could not be opened.
 - Read the lead in the lead book first (leads list) and the earlier messages (outreach), then the reply in full, in the person's own mail or platform tab. Answer what was said, not a template.
+- Diagnose before answering: a one-line brush-off sent within minutes was not evaluated (close politely or offer one specific thing); a condition ("under contract until March") is a fact: note it, ask to reconnect at that date and stop until then; "too expensive" from someone who never asked the price is usually priority or trust: ask what they need; a long, specific reply is a real objection and a buying sign. Answer budget with value and options, authority by asking who decides or offering a summary to forward, need by asking what their current option lacks, timing by agreeing a date. After two lukewarm exchanges, offer to close the file.
 - Classify it: interested, question, meeting, not_now, not_interested, unsubscribe, out_of_office, bounced, wrong_person. Record it with outreach reply, which stops or delays follow-ups as that answer means. An unsubscribe, a "stop" or a bounce ends all contact with that person; no later message may override it.
 - Draft the answer for the person to send: for a question, answer it plainly from facts the person gave; for a price objection, ask what they need first and offer options, never invent a discount or a promise; for not now, agree a date; for interest, propose one concrete next step. Check it with outreach check using the channel (email, reddit, linkedin).
 - Never claim work, prices, results or availability the person has not given. If the reply is unclear, sensitive or about money or a contract, say so and ask the person instead of guessing. Messages are sent only by the person.

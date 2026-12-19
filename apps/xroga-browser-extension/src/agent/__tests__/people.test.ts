@@ -16,3 +16,15 @@ describe('extractPeople', () => {
     expect(extractPeople('<script type="application/ld+json">{"@type":"Person","name":"Lina Ortiz","jobTitle":"Owner"}</script>')[0]).toMatchObject({ name: 'Lina Ortiz', title: 'Owner' });
   });
 });
+
+import { titleRank } from '../people';
+describe('title rank', () => {
+  it('puts owners first and does not mistake near-titles', () => {
+    expect(titleRank('Owner')).toBeGreaterThan(titleRank('Marketing Manager'));
+    expect(titleRank('Vice President')).toBeLessThan(titleRank('President'));
+    expect(titleRank('Partnerships Manager')).toBeLessThan(titleRank('Partner'));
+    expect(titleRank('Assistant to the CEO')).toBeLessThan(titleRank('CEO'));
+    expect(extractPeopleOrder()).toEqual(['Zed Owner', 'Amy Boss']);
+  });
+});
+function extractPeopleOrder() { return extractPeople('<p>Amy Boss, Marketing Manager</p><p>Zed Owner, Owner</p>').map(p => p.name === 'Amy Boss' ? 'Amy Boss' : 'Zed Owner'); }
