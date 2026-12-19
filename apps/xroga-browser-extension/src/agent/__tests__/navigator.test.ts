@@ -19,3 +19,12 @@ describe('navigator (any task, any user)', () => {
     expect(BATCH_RULE).not.toMatch(/client|\blead|reddit|linkedin|\bads\b/i);
   });
 });
+
+import { WORKER_RULE } from '../navigator';
+describe('worker rule', () => {
+  it('leaves the choice to the model and names no topic or phrase the person must say', () => {
+    expect(WORKER_RULE).toMatch(/never have to ask/);
+    expect(WORKER_RULE).toMatch(/start_parallel_tasks/);
+    expect(WORKER_RULE).not.toMatch(/client|\blead|reddit|linkedin|\bads\b/i);
+  });
+});
