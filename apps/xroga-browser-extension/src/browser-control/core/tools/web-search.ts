@@ -18,6 +18,20 @@ export const ENGINES = {
   google: (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}&hl=en`,
 } as const;
 export type Engine = keyof typeof ENGINES;
+const busy = new Set<number>();
+/** A page with nothing on it to lose: a blank or new tab, a search engine's front page, or the results page of an earlier search. */
+export function isStartOrResults(url: string): boolean {
+  if (!url) return true;
+  if (/^(about:blank|chrome:\/\/newtab\/?|chrome:\/\/new-tab-page\/?|edge:\/\/newtab\/?)$/i.test(url)) return true;
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, '');
+    if (/^(google\.[a-z.]+|bing\.com|duckduckgo\.com|html\.duckduckgo\.com)$/.test(host)) {
+      return u.pathname === '/' || u.pathname === '' || /^\/(search|html|webhp)\/?$/.test(u.pathname);
+    }
+  } catch { /* not a url */ }
+  return false;
+}
 /** A check may point an engine at a local page instead (the scenarios do); empty in the product. */
 export const engineOverride: Partial<Record<Engine, (q: string) => string>> = {};
 
@@ -53,20 +67,35 @@ export async function webSearch(ctx: ToolContext, args: WebSearchArgs): Promise<
     const pause = gate.wait(engine);
     if (pause > 0) await new Promise(r => setTimeout(r, pause));
     const previous = ctx.session.activeTabId;
-    const opened = await openTab(ctx, { action: 'open', url: (engineOverride[engine] ?? ENGINES[engine])(query) });
-    const tabId = opened.data!.opened;
+    const target = (engineOverride[engine] ?? ENGINES[engine])(query);
+    // The person's own tab is used when it is only a start page or an earlier results page: the search happens where they are looking, not in a hidden tab. Two searches at the same moment
+    // cannot share one tab, so the second falls back to a tab of its own.
+    const here = ctx.tabId;
+    const hereUrl = typeof here === 'number' ? ((await ctx.controller.host.tabs.get(here).catch(() => undefined))?.url ?? '') : '';
+    const inPlace = typeof here === 'number' && !busy.has(here) && isStartOrResults(hereUrl);
+    let tabId: number;
+    if (inPlace) {
+      tabId = here as number;
+      busy.add(tabId);
+    } else {
+      tabId = (await openTab(ctx, { action: 'open', url: target })).data!.opened;
+    }
     hits = [];
     blocked = undefined;
     try {
       const child: ToolContext = { ...ctx, tabId, tab: () => ctx.controller.tabState(tabId), attach: () => ctx.controller.attach(tabId) };
       const attachment = await child.attach();
+      if (inPlace) await attachment.page.goto(target, 30_000);
       const frame = (await attachment.topology.frames())[0];
       const found = await child.tab().probe!.callGlobal<{ hits: SearchHit[]; blocked?: string }>(frame, 'searchResults', engine, args.limit ?? 10);
       hits = found.hits;
       blocked = found.blocked;
     } finally {
-      await closeTab(ctx, { action: 'close', tabId }).catch(() => undefined);
-      if (previous !== null && previous !== undefined && ctx.session.hasTab(previous)) ctx.session.setActive(previous);
+      if (inPlace) busy.delete(tabId);
+      else {
+        await closeTab(ctx, { action: 'close', tabId }).catch(() => undefined);
+        if (previous !== null && previous !== undefined && ctx.session.hasTab(previous)) ctx.session.setActive(previous);
+      }
     }
     gate.record(engine, query, { hits, ...(blocked ? { blocked } : {}) });
     if (hits.length) break;
