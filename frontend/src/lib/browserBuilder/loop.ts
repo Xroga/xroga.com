@@ -346,6 +346,12 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const files = Object.keys(written).length || unapplied.length ? { ...base, ...written } : session.written?.length ? session.files : written;
         // The first reply says what is being made; a continuation of it does not replace that.
         if (report && !(session.written?.length && session.report)) await keep({ report });
+        // A large new build is cut off by its length with the page written and its files not: those files are written at the
+        // same time from that page, as for any new page, instead of one after another.
+        if (partial && fresh && !unapplied.length && /<\/html>/i.test(files['index.html'] ?? '') && linkedFiles(files['index.html'] ?? '').some((name) => withHelpers(files)[name] === undefined)) {
+          await keep({ files, shelled: true });
+          continue;
+        }
         // A cut-off reply is continued for as long as it keeps adding files.
         if (partial && Object.keys(written).some((path) => !session.written?.includes(path))) {
           await keep({ files, written: [...new Set([...(session.written ?? []), ...Object.keys(written)])], notes: undefined });

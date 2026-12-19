@@ -256,3 +256,24 @@ test('a linked file that was not delivered is left to the ordinary writing step,
   assert.equal(done.files['script.js'], 'js');
   assert.deepEqual(asked.at(-1)!.written?.sort(), ['index.html', 'script.js']);
 });
+
+test('a large new build cut off by its length writes the rest of the files it links at the same time', async () => {
+  let running = 0;
+  let most = 0;
+  const kinds: string[] = [];
+  const { deps } = world([pass], {
+    write: async (_r, _p, _e, _s, _base, more) => {
+      kinds.push(more?.shell ? 'shell' : more?.part ? 'part' : 'continue');
+      if (more?.shell) return { files: { 'index.html': PAGE + '</body></html>' }, partial: true };
+      running++; most = Math.max(most, running);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      running--;
+      const name = more!.part!.files[0]!;
+      return { files: { [name]: 'body of ' + name } };
+    },
+  });
+  const done = await runBuild(newBuildSession('p2', 'Build a big page'), deps);
+  assert.equal(done.status, 'done');
+  assert.equal(most, 2);
+  assert.deepEqual(kinds, ['shell', 'part', 'part'], 'no sequential continuation call is made');
+});
