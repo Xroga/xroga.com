@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/lib/api';
 import { AgentGraph } from './AgentGraph';
+import { BlackHoleRun } from './BlackHoleRun';
 import { RUN_LABEL, STATE_LABEL, type AgentRun } from './agentLayout';
 import styles from './agents.module.css';
 
@@ -58,6 +59,7 @@ export function AgentsClient() {
       {run ? (
         <section aria-live="polite" style={{ display: 'grid', gap: 16 }}>
           <div className={`${styles.banner} ${run.status === 'waiting_for_provider' ? styles.wait : ''}`}>{RUN_LABEL[run.status] ?? run.status}</div>
+          <BlackHoleRun tasks={run.tasks} />
           <AgentGraph tasks={run.tasks} />
           <ul className={styles.list} aria-label="Tasks">
             {run.tasks.map(task => <li key={task.id} className={styles.item}><strong>{task.title}</strong><span>{STATE_LABEL[task.state] ?? task.state}{task.detail ? ` — ${task.detail}` : ''}</span></li>)}
