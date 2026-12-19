@@ -7,7 +7,7 @@ const CASES: Array<[string, RegExp]> = [
   ['review the search terms report and add negative keywords', /search-term|negative/],
   ['write responsive search ad headlines and descriptions', /rsa|ad-copy/],
   ['why did my cost per acquisition spike in google ads', /cpa|spike|anomal/],
-  ['check performance max campaign asset groups', /pmax/],
+  ['check performance max campaign asset groups', /pmax|performance-max/],
   ['check google ads conversion tracking is set up right', /conversion/],
 ];
 describe('google ads skills in the extra pool', () => {
@@ -19,5 +19,16 @@ describe('google ads skills in the extra pool', () => {
       const hits = await searchExtra(request, 5);
       expect(hits.some(h => expected.test(h.id))).toBe(true);
     });
+  }
+});
+
+describe('paid media skills (Meta, Google, LinkedIn, TikTok) in the extra pool', () => {
+  for (const [request, expected] of [
+    ['set up meta ads pixel and conversions api tracking', /pixel|capi/],
+    ['build a meta ads campaign with audiences for my store', /meta-ads/],
+    ['write tiktok ads scripts and creative', /tiktok/],
+    ['launch linkedin ads lead gen forms for b2b', /linkedin/],
+  ] as Array<[string, RegExp]>) {
+    it(request, async () => { expect((await searchExtra(request, 6)).some(h => expected.test(h.id))).toBe(true); });
   }
 });
