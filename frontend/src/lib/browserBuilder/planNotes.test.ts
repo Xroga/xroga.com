@@ -29,3 +29,9 @@ test('the first step names the request, not a line that fits every build', () =>
   assert.ok(requestTitle('x'.repeat(300), true).length <= 88);
   assert.equal(requestTitle('  ', false), 'Build: what you asked for');
 });
+
+test('a page dump is never shown as the reason for a repair', () => {
+  assert.equal(noteRepair(base, ['On screen when it failed: h1 “Tip”; input#bill'], 1), base);
+  const plan = noteRepair(base, ['On screen when it failed: h1', 'The button “Book” does nothing'], 1);
+  assert.equal(plan.find(s => s.id === 'note-repair-1')!.title, 'Fixing: The button “Book” does nothing');
+});

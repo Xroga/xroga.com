@@ -27,10 +27,12 @@ export function noteWritten(plan: PlanStep[], files: BuildFiles, changing: boole
 }
 
 export function noteRepair(plan: PlanStep[], failures: string[], round: number): PlanStep[] {
-  const first = failures[0];
+  // A page dump taken at the moment of failure is for the repair, not for the reader.
+  const shown = failures.filter((failure) => !/^On screen when it failed/.test(failure));
+  const first = shown[0];
   if (!first) return plan;
   const settled = plan.map((step) => (step.id.startsWith(NOTE + 'repair-') ? { ...step, status: 'done' as const } : step));
-  return put(settled, [{ id: NOTE + 'repair-' + round, title: `Fixing: ${short(first)}${failures.length > 1 ? ` (+${failures.length - 1} more)` : ''}`, status: 'active' }]);
+  return put(settled, [{ id: NOTE + 'repair-' + round, title: `Fixing: ${short(first)}${shown.length > 1 ? ` (+${shown.length - 1} more)` : ''}`, status: 'active' }]);
 }
 
 export function noteChecked(plan: PlanStep[], checked: string[]): PlanStep[] {
