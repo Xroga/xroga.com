@@ -921,7 +921,7 @@ metadata:
   docs: ""
 ---
 - A client is someone who wants to buy, not a company that sells the same thing: never list agencies or freelancers offering the service.
-- Search in this order and stop when the asked number is reached: (1) people asking now, (2) companies hiring or contracting for it, (3) businesses whose own site shows the need. Google Maps is only for local businesses in a named place.
+- The goal is one thing: bring the person real, reachable clients, by whatever honest means works. The order and sources below are starting ideas, never limits: open any site, in as many tabs as useful, follow any trail, change method when one stops giving. Stop when the asked number is reached: (1) people asking now, (2) companies hiring or contracting for it, (3) businesses whose own site shows the need. Google Maps is only for local businesses in a named place.
 - Send the searches together in one turn, several web_search calls at once, each worded the way a buyer writes, not the way a seller does: "looking for a web designer", "need someone to redesign our website", "[hiring] UI/UX designer contract", "request for proposal website redesign". Restrict some to places where buyers post: site:reddit.com, site:linkedin.com/posts, site:x.com, site:craigslist.org, site:news.ycombinator.com, site:indiehackers.com, site:upwork.com, plus the person's country.
 - Read the open sources directly with http_get, which is much faster than opening pages: https://www.reddit.com/search.json?q=<words>&sort=new&t=month, https://www.reddit.com/r/forhire/search.json?q=hiring+<words>&restrict_sr=1&sort=new (also r/DesignJobs, r/slavelabour, r/smallbusiness, r/startups), https://hn.algolia.com/api/v1/search_by_date?query=<words>&tags=comment . If one is refused, open the same search in the browser once.
 - Go beyond the obvious sites. Clients also sit in places nobody lists: blog posts and articles where a company says it is expanding, launching, struggling or choosing a supplier; "write for us", "partner with us", "become a vendor" and "request a quote" pages; podcast, newsletter and conference speaker pages; small forums and Q&A threads; GitHub issues and discussions asking for help; Product Hunt, Indie Hackers and startup launch posts; local news and press releases; tender and grant notices; competitor reviews where customers complain; and the "alternatives to" and "who do you use for" questions. Search with footprints such as "looking for" + the service, "recommend a" + the service, "RFP" + service + place, inurl:careers or inurl:vendors, and open any odd site that shows up if it plausibly holds buyers; read an article through the read tool and take the company, the date and the exact sentence that shows the need. Any site the person's Chrome can open is allowed; there is no fixed source list.
@@ -984,6 +984,32 @@ metadata:
 - Deliver: the sheet (make_document fromTable) with business, why they fit in one cited line, contact, source link and the draft message, plus how many were found per source and what was not found.
 Verify: each row's evidence link shows what the row claims; every address appears on a page that was read.
 Approvals: reading is free; sending, posting, applying and submitting forms need the person's approval.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: find-a-clients-email-wherever-it-is
+description: When a client's e-mail is not on their own site, look for it in every other place it may be published, in parallel tabs, before saying none was found: one address usually sits in several places.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: email e-mail address contact find email not found missing hidden owner founder decision maker reach lead prospect client outreach
+  requires: browser
+  risk: read
+  docs: ""
+---
+- Do not stop at the home and contact page. An address is usually published in several places; one empty page proves nothing. Open many places at once, in separate tabs, and keep going until an address is found or the places below are used up.
+- The company's own site beyond the contact page: the footer of every page, About and Team pages, privacy policy and terms (they name a data-protection or legal address), careers and press pages, blog author pages, and PDFs on the site (search "site:domain filetype:pdf" with contact words).
+- Search the address itself: web_search for "@domain.com", for "name" + "email", for "company" + "contact" + city, and open the results that really show an address on the company's domain.
+- Where businesses and people list themselves: Facebook and Instagram "About" and bio, X and LinkedIn profile or company contact blocks the person's own tab can already see, YouTube channel "About", Google Business and Maps listing, Yelp, Trustpilot, Clutch, G2, Crunchbase, Product Hunt, GitHub profile and commits, npm or app-store developer pages, directories and chamber or association member pages, event speaker and exhibitor pages, podcast and newsletter pages, press releases and news items quoting a contact.
+- Older and other copies: the web archive version of the contact page, a cached copy, and the public domain registration record when it shows an address instead of a privacy shield.
+- A person, not only a company: search their name with the company, their own site or portfolio, conference bios, interviews, forum or community profiles where they posted a business address.
+- When several addresses on one domain are seen (for example sales@ and a named person), the pattern is evidence for that domain; a named address built only from the pattern and seen nowhere is a guess and is shown as a guess, not as found.
+- For each address keep every page it was seen on (leads save: email, email_source, and a note listing the other pages); one address seen on several pages is stronger. Check the domain still has mail servers (https://dns.google/resolve?name=<domain>&type=MX with http_get) and say that this does not prove the mailbox exists.
+- Say what was tried and where it was seen. Report "none found" only after these places were looked at, and then give the contact page or form.
+Verify: each address shown appears on a page that was opened; the pages are listed.
+Approvals: reading is free; sending any message needs the person's approval.`,
   },
   {
     verified: 'curated',
