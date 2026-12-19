@@ -61,6 +61,7 @@ import { skillFetch } from '@src/xroga/skill-fetch';
 import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
 import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
 import { serverSearch } from '@src/xroga/web-search';
+import { isStartOrResults } from '@src/browser-control/core/tools/web-search';
 import { AdaptiveCapacity } from './capacity';
 import { localContent } from '../local';
 import { JobTable } from '../local/job-table';
@@ -255,6 +256,7 @@ export class RunManager {
       stop: conversationId => this.#stop(conversationId),
       closeWindow: windowId => chrome.windows.remove(windowId),
       closeTab: tabId => chrome.tabs.remove(tabId),
+      inPersonWindow: detectPlatform().windows,
       refuse: url => {
         if (!isStartUrl(url) || (XROGA_PRODUCT && !browserTarget(url))) return 'the start page must be an https page.';
         return isBlockedSite(url, this.permissions.blockedSites()) ? 'that site is blocked in Settings.' : null;
@@ -2565,6 +2567,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
    * Opens one worker: a window on its start page, a conversation of its own that owns that tab, the assignment as its first message, and
    * a run of its own (a canonical run in the product, with its own turn counter and reservations). It has the parent's mode and live model.
    */
+  #shownFirst = new Set<string>();
   async #openWorker(parentId: string, task: { instruction: string; url: string; window?: number }): Promise<{ conversationId: string; windowId?: number; tabId?: number }> {
     // Workers of one parent share one background window and each gets a tab in it; a window is created only for the first worker (or when the shared one is gone).
     let sharedTab: chrome.tabs.Tab | undefined;
@@ -2572,6 +2575,20 @@ The name ${asked} was not offered in this task. Do not search again: call one of
     if (!detectPlatform().windows && task.window === undefined) {
       const tab = await chrome.tabs.create({ url: task.url, active: false }).catch(() => undefined);
       if (tab?.id !== undefined) { sharedTab = tab; task = { ...task, window: tab.windowId }; }
+    }
+    // The work is done where the person is looking: a worker's tab opens in the person's own window, beside the tab they started from. When that tab is a blank or start page
+    // (nothing to lose) the first worker's tab is brought to the front, so the person sees it working instead of an empty page.
+    let personWindow = false;
+    if (sharedTab === undefined) {
+      try {
+        const own = (await getConversation(parentId))?.tabs?.[0];
+        const from = own !== undefined ? await chrome.tabs.get(own) : undefined;
+        if (from && from.windowId !== undefined) {
+          const front = isStartOrResults(from.url ?? '') && !this.#shownFirst.has(parentId);
+          sharedTab = await chrome.tabs.create({ windowId: from.windowId, url: task.url, active: front, index: from.index + 1 }).catch(() => undefined);
+          if (sharedTab) { personWindow = true; if (front) this.#shownFirst.add(parentId); }
+        }
+      } catch { /* the parent's tab is gone: fall back to a window of the worker's own */ }
     }
     if (sharedTab === undefined && task.window !== undefined) sharedTab = await chrome.tabs.create({ windowId: task.window, url: task.url, active: false }).catch(() => undefined);
     const created = sharedTab ? ({ id: sharedTab.windowId, tabs: [sharedTab] } as chrome.windows.Window) : await chrome.windows.create({ url: task.url, focused: false, type: 'normal' });
@@ -2607,7 +2624,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
       if (updated) this.emit(conversation.id, { type: 'conversation', conversation: updated });
       this.emit(conversation.id, { type: 'message_end', entry: { kind: 'user', id: entry.id, text, at: entry.at } });
       this.#launch(conversation.id, undefined, live);
-      return { conversationId: conversation.id, windowId: win.id, tabId };
+      return { conversationId: conversation.id, windowId: win.id, tabId, ...(personWindow ? { personWindow: true } : {}) };
     } catch (error) {
       if (sharedTab) await chrome.tabs.remove(tabId).catch(() => undefined);
       else await chrome.windows.remove(win.id).catch(() => undefined);

@@ -55,6 +55,8 @@ export interface WorkerJob {
   parentId: string;
   conversationId?: string;
   windowId?: number;
+  /** The worker's tab is in the person's own window (not one made for it): the window is never closed by the worker, only its tab. */
+  personWindow?: boolean;
   /** The worker's own tab inside the (shared) worker window. */
   tabId?: number;
   instruction: string;
@@ -84,7 +86,7 @@ export interface WorkerDeps {
   load: () => Promise<Record<string, WorkerJob>>;
   save: (jobs: Record<string, WorkerJob>) => Promise<void>;
   /** Opens the worker's window and conversation and starts its run. Resolves once the run has started. */
-  open: (parentId: string, task: WorkerTask) => Promise<{ conversationId: string; windowId?: number; tabId?: number }>;
+  open: (parentId: string, task: WorkerTask) => Promise<{ conversationId: string; windowId?: number; tabId?: number; personWindow?: boolean }>;
   /** How many workers this parent may run at once (from the account limit the server reported). Three when absent. */
   activeLimit?: (parentId: string) => number;
   /** Told how each worker went, so capacity can adapt: a clean finish makes room, a failure to start or a failed end shows pressure. */
@@ -98,6 +100,8 @@ export interface WorkerDeps {
   closeWindow: (windowId: number) => Promise<void>;
   /** Closes one worker's tab. With it, workers share one background window (closed with its last worker) instead of one window each. */
   closeTab?: (tabId: number) => Promise<void>;
+  /** Workers always join the person's own window as tabs, so the whole batch opens at once with no first window to wait for. */
+  inPersonWindow?: boolean;
   /** The reason a start page is not allowed (not HTTPS, a blocked site), or null. */
   refuse: (url: string) => string | null;
   wait: (ms: number, signal?: AbortSignal) => Promise<void>;
@@ -304,6 +308,7 @@ export class ParallelWorkers {
             const opened = await this.deps.open(parentId, { instruction: this.#handoff(job, jobs), url: job.url, window: mine.find(j => j !== job && isActive(j.state) && j.windowId !== undefined)?.windowId });
             job.conversationId = opened.conversationId;
             job.windowId = opened.windowId;
+            job.personWindow = opened.personWindow;
             job.tabId = opened.tabId;
             if (!isEnded(job.state)) {
               job.state = 'running';
@@ -317,7 +322,7 @@ export class ParallelWorkers {
           }
         };
         // The first window of a parent is made once; the rest join it, all at the same time.
-        const haveWindow = mine.some(j => isActive(j.state) && j.windowId !== undefined);
+        const haveWindow = this.deps.inPersonWindow === true || mine.some(j => isActive(j.state) && j.windowId !== undefined);
         if (!haveWindow) {
           await openOne(batch[0]!);
           await Promise.all(batch.slice(1).map(openOne));
@@ -456,7 +461,7 @@ export class ParallelWorkers {
   /** Frees what a finished worker held: its tab, and the shared window once no other worker of any state still needs it. */
   async #release(job: WorkerJob, jobs: Record<string, WorkerJob>): Promise<void> {
     if (job.tabId !== undefined && this.deps.closeTab) await this.deps.closeTab(job.tabId).catch(() => undefined);
-    if (job.windowId === undefined) return;
+    if (job.windowId === undefined || job.personWindow) return;
     const shared = Object.values(jobs).some(j => j !== job && j.windowId === job.windowId && !isEnded(j.state));
     if (!shared) await this.deps.closeWindow(job.windowId).catch(() => undefined);
   }
