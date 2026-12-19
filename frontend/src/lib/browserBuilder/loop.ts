@@ -3,6 +3,7 @@
  * running of the site and the saving are given to it, so each can be the reader's browser or the server as the design
  * requires.
  */
+import { isModelStep, noteChecked, noteRepair, noteWritten } from './planNotes';
 import { withHelpers } from './helpers';
 export type Effort = 'none' | 'high' | 'max';
 export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
@@ -146,7 +147,7 @@ function mark(plan: PlanStep[], status: StepStatus, only?: (step: PlanStep) => b
  */
 async function writeShares(session: BuildSession, deps: BuilderDeps, signal: AbortSignal | undefined, arrived: (files: BuildFiles) => Promise<unknown>): Promise<{ files: BuildFiles; report?: string; whole: boolean; need?: Need }> {
   const parts = session.parts!;
-  const titles = session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title);
+  const titles = session.plan.filter(isModelStep).map((step) => step.title);
   const files: BuildFiles = {};
   let report: string | undefined;
   let fault: unknown;
@@ -198,7 +199,7 @@ export function linkedFiles(page: string): string[] {
  * step, which continues from the files that are there.
  */
 async function writeLinked(session: BuildSession, wanted: string[], deps: BuilderDeps, signal: AbortSignal | undefined, arrived: (files: BuildFiles) => Promise<unknown>): Promise<{ files: BuildFiles; report?: string; need?: Need }> {
-  const titles = session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title);
+  const titles = session.plan.filter(isModelStep).map((step) => step.title);
   const page = session.files['index.html'] ?? '';
   const groups: string[][] = [[], []];
   wanted.forEach((name, at) => groups[at % 2]!.push(name));
@@ -308,7 +309,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         if (need) { if (await lookUp(need)) continue; return session; }
         const done = { files, report, parts: undefined, agreement: undefined };
         if (!whole || !Object.keys(files).length) { await keep({ ...done, written: Object.keys(files).length ? Object.keys(files) : undefined }); continue; }
-        const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
+        const plan = noteWritten(mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP), files, Boolean(session.base && Object.keys(session.base).length));
         await keep({ ...done, status: 'checking', plan, notes: undefined });
       } else if (session.status === 'writing' && session.shelled && !session.written?.length) {
         const wanted = linkedFiles(session.files['index.html'] ?? '').filter((name) => withHelpers(session.files)[name] === undefined);
@@ -319,12 +320,12 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const left = wanted.filter((name) => withHelpers(all)[name] === undefined);
         if (report) await keep({ report });
         if (left.length) { await keep({ files: all, written: Object.keys(all), shelled: undefined }); continue; }
-        const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
+        const plan = noteWritten(mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP), all, Boolean(session.base && Object.keys(session.base).length));
         await keep({ files: all, status: 'checking', plan, shelled: undefined, notes: undefined, written: undefined });
       } else if (session.status === 'writing') {
         const fresh = !session.written?.length && !session.shelled && !session.repo && !Object.keys(session.base ?? {}).length && !Object.keys(session.files).length;
         const base = session.written?.length ? session.files : session.base;
-        const { files: written, unapplied, partial, need, question, report } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, fresh ? { ...more(session), shell: true } : more(session)));
+        const { files: written, unapplied, partial, need, question, report } = read(await deps.write(session.request, session.plan.filter(isModelStep).map((step) => step.title), 'none', signal, base, fresh ? { ...more(session), shell: true } : more(session)));
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         // A change returns only what it touched; everything else stays as it was.
@@ -342,7 +343,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
           await keep({ files, shelled: true });
           continue;
         }
-        const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
+        const plan = noteWritten(mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP), files, Boolean(session.base && Object.keys(session.base).length));
         await keep({ status: 'checking', files, plan, unapplied, notes: undefined, written: undefined });
       } else if (session.status === 'checking') {
         const { picture: _picture, ...ran } = await deps.check(session.files, signal);
@@ -351,7 +352,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
         // A control that still does nothing after one repair is told to the reader; it never holds the build back.
         if (!check.failures.length || (session.repairs > 0 && check.failures.every((failure) => DEAD.test(failure))) || (session.repairs >= 2 && check.failures.every((failure) => OWN_CHECK.test(failure) || DEAD.test(failure)))) {
-          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
+          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: noteChecked(mark(session.plan, 'done'), check.checked) });
           return session;
         }
         const met = fingerprint([...check.failures].sort()) + '|' + fingerprint(sorted(session.files));
@@ -361,14 +362,14 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         // already opens and runs, so it is shown with the problem noted instead of the reader waiting on it for an hour.
         const same = fingerprint([...check.failures].sort()) + '|';
         if (session.repairs >= 3 && session.seen.slice(-3).every((earlier) => earlier.startsWith(same))) {
-          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
+          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: noteChecked(mark(session.plan, 'done'), check.checked) });
           return session;
         }
         if (session.seen.filter((earlier) => earlier === met).length >= 2 * METHODS.length) {
-          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
+          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: noteChecked(mark(session.plan, 'done'), check.checked) });
           return session;
         }
-        await keep({ status: 'repairing', check, seen: [...session.seen, met] });
+        await keep({ status: 'repairing', check, seen: [...session.seen, met], plan: noteRepair(session.plan, check.failures, session.repairs + 1) });
       } else {
         const failures = session.check?.failures ?? [];
         // The same problem met on different files: the earlier fix did not work.

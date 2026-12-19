@@ -1,0 +1,39 @@
+import type { BuildFiles, PlanStep } from './loop';
+
+/**
+ * Plan lines that report what really happened. They are added as the build goes: the files that were written, each repair
+ * that was started, and each check that really ran. Nothing here is a prediction and no model call is spent on it.
+ * They are for the reader only: the model is never given them as work to do.
+ */
+export const CHECK_ID = 'check';
+export const NOTE = 'note-';
+export const isModelStep = (step: PlanStep) => step.id !== CHECK_ID && !step.id.startsWith(NOTE);
+
+const short = (text: string, max = 90) => (text.length > max ? text.slice(0, max - 1).trimEnd() + '…' : text);
+
+/** Puts the notes just before the closing check line, replacing earlier notes with the same id. */
+function put(plan: PlanStep[], notes: PlanStep[]): PlanStep[] {
+  const ids = new Set(notes.map((note) => note.id));
+  const rest = plan.filter((step) => !ids.has(step.id));
+  const at = rest.findIndex((step) => step.id === CHECK_ID);
+  return at < 0 ? [...rest, ...notes] : [...rest.slice(0, at), ...notes, ...rest.slice(at)];
+}
+
+export function noteWritten(plan: PlanStep[], files: BuildFiles, changing: boolean): PlanStep[] {
+  const names = Object.keys(files).filter((name) => !/^xroga\./.test(name));
+  if (!names.length) return plan;
+  const shown = names.slice(0, 4).join(', ') + (names.length > 4 ? ` and ${names.length - 4} more` : '');
+  return put(plan, [{ id: NOTE + 'written', title: `${changing ? 'Changed' : 'Wrote'} ${names.length} ${names.length === 1 ? 'file' : 'files'}: ${shown}`, status: 'done' }]);
+}
+
+export function noteRepair(plan: PlanStep[], failures: string[], round: number): PlanStep[] {
+  const first = failures[0];
+  if (!first) return plan;
+  const settled = plan.map((step) => (step.id.startsWith(NOTE + 'repair-') ? { ...step, status: 'done' as const } : step));
+  return put(settled, [{ id: NOTE + 'repair-' + round, title: `Fixing: ${short(first)}${failures.length > 1 ? ` (+${failures.length - 1} more)` : ''}`, status: 'active' }]);
+}
+
+export function noteChecked(plan: PlanStep[], checked: string[]): PlanStep[] {
+  const settled = plan.map((step) => (step.id.startsWith(NOTE + 'repair-') ? { ...step, status: 'done' as const } : step));
+  return put(settled, checked.map((line, index) => ({ id: NOTE + 'checked-' + index, title: line, status: 'done' as const })));
+}

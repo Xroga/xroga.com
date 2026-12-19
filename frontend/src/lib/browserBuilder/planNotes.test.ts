@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { isModelStep, noteChecked, noteRepair, noteWritten } from './planNotes.ts';
+import type { PlanStep } from './loop.ts';
+
+const base: PlanStep[] = [{ id: 'step-0', title: 'Write the code', status: 'done' }, { id: 'check', title: 'Run it and check the result', status: 'active' }];
+
+test('written files, repairs and checks appear before the closing check line, in the order they happened', () => {
+  let plan = noteWritten(base, { 'index.html': '', 'styles.css': '', 'script.js': '' }, false);
+  plan = noteRepair(plan, ['The button “Book” does nothing'], 1);
+  plan = noteChecked(plan, ['Opened the page', 'Tried 12 controls']);
+  assert.deepEqual(plan.map(s => s.title), ['Write the code', 'Wrote 3 files: index.html, styles.css, script.js', 'Fixing: The button “Book” does nothing', 'Opened the page', 'Tried 12 controls', 'Run it and check the result']);
+  assert.equal(plan.find(s => s.id.startsWith('note-repair-'))!.status, 'done', 'a repair is settled once the check runs again');
+});
+
+test('notes are never given to the model as work to do', () => {
+  const plan = noteWritten(base, { 'a.js': '' }, true);
+  assert.deepEqual(plan.filter(isModelStep).map(s => s.id), ['step-0']);
+});
+
+test('a long list of files is shortened honestly and the builder test file is not counted', () => {
+  const files = Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map(n => [n + '.js', '']).concat([['xroga.test.js', '']]));
+  const note = noteWritten(base, files, false).find(s => s.id === 'note-written')!;
+  assert.equal(note.title, 'Wrote 6 files: a.js, b.js, c.js, d.js and 2 more');
+});
