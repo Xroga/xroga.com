@@ -24,6 +24,8 @@ export function workersFor(activeRunLimit: number | undefined): number {
   return Math.max(1, Math.min(MAX_ACTIVE_WORKERS_CEILING, (activeRunLimit as number) - 1));
 }
 /** What one finished task hands to a task that comes after it, and the most all of them may hand over together. */
+/** Longer results than this are kept on the device and referenced from the table. */
+const INLINE_RESULT = 8_000;
 const HANDOFF_EACH = 2_000;
 const HANDOFF_ALL = 6_000;
 // A parent waiting on workers spends a model turn per look; it sleeps until a worker finishes (a result to use), at most a minute.
@@ -59,6 +61,8 @@ export interface WorkerJob {
   /** For a worker that finished: how its run ended. */
   outcome?: 'success' | 'partial' | 'failed';
   result?: string;
+  /** A result too long to keep in the job table is stored on this device; the table holds a preview and this reference. */
+  resultRef?: string;
   createdAt: number;
   /** When the worker's run began (not when it was queued). */
   startedAt?: number;
@@ -81,6 +85,9 @@ export interface WorkerDeps {
   activeLimit?: (parentId: string) => number;
   /** Told how each worker went, so capacity can adapt: a clean finish makes room, a failure to start or a failed end shows pressure. */
   onWorkerOutcome?: (outcome: 'success' | 'pressure') => void;
+  /** Keeps a long result on this device and returns its reference; the job table then holds only a preview. */
+  storeResult?: (parentId: string, text: string) => Promise<string>;
+  loadResult?: (ref: string) => Promise<string>;
   /** How long a worker may run before the coordinator stops waiting for it (default 15 minutes). */
   deadlineMs?: number;
   stop: (conversationId: string) => void;
@@ -371,14 +378,14 @@ export class ParallelWorkers {
     }
     return {
       text: JSON.stringify({
-        workers: jobs.map(j => ({
+        workers: await Promise.all(jobs.map(async j => ({
           id: j.label,
           task: j.instruction.slice(0, 120),
           state: j.state,
           ...(j.after.length ? { after: j.after } : {}),
           ...(j.outcome ? { outcome: j.outcome } : {}),
-          ...(isEnded(j.state) ? { result: (j.result ?? '') } : {}),
-        })),
+          ...(isEnded(j.state) ? { result: j.resultRef ? (await this.deps.loadResult?.(j.resultRef).catch(() => undefined)) ?? j.result ?? '' : (j.result ?? '') } : {}),
+        }))),
       }),
       isError: false,
     };
@@ -394,6 +401,10 @@ export class ParallelWorkers {
       job.outcome = end.outcome;
       job.endedAt = this.deps.now();
       job.result = (end.result?.trim() || end.reason || (job.state === 'cancelled' ? 'Stopped.' : 'The worker ended without a result.'));
+      // A long result is kept on this device (OPFS), not in the job table: the table keeps a preview and the reference. If the device cannot store it, the whole text stays in the table so nothing is lost.
+      if (job.result.length > INLINE_RESULT && this.deps.storeResult) {
+        try { job.resultRef = await this.deps.storeResult(job.parentId, job.result); job.result = job.result.slice(0, INLINE_RESULT); } catch { /* keep it inline */ }
+      }
       if (job.state !== 'cancelled') this.deps.onWorkerOutcome?.(job.state === 'completed' ? 'success' : 'pressure');
       await this.deps.save(jobs);
       if (job.windowId !== undefined) await this.deps.closeWindow(job.windowId).catch(() => undefined);

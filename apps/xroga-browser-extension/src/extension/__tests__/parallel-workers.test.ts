@@ -144,6 +144,25 @@ describe('collecting results', () => {
     expect(s[1].result).toBe('The run failed.');
   });
 
+  it('keeps a long result on the device, leaves a preview in the table, and returns the whole result when asked', async () => {
+    const local = new Map<string, string>();
+    const h = harness({ storeResult: async (_p, t) => { const id = `ref${local.size + 1}`; local.set(id, t); return id; }, loadResult: async r => local.get(r)! });
+    await h.workers.start('parent', { tasks: [task(1)] });
+    const whole = 'y'.repeat(500_000);
+    await h.workers.ended('conv-1', { status: 'done', outcome: 'success', result: whole });
+    const row = Object.values(h.stored.jobs)[0];
+    expect(row.result!.length).toBeLessThanOrEqual(8_000); expect(row.resultRef).toBe('ref1');
+    expect(JSON.stringify(h.stored.jobs).length).toBeLessThan(20_000);
+    expect(parse(await h.workers.status('parent', 0)).workers[0].result).toBe(whole);
+  });
+
+  it('keeps the whole result in the table when the device cannot store it, so nothing is lost', async () => {
+    const h = harness({ storeResult: async () => { throw new Error('quota'); } });
+    await h.workers.start('parent', { tasks: [task(1)] });
+    await h.workers.ended('conv-1', { status: 'done', outcome: 'success', result: 'z'.repeat(50_000) });
+    expect(parse(await h.workers.status('parent', 0)).workers[0].result.length).toBe(50_000);
+  });
+
   it('waits for a change, up to the limit, and stops waiting as soon as something finishes', async () => {
     const h = harness();
     await h.workers.start('parent', { tasks: [task(1)] });

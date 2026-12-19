@@ -63,6 +63,7 @@ import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities'
 import { withServerSearch } from '@src/agent/server-search';
 import { serverSearch } from '@src/xroga/web-search';
 import { AdaptiveCapacity } from './capacity';
+import { localContent } from '../local';
 import { ParallelWorkers, PARALLEL_TOOLS, workersFor, type WorkerJob } from './parallel-workers';
 import { BATCH_TOOL } from '@src/agent/batch-plan';
 import { FIND_SKILL_TOOL, READ_SKILL_TOOL } from '@src/agent/skill-catalog';
@@ -238,6 +239,8 @@ export class RunManager {
       save: jobs => chrome.storage.local.set({ [WORKER_JOBS_KEY]: jobs }),
       open: (parentId, task) => this.#openWorker(parentId, task),
       activeLimit: () => this.#capacity.limit(),
+      storeResult: async (parentId, text) => (await (await localContent()).putText(parentId, 'worker-result', text)).id,
+      loadResult: async ref => (await localContent()).getText(ref),
       onWorkerOutcome: outcome => (outcome === 'success' ? this.#capacity.success() : this.#capacity.pressure()),
       defaultUrl: SEARCH_HOME,
       stop: conversationId => this.#stop(conversationId),
