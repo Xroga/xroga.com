@@ -4,6 +4,7 @@
  * Each document reports what went wrong to the page that opened it.
  */
 import { PYTHON_RUNTIME, previewDocument, type RunnableKind } from '@/lib/runPreview';
+import { withMemoryStorage } from '@/lib/isolatedPreview';
 import type { BuildFiles } from './loop';
 import { SERVER_DATA } from './serverData';
 import { PYTHON_SERVE, SERVER_RUNTIME, pythonServerEntry, serverEntry, serviceEntries } from './serverRuntime';
@@ -288,11 +289,13 @@ if(problems.length)return done(true);await openApp()}catch(e){note(String(e.mess
   return servedDocument(files, nonce, `<script src="${PYTHON_RUNTIME}pyodide.js"></scr` + 'ipt>', run);
 }
 
+/** The frame these run in has no origin of its own, so storage, the address and cookies are stood in before the project's code runs. */
 export function programDocument(files: BuildFiles, nonce: string): string | undefined {
   const kind = projectKind(files);
-  if (kind === 'server') return serverEntry(files) ? serverDocument(files, nonce) : pythonServerDocument(files, nonce);
   if (kind === 'program') { const one = singleProgram(files)!; return previewDocument(one.code, one.kind); }
-  return kind === 'react' ? reactDocument(files, nonce) : kind === 'python' ? pythonDocument(files, nonce) : undefined;
+  const document = kind === 'server' ? (serverEntry(files) ? serverDocument(files, nonce) : pythonServerDocument(files, nonce))
+    : kind === 'react' ? reactDocument(files, nonce) : kind === 'python' ? pythonDocument(files, nonce) : undefined;
+  return document === undefined ? undefined : withMemoryStorage(document);
 }
 
 const SCRIPTS = /\.(?:tsx?|jsx?|mjs|cjs|mts|cts)$/i;
