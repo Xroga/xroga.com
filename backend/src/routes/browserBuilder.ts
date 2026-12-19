@@ -5,6 +5,7 @@ import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
 import { stallGuard } from '../ai/stall.js';
+import { stepTraceRecord, traceIdFrom } from '../ai/taskTrace.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
@@ -105,10 +106,18 @@ router.post('/step', (req, res, next) => {
   // a minute and a half when the first call stalled and the second answered in twelve seconds.
   const quiet = stallGuard(controller.signal, live ? 25_000 : undefined, live ? 90_000 : undefined);
   const startedAt = Date.now();
+  const traceId = traceIdFrom(req.headers['x-xroga-trace']);
+  res.setHeader('X-Xroga-Trace', traceId);
   let firstAt = 0;
+  let firstFileAt = 0;
+  let modelCalls = 0;
+  let reasoningOnlyStops = 0;
+  let outcome: 'ok' | 'stalled' | 'failed' | 'cancelled' = 'cancelled';
+  let usage: { inputTokens?: number; outputTokens?: number; reasoningTokens?: number } = {};
   let received = '';
   const said = (writing: string) => {
     if (res.destroyed) return;
+    firstFileAt ||= Date.now();
     if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
     res.write(JSON.stringify({ writing }) + '\n');
   };
@@ -144,7 +153,7 @@ router.post('/step', (req, res, next) => {
     // Reasoning is not progress: a step that has thought for a long time and written none of its answer is not producing a
     // file, so it is stopped and asked again with the thinking off (the answer is then written directly). Work already
     // written is kept; nothing is discarded but the unproductive thinking. Only a step that is thinking can be stopped this way.
-    const callModel = (mode: typeof limits.reasoningMode, key: string, giveUp?: AbortSignal) => whileWriting(async () => await withTenantModelReservation({
+    const callModel = (mode: typeof limits.reasoningMode, key: string, giveUp?: AbortSignal) => { modelCalls += 1; return whileWriting(async () => await withTenantModelReservation({
       scope: {
         context, userId: context.userId, connectedAccountId: 'platform',
         revalidateBeforeDispatch: async () => {
@@ -172,7 +181,7 @@ router.post('/step', (req, res, next) => {
         credentialOverride: dispatch.credentialOverride,
         onDelta: (piece: string) => { received += piece; if (live) tell(piece); },
       }),
-    }));
+    })); };
     let answeredAt = 0;
     const thinkingGuard = new AbortController();
     let reasoningStopped = false;
@@ -186,21 +195,25 @@ router.post('/step', (req, res, next) => {
       } catch (error) {
         if (!reasoningStopped || controller.signal.aborted || res.destroyed || received) throw error;
         console.warn('[builder-step-reasoning-only]', { step: body.data.step, effort, thoughtCharacters: thought, ms: Date.now() - startedAt });
+        reasoningOnlyStops += 1;
         effort = 'none'; thought = 0; firstAt = 0; answeredAt = 0;
         result = await callModel('none', `${body.data.attempt}:direct`);
       }
     } finally { if (watchThinking) clearInterval(watchThinking); quiet.done(); }
     // Sizes and times only, so a slow step can be traced to the model or to us; no request or reply text.
     console.log('[builder-step]', JSON.stringify({ step: body.data.step, skills: 'skills' in body.data ? body.data.skills : undefined, thinking: effort ?? limits.reasoningMode, ms: Date.now() - startedAt, firstMs: firstAt ? firstAt - startedAt : null, characters: result.text.length, finish: String(result.finishReason), usage: (result as { usage?: unknown }).usage ?? null }));
+    usage = { inputTokens: result.inputTokens, outputTokens: result.outputTokens, reasoningTokens: result.reasoningTokens };
     const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined);
     if (!read) {
       // How the reply ended and how long it was say which fault this is; its text is not written.
       console.warn('[builder-step-unusable]', { step: body.data.step, finishReason: String(result.finishReason), characters: result.text.length });
       return answer(502, { error: 'The builder step returned nothing usable. Try it again.' });
     }
+    outcome = 'ok';
     return answer(200, read);
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
+    outcome = quiet.stalled ? 'stalled' : 'failed';
     // A reply stopped by the time or quiet limit keeps the files it finished; only the rest is asked for again.
     if (received && (quiet.stalled || (error as { name?: unknown }).name === 'TimeoutError')) {
       const kept = readFinished(body.data.step, received, 'length', 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined);
@@ -219,6 +232,7 @@ router.post('/step', (req, res, next) => {
     if (replyWasCutOff(error)) return answer(502, { error: 'The model’s answer was cut off before it finished. Asking again.' });
     return answer(failure.status, failure.body);
   } finally {
+    console.log('[task-trace]', JSON.stringify(stepTraceRecord({ traceId, step: body.data.step, effort, startedAt, firstFileAt, firstModelAt: firstAt, modelCalls, reasoningOnlyStops, outcome, ...usage, thoughtCharacters: thought, answerCharacters: received.length })));
     quiet.done();
     res.removeListener('close', cancel);
   }

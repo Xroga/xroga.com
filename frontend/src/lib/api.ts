@@ -1707,10 +1707,10 @@ export async function phase1ChatWithProgress(
  * A POST whose reply may arrive as lines: progress first, then {"result"} or an error with its status. A server that
  * answers with ordinary JSON, as it does for a refusal, is read the same way as apiFetch reads it.
  */
-export async function apiFetchLines(path: string, body: unknown, signal: AbortSignal | undefined, onLine: (line: Record<string, unknown>) => void, onBytes?: () => void): Promise<unknown> {
+export async function apiFetchLines(path: string, body: unknown, signal: AbortSignal | undefined, onLine: (line: Record<string, unknown>) => void, onBytes?: () => void, extraHeaders?: Record<string, string>): Promise<unknown> {
   const token = await getAccessToken();
   const res = await fetchApiResponse(`${API_URL}${path}`, { method: 'POST', signal, body: JSON.stringify(body),
-    headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson', ...(token ? { Authorization: `Bearer ${token}` } : {}) } })
+    headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson', ...extraHeaders, ...(token ? { Authorization: `Bearer ${token}` } : {}) } })
     .catch((error) => { signal?.throwIfAborted(); throw error instanceof ApiError ? error : new ApiError('Cannot reach the Xroga API. Check your connection and try again.', 0, { code: 'NETWORK_ERROR' }); });
   const failed = (data: Record<string, unknown>, status: number) => new ApiError(typeof data.error === 'string' ? data.error : `Request failed (${status})`, status, data);
   if (!res.body || !res.headers.get('content-type')?.includes('ndjson')) {

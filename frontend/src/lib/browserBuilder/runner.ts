@@ -233,12 +233,14 @@ export const builds = createRunner(
   async (repository, given) => {
     const [{ apiFetch, apiFetchLines }, { modelSteps }] = await Promise.all([import('@/lib/api'), import('./modelSteps')]);
     const watch: NonNullable<Deps['watch']> = {};
+    // One id for this whole build, sent with every step, so a slow build can be followed through the API's logs.
+    const trace = crypto.randomUUID();
     return {
       ...modelSteps((body, signal, alive) => apiFetchLines('/api/browser-builder/step', body, signal,
         (line) => {
           if (typeof line.writing === 'string') watch.file?.(line.writing);
           else if (typeof line.effort === 'string' || typeof line.thought === 'number') watch.reasoning?.({ ...(typeof line.effort === 'string' ? { effort: line.effort } : {}), ...(typeof line.thought === 'number' ? { characters: line.thought } : {}) });
-        }, alive), undefined, repository, undefined, given),
+        }, alive, { 'X-Xroga-Trace': trace }), undefined, repository, undefined, given),
       watch,
       look: (need, repo, signal) => apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...need, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal }),
       check: checkInBrowser,
