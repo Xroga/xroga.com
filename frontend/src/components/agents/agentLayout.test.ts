@@ -8,7 +8,7 @@ test('the graph draws exactly the stored tasks and relations', () => {
   const tasks = [t('root'), t('a', { parentId: 'root' }), t('b', { parentId: 'root' }), t('join', { parentId: 'root', dependsOn: ['a', 'b'] })];
   const { nodes, edges, levels } = layoutAgents(tasks);
   assert.equal(nodes.length, 4);
-  assert.deepEqual(edges.map(e => `${e.from}>${e.to}`).sort(), ['a>join', 'b>join', 'root>a', 'root>b']);
+  assert.deepEqual(edges.map(e => `${e.from}>${e.to}`).sort(), ['a>join', 'b>join', 'root>a', 'root>b', 'root>join']);
   assert.equal(levels, 3);
   assert.equal(nodes.find(n => n.task.id === 'join')!.level, 2);
 });
