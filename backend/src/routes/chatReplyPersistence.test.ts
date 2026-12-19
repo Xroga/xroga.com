@@ -222,15 +222,18 @@ test('through a real connection: the browser leaves, the run is not cancelled, t
   assert.equal((rows[0]!.messages as Row[])[1]!.content, 'The finished answer.');
 });
 
-test('a client that stays connected saves for itself; a stopped run stores nothing', async () => {
+test('a stopped run stores nothing, and a connected client does not hide the reply from the saved copy', async () => {
   const rows = [savedConversation([question, pending])];
   const { db, writes } = fakeDatabase(rows);
   const context = createTenantContext({ userId: owner, via: 'local_jwt' });
   const reply = replyFromBody({ response: 'Answer.' }, false);
-  await storeReplyIfClientGone(db, ids, context, { destroyed: false, writable: true }, reply, false);
   await storeReplyIfClientGone(db, ids, context, { destroyed: true, writable: false }, reply, true);
   await storeReplyIfClientGone(db, { message: 'no ids' }, context, { destroyed: true, writable: false }, reply, false);
   assert.equal(writes.length, 0);
+  // The response still looks connected (a proxy keeps the socket open after the tab closed): the reply is stored anyway.
+  await storeReplyIfClientGone(db, ids, context, { destroyed: false, writable: true }, reply, false);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.ok(writes.length > 0);
   assert.equal(replyFromBody({ response: '[[more:build]]' }, true).kind, 'failed');
   assert.equal(replyFromBody({ response: '' }, false).kind, 'failed');
 });

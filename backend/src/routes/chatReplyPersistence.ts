@@ -255,12 +255,19 @@ export async function storeReplyIfClientGone(
   db: SupabaseClient, body: unknown, context: TenantContext, res: { destroyed: boolean; writable: boolean }, reply: ChatReply, cancelled: boolean,
 ): Promise<void> {
   const run = chatRunIds(body);
-  if (!run || cancelled || !(res.destroyed || !res.writable)) return;
-  try {
-    const asked = body && typeof body === 'object' ? (body as { message?: unknown }).message : undefined;
-    const outcome = await persistChatReply(db, context, run, reply, { prompt: typeof asked === 'string' ? asked : '' });
-    console.info('[phase1/chat] stored reply after disconnect', { outcome, kind: reply.kind });
-  } catch (storeError) {
-    console.error('[phase1/chat] could not store reply after disconnect', { message: (storeError as Error).message });
-  }
+  if (!run || cancelled) return;
+  // Stored whether or not this response still looks connected: a closed browser tab often leaves the response writable
+  // from the server's side (the proxy in front keeps the socket), so waiting to see a disconnect lost the reply. The
+  // store never replaces a reply that already has words, so a client that saves its own copy is not overwritten.
+  const work = (async () => {
+    try {
+      const asked = body && typeof body === 'object' ? (body as { message?: unknown }).message : undefined;
+      const outcome = await persistChatReply(db, context, run, reply, { prompt: typeof asked === 'string' ? asked : '' });
+      console.info('[phase1/chat] stored reply', { outcome, kind: reply.kind, clientGone: res.destroyed || !res.writable });
+    } catch (storeError) {
+      console.error('[phase1/chat] could not store reply', { message: (storeError as Error).message });
+    }
+  })();
+  // A reader who is still there is not made to wait for the write; one who has left has nothing else to wait for.
+  if (res.destroyed || !res.writable) await work;
 }
