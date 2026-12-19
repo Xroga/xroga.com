@@ -64,6 +64,7 @@ import { withServerSearch } from '@src/agent/server-search';
 import { serverSearch } from '@src/xroga/web-search';
 import { AdaptiveCapacity } from './capacity';
 import { localContent } from '../local';
+import { JobTable } from '../local/job-table';
 import { requestPersistence } from '../local/content-store';
 import { projectFolder, writeInFolder } from '../local/project-folder';
 import { ParallelWorkers, PARALLEL_TOOLS, workersFor, type WorkerJob } from './parallel-workers';
@@ -174,7 +175,6 @@ interface ActiveRun {
 }
 
 /** Where the parallel-worker job table is kept, so it survives the extension worker being stopped. */
-const WORKER_JOBS_KEY = 'xroga_parallel_jobs_v1';
 
 /** Full paths of the downloads completed since `startedAt`; empty when Chrome cannot say. */
 async function downloadedSince(startedAt: string | number | undefined): Promise<string[]> {
@@ -225,6 +225,7 @@ export class RunManager {
   /** The account's active-run limit the server reported when each conversation's run started. */
   readonly #activeRunLimits = new Map<string, number>();
   readonly #capacity = new AdaptiveCapacity();
+  readonly #jobTable = new JobTable<WorkerJob>({ get: k => chrome.storage.local.get(k), remove: k => chrome.storage.local.remove(k) });
   /** Used when a conversation's run reported no limit (a fixture model has no server to ask). Only the real-Chrome checks set it. */
   #fallbackActiveRunLimit: number | undefined;
 
@@ -237,8 +238,8 @@ export class RunManager {
     this.#workers = new ParallelWorkers({
       now: () => Date.now(),
       newId: () => crypto.randomUUID(),
-      load: async () => ((await chrome.storage.local.get(WORKER_JOBS_KEY))[WORKER_JOBS_KEY] as Record<string, WorkerJob> | undefined) ?? {},
-      save: jobs => chrome.storage.local.set({ [WORKER_JOBS_KEY]: jobs }),
+      load: () => this.#jobTable.load(),
+      save: jobs => this.#jobTable.save(jobs),
       open: (parentId, task) => this.#openWorker(parentId, task),
       activeLimit: () => this.#capacity.limit(),
       storeResult: async (parentId, text) => {
@@ -1027,6 +1028,9 @@ export class RunManager {
       await deleteEverything();
       await removeAllTables();
       await chrome.storage.local.remove([KNOWLEDGE_KEY, KNOWN_SITES_KEY, PAGE_CHANGES_KEY]).catch(() => undefined);
+      // Everything kept on this device for the person's tasks goes too: the worker job table and the stored results.
+      await this.#jobTable.clear().catch(() => undefined);
+      await (await localContent()).clearAll().catch(() => undefined);
       await clearShortcuts();
       // The old conversations go first: with them still there and the upgrade record gone, a worker start in between
       // would run the move again.
@@ -1045,7 +1049,6 @@ export class RunManager {
         MEMORY_KEY,
         USER_SKILLS_KEY,
         PERF_KEY,
-        WORKER_JOBS_KEY,
         ...OLD_KEYS,
       ]);
     });
@@ -2359,7 +2362,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
         record.turns += end.turns;
         record.usage = addUsage(record.usage, end.usage);
         void (async () => {
-          const jobs = Object.values(((await chrome.storage.local.get(WORKER_JOBS_KEY))[WORKER_JOBS_KEY] as Record<string, WorkerJob> | undefined) ?? {}).filter(j => j.parentId === conversationId && j.conversationId);
+          const jobs = Object.values(await this.#jobTable.load()).filter(j => j.parentId === conversationId && j.conversationId);
           const runs = (await Promise.all(jobs.map(j => getRun(j.conversationId!)))).filter((r): r is RunRecord => !!r);
           await recordPerf({ runId, startedAt: record.startedAt, turns: end.turns, status: end.status, outcome: end.outcome, canonical: !!canonical, timings: timings.summary(), spend: spendOf({ turns: record.turns, usage: record.usage }, runs) });
         })().catch(() => undefined);

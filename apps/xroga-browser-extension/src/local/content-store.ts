@@ -101,6 +101,8 @@ export class LocalContentStore {
 
   async remove(id: string): Promise<void> { await this.manifest(id); await this.bytes.remove(id); await this.manifests.remove(id); }
   list(): Promise<ContentManifest[]> { return this.manifests.list(this.owner); }
+  /** Removes everything this account stored on the device (Delete everything). */
+  async clearAll(): Promise<void> { for (const m of await this.list()) await this.remove(m.id); }
 }
 
 // ---- product backends -------------------------------------------------------------------------------------------------
