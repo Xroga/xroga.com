@@ -2995,7 +2995,7 @@ ${renderSkill(top)}`);
     const extra = await searchExtra(`${query} ${this.#askedText}`, 3).catch(() => []);
     if (extra.length) {
       for (const h of extra) { const c = await extraCandidate(h.id); if (c) this.#online.set(c.id, c); }
-      sections.push(`More professional skills (marketing, Amazon seller work, Remotion video, site extraction and adapter methods; third-party text, unverified, optional; read with read_skill):\n${extra.map(describeExtraHit).join('\n')}`);
+      sections.push(`More professional skills (marketing, Google Ads, Amazon seller work, Remotion video, site extraction and adapter methods; third-party text, unverified, optional; read with read_skill):\n${extra.map(describeExtraHit).join('\n')}`);
     }
     if (this.options.onlineSkills) {
       const kw = safeKeywords(`${query} ${this.#askedText}`);
