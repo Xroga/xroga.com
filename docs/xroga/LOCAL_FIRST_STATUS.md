@@ -13,6 +13,10 @@ Labels: **built+tested** = unit/integration tested in this repo; **not built** =
 - Model inference (Zurelay, DeepSeek 1214) via the existing server route. The shared Zurelay key is not in the extension (checked: key is read only from Secret Manager by the API).
 - Only the prompt and the context for the current step are sent.
 
+## Real Chromium check (12-19, headless, built extension loaded unpacked)
+The real `LocalContentStore` (OPFS + IndexedDB) run inside the extension's own service worker (`fixtures/local-store/`): 19.5 MB of mixed UTF-8 text (accents, emoji, CJK) stored as 5 checksummed chunks in 759 ms, read back in 227 ms, byte-for-byte equal; preview, listing and removal worked; a removed item reads as NOT_FOUND. Browser reported quota 65 GB (this PC); `persist()` was refused in the headless temporary profile (a normal profile may grant it; the store works either way).
+The worker job table moved from `chrome.storage.local` to IndexedDB (one record per job, one-time migration from the old key, cleared by Delete everything together with stored results). Unit-tested; not yet driven through a real multi-worker run in Chrome.
+
 ## Project folder (built+tested, 12-19)
 - Settings > Data > Project folder: choose one folder once (File System Access picker, used directly; `browser-fs-access` was not added because it only wraps this call and adds a dependency for no gain on desktop Chrome). Access is limited to that folder, can be revoked in the page, and is re-checked on every use. Paths are validated (no `..`, no absolute or drive paths, no reserved names); writes commit atomically on close. When a folder is chosen, long worker results are also mirrored there as `xroga-results/<run>/<id>.txt` (best effort).
 
@@ -24,7 +28,6 @@ Labels: **built+tested** = unit/integration tested in this repo; **not built** =
 - **Per-tool display trims (for example CSV views cut at 200,000 characters)** remain in individual agent tools; they bound what is shown to the model in one tool result, not what is stored. Whole content is in the run's local entries.
 
 ## Still open (real)
-- The worker job table is still in `chrome.storage.local` (results are not).
 - Mobile adapters: none built; matrix below is from documentation only, not tested on devices.
 - Signed-in and Chrome-reconnect checks against production: run by the owner in Chrome.
 
