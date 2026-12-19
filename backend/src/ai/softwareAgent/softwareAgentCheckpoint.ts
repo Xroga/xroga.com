@@ -91,6 +91,13 @@ export interface SoftwareAgentCheckpoint {
 
   updatedAt:
     string;
+
+  /**
+   * Provider reasoning that the model adapter must send back with this run's tool calls, keyed by tool-call id.
+   * Optional: a checkpoint without it is valid and a resumed run degrades to plain-text rounds.
+   */
+  modelReasoning?:
+    Record<string, string>;
 }
 
 export interface SoftwareAgentCheckpointStore {

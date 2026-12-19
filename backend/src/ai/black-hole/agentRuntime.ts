@@ -20,6 +20,8 @@
  * successful build, and §22's "do not mark generation alone as success" starts here.
  */
 
+import { ToolResourceLock, adaptiveToolConcurrency, type ToolClaim } from '../toolCallDispatch.js';
+
 export type AgentPhase = 'understand' | 'plan' | 'act' | 'observe' | 'adapt' | 'complete';
 
 export type AgentStopReason =
@@ -253,16 +255,38 @@ export interface CapabilityTool {
   readonly execute: (input: unknown, context: { signal?: AbortSignal }) => Promise<unknown>;
   readonly validateOutput: (output: unknown) => boolean;
   readonly actualMicroUsd?: (output: unknown) => number;
+  /**
+   * What this call touches, for ordering inside one reply. Calls with conflicting claims (same or nested path, one
+   * side writing) run in the model's order; all others run together. Left out, the tool claims its own id for
+   * writing: two calls of the same tool stay ordered, calls of different tools are independent.
+   */
+  readonly claims?: (input: unknown) => readonly ToolClaim[];
+}
+
+export interface CapabilityObservation {
+  readonly callId: string;
+  readonly capabilityId: string;
+  /** The tool's output; null when the call failed. */
+  readonly output: unknown;
+  /** Present exactly when the call failed. The model receives it as the result of that call id. */
+  readonly error?: string;
 }
 
 export interface CapabilityAgentResult extends AgentOutcome {
   readonly final: unknown | null;
-  readonly observations: readonly { callId: string; capabilityId: string; output: unknown }[];
+  readonly observations: readonly CapabilityObservation[];
 }
 
 /**
  * Tool-using agent loop built on the existing bounded runtime. Tools are capabilities already
  * resolved by the registry; model output can request them, but cannot grant their authority.
+ *
+ * Calls of one reply are started together through the shared `ToolResourceLock`: independent calls overlap,
+ * calls whose claims conflict wait for the earlier one. A call that fails (rejected input, tool error, invalid
+ * output, refused reservation) is reported back under its own call id and never discards, cancels or hides the
+ * others. Calls that the model was never allowed to make (unexposed capability, missing authority) still fail
+ * the whole run before anything starts. Concurrency has no fixed number: `concurrencyHealth` (live provider
+ * health) feeds `adaptiveToolConcurrency`.
  */
 export async function runCapabilityAgent(input: {
   budget: AgentBudget;
@@ -270,11 +294,12 @@ export async function runCapabilityAgent(input: {
   authorities: ReadonlySet<string>;
   signal?: AbortSignal;
   reserveCost: (input: { callId: string; capabilityId: string; estimatedMicroUsd: number }) => Promise<{ settle(actualMicroUsd: number): Promise<void>; release(): Promise<void> }>;
-  turn: (context: { index: number; history: readonly AgentStepRecord[]; observations: readonly { callId: string; capabilityId: string; output: unknown }[] }) => Promise<CapabilityAgentTurn>;
+  turn: (context: { index: number; history: readonly AgentStepRecord[]; observations: readonly CapabilityObservation[] }) => Promise<CapabilityAgentTurn>;
   validateFinal: (output: unknown) => boolean;
+  concurrencyHealth?: () => { status: string; recentFailureRate?: number } | undefined;
 }): Promise<CapabilityAgentResult> {
   const tools = new Map(input.tools.map((tool) => [tool.id, tool]));
-  const observations: Array<{ callId: string; capabilityId: string; output: unknown }> = [];
+  const observations: CapabilityObservation[] = [];
   let final: unknown | null = null;
   const outcome = await runAgent({
     budget: input.budget,
@@ -296,29 +321,50 @@ export async function runCapabilityAgent(input: {
       if (estimates.reduce((sum, value) => sum + value, 0) / 1_000_000 > remaining.costUsd) {
         throw new Error('Estimated capability cost would exceed the run budget.');
       }
-      let estimatedCostUsd = 0;
-      for (const [callIndex, call] of calls.entries()) {
+      // Calls the model had no right to make end the run before any call starts.
+      for (const call of calls) {
         const tool = tools.get(call.capabilityId);
         if (!tool) throw new Error(`Capability was not exposed to this run: ${call.capabilityId}`);
         const missing = tool.requiredAuthorities.find((authority) => !input.authorities.has(authority));
         if (missing) throw new Error(`Capability ${tool.id} requires authority ${missing}`);
-        if (!tool.validateInput(call.input)) throw new Error(`Invalid input for capability ${tool.id}`);
-        const estimatedMicroUsd = estimates[callIndex]!;
-        const reservation = await input.reserveCost({ callId: call.id, capabilityId: tool.id, estimatedMicroUsd });
-        try {
-          const output = await tool.execute(call.input, { signal: input.signal });
-          if (!tool.validateOutput(output)) throw new Error(`Invalid output from capability ${tool.id}`);
-          const actualMicroUsd = Math.max(0, Math.round(tool.actualMicroUsd?.(output) ?? estimatedMicroUsd));
-          if (actualMicroUsd > estimatedMicroUsd) throw new Error(`Capability ${tool.id} exceeded its reservation.`);
-          await reservation.settle(actualMicroUsd);
-          observations.push({ callId: call.id, capabilityId: tool.id, output });
-          estimatedCostUsd += estimatedMicroUsd / 1_000_000;
-        } catch (error) {
-          await reservation.release();
-          throw error;
-        }
       }
-      return { phase: 'observe', summary: turn.summary, toolCalls: calls.length, estimatedCostUsd, madeProgress: true };
+      const lock = new ToolResourceLock((load) => adaptiveToolConcurrency(input.concurrencyHealth?.(), load));
+      const settled = await Promise.all(calls.map((call, callIndex) => {
+        const tool = tools.get(call.capabilityId)!;
+        const estimatedMicroUsd = estimates[callIndex]!;
+        let claims: readonly ToolClaim[];
+        try { claims = tool.claims?.(call.input) ?? [{ key: `capability/${tool.id}`, mode: 'write' }]; }
+        catch { claims = [{ key: 'capability', mode: 'write' }]; }
+        return lock.run(claims, async (): Promise<{ observation: CapabilityObservation; costUsd: number }> => {
+          const failed = (error: unknown): { observation: CapabilityObservation; costUsd: number } => ({
+            observation: { callId: call.id, capabilityId: tool.id, output: null, error: (error as Error)?.message || 'Capability call failed.' },
+            costUsd: 0,
+          });
+          if (!tool.validateInput(call.input)) return failed(new Error(`Invalid input for capability ${tool.id}`));
+          let reservation: Awaited<ReturnType<typeof input.reserveCost>>;
+          try { reservation = await input.reserveCost({ callId: call.id, capabilityId: tool.id, estimatedMicroUsd }); }
+          catch (error) { return failed(error); }
+          try {
+            const output = await tool.execute(call.input, { signal: input.signal });
+            if (!tool.validateOutput(output)) throw new Error(`Invalid output from capability ${tool.id}`);
+            const actualMicroUsd = Math.max(0, Math.round(tool.actualMicroUsd?.(output) ?? estimatedMicroUsd));
+            if (actualMicroUsd > estimatedMicroUsd) throw new Error(`Capability ${tool.id} exceeded its reservation.`);
+            await reservation.settle(actualMicroUsd);
+            return { observation: { callId: call.id, capabilityId: tool.id, output }, costUsd: estimatedMicroUsd / 1_000_000 };
+          } catch (error) {
+            await reservation.release().catch(() => undefined);
+            return failed(error);
+          }
+        }, input.signal).catch((error) => ({
+          observation: { callId: call.id, capabilityId: tool.id, output: null, error: (error as Error)?.message || 'Capability call was cancelled.' } as CapabilityObservation,
+          costUsd: 0,
+        }));
+      }));
+      // Results go back in the model's own call order, whatever order they finished in.
+      for (const entry of settled) observations.push(entry.observation);
+      const estimatedCostUsd = settled.reduce((sum, entry) => sum + entry.costUsd, 0);
+      const succeeded = settled.some((entry) => !entry.observation.error);
+      return { phase: 'observe', summary: turn.summary, toolCalls: calls.length, estimatedCostUsd, madeProgress: succeeded };
     },
   });
   return { ...outcome, final, observations };

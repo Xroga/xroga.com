@@ -15,6 +15,7 @@ import type {
   XrogaSoftwareAgentBindings,
 } from './xrogaProductionAdapters.js';
 
+import { runReasoningStore } from './runReasoningStore.js';
 import {
   createXrogaProductionDependencies,
 } from './xrogaProductionAdapters.js';
@@ -151,6 +152,20 @@ export class SoftwareAgentService {
   ): Promise<
     SoftwareAgentServiceResult
   > {
+    try {
+      return await this.executeRun(input);
+    } finally {
+      // The run is over; whatever a later resume needs is in its durable checkpoint, not in this memory.
+      runReasoningStore.evict(`run:${input.contract.runId}`);
+    }
+  }
+
+  private async executeRun(
+    input:
+      SoftwareAgentServiceInput,
+  ): Promise<
+    SoftwareAgentServiceResult
+  > {
     const {
       contract,
       bindings,
@@ -228,6 +243,8 @@ export class SoftwareAgentService {
         ) {
           restoredCheckpoint =
             candidate;
+
+          runReasoningStore.hydrate(`run:${contract.runId}`, candidate.modelReasoning);
         } else if (
           candidate
         ) {
@@ -473,6 +490,10 @@ const effectiveWorkingFiles =
               updatedAt:
                 new Date()
                   .toISOString(),
+
+              ...(runReasoningStore.snapshot(`run:${contract.runId}`)
+                ? { modelReasoning: runReasoningStore.snapshot(`run:${contract.runId}`)! }
+                : {}),
             });
         } catch (
           error
