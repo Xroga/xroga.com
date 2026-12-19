@@ -46,6 +46,16 @@ import {
   VerificationContinuationTracker,
 } from './verificationContinuationPolicy.js';
 
+import {
+  ToolResourceLock,
+  adaptiveToolConcurrency,
+  softwareToolClaims,
+} from '../toolCallDispatch.js';
+
+import {
+  getModelRuntimeHealth,
+} from '../providerRuntime.js';
+
 export type AgentSoftwareExecutionStatus =
   | 'implemented'
   | 'verified'
@@ -443,6 +453,13 @@ export class AgentSoftwareExecutor {
       );
 
     let toolStep = 0;
+    // The SDK starts every tool call of one reply at once. Calls that touch the same file or tree (a write with a
+    // read or another write) wait for the earlier one, in the model's order; independent calls still run together.
+    // The only limit is live provider health, never a constant.
+    const routeParts = typeof (model as { routeId?: unknown }).routeId === 'string' ? (model as { routeId: string }).routeId.split(':') : [];
+    const healthModelId = routeParts[0] === 'xroga' ? routeParts[1] : undefined;
+    const toolLock = new ToolResourceLock((load) =>
+      adaptiveToolConcurrency(healthModelId ? getModelRuntimeHealth(healthModelId as never) : undefined, load));
     const registeredTools = [
       ...tools,
       completionTool,
@@ -458,7 +475,7 @@ export class AgentSoftwareExecutor {
           console.log(
             `[software-agent-step] ${JSON.stringify({ step: toolStep, tool: String(tool?.name ?? 'unknown'), argKeys: keys })}`,
           );
-          return run.apply(tool, args);
+          return toolLock.run(softwareToolClaims(String(tool?.name ?? ''), arg), () => run.apply(tool, args), input.signal);
         },
       };
     });
