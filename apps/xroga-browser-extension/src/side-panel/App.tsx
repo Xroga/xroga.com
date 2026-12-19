@@ -642,7 +642,7 @@ export function App() {
         />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <div className="relative z-0 flex flex-1 flex-col items-center justify-center gap-3 overflow-hidden p-6 text-center">
+          <div className="relative z-0 flex min-h-fit flex-1 flex-col items-center justify-center gap-3 overflow-clip p-6 text-center">
             {state.loaded ? (
               XROGA_PRODUCT ? (
                 <div className="nb-heart">
