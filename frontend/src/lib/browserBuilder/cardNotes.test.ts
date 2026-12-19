@@ -48,3 +48,11 @@ test('the closing line holds only counts that happened', () => {
   assert.equal(closingSummary({ ...done, repairs: 0, check: undefined }), 'Wrote 1 file.');
   assert.equal(closingSummary(newBuildSession('b', 'x')), undefined);
 });
+
+test('before any file starts, the card says what the server really reported about the thinking', () => {
+  const session = { ...newBuildSession('x', 'advanced dashboard'), status: 'writing', plan: [], reasoning: { effort: 'high', characters: 12345 } } as BuildSession;
+  const said = phaseWhy(session, true) ?? '';
+  assert.match(said, /high effort/);
+  assert.match(said, /12,345 characters/);
+  assert.equal(phaseWhy({ ...session, reasoning: undefined }, true), undefined);
+});

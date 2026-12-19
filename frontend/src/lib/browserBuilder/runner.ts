@@ -235,7 +235,10 @@ export const builds = createRunner(
     const watch: NonNullable<Deps['watch']> = {};
     return {
       ...modelSteps((body, signal, alive) => apiFetchLines('/api/browser-builder/step', body, signal,
-        (line) => { if (typeof line.writing === 'string') watch.file?.(line.writing); }, alive), undefined, repository, undefined, given),
+        (line) => {
+          if (typeof line.writing === 'string') watch.file?.(line.writing);
+          else if (typeof line.effort === 'string' || typeof line.thought === 'number') watch.reasoning?.({ ...(typeof line.effort === 'string' ? { effort: line.effort } : {}), ...(typeof line.thought === 'number' ? { characters: line.thought } : {}) });
+        }, alive), undefined, repository, undefined, given),
       watch,
       look: (need, repo, signal) => apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...need, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal }),
       check: checkInBrowser,

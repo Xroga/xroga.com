@@ -27,6 +27,9 @@ export function phaseWhy(session: BuildSession, running: boolean): string | unde
     const current = session.writing?.at(-1);
     const step = session.plan.find((item) => item.status === 'active' && item.title && !/^(Build|Fixing|Checking)/.test(item.title));
     if (current) return `Writing ${current}${step ? `, for “${step.title}”` : ''}. Each file appears here as soon as it is started.`;
+    // No file has started yet: say what the server has really reported about the thinking so far.
+    const thinking = session.reasoning;
+    if (thinking && (thinking.characters > 0 || thinking.effort)) return `Thinking it through${thinking.effort && thinking.effort !== 'none' ? ` at ${thinking.effort} effort` : ''}${thinking.characters > 0 ? `: ${thinking.characters.toLocaleString('en-US')} characters of reasoning so far` : ''}. The first file shows here as soon as it is started.`;
     return step ? `Writing the code for “${step.title}”.` : undefined;
   }
   if (session.status === 'checking') {

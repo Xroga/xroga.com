@@ -114,12 +114,14 @@ router.post('/step', (req, res, next) => {
   // The caller has no fixed ceiling on a step: it gives up only when nothing at all arrives. So every real sign of life from
   // the model (an answer piece or private reasoning) is passed on as a line. It carries no model text, only how much so far.
   let beatAt = 0;
+  let thought = 0;
+  let effort: string | undefined;
   const beat = () => {
     const now = Date.now();
     if (!lines || res.destroyed || now - beatAt < BEAT_EVERY_MS) return;
     beatAt = now;
     if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
-    res.write(JSON.stringify({ alive: received.length }) + '\n');
+    res.write(JSON.stringify({ alive: received.length, thought, ...(effort ? { effort } : {}) }) + '\n');
   };
   // The early-text channel hands over the whole text so far while it is written, so a file is named as it is started.
   const early = liveFilesFromWhole(said);
@@ -135,6 +137,7 @@ router.post('/step', (req, res, next) => {
     const [seen, remembered] = await Promise.all([seenBy(body.data, controller.signal, context), body.data.step === 'plan' || body.data.step === 'write' ? loadMemoryBlock(context, 'builder', body.data.request) : '']);
     const messages: ChatMessage[] = builderStepMessages(body.data, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
     const limits = builderStepLimits(body.data);
+    effort = limits.reasoningMode;
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
     const result = await whileWriting(async () => await withTenantModelReservation({
       scope: {
@@ -157,7 +160,7 @@ router.post('/step', (req, res, next) => {
         // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
         beforeDispatch: dispatch.beforeDispatch, onDispatch: () => quiet.alive(),
-        onActivity: () => { firstAt ||= Date.now(); quiet.alive(); beat(); }, signal: quiet.signal,
+        onActivity: (_answer?: number, reasoning?: number) => { firstAt ||= Date.now(); thought += reasoning ?? 0; quiet.alive(); beat(); }, signal: quiet.signal,
         credentialOverride: dispatch.credentialOverride,
         onDelta: (piece: string) => { received += piece; if (live) tell(piece); },
       }).finally(() => quiet.done()),

@@ -37,6 +37,8 @@ export type BuildStatus = 'planning' | 'writing' | 'checking' | 'repairing' | 'd
 export interface BuildSession {
   /** Files the model has started writing in the step now running. */
   writing?: string[];
+  /** What the server reported about the step now running before any file appeared: the effort and how much reasoning so far. */
+  reasoning?: { effort?: string; characters: number };
   id: string;
   request: string;
   status: BuildStatus;
@@ -90,7 +92,7 @@ export interface BuilderDeps {
   save(session: BuildSession): Promise<void>;
   onChange?(session: BuildSession): void;
   /** The loop sets `file` to hear each file's name as the model starts writing it. */
-  watch?: { file?: (path: string) => void };
+  watch?: { file?: (path: string) => void; reasoning?: (note: { effort?: string; characters?: number }) => void };
 }
 
 export const newBuildSession = (id: string, request: string, base?: BuildFiles): BuildSession =>
@@ -268,11 +270,12 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     const held = (session.locked ?? []).filter((name) => was(name) !== undefined);
     if (change.files) change = { ...change, files: withHelpers(change.files) };
     if (change.files && held.length) change = { ...change, files: { ...change.files, ...Object.fromEntries(held.map((name) => [name, was(name)!])) } };
-    session = { ...session, ...(change.status ? { writing: undefined } : {}), ...change };
+    session = { ...session, ...(change.status ? { writing: undefined, reasoning: undefined } : {}), ...change };
     await deps.save(session);
     deps.onChange?.(session);
   };
   if (deps.watch) deps.watch.file = (path) => { if (!signal?.aborted) void keep({ writing: [...new Set([...(session.writing ?? []), path])] }); };
+  if (deps.watch) deps.watch.reasoning = (note) => { if (!signal?.aborted) void keep({ reasoning: { effort: note.effort ?? session.reasoning?.effort, characters: note.characters ?? session.reasoning?.characters ?? 0 } }); };
   const stopped = () => Boolean(signal?.aborted);
   /** One lookup for a step; the answer to a second request for more is to stop and say so. */
   const lookUp = async (need: Need): Promise<boolean> => {

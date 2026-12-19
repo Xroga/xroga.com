@@ -422,7 +422,7 @@ export async function chatCompletionStream(
     /** Display only: each provider piece as it arrives, for a draft shown while the answer is written. */
     onProviderDelta?: (delta: string) => void;
     /** Provider stream activity, including private reasoning chunks. */
-    onActivity?: (answerCharacters?:number) => void;
+    onActivity?: (answerCharacters?:number, reasoningCharacters?:number) => void;
     /** Called when a streamed request is about to leave: after any wait in the queue and after the guard allowed it. */
     onDispatch?: () => void;
     /** The longest the whole streamed reply may take, for a caller that also stops a silent one. */
@@ -510,7 +510,7 @@ export async function chatCompletionStream(
         choice?.finish_reason ||
         chunk.usage
       ) {
-        opts.onActivity?.(delta.length||undefined);
+        opts.onActivity?.(delta.length||undefined, typeof reasoningDelta === 'string' ? reasoningDelta.length || undefined : undefined);
         checkCancellation();
       }
       finishReason = choice?.finish_reason ?? finishReason;
