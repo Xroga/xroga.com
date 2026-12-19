@@ -234,8 +234,8 @@ export const builds = createRunner(
     const [{ apiFetch, apiFetchLines }, { modelSteps }] = await Promise.all([import('@/lib/api'), import('./modelSteps')]);
     const watch: NonNullable<Deps['watch']> = {};
     return {
-      ...modelSteps((body, signal) => apiFetchLines('/api/browser-builder/step', body, signal,
-        (line) => { if (typeof line.writing === 'string') watch.file?.(line.writing); }), undefined, repository, undefined, given),
+      ...modelSteps((body, signal, alive) => apiFetchLines('/api/browser-builder/step', body, signal,
+        (line) => { if (typeof line.writing === 'string') watch.file?.(line.writing); }, alive), undefined, repository, undefined, given),
       watch,
       look: (need, repo, signal) => apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...need, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal }),
       check: checkInBrowser,

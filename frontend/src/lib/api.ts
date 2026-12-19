@@ -1707,7 +1707,7 @@ export async function phase1ChatWithProgress(
  * A POST whose reply may arrive as lines: progress first, then {"result"} or an error with its status. A server that
  * answers with ordinary JSON, as it does for a refusal, is read the same way as apiFetch reads it.
  */
-export async function apiFetchLines(path: string, body: unknown, signal: AbortSignal | undefined, onLine: (line: Record<string, unknown>) => void): Promise<unknown> {
+export async function apiFetchLines(path: string, body: unknown, signal: AbortSignal | undefined, onLine: (line: Record<string, unknown>) => void, onBytes?: () => void): Promise<unknown> {
   const token = await getAccessToken();
   const res = await fetchApiResponse(`${API_URL}${path}`, { method: 'POST', signal, body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson', ...(token ? { Authorization: `Bearer ${token}` } : {}) } })
@@ -1723,6 +1723,8 @@ export async function apiFetchLines(path: string, body: unknown, signal: AbortSi
   let text = '';
   for (;;) {
     const { done, value } = await reader.read();
+    // Anything that arrives is a sign the server is still working on the reply.
+    if (value?.length) onBytes?.();
     text += decoder.decode(value, { stream: !done });
     const lines = text.split('\n');
     text = lines.pop()!;
