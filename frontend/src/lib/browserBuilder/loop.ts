@@ -3,14 +3,14 @@
  * running of the site and the saving are given to it, so each can be the reader's browser or the server as the design
  * requires.
  */
-import { isModelStep, noteRepair, requestTitle } from './planNotes';
+import { applyModelPlan, isModelStep, noteRepair, requestTitle } from './planNotes';
 import { withHelpers } from './helpers';
 export type Effort = 'none' | 'high' | 'max';
 export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
 export type BuildFiles = Record<string, string>;
 /** What a step wrote; `unapplied` names the changes that could not be put into the files. */
-export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; partial?: boolean; report?: string } | { need: Need } | { question: string };
+export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; partial?: boolean; report?: string; buildPlan?: string[] } | { need: Need } | { question: string };
 /** What the model asked to see before writing. */
 export interface Need { read: string[]; search: string[]; web: string[]; app?: string[]; docs?: string[]; open?: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
@@ -92,7 +92,7 @@ export interface BuilderDeps {
   save(session: BuildSession): Promise<void>;
   onChange?(session: BuildSession): void;
   /** The loop sets `file` to hear each file's name as the model starts writing it. */
-  watch?: { file?: (path: string) => void; reasoning?: (note: { effort?: string; characters?: number }) => void };
+  watch?: { file?: (path: string) => void; plan?: (steps: string[]) => void; reasoning?: (note: { effort?: string; characters?: number }) => void };
 }
 
 export const newBuildSession = (id: string, request: string, base?: BuildFiles): BuildSession =>
@@ -110,12 +110,12 @@ const sorted = (files: BuildFiles) => Object.keys(files).sort().map((path) => [p
 
 const CHECK_STEP = 'check';
 
-const read = (written: Written): { files: BuildFiles; unapplied: string[]; partial: boolean; need?: Need; question?: string; report?: string } => {
-  const reply = written as { files?: unknown; unapplied?: string[]; partial?: boolean; need?: Need; question?: unknown; report?: string };
+const read = (written: Written): { files: BuildFiles; unapplied: string[]; partial: boolean; need?: Need; question?: string; report?: string; buildPlan?: string[] } => {
+  const reply = written as { files?: unknown; unapplied?: string[]; partial?: boolean; need?: Need; question?: unknown; report?: string; buildPlan?: string[] };
   if (typeof reply.question === 'string' && !reply.files) return { files: {}, unapplied: [], partial: false, question: reply.question };
   if (reply.need && typeof reply.need === 'object') return { files: {}, unapplied: [], partial: false, need: reply.need };
   return reply.files && typeof reply.files === 'object'
-    ? { files: reply.files as BuildFiles, unapplied: reply.unapplied ?? [], partial: Boolean(reply.partial), report: reply.report }
+    ? { files: reply.files as BuildFiles, unapplied: reply.unapplied ?? [], partial: Boolean(reply.partial), report: reply.report, buildPlan: reply.buildPlan }
     : { files: written as BuildFiles, unapplied: [], partial: false };
 };
 
@@ -275,6 +275,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     deps.onChange?.(session);
   };
   if (deps.watch) deps.watch.file = (path) => { if (!signal?.aborted) void keep({ writing: [...new Set([...(session.writing ?? []), path])] }); };
+  if (deps.watch) deps.watch.plan = (steps) => { if (!signal?.aborted) void keep({ plan: applyModelPlan(session.plan, steps) }); };
   if (deps.watch) deps.watch.reasoning = (note) => { if (!signal?.aborted) void keep({ reasoning: { effort: note.effort ?? session.reasoning?.effort, characters: note.characters ?? session.reasoning?.characters ?? 0 } }); };
   const stopped = () => Boolean(signal?.aborted);
   /** One lookup for a step; the answer to a second request for more is to stop and say so. */
@@ -328,7 +329,9 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
       } else if (session.status === 'writing') {
         const fresh = !session.written?.length && !session.shelled && !session.repo && !Object.keys(session.base ?? {}).length && !Object.keys(session.files).length;
         const base = session.written?.length ? session.files : session.base;
-        const { files: written, unapplied, partial, need, question, report } = read(await deps.write(session.request, session.plan.filter(isModelStep).map((step) => step.title), 'none', signal, base, fresh ? { ...more(session), shell: true } : more(session)));
+        const { files: written, unapplied, partial, need, question, report, buildPlan } = read(await deps.write(session.request, session.plan.filter(isModelStep).map((step) => step.title), 'none', signal, base, fresh ? { ...more(session), shell: true } : more(session)));
+        // The plan normally arrives while the files are written; a reply that carried it only at the end sets it here.
+        if (buildPlan?.length) await keep({ plan: applyModelPlan(session.plan, buildPlan) });
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         // A change returns only what it touched; everything else stays as it was.

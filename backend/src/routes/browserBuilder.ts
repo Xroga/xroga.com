@@ -23,6 +23,7 @@ const modelId = 'deepseek_v4_1_flash_1017';
 const REASONING_WITHOUT_OUTPUT_MS = 120_000;
 const BEAT_EVERY_MS = 2_000;
 
+import { planFrom } from '../ai/buildPlan.js';
 import { liveFiles, liveFilesFromWhole } from '../ai/liveFiles.js';
 import { withPartialSink } from '../ai/progressChannel.js';
 import { readOpenSource } from '../ai/openSource.js';
@@ -135,7 +136,18 @@ router.post('/step', (req, res, next) => {
     res.write(JSON.stringify({ alive: received.length, thought, ...(effort ? { effort } : {}) }) + '\n');
   };
   // The early-text channel hands over the whole text so far while it is written, so a file is named as it is started.
-  const early = liveFilesFromWhole(said);
+  const files = liveFilesFromWhole(said);
+  // The model's own plan is passed on the moment its list is complete, so the card shows this task's steps while the files are written.
+  let planSent = false;
+  const early = (whole: string) => {
+    files(whole);
+    if (planSent || res.destroyed) return;
+    const steps = planFrom(whole);
+    if (!steps.length) return;
+    planSent = true;
+    if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    res.write(JSON.stringify({ plan: steps }) + '\n');
+  };
   const whileWriting = <T,>(run: () => Promise<T>): Promise<T> => (live ? withPartialSink(early, run) : run());
   const answer = (status: number, reply: object) => (res.headersSent
     ? res.end(JSON.stringify(status === 200 ? { result: reply } : { ...reply, status }) + '\n')

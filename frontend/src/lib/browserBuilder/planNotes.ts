@@ -41,6 +41,19 @@ export function noteChecked(plan: PlanStep[], checked: string[]): PlanStep[] {
   return put(settled, checked.map((line, index) => ({ id: NOTE + 'checked-' + index, title: line, status: 'done' as const })));
 }
 
+/**
+ * The model's own steps for this request replace the one line made from the request, once and only while that line is
+ * the plan. Nothing is added when the model gave fewer than two steps.
+ */
+export function applyModelPlan(plan: PlanStep[], titles: readonly string[]): PlanStep[] {
+  const mine = plan.filter(isModelStep);
+  if (mine.length !== 1 || mine[0]!.id !== 'step-0' || mine[0]!.status === 'done') return plan;
+  const steps = [...new Set(titles.map((title) => short(title.replace(/\s+/g, ' ').trim(), 110)).filter(Boolean))].slice(0, 6);
+  if (steps.length < 2) return plan;
+  const rest = plan.filter((step) => !isModelStep(step));
+  return [...steps.map((title, index): PlanStep => ({ id: 'step-' + index, title, status: index === 0 ? 'active' : 'pending' })), ...rest];
+}
+
 /** The first step says what this request is, in the person's own words, instead of a line that fits every build. */
 export function requestTitle(request: string, changing: boolean): string {
   const text = request.replace(/\s+/g, ' ').trim();

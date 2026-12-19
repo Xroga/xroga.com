@@ -10,7 +10,7 @@ export type SendStep = (body: Record<string, unknown>, signal?: AbortSignal, ali
 const isFiles = (value: unknown): value is BuildFiles =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value) && Object.values(value as object).every((body) => typeof body === 'string');
 
-interface Reply { parts?: unknown; agreement?: unknown; plan?: unknown; skills?: unknown; question?: unknown; findings?: unknown; files?: unknown; unapplied?: unknown; partial?: boolean; need?: Partial<Need>; report?: unknown }
+interface Reply { buildPlan?: unknown; parts?: unknown; agreement?: unknown; plan?: unknown; skills?: unknown; question?: unknown; findings?: unknown; files?: unknown; unapplied?: unknown; partial?: boolean; need?: Partial<Need>; report?: unknown }
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
 
 /** A long error keeps its start and its end, where the cause usually is, within what the server accepts. */
@@ -66,8 +66,8 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
     if (reply.need) return { need: { read: strings(reply.need.read), search: strings(reply.need.search), web: strings(reply.need.web), ...(strings(reply.need.app).length ? { app: strings(reply.need.app) } : {}), ...(strings(reply.need.docs).length ? { docs: strings(reply.need.docs) } : {}), ...(strings(reply.need.open).length ? { open: strings(reply.need.open) } : {}) } };
     if (!isFiles(reply.files)) throw new Error('The builder step returned no files.');
     const missed = strings(reply.unapplied);
-    const told = typeof reply.report === 'string' && reply.report ? { report: reply.report } : {};
-    return missed.length || reply.partial || told.report ? { files: reply.files, unapplied: missed, ...(reply.partial ? { partial: true } : {}), ...told } : reply.files;
+    const told = { ...(typeof reply.report === 'string' && reply.report ? { report: reply.report } : {}), ...(strings(reply.buildPlan).length ? { buildPlan: strings(reply.buildPlan) } : {}) };
+    return missed.length || reply.partial || told.report || told.buildPlan ? { files: reply.files, unapplied: missed, ...(reply.partial ? { partial: true } : {}), ...told } : reply.files;
   };
   return {
     plan: async (request, _effort, signal, history) => {

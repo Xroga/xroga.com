@@ -158,3 +158,12 @@ test('a repair is given the web services the page could not reach, never an inne
     'A button does nothing',
   ]), ['restcountries.com']);
 });
+
+test('a write reply carries its own plan, and the plan is not repeated in the answer', () => {
+  const text = 'PLAN:\n- Bill field and tip slider\n- Total that follows both\n\nHere is your calculator.\n\n## index.html\n```html\n<p>hi</p>\n```\n';
+  const read = readBuilderStep('write', text);
+  assert.ok(read && 'files' in read);
+  assert.deepEqual(read.buildPlan, ['Bill field and tip slider', 'Total that follows both']);
+  assert.equal(read.report, 'Here is your calculator.');
+  assert.deepEqual(Object.keys(read.files), ['index.html']);
+});

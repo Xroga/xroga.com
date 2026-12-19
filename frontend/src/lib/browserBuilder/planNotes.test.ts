@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isModelStep, noteChecked, noteRepair, noteWritten, requestTitle } from './planNotes.ts';
+import { applyModelPlan, isModelStep, noteChecked, noteRepair, noteWritten, requestTitle } from './planNotes.ts';
 import type { PlanStep } from './loop.ts';
 
 const base: PlanStep[] = [{ id: 'step-0', title: 'Write the code', status: 'done' }, { id: 'check', title: 'Run it and check the result', status: 'active' }];
@@ -40,4 +40,12 @@ test('a Python traceback is named by its error line, not the top of the stack', 
   const plan = noteRepair([{ id: 'a', title: 'Build', status: 'done' }], ['Traceback (most recent call last):\n  File "main.py", line 3, in <module>\nKeyError: \'amount\''], 1);
   assert.match(plan.at(-1)!.title, /KeyError/);
   assert.doesNotMatch(plan.at(-1)!.title, /Traceback/);
+});
+
+test("the model's own steps replace the one request line, once, and only when it gave at least two", () => {
+  const first: PlanStep[] = [{ id: 'step-0', title: 'Build: tip calculator', status: 'active' }, { id: 'check', title: 'Run it and check the result', status: 'pending' }];
+  const planned = applyModelPlan(first, ['Bill field and tip slider', 'Total that follows both', 'Bill field and tip slider']);
+  assert.deepEqual(planned.map((s) => [s.id, s.title, s.status]), [['step-0', 'Bill field and tip slider', 'active'], ['step-1', 'Total that follows both', 'pending'], ['check', 'Run it and check the result', 'pending']]);
+  assert.equal(applyModelPlan(planned, ['Something else', 'Another']), planned);
+  assert.equal(applyModelPlan(first, ['Only one']), first);
 });
