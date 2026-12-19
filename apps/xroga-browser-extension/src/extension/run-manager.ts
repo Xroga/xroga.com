@@ -2143,7 +2143,11 @@ export class RunManager {
         // Playbooks the words suggest are only listed; the page reached brings its own in full (loop.ts). The text is the same every turn, so it stays cached.
         const askedText = askedEntry?.type === 'message' ? userText(askedEntry) : '';
         // Verified guidance from this owner's earlier runs on this site: text for the model, never an approval.
-        const hints = await hintsForRun(session.tabIds(), askedText).catch(() => ({ text: '', ids: [] as string[] }));
+        // The two local lookups do not depend on each other: asked together, the first model turn waits for the slower one, not for both.
+        const [hints, remembered] = await Promise.all([
+          hintsForRun(session.tabIds(), askedText).catch(() => ({ text: '', ids: [] as string[] })),
+          memoryForRun(conversationId).catch(() => ''),
+        ]);
         usedHintIds = hints.ids;
         askedRequest = askedText;
         // The task's own effort: a resumed task keeps what it had; a new one starts where its request asks (none unless it asks for more).
@@ -2154,7 +2158,6 @@ export class RunManager {
           const start = startingEffort(askedText);
           effort.begin(start.level, start.why);
         }
-        const remembered = await memoryForRun(conversationId).catch(() => '');
         const playbooks = [playbookIndex(askedText), capabilityNote(askedText, fullToolList), hints.text, remembered].filter(Boolean).join('\n\n');
         // Every turn waits for every tool it is sent: the run starts with the core and what this request is known to need, and loads the rest by name.
         const { tools, full: fullTools } = startingTools(fullToolList, askedText, {
