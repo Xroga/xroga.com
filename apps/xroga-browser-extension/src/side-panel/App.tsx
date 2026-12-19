@@ -642,7 +642,7 @@ export function App() {
         />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <div className="relative z-0 flex min-h-fit flex-1 flex-col items-center justify-center gap-3 overflow-clip p-6 text-center">
+          <div className="nb-empty relative z-0 flex min-h-fit flex-1 flex-col items-center justify-center gap-3 overflow-clip p-6 text-center">
             {state.loaded ? (
               XROGA_PRODUCT ? (
                 <div className="nb-heart">
@@ -654,10 +654,10 @@ export function App() {
             ) : null}
             {state.loaded ? (
               <div className="flex w-full flex-col items-center gap-2">
-                <p className="max-w-xs text-balance text-[22px] font-medium leading-snug tracking-[-0.01em] text-nb-fg">
+                <p className="nb-empty-title max-w-xs text-balance text-[22px] font-medium leading-snug tracking-[-0.01em] text-nb-fg">
                   {XROGA_PRODUCT ? 'What should I do for you?' : t('panel.empty')}
                 </p>
-                {XROGA_PRODUCT && <p className="max-w-[260px] text-balance text-[13px] leading-relaxed text-nb-muted">Give me a task and I will do it in your Chrome tabs.</p>}
+                {XROGA_PRODUCT && <p className="nb-empty-sub max-w-[260px] text-balance text-[13px] leading-relaxed text-nb-muted">Give me a task and I will do it in your Chrome tabs.</p>}
                 {XROGA_PRODUCT && !paired && connectionError && (
                   <div className="mt-3 flex w-full flex-col items-center gap-2">
                     <p role="alert" className="max-w-[270px] text-xs leading-relaxed text-nb-muted">{connectionError}</p>
@@ -671,7 +671,7 @@ export function App() {
           {/* With no model, the no-model card above the composer takes the quick start's place. */}
           {/* The quick start stays hidden while the What's new card shows. */}
           {state.loaded && models.length > 0 && (!XROGA_PRODUCT || paired) && !whatsNew ? (
-            <ul className="flex flex-col items-start gap-2 px-3 pb-2" aria-label={t('panel.starters')}>
+            <ul className="nb-starters flex flex-col items-start gap-2 px-3 pb-2" aria-label={t('panel.starters')}>
               {starters.map(s => (
                 <li key={s.key} className="max-w-full">
                   <button

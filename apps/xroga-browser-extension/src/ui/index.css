@@ -314,3 +314,21 @@ h3 {
   .xroga-native-openui table[data-stack] td::before { content: attr(data-label); display: block; font-size: 11px; line-height: 1.4; color: rgb(var(--nb-muted)); }
   .xroga-native-openui table[data-stack] td:empty { display: none; }
 }
+
+/* Short panels (a small laptop, a docked or split window): the new-chat page gives up space in steps so nothing touches or covers anything else.
+   The steps follow the panel's own height, so they hold for any screen, scale setting or window size. */
+@media (max-height: 760px) {
+  .nb-heart { --orb: 60px; margin-bottom: 10px; }
+  .nb-empty { gap: 6px; padding: 12px 16px; }
+  .nb-empty-title { font-size: 18px; }
+  .nb-empty-sub { font-size: 12px; max-width: 300px; }
+  .nb-starters { gap: 6px; padding-bottom: 8px; }
+  .nb-starters button { padding: 6px 14px; font-size: 14px; }
+}
+@media (max-height: 600px) {
+  .nb-heart { --orb: 44px; margin-bottom: 6px; }
+  .nb-empty-sub { display: none; }
+}
+@media (max-height: 480px) {
+  .nb-heart { display: none; }
+}
