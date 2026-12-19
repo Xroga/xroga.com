@@ -30,6 +30,9 @@ The worker job table moved from `chrome.storage.local` to IndexedDB (one record 
 ## Mobile (12-19, partly built)
 `src/extension/platform.ts` detects mobile / no-windows browsers; workers there open as background tabs of the current window instead of separate windows (unit-tested; desktop behaviour unchanged). Not built: a Firefox-for-Android package, and any route for Chrome for Android (it cannot run extensions). Not tested on any phone.
 
+## Firefox for Android build tried (12-19)
+`wxt build -b firefox` compiles (MV2, 77 MB) but is not usable: the browser-control layer drives pages through `chrome.debugger` (CDP), which Firefox does not have; the manifest still lists Chrome-only permissions (`debugger`, `sidePanel`, `offscreen`, `tabGroups`); Firefox for Android has no sidebar for `sidebar_action`; no Gecko add-on id is set. Making it work means replacing the page-control layer with a WebExtension-only one, which is a separate project, not a packaging step. Nothing was published.
+
 ## Not built, with reasons (decided, not forgotten)
 - **Native Messaging host:** needs a signed binary and a registry entry; V19 forbids an unsigned `.cmd` bootstrapper and Defender-evasion, and nothing in the extension needs more than the browser APIs already used. Revisit only for a task that fails without it.
 - **Whole-run lease removal:** the lease also protects spend accounting; removing it without a versioned run-state design risks double charges.
