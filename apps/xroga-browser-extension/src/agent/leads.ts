@@ -29,11 +29,24 @@ export interface Lead {
   sequence?: { gaps: number[]; sent: number };
   /** What they answered, newest last, and how many of the person's messages had gone out by then. */
   replies?: { at: string; kind: string; afterStep: number }[];
+  /** Provenance, so a lead can be checked: what was seen, how strong the signal is, when it was posted and when Xroga looked, and how the contact was found. */
+  evidence?: string;
+  intent?: 'explicit' | 'strong_inferred' | 'weak_inferred';
+  publishedAt?: string;
+  observedAt?: string;
+  emailVerification?: EmailVerification;
+  emailSource?: string;
+  contactPage?: string;
   /** The address bounced or was refused: never use it again. */
   emailBad?: boolean;
   createdAt: string;
   updatedAt: string;
 }
+
+/** How far an address is established. Syntax and mail-server checks never prove a mailbox exists, so they are labelled as what they are. */
+export type EmailVerification = 'published_on_official_site' | 'listed_in_authoritative_directory' | 'syntax_valid' | 'domain_mx_present' | 'unverified';
+const VERIFICATIONS: readonly string[] = ['published_on_official_site', 'listed_in_authoritative_directory', 'syntax_valid', 'domain_mx_present', 'unverified'];
+const INTENTS = ['explicit', 'strong_inferred', 'weak_inferred'] as const;
 
 export interface Touch {
   at: string;
@@ -71,7 +84,7 @@ export const LEADS_TOOL: AgentTool = {
   parameters: {
     type: 'object',
     properties: {
-      action: { type: 'string', enum: ['save', 'update', 'list', 'remove', 'csv', 'board'] },
+      action: { type: 'string', enum: ['save', 'update', 'list', 'remove', 'csv', 'board', 'rank'] },
       leads: {
         type: 'array',
         description: 'For save: the leads. For update: each needs id, email or url, plus what changes.',
@@ -92,6 +105,12 @@ export const LEADS_TOOL: AgentTool = {
             tags: { type: 'array', items: { type: 'string' } },
             next_follow_up: { type: 'string', description: 'YYYY-MM-DD, or empty to clear' },
             note: { type: 'string' },
+            evidence: { type: 'string', description: 'What the source showed, in its words, that makes this a lead' },
+            intent: { type: 'string', enum: ['explicit', 'strong_inferred', 'weak_inferred'], description: 'explicit: they asked for the service; strong_inferred: clear signs of need; weak_inferred: only fits the profile' },
+            published_at: { type: 'string', description: 'YYYY-MM-DD the source was posted, if it shows it' },
+            email_source: { type: 'string', description: 'The page where the e-mail was read. Without it the address is stored as unverified' },
+            email_verification: { type: 'string', enum: ['published_on_official_site', 'listed_in_authoritative_directory', 'syntax_valid', 'domain_mx_present', 'unverified'] },
+            contact_page: { type: 'string', description: 'The official contact page, when no e-mail is published' },
           },
           additionalProperties: false,
         },
@@ -112,10 +131,18 @@ const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const low = (v?: string) => (v ?? '').trim().toLowerCase();
 const link = (v?: string) => low(v).replace(/^https?:\/\/(www\.)?/, '').replace(/[/#]+$/, '');
 
+/** The site's host without www, or '' when the value is not a web address. */
+export function hostOf(v?: string): string {
+  try { return new URL(/^https?:\/\//i.test(v ?? '') ? v! : `https://${v}`).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; }
+}
+
 /** The same lead: its e-mail, else its link, else its name at its company. Two people with different e-mails at one company stay two. */
 export function sameLead(lead: Lead, row: Row): boolean {
   if (text(row.id)) return lead.id === text(row.id);
   const email = low(text(row.email));
+  // The same company site is the same lead whichever source it was found on; a source link (a Reddit post, a directory page) never merges two leads.
+  const site = hostOf(text(row.website));
+  if (site && hostOf(lead.website) === site && (!email || !lead.email || low(lead.email) === email)) return true;
   if (email && lead.email) return low(lead.email) === email;
   const url = link(text(row.url));
   if (url && lead.url) return link(lead.url) === url;
@@ -135,6 +162,18 @@ function apply(lead: Lead, row: Row, now: string, today: string): void {
   if (Array.isArray(row.tags)) lead.tags = [...new Set([...(lead.tags ?? []), ...row.tags.map(text).filter(Boolean)])];
   if (typeof row.next_follow_up === 'string') lead.nextFollowUp = row.next_follow_up.trim() || undefined;
   if (lead.stage === STOP) lead.nextFollowUp = undefined;
+  if (text(row.evidence)) lead.evidence = text(row.evidence);
+  if (INTENTS.includes(text(row.intent) as never)) lead.intent = text(row.intent) as Lead['intent'];
+  if (text(row.published_at)) lead.publishedAt = text(row.published_at);
+  if (text(row.contact_page)) lead.contactPage = text(row.contact_page);
+  if (text(row.email)) {
+    // An address counts as found only with the page it was read on; anything else is kept, but labelled as not verified.
+    const source = text(row.email_source);
+    const claimed = text(row.email_verification);
+    lead.emailSource = source || lead.emailSource;
+    lead.emailVerification = (VERIFICATIONS.includes(claimed) && source ? claimed : source ? 'syntax_valid' : 'unverified') as EmailVerification;
+  }
+  if (!lead.observedAt || text(row.evidence) || text(row.url)) lead.observedAt = today;
   if (text(row.note)) lead.notes.push({ at: today, text: text(row.note) });
   lead.updatedAt = now;
 }
@@ -155,7 +194,8 @@ const line = (lead: Lead) =>
   [
     `${lead.id} [${lead.stage}]`,
     [lead.name, lead.company].filter(Boolean).join(', '),
-    lead.email,
+    lead.email && `${lead.email} (${(lead.emailVerification ?? 'unverified').replace(/_/g, ' ')})`,
+    !lead.email && lead.contactPage && `no e-mail verified; contact page ${lead.contactPage}`,
     lead.phone,
     lead.url ?? lead.website,
     lead.value,
@@ -245,6 +285,40 @@ export function board(all: Lead[], today: string): string {
   return lines.join('\n');
 }
 
+const INTENT_POINTS = { explicit: 40, strong_inferred: 25, weak_inferred: 10 } as const;
+const VERIFIED_POINTS: Record<string, number> = { published_on_official_site: 20, listed_in_authoritative_directory: 15, domain_mx_present: 5, syntax_valid: 3, unverified: 0 };
+
+/** Each lead's score with the reasons it was given. It is a way to order work, not a chance of winning the client. */
+export function scoreLead(l: Lead, today: string): { score: number; label: string; reasons: string[]; missing: string[] } {
+  const reasons: string[] = [];
+  const missing: string[] = [];
+  let score = 0;
+  if (l.intent) { score += INTENT_POINTS[l.intent]; reasons.push(`${l.intent.replace('_', ' ')} signal (+${INTENT_POINTS[l.intent]})`); } else missing.push('no demand signal recorded');
+  if (l.evidence) { score += 15; reasons.push('evidence quoted (+15)'); } else missing.push('no evidence excerpt');
+  if (l.url || l.website) { score += 5; reasons.push('source link (+5)'); } else missing.push('no source link');
+  const posted = l.publishedAt ?? l.observedAt;
+  if (posted) {
+    const age = Math.max(0, Math.round((Date.parse(`${today}T12:00:00`) - Date.parse(`${posted.slice(0, 10)}T12:00:00`)) / 86_400_000));
+    const f = age <= 14 ? 20 : age <= 60 ? 12 : age <= 180 ? 5 : 0;
+    score += f; reasons.push(`${l.publishedAt ? 'posted' : 'first seen'} ${age} days ago (+${f})`);
+    if (age > 180) missing.push('old: check it is still current');
+  } else missing.push('no date');
+  if (l.email) {
+    const p = VERIFIED_POINTS[l.emailVerification ?? 'unverified'];
+    score += p; reasons.push(`e-mail ${(l.emailVerification ?? 'unverified').replace(/_/g, ' ')} (+${p})`);
+    if (!p || p < 15) missing.push('e-mail not read from a published page');
+  } else if (l.contactPage) { score += 5; reasons.push('official contact page (+5)'); missing.push('no e-mail verified'); } else missing.push('no way to reach them found');
+  if (l.stage === STOP) return { score: 0, label: 'suppressed: do not contact', reasons: ['asked not to be contacted'], missing: [] };
+  const label = l.intent === 'explicit' && l.evidence ? 'strong explicit intent' : !l.intent || !l.evidence ? 'insufficient evidence' : l.intent === 'weak_inferred' ? 'possible fit, no direct intent' : 'strong company fit';
+  return { score, label, reasons, missing };
+}
+
+export function rankLeads(all: Lead[], today: string): string {
+  if (!all.length) return 'leads · nothing to rank.';
+  const rows = all.map(l => ({ l, ...scoreLead(l, today) })).sort((a, b) => b.score - a.score);
+  return `leads · ranked ${rows.length} (evidence points, not a chance of winning)${fit(rows.map(r => `${r.score} · ${r.label} · ${r.l.id} ${[r.l.name, r.l.company].filter(Boolean).join(', ')} · ${r.reasons.join('; ')}${r.missing.length ? ` · missing: ${r.missing.join('; ')}` : ''}`))}`;
+}
+
 let queue: Promise<unknown> = Promise.resolve();
 
 /** One piece of work on the book at a time, whichever tool does it: each reads the book, changes it and writes it back. */
@@ -289,6 +363,7 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
     return ok(`leads · ${found.length} of ${all.length} (${[...counts].map(([s, n]) => `${s} ${n}`).join(', ') || 'none saved yet'}) · today ${today}${fit(found.map(line))}`);
   }
   if (action === 'board') return ok(board(all, today));
+  if (action === 'rank') return ok(rankLeads(matching(all, args, today), today));
   if (action === 'csv') {
     const found = matching(all, args, today);
     return ok(found.length ? leadsCsv(found) : all.length
@@ -301,7 +376,7 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
     await store.set(kept);
     return ok(`leads · removed ${all.length - kept.length}; ${kept.length} kept.`);
   }
-  if (action !== 'save' && action !== 'update') return bad('action must be save, update, list, remove or csv.');
+  if (action !== 'save' && action !== 'update') return bad('action must be save, update, list, remove, csv, board or rank.');
   if (!rows.length) return bad(`${action} needs leads.`);
 
   const added: Lead[] = [];

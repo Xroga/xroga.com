@@ -35,6 +35,11 @@ The worker job table moved from `chrome.storage.local` to IndexedDB (one record 
 - **Whole-run lease removal:** the lease also protects spend accounting; removing it without a versioned run-state design risks double charges.
 - **Streaming:** measured no gain with this provider (see above).
 
+## V20/V21 client acquisition audit (12-19)
+Already in the extension, reused: lead book (`leads`), `find_opportunities` (parallel public demand sources), `find_businesses`/`find_hiring`, `find_contacts` (own-tab and fast reader), `outreach` (drafts, cadence, never sends), the client-hunt skills, and the browser control/page tools that work any site in the person's own tabs. No code blocks LinkedIn, Reddit or any site by name.
+Added: lead provenance (evidence, intent strength, published/observed dates, email source and verification label, contact page when no email), same-company merge by site across sources, and `leads rank` with the reasons for each score and what is missing. An address without a source page is stored as unverified. Skill text now says to work a named site in the person's tabs and to name the exact blocked action, never the whole site. Unit-tested (3 tests); not run against live Reddit/LinkedIn.
+Not done: a source-policy manifest registry, Crawlee/Crawl4AI/Trafilatura/Dedupe/Twenty/Chatwoot/listmonk adapters (each needs its own audited, pinned integration; the existing readers already cover page reading and contacts), and live multi-site Chrome benchmarks.
+
 ## Still open (real)
 - Mobile adapters: none built; matrix below is from documentation only, not tested on devices.
 - Signed-in and Chrome-reconnect checks against production: run by the owner in Chrome.
