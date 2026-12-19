@@ -32,3 +32,23 @@ describe('lead evidence', () => {
     expect(rankLeads([], '2026-12-19')).toContain('nothing to rank');
   });
 });
+
+describe('duplicates and merge', () => {
+  it('lists likely duplicates for review and merges only on request, keeping everything', async () => {
+    const s = mem();
+    await manageLeads({ action: 'save', leads: [
+      { company: 'Palm Dental Clinic LLC', phone: '+971 4 123 4567' },
+      { company: 'Palm Dental Clinic', phone: '04-123-4567', note: 'asked about SEO' },
+      { company: 'Palm Hotel' }] }, s, clock);
+    expect(s.all).toHaveLength(3);
+    const dup = await manageLeads({ action: 'duplicates' }, s, clock);
+    expect(dup.text).toContain(`${s.all[0].id} + ${s.all[1].id}`);
+    expect(dup.text).not.toContain(s.all[2].id);
+    await manageLeads({ action: 'update', leads: [{ id: s.all[1].id, stage: 'do_not_contact' }] }, s, clock);
+    const r = await manageLeads({ action: 'merge', ids: [s.all[0].id, s.all[1].id] }, s, clock);
+    expect(r.isError).toBe(false);
+    expect(s.all).toHaveLength(2);
+    expect(s.all[0].stage).toBe('do_not_contact');
+    expect(s.all[0].notes.map(n => n.text).join('|')).toContain('asked about SEO');
+  });
+});

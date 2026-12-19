@@ -84,7 +84,7 @@ export const LEADS_TOOL: AgentTool = {
   parameters: {
     type: 'object',
     properties: {
-      action: { type: 'string', enum: ['save', 'update', 'list', 'remove', 'csv', 'board', 'rank'] },
+      action: { type: 'string', enum: ['save', 'update', 'list', 'remove', 'csv', 'board', 'rank', 'duplicates', 'merge'] },
       leads: {
         type: 'array',
         description: 'For save: the leads. For update: each needs id, email or url, plus what changes.',
@@ -115,7 +115,7 @@ export const LEADS_TOOL: AgentTool = {
           additionalProperties: false,
         },
       },
-      ids: { type: 'array', items: { type: 'string' }, description: 'For remove' },
+      ids: { type: 'array', items: { type: 'string' }, description: 'For remove. For merge: the lead to keep first, then the ones folded into it' },
       query: { type: 'string', description: 'For list and csv: words to look for' },
       stage: { type: 'string', description: 'For list and csv' },
       due: { type: 'boolean', description: 'For list and csv: only follow-ups due today or earlier' },
@@ -133,6 +133,7 @@ const link = (v?: string) => low(v).replace(/^https?:\/\/(www\.)?/, '').replace(
 
 /** The site's host without www, or '' when the value is not a web address. */
 export function hostOf(v?: string): string {
+  if (!v?.trim()) return '';
   try { return new URL(/^https?:\/\//i.test(v ?? '') ? v! : `https://${v}`).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; }
 }
 
@@ -285,6 +286,42 @@ export function board(all: Lead[], today: string): string {
   return lines.join('\n');
 }
 
+const LEGAL = new Set(['ltd', 'limited', 'llc', 'llp', 'inc', 'incorporated', 'corp', 'corporation', 'co', 'company', 'gmbh', 'ag', 'sa', 'sarl', 'bv', 'pty', 'pvt', 'plc', 'fz', 'fze', 'fzco', 'fzllc', 'dmcc', 'the', 'and', '&']);
+const nameTokens = (v?: string) => low(v).replace(/[^\p{L}\p{N}\s&]/gu, ' ').split(/\s+/).filter(t => t && !LEGAL.has(t));
+const digits = (v?: string) => (v ?? '').replace(/\D/g, '');
+
+/** Why two leads may be one company, or '' when nothing says so. Names are compared without legal endings; similar names alone are a candidate, never a merge. */
+export function whySame(a: Lead, b: Lead): string {
+  if (hostOf(a.website) && hostOf(a.website) === hostOf(b.website)) return 'same website';
+  if (a.email && b.email && low(a.email) === low(b.email)) return 'same e-mail';
+  if (digits(a.phone).length >= 7 && digits(a.phone).slice(-9) === digits(b.phone).slice(-9)) return 'same phone';
+  const x = nameTokens(a.company ?? a.name), y = nameTokens(b.company ?? b.name);
+  if (x.length && y.length) {
+    const common = x.filter(t => y.includes(t)).length;
+    const sim = common / (new Set([...x, ...y]).size);
+    if (sim >= 0.8) return `names match after removing legal endings (${Math.round(sim * 100)}%)`;
+    if (common >= 2 && common === Math.min(x.length, y.length)) return 'one name contains the other';
+  }
+  return '';
+}
+
+export function duplicateCandidates(all: Lead[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const why = whySame(all[i], all[j]); if (why) out.push(`${all[i].id} + ${all[j].id}: ${why}`); }
+  return out.length ? `leads · ${out.length} pairs that may be one company (check, then merge with ids [keep, drop]; nothing is merged for you)${fit(out)}` : 'leads · no likely duplicates.';
+}
+
+function foldInto(keep: Lead, d: Lead): void {
+  for (const f of [...TEXT_FIELDS, 'evidence', 'intent', 'publishedAt', 'emailVerification', 'emailSource', 'contactPage', 'nextFollowUp', 'lastContacted'] as const) if (!keep[f] && d[f]) (keep as unknown as Record<string, unknown>)[f] = d[f];
+  keep.notes = [...keep.notes, ...d.notes, { at: d.createdAt.slice(0, 10), text: `merged from ${d.id}${d.url ? ` (${d.url})` : ''}` }];
+  keep.touches = [...(keep.touches ?? []), ...(d.touches ?? [])];
+  keep.replies = [...(keep.replies ?? []), ...(d.replies ?? [])];
+  keep.tags = [...new Set([...(keep.tags ?? []), ...(d.tags ?? [])])];
+  // A do-not-contact mark and a bounced address are never lost by a merge.
+  if (d.stage === STOP) keep.stage = STOP;
+  if (d.emailBad) keep.emailBad = true;
+}
+
 const INTENT_POINTS = { explicit: 40, strong_inferred: 25, weak_inferred: 10 } as const;
 const VERIFIED_POINTS: Record<string, number> = { published_on_official_site: 20, listed_in_authoritative_directory: 15, domain_mx_present: 5, syntax_valid: 3, unverified: 0 };
 
@@ -363,6 +400,18 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
     return ok(`leads · ${found.length} of ${all.length} (${[...counts].map(([s, n]) => `${s} ${n}`).join(', ') || 'none saved yet'}) · today ${today}${fit(found.map(line))}`);
   }
   if (action === 'board') return ok(board(all, today));
+  if (action === 'duplicates') return ok(duplicateCandidates(all));
+  if (action === 'merge') {
+    const ids = (Array.isArray(args.ids) ? args.ids : []).map(text);
+    const [keepId, ...dropIds] = ids;
+    const keep = all.find(l => l.id === keepId);
+    const drop = all.filter(l => dropIds.includes(l.id) && l !== keep);
+    if (!keep || !drop.length) return bad('merge needs ids: the lead to keep, then at least one other existing lead.');
+    for (const d of drop) foldInto(keep, d);
+    keep.updatedAt = now;
+    await store.set(all.filter(l => !drop.includes(l)));
+    return ok(`leads · merged ${drop.map(d => d.id).join(', ')} into ${keep.id}; nothing was lost: empty fields were filled, notes and messages kept.${fit([line(keep)])}`);
+  }
   if (action === 'rank') return ok(rankLeads(matching(all, args, today), today));
   if (action === 'csv') {
     const found = matching(all, args, today);
@@ -376,7 +425,7 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
     await store.set(kept);
     return ok(`leads · removed ${all.length - kept.length}; ${kept.length} kept.`);
   }
-  if (action !== 'save' && action !== 'update') return bad('action must be save, update, list, remove, csv, board or rank.');
+  if (action !== 'save' && action !== 'update') return bad('action must be save, update, list, remove, csv, board, rank, duplicates or merge.');
   if (!rows.length) return bad(`${action} needs leads.`);
 
   const added: Lead[] = [];
