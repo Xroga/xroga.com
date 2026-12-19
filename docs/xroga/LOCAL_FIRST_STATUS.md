@@ -27,6 +27,14 @@ The worker job table moved from `chrome.storage.local` to IndexedDB (one record 
 - **Native host: no second helper.** The "Connect computer" helper (`frontend/public/connect/windows.ps1`, RFC-002) is another session's open work: a localhost PowerShell helper with a pairing key, origin and host checks. It is not signed and is not part of the extension. A Native Messaging host would be a second helper for the same job; it should be considered only if RFC-002's helper is retired. Not built here.
 - **Per-tool display trims (for example CSV views cut at 200,000 characters)** remain in individual agent tools; they bound what is shown to the model in one tool result, not what is stored. Whole content is in the run's local entries.
 
+## Mobile (12-19, partly built)
+`src/extension/platform.ts` detects mobile / no-windows browsers; workers there open as background tabs of the current window instead of separate windows (unit-tested; desktop behaviour unchanged). Not built: a Firefox-for-Android package, and any route for Chrome for Android (it cannot run extensions). Not tested on any phone.
+
+## Not built, with reasons (decided, not forgotten)
+- **Native Messaging host:** needs a signed binary and a registry entry; V19 forbids an unsigned `.cmd` bootstrapper and Defender-evasion, and nothing in the extension needs more than the browser APIs already used. Revisit only for a task that fails without it.
+- **Whole-run lease removal:** the lease also protects spend accounting; removing it without a versioned run-state design risks double charges.
+- **Streaming:** measured no gain with this provider (see above).
+
 ## Still open (real)
 - Mobile adapters: none built; matrix below is from documentation only, not tested on devices.
 - Signed-in and Chrome-reconnect checks against production: run by the owner in Chrome.

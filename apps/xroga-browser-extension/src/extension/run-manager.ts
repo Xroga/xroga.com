@@ -67,6 +67,7 @@ import { localContent } from '../local';
 import { JobTable } from '../local/job-table';
 import { requestPersistence } from '../local/content-store';
 import { projectFolder, writeInFolder } from '../local/project-folder';
+import { detectPlatform } from './platform';
 import { ParallelWorkers, PARALLEL_TOOLS, workersFor, type WorkerJob } from './parallel-workers';
 import { BATCH_TOOL } from '@src/agent/batch-plan';
 import { FIND_SKILL_TOOL, READ_SKILL_TOOL } from '@src/agent/skill-catalog';
@@ -2535,7 +2536,12 @@ The name ${asked} was not offered in this task. Do not search again: call one of
   async #openWorker(parentId: string, task: { instruction: string; url: string; window?: number }): Promise<{ conversationId: string; windowId?: number; tabId?: number }> {
     // Workers of one parent share one background window and each gets a tab in it; a window is created only for the first worker (or when the shared one is gone).
     let sharedTab: chrome.tabs.Tab | undefined;
-    if (task.window !== undefined) sharedTab = await chrome.tabs.create({ windowId: task.window, url: task.url, active: false }).catch(() => undefined);
+    // Where the browser cannot make a separate window (mobile browsers, or no windows API), the worker is a background tab of the window it is in.
+    if (!detectPlatform().windows && task.window === undefined) {
+      const tab = await chrome.tabs.create({ url: task.url, active: false }).catch(() => undefined);
+      if (tab?.id !== undefined) { sharedTab = tab; task = { ...task, window: tab.windowId }; }
+    }
+    if (sharedTab === undefined && task.window !== undefined) sharedTab = await chrome.tabs.create({ windowId: task.window, url: task.url, active: false }).catch(() => undefined);
     const created = sharedTab ? ({ id: sharedTab.windowId, tabs: [sharedTab] } as chrome.windows.Window) : await chrome.windows.create({ url: task.url, focused: false, type: 'normal' });
     const tabId = created?.tabs?.[0]?.id;
     if (!created || created.id === undefined || tabId === undefined) {
