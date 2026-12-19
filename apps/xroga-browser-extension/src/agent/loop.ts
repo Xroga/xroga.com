@@ -1046,10 +1046,12 @@ ${ledger}` : ''),
       if (this.#progress.stallsSinceProgress >= NO_PROGRESS_STALLS) this.#guardStop ??= { reason: `no progress after ${this.#progress.stallsSinceProgress} diagnosed dead ends in a row; no action changed anything since the first`, guard: 'no_effect' };
       // What this call says about the next turn: only whether it failed (see EffortControl, adaptive runs).
       const resultText = typeof given.text === 'string' ? given.text.slice(0, 1500) : '';
+      // Not the model's reasoning: a page or provider that was unreachable, a sign-in, a permission, a challenge or a quota. More thinking cannot repair those, so they never count toward an escalation.
+      const external = /\b(offline|network|unreachable|timed out|timeout|sign(ed)?[- ]?in|log(ged)? ?in|permission|not allowed|captcha|security check|challenge|quota|rate limit|blocked|access denied|forbidden|unauthori[sz]ed|503|502|504|429)\b/i.test(resultText);
       this.options.effort?.noteTurn(verdict.stalled, {
-        error: given.isError === true,
+        error: given.isError === true && !external,
         // A result in doubt, or one that carries a note from the extension about a loop, no effect or a repeat: the next turn thinks (high), then goes back to none after one calm turn.
-        uncertain: given.result?.receipt?.postcondition?.status === 'unmet' || /\b(timed out|not saved|could not be saved|you may be offline|failed to save|try again)\b/i.test(resultText) || (typeof given.text === 'string' && /\[Nanobrowser note:[^\]]*(same call|in a row|no effect|changed nothing|clicked the same|repeat)/i.test(given.text)),
+        uncertain: !external && (given.result?.receipt?.postcondition?.status === 'unmet' || /\b(timed out|not saved|could not be saved|you may be offline|failed to save|try again)\b/i.test(resultText) || (typeof given.text === 'string' && /\[Nanobrowser note:[^\]]*(same call|in a row|no effect|changed nothing|clicked the same|repeat)/i.test(given.text))),
       });
     }
     this.#toolCounts.set(given.call.toolName, (this.#toolCounts.get(given.call.toolName) ?? 0) + 1);

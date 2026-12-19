@@ -154,7 +154,7 @@ import { endOf } from './analytics-payload';
 import { onWorkspaceDisconnect, postWorkspace, workspacePaired, workspaceRequest } from '@src/xroga/bridge';
 import { ACTIVITY_LIMIT, browserActivity } from '@src/xroga/activity';
 import { startXrogaModelRun } from '@src/xroga/model';
-import { EffortControl } from '@src/xroga/effort';
+import { EffortControl, startingEffort } from '@src/xroga/effort';
 import { fetchPublicRaw, HTTP_GET_TOOL, PLUGIN_CONNECT_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, runRepositoryTool, changeRepositoryTool, nativeAppCall, nativeAppTool, rankAppTools, runPluginConnect, runPluginTool, runPublicGet, PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, runPluginChain, type AppToolInfo } from '@src/xroga/plugins';
 import { repairingPluginCaller, type PluginToolName } from '@src/xroga/plugin-repair';
 import { SEARCH_HOME, browserTarget } from '@src/xroga/navigation';
@@ -2024,7 +2024,7 @@ export class RunManager {
       // adaptive is the default. The model is DeepSeek V4.1 Flash 1214. It thinks first, drops to none on routine turns, and goes back to high after an error, a result in doubt, a read-back or a stall.
       // A measuring setting for developers: `xroga_effort_mode` in extension storage is none, adaptive or high. Unset means adaptive.
       const mode = ((await chrome.storage.local.get('xroga_effort_mode').catch(() => ({})) as { xroga_effort_mode?: unknown }).xroga_effort_mode);
-      const effort = mode === 'none' ? new EffortControl('none', { fixed: true }) : mode === 'high' ? new EffortControl('high', { fixed: true }) : new EffortControl('none', { adaptive: true, noMax: true });
+      const effort = mode === 'none' ? new EffortControl('none', { fixed: true }) : mode === 'high' ? new EffortControl('high', { fixed: true }) : new EffortControl('none', { ladder: true, onChange: snap => void chrome.storage.local.set({ [`xroga_effort_${conversationId}`]: snap }).catch(() => undefined) });
       let recoveryReadOnly = false;
       let interrupted: ReturnType<typeof planRestore>['results'] = [];
       try {
@@ -2146,6 +2146,14 @@ export class RunManager {
         const hints = await hintsForRun(session.tabIds(), askedText).catch(() => ({ text: '', ids: [] as string[] }));
         usedHintIds = hints.ids;
         askedRequest = askedText;
+        // The task's own effort: a resumed task keeps what it had; a new one starts where its request asks (none unless it asks for more).
+        if (resumed) {
+          const saved = (await chrome.storage.local.get(`xroga_effort_${conversationId}`).catch(() => ({})) as Record<string, { level?: string; failures?: number } | undefined>)[`xroga_effort_${conversationId}`];
+          if (saved && (saved.level === 'none' || saved.level === 'high' || saved.level === 'max')) effort.restore({ level: saved.level, failures: Number(saved.failures) || 0 });
+        } else {
+          const start = startingEffort(askedText);
+          effort.begin(start.level, start.why);
+        }
         const remembered = await memoryForRun(conversationId).catch(() => '');
         const playbooks = [playbookIndex(askedText), capabilityNote(askedText, fullToolList), hints.text, remembered].filter(Boolean).join('\n\n');
         // Every turn waits for every tool it is sent: the run starts with the core and what this request is known to need, and loads the rest by name.
@@ -2473,6 +2481,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
             }
           } else {
             this.#autoResumes.delete(conversationId);
+            void chrome.storage.local.remove(`xroga_effort_${conversationId}`).catch(() => undefined);
             record.canonicalBrowserFinish = {
               status,
               actions,

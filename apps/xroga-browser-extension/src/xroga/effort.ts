@@ -24,6 +24,22 @@ export interface TurnSignal {
   uncertain?: boolean;
 }
 
+/**
+ * Where a task starts, from what the person asked (owner directive V15, 2026-12-19, which replaces the earlier rule that wording never changes effort).
+ * Asking for full effort starts at max; asking for an advanced, professional or in-depth result, or a hard diagnosis, starts at high; anything else starts at none.
+ * Plain politeness or speed words ("please", "quickly", "complete") change nothing, and "fast" never lowers a level asked for in words. No model call is made for this.
+ */
+export function startingEffort(request: string): { level: Effort; why: string } {
+  const t = request.toLowerCase();
+  const full = /\b(full|maximum|max|best|highest)\s+(potential|effort|power|quality|capability|capabilities)\b|\b(all|everything)\s+you\s+(have|got|can)\b|\bgo\s+all\s+out\b|\bdo\s+whatever\s+(it\s+takes|is\s+necessary)\b|\bmost\s+advanced\s+(result|version|solution)\b|\bpoori\s+koshish\b|\bfull\s+ताकत|फुल\s*(एफर्ट|पोटेंशियल)|पूरी\s+(ताकत|कोशिश)|मैक्स\s*(एफर्ट|मोड)?/i;
+  if (full.test(t)) return { level: 'max', why: 'the person asked for full effort' };
+  const advanced = /\b(advanced|professional[- ]level|expert[- ]level|in[- ]depth|deep(ly)?\s+(audit|analy[sz]e|dive|diagnos)|thorough(ly)?|root[- ]cause|diagnose\s+why|restructure|re-?architect|migration\s+plan|query\s+plan|why\s+(are|is)\s+my\s+(ads?|campaigns?)\s+not|not\s+(delivering|converting|profitable))\b|एडवांस|गहराई/i;
+  if (advanced.test(t)) return { level: 'high', why: 'the request asks for an advanced or in-depth result' };
+  return { level: 'none', why: 'default' };
+}
+
+export interface EffortSnapshot { level: Effort; failures: number }
+
 export class EffortControl {
   #level: Effort;
   #calm = 0;
@@ -34,14 +50,19 @@ export class EffortControl {
   readonly #adaptive: boolean;
   readonly #fixed: boolean;
   readonly #noMax: boolean;
+  readonly #ladder: boolean;
+  readonly #onChange?: (s: EffortSnapshot) => void;
 
   /** `adaptive`: think only after failures (see TurnSignal), and return to none once a turn works. */
-  constructor(start: Effort = 'none', options: { adaptive?: boolean; fixed?: boolean; noMax?: boolean } = {}) {
+  constructor(start: Effort = 'none', options: { adaptive?: boolean; fixed?: boolean; noMax?: boolean; ladder?: boolean; onChange?: (s: EffortSnapshot) => void } = {}) {
+    // `ladder` (V15): none by default; two genuine failures in a row go to high, two more to max; a stall steps up one level; the level is kept for the rest of the task. One run is one task: the next task starts again from its own request.
+    this.#ladder = options.ladder === true && options.fixed !== true;
+    this.#onChange = options.onChange;
     // `noMax`: a stall asks for high (already the top of what this run uses), never max.
     this.#noMax = options.noMax === true;
     // `fixed`: the level never changes (the product runs at high on every turn, by the owner's decision).
     this.#fixed = options.fixed === true;
-    this.#adaptive = options.adaptive === true && !this.#fixed;
+    this.#adaptive = (options.adaptive === true || this.#ladder) && !this.#fixed;
     this.#level = start;
   }
 
@@ -54,16 +75,39 @@ export class EffortControl {
     return this.#changes;
   }
 
+  snapshot(): EffortSnapshot { return { level: this.#level, failures: this.#failures }; }
+
+  /** A resumed task keeps the level and failure count it had. */
+  restore(s: EffortSnapshot): void { this.#level = s.level; this.#failures = s.failures; }
+
+  /** The level the request itself asks for, applied once at the start: it only raises. */
+  begin(level: Effort, why: string): void {
+    const order: Effort[] = ['none', 'high', 'max'];
+    if (order.indexOf(level) > order.indexOf(this.#level)) this.#set(level, why);
+  }
+
+  #up(why: string): void {
+    this.#set(this.#level === 'none' ? 'high' : 'max', why);
+  }
+
   #set(level: Effort, why: string): void {
     if (level === this.#level) return;
     this.#level = level;
     this.#changes.push({ turn: this.#turn, level, why });
+    this.#onChange?.(this.snapshot());
   }
 
   /** One tool turn finished. `stalled` is the progress tracker's verdict for it. */
   noteTurn(stalled: boolean, signal: TurnSignal = {}): void {
     this.#turn++;
     if (this.#fixed) return;
+    if (this.#ladder) {
+      if (stalled) { this.#failures = 0; this.#up('the run stopped making progress'); } else if (signal.error || signal.uncertain) {
+        this.#failures++;
+        if (this.#failures >= 2) { this.#failures = 0; this.#up('two failed attempts in a row'); } else this.#onChange?.(this.snapshot());
+      } else if (this.#failures) { this.#failures = 0; this.#onChange?.(this.snapshot()); }
+      return;
+    }
     if (stalled) {
       this.#calm = 0;
       this.#set(this.#noMax ? 'high' : 'max', 'the run stopped making progress');
