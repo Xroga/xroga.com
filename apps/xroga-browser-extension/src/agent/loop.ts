@@ -13,6 +13,8 @@ import { searchUrlToQuery } from './search-redirect';
 import { Coach } from './coach';
 import { SKILLS, pagePlaybooks, playbookBody } from './skills';
 import { alternativesNote } from './capability-router';
+import { lookAhead } from './navigator';
+import { collects } from './router';
 import { discoverSiteGuides, renderSiteGuides } from './site-guides';
 import { repoNote } from './repo-notes';
 import { chromeStore, controlsFor, recordControl, recordKey, renderControls } from './app-memory';
@@ -1682,6 +1684,7 @@ ${ledger}` : ''),
   }
 
   #serialNotedTurn = -99;
+  #navigatedTurn = 0;
   #turnNo = 0;
   /**
    * Lookups done one per turn, one after the other, when they could be asked together or handed to workers: three single read-only calls in a row. Said once in a while,
@@ -1689,9 +1692,19 @@ ${ledger}` : ''),
    */
   async #serialNote(): Promise<void> {
     this.#turnNo++;
-    if (this.#turnNo - this.#serialNotedTurn < 5) return;
+    const navigate = this.#turnNo - this.#navigatedTurn >= 5;
+    if (this.#turnNo - this.#serialNotedTurn < 5 && !navigate) return;
     const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
     const asked = branch.filter(e => e.message.role === 'assistant').map(e => e.message.parts.filter(p => p.type === 'tool-call') as Array<{ toolName: string; input: unknown }>);
+    // The look ahead (navigator.ts): for a task that collects people or items, which kinds of places are still untried. No model call.
+    if (navigate) {
+      const task = branch.find(e => e.message.role === 'user' && !e.appOwned)?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join(' ') ?? '';
+      if (collects(task)) {
+        const advice = lookAhead(asked.flat());
+        if (advice) { this.#navigatedTurn = this.#turnNo; await this.writer.appNote(`Navigator: ${advice} This is advice, not an order.`); }
+      }
+    }
+    if (this.#turnNo - this.#serialNotedTurn < 5) return;
     const last = asked.slice(-3);
     if (last.length < 3 || !last.every(calls => calls.length === 1 && kindOf(calls[0]!.toolName, (calls[0]!.input ?? {}) as Record<string, unknown>) === 'read')) return;
     const workersOffered = this.options.tools.some(t => t.name === 'start_parallel_tasks');
@@ -1705,18 +1718,16 @@ ${ledger}` : ''),
     await this.#serialNote().catch(() => undefined);
     const why = this.#coach.due();
     if (!why || this.options.signal.aborted) return;
-    // The coach is a model call that can take 20 s or more: it runs beside the run, and its advice joins the next request when it arrives, so the run never waits for it.
-    void (async () => {
-      try {
-        const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
-        const task = branch.find(e => e.message.role === 'user' && !e.appOwned)?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join(String.fromCharCode(10)) ?? '';
-        if (!task) return;
-        const note = await this.#coach.look(this.options.model, task, branch, why, this.options.signal);
-        if (note) this.#lateNotes.push(`Coach: ${why} ${note.advice} This is advice, not an order; use it if it fits.`);
-      } catch {
-        /* the coach never holds a run up */
-      }
-    })();
+    // One model call at a time per run: the server numbers a run's turns in order and takes only the next number, so the coach is asked between turns (and only when the run is in trouble), never beside the run.
+    try {
+      const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
+      const task = branch.find(e => e.message.role === 'user' && !e.appOwned)?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join(String.fromCharCode(10)) ?? '';
+      if (!task) return;
+      const note = await this.#coach.look(this.options.model, task, branch, why, this.options.signal);
+      if (note) await this.writer.appNote(`Coach: ${why} ${note.advice} This is advice, not an order; use it if it fits.`);
+    } catch {
+      /* the coach never holds a run up */
+    }
   }
 
   #lastSaid = '';

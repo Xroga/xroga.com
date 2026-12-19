@@ -52,6 +52,9 @@ const COUNTS = /(\b\d{1,3}\b[^.\n]{0,40}\b(clients?|customers?|leads?|prospects?
 const WIDE = /\b(audit|analy[sz]e|analysis|research|review|study|investigate|diagnose|assess)\b[^.\n]{0,60}\b(business|database|account|campaigns?|competitors?|market|website|site|codebase|schema|store|funnel|ads?)\b/i;
 const HUNT = /\b(find|get|bring|hunt|search|look)\b[^.\n]{0,60}\b(clients?|customers?|leads?|prospects?|buyers?)\b|\b(client|lead|prospect)\s+(hunt|hunting|generation|research)\b/i;
 
+/** A request that collects people or items from the web (clients, leads, prospects, sources, products, candidates). */
+export const collects = (text: string): boolean => HUNT.test(text) || MANY.test(text) || COUNTS.test(text);
+
 export function routeFor(request: string, options: { hasWorkers?: boolean } = {}): RouteDecision {
   const text = request.trim();
   const reasons: string[] = [];
