@@ -162,7 +162,7 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
     const wanted = missing();
     const asked = wanted.flatMap((share, index) => (share.length ? [index] : []));
     if (!asked.length || signal?.aborted) break;
-    const settled = await atMost(AT_ONCE, asked, (index) => deps.write(session.request, titles, 'none', signal, undefined, {
+    const settled = await atOnce(asked, (index) => deps.write(session.request, titles, 'none', signal, undefined, {
       ...more(session),
       part: { files: wanted[index]!, others: parts.flat().filter((path) => !wanted[index]!.includes(path)), agreement: session.agreement ?? '', first: index === 0 },
     }).then(async (value) => {
@@ -230,8 +230,11 @@ export function linkedFiles(page: string): string[] {
 async function writeLinked(session: BuildSession, wanted: string[], deps: BuilderDeps, signal: AbortSignal | undefined, arrived: (files: BuildFiles) => Promise<unknown>): Promise<{ files: BuildFiles; report?: string; need?: Need }> {
   const titles = session.plan.filter(isModelStep).map((step) => step.title);
   const page = session.files['index.html'] ?? '';
-  const groups: string[][] = [[], []];
-  wanted.forEach((name, at) => groups[at % 2]!.push(name));
+  // One writer for each file. Only the request format ends this (a call names at most 119 other files), so a build of
+  // more files than that shares them out evenly among that many writers.
+  const writers = Math.min(wanted.length, 100);
+  const groups: string[][] = Array.from({ length: writers }, () => []);
+  wanted.forEach((name, at) => groups[at % writers]!.push(name));
   const shares = groups.filter((share) => share.length);
   const agreement = page
     ? `The page index.html is already written and is the agreement. Use exactly its ids, class names, structure and the file names it links, and write nothing it does not use. Its full text:\n${page}`
@@ -240,7 +243,7 @@ async function writeLinked(session: BuildSession, wanted: string[], deps: Builde
   let report: string | undefined;
   let fault: unknown;
   let need: Need | undefined;
-  const settled = await atMost(AT_ONCE, shares.map((_, index) => index), (index) => deps.write(session.request, titles, 'none', signal, undefined, {
+  const settled = await atOnce(shares.map((_, index) => index), (index) => deps.write(session.request, titles, 'none', signal, undefined, {
     ...more(session),
     part: { files: shares[index]!, others: ['index.html', ...shares.flat().filter((name) => !shares[index]!.includes(name))], agreement, first: index === 0 },
   }).then(async (value) => {
@@ -262,20 +265,13 @@ async function writeLinked(session: BuildSession, wanted: string[], deps: Builde
   return { files, report };
 }
 
-/** One account has this many model calls in flight at once; a third would wait its turn on the server and then be refused. */
-const AT_ONCE = 2;
-
-/** Like Promise.allSettled, but only so many run at a time and each next one starts as soon as one ends. */
-async function atMost<T, R>(limit: number, items: readonly T[], run: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
-  const results: PromiseSettledResult<R>[] = new Array(items.length);
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) {
-      const at = next++;
-      try { results[at] = { status: 'fulfilled', value: await run(items[at]!) }; } catch (reason) { results[at] = { status: 'rejected', reason }; }
-    }
-  }));
-  return results;
+/**
+ * Runs every item at the same time and collects each outcome, like Promise.allSettled. There is no fixed number of writers:
+ * the server holds no per-account limit, and the provider paces every caller of the shared key itself (a 429 with its
+ * Retry-After pauses them and they resume), so a large build starts all of its parts together.
+ */
+async function atOnce<T, R>(items: readonly T[], run: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+  return Promise.allSettled(items.map((item) => run(item)));
 }
 
 /**

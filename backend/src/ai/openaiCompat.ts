@@ -214,6 +214,17 @@ function logModelUsage(result: ChatResult, usage: unknown): void {
     usageFields: Object.keys(raw).sort(), promptDetailFields: Object.keys(details).sort(),
   }));
 }
+/**
+ * A request that left and was then stopped, dropped or timed out before the provider answered at all (the wait for the first
+ * byte is 10 to 20 seconds) has no receipt. Without one the whole reservation, sized for the longest possible answer, was held
+ * for ever as "unknown". It is charged like a cut reply instead (owner decision 2026-12-15): for what was sent, with nothing
+ * received. A refusal the provider itself answered (it has an HTTP status) is classified and handled as before.
+ */
+export function withSentEstimate<E>(error: E, sent: boolean, modelId: ModelId, messages: unknown): E {
+  if (!sent || !(error instanceof Error) || (error as { status?: unknown }).status !== undefined || (error as { xrogaStreamed?: unknown }).xrogaStreamed) return error;
+  return Object.assign(error, { xrogaStreamed: { modelId, inputTokens: Math.ceil(JSON.stringify(messages).length / 4), outputTokens: 0, requestId: null } });
+}
+
 export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispatch?:(wireBody:string)=>Promise<void>,reservationGuard=beforeDispatch,
   onTiming?: (phase: 'queue' | 'provider_headers', elapsedMs: number) => void, totalTimeoutMs = MODEL_PROVIDER_TIMEOUT_MS): OpenAI {
   publicHttpsUrl(endpoint.baseUrl);
@@ -451,6 +462,7 @@ export async function chatCompletionStream(
       ? process.env.ZURELAY_JSON_SCHEMA_VERIFIED === '1' ? opts.responseFormat : { type: 'json_object' as const }
       : opts.json ? { type: 'json_object' as const } : undefined;
     messages=snapshotModelEgressPayload(messages,endpoint.apiKey);
+    let requestSent=false;
     const client = createModelProviderClient(endpoint,async wire=>{
       checkCancellation();
       const current=resolveEndpoint(modelId,opts.credentialOverride);
@@ -458,6 +470,7 @@ export async function chatCompletionStream(
       assertProviderControls(wire,modelId,endpoint.provider,taskReasoningMode(opts.reasoningMode));
       if(!isDeepStrictEqual(JSON.parse(wire).response_format,responseFormat))modelAdmissionDenied();
       await opts.beforeDispatch!(wire);checkCancellation();
+      requestSent=true;
       opts.onDispatch?.();
     },opts.beforeDispatch,undefined,opts.totalTimeoutMs);
     if (opts.signal?.aborted) {
@@ -466,7 +479,9 @@ export async function chatCompletionStream(
       throw err;
     }
     // Sonnet accepts only its default temperature. Never retry a charged request.
-    const stream = await withProviderTemperature(modelId === 'claude_sonnet_5_5' ? undefined : opts.temperature ?? 0.4, (temperature) =>
+    let stream;
+    try {
+    stream = await withProviderTemperature(modelId === 'claude_sonnet_5_5' ? undefined : opts.temperature ?? 0.4, (temperature) =>
       client.chat.completions.create(
         {
           model: endpoint.apiModel,
@@ -482,6 +497,7 @@ export async function chatCompletionStream(
         opts.signal ? { signal: opts.signal } : undefined,
       ),
     );
+    } catch (error) { throw withSentEstimate(error, requestSent, modelId, messages); }
 
     let text = '';
     // Readable answers only: a JSON-constrained reply is not something a person reads while it arrives.

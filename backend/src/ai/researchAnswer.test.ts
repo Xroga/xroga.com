@@ -305,7 +305,7 @@ test('one exact research approval completes its original rich answer, saves evid
  const before=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));Object.assign(process.env,env);
  const storage=harness(),confirmation=nativeReleaseFixture(owner),reservations=new Map<string,any>();setStorageServiceForTests(storage.svc);
  t.after(()=>{setStorageServiceForTests(undefined);for(const k of Object.keys(env)){if(before[k]===undefined)delete process.env[k];else process.env[k]=before[k];}});
- let searches=0,models=0,unknown=0,mode='ok';
+ let searches=0,models=0,unknown=0,estimated=0,mode='ok';
  let automaticAuditCount=0;
  let expectedPublicQuery: RegExp | undefined;
  const rankingPrompt='Top 10 best AI companies of 2026. Explain the ranking method, show their official websites, and cite sources.';
@@ -416,6 +416,7 @@ test('one exact research approval completes its original rich answer, saves evid
    return Response.json(row);
   }
   if(url.pathname.endsWith('/settle_xroga_provider_budget')){
+   if(String(body.p_provider_request_id).startsWith('estimate:')){estimated++;assert.equal(body.p_output_tokens,0);}
    const row=reservations.get(body.p_reservation_id);Object.assign(row,{status:'settled',settled_micro_usd:body.p_actual_micro_usd,provider_request_id:body.p_provider_request_id,
     actual_input_tokens:body.p_actual_input_tokens,cached_input_tokens:body.p_cached_input_tokens,output_tokens:body.p_output_tokens,reasoning_tokens:body.p_reasoning_tokens,tool_calls:body.p_tool_calls,search_calls:body.p_search_calls});return Response.json(row);
   }
@@ -455,7 +456,9 @@ test('one exact research approval completes its original rich answer, saves evid
  assert.deepEqual(await readResearchResult(context,await getBusinessActionConfirmation(owner,id)),saved);
  assert.equal(searches,1);assert.equal(models,1);
  mode='drop';await runChatPipeline({userId:owner,tenantContext:context,prompt,goalContract:goal});const uncertain=confirmation.row!.id;
- await confirmBusinessAction(context,uncertain);assert.equal(searches,2);assert.equal(models,2);assert.equal(unknown,1);
+ await confirmBusinessAction(context,uncertain);assert.equal(searches,2);assert.equal(models,2);
+ // The call left and was dropped before any answer: it is charged for what was sent, not held for ever (owner decision 2026-12-15).
+ assert.equal(unknown,0);assert.equal(estimated,1);
  const failed=await readResearchResult(context,await getBusinessActionConfirmation(owner,uncertain));
  assert.equal(failed?.answerFailure,'SYNTHESIS_UNAVAILABLE');assert.equal(failed?.sources.length,1);assert.equal(failed?.answer,undefined);
  await assert.rejects(confirmBusinessAction(context,uncertain));assert.equal(searches,2);assert.equal(models,2);

@@ -309,3 +309,22 @@ test('a new framework build with unwritten imports has them written at the same 
   assert.deepEqual(kinds, ['shell', 'part', 'part']);
   assert.ok(done.files['src/components/A.tsx'] && done.files['src/components/B.tsx']);
 });
+
+test('every file of a large build is written at the same time, with no fixed number of writers', async () => {
+  let running = 0;
+  let most = 0;
+  const page = '<link rel="stylesheet" href="a.css"><link rel="stylesheet" href="b.css"><script src="c.js"></script><script src="d.js"></script><script src="e.js"></script></body></html>';
+  const { deps } = world([pass], {
+    write: async (_r, _p, _e, _s, _base, more) => {
+      if (more?.shell) return { files: { 'index.html': page }, partial: true };
+      running++; most = Math.max(most, running);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      running--;
+      const name = more!.part!.files[0]!;
+      return { files: { [name]: 'body of ' + name } };
+    },
+  });
+  const done = await runBuild(newBuildSession('p3', 'Build a very big page'), deps);
+  assert.equal(done.status, 'done');
+  assert.equal(most, 5);
+});
