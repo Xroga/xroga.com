@@ -18,6 +18,8 @@ import { containsCredentialSecretText } from '../security/egress/dataClassificat
 
 const modelId = 'deepseek_v4_1_flash_1017';
 /** The most often a sign of life is sent to a caller that reads lines, so a busy reply is not a flood of lines. */
+/** Reasoning that has produced none of its answer after this long is not progress; the step is asked again with thinking off. */
+const REASONING_WITHOUT_OUTPUT_MS = 120_000;
 const BEAT_EVERY_MS = 2_000;
 
 import { liveFiles, liveFilesFromWhole } from '../ai/liveFiles.js';
@@ -139,18 +141,21 @@ router.post('/step', (req, res, next) => {
     const limits = builderStepLimits(body.data);
     effort = limits.reasoningMode;
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
-    const result = await whileWriting(async () => await withTenantModelReservation({
+    // Reasoning is not progress: a step that has thought for a long time and written none of its answer is not producing a
+    // file, so it is stopped and asked again with the thinking off (the answer is then written directly). Work already
+    // written is kept; nothing is discarded but the unproductive thinking. Only a step that is thinking can be stopped this way.
+    const callModel = (mode: typeof limits.reasoningMode, key: string, giveUp?: AbortSignal) => whileWriting(async () => await withTenantModelReservation({
       scope: {
         context, userId: context.userId, connectedAccountId: 'platform',
         revalidateBeforeDispatch: async () => {
           if (controller.signal.aborted || closed()) throw new Error('The builder step was cancelled or closed');
         },
       },
-      modelId, payload: { messages }, idempotencyKey: body.data.attempt,
+      modelId, payload: { messages }, idempotencyKey: key,
       estimatedInputTokens: Buffer.byteLength(JSON.stringify(messages), 'utf8'),
       maximumOutputTokens: limits.maxTokens,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
-        maxTokens: limits.maxTokens, temperature: 0.3, reasoningMode: limits.reasoningMode,
+        maxTokens: limits.maxTokens, temperature: 0.3, reasoningMode: mode,
         // No clock on the whole call: a large repair is still being written after any fixed time. A call that has gone
         // silent is stopped by the quiet limit below, and the caller's own signal ends it when the person stops it.
         totalTimeoutMs: 0,
@@ -160,13 +165,33 @@ router.post('/step', (req, res, next) => {
         // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
         beforeDispatch: dispatch.beforeDispatch, onDispatch: () => quiet.alive(),
-        onActivity: (_answer?: number, reasoning?: number) => { firstAt ||= Date.now(); thought += reasoning ?? 0; quiet.alive(); beat(); }, signal: quiet.signal,
+        onActivity: (answerChars?: number, reasoning?: number) => {
+          firstAt ||= Date.now(); thought += reasoning ?? 0; quiet.alive(); beat();
+          if ((answerChars ?? 0) > 0) answeredAt ||= Date.now();
+        }, signal: giveUp ? AbortSignal.any([quiet.signal, giveUp]) : quiet.signal,
         credentialOverride: dispatch.credentialOverride,
         onDelta: (piece: string) => { received += piece; if (live) tell(piece); },
-      }).finally(() => quiet.done()),
+      }),
     }));
+    let answeredAt = 0;
+    const thinkingGuard = new AbortController();
+    let reasoningStopped = false;
+    const watchThinking = effort && effort !== 'none' ? setInterval(() => {
+      if (!answeredAt && thought > 0 && firstAt && Date.now() - firstAt > REASONING_WITHOUT_OUTPUT_MS && !reasoningStopped) { reasoningStopped = true; thinkingGuard.abort(); }
+    }, 5_000) : undefined;
+    let result;
+    try {
+      try {
+        result = await callModel(limits.reasoningMode, body.data.attempt, effort && effort !== 'none' ? thinkingGuard.signal : undefined);
+      } catch (error) {
+        if (!reasoningStopped || controller.signal.aborted || res.destroyed || received) throw error;
+        console.warn('[builder-step-reasoning-only]', { step: body.data.step, effort, thoughtCharacters: thought, ms: Date.now() - startedAt });
+        effort = 'none'; thought = 0; firstAt = 0; answeredAt = 0;
+        result = await callModel('none', `${body.data.attempt}:direct`);
+      }
+    } finally { if (watchThinking) clearInterval(watchThinking); quiet.done(); }
     // Sizes and times only, so a slow step can be traced to the model or to us; no request or reply text.
-    console.log('[builder-step]', JSON.stringify({ step: body.data.step, skills: 'skills' in body.data ? body.data.skills : undefined, thinking: limits.reasoningMode, ms: Date.now() - startedAt, firstMs: firstAt ? firstAt - startedAt : null, characters: result.text.length, finish: String(result.finishReason), usage: (result as { usage?: unknown }).usage ?? null }));
+    console.log('[builder-step]', JSON.stringify({ step: body.data.step, skills: 'skills' in body.data ? body.data.skills : undefined, thinking: effort ?? limits.reasoningMode, ms: Date.now() - startedAt, firstMs: firstAt ? firstAt - startedAt : null, characters: result.text.length, finish: String(result.finishReason), usage: (result as { usage?: unknown }).usage ?? null }));
     const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined);
     if (!read) {
       // How the reply ended and how long it was say which fault this is; its text is not written.

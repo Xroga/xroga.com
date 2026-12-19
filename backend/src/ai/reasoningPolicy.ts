@@ -59,6 +59,32 @@ const EXCEPTIONAL = /\b(?:exceptionally|extremely|insanely|incredibly|enormously
 
 const SUBSTANTIAL_CHARS = 120;
 
+/**
+ * How demanding the task itself is, read from its structure and not from adjectives: how many separate requirements it
+ * lists, and how many different technical concerns (people and permissions, live data, stored state, outside systems,
+ * several data sources, existing code to fit into) it spans. Requirements alone (a long list of cards and charts) stay
+ * routine; it is the breadth across concerns that makes a task architectural. No model call is made.
+ */
+const CONCERNS: readonly RegExp[] = [
+  /\b(?:auth(?:entication|orization|enticated)?|log-?in|roles?|permissions?|multi[\s-]?tenant|sso|oauth)\b/i,
+  /\b(?:real[\s-]?time|websockets?|live\s+(?:updates?|data)|streaming|push\s+notifications?)\b/i,
+  /\b(?:persist\w*|database|schema|migrations?|stored\s+state|offline|sync(?:hroni[sz]ation)?)\b/i,
+  /\b(?:integrat\w+|api\s+keys?|webhooks?|third[\s-]party|several\s+(?:data\s+)?sources|multiple\s+(?:data\s+)?sources|payments?)\b/i,
+  /\b(?:existing\s+(?:backend|codebase|code|project|system|app)|our\s+(?:backend|codebase|api))\b/i,
+  /\b(?:export|import|pdf|csv|xlsx)\b/i,
+  /\b(?:concurren\w+|race\s+conditions?|distributed|queues?|scal(?:e|ing|able)|high\s+availability)\b/i,
+  /\b(?:security|encrypt\w*|compliance|audit\s+log|gdpr)\b/i,
+];
+const HIGH_SCORE = 4;
+const EXCEPTIONAL_SCORE = 8;
+function structuralComplexity(text: string): number {
+  if (text.length < SUBSTANTIAL_CHARS) return 0;
+  const concerns = CONCERNS.reduce((n, pattern) => n + (pattern.test(text) ? 1 : 0), 0);
+  const items = text.split(/[,;]|\band\b|\n|\u2022|\s-\s/i).filter((part) => part.trim().length > 8).length;
+  // Breadth across concerns carries the score; a long list of items only adds a little, and a single concern adds nothing.
+  return concerns >= 3 ? concerns + Math.min(3, Math.floor(items / 4)) : 0;
+}
+
 const advancedHits = (text: string): number => ADVANCED.reduce((n, pattern) => n + (pattern.test(text) ? 1 : 0), 0);
 
 /**
@@ -70,8 +96,14 @@ export function resolveStartEffort(prompt: string | undefined | null): StartDeci
   if (!text) return { effort: 'none', reason: 'default' };
   if (EXPLICIT_MAX.test(text)) return { effort: 'max', reason: 'explicit_effort' };
   if (EXPLICIT_HIGH.test(text)) return { effort: 'high', reason: 'explicit_effort' };
-  // Owner decision 2026-12-19: wording that describes advanced work ("advanced", "premium", "full potential") never raises the
-  // starting level. A task starts at none and moves up only after genuine failed attempts; only an explicit effort request counts.
+  // Owner decision 2026-12-19: the words used to describe a task ("advanced", "premium") never set the level. What sets it is
+  // the task itself (structural complexity below), or the person plainly asking for full effort, which they are free to do.
+  const keepFast = KEEP_FAST.test(text);
+  if (FULL_CAPABILITY.test(text) && !keepFast && text.length >= SUBSTANTIAL_CHARS) return { effort: 'max', reason: 'explicit_capability' };
+  if (keepFast) return { effort: 'none', reason: 'default' };
+  const complexity = structuralComplexity(text);
+  if (complexity >= EXCEPTIONAL_SCORE) return { effort: 'max', reason: 'explicit_complexity' };
+  if (complexity >= HIGH_SCORE) return { effort: 'high', reason: 'explicit_complexity' };
   return { effort: 'none', reason: 'default' };
 }
 
