@@ -1,5 +1,6 @@
 'use client';
 
+import { unfinishedReplyText } from '@/lib/chatRunControl';
 import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import { AnswerSourcesContext } from '@/lib/answerSources';
@@ -584,6 +585,9 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                                   ? (msg.featureOutput as { content: string }).content
                                 : !loading && !msg.featureOutput && !msg.buildStopped && !msg.updateTrail
                                   ? (() => {
+                                      // What is really known about an empty reply: still running, or failed with its reason.
+                                      const savedState = unfinishedReplyText(msg);
+                                      if (savedState) return savedState;
                                       if (!(codeBuildActive || heavyBuildActive)) {
                                         return msg.executionActivity?.some((row) => row.id.includes('computer-step'))
                                           ? 'This task stopped before it finished, because the page was closed or reloaded. The steps above are what ran. Say "continue" and I will pick up from there.'

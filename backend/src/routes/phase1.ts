@@ -1,3 +1,5 @@
+import { beginChatRun, cancelChatRun, chatRunIds, replyFromBody, storeReplyIfClientGone as storeReply, type ChatReply } from './chatReplyPersistence.js';
+import { getSupabaseAdmin as getChatReplyDb } from '../config/supabase.js';
 import { readerPlaceRule } from '../ai/readerContext.js';
 import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
 import { publicWorkspaceResearchAnswer } from '../ai/researchAnswer.js';
@@ -396,6 +398,11 @@ function businessRuntimeFailure(
   );
 }
 
+/** Stores a finished reply (or its real failure) on the owner's saved message, only when the browser is no longer there to save it. */
+function storeReplyIfClientGone(req: AuthRequest, res: { destroyed: boolean; writable: boolean }, reply: ChatReply, cancelled: boolean): Promise<void> {
+  return storeReply(getChatReplyDb(), req.body, requireTenantContext(req.tenantContext), res, reply, cancelled);
+}
+
 /**
  * Semantic planning endpoint.
  */
@@ -779,6 +786,7 @@ router.post(
         );
     }
 
+    let detached: ReturnType<typeof beginChatRun> | null = null;
     try {
       const requiresBusinessRead =
         semanticGoal
@@ -1588,10 +1596,20 @@ router.post(
             )
           : message.trim();
 
+      // A run that names its saved conversation and message outlives the browser: a closed connection (chat switched,
+      // new chat, tab left) no longer stops it, only the explicit cancel route does, and the finished reply is stored.
+      // A request without those ids keeps the old rule: it stops when the client goes away.
+      const run = chatRunIds(req.body);
+      detached = run ? beginChatRun(userId, run.assistantMessageId) : null;
       const automaticSearch = new AbortController();
       const onClientClose = () => automaticSearch.abort();
-      if (res.destroyed) onClientClose();
-      else res.once('close', onClientClose);
+      if (!detached) {
+        if (res.destroyed) onClientClose();
+        else res.once('close', onClientClose);
+      }
+      const searchSignal = detached ? detached.signal : automaticSearch.signal;
+      const cancelled = () => Boolean(detached?.signal.aborted);
+      const storeAfterDisconnect = (reply: ChatReply) => storeReplyIfClientGone(req, res, reply, cancelled());
       let readFiles: Array<{ name: string; text: string }> = [];
       const result =
         await runChatPipeline(
@@ -1625,15 +1643,20 @@ router.post(
               : {}),
             workspaceSearch: {
               prompt: businessEvidence || businessToolkit ? undefined : message.trim(),
-              signal: automaticSearch.signal,
+              signal: searchSignal,
             },
           },
-        ).finally(() => res.off('close', onClientClose));
+        ).finally(() => { res.off('close', onClientClose); detached?.finish(); });
+
+      if (detached?.signal.aborted) return res.status(499).json({ error: 'Stopped', code: 'CANCELLED' });
 
       if (result.publicWebRetrieved || result.intent === 'research_unavailable') {
-        return res.json({ ...publicWorkspaceResearchAnswer(result), ...(readFiles.length ? { readFiles } : {}) });
+        const researched = { ...publicWorkspaceResearchAnswer(result), ...(readFiles.length ? { readFiles } : {}) } as Record<string, unknown>;
+        await storeAfterDisconnect(replyFromBody(researched, req.body?.mayHandOn === true));
+        return res.json(researched);
       }
 
+      await storeAfterDisconnect(replyFromBody(result as unknown as Record<string, unknown>, req.body?.mayHandOn === true));
       return res.json(
         {
           response:
@@ -1674,6 +1697,8 @@ router.post(
           Error & {
             code?: string;
           };
+      const stopped = Boolean(detached?.signal.aborted);
+      detached?.finish();
 
       if (
         error.code ===
@@ -1708,6 +1733,7 @@ router.post(
             '',
         )
       ) {
+        await storeReplyIfClientGone(req, res, { kind: 'failed', reason: error.message }, stopped);
         return res
           .status(
             402,
@@ -1743,6 +1769,7 @@ router.post(
           err,
         );
 
+      await storeReplyIfClientGone(req, res, { kind: 'failed', reason: failure.body.error }, stopped);
       return res
         .status(
           failure.status,
@@ -1754,7 +1781,18 @@ router.post(
   },
 );
 
-
+/**
+ * Stop for one answer. The browser closing is not a stop: a run that names its saved message keeps going and stores its
+ * reply. Only this request cancels it, and only for the signed-in owner of that run.
+ */
+router.post('/chat/cancel', (req: AuthRequest, res) => {
+  const userId = requireUserId(req);
+  if (!userId) return res.status(401).json({ error: 'Sign in required', code: 'UNAUTHORIZED' });
+  const id = typeof req.body?.assistantMessageId === 'string' ? req.body.assistantMessageId : '';
+  const ids = chatRunIds({ sessionId: 'placeholder-session', assistantMessageId: id });
+  if (!ids) return res.status(400).json({ error: 'assistantMessageId required', code: 'INVALID_REQUEST' });
+  return res.json({ cancelled: cancelChatRun(userId, ids.assistantMessageId) });
+});
 
 /**
  * Creates a fresh provider authorization

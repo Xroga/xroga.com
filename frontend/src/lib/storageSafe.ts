@@ -111,7 +111,7 @@ export function messagesForStorage(messages: ChatMessage[]): ChatMessage[] {
 
 export function isEmptyAssistantPlaceholder(message: ChatMessage): boolean {
   return message.role === 'assistant' && !message.content?.trim() && !message.featureOutput
-    && !message.executionActivity?.length && !message.agent && !message.stoppedRunId;
+    && !message.executionActivity?.length && !message.agent && !message.stoppedRunId && !message.replyState;
 }
 
 export function sidebarMessagesForStorage(messages: ChatMessage[]): ChatMessage[] {
