@@ -35,7 +35,7 @@ import { runBrowserData } from './browser-data';
 import { countRun, deleteMacro, describeMacro, expandVars, httpRefusalFor, httpUrlsOf, macrosFor, jsonOfFetchText, missingShape, placeholdersOf, refusalFor, saveMacro, sessionGetsOf, sessionRefusalFor } from './macro-tool';
 import { tableToObjects } from '@src/browser-control/core/tools/extract-rows';
 import type { ExtractedTable } from '@src/browser-control/probe/source';
-import { describePoolHit, poolCandidate, relatedNote, searchPool, searchWorkflows, POOL_SUGGEST_MIN } from './aas-skills';
+import { describePoolHit, pickStrong, poolCandidate, relatedNote, searchPool, searchWorkflows, POOL_SUGGEST_MIN } from './aas-skills';
 import { renderSiteOps, siteOpsFor } from './site-ops';
 import { describeExtraHit, extraCandidate, extraFiles, searchExtra } from './extra-pool';
 import { runExportWorkflow } from './export-workflow-tool';
@@ -2657,7 +2657,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       const bundled = searchSkills(asked, { url, limit: 3 }).filter(h => h.score >= 12);
       for (const h of extraHits) { const c = await extraCandidate(h.id); if (c) this.#online.set(c.id, c); }
       const fit = hits.filter(h => h.score >= POOL_SHOW_MIN);
-      const strong = fit[0] && fit[0].score >= POOL_SUGGEST_MIN ? fit[0] : undefined;
+      const strong = pickStrong(fit);
       let loadedId = '';
       let loadedText = '';
       const open = (c: OnlineCandidate) => { this.#online.set(c.id, c); loadedId = c.id; loadedText = renderOnline({ ...c, text: c.text ?? "" }); };

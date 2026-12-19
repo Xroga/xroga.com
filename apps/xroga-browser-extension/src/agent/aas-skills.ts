@@ -183,6 +183,14 @@ export async function searchPool(query: string, limit = 5): Promise<PoolHit[]> {
 
 /** Measured 2026-12-02: real fits score 29 to 58 (Google Sheets, Meta Ads), and a drawing task got an Azure speech skill at 16.5 and was handed its text as the best method. Below this a skill is not mentioned, and so it is never loaded into the first turn. */
 export const POOL_SUGGEST_MIN = 30;
+/** A lower bar for opening a skill for the model when it clearly leads: measured on real requests, good fits score 24 to 50 and the second best is usually 10% or more behind. */
+export const POOL_OPEN_MIN = 22;
+export function pickStrong<T extends { score: number }>(fit: T[]): T | undefined {
+  const top = fit[0];
+  if (!top) return undefined;
+  if (top.score >= POOL_SUGGEST_MIN) return top;
+  return top.score >= POOL_OPEN_MIN && (!fit[1] || top.score >= fit[1].score * 1.1) ? top : undefined;
+}
 
 /** Whether a request fits the pool well enough to mention it unasked: a plain match on at least two of its words. */
 export async function poolSuggestions(request: string, limit = 3): Promise<PoolHit[]> {
