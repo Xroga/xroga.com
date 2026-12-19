@@ -37,7 +37,8 @@ export function phaseWhy(session: BuildSession, running: boolean): string | unde
   if (session.status === 'repairing') {
     const failure = (session.check?.failures ?? []).find((text) => text && !/^On screen when it failed/.test(text));
     if (!failure) return undefined;
-    const reason = inPlainWords(failure).replace(/\s+/g, ' ').trim();
+    const named = /^Traceback/.test(failure) ? failure.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).at(-1) ?? failure : failure;
+    const reason = inPlainWords(named).replace(/\s+/g, ' ').trim();
     return `Fixing what the last run showed: ${reason.length > 180 ? reason.slice(0, 177).replace(/\s+\S*$/, '') + '…' : reason}`;
   }
   return undefined;

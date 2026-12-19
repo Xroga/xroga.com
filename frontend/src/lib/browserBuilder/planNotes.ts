@@ -29,8 +29,9 @@ export function noteWritten(plan: PlanStep[], files: BuildFiles, changing: boole
 export function noteRepair(plan: PlanStep[], failures: string[], round: number): PlanStep[] {
   // A page dump taken at the moment of failure is for the repair, not for the reader.
   const shown = failures.filter((failure) => !/^On screen when it failed/.test(failure));
-  const first = shown[0];
-  if (!first) return plan;
+  // A traceback is named by its last line, the error itself, not by the top of the stack.
+  const headline = (failure: string) => (/^Traceback/.test(failure) ? failure.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).at(-1) ?? failure : failure);
+  const first = shown[0] === undefined ? undefined : headline(shown[0]);  if (!first) return plan;
   const settled = plan.map((step) => (step.id.startsWith(NOTE + 'repair-') ? { ...step, status: 'done' as const } : step));
   return put(settled, [{ id: NOTE + 'repair-' + round, title: `Fixing: ${short(first)}${shown.length > 1 ? ` (+${shown.length - 1} more)` : ''}`, status: 'active' }]);
 }

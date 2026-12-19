@@ -35,3 +35,9 @@ test('a page dump is never shown as the reason for a repair', () => {
   const plan = noteRepair(base, ['On screen when it failed: h1', 'The button “Book” does nothing'], 1);
   assert.equal(plan.find(s => s.id === 'note-repair-1')!.title, 'Fixing: The button “Book” does nothing');
 });
+
+test('a Python traceback is named by its error line, not the top of the stack', () => {
+  const plan = noteRepair([{ id: 'a', title: 'Build', status: 'done' }], ['Traceback (most recent call last):\n  File "main.py", line 3, in <module>\nKeyError: \'amount\''], 1);
+  assert.match(plan.at(-1)!.title, /KeyError/);
+  assert.doesNotMatch(plan.at(-1)!.title, /Traceback/);
+});
