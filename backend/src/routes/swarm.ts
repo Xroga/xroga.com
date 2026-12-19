@@ -521,9 +521,8 @@ router.post('/subagents', (req: AuthRequest, res) => withRunAttempt(async () => 
     // The page may choose the id so it can follow the run while this request is still open. Anyone else's id cannot be taken over:
     // the first save is bound to the caller and the primary key refuses a second owner.
     const runId = isValidClientRunId(req.body?.runId) ? req.body.runId : randomUUID();
-    const controller = new AbortController();
-    req.on('close', () => { if (!res.writableEnded) controller.abort(); });
-    const run = createSubAgentRun(runId, context, { context, userId: req.userId }, goal, controller.signal);
+    // Leaving the page, switching chats or closing the tab does not stop the run. Only the explicit cancel route does.
+    const run = createSubAgentRun(runId, context, { context, userId: req.userId }, goal);
     activeSubAgentRuns.set(runId, run);
     try { await run.run(); } finally { activeSubAgentRuns.delete(runId); }
     return res.json(summarize(run.snapshot));

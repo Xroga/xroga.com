@@ -916,6 +916,8 @@ function todosForBuild(
     | 'deploy'
     | 'done',
   researchState: ResearchTodoState = 'omit',
+  /** Request-specific wording (for example the real file list), replacing the generic label for that step. */
+  labels: Partial<Record<string, string>> = {},
 ) {
   const all = [
     { id: 'route', label: 'Understand your request' },
@@ -929,8 +931,9 @@ function todosForBuild(
     { id: 'deploy', label: 'Publish if asked' },
   ] as const;
 
-  const steps =
-    researchState === 'omit' ? all.filter((s) => s.id !== 'research') : [...all];
+  const steps = (
+    researchState === 'omit' ? all.filter((s) => s.id !== 'research') : [...all]
+  ).map((s) => ({ ...s, label: labels[s.id] ?? s.label }));
 
   const order = steps.map((s) => s.id);
   const idx = step === 'done' ? order.length : Math.max(0, order.indexOf(step));
@@ -1919,9 +1922,16 @@ if(opts.deliveryClaim){
   /** Tracks whether research ran / skipped so todos never green-check empty research. */
   let researchState: ResearchTodoState = 'omit';
   let modelSwitches = 0;
+  /** Filled from the architect's real file plan, so the plan shows this build's files instead of generic steps. */
+  let planLabels: Partial<Record<string, string>> = {};
   const todos = (
     step: Parameters<typeof todosForBuild>[0],
-  ) => todosForBuild(step, researchState);
+  ) => todosForBuild(step, researchState, planLabels);
+  const labelFromPlan = (files: readonly string[]) => {
+    if (!files.length) return;
+    const shown = files.slice(0, 4).join(', ') + (files.length > 4 ? ` and ${files.length - 4} more` : '');
+    planLabels = { architect: `Design ${files.length} ${files.length === 1 ? 'file' : 'files'}`, build: `Write ${shown}` };
+  };
   const emitModelSwitch = (_from: ModelId, _to: ModelId) => {
     modelSwitches += 1;
     emit({
@@ -3217,6 +3227,7 @@ publicationReason:
         files: plan.files.map((f) => f.path),
         notes: plan.notes,
       };
+      labelFromPlan(architectPlanSummary.files);
       emit({
         agent: 'architect',
         status: 'planned',
@@ -3227,8 +3238,8 @@ publicationReason:
       });
     } else {
       await assertCanUseModel(opts.userId, 'deepseek_v4_1_flash_1017');
-      // Cap Architect wait so a hung OpenRouter call cannot freeze the UI for 5+ minutes
-      const ARCHITECT_MS = 45_000;
+      // No fixed cap: the architect call ends when the model answers, when the person cancels, or when the provider
+      // call itself fails. Cancelling still stops it at once.
       const plan = await Promise.race([
         runArchitectPlan({
           userId: opts.userId,
@@ -3238,15 +3249,10 @@ publicationReason:
           isUpdate,
         }),
         new Promise<never>((_, reject) => {
-          const t = setTimeout(() => {
-            reject(new Error(`Architect timed out after ${ARCHITECT_MS / 1000}s`));
-          }, ARCHITECT_MS);
+          if (opts.signal?.aborted) reject(Object.assign(new Error('Build cancelled'), { code: 'BUILD_CANCELLED' }));
           opts.signal?.addEventListener(
             'abort',
-            () => {
-              clearTimeout(t);
-              reject(Object.assign(new Error('Build cancelled'), { code: 'BUILD_CANCELLED' }));
-            },
+            () => reject(Object.assign(new Error('Build cancelled'), { code: 'BUILD_CANCELLED' })),
             { once: true },
           );
         }),
@@ -3258,6 +3264,7 @@ publicationReason:
         files: plan.files.map((f) => f.path),
         notes: plan.notes,
       };
+      labelFromPlan(architectPlanSummary.files);
       emit({
         agent: 'architect',
         status: 'planned',
