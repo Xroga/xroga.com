@@ -518,7 +518,9 @@ router.post('/subagents', (req: AuthRequest, res) => withRunAttempt(async () => 
   if (!goal) return res.status(400).json({ error: 'goal required' });
   try {
     const context = requireTenantContext(req.tenantContext);
-    const runId = randomUUID();
+    // The page may choose the id so it can follow the run while this request is still open. Anyone else's id cannot be taken over:
+    // the first save is bound to the caller and the primary key refuses a second owner.
+    const runId = isValidClientRunId(req.body?.runId) ? req.body.runId : randomUUID();
     const controller = new AbortController();
     req.on('close', () => { if (!res.writableEnded) controller.abort(); });
     const run = createSubAgentRun(runId, context, { context, userId: req.userId }, goal, controller.signal);
