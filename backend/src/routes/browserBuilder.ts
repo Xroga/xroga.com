@@ -101,7 +101,7 @@ router.post('/step', (req, res, next) => {
   // A reply that arrives in pieces is working within seconds. One that sends nothing for this long is stuck, and asking
   // again is quick (a failed request is not charged); waiting out the full minute and a quarter made a one-line edit take
   // a minute and a half when the first call stalled and the second answered in twelve seconds.
-  const quiet = stallGuard(controller.signal, live ? 25_000 : undefined);
+  const quiet = stallGuard(controller.signal, live ? 25_000 : undefined, live ? 90_000 : undefined);
   const startedAt = Date.now();
   let firstAt = 0;
   let received = '';

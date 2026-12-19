@@ -37,3 +37,13 @@ test('the record of a call says whether anything ever came back and when it went
   assert.equal(seen.replies, 2);
   assert.ok(seen.firstReplyMs! >= 20 && seen.quietMs! >= 20 && seen.totalMs! >= 80);
 });
+
+test('the wait for the first piece has its own, longer limit than the gaps after it', async () => {
+  const guard = stallGuard(new AbortController().signal, 40, 300);
+  guard.alive(); // request sent: the provider may still be connecting
+  await pause(120);
+  assert.equal(guard.stalled, false, 'a slow start is not a hang');
+  guard.alive(); // first piece arrives: from here a gap this long is a hang
+  await pause(120);
+  assert.equal(guard.stalled, true);
+});
