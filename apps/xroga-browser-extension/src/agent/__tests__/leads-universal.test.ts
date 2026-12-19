@@ -124,3 +124,15 @@ describe('router sends wide requests to workers', () => {
   ])('%s', text => { expect(routeFor(text).offerWorkers).toBe(true); });
   it('leaves a small task alone', () => { expect(routeFor('open example.com and tell me the title').offerWorkers).toBe(false); });
 });
+
+import { concentration } from '../leads';
+describe('one-source runs', () => {
+  const mk = (url: string): Lead => ({ id: url, name: 'x', stage: 'new', notes: [], createdAt: '2026-12-19', updatedAt: '2026-12-19', url } as unknown as Lead);
+  it('flags most leads from one host, not a mixed run or a small one', () => {
+    const one = Array.from({ length: 8 }, (_, i) => mk(`https://www.freelancer.com/projects/${i}`));
+    expect(concentration(one)?.host).toContain('freelancer');
+    expect(concentration(one.slice(0, 4))).toBeUndefined();
+    const mixed = [...one.slice(0, 3), mk('https://reddit.com/r/a/1'), mk('https://linkedin.com/posts/b'), mk('https://forum.example.org/t/2')];
+    expect(concentration(mixed)).toBeUndefined();
+  });
+});

@@ -112,6 +112,7 @@ import type { ResolvedModel } from './run';
 import { addedGuidance, LOAD_TOOLS, namedTools } from './tool-selection';
 import { allTools, DONE_TOOL, kindOf, PAGE_ACTIONS } from './tools';
 import type { AgentTool, ToolKind } from './tools';
+import { browserLeadStore, concentration, type Lead } from './leads';
 
 /** Every tool result is capped; a cut keeps a boundary's end marker. */
 /** Optional lookups before the first model request (skill catalogues, tool servers, site guides) never hold the start of the work longer than this. */
@@ -1483,6 +1484,15 @@ ${ledger}` : ''),
         return { call, kind, isError: true, text: `Not accepted as success yet: ${unseen.map(v => `"${v}"`).join(', ')} ${unseen.length === 1 ? 'does' : 'do'} not appear in anything this run read. Check ${unseen.length === 1 ? 'it' : 'each'} at its source on the page and correct the answer, or remove ${unseen.length === 1 ? 'it' : 'them'}; then call done again.` };
       }
     }
+    // Client hunting that drew almost everything from one site is sent back once: the person asked for many kinds of places, and a marketplace's own listings are not direct clients.
+    if (outcomeArg === 'success' && !this.#spreadRefused && !this.#recoveryReadOnly && this.options.startedAt) {
+      const mine = await browserLeadStore.get().then(all => all.filter(l => l.createdAt >= this.options.startedAt!)).catch(() => [] as Lead[]);
+      const c = concentration(mine);
+      if (c) {
+        this.#spreadRefused = true;
+        return { call, kind, isError: true, text: `Not accepted as success yet: ${c.n} of the ${c.total} leads saved in this run come from ${c.host}${c.hosts > 1 ? ' and one other place' : ''}. The person asked for many different kinds of places, and a marketplace's own listings are not direct clients. Keep what is good, and now look in the person's own tabs at places where people ask in their own words: Reddit threads and communities, LinkedIn posts, Facebook and Discord groups, niche forums and boards, blog and news comments, local business sites that show the need. Search with web_search (site:reddit.com, site:linkedin.com/posts and others), open the pages, and save each new lead with its source. Then call done again with the counts per place.` };
+      }
+    }
     this.#doneRefusals = 0;
     if (outcomeArg === 'success' && this.#plan.active && this.#plan.settleForSuccess()) this.#emitPlan();
     const lost = unverifiedLines(this.#debt);
@@ -1664,6 +1674,7 @@ ${ledger}` : ''),
   /** Not a limit and not a stop: when the evidence says the run is in trouble (calls failing, no step finished for minutes), a separate read of the recent trace suggests one different approach. Never throws. */
   /** Tool results since the model last touched the plan. A plan nobody updates reads "0 of 5" however much was done, so the model is reminded, in code and without a model call. */
   #sincePlan = 0;
+  #spreadRefused = false;
   async #planReminder(): Promise<void> {
     if (!this.#plan.active || this.#sincePlan < 12) return;
     this.#sincePlan = 0;

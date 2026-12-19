@@ -247,7 +247,7 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
   description:
     'Find people and companies asking for help or offering paid work, across many public sources at once, in one call: ' +
     Object.entries(SOURCES).map(([id, s]) => `${id} (${s.about})`).join(', ') +
-    '. Use it FIRST for client hunting, job or freelance hunting and finding demand for a product or service. ' +
+    '. Use it FIRST for client hunting, job or freelance hunting and finding demand for a product or service, but it is only a start: marketplace listings are not direct clients, and a run whose leads nearly all come from one site is sent back. Then go on to the places in the person\'s own tabs (Reddit, LinkedIn posts, groups, forums, niche boards). ' +
     'Give several short queries in the words the other side would write ("need a web designer", "react contract", "looking for bookkeeper"); more queries find more. ' +
     'Results start with the closest matches of each source, and a later search leaves out what you already saw. Each has their address, author and any email in the post; judge each one (someone selling the same service is not a client). ' +
     'For Reddit, LinkedIn, Facebook, Upwork and other sites not listed, also use web_search with site: (for example site:reddit.com) or open them in the person’s own tabs.',

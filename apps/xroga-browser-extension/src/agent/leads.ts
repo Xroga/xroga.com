@@ -240,6 +240,15 @@ export function funnel(all: Lead[]): string {
   ].join('\n');
 }
 
+/** One place giving most of a run's leads: the host and its share, when there are enough leads to judge and fewer than three places. */
+export function concentration(all: Lead[]): { host: string; n: number; total: number; hosts: number } | undefined {
+  if (all.length < 6) return undefined;
+  const hosts = new Map<string, number>();
+  for (const l of all) { const h = hostOf(l.url || l.website) || low(l.source) || 'unknown'; hosts.set(h, (hosts.get(h) ?? 0) + 1); }
+  const [host, n] = [...hosts].sort((a, b) => b[1] - a[1])[0]!;
+  return n / all.length > 0.6 && hosts.size < 3 ? { host, n, total: all.length, hosts: hosts.size } : undefined;
+}
+
 /** Where the book's leads came from. One site giving most of them, or one kind of buyer, is said plainly so the search moves to other places. */
 export function spread(all: Lead[]): string {
   if (all.length < 4) return '';
