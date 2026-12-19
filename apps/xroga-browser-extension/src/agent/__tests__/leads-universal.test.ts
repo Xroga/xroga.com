@@ -89,3 +89,15 @@ describe('outreach hard rules', () => {
     expect((await manageOutreach({ action: 'check', to: 'nobody@x.example', text: 'Hello there, a specific note.' }, s, clock)).text).toContain('not on any lead');
   });
 });
+
+describe('the person\'s own accounts in the profile', () => {
+  it('keeps where leads live, which mailbox sends, and the permission level', async () => {
+    let p = {}; let d: Lead[] = [];
+    const s: LeadStore = { get: async () => d, set: async x => { d = x; }, profile: { get: async () => p, set: async x => { p = x; } } };
+    await manageLeads({ action: 'profile', profile: { storage: 'Google Sheet "Leads 2026", open in a tab', email: 'Spacemail, signed in at its webmail tab', permission: 'ask_each' } }, s, clock);
+    const shown = (await manageLeads({ action: 'profile' }, s, clock)).text;
+    expect(shown).toContain('storage: Google Sheet');
+    expect(shown).toContain('email: Spacemail');
+    expect(shown).toContain('permission: ask_each');
+  });
+});

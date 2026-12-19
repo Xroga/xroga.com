@@ -74,9 +74,13 @@ export interface LeadStore {
 /** What the person sells and who buys it, learned once (from their site, files or chat) and used for every hunt, so they are not asked again. Every field is the person's own words or read from their own pages. */
 export interface SalesProfile {
   offer?: string; buyers?: string; regions?: string; budget?: string; proof?: string; avoid?: string; tone?: string; website?: string; updatedAt?: string;
+  /** The person's OWN services, in their words, each with how it is reached (a tab already signed in, an address, an API): where leads are kept, which mailbox sends, SMS, social accounts. Xroga works through these; it never asks the person to change provider. */
+  storage?: string; email?: string; sms?: string; social?: string;
+  /** What Xroga may do on its own for outreach and posting: draft_only, ask_each, or an authorized scope in the person's words (for example "send the approved first e-mail to these 20 leads, nothing else"). */
+  permission?: string;
 }
 export const PROFILE_KEY = 'xroga-sales-profile';
-const PROFILE_FIELDS = ['offer', 'buyers', 'regions', 'budget', 'proof', 'avoid', 'tone', 'website'] as const;
+const PROFILE_FIELDS = ['offer', 'buyers', 'regions', 'budget', 'proof', 'avoid', 'tone', 'website', 'storage', 'email', 'sms', 'social', 'permission'] as const;
 
 export const browserLeadStore: LeadStore = {
   get: async () => ((await chrome.storage.local.get(LEADS_KEY))[LEADS_KEY] as Lead[] | undefined) ?? [],
@@ -106,7 +110,7 @@ export const LEADS_TOOL: AgentTool = {
     type: 'object',
     properties: {
       action: { type: 'string', enum: ['save', 'update', 'list', 'remove', 'csv', 'board', 'rank', 'duplicates', 'merge', 'profile', 'funnel'] },
-      profile: { type: 'object', description: 'For profile: fields to set (offer, buyers, regions, budget, proof, avoid, tone, website). Without it, profile shows what is stored', properties: { offer: { type: 'string' }, buyers: { type: 'string' }, regions: { type: 'string' }, budget: { type: 'string' }, proof: { type: 'string' }, avoid: { type: 'string' }, tone: { type: 'string' }, website: { type: 'string' } }, additionalProperties: false },
+      profile: { type: 'object', description: 'For profile: fields to set (offer, buyers, regions, budget, proof, avoid, tone, website, plus the own storage, email, sms, social and permission). Without it, profile shows what is stored', properties: { offer: { type: 'string' }, buyers: { type: 'string' }, regions: { type: 'string' }, budget: { type: 'string' }, proof: { type: 'string' }, avoid: { type: 'string' }, tone: { type: 'string' }, website: { type: 'string' }, storage: { type: 'string', description: 'Where the person keeps leads (their sheet, CRM, database) and how it is opened' }, email: { type: 'string', description: 'The mailbox outreach goes through (any provider) and how it is reached' }, sms: { type: 'string' }, social: { type: 'string' }, permission: { type: 'string', description: 'draft_only, ask_each, or the scope the person authorized, in their words' } }, additionalProperties: false },
       leads: {
         type: 'array',
         description: 'For save: the leads. For update: each needs id, email or url, plus what changes.',
