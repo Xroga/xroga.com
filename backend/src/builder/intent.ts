@@ -25,6 +25,9 @@ export function classifyBuilderIntent(prompt: string, context: { hasProject: boo
   if (!text) return 'other';
   if (EXPLICIT_NEW.test(text)) return 'new_product';
   if (!context.hasProject) return NEW_PRODUCT.test(text) ? 'new_product' : 'other';
+  // A request that opens with a build verb and names a product is a new product unless it points at the current one
+  // ("my site", "the page"): words such as "Center" in a clinic's name must not read as a change verb.
+  if (/^\W*(?:please\s+|now\s+|can\s+you\s+)?(?:build|create|generate|design|develop)\b/i.test(text) && NEW_PRODUCT.test(text) && !PROJECT_REFERENCE.test(text)) return 'new_product';
   if (CHANGE_VERB.test(text)) return 'followup';
   if (QUESTION.test(text)) return 'other';
   if (PROJECT_REFERENCE.test(text)) return 'followup';

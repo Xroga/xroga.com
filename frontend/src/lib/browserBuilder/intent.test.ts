@@ -5,7 +5,7 @@ import { classifyBuilderIntent } from './intent.ts';
 const inProject = (p: string) => classifyBuilderIntent(p, { hasProject: true });
 
 test('a different product in the same chat is a new product, not a change', () => {
-  for (const p of ['Build a small Pomodoro timer web app with start, pause, reset and a session counter.', 'Create a landing page for my bakery', 'make a new app for tracking expenses', 'start over', 'Build me a restaurant website'])
+  for (const p of ['Build a small Pomodoro timer web app with start, pause, reset and a session counter.', 'Create a landing page for my bakery', 'make a new app for tracking expenses', 'start over', 'Build me a restaurant website', 'Build a modern multi-section website for Oris Dental Center in Mirdif with services, doctors, pricing, a booking form and a map section.', 'Create a website for Align Studio with a pricing table'])
     assert.equal(inProject(p), 'new_product', p);
 });
 test('changes to the current build continue it', () => {
