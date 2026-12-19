@@ -1,4 +1,4 @@
-import { beginChatRun, cancelChatRun, chatRunIds, persistChatReply, type ChatReply } from './chatReplyPersistence.js';
+import { beginChatRun, cancelChatRun, chatRunIds, replyFromBody, storeReplyIfClientGone as storeReply, type ChatReply } from './chatReplyPersistence.js';
 import { getSupabaseAdmin as getChatReplyDb } from '../config/supabase.js';
 import { readerPlaceRule } from '../ai/readerContext.js';
 import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
@@ -398,26 +398,9 @@ function businessRuntimeFailure(
   );
 }
 
-/** What the person would have been shown, as the message the saved conversation keeps. */
-function replyFromBody(body: Record<string, unknown>, mayHandOn: boolean): ChatReply {
-  const content = typeof body.response === 'string' ? body.response.trim() : '';
-  // The early answer says it needs more than words by writing a marker; with the browser gone nobody can take it on.
-  if (!content || (mayHandOn && content.startsWith('[[more'))) {
-    return { kind: 'failed', reason: 'The reply needed more steps and could not continue after you left. Send it again.' };
-  }
-  return { kind: 'answer', content, webSources: body.webSources, pictureUrls: body.pictureUrls, publicWebRetrieved: body.publicWebRetrieved };
-}
-
 /** Stores a finished reply (or its real failure) on the owner's saved message, only when the browser is no longer there to save it. */
-async function storeReplyIfClientGone(req: AuthRequest, res: { destroyed: boolean; writable: boolean }, reply: ChatReply, cancelled: boolean): Promise<void> {
-  const run = chatRunIds(req.body);
-  if (!run || cancelled || !(res.destroyed || !res.writable)) return;
-  try {
-    const outcome = await persistChatReply(getChatReplyDb(), requireTenantContext(req.tenantContext), run, reply);
-    console.info('[phase1/chat] stored reply after disconnect', { outcome, kind: reply.kind });
-  } catch (storeError) {
-    console.error('[phase1/chat] could not store reply after disconnect', { message: (storeError as Error).message });
-  }
+function storeReplyIfClientGone(req: AuthRequest, res: { destroyed: boolean; writable: boolean }, reply: ChatReply, cancelled: boolean): Promise<void> {
+  return storeReply(getChatReplyDb(), req.body, requireTenantContext(req.tenantContext), res, reply, cancelled);
 }
 
 /**

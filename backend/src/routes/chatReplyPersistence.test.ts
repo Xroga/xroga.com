@@ -8,7 +8,7 @@ import { TenantAccessError } from '../security/tenantErrors.js';
 import router from './phase1.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import {
-  applyReplyToMessages, beginChatRun, cancelChatRun, chatRunIds, hasUnfinishedReply, keepFinishedReplies, persistChatReply,
+  applyReplyToMessages, beginChatRun, replyFromBody, storeReplyIfClientGone, cancelChatRun, chatRunIds, hasUnfinishedReply, keepFinishedReplies, persistChatReply,
 } from './chatReplyPersistence.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
@@ -17,8 +17,9 @@ const ids = { sessionId: 'session-aaaa-1111', assistantMessageId: 'assistant-bbb
 type Row = Record<string, unknown>;
 
 /** A small in-memory PostgREST for terminal_sessions: filters by user_id and id like the real routes do. */
-function fakeDatabase(rows: Row[]) {
+function fakeDatabase(rows: Row[], rpc?: (body: unknown) => Response) {
   const writes: Array<{ method: string; body: unknown }> = [];
+  const rpcCalls: unknown[] = [];
   const pick = (url: URL) => rows.filter(row => ['user_id', 'id'].every(key => {
     const filter = url.searchParams.get(key);
     return !filter || row[key] === filter.replace(/^eq\./, '');
@@ -31,6 +32,7 @@ function fakeDatabase(rows: Row[]) {
       ? (found.length ? Response.json(found[0]) : Response.json({ code: 'PGRST116', message: 'no rows', details: 'The result contains 0 rows' }, { status: 406 }))
       : Response.json(found);
     if (method === 'GET') return reply(pick(url));
+    if (url.pathname.includes('/rpc/')) { rpcCalls.push(JSON.parse(String(init?.body))); return rpc ? rpc(rpcCalls.at(-1)) : Response.json({ code: 'PGRST202', message: 'Could not find the function' }, { status: 404 }); }
     const body = JSON.parse(String(init?.body));
     writes.push({ method, body });
     if (method === 'POST') {
@@ -41,7 +43,7 @@ function fakeDatabase(rows: Row[]) {
     for (const row of found) Object.assign(row, body);
     return reply(found);
   } } });
-  return { db, writes };
+  return { db, writes, rpcCalls };
 }
 
 const savedConversation = (messages: unknown[]): Row => ({
@@ -169,4 +171,60 @@ test('POST /chat/cancel stops the signed-in owner\'s run and requires sign-in', 
   assert.deepEqual(await (await cancel({ 'x-user': owner }, { assistantMessageId: ids.assistantMessageId })).json(), { cancelled: true });
   assert.equal(run.signal.aborted, true);
   run.finish();
+});
+
+test('the atomic database patch is used when it exists, and its errors are not hidden', async () => {
+  const rows = [savedConversation([question, pending])];
+  const ok = fakeDatabase(rows, () => Response.json('saved'));
+  const context = createTenantContext({ userId: owner, via: 'local_jwt' });
+  assert.equal(await persistChatReply(ok.db, context, ids, { kind: 'answer', content: 'Whole.' }), 'saved');
+  assert.equal(ok.writes.length, 0);
+  assert.deepEqual((ok.rpcCalls[0] as Record<string, unknown>).p_user, owner);
+  const broken = fakeDatabase([savedConversation([question, pending])], () => Response.json({ code: 'XX000', message: 'database down' }, { status: 500 }));
+  await assert.rejects(persistChatReply(broken.db, context, ids, { kind: 'answer', content: 'x' }), (error: unknown) => (error as { message?: string }).message === 'database down');
+});
+
+test('through a real connection: the browser leaves, the run is not cancelled, the reply is stored', async t => {
+  const rows = [savedConversation([question, pending])];
+  const { db } = fakeDatabase(rows);
+  const context = createTenantContext({ userId: owner, via: 'local_jwt' });
+  const verdicts: Record<string, { stored: boolean; cancelledBySocket: boolean }> = {};
+  const app = express();
+  app.use(express.json());
+  // The same shape the /chat route uses: the run is registered, nothing listens to the socket closing, the answer is
+  // produced later, and storing happens only when the client is gone.
+  app.post('/chat', async (req, res) => {
+    const run = chatRunIds(req.body)!;
+    const detached = beginChatRun(owner, run.assistantMessageId);
+    await new Promise(resolve => setTimeout(resolve, 150));
+    const gone = res.destroyed || !res.writable;
+    await storeReplyIfClientGone(db, req.body, context, res, replyFromBody({ response: 'The finished answer.' }, false), detached.signal.aborted);
+    verdicts[String(req.body.label)] = { stored: gone, cancelledBySocket: detached.signal.aborted };
+    detached.finish();
+    if (!gone) res.json({ response: 'The finished answer.' });
+  });
+  const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(async () => { server.close(); await once(server, 'close'); });
+  const address = server.address(); assert.ok(address && typeof address !== 'string');
+  const url = `http://127.0.0.1:${address.port}/chat`;
+  const controller = new AbortController();
+  const request = fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...ids, label: 'left' }), signal: controller.signal }).catch(() => undefined);
+  setTimeout(() => controller.abort(), 40);
+  await request;
+  await new Promise(resolve => setTimeout(resolve, 400));
+  assert.deepEqual(verdicts.left, { stored: true, cancelledBySocket: false });
+  assert.equal((rows[0]!.messages as Row[])[1]!.content, 'The finished answer.');
+});
+
+test('a client that stays connected saves for itself; a stopped run stores nothing', async () => {
+  const rows = [savedConversation([question, pending])];
+  const { db, writes } = fakeDatabase(rows);
+  const context = createTenantContext({ userId: owner, via: 'local_jwt' });
+  const reply = replyFromBody({ response: 'Answer.' }, false);
+  await storeReplyIfClientGone(db, ids, context, { destroyed: false, writable: true }, reply, false);
+  await storeReplyIfClientGone(db, ids, context, { destroyed: true, writable: false }, reply, true);
+  await storeReplyIfClientGone(db, { message: 'no ids' }, context, { destroyed: true, writable: false }, reply, false);
+  assert.equal(writes.length, 0);
+  assert.equal(replyFromBody({ response: '[[more:build]]' }, true).kind, 'failed');
+  assert.equal(replyFromBody({ response: '' }, false).kind, 'failed');
 });

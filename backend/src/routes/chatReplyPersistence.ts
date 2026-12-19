@@ -131,6 +131,10 @@ const RETURN_COLUMNS = 'id, message_count, updated_at';
  */
 export async function persistChatReply(db: SupabaseClient, context: TenantContext, ids: ChatRunIds, reply: ChatReply): Promise<PersistOutcome> {
   const scope = requireTenantContext(context);
+  // Preferred: one atomic patch under a row lock (migration 20261219130000). Until it exists the read-modify-write below is used.
+  const atomic = await db.rpc('terminal_session_patch_message', { p_user: scope.userId, p_session: ids.sessionId, p_message: ids.assistantMessageId, p_patch: replyFields(reply) });
+  if (!atomic.error && (atomic.data === 'saved' || atomic.data === 'kept' || atomic.data === 'no_session')) return atomic.data;
+  if (atomic.error && !/PGRST202|42883|could not find the function/i.test(`${atomic.error.code ?? ''} ${atomic.error.message ?? ''}`)) throw atomic.error;
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data, error } = await db.from('terminal_sessions').select(ROW_COLUMNS).eq('user_id', scope.userId).eq('id', ids.sessionId).maybeSingle();
     if (error) throw error;
@@ -165,4 +169,31 @@ export async function persistChatReply(db: SupabaseClient, context: TenantContex
     if (present) return 'saved';
   }
   return 'unconfirmed';
+}
+
+/** What the person would have been shown, as the message the saved conversation keeps. */
+export function replyFromBody(body: Record<string, unknown>, mayHandOn: boolean): ChatReply {
+  const content = typeof body.response === 'string' ? body.response.trim() : '';
+  // The early answer says it needs more than words by writing a marker; with the browser gone nobody can take it on.
+  if (!content || (mayHandOn && content.startsWith('[[more'))) {
+    return { kind: 'failed', reason: 'The reply needed more steps and could not continue after you left. Send it again.' };
+  }
+  return { kind: 'answer', content, webSources: body.webSources, pictureUrls: body.pictureUrls, publicWebRetrieved: body.publicWebRetrieved };
+}
+
+/**
+ * Stores a finished reply (or its real failure) on the owner's saved message, only when the browser is no longer there to
+ * save it and the person did not press Stop. A storage failure is logged and never changes the response.
+ */
+export async function storeReplyIfClientGone(
+  db: SupabaseClient, body: unknown, context: TenantContext, res: { destroyed: boolean; writable: boolean }, reply: ChatReply, cancelled: boolean,
+): Promise<void> {
+  const run = chatRunIds(body);
+  if (!run || cancelled || !(res.destroyed || !res.writable)) return;
+  try {
+    const outcome = await persistChatReply(db, context, run, reply);
+    console.info('[phase1/chat] stored reply after disconnect', { outcome, kind: reply.kind });
+  } catch (storeError) {
+    console.error('[phase1/chat] could not store reply after disconnect', { message: (storeError as Error).message });
+  }
 }

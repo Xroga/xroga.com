@@ -881,6 +881,15 @@ const submittedRequestLimit =
       .catch(() => {});
   }, [setTokenUsage, setPlanInfo]);
   const abortRef = useRef<AbortController | null>(null);
+  /** Starts this turn's answer on the server if the person leaves while the plan is still being made and no answer request exists yet. */
+  const unsentAnswerRef = useRef<(() => void) | null>(null);
+  /** Leave the chat: an answer that was waiting on its plan is started first, then only the connection is let go. */
+  const leaveCurrentRun = useCallback(() => {
+    const start = unsentAnswerRef.current;
+    unsentAnswerRef.current = null;
+    start?.();
+    leaveRun(abortRef.current);
+  }, []);
   const activeRunIdRef = useRef<string | null>(null);
   const autoRanRef = useRef(false);
   const submitRef = useRef<
@@ -1397,7 +1406,7 @@ const stopRequestedRunIdRef =
       restoringRef.current = true;
       setSessionRestoring(true);
       // Leaving a chat lets go of this browser's connection only; the server finishes the answer and stores it.
-      leaveRun(abortRef.current);
+      leaveCurrentRun();
       lightAbortRef.current?.abort();
       setHeavyLoading(false);
       setLightLoading(false);
@@ -1478,7 +1487,7 @@ const stopRequestedRunIdRef =
   const loadIsolatedThread = useCallback(
     (thread: ChatMessage[], threadPrompt: string, jumpMessageId?: string) => {
       if (incognito) return;
-      leaveRun(abortRef.current);
+      leaveCurrentRun();
       lightAbortRef.current?.abort();
       setHeavyLoading(false);
       setLightLoading(false);
@@ -2186,7 +2195,7 @@ const stopRequestedRunIdRef =
   const startNewChat = useCallback(() => {
     const discard = discardNextNewChatRef.current;
     discardNextNewChatRef.current = false;
-    leaveRun(abortRef.current);
+    leaveCurrentRun();
     if (!discard && !usePrivacyStore.getState().incognito && messages.length > 0) {
       // Keep prior chat under the selected GitHub repo (#N) in permanent account storage
       // BEFORE wiping the live workspace — so clicking #1 later restores exact history.
@@ -3103,6 +3112,17 @@ const stopRequestedRunIdRef =
         })
           ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt), ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId }) }, controller.signal, phase1ChatWithProgress)
           : null;
+        // The saved conversation must exist on the server before the answer can be stored on it, so it is saved now,
+        // with this question and the waiting reply, rather than at the next autosave.
+        if (!incognito && workspaceIdentity.status !== 'guest') {
+          const placeholder: ChatMessage = { id: assistantId, role: 'assistant', content: '', createdAt: Date.now(), replyState: 'running' };
+          const entry = saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: originatingSessionId, prompt: displayPrompt, messages: [...threadForMemory, placeholder] });
+          if (entry?.messages?.length) void import('@/lib/cloudTerminalSessions').then(({ flushTerminalSessionToCloud }) => flushTerminalSessionToCloud(entry)).catch(() => undefined);
+        }
+        // A turn whose answer waits for its plan (it may search the web) is started anyway if the person leaves first.
+        unsentAnswerRef.current = !earlyAnswer && !incognito && !attachments?.length && !canonicalProjectContext && !resumeRunId && !startingHeavyBuild && !startingHeavyJob && !isBuildAnswer
+          ? () => { void phase1ChatWithProgress({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt), sessionId: originatingSessionId, assistantMessageId: assistantId }).catch(() => undefined); }
+          : null;
         // Looking for a computer takes about a second, so the answer is already on its way before it starts.
         // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
         // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
@@ -3370,7 +3390,7 @@ if (
                 if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
               } };
             let sentAttachments = attachments;
-            const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history, ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId }), ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
+            const sendAnswerRequest = () => (unsentAnswerRef.current = null, phase1ChatWithProgress({ message: displayPrompt, history, ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId }), ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers));
             const askForAnswer = () => sendAnswerRequest().catch((answerError: unknown) => {
               if (controller.signal.aborted || !worthAskingAgain(semanticPlan, answerError)) throw answerError;
               return sendAnswerRequest();
@@ -5059,6 +5079,7 @@ active.applyBuild({
         lastTurnRef.current = null;
         activeRunIdRef.current = null;
         abortRef.current = null;
+        unsentAnswerRef.current = null;
         if (startingHeavyJob) {
           setHeavyLoading(false);
           heavyJobActiveRef.current = false;
