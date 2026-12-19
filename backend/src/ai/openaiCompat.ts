@@ -80,6 +80,10 @@ export function modelTransportReceipt(endpoint: ResolvedEndpoint): {requestId:st
 
 export type ReasoningMode = 'default' | 'none' | 'high' | 'max';
 
+/** A request that names no mode is an ordinary task: it thinks at `none`, never at the provider's own default (which is high).
+ * `'default'` stays available to a caller that really means the provider default. See reasoningPolicy.ts for how a task moves up. */
+export function taskReasoningMode(mode?: ReasoningMode): ReasoningMode { return mode ?? 'none'; }
+
 /** Documented Zurelay DeepSeek modes: `none` for compact output, `high` written explicitly for building so a
  * changed provider default cannot lower it. Sonnet cannot disable thinking with `none`, so neither is sent for it. */
 export function providerReasoningControls(
@@ -355,7 +359,7 @@ export async function chatCompletion(
       checkCancellation();
       const current=resolveEndpoint(modelId,opts.credentialOverride);
       if(current.apiKey!==endpoint.apiKey||current.baseUrl!==endpoint.baseUrl||current.apiModel!==endpoint.apiModel||current.provider!==endpoint.provider)modelAdmissionDenied();
-      assertProviderControls(wire,modelId,endpoint.provider,opts.reasoningMode);
+      assertProviderControls(wire,modelId,endpoint.provider,taskReasoningMode(opts.reasoningMode));
       if(!isDeepStrictEqual(JSON.parse(wire).response_format,responseFormat))modelAdmissionDenied();
       await opts.beforeDispatch!(wire);checkCancellation();
     },opts.beforeDispatch,undefined,opts.signal?0:undefined);
@@ -366,7 +370,7 @@ export async function chatCompletion(
           messages: messages as OpenAI.Chat.ChatCompletionMessageParam[],
           max_tokens: opts.maxTokens ?? 393_216,
           ...(temperature === undefined ? {} : { temperature }),
-          ...providerReasoningControls(endpoint.provider, opts.reasoningMode,modelId),
+          ...providerReasoningControls(endpoint.provider, taskReasoningMode(opts.reasoningMode),modelId),
           ...providerPriceControls(modelId, endpoint.provider),
           ...(responseFormat ? { response_format: responseFormat } : {}),
         },
@@ -451,7 +455,7 @@ export async function chatCompletionStream(
       checkCancellation();
       const current=resolveEndpoint(modelId,opts.credentialOverride);
       if(current.apiKey!==endpoint.apiKey||current.baseUrl!==endpoint.baseUrl||current.apiModel!==endpoint.apiModel||current.provider!==endpoint.provider)modelAdmissionDenied();
-      assertProviderControls(wire,modelId,endpoint.provider,opts.reasoningMode);
+      assertProviderControls(wire,modelId,endpoint.provider,taskReasoningMode(opts.reasoningMode));
       if(!isDeepStrictEqual(JSON.parse(wire).response_format,responseFormat))modelAdmissionDenied();
       await opts.beforeDispatch!(wire);checkCancellation();
       opts.onDispatch?.();
@@ -469,7 +473,7 @@ export async function chatCompletionStream(
           messages: messages as OpenAI.Chat.ChatCompletionMessageParam[],
           max_tokens: opts.maxTokens ?? 393_216,
           ...(temperature === undefined ? {} : { temperature }),
-          ...providerReasoningControls(endpoint.provider, opts.reasoningMode,modelId),
+          ...providerReasoningControls(endpoint.provider, taskReasoningMode(opts.reasoningMode),modelId),
           ...providerPriceControls(modelId, endpoint.provider),
           stream_options: { include_usage: true },
           ...(responseFormat ? { response_format: responseFormat } : {}),

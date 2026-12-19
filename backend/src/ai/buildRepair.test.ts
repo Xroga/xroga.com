@@ -15,7 +15,7 @@ test('the repair reads every file it may change', () => {
 
 test('simple builds are reviewed without long thinking and do not wait on per-step saves', () => {
   assert.equal(pipeline.match(/effort: reviewEffort,/g)?.length, 2);
-  assert.match(pipeline, /reasoningMode: polishing \? 'none' : 'high',/);
+  assert.match(pipeline, /reasoningMode: polishing \? 'none' : effortForRequest\(userFacingPrompt, repairLoops\),/);
   assert.match(pipeline, /const savedOnce: ExecutionStateStore = \{ load: id => executionStore\.load\(id\), save: async \(\) => \{\} \};/);
   assert.match(pipeline, /store: canonicalRecovery \? executionStore : savedOnce,/);
   assert.match(pipeline, /new ExecutionScheduler\(savedOnce\)\.run\([\s\S]{0,600}await executionStore\.save\(executionState\);/);

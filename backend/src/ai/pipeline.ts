@@ -115,6 +115,7 @@ import {
 import { reviewBuildOutput } from './qa.js';
 import { retryProviderRefusal } from './providerRefusalRetry.js';
 import { buildEffort } from './buildEffort.js';
+import { effortForRequest } from './reasoningPolicy.js';
 import { PREVIEW_READY, wantsPublishing } from './deliveryChoice.js';
 import { awaitingPublication } from './awaitingPublication.js';
 import {
@@ -1454,7 +1455,7 @@ export async function runChatPipeline(opts: {
       const plain = await callBuilderStream(route.builder,
         [{ role: 'system', content: currentPublicProductTruth(truthAuthorities) + '\n\n' + chatPresentationSystem(opts.prompt) + downloadInstruction },
           ...historyMsgs, { role: 'user', content: userContent }],
-        { userId: opts.userId, maxTokens: nativeAnswerBudget, reasoningMode: 'high', tenantContext: opts.tenantContext,
+        { userId: opts.userId, maxTokens: nativeAnswerBudget, reasoningMode: buildEffort({ prompt: opts.prompt }), tenantContext: opts.tenantContext,
           databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt, modelRepository: opts.modelScope?.repository,
           modelConnectedAccountId: opts.modelScope?.connectedAccountId, modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
           modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0.5 },
@@ -3079,7 +3080,7 @@ publicationReason:
             ),
           },
         ],
-        { userId: opts.userId, tenantContext, databaseProjectId:admittedDatabaseProjectId, modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository, maxTokens: NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, reasoningMode: 'high', temperature: 0.3, signal: opts.signal, onModelFallback: emitModelSwitch },
+        { userId: opts.userId, tenantContext, databaseProjectId:admittedDatabaseProjectId, modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository, maxTokens: NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, reasoningMode: buildEffort({ prompt: userFacingPrompt }), temperature: 0.3, signal: opts.signal, onModelFallback: emitModelSwitch },
       );
       usage = await getUsage(opts.userId);
       designReference = `\n\nDESIGN / SCREENSHOT REFERENCE:\n${vision.text.slice(0, 6000)}`;
@@ -3384,7 +3385,7 @@ publicationReason:
         userId: opts.userId,
         // Private reasoning and the code share this limit, so the builder gets the model's whole room.
         maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
-        reasoningMode: buildEffort({ complexity: meta?.semanticGoalContract?.contextComplexity, isUpdate }),
+        reasoningMode: buildEffort({ prompt: userFacingPrompt, complexity: meta?.semanticGoalContract?.contextComplexity, isUpdate }),
         tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
         temperature: isUpdate ? 0.3 : 0.45,
         onDelta: opts.onDelta,
@@ -3535,7 +3536,7 @@ publicationReason:
           {
             userId: opts.userId,
             maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
-            reasoningMode: 'high',
+            reasoningMode: buildEffort({ prompt: userFacingPrompt, isUpdate }),
             tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
             temperature: 0.2,
             onDelta: opts.onDelta,
@@ -3785,7 +3786,8 @@ publicationReason:
   });
   throwIfAborted();
   const siteForQa = filesToSite(nextFiles);
-  const reviewEffort = buildEffort({ complexity: meta?.semanticGoalContract?.contextComplexity, isUpdate });
+  // The reviewer returns a short verdict and shares its limit with its thinking, so it stays at none whatever the build's level.
+  const reviewEffort = 'none' as const;
   await assertCanUseModel(opts.userId, reviewerModel);
   emit({
     agent: 'reviewer',
@@ -3987,8 +3989,9 @@ publicationReason:
         {
           userId: opts.userId,
           maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
-          // A failed check is repaired on high effort; polishing a build that passed stays quick.
-          reasoningMode: polishing ? 'none' : 'high',
+          // Shared two-failure ladder: the first build and each earlier repair that left a failed check count as failed attempts.
+          // Polishing a build that passed stays quick.
+          reasoningMode: polishing ? 'none' : effortForRequest(userFacingPrompt, repairLoops),
           tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
           temperature: 0.25,
           onDelta: opts.onDelta,

@@ -30,7 +30,10 @@ test('the caller cannot choose the effort, spend limit or identity', () => {
     assert.equal(builderStepSchema.safeParse({ step: 'plan', attempt, request: 'x', ...extra }).success, false);
   assert.equal(builderStepSchema.safeParse({ step: 'repair', attempt, request: 'x', files: {}, failures: [] }).success, false);
   assert.equal(builderStepLimits({ step: 'write', attempt, request: 'x', plan: [] }).reasoningMode, 'none');
-  assert.equal(builderStepLimits({ step: 'repair', attempt, request: 'x', files: {}, failures: ['y'] }).reasoningMode, 'high');
+  // The level is the request's own wording, raised only by the failures the client reports (two failed repairs -> high, four -> max).
+  assert.equal(builderStepLimits({ step: 'repair', attempt, request: 'x', files: {}, failures: ['y'] }).reasoningMode, 'none');
+  assert.equal(builderStepLimits({ step: 'repair', attempt, request: 'x', files: {}, failures: ['y'], effort: 'high' }).reasoningMode, 'high');
+  assert.equal(builderStepLimits({ step: 'repair', attempt, request: 'x', files: {}, failures: ['y'], effort: 'max' }).reasoningMode, 'max');
 });
 
 test('a repair shows the model every file and problem, and only safe files are read back', () => {

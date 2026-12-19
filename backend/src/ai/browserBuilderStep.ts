@@ -9,6 +9,7 @@ import { answerSkillGuidance, skillCatalog, skillGuidance } from './builderSkill
 import { drawingCatalogue, readingShapeRule } from './nativeOpenUiPrompt.js';
 import { buildVisionUserContent, type ChatMessage } from './openaiCompat.js';
 import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from './responsePresentation.js';
+import { settleEffort, type ReasoningEffort } from './reasoningPolicy.js';
 
 const path = z.string().min(1).max(200);
 const files = z.record(path, z.string().max(400_000)).refine(value => Object.keys(value).length <= 300);
@@ -108,11 +109,16 @@ const FILES_SHELL = FILES.replace('Write every file a page points to; use no loc
  */
 const shellAsk = () => `Write the page the person opens first, as index.html, complete, with its markup and every id and class name final. When the page uses its own stylesheet or script, link each by name (styles.css, script.js) and do not write them: other writers produce every linked file at the same time, reading your page, so the page is the agreement between them. Then reply with the files only: no report and no checks. When the build cannot be split like this (a framework project with a package.json, or a page with everything inline), write every file of it instead, and then follow this: ${TESTS} ${REPORT}`;
 
-/** The server decides how hard the model thinks: only a problem that a repair did not remove thinks long. */
-export function builderStepLimits(step: BuilderStep): { reasoningMode: 'none' | 'high' | 'max'; maxTokens: number } {
+/**
+ * The server decides how hard the model thinks, by the shared policy (reasoningPolicy.ts): a task starts at none unless its
+ * own wording asks for more, and a problem that repairs did not remove climbs the two-failure ladder (the client carries
+ * that level in `effort`). The wording is read from the request on every step, so rounds, resumes and parallel shares of
+ * one task all keep the level the person asked for. Planning and the quick review stay at none: they hold no code.
+ */
+export function builderStepLimits(step: BuilderStep): { reasoningMode: ReasoningEffort; maxTokens: number } {
   // No step has a token cap of its own: the model writes what the step needs, and the account pays only for what is used.
-  return step.step === 'plan' || step.step === 'review' ? { reasoningMode: 'none', maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS }
-    : { reasoningMode: step.step === 'repair' && step.effort !== 'none' ? (step.effort === 'max' ? 'max' : 'high') : 'none', maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
+  if (step.step === 'plan' || step.step === 'review') return { reasoningMode: 'none', maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
+  return { reasoningMode: settleEffort(step.request, 0, step.step === 'repair' ? step.effort : undefined), maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
 }
 
 const safePath = (name: string) => /^[A-Za-z0-9_.@[(][A-Za-z0-9_ .@()[\]+\-/]{0,190}$/.test(name) && !name.split('/').some(part => !part || part === '..' || part === '.' || part === '.git');
