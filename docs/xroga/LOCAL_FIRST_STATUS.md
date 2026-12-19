@@ -33,6 +33,11 @@ The worker job table moved from `chrome.storage.local` to IndexedDB (one record 
 ## Firefox for Android build tried (12-19)
 `wxt build -b firefox` compiles (MV2, 77 MB) but is not usable: the browser-control layer drives pages through `chrome.debugger` (CDP), which Firefox does not have; the manifest still lists Chrome-only permissions (`debugger`, `sidePanel`, `offscreen`, `tabGroups`); Firefox for Android has no sidebar for `sidebar_action`; no Gecko add-on id is set. Making it work means replacing the page-control layer with a WebExtension-only one, which is a separate project, not a packaging step. Nothing was published.
 
+## Reliability audit (12-19)
+Checked: model and run requests carry no clock of ours (only the short sign-in/status calls keep 85 s); a workspace tab closing does not stop a direct-device run; unfinished runs are restored at worker start with an alarm; a connection cut resumes the run from its checkpoint; a timed-out model request is retried by the model path until the person stops it.
+Changed: two hidden give-up rules removed. (1) A run cut by a lost connection was auto-resumed at most 5 times in total; now only 5 quick repeats in a row (cut again within 10 minutes of the last resume) wait for the person, and a run that held longer starts counting again. (2) A timed-out run was auto-resumed at most twice; now it keeps resuming with a pause that grows to one minute. Unit-tested; not seen in a real PC-shutdown or sign-out test.
+Not verified: tab-leave and sign-out behaviour in a signed-in Chrome.
+
 ## Not built, with reasons (decided, not forgotten)
 - **Native Messaging host:** needs a signed binary and a registry entry; V19 forbids an unsigned `.cmd` bootstrapper and Defender-evasion, and nothing in the extension needs more than the browser APIs already used. Revisit only for a task that fails without it.
 - **Whole-run lease removal:** the lease also protects spend accounting; removing it without a versioned run-state design risks double charges.

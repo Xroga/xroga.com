@@ -2456,20 +2456,20 @@ The name ${asked} was not offered in this task. Do not search again: call one of
             canonical.requestInterrupted
           ) {
             postWorkspace({ type: 'paused', runId: finishedRunId });
-            // A model request that only timed out (the provider was slow, nothing was lost) is picked up again by itself,
-            // twice at most, so the person does not have to press Resume for a hiccup that carries no decision.
+            // A model request that only timed out (the provider was slow, nothing was lost, nothing was charged) is picked up again by itself, with a pause that grows
+            // up to a minute, for as long as it keeps timing out, so the person never has to press Resume for a hiccup that carries no decision.
             if (
               canonical.requestInterrupted &&
               !pausedByUser &&
               !connectionLost &&
               !controller.signal.aborted &&
-              /timeout|timed out/i.test(canonical.lastErrorCode ?? '') &&
-              (this.#autoResumes.get(conversationId) ?? 0) < 2
+              /timeout|timed out/i.test(canonical.lastErrorCode ?? '')
             ) {
-              this.#autoResumes.set(conversationId, (this.#autoResumes.get(conversationId) ?? 0) + 1);
+              const tries = this.#autoResumes.get(conversationId) ?? 0;
+              this.#autoResumes.set(conversationId, tries + 1);
               setTimeout(() => {
                 void this.#continue(conversationId, 'interrupted', 'the model request timed out and the run resumed by itself; observe before acting.').catch(() => undefined);
-              }, 2000);
+              }, Math.min(2000 * 2 ** Math.min(tries, 5), 60_000));
             }
           } else {
             this.#autoResumes.delete(conversationId);
