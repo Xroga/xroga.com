@@ -21,8 +21,8 @@ export class AdaptiveCapacity {
   readonly #hardware: () => Hardware;
   constructor(hardware: () => Hardware = readHardware, initial?: number) {
     this.#hardware = hardware;
-    // Start at a quarter of the hardware ceiling (never below 3): enough to be fast at once, far from the machine's edge.
-    this.#limit = initial ?? Math.max(3, Math.floor(hardwareCeiling(hardware()) / 4));
+    // Start at half of the hardware ceiling (never below 3): fast at once, and halved the moment the machine or the service shows pressure.
+    this.#limit = initial ?? Math.max(3, Math.floor(hardwareCeiling(hardware()) / 2));
   }
   /** Workers allowed to run at once right now. */
   limit(): number {

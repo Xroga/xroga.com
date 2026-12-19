@@ -115,7 +115,7 @@ export const PARALLEL_TOOLS: AgentTool[] = [
     source: 'agent',
     group: 'working',
     description:
-      'Split a goal into tasks that workers do, each in its own Chrome window with its own instruction. Up to 8 tasks; as many run at the same time as the account allows (3 to 6) and the rest wait their turn. Use one task, or none, when a single agent is as fast. ' +
+      'Split a goal into tasks that workers do, each in its own Chrome window with its own instruction. Any number of tasks (ten, twenty, a hundred if the work splits that way); as many run at the same time as this computer and the account can hold, which grows while workers finish cleanly, and the rest wait their turn. Use one task, or none, when a single agent is as fast. ' +
       'Tasks that do not need each other run together. A task that needs another one gives it in `after`: it starts once that task has finished, and receives its result. ' +
       'Give each task an `id` (a short name) when others depend on it. Give tasks that edit the same document, canvas or account page the same `resource`, so they take turns. A task needs a specific instruction and may have an https start page (default: a web search). ' +
       'Use it for work that really splits (several sources to research, assets to prepare before they are assembled); do one thing at a time when each step depends on the screen the last one left. ' +

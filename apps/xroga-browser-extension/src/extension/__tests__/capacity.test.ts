@@ -6,8 +6,8 @@ describe('adaptive capacity', () => {
   it('starts from the hardware, not a constant, and the ceiling follows the machine', () => {
     expect(hardwareCeiling({ cores: 16, memoryGb: 8 })).toBe(64);
     expect(hardwareCeiling({ cores: 2, memoryGb: 2 })).toBe(8);
-    expect(new AdaptiveCapacity(big).limit()).toBe(16);
-    expect(new AdaptiveCapacity(() => ({ cores: 2, memoryGb: 2 })).limit()).toBe(3);
+    expect(new AdaptiveCapacity(big).limit()).toBe(32);
+    expect(new AdaptiveCapacity(() => ({ cores: 2, memoryGb: 2 })).limit()).toBe(4);
   });
   it('grows one step per clean finish up to the measured ceiling and no further', () => {
     const c = new AdaptiveCapacity(big, 60);
