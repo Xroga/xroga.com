@@ -12,6 +12,16 @@ import type { TaskGraphSnapshot } from './taskGraph.js';
 import { getTenantSupabaseAdmin } from '../security/serviceRoleGuard.js';
 import type { TenantContext } from '../security/tenantContext.js';
 
+/**
+ * The database answers a beat with one row when the run exists and none when it does not exist yet (the first checkpoint
+ * is written after the first beat). Only an existing row with held=false means another worker owns the run.
+ */
+export function interpretBeat(data: unknown): { held: boolean; generation: number } {
+  const row = (Array.isArray(data) ? data[0] : data) as { held?: boolean; cancel_generation?: number } | null | undefined;
+  if (!row) return { held: true, generation: 0 };
+  return { held: row.held === true, generation: Number(row.cancel_generation ?? 0) };
+}
+
 /** Saves the graph in `sub_agent_runs`. Every read and write is bound to the run's owner and, once a worker holds the run, to that worker. */
 export class DbCheckpointStore implements CheckpointStore {
   constructor(private readonly context: TenantContext, readonly workerId: string = randomUUID()) {}
@@ -58,8 +68,7 @@ export class DbCheckpointStore implements CheckpointStore {
       beat: async wait => {
         const r = await db().rpc('sub_agent_beat', { ...ids, p_stale_seconds: 20, p_wait_state: wait?.state ?? null, p_wait_until: wait ? new Date(wait.until).toISOString() : null });
         if (r.error) throw new Error('beat failed');
-        const row = (Array.isArray(r.data) ? r.data[0] : r.data) as { held: boolean; cancel_generation: number } | undefined;
-        return { held: !!row?.held, generation: Number(row?.cancel_generation ?? 0) };
+        return interpretBeat(r.data);
       },
       ack: async generation => { await db().rpc('sub_agent_ack_cancel', { ...ids, p_generation: generation }); },
       release: async () => { await db().rpc('sub_agent_release', ids); },
