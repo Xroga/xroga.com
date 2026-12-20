@@ -169,3 +169,10 @@ test('the build marker can say which earlier build a request is about, next to t
   assert.equal((plan.goalContract as { buildRef?: number }).buildRef, 1);
   assert.equal((writtenBuildPlan('x', { target: 'new', ref: 3 }).goalContract as { buildRef?: number }).buildRef, undefined);
 });
+
+test('a blocked plan says what to do when the only thing missing is a connected computer', async () => {
+  const { blockedReply } = await import('./writeWhilePlanning');
+  assert.match(blockedReply(['COMPUTER_NOT_CONNECTED']), /Connect computer/);
+  assert.match(blockedReply(['AUTH_REQUIRED', 'x']), /AUTH_REQUIRED · x/);
+  assert.match(blockedReply([]), /could not match/);
+});

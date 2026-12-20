@@ -26,7 +26,7 @@ import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
 import { closeUnanswered } from '@/lib/closeUnanswered';
-import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan, writtenBuildPlan } from '@/lib/writeWhilePlanning';
+import { blockedReply, worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan, writtenBuildPlan } from '@/lib/writeWhilePlanning';
 import { hedgedRequest, notePlanLatency, planHedgeDelayMs } from '@/lib/hedgedRequest';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
@@ -3158,7 +3158,8 @@ const stopRequestedRunIdRef =
             : null,
           { hasExistingPreview: Boolean(priorSite) || buildInChat },
           AbortSignal.any([signal, planStop.signal]),
-          connected,
+          // Only a known absence is said as such: an incognito turn or one with attachments does not look.
+          connected ? true : (!incognito && !attachments?.length && !resumeRunId ? false : undefined),
         );
         // Words that are the whole answer are shown as they arrive: the plan and the computer check are no longer wanted.
         const planStop = new AbortController();
@@ -3355,9 +3356,7 @@ if (
   semanticPlan.dispatch ===
     'blocked'
 ) {
-          const refusal = semanticPlan.blockers.length
-            ? `I can't complete that with the capabilities or authorization currently available: ${semanticPlan.blockers.join(' · ')}`
-            : 'I could not match this request to an available, authorized capability.';
+          const refusal = blockedReply(semanticPlan.blockers);
           const help = await helpDespiteBlock?.adopt({ signal: controller.signal }).catch(() => null);
           if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
           fullReply = help?.response?.trim() ? draftInsteadOfRefusal(help.response, semanticPlan.blockers) : refusal;

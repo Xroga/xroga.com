@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/client';
 import { api, ApiError } from '@/lib/api';
 import { streamTextReveal } from '@/lib/streamText';
+import { blockedReply } from '@/lib/writeWhilePlanning';
 
 export interface LightLaneHistoryTurn {
   role: 'user' | 'assistant';
@@ -57,9 +58,7 @@ export async function runLightLaneChat(opts: {
       );
     }
     if (plan.dispatch === 'blocked') {
-      const response = plan.blockers.length
-        ? `I can't complete that with the capabilities or authorization currently available: ${plan.blockers.join(' · ')}`
-        : 'I could not match this request to an available, authorized capability.';
+      const response = blockedReply(plan.blockers);
       await streamTextReveal(response, opts.onPartial, opts.signal);
       return { response, usage: plan.usage };
     }

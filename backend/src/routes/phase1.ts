@@ -543,7 +543,8 @@ router.post(
             message,
 
             placeRule: readerPlaceRule(req.body?.reader),
-            computerConnected: req.body?.computerConnected === true,
+            // true and false are both statements by the app; anything else means it did not say.
+            computerConnected: typeof req.body?.computerConnected === 'boolean' ? req.body.computerConnected : undefined,
 
             history:
               boundedSemanticHistory(

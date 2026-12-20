@@ -112,3 +112,10 @@ test('a build number is kept only with an earlier target and only when it is a w
   assert.equal(plan({ buildTarget: 'earlier', buildRef: 1.5 }).buildRef, undefined);
   assert.equal(plan({ buildTarget: 'earlier', buildRef: '2' }).buildRef, undefined);
 });
+
+test('a computer-not-connected blocker from the planner is kept as a blocker', () => {
+  const normalized = normalizePlannerDecisionCandidate({
+    semanticIntent: 'EXTERNAL_ACTION', requiredCapabilities: [], freshnessRequirement: 'NONE', blockers: ['COMPUTER_NOT_CONNECTED'],
+  }, { message: 'rename the files in my Downloads folder', history: [], attachments: [], projectContext: null });
+  assert.deepEqual(goalContractSchema.parse(normalized).blockers, ['COMPUTER_NOT_CONNECTED']);
+});

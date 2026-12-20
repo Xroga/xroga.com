@@ -179,6 +179,16 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
   };
 }
 
+/** What the reader is told when the plan is blocked: the reason in plain words, and what to do about it where there is something to do. */
+export function blockedReply(blockers: readonly string[]): string {
+  if (blockers.includes('COMPUTER_NOT_CONNECTED')) {
+    return 'This needs your computer, and none is connected to this chat. Press “Connect computer” under the message box, then send it again and Xroga will do it there.';
+  }
+  return blockers.length
+    ? `I can't complete that with the capabilities or authorization currently available: ${blockers.join(' · ')}`
+    : 'I could not match this request to an available, authorized capability.';
+}
+
 /** What the reader gets when Xroga cannot do the thing yet: the written help, and plainly what is still needed. */
 export function draftInsteadOfRefusal(draft: string, blockers: readonly string[]): string {
   const needs = blockers.map(item => item.trim().replace(/[.\s]+$/, '')).filter(Boolean).join('; ');
