@@ -1,4 +1,3 @@
-import { requiresAuthorizationReview } from './answerAuthorizationReview.js';
 
 type FactualRule = 'stripe_event_order' | 'stripe_retry_window' | 'tenant_key_immutability' | 'earth_axial_tilt_reference'
   | 'nextjs_env_visibility' | 'nextjs_server_invocation' | 'unconfirmed_conflicting_input' | 'keyboard_focus_pattern';
@@ -18,150 +17,35 @@ export function claimsChartIsDeferred(prose: string): boolean {
     /\b(?:not (?:presented|shown|provided) (?:a|the|any) (?:final )?(?:chart|visualization) yet|no (?:final )?(?:chart|visualization) (?:is |has been )?(?:shown|presented|provided) until)\b/i.test(prose);
 }
 type TechnicalCorrection = { reason: 'authorization_review' | 'factual_review'; guidance: string; rule?: FactualRule };
-const isNextJs = /\b(?:Next(?:\.js|js)|App Router|NEXT_PUBLIC_)\b/i;
-// The issue concerns the spin axis. The equatorial plane can correctly
-// be described as inclined by this angle relative to the orbital plane.
-const wrongAxialReference = /(\bEarth(?:['’]s)?\b[^.!?;\n]{0,64}\b(?:axis|axial tilt)\b[^.!?;\n]{0,30}\b23(?:[.,][45]\d*)?\s*(?:°|degrees?\b))\s*(?:relative to|with respect to|from|to)\s+(?:the\s+|its\s+|Earth['’]s\s+)?(?:orbital plane|plane of (?:its|Earth['’]s) orbit|ecliptic(?: plane)?)\b/i;
 
-export function nativeTechnicalReviewContext(text: string) {
-  return [/\bStripe\b/i.test(text) ? 'Stripe' : '', isNextJs.test(text) ? 'Next.js' : ''].filter(Boolean).join('\n');
+// Per-topic wording checks (Stripe, Next.js, Supabase RLS, Earth's tilt, focus
+// patterns) used to fail a whole answer on a regular-expression match and
+// replace it with a correction. They were keyword triggers, so they are gone:
+// the writer's answer and its visuals are always shown. Structural checks that
+// compare displayed chart data with the prose stay below.
+export function nativeTechnicalReviewContext(_text: string) {
+  return '';
 }
 
-/** Catch documented factual errors in explanatory text and examples. */
-export function nativeTechnicalCorrections(answer: string): TechnicalCorrection[] {
-  const text = answer.replace(/[\x60*_]/g, '');
-  const corrections: TechnicalCorrection[] = [];
-  const statements = text.split(/(?<=[.!?;])\s+|\n+/);
-  const warnsAgainst = (statement: string) =>
-    /\b(?:never|do not|does not|cannot|must not|should not|don't|doesn't|can't|mustn't|shouldn't|still subject to|incorrect|unsafe|unreliable)\b/i.test(statement);
-  if (/\b(?:single|one)\s+(?:focusable|tab stop)\b/i.test(text) && /\broving\s+tabindex\b/i.test(text)) {
-    const examples = [...answer.matchAll(/```(?:html|jsx)\s*\n([\s\S]*?)```/gi)];
-    if (examples.some(example => {
-      const introduction = answer.slice(0, example.index).trimEnd().split(/\n\s*\n/).at(-1) ?? '';
-      if (warnsAgainst(introduction) || /\b(?:broken|wrong|bad|anti-pattern)\b/i.test(introduction)) return false;
-      return /<(?:div|section)[^>]*\btabindex\s*=\s*["']0["'][^>]*>[\s\S]*?<(?:li|button|circle|rect)[^>]*\btabindex\s*=\s*["']0["']/i.test(example[1]);
-    })) {
-      corrections.push({ reason: 'factual_review', rule: 'keyboard_focus_pattern', guidance: nativeFactualGuidance.keyboard_focus_pattern });
-    }
-  }
-  if (isNextJs.test(answer)) {
-    const claims = statements.filter(statement => !warnsAgainst(statement) && !/\b(?:misconception|myth|false|wrong)\b/i.test(statement));
-    const wrongVisibility = /\b(?:env(?:ironment)?\s+(?:vars?|variables?))\s+(?:are\s+|as\s+)?(?:public|exposed)\s+unless\s+(?:explicitly\s+)?(?:prefixed|marked|configured)\s+(?:for\s+)?server[- ]only\b/i;
-    const clientOnlyInvocation = /\bmust\s+(?:only\s+)?be\s+(?:called|invoked)\s+from\s+(?:(?:a|the)\s+)?client(?:\s+components?)?\s+or\s+(?:(?:a|the)\s+)?forms?\b/i;
-    if (claims.some(statement => wrongVisibility.test(statement))) {
-      corrections.push({ reason: 'factual_review', rule: 'nextjs_env_visibility', guidance: nativeFactualGuidance.nextjs_env_visibility });
-    }
-    if (/\bserver\s+(?:actions?|functions?)\b/i.test(text) && claims.some(statement => clientOnlyInvocation.test(statement))) {
-      corrections.push({ reason: 'factual_review', rule: 'nextjs_server_invocation', guidance: nativeFactualGuidance.nextjs_server_invocation });
-    }
-  }
-  if (statements.some(statement => !warnsAgainst(statement) && !/\b(?:not tilted|misconception|false|wrong|myth|erroneous)\b/i.test(statement) && wrongAxialReference.test(statement))) {
-    corrections.push({ reason: 'factual_review', rule: 'earth_axial_tilt_reference', guidance: nativeFactualGuidance.earth_axial_tilt_reference });
-  }
-  if (statements.some(statement => !warnsAgainst(statement) &&
-    !/\b(?:only if|only when)\b[^.!?;\n]{0,90}\b(?:service[- ]role|bypassrls)\b/i.test(statement) &&
-    /\b(?:HTTP[- ]only\b[^.!?;\n]{0,80}\b(?:cookie|session|token)s?|(?:user|end[- ]user)(?:'s)?\s+(?:session|access token|jwt)s?)\b[^.!?;\n]{0,110}\bbypass(?:es)?\s+(?:tenant\s+)?(?:RLS|row[- ]level security)\b/i.test(statement))) {
-    corrections.push({
-      reason: 'authorization_review',
-      guidance: 'A request carrying a user access token remains subject to that user’s row-level policies, even when the server stores the token in an HTTP-only cookie. Keep service-role access separate and check current tenant membership and role before privileged operations.',
-    });
-  }
-  const promisesRoleCheck = /\b(?:delet(?:e|ion|ing)|deletes)\b[^.!?;\n]{0,100}\b(?:requires?|restricted to|limited to)\s+(?:an?\s+)?(?:tenant\s+)?(?:owner|admin)\b/i.test(text)
-    || /\bonly\s+(?:tenant\s+)?(?:owners?|admins?)(?:\s+(?:or|and)\s+(?:owners?|admins?))?\s+(?:can|may)\s+delet/i.test(text);
-  const membershipOnlyDelete = /\bcreate\s+policy\b[^;]{0,480}\bfor\s+delete\s+(?:to\s+[\w", ]{1,80}\s+)?using\s*\(\s*(?:(?:"?[\w]+"?)\.)?(?:is_)?(?:tenant|org|workspace)_member(?:ship)?\s*\(\s*[\w."]+\s*\)\s*\)\s*;/i.test(answer);
-  if (promisesRoleCheck && membershipOnlyDelete) {
-    corrections.push({
-      reason: 'authorization_review',
-      guidance: 'Where deletion is restricted to owners or admins, the DELETE policy’s USING predicate must verify the caller’s current membership and allowed role for the row’s tenant. A membership-only predicate does not enforce that rule.',
-    });
-  }
-  // A membership check on the new row does not compare the tenant keys.
-  // Keep accurate statements about denying writes to unauthorized tenants.
-  if (statements.some(statement => !warnsAgainst(statement) &&
-    /\bwith\s+check\b[^.!?;\n]{0,60}\b(?:prevents?|blocks?|forbids?|stops?)\b[^.!?;\n]{0,85}\b(?:mov(?:e|es|ing)|transfer(?:s|ring)?|reassign(?:s|ing)?|chang(?:e|es|ing))\b[^.!?;\n]{0,65}\b(?:another tenant|different tenant|between tenants|tenant(?:id| key))\b/i.test(statement) &&
-    !/\b(?:unauthorized|without membership|if|unless|only when)\b/i.test(statement))) {
-    corrections.push({
-      reason: 'factual_review',
-      rule: 'tenant_key_immutability',
-      guidance: nativeFactualGuidance.tenant_key_immutability,
-    });
-  }
-  // Remove the explicitly rejected method and the permitted metadata-only use.
-  // Keep separate clauses so a warning cannot mask a later recommendation.
-  const rejectedOrdering = /\brather than\s+(?:infer(?:ring)?|deriv(?:e|ing)|determin(?:e|ing))\s+(?:the\s+)?(?:delivery\s+)?order\s+from\s+(?:event\.created|event\s+timestamps?)\b/gi;
-  const rejectedTimestamp = /[,—–]\s*not\s+(?:event\.created|event\s+timestamps?)\s*[,—–]|\bnot\s+from\s+(?:event\.created|event\s+timestamps?)\b/gi;
-  const metadataContrast = /\buse\s+(?:event\.created|event\s+timestamps?)\s+(?:only\s+for\s+(?:logging|auditing|telemetry|monitoring|diagnostics)|for\s+(?:logging|auditing|telemetry|monitoring|diagnostics)(?:\s+only)?)\s*[,—–]\s*not\s+(?:for\s+(?:ordering|sorting|reconciliation)|to\s+(?:determine|infer)\s+(?:the\s+)?(?:event\s+|delivery\s+)?order)\b/gi;
-  const orderingStatements = statements.flatMap(statement => statement
-    .replace(rejectedOrdering, '')
-    .replace(rejectedTimestamp, ' ')
-    .replace(metadataContrast, ' ')
-    .split(/,\s+(?:but|yet)\s+/i));
-  if (/\bStripe\b/i.test(text) && orderingStatements.some(statement => !warnsAgainst(statement) &&
-    /\b(?:compare|sort(?:\s+by)?|order(?:\s+by)?|rely\s+on|use)\b[^.!?;\n]{0,40}\b(?:event\s+timestamps?|event\.created)\b/i.test(statement) &&
-    /\b(?:order(?:ed|ing)?|stored state|newer|older|stale|reconcil|sort)\w*\b/i.test(statement))) {
-    corrections.push({
-      reason: 'factual_review',
-      rule: 'stripe_event_order',
-      guidance: nativeFactualGuidance.stripe_event_order,
-    });
-  }
-  // Stripe's automatic delivery attempts have a finite window in both modes.
-  if (/\bStripe\s+(?:(?:will|would|can|automatically)\s+)*retr(?:y|ies)\s+(?:(?:failed\s+)?(?:webhook\s+)?(?:events?|deliver(?:y|ies))\s+)?(?:forever|indefinitely|without (?:a )?limit)\b/i.test(text)) {
-    corrections.push({
-      reason: 'factual_review',
-      rule: 'stripe_retry_window',
-      guidance: nativeFactualGuidance.stripe_retry_window,
-    });
-  }
-  return corrections;
+/** Always empty: no topic-specific pattern may remove or replace an answer. */
+export function nativeTechnicalCorrections(_answer: string): TechnicalCorrection[] {
+  return [];
 }
 
-/** Review specific authorization errors in native answers. */
-function requiresNativeAuthorizationReview(answer: string): boolean {
-  if (requiresAuthorizationReview(answer)) return true;
-  const prose = answer.replace(/```[^\n]*\n[\s\S]*?```/g, '').replace(/[\x60*_]/g, '');
-  return prose.split(/(?<=[.!?])\s+|\n+/).some(sentence => {
-    const deletionClaim = /\b(?:delete|deleting|deletion)\b[^.!?;\n]{0,85}\b(?:belongs?|goes?|must be|should be)\s+in\s+(?:an?\s+)?with\s+check\b/i.exec(sentence) ??
-      /\b(?:for\s+delete(?:\s+polic(?:y|ies))?|delete\s+policies)\s*[:,]?\s*(?:(?:must|should)\s+)?use\s+(?:an?\s+)?with\s+check\b/i.exec(sentence);
-    if (deletionClaim && !/\b(?:never|do not|don't|cannot|should not)\b/i.test(sentence.slice(0, deletionClaim.index))) return true;
-    return /\bSupabase\b/i.test(sentence) &&
-      /\b(?:browser|client[- ]side|default|standard)\b/i.test(sentence) &&
-      /\b(?:receives?|gets?|sets?|uses?|stores?|issues?)\b[^.!?\n]{0,100}\bHTTP[- ]?only\b[^.!?\n]{0,50}\b(?:cookies?|tokens?)\b/i.test(sentence) &&
-      !/\b(?:not|never|doesn't|cannot|without|server[- ]only|BFF|backend[- ]for[- ]frontend)\b/i.test(sentence);
-  });
+export function reviewNativeAnswer(_answer: string): { reason: TechnicalCorrection['reason']; rule?: FactualRule; guidance?: string } | undefined {
+  return undefined;
 }
 
-export function reviewNativeAnswer(answer: string): { reason: TechnicalCorrection['reason']; rule?: FactualRule; guidance?: string } | undefined {
-  if (requiresNativeAuthorizationReview(answer)) return { reason: 'authorization_review' };
-  return nativeTechnicalCorrections(answer)[0];
+export function nativeAnswerReviewReason(_answer: string): TechnicalCorrection['reason'] | undefined {
+  return undefined;
 }
 
-export function nativeAnswerReviewReason(answer: string) {
-  return reviewNativeAnswer(answer)?.reason;
+export function retainReviewedTechnicalProse(_answer: string, _corrections: readonly TechnicalCorrection[]): string {
+  return '';
 }
 
-/** Preserve independent prose only when the existing checks can locate all
- * rejected claims in complete paragraphs. Avoid separating claims from code. */
-export function retainReviewedTechnicalProse(answer: string, corrections: readonly TechnicalCorrection[]): string {
-  if (corrections.some(item => item.reason === 'authorization_review') || /^ {0,3}(?:`{3,}|~{3,})/m.test(answer)) return '';
-  const context = nativeTechnicalReviewContext(answer);
-  const removed = new Set<string>();
-  const retained = answer.split(/\n\s*\n/u).filter(block => {
-    const issues = nativeTechnicalCorrections(context + '\n' + block);
-    for (const issue of issues) removed.add(issue.guidance);
-    return !issues.length;
-  }).join('\n\n').trim();
-  return corrections.every(item => removed.has(item.guidance)) && !nativeAnswerReviewReason(retained) ? retained : '';
-}
-
-/** Apply a known local correction only when it leaves the rest of the
- * completed plain answer intact and the corrected answer clears review. */
-export function repairNativePlainAnswer(answer: string): string | undefined {
-  if (!/^\p{L}/u.test(answer) || /[\r\n\x60*_<>|\[\]“”"]/.test(answer)) return;
-  const corrections = nativeTechnicalCorrections(answer);
-  if (corrections.length !== 1 || corrections[0].rule !== 'earth_axial_tilt_reference') return;
-  const corrected = answer.replace(wrongAxialReference, '$1 from the perpendicular to its orbital plane');
-  if (corrected !== answer && !nativeAnswerReviewReason(corrected)) return corrected;
+export function repairNativePlainAnswer(_answer: string): string | undefined {
+  return undefined;
 }
 
 const monthNames = [

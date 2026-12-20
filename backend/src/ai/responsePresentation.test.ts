@@ -93,14 +93,6 @@ test('calculator and fixed chart data project to the existing data-only controls
   assert.equal(block.inputs.find((input: { id: string }) => input.id === 'tickets').min, undefined, 'no slider bounds remain for that input');
 });
 
-test('authored visual descriptions cannot evade the existing authorization warning', () => {
-  const p: PresentationPlan = [{ kind: 'cards', heading: 'Boundary', instruction: 'Explain the permission boundary.' }];
-  const raw = JSON.stringify({ s0: { markdown: 'An explanation.', data: { cards: [{ title: 'Database', subtitle: 'Boundary', description: 'The service role enforces tenant RLS.' }] } } });
-  const result = createPresentationProjection(p).finish(raw);
-  assert.equal(result.ok, true, 'Shape validation does not certify factual safety');
-  assert.deepEqual(publicCompletionState('stop', result.reviewText), { status: 'partial', reason: 'authorization_review' });
-});
-
 test('invalid quantitative controls retain their source without publishing an unusable calculator', () => {
   const p: PresentationPlan = [{ kind: 'calculator', heading: 'Scenario', instruction: 'Use supplied values.' }];
   const data = { operation: 'product', inputs: [{ id: 'price', label: 'Price', value: 25, unit: 'USD', min: 0, max: 100, step: 1 }], resultLabel: 'Result', resultUnit: 'USD', precision: 2, derivedResults: null };
