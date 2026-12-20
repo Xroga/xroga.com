@@ -21,8 +21,16 @@ export function hardLimit(profile: ModelProfile, window = profile.contextWindow)
 
 /** `min(ratio × window, window − output limit)`, in tokens. */
 export function contextThreshold(profile: ModelProfile, window = profile.contextWindow): number {
-  return Math.min(Math.floor(ratioFor(window) * window), hardLimit(profile, window));
+  return Math.min(Math.floor(ratioFor(window) * window), hardLimit(profile, window), window > BIG_WINDOW ? SPEED_CEILING_TOKENS : Infinity);
 }
+
+/**
+ * A very large window is room, not a goal. Measured on this model's real runs (2026-12-20, 216 turns): a turn with 30 to 200 thousand tokens in the request took a median 15 to 17 seconds,
+ * one with over 200 thousand took 32, and over a third of all turns were in that last group because compaction waited for 80 percent of a one-million window. Compaction starts at this size
+ * instead, so a long task keeps its speed; what it replaces is summarised, and the newest part stays whole.
+ */
+export const SPEED_CEILING_TOKENS = 180_000;
+const BIG_WINDOW = 300_000;
 
 /** Step 1 runs only when it saves at least this many tokens, unless the request is over the threshold. */
 export function elisionChunk(window: number): number {

@@ -246,19 +246,32 @@ export async function startXrogaModelRun(
   // "turn limit" with work left.)
   let loopMax = start.maxTurns ?? 12;
   const renew = async (forLoop: boolean): Promise<{ turns: number; remainingMs: number }> => {
-    try {
-      const next = (await workspaceRequest('extend', { runId, body: {} }, signal)) as { maxTurns?: number; remainingMs?: number };
-      const granted = Number.isSafeInteger(next?.maxTurns) ? (next.maxTurns as number) : 0;
-      if (granted) maxTurns = Math.max(maxTurns, granted);
-      let turns = 0;
-      if (forLoop && granted) {
-        turns = Math.max(0, granted - loopMax);
-        loopMax = Math.max(loopMax, granted);
+    // A request that fails on the way (a dropped connection, the service worker waking up) is asked again; only a clear answer from the server ends the renewal. A task must not stop at the end of a
+    // segment because one request was lost.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) {
+        if (signal.aborted) break;
+        await new Promise(resolve => setTimeout(resolve, 1_000 * attempt));
       }
-      return { turns, remainingMs: Number.isSafeInteger(next?.remainingMs) ? Math.max(0, next.remainingMs as number) : 0 };
-    } catch {
-      return { turns: 0, remainingMs: 0 };
+      try {
+        return await renewOnce(forLoop);
+      } catch (error) {
+        const status = (error as { status?: unknown } | null)?.status;
+        if (typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429) break;
+      }
     }
+    return { turns: 0, remainingMs: 0 };
+  };
+  const renewOnce = async (forLoop: boolean): Promise<{ turns: number; remainingMs: number }> => {
+    const next = (await workspaceRequest('extend', { runId, body: {} }, signal)) as { maxTurns?: number; remainingMs?: number };
+    const granted = Number.isSafeInteger(next?.maxTurns) ? (next.maxTurns as number) : 0;
+    if (granted) maxTurns = Math.max(maxTurns, granted);
+    let turns = 0;
+    if (forLoop && granted) {
+      turns = Math.max(0, granted - loopMax);
+      loopMax = Math.max(loopMax, granted);
+    }
+    return { turns, remainingMs: Number.isSafeInteger(next?.remainingMs) ? Math.max(0, next.remainingMs as number) : 0 };
   };
   const extend = () => renew(true);
   return {

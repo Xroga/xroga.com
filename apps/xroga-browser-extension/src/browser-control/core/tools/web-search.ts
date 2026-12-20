@@ -44,7 +44,24 @@ export function describeHits(engine: string, query: string, hits: SearchHit[], b
   ];
 }
 
+/** Several searches in one call: each runs at once, spread over the engines (an engine is never hit in a burst, so the rest wait their turn), and the answers come back together in one reply. */
 export async function webSearch(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOutcome> {
+  const { more, ...first } = args;
+  const extra = [...new Set((more ?? []).map(q => q.trim()).filter(q => q.length >= 2 && q.toLowerCase() !== args.query.trim().toLowerCase()))];
+  if (!extra.length) return searchOnce(ctx, first as WebSearchArgs);
+  const names = Object.keys(ENGINES) as Engine[];
+  const start = Math.max(0, names.indexOf(args.engine ?? 'duckduckgo'));
+  const queries = [args.query, ...extra];
+  const outcomes = await Promise.all(
+    queries.map((query, i) => searchOnce(ctx, { ...first, query, engine: args.engine ?? names[(start + i) % names.length] } as WebSearchArgs).catch((error: unknown) => ({
+      data: { query, hits: [] as SearchHit[] },
+      lines: [`web_search · "${query}" · failed: ${error instanceof Error ? error.message : String(error)}`],
+    } as ToolOutcome))),
+  );
+  return { data: { searches: outcomes.map(o => o.data) } as never, lines: [`${queries.length} searches in one call`, ...outcomes.flatMap(o => ['', ...(o.lines ?? [])])] };
+}
+
+async function searchOnce(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOutcome> {
   const asked: Engine = args.engine ?? 'duckduckgo';
   const query = args.query.trim();
   // The same question read lately is answered from that read; an engine that just asked for a human check is left alone and another is used.
