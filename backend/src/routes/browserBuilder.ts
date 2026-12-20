@@ -99,6 +99,9 @@ router.post('/step', (req, res, next) => {
   const controller = new AbortController();
   const cancel = () => { if (!res.writableEnded) controller.abort(); };
   res.once('close', cancel);
+  // The client also says so by name when it stops: a closed connection is not always reported by the host in front of this service.
+  const flight = `${req.userId ?? ''}:${body.data.attempt}`;
+  stoppable.set(flight, () => controller.abort());
   // A caller that can read lines is told each file's name as the model starts writing it, then given the reply.
   const lines = req.headers.accept === 'application/x-ndjson';
   const live = lines && (body.data.step === 'write' || body.data.step === 'repair');
@@ -255,8 +258,23 @@ router.post('/step', (req, res, next) => {
   } finally {
     console.log('[task-trace]', JSON.stringify(stepTraceRecord({ traceId, step: body.data.step, effort, startedAt, firstFileAt, firstModelAt: firstAt, modelCalls, reasoningOnlyStops, outcome, ...usage, thoughtCharacters: thought, answerCharacters: received.length })));
     quiet.done();
+    stoppable.delete(flight);
     res.removeListener('close', cancel);
   }
+});
+
+/** Steps that are running, by account and attempt, so that a stop from the person reaches the model call itself. */
+const stoppable = new Map<string, () => void>();
+
+router.post('/cancel', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (closed()) return res.status(404).json(unavailable);
+  next();
+}, authMiddleware, (req: AuthRequest, res) => {
+  const attempt = typeof req.body?.attempt === 'string' && /^[0-9a-f-]{36}$/i.test(req.body.attempt) ? req.body.attempt : '';
+  const stop = attempt ? stoppable.get(`${req.userId ?? ''}:${attempt}`) : undefined;
+  stop?.();
+  res.json({ stopped: Boolean(stop) });
 });
 
 /** The signed-in account's own repository, read through its GitHub connection, as the starting point of a change. */

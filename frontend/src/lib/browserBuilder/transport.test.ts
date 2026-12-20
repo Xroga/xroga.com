@@ -6,7 +6,9 @@ const screen = readFileSync(new URL('./runner.ts', import.meta.url), 'utf8');
 const steps = readFileSync(new URL('./modelSteps.ts', import.meta.url), 'utf8');
 
 test('builder steps leave the browser only through the signed-in Xroga API call to one fixed path', () => {
-  assert.match(screen, /modelSteps\(\(body, signal, alive\) => apiFetchLines\('\/api\/browser-builder\/step', body, signal,/);
+  assert.match(screen, /modelSteps\(\(body, signal, alive\) => \{[\s\S]*?return apiFetchLines\('\/api\/browser-builder\/step', body, signal,/);
+  // The one other call is the same signed-in API telling the server which attempt to stop; it carries nothing but that id.
+  assert.match(screen, /apiFetch\('\/api\/browser-builder\/cancel', \{ method: 'POST', body: JSON\.stringify\(\{ attempt \}\) \}\)/);
   assert.doesNotMatch(screen + steps, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|https?:\/\//);
 });
 

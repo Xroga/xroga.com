@@ -2,6 +2,7 @@
  * Runs builds for the chat. A build belongs to this tab, not to one chat view, so reading another chat does not stop
  * it. The chat message only names the build; the work is read from here.
  */
+import { stopOnServerWhenAborted } from './stopOnServer';
 import { announce } from '../work/leases';
 import { pullMerge, switchMerge } from './gitSync';
 import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
@@ -239,13 +240,16 @@ export const builds = createRunner(
     const trace = crypto.randomUUID();
     const recorder = createBuildRecorder(trace, (record) => apiFetch('/api/build-runs', { method: 'POST', body: JSON.stringify(record) }));
     return {
-      ...modelSteps((body, signal, alive) => apiFetchLines('/api/browser-builder/step', body, signal,
+      ...modelSteps((body, signal, alive) => {
+        const release = stopOnServerWhenAborted(body.attempt, signal, (attempt) => apiFetch('/api/browser-builder/cancel', { method: 'POST', body: JSON.stringify({ attempt }) }));
+        return apiFetchLines('/api/browser-builder/step', body, signal,
         (line) => {
           if (typeof line.writing === 'string') watch.file?.(line.writing);
           else if (typeof line.text === 'string' && typeof line.add === 'string') watch.text?.(line.text, line.add);
           else if (Array.isArray(line.plan)) watch.plan?.(line.plan.filter((step): step is string => typeof step === 'string'));
           else if (typeof line.effort === 'string' || typeof line.thought === 'number') watch.reasoning?.({ ...(typeof line.effort === 'string' ? { effort: line.effort } : {}), ...(typeof line.thought === 'number' ? { characters: line.thought } : {}) });
-        }, alive, { 'X-Xroga-Trace': trace }), undefined, repository, undefined, given),
+        }, alive, { 'X-Xroga-Trace': trace }).finally(release);
+      }, undefined, repository, undefined, given),
       watch,
       report: (session, final) => recorder.record(session, final),
       look: (need, repo, signal) => apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...need, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal }),
