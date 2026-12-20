@@ -3124,13 +3124,16 @@ const stopRequestedRunIdRef =
           if (entry?.messages?.length && answerStore === 'terminal') void import('@/lib/cloudTerminalSessions').then(({ flushTerminalSessionToCloud }) => flushTerminalSessionToCloud(entry)).catch(() => undefined);
         }
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
+        // With several builds in the chat the models are shown them numbered, so that they can say which one a request is about.
+        const buildNote = !incognito && !attachments?.length && !resumeRunId ? buildIndexNote(buildIdsIn(buildChatRef.current), (id) => builds.view(id).session?.request.slice(0, 200)) : undefined;
+        const modelHistory = buildNote ? [...history, { role: 'assistant' as const, content: buildNote }] : history;
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
           hasAttachments: Boolean(attachments?.length),
           hasProject: Boolean(canonicalProjectContext),
           isBuildWork: startingHeavyBuild || startingHeavyJob || isBuildAnswer || Boolean(resumeRunId),
         })
-          ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt), ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }) }, controller.signal, phase1ChatWithProgress)
+          ? startEarlyAnswer({ message: displayPrompt, history: modelHistory, goalContract: provisionalGoal(displayPrompt), ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }) }, controller.signal, phase1ChatWithProgress)
           : null;
         // A turn whose answer waits for its plan (it may search the web) is started anyway if the person leaves first.
         unsentAnswerRef.current = !earlyAnswer && !incognito && !attachments?.length && !canonicalProjectContext && !resumeRunId && !startingHeavyBuild && !startingHeavyJob && !isBuildAnswer
@@ -3142,11 +3145,9 @@ const stopRequestedRunIdRef =
         // it back costs the reader no wait. A task that is carried out leaves that answer unread.
         const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
         const buildInChat = !incognito && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
-        // With several builds in the chat the planner is shown them numbered, so that it can say which one a request is about.
-        const buildNote = buildInChat ? buildIndexNote(buildIdsIn(buildChatRef.current), (id) => builds.view(id).session?.request.slice(0, 200)) : undefined;
         const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,
-          buildNote ? [...history, { role: 'assistant' as const, content: buildNote }] : history,
+          modelHistory,
           attachments,
           canonicalProjectContext
             ? {
@@ -3172,7 +3173,7 @@ const stopRequestedRunIdRef =
               if (!chosen) return plan;
               builderSkillNames = chosen;
               planStop.abort();
-              return writtenBuildPlan(displayPrompt);
+              return writtenBuildPlan(displayPrompt, earlyAnswer.buildTarget());
             }
             planStop.abort();
             return writtenAnswerPlan(displayPrompt);

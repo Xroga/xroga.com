@@ -73,9 +73,9 @@ export function writtenAnswerPlan(prompt: string): SemanticRequestPlan {
 }
 
 /** Stands in for the plan when the model said the job is a build and nothing else. */
-export function writtenBuildPlan(prompt: string): SemanticRequestPlan {
+export function writtenBuildPlan(prompt: string, target?: { target: 'new' | 'earlier'; ref?: number }): SemanticRequestPlan {
   return {
-    goalContract: { ...provisionalGoal(prompt), semanticIntent: 'BUILD', desiredOutcome: 'The thing asked for, built and working.', requiredCapabilities: ['software.implement'], previewRequirement: 'REQUIRED' },
+    goalContract: { ...provisionalGoal(prompt), semanticIntent: 'BUILD', desiredOutcome: 'The thing asked for, built and working.', requiredCapabilities: ['software.implement'], previewRequirement: 'REQUIRED', ...(target ? { buildTarget: target.target, ...(target.target === 'earlier' && target.ref ? { buildRef: target.ref } : {}) } : {}) },
     dispatch: 'build', capabilityIds: ['software.implement'], rationale: '', blockers: [],
   } as unknown as SemanticRequestPlan;
 }
@@ -107,6 +107,8 @@ export type EarlyAnswer = {
   words: Promise<boolean>;
   /** Set when the model said the whole job is building something, so no plan is needed to start: the ways of working it chose. */
   build: Promise<string[] | false>;
+  /** Which build the model said a build request is about, once its marker has been read. */
+  buildTarget: () => { target: 'new' | 'earlier'; ref?: number } | undefined;
 };
 
 const HAND_ON = '[[more]]';
@@ -123,6 +125,7 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
   const stop = () => controller.abort();
   if (signal.aborted) stop();
   else signal.addEventListener('abort', stop, { once: true });
+  let chosenTarget: { target: 'new' | 'earlier'; ref?: number } | undefined;
   let live: AnswerHandlers | undefined;
   let latest: string | undefined;
   let written: boolean | undefined;
@@ -136,7 +139,15 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
     if (said !== undefined) decide(said);
     if (said) decideBuild(false);
     const marker = BUILD.exec(text.trimStart());
-    if (marker) decideBuild(marker[1]!.split(/[\s,:]+/).filter(Boolean).slice(0, 3));
+    if (marker) {
+      const parts = marker[1]!.split(/[\s,:]+/).filter(Boolean);
+      const first = parts[0]?.toLowerCase();
+      if (first === 'new' || first === 'earlier') {
+        const ref = Number(parts[1]);
+        chosenTarget = { target: first, ...(first === 'earlier' && Number.isInteger(ref) && ref >= 1 ? { ref } : {}) };
+      }
+      decideBuild(parts.filter((part, at) => !(at === 0 && chosenTarget) && !(at === 1 && chosenTarget?.ref)).slice(0, 3));
+    }
   };
   const answer = Promise.resolve().then(() => run({ ...body, mayHandOn: true }, {
     signal: controller.signal,
@@ -164,6 +175,7 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
     settled,
     words,
     build,
+    buildTarget: () => chosenTarget,
   };
 }
 

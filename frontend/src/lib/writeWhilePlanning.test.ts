@@ -154,3 +154,18 @@ test('a reply that says the job is a build starts it without a plan, and is neve
   assert.deepEqual(await early.build, ['game-design', 'testing']);
   assert.equal(requiresSoftwareExecution(writtenBuildPlan('a snake game')), true);
 });
+
+test('the build marker can say which earlier build a request is about, next to the skills it names', async () => {
+  const read = async (marker: string) => {
+    const early = startEarlyAnswer({}, new AbortController().signal, async (_body, options) => { options.onPartial?.(marker, true); return { response: marker } as never; });
+    return { skills: await early.build, target: early.buildTarget() };
+  };
+  assert.deepEqual(await read('[[more:build earlier 2, testing]]'), { skills: ['testing'], target: { target: 'earlier', ref: 2 } });
+  assert.deepEqual(await read('[[more:build new]]'), { skills: [], target: { target: 'new' } });
+  assert.deepEqual(await read('[[more:build earlier]]'), { skills: [], target: { target: 'earlier' } });
+  assert.deepEqual(await read('[[more:build game-design]]'), { skills: ['game-design'], target: undefined });
+  const plan = writtenBuildPlan('go back to the site', { target: 'earlier', ref: 1 });
+  assert.equal((plan.goalContract as { buildTarget?: string }).buildTarget, 'earlier');
+  assert.equal((plan.goalContract as { buildRef?: number }).buildRef, 1);
+  assert.equal((writtenBuildPlan('x', { target: 'new', ref: 3 }).goalContract as { buildRef?: number }).buildRef, undefined);
+});
