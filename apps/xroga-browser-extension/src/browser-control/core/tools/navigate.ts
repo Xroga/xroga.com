@@ -40,46 +40,40 @@ export function classifyDocumentStatus(status: number | undefined): string | und
  * common challenge widgets). Run inside the page, read only. A challenge widget embedded in an ordinary form does not make the page a bot check, so the widget rules count only on a short page.
  */
 export const CHALLENGE_PROBE = `(() => {
-  const q = s => { try { return !!document.querySelector(s); } catch { return false; } };
-  const short = (document.body ? document.body.innerText.length : 0) < 4000;
-  const rules = [
-    ['AWS WAF', 'person', false, 'html:has(head > script[src*=".awswaf.com/"][src$="/challenge.js"]) > body > #challenge-container'],
-    ['AWS WAF', 'person', false, 'html:has(head > script[src*=".awswaf.com/"][src$="/captcha.js"]) > body > #captcha-container'],
-    ['Cloudflare', 'wait', false, '#cf-challenge-running, .cf-browser-verification, form#challenge-form[action*="__cf_chl"]'],
-    ['Cloudflare', 'person', true, '#turnstile-wrapper iframe[src^="https://challenges.cloudflare.com"], iframe[src*="challenges.cloudflare.com"]'],
-    ['Incapsula', 'block', false, 'iframe[src*="_Incapsula_Resource"]'],
-    ['DataDome', 'person', true, 'iframe[src*="captcha-delivery.com"]'],
-    ['PerimeterX', 'person', true, '#px-captcha'],
-    ['reCAPTCHA', 'person', true, 'iframe[src*="recaptcha/api2/anchor"], iframe[src*="recaptcha/enterprise/anchor"]'],
-    ['hCaptcha', 'person', true, 'iframe[src*="hcaptcha.com/captcha"]'],
-  ];
-  for (const [vendor, kind, needsShort, selector] of rules) if ((!needsShort || short) && q(selector)) return vendor + '|' + kind;
+  // Only lookups by id and by tag: a selector over a big page costs tens of milliseconds, these cost nothing. Page length is read only after a widget matched (it forces a layout).
+  const byId = id => !!document.getElementById(id);
+  const frames = [...document.getElementsByTagName('iframe')].map(f => f.getAttribute('src') || '');
+  const frame = part => frames.some(src => src.includes(part));
+  const scripts = [...document.head.getElementsByTagName('script')].map(s => s.getAttribute('src') || '');
+  const direct = id => { const e = document.getElementById(id); return !!e && e.parentElement === document.body; };
+  let shortPage;
+  const short = () => (shortPage ??= (document.body ? document.body.textContent.length : 0) < 4000);
+  if (direct('challenge-container') && scripts.some(src => src.includes('.awswaf.com/') && src.endsWith('/challenge.js'))) return 'AWS WAF|person';
+  if (direct('captcha-container') && scripts.some(src => src.includes('.awswaf.com/') && src.endsWith('/captcha.js'))) return 'AWS WAF|person';
+  if (byId('cf-challenge-running') || document.getElementsByClassName('cf-browser-verification').length) return 'Cloudflare|wait';
+  if (frame('_Incapsula_Resource')) return 'Incapsula|block';
+  if (frame('challenges.cloudflare.com') && short()) return 'Cloudflare|person';
+  if (frame('captcha-delivery.com') && short()) return 'DataDome|person';
+  if (byId('px-captcha') && short()) return 'PerimeterX|person';
+  if ((frame('recaptcha/api2/anchor') || frame('recaptcha/enterprise/anchor')) && short()) return 'reCAPTCHA|person';
+  if (frame('hcaptcha.com/captcha') && short()) return 'hCaptcha|person';
   return null;
 })()`;
 
-async function challengeByCode(cdp: CdpPort): Promise<string | undefined> {
-  try {
-    const out = await cdp.send<{ result?: { value?: unknown } }>(undefined, 'Runtime.evaluate', { expression: CHALLENGE_PROBE, returnByValue: true });
-    const value = out.result?.value;
-    if (typeof value !== 'string') return undefined;
-    const [vendor, kind] = value.split('|');
-    return vendor && kind ? `${vendor}, ${kind}` : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** The main document's HTTP status as Chrome recorded it (the navigation timing entry), or undefined when the page does not expose one. */
-async function documentStatus(cdp: CdpPort): Promise<number | undefined> {
+/** The main document's status and any bot check, read in one round trip into the page (two separate calls would each cost a turn of the debugger). */
+async function pageFacts(cdp: CdpPort): Promise<{ status?: number; botCheck?: string }> {
   try {
     const out = await cdp.send<{ result?: { value?: unknown } }>(undefined, 'Runtime.evaluate', {
-      expression: "(() => { const e = performance.getEntriesByType('navigation')[0]; return e && typeof e.responseStatus === 'number' && e.responseStatus > 0 ? e.responseStatus : null; })()",
+      expression: `JSON.stringify({ s: (() => { const e = performance.getEntriesByType('navigation')[0]; return e && typeof e.responseStatus === 'number' && e.responseStatus > 0 ? e.responseStatus : null; })(), b: ${CHALLENGE_PROBE} })`,
       returnByValue: true,
     });
     const value = out.result?.value;
-    return typeof value === 'number' ? value : undefined;
+    if (typeof value !== 'string') return {};
+    const facts = JSON.parse(value) as { s: number | null; b: string | null };
+    const [vendor, kind] = (facts.b ?? '').split('|');
+    return { ...(typeof facts.s === 'number' ? { status: facts.s } : {}), ...(vendor && kind ? { botCheck: `${vendor}, ${kind}` } : {}) };
   } catch {
-    return undefined;
+    return {};
   }
 }
 
@@ -256,7 +250,7 @@ async function runNavigation(
         delivered: 'unknown',
       });
     }
-    return { url: current?.url ?? '', title: current?.title ?? '', readiness: ready, status: await documentStatus(attachment.cdp), botCheck: await challengeByCode(attachment.cdp) };
+    return { url: current?.url ?? '', title: current?.title ?? '', readiness: ready, ...(await pageFacts(attachment.cdp)) };
   } finally {
     readiness.dispose();
   }
