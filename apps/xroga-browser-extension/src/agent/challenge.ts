@@ -42,6 +42,9 @@ const RULES: Rule[] = [
   { vendor: 'Imperva', kind: 'block', text: /incapsula incident id|request unsuccessful\. incapsula/, short: true },
   { vendor: 'Akamai', kind: 'block', text: /access denied[\s\S]{0,200}(?:reference #|errors\.edgesuite\.net)|you don'?t have permission to access[\s\S]{0,120}on this server/, short: true },
   { vendor: 'AWS WAF', kind: 'person', text: /verify that you'?re not a robot|aws waf/, short: true },
+  // The main document's own status, from the navigate line (browser-control navigate.ts): the codes crawlers treat as a block (Crawlee's blockedStatusCodes: 401, 403, 429).
+  { vendor: 'the site (HTTP status)', kind: 'block', text: /· http (?:401|403|429) \(/ },
+  { vendor: 'Imperva', kind: 'block', text: /request unsuccessful\. incapsula incident id/, short: true },
   { vendor: 'a bot check', kind: 'person', text: /verify you are (?:a )?human|are you a robot|complete the captcha|prove you'?re not a robot/, short: true },
 ];
 
