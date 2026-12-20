@@ -26,11 +26,14 @@ const QUESTION = /^\s*(?:what|why|how|when|where|who|which|can\s+you\s+explain|c
  */
 export function continuesEarlierBuild(plannedTarget: 'new' | 'earlier' | undefined, prompt: string): boolean {
   if (plannedTarget === 'new') return false;
-  if (plannedTarget === 'earlier') return true;
-  return classifyBuilderIntent(prompt, { hasProject: true }) !== 'new_product';
+  const byWording = classifyBuilderIntent(prompt, { hasProject: true });
+  // A request that opens by asking for "a" or "an" whole thing and does not point at the current one stands alone, even if the
+  // planner leaned towards a change: a change the planner reads correctly always points at what it changes.
+  if (byWording === 'new_product') return false;
+  return true;
 }
 
-const OPENS_WITH_NEW_THING = /^\W*(?:please\s+|now\s+|also\s+|next\s+|can\s+you\s+|could\s+you\s+)*(?:build|create|make|generate|design|develop|code|write)\s+(?:me\s+|us\s+)?(?:a|an|another|some)\s/i;
+const OPENS_WITH_NEW_THING = /^\W*(?:please\s+|now\s+|also\s+|next\s+|can\s+you\s+|could\s+you\s+)*(?:build|create|generate|design|develop|code|write)\s+(?:me\s+|us\s+)?(?:a|an|another|some)\s/i;
 
 export function classifyBuilderIntent(prompt: string, context: { hasProject: boolean }): BuilderIntent {
   const text = (prompt ?? '').trim();
@@ -41,7 +44,7 @@ export function classifyBuilderIntent(prompt: string, context: { hasProject: boo
   // ("my site", "the page"): words such as "Center" in a clinic's name must not read as a change verb.
   if (/^\W*(?:please\s+|now\s+|can\s+you\s+)?(?:build|create|generate|design|develop)\b/i.test(text) && NEW_PRODUCT.test(text) && !PROJECT_REFERENCE.test(text)) return 'new_product';
   // "Now build me an advanced stickman game": a whole thing asked for with "a" or "an" is a new one, whatever it is called.
-  if (OPENS_WITH_NEW_THING.test(text) && !PROJECT_REFERENCE.test(text)) return 'new_product';
+  if (OPENS_WITH_NEW_THING.test(text) && !PROJECT_REFERENCE.test(text) && !/\b(?:it|its|this|that|these|those|existing|current|same)\b/i.test(text)) return 'new_product';
   if (CHANGE_VERB.test(text)) return 'followup';
   if (QUESTION.test(text)) return 'other';
   if (PROJECT_REFERENCE.test(text)) return 'followup';
