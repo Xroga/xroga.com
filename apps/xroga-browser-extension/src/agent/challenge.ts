@@ -52,6 +52,9 @@ export function detectChallenge(page: { title?: string; text?: string }): Challe
   const title = (page.title ?? '').trim().toLowerCase();
   const text = (page.text ?? '').toLowerCase();
   const short = text.length <= SHORT_PAGE;
+  // The navigate line names a bot check recognised by the page's code (browser-control navigate.ts CHALLENGE_PROBE): "· bot check by page code (Cloudflare, person)".
+  const byCode = /· bot check by page code \(([^,)]+), (person|block|wait)\)/.exec(text);
+  if (byCode) return { vendor: byCode[1]!.replace(/^./, c => c.toUpperCase()), kind: byCode[2] as ChallengeKind, signal: 'page code' };
   for (const rule of RULES) {
     if (rule.title && rule.title.test(title)) return { vendor: rule.vendor, kind: rule.kind, signal: `title: ${title.slice(0, 40)}` };
     if (rule.text && (!rule.short || short)) {

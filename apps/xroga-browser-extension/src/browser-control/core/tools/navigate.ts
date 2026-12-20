@@ -35,6 +35,40 @@ export function classifyDocumentStatus(status: number | undefined): string | und
   return 'the site answered with an error status.';
 }
 
+/**
+ * Bot-check pages recognised by their page code, not their words: the signatures crawlers keep for this (Crawlee's blocked-page selectors for Cloudflare, AWS WAF and Incapsula, plus the
+ * common challenge widgets). Run inside the page, read only. A challenge widget embedded in an ordinary form does not make the page a bot check, so the widget rules count only on a short page.
+ */
+export const CHALLENGE_PROBE = `(() => {
+  const q = s => { try { return !!document.querySelector(s); } catch { return false; } };
+  const short = (document.body ? document.body.innerText.length : 0) < 4000;
+  const rules = [
+    ['AWS WAF', 'person', false, 'html:has(head > script[src*=".awswaf.com/"][src$="/challenge.js"]) > body > #challenge-container'],
+    ['AWS WAF', 'person', false, 'html:has(head > script[src*=".awswaf.com/"][src$="/captcha.js"]) > body > #captcha-container'],
+    ['Cloudflare', 'wait', false, '#cf-challenge-running, .cf-browser-verification, form#challenge-form[action*="__cf_chl"]'],
+    ['Cloudflare', 'person', true, '#turnstile-wrapper iframe[src^="https://challenges.cloudflare.com"], iframe[src*="challenges.cloudflare.com"]'],
+    ['Incapsula', 'block', false, 'iframe[src*="_Incapsula_Resource"]'],
+    ['DataDome', 'person', true, 'iframe[src*="captcha-delivery.com"]'],
+    ['PerimeterX', 'person', true, '#px-captcha'],
+    ['reCAPTCHA', 'person', true, 'iframe[src*="recaptcha/api2/anchor"], iframe[src*="recaptcha/enterprise/anchor"]'],
+    ['hCaptcha', 'person', true, 'iframe[src*="hcaptcha.com/captcha"]'],
+  ];
+  for (const [vendor, kind, needsShort, selector] of rules) if ((!needsShort || short) && q(selector)) return vendor + '|' + kind;
+  return null;
+})()`;
+
+async function challengeByCode(cdp: CdpPort): Promise<string | undefined> {
+  try {
+    const out = await cdp.send<{ result?: { value?: unknown } }>(undefined, 'Runtime.evaluate', { expression: CHALLENGE_PROBE, returnByValue: true });
+    const value = out.result?.value;
+    if (typeof value !== 'string') return undefined;
+    const [vendor, kind] = value.split('|');
+    return vendor && kind ? `${vendor}, ${kind}` : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The main document's HTTP status as Chrome recorded it (the navigation timing entry), or undefined when the page does not expose one. */
 async function documentStatus(cdp: CdpPort): Promise<number | undefined> {
   try {
@@ -164,7 +198,7 @@ async function runNavigation(
   go: () => Promise<void>,
   /** The address, for one last try through Chrome's own tab navigation when the debugger's navigation cannot resolve it. */
   browserUrl?: string,
-): Promise<{ url: string; title: string; readiness: string; status?: number }> {
+): Promise<{ url: string; title: string; readiness: string; status?: number; botCheck?: string }> {
   const tab = ctx.tab();
   tab.guard?.drain();
   const start = performance.now();
@@ -222,7 +256,7 @@ async function runNavigation(
         delivered: 'unknown',
       });
     }
-    return { url: current?.url ?? '', title: current?.title ?? '', readiness: ready, status: await documentStatus(attachment.cdp) };
+    return { url: current?.url ?? '', title: current?.title ?? '', readiness: ready, status: await documentStatus(attachment.cdp), botCheck: await challengeByCode(attachment.cdp) };
   } finally {
     readiness.dispose();
   }
@@ -316,9 +350,9 @@ export async function navigate(ctx: ToolContext, args: NavigateArgs): Promise<To
     }
   }
   return withPageState(ctx, args.observe, {
-    data: { url: result.url, title: result.title, readiness: result.readiness, ...(result.status !== undefined ? { httpStatus: result.status } : {}), ...(declined ? { consentDeclined: declined } : {}) },
+    data: { url: result.url, title: result.title, readiness: result.readiness, ...(result.status !== undefined ? { httpStatus: result.status } : {}), ...(result.botCheck ? { botCheck: result.botCheck } : {}), ...(declined ? { consentDeclined: declined } : {}) },
     page: { tabId: tab.tabId, url: result.url, title: result.title, rev: tab.rev, changed: 'none' },
-    lines: [`navigate · tab ${tab.tabId} · ${args.url ? 'url' : args.action} · ${result.readiness}${result.status !== undefined && result.status >= 400 ? ` · HTTP ${result.status} (${classifyDocumentStatus(result.status)})` : ''}${declined ? ` · cookie banner refused ("${declined}")` : ''}`],
+    lines: [`navigate · tab ${tab.tabId} · ${args.url ? 'url' : args.action} · ${result.readiness}${result.status !== undefined && result.status >= 400 ? ` · HTTP ${result.status} (${classifyDocumentStatus(result.status)})` : ''}${result.botCheck ? ` · bot check by page code (${result.botCheck})` : ''}${declined ? ` · cookie banner refused ("${declined}")` : ''}`],
     pageText: `${result.title || '(untitled)'} · ${result.url}`,
   });
 }
