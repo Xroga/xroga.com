@@ -149,6 +149,12 @@ export function recordModelExecution(
   // A deterministic pre-dispatch rejection says nothing about provider health.
   // Untrusted prompt content must not open a shared provider circuit.
   if(!result.ok&&isModelSecurityDenial(result.error))return {...(health.get(modelId)??initial(modelId))};
+  // Health is shared by every user. A failure that belongs to one request says nothing about the provider: a user pressing
+  // Stop, one account out of credit, one prompt too long or one malformed request must not close the route for everybody.
+  if(!result.ok){
+    const own=normalizeProviderError(result.error).kind;
+    if(own==='cancelled'||own==='capacity'||own==='context_limit'||own==='invalid_request')return {...(health.get(modelId)??initial(modelId))};
+  }
   const entry = health.get(modelId) ?? initial(modelId);
   // Captured before mutation so `worthPersisting` can compare states rather than guess.
   const before: ModelRuntimeHealth | undefined = health.has(modelId) ? { ...entry } : undefined;

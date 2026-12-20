@@ -65,6 +65,7 @@ import {
 } from './validationVerdict.js';
 import {
   classifyBuilderFailure,
+  DEFAULT_BUILDER_BUDGET,
   isRetryableBuilderFailure,
   runBuilderAttempt,
   type BuilderAttemptBudget,
@@ -739,6 +740,10 @@ export async function hydratePriorFiles(
   return { files: [], fromMemory: false, source: 'none' };
 }
 
+/** How long a Normal Chat answer may stay completely silent before it is treated as a stalled provider (the same
+ * backstop that guards a stream that has already started). It is not a first-word deadline. */
+const NORMAL_CHAT_SILENCE_MS = DEFAULT_BUILDER_BUDGET.stallMs;
+
 export async function callBuilderStream(
   preferred: ModelId,
   messages: ChatMessage[],
@@ -1120,10 +1125,8 @@ export async function runChatPipeline(opts: {
         reasoningMode: 'none', budget,
       },
     );
-    const result = await read({ firstTokenMs: 30_000 }).catch(error => {
-      if ((error as { code?: string })?.code !== 'BUILDER_FIRST_TOKEN_TIMEOUT') throw error;
-      return read();
-    });
+    // A slow start is waited for, never answered with a second billed call.
+    const result = await read({ firstTokenMs: NORMAL_CHAT_SILENCE_MS });
 
     const usage = await getUsage(opts.userId);
 
@@ -1405,6 +1408,9 @@ export async function runChatPipeline(opts: {
       conservativeInputReservation:publicWebRetrieved,
       modelRevalidateBeforeDispatch:opts.modelScope?.revalidateBeforeDispatch,
       signal: publicWebRetrieved ? opts.workspaceSearch?.signal : undefined,
+      // The provider can take a long time to start writing a long answer. It is waited for; only a provider that stays
+      // completely silent is given up on, and that is the stall backstop, not a first-word deadline.
+      budget: { firstTokenMs: NORMAL_CHAT_SILENCE_MS },
       temperature: 0.5,
       onProviderDelta: liveProjection ? delta => { const visible = liveProjection.append(delta); if (visible) (draftReport ??= partialReporter())?.(visible); } : undefined,
       // The provider adapter publishes only after canonical usage settlement.

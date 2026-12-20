@@ -142,3 +142,16 @@ describe('provider runtime health', () => {
     assert.equal(health.lastFailureKind, 'timeout');
   });
 });
+
+describe('shared health', () => { it('a failure that belongs to one request never opens the shared circuit', () => {
+  const stop = Object.assign(new Error('aborted'), { name: 'AbortError' });
+  const credit = Object.assign(new Error('Monthly AI credit exhausted'), { code: 'OUT_OF_TOKENS' });
+  const long = new Error('maximum context length exceeded');
+  const bad = Object.assign(new Error('invalid request'), { status: 400 });
+  for (const error of [stop, credit, long, bad]) {
+    const health = recordModelExecution('glm_5_3', { ok: false, latencyMs: 10, error }, 5);
+    assert.notEqual(health.status, 'circuit_open');
+  }
+  assert.notEqual(getModelRuntimeHealth('glm_5_3', 6).status, 'circuit_open');
+});
+});
