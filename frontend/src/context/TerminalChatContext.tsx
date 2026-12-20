@@ -111,8 +111,8 @@ import {
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
 import { needsTeam, onlyBuild, onlyWords, requiresSoftwareExecution } from '@/lib/semanticExecution';
 import { browserOperatorReady } from '@/lib/computer/handoff';
-import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
-import { continuesEarlierBuild } from '@/lib/browserBuilder/intent';
+import { builds, buildIdsIn, lastBuildId } from '@/lib/browserBuilder/runner';
+import { buildIndexNote, chooseEarlierBuild } from '@/lib/browserBuilder/intent';
 import { registerBuildNote, FINISHED_BUILD } from '@/lib/browserBuilder/buildNotes';
 import { buildSummary } from '@/lib/browserBuilder/summary';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
@@ -3142,9 +3142,11 @@ const stopRequestedRunIdRef =
         // it back costs the reader no wait. A task that is carried out leaves that answer unread.
         const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
         const buildInChat = !incognito && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
+        // With several builds in the chat the planner is shown them numbered, so that it can say which one a request is about.
+        const buildNote = buildInChat ? buildIndexNote(buildIdsIn(buildChatRef.current), (id) => builds.view(id).session?.request.slice(0, 200)) : undefined;
         const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,
-          history,
+          buildNote ? [...history, { role: 'assistant' as const, content: buildNote }] : history,
           attachments,
           canonicalProjectContext
             ? {
@@ -3272,8 +3274,7 @@ const startBrowserBuild = () => {
   try { localStorage.setItem('xroga-build-time:' + buildId, JSON.stringify({ start: turnStartedAt })); } catch { /* the timer then starts with the build */ }
   // A later request in the same chat changes the build before it rather than starting over.
   // A different product asked for in the same chat is its own build; only a change to the build before it continues that build.
-  const earlierBuild = lastBuildId(buildChatRef.current);
-  const continuesEarlier = earlierBuild && continuesEarlierBuild(semanticPlan.goalContract.buildTarget, displayPrompt) ? earlierBuild : undefined;
+  const continuesEarlier = chooseEarlierBuild(buildIdsIn(buildChatRef.current), semanticPlan.goalContract.buildTarget, semanticPlan.goalContract.buildRef, displayPrompt);
   void builds.start(buildId, displayPrompt, continuesEarlier,
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
     givenWithBuild(history, attachments, describeBuild), builderSkillNames);

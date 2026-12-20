@@ -95,3 +95,11 @@ test('a build whose page died carries on when the account is back, and a finishe
   await new Promise((done) => setTimeout(done, 20));
   assert.equal(runs, 0);
 });
+
+test('every build named in a chat is listed oldest first, once', async () => {
+  const { buildIdsIn } = await import('./runner');
+  const a = '11111111-1111-1111-1111-111111111111', b = '22222222-2222-2222-2222-222222222222';
+  const block = (id: string) => ({ role: 'assistant', content: '```xroga-build\n' + id + '\n```' });
+  assert.deepEqual(buildIdsIn([block(a), { role: 'user', content: 'x' }, block(b), block(a)]), [a, b]);
+  assert.deepEqual(buildIdsIn([{ role: 'user', content: 'hi' }]), []);
+});

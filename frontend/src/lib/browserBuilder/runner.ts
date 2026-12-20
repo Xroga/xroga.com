@@ -22,6 +22,16 @@ export function lastBuildId(messages: ReadonlyArray<{ role: string; content: str
   }
 }
 
+/** Every build named in a chat, oldest first. */
+export function buildIdsIn(messages: ReadonlyArray<{ role: string; content: string }>): string[] {
+  const ids: string[] = [];
+  for (const message of messages) {
+    const found = message.role === 'assistant' ? /^```xroga-build\n([0-9a-f-]{36})\n```/i.exec(message.content) : null;
+    if (found && !ids.includes(found[1]!)) ids.push(found[1]!);
+  }
+  return ids;
+}
+
 export interface BuildView { session?: BuildSession; running: boolean; problem?: string }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;

@@ -43,3 +43,18 @@ test('the planner decision, made in any language, beats the wording', async () =
   assert.equal(continuesEarlierBuild('new', 'अब एक स्टिकमैन गेम बनाओ'), false);
   assert.equal(continuesEarlierBuild('earlier', 'اب اس کا رنگ نیلا کر دو'), true);
 });
+
+test('going back to an older build picks that build, not the newest', async () => {
+  const { chooseEarlierBuild, buildIndexNote } = await import('./intent');
+  const ids = ['site', 'game', 'dash'];
+  assert.equal(chooseEarlierBuild(ids, 'earlier', 1, 'Go back to the website and improve its homepage'), 'site');
+  assert.equal(chooseEarlierBuild(ids, 'earlier', 2, 'Improve its graphics'), 'game');
+  // No number given, or one that names nothing: the newest, as before.
+  assert.equal(chooseEarlierBuild(ids, 'earlier', undefined, 'Make the header blue'), 'dash');
+  assert.equal(chooseEarlierBuild(ids, 'earlier', 9, 'Make the header blue'), 'dash');
+  // A separate product continues nothing, and a chat with no build has nothing to continue.
+  assert.equal(chooseEarlierBuild(ids, 'new', 1, 'Build me a calculator'), undefined);
+  assert.equal(chooseEarlierBuild([], 'earlier', 1, 'Make the header blue'), undefined);
+  assert.equal(buildIndexNote(['site'], () => 'x'), undefined);
+  assert.match(buildIndexNote(ids, (id) => `request for ${id}`)!, /1\. request for site\n2\. request for game\n3\. request for dash/);
+});

@@ -100,3 +100,15 @@ test('the planner says whether a build request is new or a change to the earlier
   assert.equal(plan('both').buildTarget, undefined);
   assert.equal(plan().buildTarget, undefined);
 });
+
+test('a build number is kept only with an earlier target and only when it is a whole number from 1', () => {
+  const input = { message: 'Go back to the website', history: [], attachments: [], projectContext: null };
+  const plan = (extra: Record<string, unknown>) => goalContractSchema.parse(normalizePlannerDecisionCandidate({
+    semanticIntent: 'MODIFY', requiredCapabilities: ['software.implement'], freshnessRequirement: 'NONE', ...extra,
+  }, input));
+  assert.equal(plan({ buildTarget: 'earlier', buildRef: 2 }).buildRef, 2);
+  assert.equal(plan({ buildTarget: 'new', buildRef: 2 }).buildRef, undefined);
+  assert.equal(plan({ buildTarget: 'earlier', buildRef: 0 }).buildRef, undefined);
+  assert.equal(plan({ buildTarget: 'earlier', buildRef: 1.5 }).buildRef, undefined);
+  assert.equal(plan({ buildTarget: 'earlier', buildRef: '2' }).buildRef, undefined);
+});
