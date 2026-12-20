@@ -111,6 +111,7 @@ export async function snapshot(
   // diff are accepted, refs it removed are not.
   else ctx.session.known.replace(tab.tabId, shownOf(observation, observation.refs));
   tab.rev++;
+  ctx.controller.writeFence.observed(tab.tabId);
   const notices = [...observation.notices];
   // A dense page gets a map of its regions so the next call can be scoped to one of them (see perception/regions.ts).
   if (!scope) notices.push(...regionsNote(observation.tree, observation.refs.length));

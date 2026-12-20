@@ -12,7 +12,7 @@ import type { Observe, Target } from '../protocol/schemas';
 import { resolveTarget } from './interaction/resolve';
 import { waitForActionable } from './interaction/actionability';
 import type { ActionReceipt, PageState, PendingModal, Result } from '../protocol/results';
-import { TabLocks } from './lock';
+import { TabLocks, WriteFence } from './lock';
 import type { Attacher, EpochStore, TabAttachment, TabHost, UserPrompt, WriteDecision, WriteQuestion } from './ports';
 import type { ConfirmPolicy } from './interaction/gate';
 import { KnownSet, RefRegistry, reserveEpoch } from './refs';
@@ -179,6 +179,7 @@ export type ToolHandler = (ctx: ToolContext, args: Record<string, unknown>) => P
 export class Controller {
   readonly registry: RefRegistry;
   readonly locks = new TabLocks();
+  readonly writeFence = new WriteFence();
   #tabs = new Map<number, TabState>();
   #sessions = new Map<string, Session>();
   #audit = new Set<(entry: AuditEntry) => void>();
@@ -486,6 +487,7 @@ export class Controller {
     for (const session of this.#sessions.values()) session.forgetTab(tabId);
     this.registry.tabDetached(tabId);
     this.#tabs.delete(tabId);
+    this.writeFence.forget(tabId);
   }
 }
 
@@ -799,6 +801,8 @@ export class Session {
       };
       const run = async () => {
         checkCancelled(ctx);
+        if (!readOnly && tabId !== null && this.controller.writeFence.blocked(tabId))
+          throw new LayerError('STALE_VIEW', 'The last change to this tab timed out and may or may not have happened. Take a snapshot and check the page first: repeating it could do it twice. Nothing was sent.', { delivered: false });
         // A person using the tab holds back a tool that changes it; the tool's own input is marked as the agent's so it is not mistaken for theirs.
         if (!readOnly && tabId !== null) await waitForHumanQuiet(ctx);
         return handler(ctx, args);
@@ -807,6 +811,7 @@ export class Session {
       result = this.#render(tool, outcome, tabId);
     } catch (error) {
       const protocolError = toProtocolError(error, readOnly);
+      if (!readOnly && tabId !== null && protocolError.code === 'TIMEOUT') this.controller.writeFence.unknown(tabId);
       const pending = tabId !== null ? this.controller.tabState(tabId).pending : [];
       const partial = isLayerError(error) ? error.partial : undefined;
       result = {
