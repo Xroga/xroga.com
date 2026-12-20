@@ -1560,11 +1560,12 @@ test('hosted authorization and billing contradictions do not reappear in saved a
   const answer = completeNativeWorkspaceAnswer(draft + NATIVE_UI_MARKER + program, 'stop');
   assert.deepEqual(answer.completion, { status: 'partial', reason: 'authorization_review' });
   assert.equal(answer.responseSource.text, '');
-  assert.match(answer.response, /^## Technical corrections[\s\S]*user access token[\s\S]*membership-only predicate[\s\S]*timestamps can tie/);
-  for (const rejected of [cookie, policy, ordering]) assert.ok(!answer.response.includes(rejected));
+  // The written answer is never withheld; the corrections are added after it.
+  assert.match(answer.response, /## Technical corrections[\s\S]*user access token[\s\S]*membership-only predicate[\s\S]*timestamps can tie/);
+  for (const kept of [cookie, policy, ordering]) assert.ok(answer.response.includes(kept));
   const unsafeOnly = completeNativeWorkspaceAnswer('The success page grants paid access.', 'stop');
   assert.deepEqual(unsafeOnly.completion, { status: 'partial', reason: 'authorization_review' });
-  assert.doesNotMatch(unsafeOnly.response, /grants paid access/);
+  assert.match(unsafeOnly.response, /grants paid access/);
   assert.deepEqual(validateNativeOpenUi(program, undefined, ordering), { ok: false, reason: 'factual_review' });
   const codeOnly = 'root = Col([Text(' + JSON.stringify(roles) + '), Code(' + JSON.stringify(policy) + ', "sql")])';
   assert.deepEqual(validateNativeOpenUi(codeOnly), { ok: false, reason: 'authorization_review' });

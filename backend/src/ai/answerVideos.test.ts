@@ -93,14 +93,14 @@ const alpha = (count: number, name = 'Alpha Phone 12 review part ') => Array.fro
   url: 'https://www.youtube.com/watch?v=' + String.fromCharCode(97 + i).repeat(11), title: name + (i + 1) }));
 const watched = (text: string) => text.match(/youtube\.com\/watch/g)?.length ?? 0;
 
-test('a reader who asks for videos gets at least five and never more than ten, the best marked to watch first', () => {
+test('a reader who asks for videos gets at least five and every suitable one found, the best marked to watch first', () => {
   const shown = resolveVideos(block('tags: Watch first | Also good\nfind: Alpha Phone 12 review | Review'), alpha(5));
   assert.equal(watched(shown), 5);
   assert.equal(shown.match(/ \| first$/gm)?.length, 1);
   assert.equal(shown.match(/ \| next$/gm)?.length, 4);
   assert.match(shown, /```videos\ntags: Watch first \| Also good\n/);
   const many = Array.from({ length: 8 }, (_, i) => 'find: Alpha Phone 12 review ' + ['', 'camera', 'battery', 'screen', 'speed', 'price', 'games', 'design'][i]).join('\n');
-  assert.equal(watched(resolveVideos(block(many), alpha(20))), 10);
+  assert.equal(watched(resolveVideos(block(many), alpha(20))), 16);
 });
 
 test('a video about something else is not shown among videos about one subject', () => {

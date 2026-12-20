@@ -10,7 +10,7 @@ export interface VideoPage { url: string; title: string }
 
 const BLOCK = /(^|\n)([ \t]{0,8})```videos[^\n]*\n([\s\S]*?)\n[ \t]{0,8}```/g;
 /** A reader who asks for videos is given at least LEAST of them when that many suitable ones exist, never over SHOWN. */
-const ASKED = 10, SHOWN = 10, WANTED_VIDEOS = 8, LEAST = 5, SEARCH_MS = 8_000;
+const ASKED = 24, SHOWN = 48, WANTED_VIDEOS = 8, LEAST = 5, SEARCH_MS = 8_000;
 /** Words any video title may carry; they say nothing about what the video is. */
 const GENERIC = ['video', 'videos', 'youtube', 'watch', 'official', 'full', 'latest', 'new', 'hd', '4k'];
 /** Words that name a kind of video rather than the thing in it. */
