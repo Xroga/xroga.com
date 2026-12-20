@@ -47,3 +47,9 @@ test('a Normal Chat answer waits for a slow start instead of failing at a first-
   assert.match(source, /budget:\s*\{\s*firstTokenMs:\s*NORMAL_CHAT_SILENCE_MS\s*\}/);
   assert.doesNotMatch(source, /BUILDER_FIRST_TOKEN_TIMEOUT'\)\s*throw error;\s*return read\(\)/);
 });
+
+test('a trip gets flight and hotel cards with Book buttons, shown by example', async () => {
+  const { buyingRule } = await import('./nativeOpenUiPrompt.js');
+  assert.match(buyingRule, /two headed parts, each one cards block, never a table/);
+  assert.match(buyingRule, /"> Book"/);
+});
