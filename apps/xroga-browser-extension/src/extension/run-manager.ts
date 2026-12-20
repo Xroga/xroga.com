@@ -2611,13 +2611,21 @@ The name ${asked} was not offered in this task. Do not search again: call one of
         const own = (await getConversation(parentId))?.tabs?.[0];
         const from = own !== undefined ? await chrome.tabs.get(own) : undefined;
         if (from && from.windowId !== undefined) {
-          const front = isStartOrResults(from.url ?? '') && !this.#shownFirst.has(parentId);
+          // Only when this Chrome window is the one the person is using right now: a window of another profile, or an app in front of Chrome, is never disturbed.
+          const here = await chrome.windows.get(from.windowId).catch(() => undefined);
+          const front = here?.focused === true && isStartOrResults(from.url ?? '') && !this.#shownFirst.has(parentId);
           sharedTab = await chrome.tabs.create({ windowId: from.windowId, url: task.url, active: front, index: from.index + 1 }).catch(() => undefined);
           if (sharedTab) { personWindow = true; if (front) this.#shownFirst.add(parentId); }
         }
       } catch { /* the parent's tab is gone: fall back to a window of the worker's own */ }
     }
     if (sharedTab === undefined && task.window !== undefined) sharedTab = await chrome.tabs.create({ windowId: task.window, url: task.url, active: false }).catch(() => undefined);
+    // A new window opens on top of whatever the person is doing, in any profile on Windows even when it is not focused. A background tab of a window this profile already has does not,
+    // so a window is made only when this profile has none.
+    if (sharedTab === undefined) {
+      const existing = (await chrome.windows.getAll({ windowTypes: ['normal'] }).catch(() => [] as chrome.windows.Window[]))[0];
+      if (existing?.id !== undefined) sharedTab = await chrome.tabs.create({ windowId: existing.id, url: task.url, active: false }).catch(() => undefined);
+    }
     const created = sharedTab ? ({ id: sharedTab.windowId, tabs: [sharedTab] } as chrome.windows.Window) : await chrome.windows.create({ url: task.url, focused: false, type: 'normal' });
     const tabId = created?.tabs?.[0]?.id;
     if (!created || created.id === undefined || tabId === undefined) {

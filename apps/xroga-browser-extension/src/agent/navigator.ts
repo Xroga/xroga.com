@@ -5,7 +5,7 @@
 import { hostOf } from './leads';
 
 /** What the model is told in its first reply, for every run: independent calls go together. */
-export const BATCH_RULE = 'Make calls that do not depend on each other together in one reply (searches, page opens, reads), never one per turn, and open pages in separate tabs side by side.';
+export const BATCH_RULE = 'Make calls that do not depend on each other together in one reply (searches, page opens, reads), never one per turn, and open pages in separate tabs side by side. Every tab you open is used at once: give each call its tabId, so reads and actions in different tabs run at the same time in one reply; never open a tab you will not use in that turn, and close tabs that are finished.';
 
 /**
  * What every run that can start workers is told, whatever the request says: the person never has to ask for workers or parallel calls. The model decides from the shape of
