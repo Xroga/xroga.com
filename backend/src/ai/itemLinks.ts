@@ -79,7 +79,10 @@ export function searchedCountry(pages: readonly LinkPage[]): string {
   return first && first[1].size >= 3 && first[1].size > (second?.[1].size ?? 0) ? first[0] : '';
 }
 
-export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction: boolean): { url: string; kind: LinkKind } | undefined {
+/** The card's own button words, so a card that says "View repo" is searched for as a repo and one that says "Buy" as a purchase. */
+const searchWords = (label: string) => label.replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+
+export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction: boolean, actionLabel = ''): { url: string; kind: LinkKind } | undefined {
   const local = searchedCountry(pages);
   // A shop of another country is never offered when the search shows where the reader is buying.
   const found = itemPages(name, pages).filter(url => !local || !country(url.hostname) || country(url.hostname) === local);
@@ -89,7 +92,7 @@ export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction
   if (official) return { url: official.href, kind: 'official' };
   if (found[0]) return { url: found[0].href, kind: 'page' };
   if (!wantsAction) return;
-  return { url: 'https://www.google.com/search?q=' + encodeURIComponent(name + ' buy').replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16)), kind: 'search' };
+  return { url: 'https://www.google.com/search?q=' + encodeURIComponent(name + ' ' + (searchWords(actionLabel) || 'buy')).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16)), kind: 'search' };
 }
 
 /** Items with an action button for which no page of that exact item has been found yet. */
@@ -185,7 +188,7 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
       // A card that names its sellers sends Buy to the first of them, never to some other store.
       const first = listed.map(line => line.split('|')[2]?.trim()).find(Boolean);
       const link = action && first ? { url: first, kind: first.startsWith('https://www.google.com/search?') ? 'search' as const : 'page' as const }
-        : chooseLink(name, pages, Boolean(action));
+        : chooseLink(name, pages, Boolean(action), action ?? '');
       if (company) {
         // The writer's own address stands when it is registered under the company's name: a search can return a
         // same-named mirror in another country. Otherwise the official page the search found.

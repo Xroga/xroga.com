@@ -53,3 +53,10 @@ test('a trip gets flight and hotel cards with Book buttons, shown by example', a
   assert.match(buyingRule, /two headed parts, each one cards block, never a table/);
   assert.match(buyingRule, /"> Book"/);
 });
+
+test('a card with no found page searches with its own button words, not always for a purchase', async () => {
+  const { chooseLink } = await import('./itemLinks.js');
+  assert.match(chooseLink('Computer Use Mini', [], true, 'View repo')!.url, /q=Computer%20Use%20Mini%20View%20repo$/);
+  assert.match(chooseLink('Sony WH-1000XM5', [], true, 'Buy')!.url, /q=Sony%20WH-1000XM5%20Buy$/);
+  assert.match(chooseLink('Sony WH-1000XM5', [], true)!.url, /q=Sony%20WH-1000XM5%20buy$/);
+});

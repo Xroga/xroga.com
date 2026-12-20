@@ -33,7 +33,7 @@ test('addresses written in the answer are removed and the server adds its own wi
   const result = addItemLinks(text, pages);
   assert.ok(!result.answer.includes('evil'));
   assert.ok(result.answer.includes('# Redmi 13 | camera\n> https://shop.example.com/redmi-13-price | Buy now | page\n= Rs 34000\n- 108MP'));
-  assert.ok(result.answer.includes('# Poco C85\n> https://www.google.com/search?q=Poco%20C85%20buy | Order | search'));
+  assert.ok(result.answer.includes('# Poco C85\n> https://www.google.com/search?q=Poco%20C85%20Order | Order | search'));
   assert.ok(result.answer.includes('# Plan total\n= 5'));
   assert.equal(result.urls.length, 2);
 });
