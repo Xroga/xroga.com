@@ -2,6 +2,7 @@ import type { AgentTool } from '@src/agent/tools';
 import { visibleText } from '../agent/visible-text';
 import { looksLikeHtml, trimHtml } from './html-trim';
 import { workspaceRequest } from './bridge';
+import { listingOf } from './listing';
 import { pluginFailureMessage, type PluginFailureKind } from './plugin-failures';
 
 export const PLUGIN_TOOLS: AgentTool[] = [
@@ -163,7 +164,9 @@ async function runPublicGetNow(runId: string, input: unknown, signal: AbortSigna
     // A web page is returned without its scripts, styles, comments and drawings (PinchTab's trim); raw gives the markup as it came.
     const trimmed = !raw && !outline && !filter && looksLikeHtml(value.contentType, whole);
     const head = `HTTP ${value.status ?? '?'} ${value.contentType ?? ''} ${value.finalUrl ?? ''}${reused ? ' (read earlier in this run; reused)' : ''}${trimmed ? ' (scripts, styles and drawings removed; raw true gives the markup as it came)' : ''}${value.truncated ? ` (${value.totalChars} characters in total${typeof value.nextOffset === 'number' ? `; this is the part before ${value.nextOffset}, offset ${value.nextOffset} continues` : ''})` : ''}${value.note ? '\n' + value.note : ''}`;
-    const body = outline || filter ? shapeBody(whole, { outline: !!outline, filter: typeof filter === 'string' && filter ? filter : undefined }) : trimmed ? trimHtml(whole) : whole;
+    // A sitemap or a news feed comes back as a list of pages (address, date), not as raw XML; raw true gives the XML.
+    const listing = !raw && !outline && !filter && !failed ? listingOf(whole) : undefined;
+    const body = listing ?? (outline || filter ? shapeBody(whole, { outline: !!outline, filter: typeof filter === 'string' && filter ? filter : undefined }) : trimmed ? trimHtml(whole) : whole);
     return { text: head + '\n' + wrap(visibleText(body), 'public web address') + (failed ? '\n' + failedReadHint(String(value.finalUrl ?? serverInput.url ?? ''), value.status) : ''), isError: failed };
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;

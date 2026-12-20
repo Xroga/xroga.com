@@ -1,5 +1,6 @@
 // `navigate` and the navigating actions of `tabs`. Layer 1 of the policy runs here, before any command is sent; layers
 // 3 and 4 run in the tab's NavigationGuard.
+import { hostPacer, siteOf } from '../host-pacer';
 import { LayerError } from '../../protocol/errors';
 import type { NavigateArgs, Observe, TabsArgs } from '../../protocol/schemas';
 import type { TabsData } from '../../protocol/results';
@@ -335,12 +336,20 @@ export async function navigate(ctx: ToolContext, args: NavigateArgs): Promise<To
             : page.reload(timeout),
       args.url ? parseUrl(args.url) : undefined,
     );
+  // Opens on one site start a little apart (more apart once it has pushed back); other sites are never delayed.
+  let host = '';
+  if (args.url) { try { host = siteOf(new URL(args.url).hostname); } catch { host = ''; } }
+  if (host) { const wait = hostPacer.reserve(host); if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait)); }
   let result = await attempt();
   // Opening an address is a read, so it is safe to repeat (p-retry's rule: retry only what cannot change anything). One more try after a short, jittered pause when the site says it is
   // overloaded or rate limiting; a second failure is reported as it is, never looped. A write is never repeated here.
   if (args.url && result.status !== undefined && RETRY_STATUS.has(result.status)) {
     await new Promise(resolve => setTimeout(resolve, (result.status === 429 ? 2_500 : 1_200) + Math.random() * 800));
     result = await attempt();
+  }
+  if (host) {
+    if ((result.status !== undefined && (result.status === 429 || RETRY_STATUS.has(result.status))) || result.botCheck) hostPacer.penalize(host);
+    else if (result.status === undefined || result.status < 400) hostPacer.reward(host);
   }
   // A consent banner that offers a way to refuse is refused (never accepted: the private choice is the default), so it does not cover the page the agent reads next.
   let declined: string | null = null;
