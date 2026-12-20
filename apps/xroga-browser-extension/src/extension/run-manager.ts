@@ -2062,8 +2062,14 @@ export class RunManager {
               ? user.message.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('\n')
               : '';
           const tabs = await this.scope.tabsOf(conversationId);
-          const url = tabs[0] === undefined ? undefined : (await chrome.tabs.get(tabs[0]))?.url;
-          const target = url && browserTarget(url);
+          let url = tabs[0] === undefined ? undefined : (await chrome.tabs.get(tabs[0]).catch(() => undefined))?.url;
+          let target = url && browserTarget(url);
+          // The tab the task was started from is gone (the person closed it, or Chrome restarted) or has no web address (a New Tab page): the task goes on in a
+          // new background tab beside it. It never stops because a tab was closed, and it does not take over a page the person is using.
+          if (goal && (!target || isBlockedSite(target, this.permissions.blockedSites()))) {
+            url = (await this.#openStartTab(conversationId, tabs[0]))?.url ?? url;
+            target = url && browserTarget(url);
+          }
           if (!goal || !target || isBlockedSite(target, this.permissions.blockedSites()))
             throw new ModelUnavailable('Chrome could not open an allowed HTTPS page for this task.');
           const attachmentCount =
@@ -2572,6 +2578,23 @@ The name ${asked} was not offered in this task. Do not search again: call one of
    * a run of its own (a canonical run in the product, with its own turn counter and reservations). It has the parent's mode and live model.
    */
   #shownFirst = new Set<string>();
+  /** A fresh background tab for a task whose own tab is gone: beside the old one when it still exists, else in the window the person last used. Never takes the front. */
+  async #openStartTab(conversationId: string, near?: number): Promise<chrome.tabs.Tab | undefined> {
+    const from = near === undefined ? undefined : await chrome.tabs.get(near).catch(() => undefined);
+    const made = await chrome.tabs
+      .create({ url: 'https://www.google.com/', active: false, ...(from ? { windowId: from.windowId, index: from.index + 1 } : {}) })
+      .catch(() => undefined);
+    if (made?.id === undefined) return undefined;
+    let tab: chrome.tabs.Tab | undefined = made;
+    for (let i = 0; i < 40; i++) {
+      tab = await chrome.tabs.get(made.id).catch(() => undefined);
+      if (tab?.url && /^https?:/i.test(tab.url)) break;
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    if (!tab?.url || !/^https?:/i.test(tab.url)) return undefined;
+    await this.scope.add(conversationId, made.id, 'start', { move: true });
+    return tab;
+  }
   async #openWorker(parentId: string, task: { instruction: string; url: string; window?: number }): Promise<{ conversationId: string; windowId?: number; tabId?: number }> {
     // Workers of one parent share one background window and each gets a tab in it; a window is created only for the first worker (or when the shared one is gone).
     let sharedTab: chrome.tabs.Tab | undefined;

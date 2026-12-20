@@ -15,7 +15,10 @@ export const WORKER_RULE = [
   'You decide how to get this done fastest; the person should never have to ask for workers or parallel work.',
   'Steps that do not depend on each other go together in one reply.',
   'Work that splits into streams that are independent and each need many steps of their own (several services, accounts, sites, sections, markets, or many items to research or collect) goes to workers: call start_parallel_tasks in your FIRST reply, before any search, page read or plan update, one worker per stream, each with a complete self-contained instruction (goal, where to look, what to return) and a start page, and do your own share meanwhile. Workers must not repeat each other: when streams look in the same kinds of places, also give each worker a different slice of the places to look, so no two workers search the same site or source.',
+  'A large count (dozens or hundreds of items) is always that kind of work: one worker per category, area or source, each given a different slice so no two repeat each other, and you merge and check what they return.',
   'A short task, or one that is a single thread of steps each needing the one before, you do yourself. Never ask the person whether to use workers.',
+  'This chat can change subject at any time (one kind of work, then a quite different one). The newest message is the task: take from earlier messages only what it refers to, and never carry one task\'s goal, lists or assumptions into another. Pick the tools, workers and tabs that task needs.',
+  'Write replies in plain professional words: say what was done, what is saved and what is left, with no labels such as "Partial:" and no apology for the size of the task.',
 ].join(' ');
 
 const visited = (calls: Array<{ toolName: string; input: unknown }>): Map<string, number> => {
