@@ -21,6 +21,8 @@ const NAVIGATION_TIMEOUT_MS = 60_000;
 /** Failures before any request reached a server, worth one more try after a short pause. */
 const TRANSIENT_LOOKUP = /net::ERR_(?:NAME_NOT_RESOLVED|NETWORK_CHANGED|INTERNET_DISCONNECTED)/;
 const TRANSIENT_RETRY_MS = 800;
+/** Main-document statuses worth one more try of a plain page open: rate limited, bad gateway, unavailable, gateway timeout. */
+const RETRY_STATUS = new Set([429, 502, 503, 504]);
 
 /**
  * What a main-document status means for the task. A page that finished loading is not a page that succeeded: a 404 page loads as well as any. Only the status of the page itself
@@ -322,16 +324,24 @@ export async function navigate(ctx: ToolContext, args: NavigateArgs): Promise<To
     if (!allowed(target)) throw new LayerError('URL_NOT_ALLOWED', `${quote(target)} is not allowed. Nothing was sent.${NOT_ALLOWED_HINT}`);
   }
   const page = attachment.page;
-  const result = await runNavigation(ctx, attachment, () =>
-    args.url
-      ? page.goto(target, timeout)
-      : args.action === 'back'
-        ? page.goBack(timeout)
-        : args.action === 'forward'
-          ? page.goForward(timeout)
-          : page.reload(timeout),
-    args.url ? parseUrl(args.url) : undefined,
-  );
+  const attempt = () =>
+    runNavigation(ctx, attachment, () =>
+      args.url
+        ? page.goto(target, timeout)
+        : args.action === 'back'
+          ? page.goBack(timeout)
+          : args.action === 'forward'
+            ? page.goForward(timeout)
+            : page.reload(timeout),
+      args.url ? parseUrl(args.url) : undefined,
+    );
+  let result = await attempt();
+  // Opening an address is a read, so it is safe to repeat (p-retry's rule: retry only what cannot change anything). One more try after a short, jittered pause when the site says it is
+  // overloaded or rate limiting; a second failure is reported as it is, never looped. A write is never repeated here.
+  if (args.url && result.status !== undefined && RETRY_STATUS.has(result.status)) {
+    await new Promise(resolve => setTimeout(resolve, (result.status === 429 ? 2_500 : 1_200) + Math.random() * 800));
+    result = await attempt();
+  }
   // A consent banner that offers a way to refuse is refused (never accepted: the private choice is the default), so it does not cover the page the agent reads next.
   let declined: string | null = null;
   if (args.url) {
