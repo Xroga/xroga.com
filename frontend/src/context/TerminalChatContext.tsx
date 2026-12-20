@@ -112,7 +112,7 @@ import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
 import { needsTeam, onlyBuild, onlyWords, requiresSoftwareExecution } from '@/lib/semanticExecution';
 import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
-import { classifyBuilderIntent } from '@/lib/browserBuilder/intent';
+import { continuesEarlierBuild } from '@/lib/browserBuilder/intent';
 import { registerBuildNote, FINISHED_BUILD } from '@/lib/browserBuilder/buildNotes';
 import { buildSummary } from '@/lib/browserBuilder/summary';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
@@ -3273,7 +3273,7 @@ const startBrowserBuild = () => {
   // A later request in the same chat changes the build before it rather than starting over.
   // A different product asked for in the same chat is its own build; only a change to the build before it continues that build.
   const earlierBuild = lastBuildId(buildChatRef.current);
-  const continuesEarlier = earlierBuild && classifyBuilderIntent(displayPrompt, { hasProject: true }) !== 'new_product' ? earlierBuild : undefined;
+  const continuesEarlier = earlierBuild && continuesEarlierBuild(semanticPlan.goalContract.buildTarget, displayPrompt) ? earlierBuild : undefined;
   void builds.start(buildId, displayPrompt, continuesEarlier,
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
     givenWithBuild(history, attachments, describeBuild), builderSkillNames);

@@ -88,3 +88,15 @@ test('a complete project context is preserved', () => {
   );
   assert.deepEqual(value.projectContext, { repo: 'owner/name', branch: 'main', projectRoot: '/' });
 });
+
+test('the planner says whether a build request is new or a change to the earlier build, and nothing else is invented', () => {
+  const input = { message: 'Now build me a stickman game', history: ['assistant: built a website'], attachments: [], projectContext: null };
+  const plan = (buildTarget?: unknown) => goalContractSchema.parse(normalizePlannerDecisionCandidate({
+    semanticIntent: 'MODIFY', requiredCapabilities: ['software.implement'], freshnessRequirement: 'NONE', ...(buildTarget === undefined ? {} : { buildTarget }),
+  }, input));
+  assert.equal(plan('new').buildTarget, 'new');
+  assert.equal(plan('earlier').buildTarget, 'earlier');
+  // Anything else, or nothing, leaves the choice to the caller's fallback.
+  assert.equal(plan('both').buildTarget, undefined);
+  assert.equal(plan().buildTarget, undefined);
+});

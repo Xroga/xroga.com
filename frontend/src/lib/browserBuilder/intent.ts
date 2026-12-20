@@ -19,6 +19,19 @@ const NEW_PRODUCT =
 
 const QUESTION = /^\s*(?:what|why|how|when|where|who|which|can\s+you\s+explain|could\s+you\s+explain|explain|tell\s+me|is\s+it|does|do\s+you)\b|\?\s*$/i;
 
+/**
+ * Whether a build request continues the build before it. The planner has already read the whole message in its own turn and
+ * says which it is, in any language; that answer decides. Only when it gave none (a plan made without it, or an older
+ * answer) does the wording fallback below decide.
+ */
+export function continuesEarlierBuild(plannedTarget: 'new' | 'earlier' | undefined, prompt: string): boolean {
+  if (plannedTarget === 'new') return false;
+  if (plannedTarget === 'earlier') return true;
+  return classifyBuilderIntent(prompt, { hasProject: true }) !== 'new_product';
+}
+
+const OPENS_WITH_NEW_THING = /^\W*(?:please\s+|now\s+|also\s+|next\s+|can\s+you\s+|could\s+you\s+)*(?:build|create|make|generate|design|develop|code|write)\s+(?:me\s+|us\s+)?(?:a|an|another|some)\s/i;
+
 export function classifyBuilderIntent(prompt: string, context: { hasProject: boolean }): BuilderIntent {
   const text = (prompt ?? '').trim();
   if (!text) return 'other';
@@ -27,6 +40,8 @@ export function classifyBuilderIntent(prompt: string, context: { hasProject: boo
   // A request that opens with a build verb and names a product is a new product unless it points at the current one
   // ("my site", "the page"): words such as "Center" in a clinic's name must not read as a change verb.
   if (/^\W*(?:please\s+|now\s+|can\s+you\s+)?(?:build|create|generate|design|develop)\b/i.test(text) && NEW_PRODUCT.test(text) && !PROJECT_REFERENCE.test(text)) return 'new_product';
+  // "Now build me an advanced stickman game": a whole thing asked for with "a" or "an" is a new one, whatever it is called.
+  if (OPENS_WITH_NEW_THING.test(text) && !PROJECT_REFERENCE.test(text)) return 'new_product';
   if (CHANGE_VERB.test(text)) return 'followup';
   if (QUESTION.test(text)) return 'other';
   if (PROJECT_REFERENCE.test(text)) return 'followup';

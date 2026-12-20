@@ -15,3 +15,28 @@ test('changes to the current build continue it', () => {
 test('a question is not a build at all', () => {
   assert.equal(inProject('how does the booking form work?'), 'other');
 });
+
+test('a separate thing asked for after a build is new, whatever it is called', async () => {
+  const { classifyBuilderIntent, continuesEarlierBuild } = await import('./intent');
+  for (const prompt of ['Now build me an advanced stickman game', 'Build me a realistic stickman fighting game', 'create a 3D solar system simulation', 'Make a chess engine with a board', 'also write a markdown note taking cli']) {
+    assert.equal(classifyBuilderIntent(prompt, { hasProject: true }), 'new_product', prompt);
+    assert.equal(continuesEarlierBuild(undefined, prompt), false, prompt);
+  }
+});
+
+test('a change to the build before it still continues it', async () => {
+  const { continuesEarlierBuild } = await import('./intent');
+  for (const prompt of ['Improve its graphics, animations and combat physics', 'Make the header blue', 'Go back to the website and improve its homepage', 'add a leaderboard to my game']) {
+    assert.equal(continuesEarlierBuild(undefined, prompt), true, prompt);
+  }
+});
+
+test('the planner decision, made in any language, beats the wording', async () => {
+  const { continuesEarlierBuild } = await import('./intent');
+  // Wording alone would read this as a change; the planner read it as a separate product.
+  assert.equal(continuesEarlierBuild('new', 'Improve the layout of a new kind of shop'), false);
+  // Wording alone would read this as new; the planner read it as a change to the earlier build.
+  assert.equal(continuesEarlierBuild('earlier', 'Build me a better header for it'), true);
+  assert.equal(continuesEarlierBuild('new', 'अब एक स्टिकमैन गेम बनाओ'), false);
+  assert.equal(continuesEarlierBuild('earlier', 'اب اس کا رنگ نیلا کر دو'), true);
+});

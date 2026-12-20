@@ -6331,6 +6331,9 @@ export interface SemanticRequestPlan {
       | 'medium'
       | 'high'
       | 'unknown';
+
+    /** Set by the planner for a build request in a chat that already holds a build. */
+    buildTarget?: 'new' | 'earlier';
   };
 
   dispatch:

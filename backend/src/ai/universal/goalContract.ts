@@ -251,6 +251,10 @@ deploymentRequirement:
         )
         .default([]),
 
+    // For a build request in a chat that already holds a build: whether it asks for something new and separate or for a
+    // change to the build before it. The model states this in the same planning turn; nothing is inferred from keywords.
+    buildTarget: z.enum(['new', 'earlier']).optional(),
+
     contextComplexity:
       z
         .enum([
@@ -326,6 +330,7 @@ const GOAL_KEYS =
     'risks',
     'confidence',
     'blockers',
+    'buildTarget',
     'contextComplexity',
   ]);
 
@@ -827,6 +832,8 @@ deploymentRequirement:
 
     blockers:
       modelBlockers,
+
+    ...(decision.buildTarget === 'new' || decision.buildTarget === 'earlier' ? { buildTarget: decision.buildTarget } : {}),
 
     contextComplexity:
       typeof decision
