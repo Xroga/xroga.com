@@ -23,6 +23,33 @@ const TRANSIENT_LOOKUP = /net::ERR_(?:NAME_NOT_RESOLVED|NETWORK_CHANGED|INTERNET
 const TRANSIENT_RETRY_MS = 800;
 
 /**
+ * What a main-document status means for the task. A page that finished loading is not a page that succeeded: a 404 page loads as well as any. Only the status of the page itself
+ * counts here; an image or an API call that failed on a page that loaded is a different thing and is not judged by this.
+ */
+export function classifyDocumentStatus(status: number | undefined): string | undefined {
+  if (status === undefined || status < 400) return undefined;
+  if (status === 401 || status === 403) return 'access restriction: the site refused this visit. Do not repeat it; use another source or hand it to the person.';
+  if (status === 404 || status === 410) return 'resource unavailable: the page does not exist at this address. Do not retry it or invent another address; find the real link from the site or a search.';
+  if (status === 429) return 'capacity limit: the site is rate limiting. Wait, then try once more; if it stays, use another source.';
+  if (status >= 500) return 'server failure: the site failed on its side. One retry later is reasonable; then use another source.';
+  return 'the site answered with an error status.';
+}
+
+/** The main document's HTTP status as Chrome recorded it (the navigation timing entry), or undefined when the page does not expose one. */
+async function documentStatus(cdp: CdpPort): Promise<number | undefined> {
+  try {
+    const out = await cdp.send<{ result?: { value?: unknown } }>(undefined, 'Runtime.evaluate', {
+      expression: "(() => { const e = performance.getEntriesByType('navigation')[0]; return e && typeof e.responseStatus === 'number' && e.responseStatus > 0 ? e.responseStatus : null; })()",
+      returnByValue: true,
+    });
+    const value = out.result?.value;
+    return typeof value === 'number' ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * An absolute address. A site written the way people say it ("example.com", "www.example.com/pricing") is read as https, so the
  * agent never has to ask the user to open a site for it.
  */
@@ -137,7 +164,7 @@ async function runNavigation(
   go: () => Promise<void>,
   /** The address, for one last try through Chrome's own tab navigation when the debugger's navigation cannot resolve it. */
   browserUrl?: string,
-): Promise<{ url: string; title: string; readiness: string }> {
+): Promise<{ url: string; title: string; readiness: string; status?: number }> {
   const tab = ctx.tab();
   tab.guard?.drain();
   const start = performance.now();
@@ -195,7 +222,7 @@ async function runNavigation(
         delivered: 'unknown',
       });
     }
-    return { url: current?.url ?? '', title: current?.title ?? '', readiness: ready };
+    return { url: current?.url ?? '', title: current?.title ?? '', readiness: ready, status: await documentStatus(attachment.cdp) };
   } finally {
     readiness.dispose();
   }
@@ -289,9 +316,9 @@ export async function navigate(ctx: ToolContext, args: NavigateArgs): Promise<To
     }
   }
   return withPageState(ctx, args.observe, {
-    data: { url: result.url, title: result.title, readiness: result.readiness, ...(declined ? { consentDeclined: declined } : {}) },
+    data: { url: result.url, title: result.title, readiness: result.readiness, ...(result.status !== undefined ? { httpStatus: result.status } : {}), ...(declined ? { consentDeclined: declined } : {}) },
     page: { tabId: tab.tabId, url: result.url, title: result.title, rev: tab.rev, changed: 'none' },
-    lines: [`navigate · tab ${tab.tabId} · ${args.url ? 'url' : args.action} · ${result.readiness}${declined ? ` · cookie banner refused ("${declined}")` : ''}`],
+    lines: [`navigate · tab ${tab.tabId} · ${args.url ? 'url' : args.action} · ${result.readiness}${result.status !== undefined && result.status >= 400 ? ` · HTTP ${result.status} (${classifyDocumentStatus(result.status)})` : ''}${declined ? ` · cookie banner refused ("${declined}")` : ''}`],
     pageText: `${result.title || '(untitled)'} · ${result.url}`,
   });
 }

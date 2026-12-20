@@ -1689,8 +1689,18 @@ ${ledger}` : ''),
    * Lookups done one per turn, one after the other, when they could be asked together or handed to workers: three single read-only calls in a row. Said once in a while,
    * as a note on the next request, never an order (the model knows whether the lookups depend on each other).
    */
+  #workersNotedTurn = 0;
   async #serialNote(): Promise<void> {
     this.#turnNo++;
+    // Workers offered and not used after a stretch of solo turns: said again every eight turns, for any task. It is advice; the model knows whether the rest splits.
+    if (this.#turnNo >= 8 && this.#turnNo - this.#workersNotedTurn >= 8 && this.options.tools.some(t => t.name === 'start_parallel_tasks')) {
+      const messages = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
+      const used = messages.some(e => e.message.role === 'assistant' && e.message.parts.some(p => p.type === 'tool-call' && (p as { toolName?: string }).toolName === 'start_parallel_tasks'));
+      if (!used) {
+        this.#workersNotedTurn = this.#turnNo;
+        await this.writer.appNote(`You have worked ${this.#turnNo} turns alone and started no workers. If what is left is many items or several sources, split it now: start_parallel_tasks with one worker per category, area or source, each with a different slice and a complete instruction, while you merge and check what they return. If the rest is one thread of dependent steps, carry on as you are.`);
+      }
+    }
     const navigate = this.#turnNo - this.#navigatedTurn >= 5;
     if (this.#turnNo - this.#serialNotedTurn < 5 && !navigate) return;
     const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
