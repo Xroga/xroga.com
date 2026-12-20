@@ -97,7 +97,7 @@ export function challengeNote(challenge: Challenge): string {
     return `NOTE: this page is an interstitial: ${what}. It normally clears by itself. Wait a few seconds and read the page once more; if it is still there, treat it as a block.`;
   }
   if (challenge.kind === 'person') {
-    return `NOTE: this page needs a person: ${what}. Do not try to solve, bypass or repeat it. If this site is the whole task, use ask_user (kind takeover) so the person can complete the check in the tab. If other work remains, carry on with it or with another source: the site is listed for the person in the final summary.`;
+    return `NOTE: this page needs a person: ${what}. Do not try to solve, bypass or repeat it. The person has been told in a notification and can pass the check in this tab whenever they are free; leave the tab open and as it is. Carry on at once with other sources and other work. When the rest is done, read this tab once more: if the check is gone the person passed it, so continue on the site; if it is still there, pick up the next source, and only when nothing else is left use ask_user (kind takeover) for this site. Prefer sources with no bot check (business directories, official sites, registers) when a site keeps asking.`;
   }
   return `NOTE: this site blocked the visit: ${what}. Retrying will not help. Use a different source and tell the user which site refused.`;
 }

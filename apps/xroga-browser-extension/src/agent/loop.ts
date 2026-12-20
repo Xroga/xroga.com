@@ -3711,7 +3711,9 @@ Note: for judging ${host} open it in the browser (navigate): a server read is ra
         const title = result.page?.title ?? /«([^»]{0,120})»/.exec(result.text)?.[1];
         const challenge = detectChallenge({ title, text: result.text });
         if (challenge) {
-          this.#blocked.add(await this.#pageUrl(result, args), challenge);
+          const blockedUrl = await this.#pageUrl(result, args);
+          if (this.#blocked.add(blockedUrl, challenge) && challenge.kind === 'person' && blockedUrl)
+            globalThis.dispatchEvent?.(new CustomEvent('xroga:bot-check', { detail: { url: blockedUrl, conversationId: this.options.conversationId } }));
           outcome.text = `${result.text}\n${challengeNote(challenge)}`;
         } else if (call.toolName === 'navigate' || ((call.toolName === 'read' || call.toolName === 'snapshot') && !args.ref && !args.scope)) {
           const extra = await this.#autoHelp(result, args);
