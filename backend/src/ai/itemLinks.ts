@@ -105,7 +105,9 @@ function pageOnSite(name: string, { host, path }: { host: string; path: string }
   const candidates = wanted
     ? pages.flatMap(page => { const url = secure(page.url); return url && here(url) && (url.pathname.toLowerCase() + '/').startsWith(wanted + '/') ? [url] : []; })
     : itemPages(name, pages).filter(url => here(url) && (named(parts(url).slice(0, 2)) || parts(url).length <= 3 && named(parts(url).slice(-1))));
-  return candidates.sort((a, b) => parts(a).length - parts(b).length)[0];
+  const best = candidates.sort((a, b) => parts(a).length - parts(b).length)[0];
+  // A release list or a file under the named path proves the page exists: its front is opened, spelled as found.
+  return best && wanted ? new URL('/' + best.pathname.split('/').filter(Boolean).slice(0, wanted.split('/').length - 1).join('/'), best) : best;
 }
 
 /** What to search so that an item's button has a page to open: its name with the button's own site or words. */

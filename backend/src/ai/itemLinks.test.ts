@@ -133,3 +133,9 @@ test('a named path opens that page only, never a fork, and is searched when not 
   assert.match(addItemLinks(card, [fork, { url: 'https://github.com/D4Vinci/Scrapling', title: 'x' }]).answer, /> https:\/\/github\.com\/D4Vinci\/Scrapling \| View repo \|/);
   assert.deepEqual(itemSearchQueries(card, ['Scrapling']), ['D4Vinci/Scrapling github.com']);
 });
+
+test('a deeper found page under the named path opens the front of that path', () => {
+  const card = '```cards\n# Scrapy\n> View repo @ github.com/scrapy/scrapy\n```';
+  const deep = [{ url: 'https://github.com/scrapy/scrapy/releases?after=1', title: 'Releases' }];
+  assert.match(addItemLinks(card, deep).answer, /> https:\/\/github\.com\/scrapy\/scrapy \| View repo \|/);
+});
