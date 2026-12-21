@@ -85,6 +85,11 @@ const searchWords = (label: string) => label.replace(/[^\p{L}\p{N} ]+/gu, ' ').r
 /** "View repo @ github.com/owner/name": the words of the button, the one site it opens and, when the writer knows it, the
  * page's path there. These only choose among found pages and word the search; they are never opened as an address. */
 const SITE_SUFFIX = /\s*@\s*((?:[a-z0-9-]+\.)+[a-z]{2,})((?:\/[\w.-]+){0,4})\/?\s*$/i;
+/** A card's own address line, when the button names no site, says which page the writer means: the same kind of hint. */
+function hinted(action: string, address: string | undefined): string {
+  const url = address && !buttonSite(action) ? secure(address) : undefined;
+  return url && url.pathname.split('/').filter(Boolean).length >= 2 && !url.search ? `${action} @ ${url.hostname}${url.pathname.replace(/\/$/, '')}` : action;
+}
 function buttonSite(label: string): { host: string; path: string } | undefined {
   const found = SITE_SUFFIX.exec(label);
   return found ? { host: found[1]!.toLowerCase().replace(/^www\./, ''), path: found[2] ?? '' } : undefined;
@@ -155,18 +160,11 @@ export async function confirmNamedPages(answer: string, pages: readonly LinkPage
   const host = (url: string) => secure(url)?.hostname.replace(/^www\./, '');
   const known = new Set(pages.map(page => host(page.url)));
   const wanted = new Map<string, string>();
-  for (const match of answer.matchAll(CARDS)) {
-    let name = '';
-    for (const line of match[3]!.split('\n')) {
-      const text = line.trim();
-      if (text.startsWith('#')) name = cleanName(text);
-      else if (text.startsWith('>') && name && safeName(name)) {
-        const site = buttonSite(actionWords(text));
-        if (!site?.path || site.path.length > 100 || !known.has(site.host) || pageOnSite(name, site, pages)) continue;
-        const url = secure(`https://${site.host}${site.path}`);
-        if (url && url.pathname === site.path && !containsCredentialSecretText(site.path) && endsInName(name, url)) wanted.set(url.href, name);
-      }
-    }
+  for (const [name, action] of cardButtons(answer)) {
+    const site = buttonSite(action);
+    if (!safeName(name) || !site?.path || site.path.length > 100 || !known.has(site.host) || pageOnSite(name, site, pages)) continue;
+    const url = secure(`https://${site.host}${site.path}`);
+    if (url && url.pathname === site.path && !containsCredentialSecretText(site.path) && endsInName(name, url)) wanted.set(url.href, name);
   }
   const found = await Promise.all([...wanted].slice(0, OWN_PAGE_SEARCHES).map(async ([url, name]) => {
     try {
@@ -197,17 +195,24 @@ export function namesNeedingOwnSite(answer: string, pages: readonly LinkPage[]):
   return names.slice(0, OWN_PAGE_SEARCHES);
 }
 
-/** The search for each of those names, worded by its own button. */
-export function itemSearchQueries(answer: string, names: readonly string[]): string[] {
-  const labels = new Map<string, string>();
+/** Each card's button words by item name, with the site its own address line points to when the button names none. */
+function cardButtons(answer: string): Map<string, string> {
+  const buttons = new Map<string, string>(), addresses = new Map<string, string>();
   for (const match of answer.matchAll(CARDS)) {
     let name = '';
     for (const line of match[3]!.split('\n')) {
       const text = line.trim();
       if (text.startsWith('#')) name = cleanName(text);
-      else if (text.startsWith('>') && name && !labels.has(name)) labels.set(name, actionWords(text));
+      else if (name && text.startsWith('>') && !buttons.has(name)) buttons.set(name, actionWords(text));
+      else if (name && /^https:\/\/\S+$/i.test(text) && !addresses.has(name)) addresses.set(name, text);
     }
   }
+  return new Map([...buttons].map(([name, action]) => [name, hinted(action, addresses.get(name))]));
+}
+
+/** The search for each of those names, worded by its own button. */
+export function itemSearchQueries(answer: string, names: readonly string[]): string[] {
+  const labels = cardButtons(answer);
   return names.map(name => itemSearchQuery(name, labels.get(name)));
 }
 
@@ -290,7 +295,7 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
       // A card that names its sellers sends Buy to the first of them, never to some other store.
       const first = listed.map(line => line.split('|')[2]?.trim()).find(Boolean);
       const link = action && first ? { url: first, kind: first.startsWith('https://www.google.com/search?') ? 'search' as const : 'page' as const }
-        : chooseLink(name, pages, Boolean(action), action ?? '');
+        : chooseLink(name, pages, Boolean(action), action === undefined ? '' : hinted(action, ownSite));
       if (company) {
         // The writer's own address stands when it is registered under the company's name: a search can return a
         // same-named mirror in another country. Otherwise the official page the search found.

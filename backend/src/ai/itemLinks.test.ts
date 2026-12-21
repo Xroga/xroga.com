@@ -159,3 +159,10 @@ test('a named page is linked only after its site shows it exists, and only on a 
   await confirmNamedPages(card('Playwright', 'github.com/x/a-private-note'), searched, ok);
   assert.deepEqual(read, []);
 });
+
+test('a card address line stands in for a site the button does not name', () => {
+  const card = '```cards\n# Scrapy\n> View repo\nhttps://github.com/scrapy/scrapy\n```';
+  const pages = [{ url: 'https://scrapy.example-blog.com/post', title: 'Scrapy' }, { url: 'https://github.com/scrapy/scrapy', title: 'Scrapy' }];
+  assert.match(addItemLinks(card, pages).answer, /> https:\/\/github\.com\/scrapy\/scrapy \| View repo \|/);
+  assert.deepEqual(itemSearchQueries(card, ['Scrapy']), ['scrapy/scrapy github.com']);
+});
