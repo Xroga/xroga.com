@@ -141,6 +141,42 @@ export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction
 
 const searchAddress = (query: string) => 'https://www.google.com/search?q=' + encodeURIComponent(query).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16));
 
+const plain = (words: string) => words.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+/** The last part of the address is the item's own name, however it is punctuated. */
+function endsInName(name: string, url: URL): boolean {
+  const last = plain(url.pathname.split('/').filter(Boolean).pop() ?? ''), wanted = plain(name);
+  return last.length >= 3 && (wanted.includes(last) || last.includes(wanted));
+}
+
+/** Named pages the search did not return, asked for directly to see that they exist. Only on a site the search itself
+ * returned pages from, at a short address ending in the item's own name, so an answer cannot send a read anywhere it likes. */
+export async function confirmNamedPages(answer: string, pages: readonly LinkPage[],
+  read: (url: string) => Promise<{ finalUrl: string }>): Promise<LinkPage[]> {
+  const host = (url: string) => secure(url)?.hostname.replace(/^www\./, '');
+  const known = new Set(pages.map(page => host(page.url)));
+  const wanted = new Map<string, string>();
+  for (const match of answer.matchAll(CARDS)) {
+    let name = '';
+    for (const line of match[3]!.split('\n')) {
+      const text = line.trim();
+      if (text.startsWith('#')) name = cleanName(text);
+      else if (text.startsWith('>') && name && safeName(name)) {
+        const site = buttonSite(actionWords(text));
+        if (!site?.path || site.path.length > 100 || !known.has(site.host) || pageOnSite(name, site, pages)) continue;
+        const url = secure(`https://${site.host}${site.path}`);
+        if (url && url.pathname === site.path && !containsCredentialSecretText(site.path) && endsInName(name, url)) wanted.set(url.href, name);
+      }
+    }
+  }
+  const found = await Promise.all([...wanted].slice(0, OWN_PAGE_SEARCHES).map(async ([url, name]) => {
+    try {
+      const end = secure((await read(url)).finalUrl);
+      return end && host(end.href) === host(url) && endsInName(name, end) ? [{ url, title: name }] : [];
+    } catch { return []; }
+  }));
+  return found.flat();
+}
+
 /** A search worded for one site: a visitor's city does not belong in it. */
 export const isSiteQuery = (query: string) => /(?:^| )(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(query);
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addItemLinks, chooseLink, isOwnSite, linkNamedItems, namesAskingSite, namesNeedingOwnSite, itemSearchQueries } from './itemLinks.js';
+import { addItemLinks, chooseLink, isOwnSite, linkNamedItems, namesAskingSite, namesNeedingOwnSite, itemSearchQueries, confirmNamedPages } from './itemLinks.js';
 
 test('only a site registered under the item name is official', () => {
   for (const [name, host] of [['Samsung Galaxy A07', 'www.samsung.com'], ['Vivo Y19s', 'vivo.com.pk'], ['Infinix Hot 50', 'www.infinixmobility.com'],
@@ -144,4 +144,18 @@ test('a moved project under its own account is opened, a fork still is not', () 
   const card = '```cards\n# Firecrawl\n> View repo @ github.com/mendableai/firecrawl\n```';
   assert.match(addItemLinks(card, [{ url: 'https://github.com/sub4biz/firecrawl', title: 'Firecrawl' }]).answer, /google\.com\/search/);
   assert.match(addItemLinks(card, [{ url: 'https://github.com/firecrawl/firecrawl', title: 'Firecrawl' }]).answer, /> https:\/\/github\.com\/firecrawl\/firecrawl \|/);
+});
+
+test('a named page is linked only after its site shows it exists, and only on a searched site', async () => {
+  const card = (name: string, address: string) => '```cards\n# ' + name + '\n> View repo @ ' + address + '\n```';
+  const searched = [{ url: 'https://github.com/other/thing', title: 'thing' }];
+  const read: string[] = [];
+  const ok = async (url: string) => { read.push(url); return { finalUrl: url }; };
+  const found = await confirmNamedPages(card('ScrapeGraphAI', 'github.com/ScrapeGraphAI/Scrapegraph-ai'), searched, ok);
+  assert.deepEqual(found.map(page => page.url), ['https://github.com/ScrapeGraphAI/Scrapegraph-ai']);
+  assert.deepEqual(await confirmNamedPages(card('Playwright', 'github.com/microsoft/playwright'), searched, async () => { throw new Error('404'); }), []);
+  read.length = 0;
+  await confirmNamedPages(card('Playwright', 'elsewhere.example.com/microsoft/playwright'), searched, ok);
+  await confirmNamedPages(card('Playwright', 'github.com/x/a-private-note'), searched, ok);
+  assert.deepEqual(read, []);
 });

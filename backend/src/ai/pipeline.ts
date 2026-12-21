@@ -38,7 +38,7 @@ import { EXTRA_PUBLIC_SEARCHES } from './researchSearchProvider.js';
 import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
 import { observePartial, partialReporter, showDraft } from './progressChannel.js';
-import { OWN_PAGE_SEARCHES, isSiteQuery, itemSearchQueries, ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
+import { OWN_PAGE_SEARCHES, confirmNamedPages, isSiteQuery, itemSearchQueries, ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
 import { addCardPagePhotos } from './cardPagePhotos.js';
@@ -1345,6 +1345,8 @@ export async function runChatPipeline(opts: {
       // A card still without its page is searched once more in other words, so its button opens the thing itself.
       const missing = maySearchItems() ? namesNeedingOwnSite(text, linkPages) : [];
       if (missing.length) await findPages()!(itemSearchQueries(text, missing).map(query => `official ${query}`), AbortSignal.timeout(6_000));
+      // A page the writer named that no search returned is linked once the site shows that it exists.
+      if (maySearchItems()) linkPages.push(...await confirmNamedPages(text, linkPages, url => pageRead(url)));
       return first;
     });
     videos.follow(text);
