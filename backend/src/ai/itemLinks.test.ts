@@ -139,3 +139,9 @@ test('a deeper found page under the named path opens the front of that path', ()
   const deep = [{ url: 'https://github.com/scrapy/scrapy/releases?after=1', title: 'Releases' }];
   assert.match(addItemLinks(card, deep).answer, /> https:\/\/github\.com\/scrapy\/scrapy \| View repo \|/);
 });
+
+test('a moved project under its own account is opened, a fork still is not', () => {
+  const card = '```cards\n# Firecrawl\n> View repo @ github.com/mendableai/firecrawl\n```';
+  assert.match(addItemLinks(card, [{ url: 'https://github.com/sub4biz/firecrawl', title: 'Firecrawl' }]).answer, /google\.com\/search/);
+  assert.match(addItemLinks(card, [{ url: 'https://github.com/firecrawl/firecrawl', title: 'Firecrawl' }]).answer, /> https:\/\/github\.com\/firecrawl\/firecrawl \|/);
+});

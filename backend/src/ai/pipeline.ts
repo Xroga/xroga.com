@@ -34,10 +34,11 @@ import { nativeWrittenPrompt, shownThingsRule } from './nativeOpenUiPrompt.js';
 import { readerCity, readerCountry, readerInstruction } from './readerContext.js';
 import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
 import { pictureSearch } from './pictureSearch.js';
+import { EXTRA_PUBLIC_SEARCHES } from './researchSearchProvider.js';
 import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
 import { observePartial, partialReporter, showDraft } from './progressChannel.js';
-import { OWN_PAGE_SEARCHES, itemSearchQueries, ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
+import { OWN_PAGE_SEARCHES, isSiteQuery, itemSearchQueries, ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
 import { addCardPagePhotos } from './cardPagePhotos.js';
@@ -1321,7 +1322,13 @@ export async function runChatPipeline(opts: {
     const search = pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found));
     const city = [readerCity(opts.reader), readerCountry(opts.reader)].filter(Boolean).join(' ');
     // Sellers near the reader come first.
-    return (names: string[], signal: AbortSignal) => search(city ? names.map(name => `${name} ${city}`) : names, signal);
+    // One search call carries only so many names, so a long list is asked in groups side by side; none is left out.
+    return async (names: string[], signal: AbortSignal) => {
+      const asked = names.map(name => city && !isSiteQuery(name) ? `${name} ${city}` : name);
+      const groups = Array.from({ length: Math.ceil(asked.length / (EXTRA_PUBLIC_SEARCHES + 1)) },
+        (_, index) => asked.slice(index * (EXTRA_PUBLIC_SEARCHES + 1), (index + 1) * (EXTRA_PUBLIC_SEARCHES + 1)));
+      return (await Promise.all(groups.map(group => search(group, signal)))).flat();
+    };
   };
   let itemLinks: string[] = [];
   /** Photos first, then a real link for each item from the same searched pages. */
@@ -1334,7 +1341,12 @@ export async function runChatPipeline(opts: {
     const queries = [...itemSearchQueries(text, unfound), ...sites.map(name => `${name} official website`)];
     const itemPages = Promise.all([prefetch.pages(), queries.length
       ? findPages()!(queries, AbortSignal.timeout(8_000))
-      : Promise.resolve([])]);
+      : Promise.resolve([])]).then(async first => {
+      // A card still without its page is searched once more in other words, so its button opens the thing itself.
+      const missing = maySearchItems() ? namesNeedingOwnSite(text, linkPages) : [];
+      if (missing.length) await findPages()!(itemSearchQueries(text, missing).map(query => `official ${query}`), AbortSignal.timeout(6_000));
+      return first;
+    });
     videos.follow(text);
     const [found] = await Promise.all([withSubjectPictures(text, itemPages), itemPages]);
     // Design files, swatches and icons are removed before anything is shown.

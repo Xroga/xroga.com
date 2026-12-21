@@ -105,7 +105,10 @@ function pageOnSite(name: string, { host, path }: { host: string; path: string }
   const candidates = wanted
     ? pages.flatMap(page => { const url = secure(page.url); return url && here(url) && (url.pathname.toLowerCase() + '/').startsWith(wanted + '/') ? [url] : []; })
     : itemPages(name, pages).filter(url => here(url) && (named(parts(url).slice(0, 2)) || parts(url).length <= 3 && named(parts(url).slice(-1))));
-  const best = candidates.sort((a, b) => parts(a).length - parts(b).length)[0];
+  // A project that moved to an account named after itself (name/name) is its own page too, never someone's fork.
+  const moved = wanted && !candidates.length
+    ? itemPages(name, pages).filter(url => here(url) && parts(url).length >= 2 && named(parts(url).slice(0, 1)) && named(parts(url).slice(1, 2))) : [];
+  const best = [...candidates, ...moved].sort((a, b) => parts(a).length - parts(b).length)[0];
   // A release list or a file under the named path proves the page exists: its front is opened, spelled as found.
   return best && wanted ? new URL('/' + best.pathname.split('/').filter(Boolean).slice(0, wanted.split('/').length - 1).join('/'), best) : best;
 }
@@ -137,6 +140,9 @@ export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction
 }
 
 const searchAddress = (query: string) => 'https://www.google.com/search?q=' + encodeURIComponent(query).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16));
+
+/** A search worded for one site: a visitor's city does not belong in it. */
+export const isSiteQuery = (query: string) => /(?:^| )(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(query);
 
 /** Items with an action button for which no page of that exact item has been found yet. */
 export function namesNeedingOwnSite(answer: string, pages: readonly LinkPage[]): string[] {
