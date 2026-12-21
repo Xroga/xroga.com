@@ -27,10 +27,10 @@ describe('sitemaps and feeds as page lists', () => {
     expect(listingOf('<html><body>hello</body></html>')).toBeUndefined();
     expect(listingOf('{"a":1}')).toBeUndefined();
   });
-  it('caps a huge sitemap', () => {
+  it('lists every page of a huge sitemap', () => {
     const urls = Array.from({ length: 900 }, (_, i) => `<url><loc>https://a.com/${i}</loc></url>`).join('');
     const out = listingOf(`<urlset>${urls}</urlset>`)!;
-    expect(out).toContain('Sitemap: 900 pages; first 500 shown');
-    expect(out.split('\n').length).toBe(501);
+    expect(out).toContain('Sitemap: 900 pages');
+    expect(out.split('\n').length).toBe(901);
   });
 });

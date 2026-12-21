@@ -255,7 +255,7 @@ export const WebSearchArgsSchema = z.strictObject({
   query: z.string().trim().min(2).max(300).describe('Words to search for'),
   engine: z.enum(['duckduckgo', 'bing', 'google']).optional().describe('Default duckduckgo; try another if one asks for a human check'),
   limit: z.number().int().min(1).max(30).optional().describe('Results to return, default 10'),
-  more: z.array(z.string().trim().min(2).max(300)).max(24).optional(),
+  more: z.array(z.string().trim().min(2).max(300)).optional(),
 });
 
 export const FormModelArgsSchema = z.strictObject({

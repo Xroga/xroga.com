@@ -4,7 +4,6 @@
 const PROLOG = /^(?:[\uFEFF\s]*<!--[\s\S]*?-->)*[\uFEFF\s]*/;
 const SITEMAP_ROOT = /<(?:[\w.-]+:)?(sitemapindex|urlset)\b/;
 const FEED_ROOT = /<(rss|(?:\w+:)?RDF|(?:[\w.-]+:)?feed)\b/i;
-const MAX_LINES = 500;
 
 const decode = (s: string): string =>
   s.replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, '$1').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").trim();
@@ -36,8 +35,8 @@ export function listingOf(body: string): string | undefined {
   if (sitemap) {
     const index = sitemap[1] === 'sitemapindex';
     const entries = blocks(xml, index ? 'sitemap' : 'url').map(b => ({ loc: tag(b, 'loc'), last: tag(b, 'lastmod') })).filter(e => !!e.loc);
-    const lines = entries.slice(0, MAX_LINES).map(e => (e.last ? `${e.loc ?? ''}  (${e.last.slice(0, 10)})` : e.loc ?? ''));
-    return `${index ? `Sitemap index: ${entries.length} sitemaps (read each one for its pages)` : `Sitemap: ${entries.length} pages`}${entries.length > MAX_LINES ? `; first ${MAX_LINES} shown` : ''}\n${lines.join('\n')}`;
+    const lines = entries.map(e => (e.last ? `${e.loc ?? ''}  (${e.last.slice(0, 10)})` : e.loc ?? ''));
+    return `${index ? `Sitemap index: ${entries.length} sitemaps (read each one for its pages)` : `Sitemap: ${entries.length} pages`}\n${lines.join('\n')}`;
   }
   const feed = FEED_ROOT.exec(xml.slice(0, 2_000));
   if (feed) {
@@ -49,8 +48,8 @@ export function listingOf(body: string): string | undefined {
     })).filter(i => i.link);
     if (!items.length) return undefined;
     const title = tag(xml.replace(/<(?:[\w.-]+:)?(?:item|entry)\b[\s\S]*$/i, ''), 'title');
-    const lines = items.slice(0, MAX_LINES).map(i => `${i.title ?? '(no title)'} — ${i.link}${i.date ? ` (${i.date.slice(0, 16)})` : ''}`);
-    return `Feed${title ? ` "${title}"` : ''}: ${items.length} entries${items.length > MAX_LINES ? `; first ${MAX_LINES} shown` : ''}\n${lines.join('\n')}`;
+    const lines = items.map(i => `${i.title ?? '(no title)'} — ${i.link}${i.date ? ` (${i.date.slice(0, 16)})` : ''}`);
+    return `Feed${title ? ` "${title}"` : ''}: ${items.length} entries\n${lines.join('\n')}`;
   }
   return undefined;
 }
