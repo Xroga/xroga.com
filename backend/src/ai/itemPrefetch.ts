@@ -4,7 +4,7 @@
  * after the last word, and slow websites get longer without making anyone wait.
  */
 import { fetchPage, warmSubject, type PageFetch } from './answerPictures.js';
-import { OWN_PAGE_SEARCHES, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
+import { OWN_PAGE_SEARCHES, itemSearchQueries, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 
 /** The same bound as the finished answer: at most this many item names are searched early. */
 const EARLY_SEARCHED = OWN_PAGE_SEARCHES, WARMED = 24, EARLY_SEARCH_MS = 8_000;
@@ -49,7 +49,7 @@ export function itemPrefetch(options: { read?: PageFetch; known: () => readonly 
       const names = namesNeedingOwnSite(blocks, options.known()).filter(name => !searched.has(name)).slice(0, EARLY_SEARCHED - searched.size);
       if (!names.length) return;
       for (const name of names) searched.add(name);
-      searches.push(options.search(names.map(name => `buy ${name}`), AbortSignal.timeout(EARLY_SEARCH_MS)).catch(() => []));
+      searches.push(options.search(itemSearchQueries(blocks, names), AbortSignal.timeout(EARLY_SEARCH_MS)).catch(() => []));
     },
   };
 }

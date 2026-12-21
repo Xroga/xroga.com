@@ -15,7 +15,7 @@ test('a finished name is warmed once and a finished block starts one search for 
   ahead.follow('```cards\n# Redmi 13 | camera\n> Buy\n- x\n```\n');
   ahead.follow('```cards\n# Redmi 13 | camera\n> Buy\n- x\n```\nmore');
   assert.equal(read.filter(url => url.includes('en.wikipedia.org')).length, 1);
-  assert.deepEqual(asked, [['buy Redmi 13']]);
+  assert.deepEqual(asked, [['Redmi 13 Buy']]);
   assert.deepEqual(await ahead.pages(), ['https://shop.example.com/a']);
   assert.ok(ahead.searched.has('Redmi 13'));
 });

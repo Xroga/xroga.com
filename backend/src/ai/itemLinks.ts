@@ -82,7 +82,23 @@ export function searchedCountry(pages: readonly LinkPage[]): string {
 /** The card's own button words, so a card that says "View repo" is searched for as a repo and one that says "Buy" as a purchase. */
 const searchWords = (label: string) => label.replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
 
+/** "View repo @ github.com": the words of the button, and the one site the writer says it opens. Only a domain, never an address. */
+const SITE_SUFFIX = /\s*@\s*((?:[a-z0-9-]+\.)+[a-z]{2,})\/?\s*$/i;
+const buttonSite = (label: string) => SITE_SUFFIX.exec(label)?.[1]?.toLowerCase().replace(/^www\./, '');
+const buttonWords = (label: string) => label.replace(SITE_SUFFIX, '').trim();
+const onSite = (url: URL, site: string) => url.hostname === site || url.hostname.endsWith('.' + site);
+
+/** What to search so that an item's button has a page to open: its name with the button's own site or words. */
+export const itemSearchQuery = (name: string, label = '') => name + ' ' + (buttonSite(label) ?? (searchWords(label) || 'buy'));
+
 export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction: boolean, actionLabel = ''): { url: string; kind: LinkKind } | undefined {
+  const site = buttonSite(actionLabel);
+  if (site) {
+    const there = itemPages(name, pages).find(url => onSite(url, site));
+    if (there) return { url: there.href, kind: isOwnSite(name, there.hostname) ? 'official' : 'page' };
+    if (!wantsAction) return;
+    return { url: searchAddress(`${name} site:${site}`), kind: 'search' };
+  }
   const local = searchedCountry(pages);
   // A shop of another country is never offered when the search shows where the reader is buying.
   const found = itemPages(name, pages).filter(url => !local || !country(url.hostname) || country(url.hostname) === local);
@@ -92,8 +108,10 @@ export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction
   if (official) return { url: official.href, kind: 'official' };
   if (found[0]) return { url: found[0].href, kind: 'page' };
   if (!wantsAction) return;
-  return { url: 'https://www.google.com/search?q=' + encodeURIComponent(name + ' ' + (searchWords(actionLabel) || 'buy')).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16)), kind: 'search' };
+  return { url: searchAddress(name + ' ' + (searchWords(actionLabel) || 'buy')), kind: 'search' };
 }
+
+const searchAddress = (query: string) => 'https://www.google.com/search?q=' + encodeURIComponent(query).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16));
 
 /** Items with an action button for which no page of that exact item has been found yet. */
 export function namesNeedingOwnSite(answer: string, pages: readonly LinkPage[]): string[] {
@@ -103,10 +121,27 @@ export function namesNeedingOwnSite(answer: string, pages: readonly LinkPage[]):
     for (const line of match[3]!.split('\n')) {
       const text = line.trim();
       if (text.startsWith('#')) name = cleanName(text);
-      else if (text.startsWith('>') && name && safeName(name) && !names.includes(name) && !itemPages(name, pages).length) names.push(name);
+      else if (text.startsWith('>') && name && safeName(name) && !names.includes(name)) {
+        const site = buttonSite(actionWords(text));
+        if (!itemPages(name, pages).some(url => !site || onSite(url, site))) names.push(name);
+      }
     }
   }
   return names.slice(0, OWN_PAGE_SEARCHES);
+}
+
+/** The search for each of those names, worded by its own button. */
+export function itemSearchQueries(answer: string, names: readonly string[]): string[] {
+  const labels = new Map<string, string>();
+  for (const match of answer.matchAll(CARDS)) {
+    let name = '';
+    for (const line of match[3]!.split('\n')) {
+      const text = line.trim();
+      if (text.startsWith('#')) name = cleanName(text);
+      else if (text.startsWith('>') && name && !labels.has(name)) labels.set(name, actionWords(text));
+    }
+  }
+  return names.map(name => itemSearchQuery(name, labels.get(name)));
 }
 
 /** Companies, tools and services whose website the writer does not know and asks the server to find: a card line "@ site". */
@@ -199,7 +234,7 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
       }
       if (!link) return [head, ...kept];
       urls.push(link.url);
-      return [head, `${indent}> ${link.url} | ${action ?? ''} | ${link.kind}`, ...kept];
+      return [head, `${indent}> ${link.url} | ${buttonWords(action ?? '')} | ${link.kind}`, ...kept];
     });
     return `${lead}${indent}\`\`\`cards\n${out.join('\n')}\n${indent}\`\`\``;
   });

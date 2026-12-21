@@ -37,7 +37,7 @@ import { pictureSearch } from './pictureSearch.js';
 import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
 import { observePartial, partialReporter, showDraft } from './progressChannel.js';
-import { OWN_PAGE_SEARCHES, ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
+import { OWN_PAGE_SEARCHES, itemSearchQueries, ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
 import { addCardPagePhotos } from './cardPagePhotos.js';
@@ -1331,9 +1331,9 @@ export async function runChatPipeline(opts: {
     const unfound = maySearchItems() ? namesNeedingOwnSite(text, linkPages).filter(name => !prefetch.searched.has(name)).slice(0, Math.max(0, OWN_PAGE_SEARCHES - prefetch.searched.size)) : [];
     // A company whose website the writer did not know is searched for by name; only a site registered under that name is used.
     const sites = maySearchItems() ? namesAskingSite(text, linkPages).filter(name => !prefetch.searched.has(name) && !unfound.includes(name)) : [];
-    const queries = [...unfound.map(name => `buy ${name}`), ...sites.map(name => `${name} official website`)];
+    const queries = [...itemSearchQueries(text, unfound), ...sites.map(name => `${name} official website`)];
     const itemPages = Promise.all([prefetch.pages(), queries.length
-      ? findPages()!(queries, AbortSignal.timeout(4_000))
+      ? findPages()!(queries, AbortSignal.timeout(8_000))
       : Promise.resolve([])]);
     videos.follow(text);
     const [found] = await Promise.all([withSubjectPictures(text, itemPages), itemPages]);

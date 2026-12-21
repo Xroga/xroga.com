@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addItemLinks, chooseLink, isOwnSite, linkNamedItems, namesAskingSite, namesNeedingOwnSite } from './itemLinks.js';
+import { addItemLinks, chooseLink, isOwnSite, linkNamedItems, namesAskingSite, namesNeedingOwnSite, itemSearchQueries } from './itemLinks.js';
 
 test('only a site registered under the item name is official', () => {
   for (const [name, host] of [['Samsung Galaxy A07', 'www.samsung.com'], ['Vivo Y19s', 'vivo.com.pk'], ['Infinix Hot 50', 'www.infinixmobility.com'],
@@ -107,4 +107,13 @@ test('ordinary terms in an explanation are not linked to pages that merely menti
   const pages = [{ url: 'https://www.etsy.com/listing/crankshaft', title: 'Crankshaft' }, { url: 'https://shop.example.com/connecting-rod', title: 'Connecting rod' }];
   const answer = ['- **Crankshaft** turns.', '- **Connecting rod** links the piston.'].join(String.fromCharCode(10));
   assert.equal(linkNamedItems(answer, pages).answer, answer);
+});
+
+test('a button that names its site opens that site, not a blog about the item', () => {
+  const pages = [{ url: 'https://pypi.org/project/crewai/', title: 'CrewAI' }, { url: 'https://github.com/crewAIInc/crewAI', title: 'CrewAI' }];
+  const card = '```cards\n# CrewAI\n> View repo @ github.com\n```';
+  assert.match(addItemLinks(card, pages).answer, /> https:\/\/github\.com\/crewAIInc\/crewAI \| View repo \| page/);
+  assert.deepEqual(namesNeedingOwnSite(card, [pages[0]!]), ['CrewAI']);
+  assert.match(addItemLinks(card, [pages[0]!]).answer, /google\.com\/search\?q=CrewAI%20site%3Agithub\.com \| View repo \| search/);
+  assert.deepEqual(itemSearchQueries(card, ['CrewAI']), ['CrewAI github.com']);
 });
