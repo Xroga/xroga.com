@@ -82,25 +82,37 @@ export function searchedCountry(pages: readonly LinkPage[]): string {
 /** The card's own button words, so a card that says "View repo" is searched for as a repo and one that says "Buy" as a purchase. */
 const searchWords = (label: string) => label.replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
 
-/** "View repo @ github.com": the words of the button, and the one site the writer says it opens. Only a domain, never an address. */
-const SITE_SUFFIX = /\s*@\s*((?:[a-z0-9-]+\.)+[a-z]{2,})\/?\s*$/i;
-const buttonSite = (label: string) => SITE_SUFFIX.exec(label)?.[1]?.toLowerCase().replace(/^www\./, '');
+/** "View repo @ github.com/owner/name": the words of the button, the one site it opens and, when the writer knows it, the
+ * page's path there. These only choose among found pages and word the search; they are never opened as an address. */
+const SITE_SUFFIX = /\s*@\s*((?:[a-z0-9-]+\.)+[a-z]{2,})((?:\/[\w.-]+){0,4})\/?\s*$/i;
+function buttonSite(label: string): { host: string; path: string } | undefined {
+  const found = SITE_SUFFIX.exec(label);
+  return found ? { host: found[1]!.toLowerCase().replace(/^www\./, ''), path: found[2] ?? '' } : undefined;
+}
+/** Words that search for that page: its own path and site, or the item's name and site. */
+const siteSearch = (name: string, { host, path }: { host: string; path: string }) => `${path ? path.slice(1) : name} ${host}`;
 const buttonWords = (label: string) => label.replace(SITE_SUFFIX, '').trim();
 
 /** The item's own page on that site: the site itself (not its API or file hosts), with the item named where an item's page
  * sits (the first two parts of the address, or the end of a short one), the shortest address first. A file deep inside
  * another project that only mentions the item is not its page. */
-function pageOnSite(name: string, site: string, pages: readonly LinkPage[]): URL | undefined {
+function pageOnSite(name: string, { host, path }: { host: string; path: string }, pages: readonly LinkPage[]): URL | undefined {
   const parts = (url: URL) => url.pathname.split('/').filter(Boolean);
   const named = (words: string[]) => namesSubject(name, words.join(' ').replace(/[_.+-]+/g, ' '));
-  return itemPages(name, pages)
-    .filter(url => url.hostname.replace(/^www\./, '') === site)
-    .filter(url => named(parts(url).slice(0, 2)) || parts(url).length <= 3 && named(parts(url).slice(-1)))
-    .sort((a, b) => parts(a).length - parts(b).length)[0];
+  const here = (url: URL) => url.hostname.replace(/^www\./, '') === host;
+  // A known path is matched exactly (a fork or look-alike has another), and nothing else will do.
+  const wanted = path.toLowerCase();
+  const candidates = wanted
+    ? pages.flatMap(page => { const url = secure(page.url); return url && here(url) && (url.pathname.toLowerCase() + '/').startsWith(wanted + '/') ? [url] : []; })
+    : itemPages(name, pages).filter(url => here(url) && (named(parts(url).slice(0, 2)) || parts(url).length <= 3 && named(parts(url).slice(-1))));
+  return candidates.sort((a, b) => parts(a).length - parts(b).length)[0];
 }
 
 /** What to search so that an item's button has a page to open: its name with the button's own site or words. */
-export const itemSearchQuery = (name: string, label = '') => name + ' ' + (buttonSite(label) ?? (searchWords(label) || 'buy'));
+export const itemSearchQuery = (name: string, label = '') => {
+  const site = buttonSite(label);
+  return site ? siteSearch(name, site) : name + ' ' + (searchWords(label) || 'buy');
+};
 
 export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction: boolean, actionLabel = ''): { url: string; kind: LinkKind } | undefined {
   const site = buttonSite(actionLabel);
@@ -108,7 +120,7 @@ export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction
     const there = pageOnSite(name, site, pages);
     if (there) return { url: there.href, kind: isOwnSite(name, there.hostname) ? 'official' : 'page' };
     if (!wantsAction) return;
-    return { url: searchAddress(`${name} site:${site}`), kind: 'search' };
+    return { url: searchAddress(site.path ? siteSearch(name, site) : `${name} site:${site.host}`), kind: 'search' };
   }
   const local = searchedCountry(pages);
   // A shop of another country is never offered when the search shows where the reader is buying.
@@ -172,7 +184,7 @@ export function namesAskingSite(answer: string, pages: readonly LinkPage[]): str
 const cleanName = (line: string) => line.replace(/^#+\s*/, '').split('|')[0]!.replace(/\{[^}]*\}|\*\*|\[\d{1,3}\]/g, '').trim().slice(0, 80);
 /** Account, phone and card numbers, addresses and keys are never searched for or put into a link. */
 const safeName = (name: string) => name.length >= 3 && !containsCredentialSecretText(name) && !/@|https?:|\d[\d\s().-]{6,}\d/i.test(name);
-const actionWords = (line: string) => line.replace(/^>\s*/, '').replace(/https?:\/\/\S+/gi, '').split('|')[0]!.replace(/\*\*|[<>]/g, '').trim().slice(0, 40);
+const actionWords = (line: string) => line.replace(/^>\s*/, '').replace(/https?:\/\/\S+/gi, '').split('|')[0]!.replace(/\*\*|[<>]/g, '').trim().slice(0, 120);
 
 /** At most this many sellers are listed under one item. */
 const SELLERS = 20;
@@ -245,7 +257,7 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
       }
       if (!link) return [head, ...kept];
       urls.push(link.url);
-      return [head, `${indent}> ${link.url} | ${buttonWords(action ?? '')} | ${link.kind}`, ...kept];
+      return [head, `${indent}> ${link.url} | ${buttonWords(action ?? '').slice(0, 40)} | ${link.kind}`, ...kept];
     });
     return `${lead}${indent}\`\`\`cards\n${out.join('\n')}\n${indent}\`\`\``;
   });

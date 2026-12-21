@@ -125,3 +125,11 @@ test('on a named site the item\'s own page wins over its API and over files in o
   const own = [...other, { url: 'https://github.com/deepset-ai/haystack/releases', title: 'Haystack' }, { url: 'https://github.com/deepset-ai/haystack', title: 'Haystack' }];
   assert.match(addItemLinks(card, own).answer, /> https:\/\/github\.com\/deepset-ai\/haystack \|/);
 });
+
+test('a named path opens that page only, never a fork, and is searched when not found', () => {
+  const card = '```cards\n# Scrapling\n> View repo @ github.com/D4Vinci/Scrapling\n```';
+  const fork = { url: 'https://github.com/someone/Scrapling', title: 'Scrapling' };
+  assert.match(addItemLinks(card, [fork]).answer, /google\.com\/search\?q=D4Vinci%2FScrapling%20github\.com \| View repo \| search/);
+  assert.match(addItemLinks(card, [fork, { url: 'https://github.com/D4Vinci/Scrapling', title: 'x' }]).answer, /> https:\/\/github\.com\/D4Vinci\/Scrapling \| View repo \|/);
+  assert.deepEqual(itemSearchQueries(card, ['Scrapling']), ['D4Vinci/Scrapling github.com']);
+});
