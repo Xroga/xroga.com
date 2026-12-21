@@ -22,8 +22,8 @@ function secure(url: string): URL | undefined {
   } catch { return undefined; }
 }
 
-/** At most this many items are searched for their own page in one answer. */
-const OWN_PAGE_SEARCHES = 8;
+/** A bound on search spend per answer, high enough that a long list of repositories or shops is linked whole. */
+export const OWN_PAGE_SEARCHES = 24;
 
 /** A page comparing or listing several things is not any one item's page. */
 const severalThings = (url: URL, title = '') => /\/compare\b|[?&](?:product|compare|ids?)\d?=|price[-_]?list|[-_/](?:best|top)[-_]|[-_]under[-_]\d/i.test(url.pathname + url.search)
@@ -129,7 +129,7 @@ const safeName = (name: string) => name.length >= 3 && !containsCredentialSecret
 const actionWords = (line: string) => line.replace(/^>\s*/, '').replace(/https?:\/\/\S+/gi, '').split('|')[0]!.replace(/\*\*|[<>]/g, '').trim().slice(0, 40);
 
 /** At most this many sellers are listed under one item. */
-const SELLERS = 6;
+const SELLERS = 20;
 const sellerWords = (text: string) => text.replace(/https?:\/\/\S+|\*\*|[<>|`]|\{[^}]*\}|\[\d{1,3}\]/gi, '').replace(/\s+/g, ' ').trim().slice(0, 60);
 
 /** The found page of exactly this item on this seller's own site, if the search returned one. */

@@ -103,6 +103,12 @@ export function publicRuntimeFailure(error: unknown): {
       },
     };
   }
+  // The model's host refusing or being down is not a fault inside Xroga, and was reported as one.
+  if (error && typeof error === 'object' && ((error as { code?: unknown }).code === 'model_unavailable'
+      || (error as { status?: unknown }).status === 503 && (error as object).constructor?.name === 'InternalServerError')) {
+    return { status: 503, body: { error: 'The AI model is temporarily unavailable at its provider, so no answer was written. Please send it again in a moment.',
+      code: 'PROVIDER_UNAVAILABLE', retryable: false } };
+  }
   // The reader is told what to change, rather than that something inside Xroga broke.
   if (error && typeof error === 'object' && (error as { code?: unknown }).code === 'MODEL_CREDENTIAL_EGRESS_DENIED') {
     return { status: 422, body: { error: 'Your message looks like it holds a password or secret key, so it was not sent to the AI. Remove it, or describe it in other words, and send again.',

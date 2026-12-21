@@ -4,10 +4,10 @@
  * after the last word, and slow websites get longer without making anyone wait.
  */
 import { fetchPage, warmSubject, type PageFetch } from './answerPictures.js';
-import { namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
+import { OWN_PAGE_SEARCHES, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 
 /** The same bound as the finished answer: at most this many item names are searched early. */
-const EARLY_SEARCHED = 8, WARMED = 24, EARLY_SEARCH_MS = 8_000;
+const EARLY_SEARCHED = OWN_PAGE_SEARCHES, WARMED = 24, EARLY_SEARCH_MS = 8_000;
 const FINISHED_BLOCK = /(?:^|\n)[ \t]{0,8}```cards[^\n]*\n[\s\S]*?\n[ \t]{0,8}```/g;
 
 export interface Prefetch {

@@ -48,7 +48,7 @@ test('private numbers are never put into a link, and text outside cards is untou
 test('only items with a button and no own site are searched for, a few at a time', () => {
   const text = '```cards\n# Samsung Galaxy A07\n> Buy now\n# Redmi 13\n> Buy now\n# Poco C85\n- no button\n# Card 4111 1111 1111 1111\n> Pay\n```';
   assert.deepEqual(namesNeedingOwnSite(text, pages), ['Samsung Galaxy A07']);
-  assert.equal(namesNeedingOwnSite('```cards\n' + Array.from({ length: 9 }, (_, i) => `# Item ${i}0\n> Buy`).join('\n') + '\n```', []).length, 8);
+  assert.equal(namesNeedingOwnSite('```cards\n' + Array.from({ length: 9 }, (_, i) => `# Item ${i}0\n> Buy`).join('\n') + '\n```', []).length, 9);
 });
 
 test('a company card keeps the website the writer gave when no page of its own was found, and drops it when the official page was', () => {

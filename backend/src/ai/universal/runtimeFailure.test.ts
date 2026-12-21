@@ -53,3 +53,10 @@ test('a full plan is told plainly, with when it opens again, and is not an inter
   assert.equal(busy.status, 503);
   assert.equal(busy.body.retryable, true);
 });
+
+test('the model being down is said plainly, not called an internal error', () => {
+  const failure = publicRuntimeFailure(Object.assign(new Error('503 `x` is temporarily unavailable.'), { status: 503, code: 'model_unavailable' }));
+  assert.equal(failure.status, 503);
+  assert.equal(failure.body.code, 'PROVIDER_UNAVAILABLE');
+  assert.match(failure.body.error, /temporarily unavailable at its provider/);
+});
