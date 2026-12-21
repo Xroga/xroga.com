@@ -117,3 +117,11 @@ test('a button that names its site opens that site, not a blog about the item', 
   assert.match(addItemLinks(card, [pages[0]!]).answer, /google\.com\/search\?q=CrewAI%20site%3Agithub\.com \| View repo \| search/);
   assert.deepEqual(itemSearchQueries(card, ['CrewAI']), ['CrewAI github.com']);
 });
+
+test('on a named site the item\'s own page wins over its API and over files in other projects', () => {
+  const card = '```cards\n# Haystack\n> View repo @ github.com\n```';
+  const other = [{ url: 'https://api.github.com/repos/deepset-ai/haystack', title: 'Haystack' }, { url: 'https://github.com/someone/kit/blob/abc/docs/haystack.md', title: 'Haystack' }];
+  assert.match(addItemLinks(card, other).answer, /google\.com\/search\?q=Haystack%20site%3Agithub\.com/);
+  const own = [...other, { url: 'https://github.com/deepset-ai/haystack/releases', title: 'Haystack' }, { url: 'https://github.com/deepset-ai/haystack', title: 'Haystack' }];
+  assert.match(addItemLinks(card, own).answer, /> https:\/\/github\.com\/deepset-ai\/haystack \|/);
+});
