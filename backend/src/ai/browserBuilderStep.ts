@@ -2,7 +2,7 @@
  * One model step of the browser builder (RFC-001): what the model is asked and how its reply is read. It holds no
  * authority; the route that calls it owns identity, spending and the model call.
  */
-import { rankedBySymbol } from './symbolIndex.js';
+import { rankedBySymbol, rankedByUse } from './symbolIndex.js';
 import { z } from 'zod';
 import { applyEdit, LEFT_OUT, readEdits } from './builderEdits.js';
 import { answerSkillGuidance, skillCatalog, skillGuidance } from './builderSkills.js';
@@ -367,8 +367,11 @@ export function repositoryForBuilder(snapshot: ReadonlyArray<{ path: string; con
   let used = 0, left = 0;
   const unseen: Array<{ path: string; content: string }> = [];
   // A repository's own instructions to agents are read first, in whichever of the common files it keeps them.
+  // Within each group, the files the rest of the project relies on most come first (Aider's ranked map), then the
+  // shallowest. A large repository then gives the model its core files whole and lists the rest by importance.
+  const reliedOn = rankedByUse(snapshot);
   const first = (file: { path: string }) => (/(^|\/)(\.cursorrules|\.clinerules|\.windsurfrules|CONVENTIONS\.md|copilot-instructions\.md)$|(^|\/)(\.openhands|\.agents|\.claude|\.cursor)\/(microagents|skills|rules)\//i.test(file.path) ? 0 : /(^|\/)(AGENTS|CLAUDE|SKILL|README)\.md$|(^|\/)(package|tsconfig)\.json$|(^|\/)(pyproject\.toml|requirements\.txt|go\.mod)$/i.test(file.path) ? 0 : 1);
-  for (const file of [...snapshot].sort((a, b) => first(a) - first(b) || a.path.split('/').length - b.path.split('/').length)) {
+  for (const file of [...snapshot].sort((a, b) => first(a) - first(b) || (reliedOn.get(b.path) ?? 0) - (reliedOn.get(a.path) ?? 0) || a.path.split('/').length - b.path.split('/').length)) {
     if (SECRET_FILE.test(file.path)) continue;
     if (GENERATED.test(file.path) || !safePath(file.path) || used + file.content.length > budget || Object.keys(files).length >= 100) { left++; if (!GENERATED.test(file.path) && safePath(file.path)) unseen.push(file); continue; }
     files[file.path] = file.content;

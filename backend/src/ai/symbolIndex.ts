@@ -76,3 +76,55 @@ export function rankedBySymbol(snapshot: Snapshot, name: string): string[] {
   const report = findSymbol(snapshot, name, 20);
   return [...new Set([...report.definitions.map((hit) => hit.path), ...report.references.map((use) => use.path)])];
 }
+
+const DEFINED_NAME = /^[ \t]*(?:export\s+(?:default\s+)?)?(?:(?:public|private|protected|internal|static|final|abstract|sealed|async|pub)\s+)*(?:function\*?|class|interface|type|enum|const|let|def|func|fn|struct|trait|record|module)\s+([A-Za-z_$][\w$]*)/gm;
+
+/**
+ * How much the rest of the project relies on each file (the ranking behind Aider's repository map): a file is
+ * important when files that are themselves important use the names it defines. A short PageRank over the
+ * "uses a name defined in" links. A name defined in many files counts for less, a file using its own names
+ * counts for nothing. Returns a score per path; files outside the graph score 0.
+ */
+export function rankedByUse(snapshot: Snapshot, rounds = 12): Map<string, number> {
+  const files = snapshot.filter((file) => !SKIP.test(file.path));
+  const definedIn = new Map<string, string[]>();
+  for (const file of files) {
+    for (const match of file.content.matchAll(DEFINED_NAME)) {
+      const name = match[1]!;
+      if (name.length < 3) continue;
+      const list = definedIn.get(name) ?? [];
+      if (!list.includes(file.path)) list.push(file.path);
+      definedIn.set(name, list);
+    }
+  }
+  // links[user] = files it relies on, with a weight
+  const links = new Map<string, Map<string, number>>();
+  for (const file of files) {
+    const used = new Set(file.content.match(/[A-Za-z_$][\w$]{2,}/g) ?? []);
+    const out = new Map<string, number>();
+    for (const name of used) {
+      const owners = definedIn.get(name);
+      if (!owners || owners.length > 5) continue;
+      for (const owner of owners) if (owner !== file.path) out.set(owner, (out.get(owner) ?? 0) + 1 / owners.length);
+    }
+    if (out.size) links.set(file.path, out);
+  }
+  const n = files.length || 1;
+  let rank = new Map(files.map((file) => [file.path, 1 / n]));
+  for (let round = 0; round < rounds; round++) {
+    const next = new Map(files.map((file) => [file.path, 0.15 / n]));
+    let dangling = 0;
+    for (const file of files) {
+      const out = links.get(file.path);
+      const mine = rank.get(file.path)!;
+      if (!out) { dangling += mine; continue; }
+      const total = [...out.values()].reduce((sum, weight) => sum + weight, 0);
+      for (const [owner, weight] of out) next.set(owner, next.get(owner)! + 0.85 * mine * weight / total);
+    }
+    for (const file of files) next.set(file.path, next.get(file.path)! + 0.85 * dangling / n);
+    rank = next;
+  }
+  // A file nobody uses keeps only the base share; report it as 0 so ties fall back to the caller's order.
+  const base = Math.min(...rank.values());
+  return new Map([...rank].map(([path, score]) => [path, links.size ? score - base : 0]));
+}
