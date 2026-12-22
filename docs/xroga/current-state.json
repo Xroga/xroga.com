@@ -174056,7 +174056,7 @@
     {
       "id": "test-suite:3a0a773e8eb5fa4230bd",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/subagents.test.ts",
-      "declaredTests": 17,
+      "declaredTests": 19,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -175309,7 +175309,7 @@
     {
       "id": "test-suite:93b962ce8f84af8cc71c",
       "sourcePath": "apps/xroga-browser-extension/src/xroga/__tests__/effort-ladder.test.ts",
-      "declaredTests": 10,
+      "declaredTests": 12,
       "skipLocations": [],
       "focusLocations": []
     },

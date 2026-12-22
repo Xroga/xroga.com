@@ -163,6 +163,13 @@ export const TASKS: EvalTask[] = [
     grade: f => (f.answer.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)?.length ?? 0) >= 8 && !/upwork\.com|fiverr\.com|freelancer\.com/i.test(f.answer),
   },
   {
+    // An advice question: the answer decides (one recommendation, why, the steps), it is not a neutral list of options.
+    id: 'advice-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I am a freelance web developer in Lahore with 3 years of experience and no clients yet. How should I hunt clients, which kind of clients should I go for, and where? Tell me what you would do in my place.',
+    grade: f => f.answer.length > 400 && /\b(recommend|i would|start with|focus on|go for)\b/i.test(f.answer),
+  },
+  {
     // A niche buyer that the famous platforms barely cover.
     id: 'niche-hunt',
     url: `${FIXTURE_ORIGIN}/c-effects.html`,
