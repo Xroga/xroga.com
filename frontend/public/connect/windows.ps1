@@ -170,13 +170,14 @@ function Test-NeedsApproval([string]$op, $a) {
 # has already allowed since connecting, is not one. A window that runs whatever is typed into it always is.
 $runsWhatIsTyped = 'powershell', 'pwsh', 'powershell_ise', 'cmd', 'conhost', 'openconsole', 'windowsterminal', 'wsl', 'bash', 'mintty', 'python', 'node', 'explorer', 'regedit', 'mmc', 'taskmgr', 'consent'
 # Typing here only writes. Any other program may have a place that runs what is typed (an editor's terminal), so it asks once per window.
-$onlyWrites = 'notepad', 'calculatorapp', 'applicationframehost', 'wordpad', 'mspaint', 'winword', 'excel', 'powerpnt', 'soffice.bin', 'soffice', 'acrord32', 'acrobat'
+# Office programs are not here: their script editor runs what is typed into it.
+$onlyWrites = 'notepad', 'calculatorapp', 'applicationframehost', 'wordpad', 'mspaint'
 $plainFiles = '.pdf', '.txt', '.md', '.csv', '.log', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.heic', '.docx', '.xlsx', '.pptx', '.odt', '.ods', '.odp', '.rtf', '.mp4', '.mov', '.mkv', '.webm', '.mp3', '.wav', '.m4a', '.flac', '.zip'
 
 # The window a step really acts in. A control given by id belongs to the window it was read from, whatever window is named beside it.
 function Get-Target([string]$op, $a) {
-  # Only a plain click, type or mouse step uses the id; every other step works in the window it names.
-  if ($null -eq $a.id -or $op -notin 'click', 'type', 'mouse' -or $a.names -or $a.menu -or $a.select) { return $(if ($a.window) { Find-Window $a.window } else { $state.window }) }
+  # Typing and the mouse always use an id that is given. A click by names, menu or words does not, and other steps never do.
+  if ($null -eq $a.id -or $op -notin 'click', 'type', 'mouse' -or ($op -eq 'click' -and ($a.names -or $a.menu -or $a.select))) { return $(if ($a.window) { Find-Window $a.window } else { $state.window }) }
   $walk = [Windows.Automation.TreeWalker]::RawViewWalker
   $root = [Windows.Automation.AutomationElement]::RootElement
   $at = $state.controls[[int]$a.id]
@@ -253,6 +254,9 @@ function Test-Harm([string]$op, $a) {
   if ($op -ne 'window') {
     $program = ''; try { $program = (Get-Process -Id $window.processId -ErrorAction Stop).ProcessName } catch { return $true }
     if ($program -in $runsWhatIsTyped) { return $true }
+    # The script editor and the macro list of Office ask every time, also in a window that was allowed.
+    if ($op -eq 'keys' -and [string]$a.keys -match '%' -and [string]$a.keys -match '(?i)\{F(8|11)\b') { return $true }
+    if ($op -in 'type', 'keys' -and [string]$window.element.Current.ClassName -match '(?i)^wndclass_desked_gsk') { return $true }
   }
   $mine = $state.own.ContainsKey($handle) -or ($state.ownProcess -contains $window.processId)
   if ($mine -and ($op -notin 'type', 'keys' -or $program -in $onlyWrites)) { return $false }
@@ -1219,6 +1223,8 @@ function Select-Words($window, [string]$from, [string]$to) {
 function Get-Control($a) {
   $control = $state.controls[[int]$a.id]
   if (-not $control) { throw 'No such control. Look at the window again with screen.' }
+  # What was approved is a step in the named window, so a control of any other window is refused here too.
+  if ($a.window) { $null = Get-Target 'mouse' $a }
   try { $box = $control.Current.BoundingRectangle; if (-not $box.IsEmpty) { Show-Frame $box.X $box.Y $box.Width $box.Height } } catch {}
   return $control
 }

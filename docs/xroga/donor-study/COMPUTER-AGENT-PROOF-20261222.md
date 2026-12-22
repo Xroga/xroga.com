@@ -92,3 +92,12 @@ Cause of the complaint: every press waited for the mouse to be free and then fai
 - Calculator still took the front once for 0.16 to 0.18 s at opening, and for about 0.01 s, 5 to 10 times a run. It is not zero. A Store app sent back sooner than 100 ms after it appears is never drawn at all (measured: 0 ms fails, 100 ms works), so the first moment cannot be removed.
 - A classic form: 5 of 5. Typing and a button worked from behind. A press on a bare panel that was covered by another window did nothing, the helper said so, and the same press with "front": true worked. Ctrl+S borrowed the screen and the person's window was in front again afterwards.
 - Not run: the live model using this, Chromium or Office windows, a second screen, macOS, and the new `names` action on Linux.
+
+## Released and run live (2026-12-22, 15:17 UTC, signed in, mode "Approve for me")
+
+- Live on `407a3d991`: web `dpl_3L3oDJaNhdQhpV2orZ3kCEhe1H7r`, API revision `xroga-api-build-407a3d99`.
+- Calculator, 48 x 27: completed in 41 s with "1,296", no approval asked. A separate watcher saw Calculator in front 6 times for 0.30 s in total (0.17 s at opening), and its window gone at the end. The same task failed on the version before.
+- Settings, Display page, read only: completed in 30 s, no approval asked. 1920 x 1080 and 125% match what Windows reports (120 DPI).
+- All step calls returned 200; no `[computer-step-failed]` line and no error in the revision's log.
+- The model calls take most of the time: 5 to 10 s each.
+- Not run live: a step that has to borrow the screen, Chromium or Office windows, a second screen, macOS, Linux windows, the USB stick.

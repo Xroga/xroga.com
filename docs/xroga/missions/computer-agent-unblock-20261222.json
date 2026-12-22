@@ -105,13 +105,12 @@
   "rollout": "Frontend changes need a web release; playbook changes need an API release. Owner release approval is required before either.",
   "rollback": "Redeploy the previous web deployment and API revision.",
   "knownGaps": [
-    "The live model finished the video task on 2026-12-22. It has not yet driven a program's window end to end: that run hit the Store app defect fixed after d95b8b148.",
     "The saved task lives in this browser's storage: resuming from another browser or device is not possible.",
     "macOS was not run. Linux ran 14 of 15 checks in WSL2; its window reading needs packages that were not installed.",
     "Click, type, keys, mouse and open ask for approval for every call outside Full access: a long task that drives a program's window needs Full access or many Allow clicks. Changing that is the owner's decision.",
     "Working behind the person's windows is Windows only. Mac and Linux still use the screen and keep the older approval rule.",
-    "The background way of working has been run by script on this PC, not yet by the live model.",
-    "In Ask mode a window Xroga opened is not closed at the end, because closing it would need one more approval."
+    "In Ask mode a window Xroga opened is not closed at the end, because closing it would need one more approval.",
+    "Live runs cover Calculator and Settings only. A step that borrows the screen has been run by script, not yet by the live model; Chromium and Office windows have not been run."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
@@ -122,7 +121,7 @@
   "release": {
     "state": "BLOCKED",
     "blockers": [
-      "Owner release approval for the background-work commit (web first, then API)."
+      "407a3d991 was released to production on 2026-12-22 with the owner's approval. Still to prove live: a step that borrows the screen, Chromium and Office windows, macOS, and the USB stick."
     ],
     "authenticatedE2e": "BLOCKED",
     "stagedSecurity": "NOT_APPLICABLE",
