@@ -52,7 +52,7 @@ A first Blender run showed a wrong "complete": that was the script marking a sti
 - USB stick install on the second laptop (open since 12-17).
 
 ## 4. Left on the PC and cleaned up
-`jq` (winget, user), `python-docx` and `pypdf` (pip, user) were installed for the proof and removed again afterwards (see the final report line). Scratch files stay in the session scratchpad; the evidence copy is in the shared notes folder. Free space before 58.9 GB; no change of 512 MiB or more was left behind (the test media were about 6 MB).
+`jq` (winget, user) was uninstalled again (winget keeps its PATH entry and says so); `python-docx` and `pypdf` (pip, user) were uninstalled; the test helper process was stopped and its own temp folder (`xroga-connect-462c...`, created 15:19, job files 1 to 21, checked before removal) was deleted; the test media in the scratchpad were deleted. The evidence copy (log, harness, outputs, result files, 1.8 MB) is in the shared notes folder `computer-agent-proof-20261222`. About 90 older `xroga-connect-*` folders in the user's TEMP are not from this session and were left alone for review. Free space on C: was 58.9 GB before and 57.5 GB after, a drop of 1.4 GB (over the 512 MiB reporting line); my own files were about 6 MB of test media, so the drop is from something else running on the PC and was not traced.
 
 ## 5. Next steps
 1. Founder yes to release: web release (frontend changes) and API release (playbooks). Run `git log HEAD..claude/computer-release2-20261213` first, merge what it prints, retest.
