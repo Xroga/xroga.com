@@ -19,7 +19,15 @@
     "frontend/src/lib/computer/store.ts",
     "backend/src/ai/computerStep.ts",
     "backend/src/ai/computerStep.test.ts",
-    "backend/src/routes/computer.ts"
+    "backend/src/routes/computer.ts",
+    "backend/src/ai/openaiCompat.egress.test.ts",
+    "backend/src/ai/openaiCompat.ts",
+    "backend/src/workers/stallRace.test.ts",
+    "backend/src/workers/stallRace.ts",
+    "frontend/public/connect/windows.ps1",
+    "frontend/src/lib/computer/checkpoint.test.ts",
+    "frontend/src/lib/computer/controls.test.ts",
+    "frontend/src/lib/computer/usbcache.test.ts"
   ],
   "decisions": {
     "keep": [
@@ -85,14 +93,20 @@
       "scope": "Playbook text still loads and matches.",
       "negative": false,
       "reference": "backend/src/ai/computerStep.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/openaiCompat.egress.test.ts backend/src/workers/stallRace.test.ts frontend/src/lib/computer/controls.test.ts",
+      "scope": "A silent stream is settled when stopped; a silent call is raced; Store apps are one window.",
+      "negative": true,
+      "reference": "backend/src/ai/openaiCompat.egress.test.ts"
     }
   ],
   "rollout": "Frontend changes need a web release; playbook changes need an API release. Owner release approval is required before either.",
   "rollback": "Redeploy the previous web deployment and API revision.",
   "knownGaps": [
-    "Real runs used the real loop, checkpoint store and Windows helper with a scripted stand-in for the model (no model key on the development PC). The live DeepSeek model on the same prompts is not measured.",
+    "The live model finished the video task on 2026-12-22. It has not yet driven a program's window end to end: that run hit the Store app defect fixed after d95b8b148.",
     "The saved task lives in this browser's storage: resuming from another browser or device is not possible.",
-    "Mac and Linux helpers were not run in this session.",
+    "macOS was not run. Linux ran 14 of 15 checks in WSL2; its window reading needs packages that were not installed.",
     "Click, type, keys, mouse and open ask for approval for every call outside Full access: a long task that drives a program's window needs Full access or many Allow clicks. Changing that is the owner's decision."
   ],
   "placeholderClaimsRemaining": [],
@@ -104,7 +118,7 @@
   "release": {
     "state": "BLOCKED",
     "blockers": [
-      "Owner release approval; live signed-in run with the real model."
+      "Owner release approval for the commits after d95b8b148."
     ],
     "authenticatedE2e": "BLOCKED",
     "stagedSecurity": "NOT_APPLICABLE",

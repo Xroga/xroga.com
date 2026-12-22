@@ -22,3 +22,12 @@ test('a table read is described and recorded as a look, a cell change as a chang
   assert.equal(unchanged(turn({ window: 'Stock' }), 'Saved to ~/x.txt'), true);
   assert.equal(unchanged(turn({ window: 'Stock', row: 1 }), 'done'), false);
 });
+
+test('a Store app is one window, and two windows with one title can still be told apart', () => {
+  const helper = readFileSync(new URL('../../../public/connect/windows.ps1', import.meta.url), 'utf8');
+  const part = (name: string) => { const from = helper.indexOf(`function ${name}`); return helper.slice(from, helper.indexOf('\n}', from)); };
+  // Calculator, Settings and Photos hold same-named parts: listed as pop-ups they made every such app "several windows".
+  assert.match(part('Get-Windows'), /ApplicationFrameWindow[\s\S]*\$info\.Name -cne \$frame/);
+  assert.match(part('Find-Window'), /\(window \$number\)/);
+  assert.match(part('Find-Window'), /NativeWindowHandle -eq \$number/);
+});

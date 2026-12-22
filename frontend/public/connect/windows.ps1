@@ -509,11 +509,13 @@ function Invoke-Mouse($a) {
 function Get-Windows {
   $auto = [Windows.Automation.AutomationElement]
   foreach ($window in $auto::RootElement.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) {
-    try { $info = $window.Current; if ($info.Name) { @{ element = $window; title = $info.Name; processId = $info.ProcessId } } } catch {}
-    # A program's own pop-up (Save as, a message box) sits under its window, not beside it.
+    $info = $null; $frame = ''
+    try { $info = $window.Current; if ($info.Name) { @{ element = $window; title = $info.Name; processId = $info.ProcessId } }; if ($info.ClassName -eq 'ApplicationFrameWindow') { $frame = $info.Name } } catch {}
+    # A program's own pop-up (Save as, a message box) sits under its window, not beside it. A Store app (Calculator, Settings,
+    # Photos) holds its title bar and its content there under its own name: those are parts of the one window, not more of it.
     try {
       $pops = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Window)
-      foreach ($pop in $window.FindAll('Children', $pops)) { $info = $pop.Current; if ($info.Name) { @{ element = $pop; title = $info.Name; processId = $info.ProcessId } } }
+      foreach ($pop in $window.FindAll('Children', $pops)) { $info = $pop.Current; if ($info.Name -and $info.Name -cne $frame) { @{ element = $pop; title = $info.Name; processId = $info.ProcessId } } }
     } catch {}
   }
 }
@@ -845,10 +847,21 @@ function Find-Staged([string]$exe, [string]$root, [string]$name, [string]$text, 
 function Find-Window([string]$title) {
   if (-not $title) { throw 'Name the window.' }
   $all = @(Get-Windows)
+  # Two windows can have the same title. Then each is named by its number, which stays the same while the window is open.
+  if ($title -match '\(window (\d+)\)\s*$') {
+    $number = [long]$Matches[1]
+    $one = @($all | Where-Object { try { $_.element.Current.NativeWindowHandle -eq $number } catch { $false } })
+    if (-not $one.Count) { throw "Window $number is not open any more." }
+    return @{ element = $one[0].element; title = "$($one[0].title) (window $number)"; processId = $one[0].processId }
+  }
   $found = @($all | Where-Object { $_.title -eq $title })
   if (-not $found.Count) { $found = @($all | Where-Object { $_.title.IndexOf($title, [StringComparison]::OrdinalIgnoreCase) -ge 0 }) }
   if (-not $found.Count) { throw "No open window is called '$title'." }
-  if ($found.Count -gt 1) { throw ('Several windows match: ' + (($found | ForEach-Object { $_.title }) -join ' | ')) }
+  if ($found.Count -gt 1) {
+    $same = @($found | Group-Object { $_.title }).Count -lt $found.Count
+    $names = @($found | ForEach-Object { if ($same) { $number = 0; try { $number = $_.element.Current.NativeWindowHandle } catch {}; "$($_.title) (window $number)" } else { $_.title } })
+    throw ('Several windows match, name one of them exactly: ' + ($names -join ' | '))
+  }
   return $found[0]
 }
 
