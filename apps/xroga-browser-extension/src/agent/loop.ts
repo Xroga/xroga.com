@@ -2413,7 +2413,13 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     });
     if (args.action === 'set') {
       const err = this.#plan.set(args.milestones as never);
-      return err ? fail(err) : done('Plan shown to the user. Work on the milestone marked [~]; update it when done.');
+      if (err) return fail(err);
+      // A plan of several parts must not turn into one-after-another work: parts that do not need each other's result run at the same time. "Work on the
+      // milestone marked [~]" alone made a three-service request run its parts in order (8–17 min, no workers, 2026-12-22).
+      const parts = Array.isArray(args.milestones) ? args.milestones.length : 0;
+      const workers = this.options.tools.some(t => t.name === 'start_parallel_tasks');
+      if (parts >= 2 && workers) return done(`Plan shown to the user. Parts that do not need another part's result are not done one after another: in this same reply or the next, start them together with start_parallel_tasks, one worker per part with a complete instruction, and mark each part done when its worker returns. A part that needs another's result waits for it ("after"). Work yourself only on a part that is a few quick steps.`);
+      return done('Plan shown to the user. Work on the milestone marked [~]; update it when done.');
     }
     if (args.action === 'update') {
       const bad = this.#plan.validateUpdate(args.id, args.status);
