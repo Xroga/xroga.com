@@ -105,7 +105,8 @@ async function searchOnce(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOu
     // cannot share one tab, so the second falls back to a tab of its own.
     const here = ctx.tabId;
     const hereUrl = typeof here === 'number' ? ((await ctx.controller.host.tabs.get(here).catch(() => undefined))?.url ?? '') : '';
-    const inPlace = typeof here === 'number' && !busy.has(here) && isStartOrResults(hereUrl);
+    // Only a tab this session still holds: a tab let go during the run failed the whole search with TAB_NOT_IN_SESSION (live hunt, 2026-12-23).
+    const inPlace = typeof here === 'number' && ctx.session.hasTab(here) && !busy.has(here) && isStartOrResults(hereUrl);
     let tabId: number;
     if (inPlace) {
       tabId = here as number;

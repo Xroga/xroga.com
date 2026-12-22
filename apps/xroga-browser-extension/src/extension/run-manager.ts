@@ -14,7 +14,7 @@ import { BROWSER_DATA_TOOL } from '@src/agent/browser-data';
 import { PYTHON_REPL_TOOL, runPythonRepl } from '@src/agent/python-repl';
 import { SITE_SCAN_TOOL, runSiteScan } from '@src/agent/site-scan';
 import { CONTACTS_TOOL, contactPagesFrom, findContacts } from '@src/agent/contacts';
-import { fetchHtml } from '@src/agent/contact-fast';
+import { fetchHtml, isPublicHost } from '@src/agent/contact-fast';
 import { LEADS_TOOL, csvSave, manageLeads } from '@src/agent/leads';
 import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
 import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/agent/prospects';
@@ -23,7 +23,7 @@ import { LIGHTHOUSE_TOOL } from '@src/agent/lighthouse-tool';
 import { runLighthouse } from './lighthouse';
 import { installTabTidy, trackAgentTab } from './tab-tidy';
 import { startHeartbeat } from './heartbeat';
-import { onLayerTabOpened } from '@src/browser-control/host/chrome-host';
+import { closeTabKeepingPanel, onLayerTabOpened } from '@src/browser-control/host/chrome-host';
 import { MEMORY_KEY, memoryForRun, runMemoryTool } from './memory-store';
 import { SAVE_SKILL_TOOL, USER_SKILLS_KEY } from '@src/agent/user-skills';
 import { READ_PDF_TOOL } from '@src/agent/pdf-format';
@@ -139,6 +139,7 @@ import { CONFIRM_DOWNLOAD_TOOL, keepDownload, readQuery, waitForDownload, type D
 import { checkSave } from '@src/agent/save-file';
 import { conversationMarkdown, exportName } from '@src/agent/export';
 import { isBlockedSite, quote } from '@src/browser-control';
+import { allows } from '@src/browser-control/core/url-policy';
 import { clearShortcuts, isStartUrl } from '@src/store/shortcuts';
 import { OLD_KEYS, UPGRADE_KEY, deleteOldChats } from '@src/store/legacy';
 import { upgradeFromOldVersion } from './upgrade';
@@ -254,7 +255,7 @@ export class RunManager {
       defaultUrl: SEARCH_HOME,
       stop: conversationId => this.#stop(conversationId),
       closeWindow: windowId => chrome.windows.remove(windowId),
-      closeTab: tabId => chrome.tabs.remove(tabId),
+      closeTab: tabId => closeTabKeepingPanel(tabId),
       inPersonWindow: detectPlatform().windows,
       refuse: url => {
         if (!isStartUrl(url) || (XROGA_PRODUCT && !browserTarget(url))) return 'the start page must be an https page.';
@@ -2280,7 +2281,18 @@ export class RunManager {
               const { jobs, problems } = parseJobs(call.input);
               if (!jobs.length) return { text: `error INVALID_ARGUMENT (nothing started)\n${problems.join('\n')}`, isError: true };
               // Helpers search in the person's own browser tabs, where it can be seen, never through a hidden server search.
-              return runSubagents({ layer: layerPort(session, this.border), signal }, jobs, problems);
+              // Plain pages are read straight from the network first (the same address rules as a tab: public sites only, nothing blocked in Settings);
+              // pages built by scripts or behind a check open in a background tab.
+              const policy = this.permissions.navigationPolicy();
+              const direct = (url: string, sig: AbortSignal) => {
+                try {
+                  if (!isPublicHost(new URL(url).hostname) || !allows(policy, url)) return Promise.resolve(null);
+                } catch {
+                  return Promise.resolve(null);
+                }
+                return fetchHtml(url, sig);
+              };
+              return runSubagents({ layer: layerPort(session, this.border), signal, direct }, jobs, problems);
             }
             if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session, this.border), signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml, allowed: url => !isBlockedSite(url, this.permissions.blockedSites()) });
             if (call.toolName === 'outreach') return manageOutreach(call.input);
@@ -2524,7 +2536,9 @@ The name ${asked} was not offered in this task. Do not search again: call one of
               !connectionLost &&
               !controller.signal.aborted &&
               // A request the network dropped (Wi-Fi gone, laptop asleep, connection reset) is the same kind of hiccup as a timeout: no decision, picked up again by itself.
-              /timeout|timed out|failed to fetch|network|ERR_INTERNET|ERR_CONNECTION|ECONN|offline|load failed/i.test(canonical.lastErrorCode ?? '')
+              // So is a busy or briefly unreachable model or gateway (the server's own busy codes, a 5xx, a rate limit): those runs used to stop for good until
+              // the person pressed Resume (testers, 2026-12-23: "it never resumes once the session breaks").
+              /timeout|timed out|failed to fetch|network|ERR_INTERNET|ERR_CONNECTION|ECONN|offline|load failed|MODEL_PROVIDER_BUSY|BROWSER_MODEL_BUSY|BROWSER_RUN_BUSY|BROWSER_GATEWAY_UNAVAILABLE|BROWSER_MODEL_EMPTY|\b5\d\d\b|bad gateway|service unavailable|overloaded|rate.?limit|too many requests/i.test(canonical.lastErrorCode ?? '')
             ) {
               const tries = this.#autoResumes.get(conversationId) ?? 0;
               this.#autoResumes.set(conversationId, tries + 1);

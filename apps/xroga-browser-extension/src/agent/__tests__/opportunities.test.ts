@@ -36,6 +36,15 @@ describe('find_opportunities', () => {
     expect(out.text.indexOf('/j/1')).toBeLessThan(out.text.indexOf('item?id=10'));
   });
 
+  it('with withEmail keeps only posts that hold an address, and brief leaves out the excerpts', async () => {
+    const out = await run({ queries: ['web designer'], sources: ['hackernews', 'hn_freelance', 'remoteok'], withEmail: true, brief: true });
+    expect(out.text).toContain('1 found');
+    expect(out.text).toContain('emails: hire@shop.example');
+    expect(out.text).not.toContain('/j/1');
+    expect(out.text).not.toContain('SEEKING FREELANCER |');
+    expect(out.text).toContain('find_contacts');
+  });
+
   it('reads a whole list once for several queries and respects blocked sites', async () => {
     await run({ queries: ['web designer', 'accountant'], sources: ['remoteok'] });
     expect(fake).toHaveBeenCalledTimes(1);

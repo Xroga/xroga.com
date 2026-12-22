@@ -28,6 +28,8 @@ const THIN_PAGE = 200;
  * open is a tab that is loading, and nothing is dropped.
  */
 const READ_CONCURRENCY = 8;
+/** Plain pages fetched without a tab at the same moment: no rendering, so far more than tabs, without flooding the person's connection. */
+const DIRECT_CONCURRENCY = 24;
 const TOTAL_CHARS = 42_000;
 
 export interface SubagentJob {
@@ -172,6 +174,8 @@ export interface SubagentDeps {
   searchGate?: <T>(work: () => Promise<T>) => Promise<T>;
   /** Admits a read when a slot is free (set by runSubagents). */
   gate?: <T>(work: () => Promise<T>) => Promise<T>;
+  /** Fetches a page straight from the network, without a tab (set by the extension, after its address rules): null when no page came back. */
+  direct?: (url: string, signal: AbortSignal) => Promise<{ url: string; html: string } | null>;
 }
 
 /** A queue that lets at most `limit` pieces of work run at once; the rest wait their turn, in order. */
@@ -225,7 +229,39 @@ export function shorten(text: string, max: number, found = ''): string {
 
 /** Opens one page in its own tab, reads it, and closes the tab. A failure is text, never a throw. */
 async function readPage(deps: SubagentDeps, url: string, maxChars: number): Promise<{ ok: boolean; text: string }> {
+  // Most pages are plain HTML: read straight from the network they take about a second, many at once, with no tab. Every page used to open in a background tab,
+  // eight at a time with up to 35 s each, and Chrome left many background tabs blank: a tester saw 80 of 100 pages come back blank or blocked and a 1,000-client
+  // hunt found 16 in three hours (2026-12-23). A page built by its scripts, or one behind a check, still opens in a real tab below.
+  if (deps.direct && !deps.signal.aborted) {
+    const fast = await readDirect(deps, url, maxChars).catch(() => null);
+    if (fast) return fast;
+  }
   return deps.gate ? deps.gate(() => readPageNow(deps, url, maxChars)) : readPageNow(deps, url, maxChars);
+}
+
+/** Less visible text than this from the raw HTML usually means the page is built by its scripts: it is read in a tab instead. */
+const DIRECT_MIN_TEXT = 600;
+
+async function readDirect(deps: SubagentDeps, url: string, maxChars: number): Promise<{ ok: boolean; text: string } | null> {
+  const got = await deps.direct!(url, deps.signal);
+  if (!got) return null;
+  const base = got.url || url;
+  // Relative links are made whole, so a list page's links can be followed like a read in a tab.
+  const html = got.html.replace(/(<a\s[^>]*href=["'])([^"'#][^"']*)(["'])/gi, (m, a: string, href: string, z: string) => {
+    if (/^(?:https?:|mailto:|tel:|javascript:)/i.test(href)) return m;
+    try {
+      return a + new URL(href, base).href + z;
+    } catch {
+      return m;
+    }
+  });
+  const { htmlToText } = await import('./office-read');
+  const text = htmlToText(html);
+  const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.replace(/\s+/g, ' ').trim() ?? '';
+  if (text.length < DIRECT_MIN_TEXT || detectChallenge({ title, text })) return null;
+  const mailto = [...html.matchAll(/mailto:([^"'?\s>]+)/gi)].map(m => decodeURIComponent(m[1]));
+  const wrapped = deps.layer.wrap(`${title ? `# ${title}\n\n` : ''}${text}`, { site: host(base) });
+  return { ok: true, text: shorten(wrapped, maxChars, mailto.length ? `Email addresses: ${mailto.join(', ')}` : undefined) };
 }
 
 async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): Promise<{ ok: boolean; text: string }> {
@@ -345,7 +381,14 @@ export async function runSubagents(
   jobs: SubagentJob[],
   problems: string[] = [],
 ): Promise<{ text: string; isError: boolean }> {
-  deps = { ...deps, gate: deps.gate ?? createGate(READ_CONCURRENCY), searchGate: deps.searchGate ?? createGate(READ_CONCURRENCY) };
+  const directGate = createGate(DIRECT_CONCURRENCY);
+  const direct = deps.direct;
+  deps = {
+    ...deps,
+    gate: deps.gate ?? createGate(READ_CONCURRENCY),
+    searchGate: deps.searchGate ?? createGate(READ_CONCURRENCY),
+    ...(direct ? { direct: (url: string, sig: AbortSignal) => directGate(() => direct(url, sig)) } : {}),
+  };
   const before = await deps.layer.tabs().catch(() => null);
   const pagesWanted = jobs.reduce((n, j) => n + (j.follow ?? 1), 0);
   const budget = Math.max(2_500, Math.min(12_000, Math.floor(TOTAL_CHARS / Math.max(1, pagesWanted))));

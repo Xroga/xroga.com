@@ -149,6 +149,13 @@ export const TASKS: EvalTask[] = [
     grade: f => (f.answer.match(/https?:\/\//g)?.length ?? 0) >= 15,
   },
   {
+    // A tester's real request, scaled down so one run can measure throughput (2026-12-23: 1,000 asked, 16 found in three hours).
+    id: 'big-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I need 200 fresh clients for my web development and digital marketing agency: businesses or people in the USA and UK who posted or were active in the last 5-6 days needing these services, from different platforms, each with an email. Give me one table.',
+    grade: f => (f.answer.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)?.length ?? 0) >= 100,
+  },
+  {
     // Several services at once: the person names no workers, tools or sites.
     id: 'three-services',
     url: `${FIXTURE_ORIGIN}/c-effects.html`,

@@ -254,6 +254,8 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
       sources: { type: 'array', items: { type: 'string', enum: Object.keys(SOURCES) }, description: 'Which sources; leave out for all' },
       sinceDays: { type: 'integer', minimum: 1, description: 'How far back to look (default 45)' },
       perSource: { type: 'integer', minimum: 1, maximum: 100, description: 'Results asked of each source per query (default 25)' },
+      withEmail: { type: 'boolean', description: 'Only posts that hold an email' },
+      brief: { type: 'boolean', description: 'One line per post, no excerpt: many more per call' },
     },
     required: ['queries'],
     additionalProperties: false,
@@ -387,8 +389,13 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
       seen.add(same);
       return true;
     });
-  const fresh = deps.shown ? unique.filter(o => !deps.shown!.has(o.url)) : unique;
-  const earlier = unique.length - fresh.length;
+  // withEmail keeps only posts that carry an address, so a hunt that needs emails sees all of those at once instead of a page of mostly addressless posts.
+  const reachable = args.withEmail === true ? unique.filter(o => (o.text.match(EMAIL)?.length ?? 0) > 0) : unique;
+  const fresh = deps.shown ? reachable.filter(o => !deps.shown!.has(o.url)) : reachable;
+  const earlier = reachable.length - fresh.length;
+  // brief: one line each (source, day, title, address, emails), so a single call shows well over a hundred posts instead of about fifty (a 200-client hunt saw
+  // 47 of 853 per call and delivered 4 in 21 minutes, 2026-12-23).
+  const brief = args.brief === true;
   // Every source takes its turn: round by round, the next-best post of each source, client-posted sources first within a round. A busy
   // source (a marketplace with thousands of posts) can no longer fill the whole result and push every community, board and tender out of
   // sight: client hunting is many kinds of places, and the model sees all of them that answered.
@@ -408,9 +415,9 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
       `${shown + 1}. [${o.source}${o.posted ? ` · ${o.posted}` : ''}${o.author ? ` · ${o.author}` : ''}] ${o.title}`.trim(),
       `   ${o.url}`,
       ...(emails.length ? [`   emails: ${emails.join(', ')}`] : SOURCES[o.source].reach ? [`   contact: ${SOURCES[o.source].reach}`] : []),
-      ...(signalLine(buyingSignals(`${o.title} ${o.text}`, o.posted, new Date(now))) ? [`   ${signalLine(buyingSignals(`${o.title} ${o.text}`, o.posted, new Date(now)))}`] : []),
+      ...(!brief && signalLine(buyingSignals(`${o.title} ${o.text}`, o.posted, new Date(now))) ? [`   ${signalLine(buyingSignals(`${o.title} ${o.text}`, o.posted, new Date(now)))}`] : []),
       // A long post is shown around the words that matched.
-      ...(o.text ? [`   ${o.text.slice(Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)), Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)) + TEXT_CHARS)}`] : []),
+      ...(o.text && !brief ? [`   ${o.text.slice(Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)), Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)) + TEXT_CHARS)}`] : []),
     ].join('\n');
     if (size + block.length > OUTPUT_CHARS) break;
     lines.push(block);
@@ -430,6 +437,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   ];
   if (!all.length) return { text: [...head, earlier ? 'Nothing new. Try other words for more.' : 'Nothing matched. Try shorter or different words, or a longer sinceDays.'].join('\n'), isError: failed.size === ids.length };
   // Said last, where it is read just before the next step.
-  const end = 'These entries already hold every address and contact the posts give: opening their pages or searching again for an e-mail will not find one. Where an entry has none, give its link as the way to reach them.';
+  // This used to say that no e-mail could be found anywhere else, so the model dropped every buyer whose post had none (2026-12-23).
+  const end = 'The emails listed are all a post itself gives. For a buyer that names its company or site, that site often publishes an address: find_contacts reads many sites in one call. Otherwise its link is the way to reach them. Call again for the next posts: those shown are left out.';
   return { text: `${head.join('\n')}\n${deps.wrap(lines.join('\n'))}\n${end}`, isError: false };
 }

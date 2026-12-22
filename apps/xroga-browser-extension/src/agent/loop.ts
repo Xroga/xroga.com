@@ -1449,7 +1449,8 @@ ${ledger}` : ''),
     // count, for as long as each round adds to it. When a round adds nothing, the run ends there as partial with the real count. No ceiling and no word list: the
     // model states both numbers (a tester asked for 1,000 fresh clients and got about 20 in a "success", 2026-12-23).
     const asked = Number(args.asked), delivered = Number(args.delivered);
-    if (requested !== 'failed' && Number.isFinite(asked) && Number.isFinite(delivered) && asked > 0 && delivered < asked) {
+    // "failed" is held to it too: a live run ended "failed, 0 of 200" after two minutes while its finding tools had returned 1,900 recent posts (2026-12-23).
+    if (Number.isFinite(asked) && Number.isFinite(delivered) && asked > 0 && delivered < asked) {
       if (this.#countRefusedAt === undefined || delivered > this.#countRefusedAt) {
         this.#countRefusedAt = delivered;
         return { call, kind, isError: true, text: `Not finished: ${delivered} of the ${asked} asked for. Keep going without stopping: new kinds of places and new searches each round, many in one reply (several finding tools, delegate for many pages, workers for long work in a site), save as you go, then call done with the new count. If no source can give more, say why in a partial result.` };
