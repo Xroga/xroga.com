@@ -75,8 +75,13 @@ describe('find_opportunities', () => {
     answers['freelancer.com/api'] = { result: { projects: Array.from({ length: 30 }, (_, i) => post(i)) } };
     answers['hn.algolia.com'] = { hits: Array.from({ length: 60 }, (_, i) => ({ objectID: `h${i}`, title: `Website design news ${i}`, story_text: `website design ${'other words '.repeat(100)}`, author: `a${i}`, created_at: '2026-12-16T00:00:00Z' })) };
     const out = await run({ queries: ['website design'], sources: ['hackernews', 'freelancer'], perSource: 100 });
-    expect(out.text.match(/freelancer\.com\/projects/g)!.length).toBeGreaterThanOrEqual(20);
-    expect(out.text.indexOf('php/p19')).toBeLessThan(out.text.indexOf('item?id=h10'));
+    // Client-posted projects lead each round, but a busy source no longer fills the whole result: every source that answered is seen.
+    const order = [...out.text.matchAll(/\[(freelancer|hackernews)/g)].map(m => m[1]);
+    expect(order[0]).toBe('freelancer');
+    expect(order.slice(0, 4)).toContain('hackernews');
+    const fl = order.filter(s => s === 'freelancer').length;
+    expect(fl).toBeGreaterThanOrEqual(5);
+    expect(fl).toBeLessThan(order.length);
     expect(out.text.length).toBeLessThan(26_000);
     expect(out.text).toContain('closest shown');
     answers['hn.algolia.com'] = { hits: [{ objectID: '1', title: 'Need a web designer', story_text: '<p>for my shop</p>', author: 'bo', created_at: '2026-12-10T00:00:00Z' }] };
