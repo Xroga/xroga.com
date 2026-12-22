@@ -957,7 +957,9 @@ function checkManifest(m) {
   if (!Number.isInteger(Number(out.port)) || Number(out.port) < 1 || Number(out.port) > 65535) problems.push('port must be a whole number from 1 to 65535'); else out.port = Number(out.port);
   ['dependencies', 'permissions'].forEach(function (k) { if (out[k] != null && !Array.isArray(out[k])) problems.push(k + ' must be a list'); out[k] = out[k] || []; });
   out.folders = (out.folders || []).map(function (f) {
-    if (!f || !f.path || /(^|\\/)\\.\\.(\\/|$)/.test(f.path)) problems.push('each folder needs a path inside the app, without ..');
+    // Only relative paths made of plain parts; the installer must still resolve the real path and confirm it is inside the app.
+    var p = f && f.path;
+    if (typeof p !== 'string' || !p || /^[\\\\/]/.test(p) || /^[A-Za-z]:/.test(p) || p.indexOf('\\0') >= 0 || p.split(/[\\\\/]/).some(function (part) { return part === '..'; })) problems.push('each folder needs a relative path inside the app, without ..');
     return { path: f && f.path, readOnly: !(f && f.readOnly === false) };
   });
   out.settings = (out.settings || []).map(function (s) {
