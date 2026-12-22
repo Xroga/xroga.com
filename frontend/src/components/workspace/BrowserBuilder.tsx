@@ -13,8 +13,7 @@ import { apiFetch } from '@/lib/api';
 import { buildWorking, panelBuild, previewWaits } from '@/lib/browserBuilder/panelBuild';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { needsEngineFrame, withMemoryStorage } from '@/lib/isolatedPreview';
-import { localName, sitePage, sitePages } from '@/lib/browserBuilder/browserCheck';
-import { applyVisualEdit, editInWords, type VisualEdit } from '@/lib/browserBuilder/visualEdit';
+import { localName, sitePage } from '@/lib/browserBuilder/browserCheck';
 import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBuilder/services';
@@ -63,11 +62,6 @@ export function BrowserBuild({ id }: { id: string }) {
   /** The page of the site being looked at, and the link just pressed in it. */
   const [shown, setShown] = useState<string>();
   const [asked, setAsked] = useState<{ to: string }>();
-  // Editing the page by hand: on or off, where the page was scrolled to, and what to do with each change it reports.
-  const [editing, setEditing] = useState(false);
-  const [editNote, setEditNote] = useState<string>();
-  const editScroll = useRef(0);
-  const applyEdit = useRef<(edit: VisualEdit) => void>(() => undefined);
   const previewOpen = useSyncExternalStore(watchPreview, () => openPreview === id, () => false);
   const chosen = useSyncExternalStore(watchPreview, () => (openPreview === id ? openFile : undefined), () => undefined);
   const closePreview = useCallback(() => showPreview(undefined), []);
@@ -99,7 +93,6 @@ export function BrowserBuild({ id }: { id: string }) {
       if (got?.go) setAsked({ to: got.go });
       if (got?.image) { const a = document.createElement('a'); a.href = got.image; a.download = 'page.png'; document.body.append(a); a.click(); a.remove(); }
       if (got?.imageFailed) setRaised('The page could not be drawn as a picture. Use Save as PDF instead.');
-      if (got?.edit) { editScroll.current = got.scroll ?? editScroll.current; applyEdit.current(got.edit); }
     };
     window.addEventListener('message', heard);
     return () => window.removeEventListener('message', heard);
@@ -165,16 +158,6 @@ export function BrowserBuild({ id }: { id: string }) {
     </section>;
   }
   const page = shown && session.files[shown] !== undefined ? shown : 'index.html';
-  // A change made on the page goes into the page's own file, as an ordinary change that can be undone. A part the file
-  // does not hold as shown (drawn by the page's script) is asked of Xroga in words instead.
-  applyEdit.current = (edit) => {
-    const name = shown && session.files[shown] !== undefined ? shown : sitePages(session.files)[0];
-    const next = name === undefined ? undefined : applyVisualEdit(session.files[name]!, edit);
-    if (name !== undefined && next !== undefined) { setEditNote(undefined); builds.edit(id, { ...session.files, [name]: next }); return; }
-    builds.pick(id, editInWords(edit));
-    setEditNote('That part is drawn by the page\u2019s own script, so it cannot be changed by hand. The change is added to your next message for Xroga to make.');
-  };
-  const tellFrame = (on: boolean) => frame.current?.contentWindow?.postMessage({ xrogaEdit: nonce, on, scroll: editScroll.current }, '*');
   const names = Object.keys(session.files).sort();
   const summary = buildSummary(session);
 
@@ -193,15 +176,12 @@ export function BrowserBuild({ id }: { id: string }) {
         : needsEngineFrame(preview)
           ? <iframe key={`engine-${nonce}-${preview.length}`} ref={frame} allow="clipboard-write" title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" src={RUN_FRAME}
             onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: preview }, '*')} />
-          : <iframe ref={frame} allow="clipboard-write" title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} onLoad={() => { if (editing) tellFrame(true); }} />}
+          : <iframe ref={frame} allow="clipboard-write" title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} />}
       {!chosen && !program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
-        {needsEngineFrame(preview) ? null : <button type="button" className={button} aria-pressed={editing} onClick={() => { const on = !editing; setEditing(on); if (!on) setEditNote(undefined); tellFrame(on); }}>{editing ? 'Stop editing' : 'Edit on the page'}</button>}
         <button type="button" className={button} onClick={() => downloadPage(session.request, sitePage(files, page) ?? '')}>Download as one page</button>
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaPrint: nonce }, '*')}>Save as PDF</button>
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaImage: nonce }, '*')}>Save as image</button>
       </div> : null}
-      {editing && !chosen && !program ? <p className="text-sm">Click any part to select it, then drag it, change its words, insert something after it or delete it. Every change can be undone.</p> : null}
-      {editNote ? <p className="text-sm" role="status">{editNote}</p> : null}
     </BuildPreviewPanel> : null}
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button>
