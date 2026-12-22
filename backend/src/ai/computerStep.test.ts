@@ -36,6 +36,8 @@ test('actions sent together are read, unknown ones dropped, and two failures in 
   const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'x', computer: '{}', earlier: [] };
   assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":0}'), turn('Failed: no')] }), 'none');
   assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":1}'), turn('Failed: no')] }), 'high');
+  const same = turn('{}\n[This picture looks the same as the last time: what was changed since then had no visible effect.]');
+  assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":0}'), same, turn('Failed: no')] }), 'high');
 });
 
 test('imitated results are never shown as an answer', () => {

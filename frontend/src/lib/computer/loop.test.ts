@@ -88,3 +88,36 @@ test('a step is written down before it runs, so a page closed in the middle know
   await runTask(h.deps, new AbortController().signal);
   assert.match(during, /never confirmed.*a\.txt/);
 });
+
+test('a look sent behind a long render waits for the render to finish, without asking the model again', async () => {
+  const h = harness(
+    n => n === 0 ? { tool: 'run', args: { command: 'blender' }, next: [{ tool: 'see', args: { path: 'r.png' } }] } : { done: 'finished', status: 'complete' },
+    (name, clock) => name === 'see' ? { ok: clock.at >= 180_000, result: {}, error: 'No such file.' } as ToolAnswer
+      : { ok: true, result: { id: 3, running: clock.at < 180_000, output: `Sample ${clock.at}` } });
+  await runTask(h.deps, new AbortController().signal);
+  assert.equal(h.calls.model, 2);
+  assert.ok(h.clock.at < 186_000, `noticed at ${h.clock.at}`);
+  assert.equal(h.calls.tools.at(-1), 'see');
+});
+
+test('a server that has started and gone quiet does not hold up the steps behind it', async () => {
+  const h = harness(
+    n => n === 0 ? { tool: 'run', args: { command: 'npm run dev' }, next: [{ tool: 'open', args: { target: 'http://localhost:3000' } }] } : { done: 'finished', status: 'complete' },
+    name => name === 'open' ? { ok: true, result: {} } : { ok: true, result: { id: 3, running: true, output: 'ready on 3000' } });
+  await runTask(h.deps, new AbortController().signal);
+  assert.ok(h.clock.at <= 61_000, `waited ${h.clock.at}`);
+  assert.ok(h.calls.tools.includes('open'));
+});
+
+test('a correction that changes nothing in the picture is said to have failed; a visible change is not', async () => {
+  const pictures = [[10, 10], [12, 9], [80, 10]];
+  let looks = 0;
+  const h = harness(
+    n => n > 2 ? { done: 'finished', status: 'complete' } : { tool: 'write', args: { path: 'a.py', text: String(n) }, next: [{ tool: 'see', args: { path: 'r.png' } }] },
+    name => name === 'see' ? { ok: true, result: { image: String(looks++) } } : { ok: true, result: {} });
+  h.deps.sketch = async image => pictures[Number(image)];
+  let turns: Array<{ tool: string; result: string }> = [];
+  h.deps.keep = kept => { turns = kept; };
+  await runTask(h.deps, new AbortController().signal);
+  assert.deepEqual(turns.filter(turn => turn.tool === 'see').map(turn => /looks the same as the last time/.test(turn.result)), [false, true, false]);
+});

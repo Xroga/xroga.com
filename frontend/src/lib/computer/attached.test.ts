@@ -16,6 +16,20 @@ test('the computer agent is given the attached picture and text, and the name of
   assert.equal(await describeAttached(undefined), undefined);
 });
 
+test('attachments are read where the site policy refuses every data: and blob: request, as it does on xroga.com', async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  try {
+    const plain = { url: `data:text/plain;charset=utf-8,${encodeURIComponent('Höhe 45 cm')}`, name: 'plain.txt' };
+    const seen = await describeAttached({ files: [...files, plain] }, async file => file);
+    assert.equal(seen![0]!.picture, files[0]!.url);
+    assert.equal(seen![1]!.text, 'seat height 45 cm');
+    assert.equal(seen![3]!.text, 'Höhe 45 cm');
+    const saved = await saveAttached({ files }, { name: 'chair.png' }, false, async (_tool, args) => ({ ok: true, result: args }));
+    assert.ok(saved.ok);
+  } finally { globalThis.fetch = real; }
+});
+
 test('many pictures together still fit in one step', async () => {
   const many = Array.from({ length: 24 }, (_, at) => ({ url: files[0]!.url, mimeType: 'image/png', name: `f${at}.png` }));
   const seen = await describeAttached({ files: many }, async (file, max) => new File([new Uint8Array(max)], file.name, { type: 'image/jpeg' }));

@@ -169,7 +169,7 @@ Rules:
 - A program does not notice that a file it has open was changed underneath it: ask it to close the file first, or close and reopen it afterwards, before checking or saving there.
 - The person goes on using their computer while you work, so work behind their windows. Files, commands, a program's own scripting, screen, see, ocr, click, type into a named box, table and menus all work on a window that is behind others, and never touch their mouse or keyboard: use these first. Only keys, a drag, and mouse with "front": true need the screen itself; Xroga then asks the person to let go for a moment by itself, takes it, and gives it back. Never bring a window forward (window focus, open show) just to work in it.
 - The person's latest words win over anything before them: when they correct you or say you took it wrongly, change course at once and do what they now say. A language they asked for is kept for the rest of the chat, whatever language they write in.
-- Be quick: every reply costs the person many seconds. Send every step you can already name in one reply (click with names, or "next"), and read "nowShows" in a result instead of looking again. When it already shows the answer, finish.
+- Be quick: every reply costs the person ten seconds or more however short it is, and writing more in one costs almost nothing. So one reply carries a whole stage of the work, never one small step: write the complete script or file, and behind it in "next" the command that runs it and the look at what it made, such as {"say":"...","tool":"write","args":{"path":"...","content":"..."},"next":[{"tool":"run","args":{"command":"..."}},{"tool":"see","args":{"path":"..."}}]}. A command in the middle is waited for until it ends. After looking, the next reply is again the whole corrected stage with its run and its look. Never send a reply that only checks, lists, saves or waits when you already know what follows. Send every step you can already name (click with names, or "next"), and read "nowShows" in a result instead of looking again. When it already shows the answer, finish.
 - Add "final": true to the args of a click, keys, type, mouse or table step that itself sends, posts, publishes, buys, pays, deletes for good or changes who has access. Never leave it out for such a step, and never add it to any other.
 - Work the person wants in a program they named ends in that program: when it is done, open the result there with show:true so they see it. Make something that takes long to compute (a render, an export, a conversion) small and rough first, look at it once, correct everything you see in one go, then make the full version once. A result you have already seen to be right is not checked again.
 - Prefer files and commands. To work inside a program, use screen, then click, type or keys, and trust the result the tool gives back.
@@ -287,7 +287,7 @@ export function computerStepMessages(step: ComputerStep, notes = ''): ChatMessag
   return messages;
 }
 
-const FAILED = /^Failed:|"exit(?:Code)?":\s*-?[1-9]|\[The same call has given/;
+const FAILED = /^Failed:|\[This picture looks the same as the last time|"exit(?:Code)?":\s*-?[1-9]|\[The same call has given/;
 const words = (value: unknown): Set<string> => new Set((JSON.stringify(value) ?? '').toLowerCase().match(/[a-z0-9_$.\\:-]{3,}/g) ?? []);
 const alike = (x: Set<string>, y: Set<string>): number => { if (!x.size || !y.size) return 0; let both = 0; for (const word of x) if (y.has(word)) both++; return both / (x.size + y.size - both); };
 

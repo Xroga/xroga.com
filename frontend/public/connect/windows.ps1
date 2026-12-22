@@ -2070,13 +2070,17 @@ function Invoke-Work([string]$op, $a) {
     'map' { return Get-ComputerMap ([string]$a.name) }
     'info' {
       $drives = @([IO.DriveInfo]::GetDrives() | Where-Object IsReady | ForEach-Object { @{ name = $_.Name; freeBytes = $_.AvailableFreeSpace; totalBytes = $_.TotalSize } })
-      $video = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object { @{ name = $_.Name; memoryMB = [int]($_.AdapterRAM / 1MB) } })
-      $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
-      $ram = [int]((Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).TotalPhysicalMemory / 1GB)
-      # What Windows really is, read from it: without this an answer about the version is a guess.
-      $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
-      $release = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue
-      return @{ windows = @{ edition = $os.Caption; version = $release.DisplayVersion; build = "$($release.CurrentBuild).$($release.UBR)" }; hardware = @{ cpu = $cpu.Name; cores = $cpu.NumberOfCores; ramGB = $ram; gpus = $video }; system = 'Windows'; user = $env:USERNAME; home = $env:USERPROFILE; mode = $state.mode; drives = $drives
+      # These take almost two seconds to read, cannot change while this runs, and are asked for every 10 seconds of a task: read once.
+      if (-not $state.about) {
+        $video = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object { @{ name = $_.Name; memoryMB = [int]($_.AdapterRAM / 1MB) } })
+        $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+        $ram = [int]((Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).TotalPhysicalMemory / 1GB)
+        # What Windows really is, read from it: without this an answer about the version is a guess.
+        $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
+        $release = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue
+        $state.about = @{ windows = @{ edition = $os.Caption; version = $release.DisplayVersion; build = "$($release.CurrentBuild).$($release.UBR)" }; hardware = @{ cpu = $cpu.Name; cores = $cpu.NumberOfCores; ramGB = $ram; gpus = $video } }
+      }
+      return @{ windows = $state.about.windows; hardware = $state.about.hardware; system = 'Windows'; user = $env:USERNAME; home = $env:USERPROFILE; mode = $state.mode; drives = $drives
         folders = @{ desktop = [Environment]::GetFolderPath('Desktop'); documents = [Environment]::GetFolderPath('MyDocuments'); pictures = [Environment]::GetFolderPath('MyPictures'); videos = [Environment]::GetFolderPath('MyVideos'); downloads = (Join-Path $env:USERPROFILE 'Downloads') } }
     }
     'list' {

@@ -5,6 +5,7 @@
 export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
 export type Reply = { about?: string; tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; also?: Array<{ tool: string; args?: Record<string, unknown> }>; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean; /** Nothing was done: this step needs the screen and the person is using it. */ needsScreen?: boolean };
+import { looksSame } from './sketch';
 import { changedPaths, whileHolding } from './fileLock';
 import { stepEvidence, stepLabel, type Progress, type StepLabel } from './narration';
 import { NOTHING_CHANGED, unchanged, unproven, unread } from './proof';
@@ -27,6 +28,8 @@ export interface AgentDeps {
   /** Told how the task ended, so the hand-over checkpoint says what is done and what remains. */
   finish?(reply: Reply): void;
   pause?(ms: number, signal: AbortSignal): Promise<void>;
+  /** A picture as a few brightness values, to notice that a correction changed nothing that can be seen. */
+  sketch?(image: string): Promise<number[] | undefined>;
   now?(): number;
   /** Steps already done, when a task cut off by a closed page is taken up again. */
   resume?: Turn[];
@@ -45,6 +48,8 @@ const MAY_REPEAT = ['output', 'wait'];
 /** A loop is steps that teach nothing new, however differently each is worded. Productive work never adds to this, so a
  *  long task is not limited by it. */
 const STUCK_WARN = 6, STUCK_REPORT = 10, STUCK_END = 16;  // only ever more firmly worded: no count ends a task
+/** The server counts a step with these words as an attempt that failed (computerStep.ts). */
+export const SAME_PICTURE = 'This picture looks the same as the last time';
 const LOOKS = /^(info|list|read|search|largest|duplicates|processes|displays)$/;
 /** How long a running command is waited on before the model is asked again: 1 minute, then twice as long, up to 10. */
 const FIRST_WAIT_MS = 60_000;
@@ -212,6 +217,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let replaying = queue.length > 0;
   if (replaying) deps.onStep('Repeating the steps that worked last time');
   let picture: string | undefined;
+  /** What each file or window looked like last time, and whether something was done since. */
+  const looked = new Map<string, { sketch: number[]; at: number }>();
   let planAt = 0;
   let stepId = 0;
   let failures = 0;
@@ -249,11 +256,15 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     // The same command started again while it still runs is a wait like any other.
     const again = name === 'output' || seen.since < began;
     const window = again ? seen.wait : QUICK_MS;
+    // Steps already sent to follow this command need it finished (render, then look at the picture): it is waited out for as
+    // long as it keeps talking, or the look runs too early, fails, and the model is asked for all of it again. A server that
+    // has started and gone quiet is not waited for.
+    const needed = () => queue.length > 0 && queue[0]!.tool !== 'output' && now() - seen.spoke < FIRST_WAIT_MS;
     // Waiting is done here, with the computer alone: nothing is asked of the model while there is nothing to decide.
-    for (let slice = 0; job.running && !ASKS.test(seen.tail) && now() - began < window && slice < window / 1_000; slice += 1) {
+    for (let slice = 0; job.running && !ASKS.test(seen.tail) && (now() - began < window && slice < window / 1_000 || needed()); slice += 1) {
       signal.throwIfAborted();
       // The connection answers one call at a time, so it is never held open here: other conversations and Stop get through.
-      await (deps.pause ?? sleep)(now() - began < 10_000 ? 1_000 : 5_000, signal);
+      await (deps.pause ?? sleep)(now() - began < FIRST_WAIT_MS ? 1_000 : 5_000, signal);
       const next = await deps.tool('output', { id, ...there }, true, signal);
       if (!next.ok) return next;
       answer = next;
@@ -407,6 +418,13 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       if (typeof image === 'string') picture = image;
       let result = answer.ok ? JSON.stringify(typeof answer.result === 'string' ? answer.result : rest) : `Failed: ${answer.error ?? 'unknown reason'}`;
       if (result.length > RESULT_CHARS) result = `${result.slice(0, RESULT_CHARS)}\n[cut]`;
+      if (name === 'see' && typeof image === 'string') {
+        const what = JSON.stringify(args), before = looked.get(what);
+        const sketch = await deps.sketch?.(image).catch(() => undefined);
+        const acted = before && turns.slice(before.at).some(turn => turn.tool !== 'see' && !LOOKS.test(turn.tool));
+        if (acted && sketch && looksSame(before.sketch, sketch)) result += `\n[${SAME_PICTURE}: what was changed since then had no visible effect. The cause is somewhere else. Name what is wrong in the picture, find the exact lines or settings that make it so, and change those.]`;
+        if (sketch) looked.set(what, { sketch, at: turns.length + 1 });
+      }
       // What follows a failure, or needs a look at a picture first, is decided again.
       if (!answer.ok || typeof image === 'string' || /"exit(?:Code)?":\s*-?[1-9]/.test(result)) queue = [];
       // Clock times and ids differ on every run; a result that differs only by them is the same result (loopstop, Pathlayer).
