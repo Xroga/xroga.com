@@ -84,6 +84,9 @@ test('in a command a result is a value, whatever it is called', () => {
     assert.throws(() => run(command), /would change the command/, command);
   assert.equal(run('echo \\" {{sub}}', true), "echo \\\" '$(calc)'");
   assert.throws(() => run('echo "\\" {{sub}} "', true), /would change the command/);
+  assert.throws(() => run("echo $'it\\'s {{sub}} y'", true), /would change the command/);
+  // Where the quotes cannot be told, a name with a space or a leading dash would become several arguments or an option.
+  for (const command of ['# x\nrm {{n}}', 'd=$(date); rm {{n}}', 'd=${x}; rm {{n}}', 'rm x{{n}}']) assert.throws(() => run(command, true), /would change the command/, command);
   assert.throws(() => run('type {{item}}', false, 'me@pc'), /another computer/);
   assert.equal(fillCall('write', { text: '{{item}}' }, known).text, bad);
 });

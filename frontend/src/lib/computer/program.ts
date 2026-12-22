@@ -42,19 +42,20 @@ export function fill(value: unknown, known: Record<string, unknown>): unknown {
   return value;
 }
 
-/** True when the end of this piece of a command is certainly outside quotes. Whatever makes that hard to say counts as inside. */
-function outside(before: string, posix: boolean): boolean {
-  if (/[#`\u2018-\u201f]|@['"]|<<|\$\(|--%/.test(before)) return false;
+/** Whether a piece of a command ends inside quotes. Anything that makes that hard to say gives "unknown". */
+function quoting(before: string, posix: boolean): 'outside' | 'inside' | 'unknown' {
+  if (/[#`\u2018-\u201f]|[@$]['"]|<<|\$[({]|--%/.test(before)) return 'unknown';
   let quote = '';
   for (let at = 0; at < before.length; at += 1) {
     const char = before[at]!;
     if (posix && char === '\\' && quote !== "'") at += 1;
     else if (quote) { if (char === quote) quote = ''; } else if (char === "'" || char === '"') quote = char;
   }
-  return !quote;
+  return quote ? 'inside' : 'outside';
 }
 
-const PLAIN = /^[\p{L}\p{N} ._:\\/@+=,~-]*$/u;
+/** Characters that cannot end, escape or expand anything within quotes, and one single argument without any. */
+const PLAIN = /^[\p{L}\p{N} ._:\\/@+=,~-]*$/u, ONE = /^[\p{L}\p{N}_./\\][\p{L}\p{N}._:\\/+-]*$/u;
 
 /**
  * The arguments of a call with earlier results in place. In a command a result is data, never part of the command: a file
@@ -71,12 +72,13 @@ export function fillCall(tool: string, args: Record<string, unknown>, known: Rec
     const found = look(path, known), value = typeof found === 'string' ? found : JSON.stringify(found);
     let from = match.index, to = from + match[0].length;
     if (/['"]/.test(command[from - 1] ?? '') && command[to] === command[from - 1]) { from -= 1; to += 1; }
-    if (/^[\s=(,]?$/.test(command[from - 1] ?? '') && /^[\s),;|]?$/.test(command[to] ?? '') && outside(command.slice(0, from), posix)) {
+    const state = quoting(command.slice(0, from), posix);
+    if (state === 'outside' && /^[\s=(,]?$/.test(command[from - 1] ?? '') && /^[\s),;|]?$/.test(command[to] ?? '')) {
       // Windows PowerShell also reads typographic quotes as quotes.
       if (args.on && /['\u2018-\u201b]/.test(value)) throw new Error(`"${path}" has a quote in it and cannot be used in a command on another computer; use a file action`);
       text += `${command.slice(last, from)}'${posix ? value.replace(/'/g, "'\\''") : value.replace(/['\u2018-\u201b]/g, '$&$&')}'`;
     } else {
-      if (!PLAIN.test(value)) throw new Error(`"${path}" has characters that would change the command; use {{${path}}} as an argument of its own, outside quotes, and it is quoted for you`);
+      if (!(state === 'inside' || from < match.index && state === 'outside' ? PLAIN : ONE).test(value)) throw new Error(`"${path}" has characters that would change the command; use {{${path}}} as an argument of its own, outside quotes, and it is quoted for you`);
       text += `${command.slice(last, from)}${command.slice(from, match.index)}${value}${command.slice(match.index + match[0].length, to)}`;
     }
     last = to;
