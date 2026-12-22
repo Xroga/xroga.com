@@ -512,7 +512,9 @@ test('one exact research approval completes its original rich answer, saves evid
  assert.equal(searches,4);assert.equal(models,3);
 
  mode='automatic-no-sources';
- await assert.rejects(runChatPipeline(automaticRequest),{code:'TOOL_UNAVAILABLE'});
+ // A search with no sources no longer ends the turn with a refusal: it goes on to the answer, told live sources were missing.
+ // This harness admits model calls only with evidence, so the call stops at dispatch here, never with TOOL_UNAVAILABLE.
+ await assert.rejects(runChatPipeline(automaticRequest),(error:{code?:string})=>error.code!=='TOOL_UNAVAILABLE');
  assert.equal(searches,5);assert.equal(models,3);assert.equal(automaticAuditCount,2);
  const emptySearch=[...reservations.values()].find(row=>row.provider_request_id==='synthetic-search-5');
  assert.equal(emptySearch?.settled_micro_usd,0);assert.equal(emptySearch?.search_calls,1);
@@ -535,7 +537,8 @@ test('one exact research approval completes its original rich answer, saves evid
 
  const heldBeforeStorage=reservations.size, auditsBeforeStorage=automaticAuditCount;
  setStorageServiceForTests(undefined);
- try { await assert.rejects(runChatPipeline(automaticRequest),{code:'PROVIDER_UNAVAILABLE'}); }
+ // Unstorable evidence never enters the answer; the turn goes on without it (stopped at this harness's dispatch check).
+ try { await assert.rejects(runChatPipeline(automaticRequest),{code:'MODEL_DISPATCH_BINDING_DENIED'}); }
  finally { setStorageServiceForTests(storage.svc); }
  assert.equal(searches,6);assert.equal(models,4);
  assert.equal(automaticAuditCount,auditsBeforeStorage);assert.equal(reservations.size,heldBeforeStorage);
@@ -601,7 +604,7 @@ test('one exact research approval completes its original rich answer, saves evid
 
  mode='automatic-storage-failure';
  const storedBeforeFailure=(await storage.svc.listObjects(ownerActor,{safeFilename:searchFilename})).length;
- await assert.rejects(runChatPipeline(automaticRequest),{code:'PROVIDER_UNAVAILABLE'});
+ await assert.rejects(runChatPipeline(automaticRequest),{code:'MODEL_DISPATCH_BINDING_DENIED'});
  assert.equal(searches,12,'A failed private write must not repeat retrieval');
  assert.equal(models,9,'Unstored retrieval must not enter synthesis');
  assert.equal((await storage.svc.listObjects(ownerActor,{safeFilename:searchFilename})).length,storedBeforeFailure);

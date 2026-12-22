@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { shouldStopForMissingResearch } from './pipeline.js';
+import { NO_LIVE_SOURCES_NOTE, shouldStopForMissingResearch } from './pipeline.js';
 import type { RouteDecision } from './router.js';
 
 const baseRoute: RouteDecision = {
@@ -44,4 +44,10 @@ test('research proceeds when cited evidence is available', () => {
     shouldStopForMissingResearch({ ...baseRoute, kind: 'research', useResearch: true }, false, 2),
     false,
   );
+});
+
+test('a search that found nothing still gets an answer, told to say so and to invent nothing current', () => {
+  assert.match(NO_LIVE_SOURCES_NOTE, /Still answer the request fully/);
+  assert.match(NO_LIVE_SOURCES_NOTE, /could not check current sources/);
+  assert.match(NO_LIVE_SOURCES_NOTE, /Never invent sources, links or current figures/);
 });
