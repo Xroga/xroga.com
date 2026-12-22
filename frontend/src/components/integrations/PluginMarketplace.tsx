@@ -994,6 +994,8 @@ export function PluginMarketplace() {
   const [catalogItems, setCatalogItems] = useState<XrogaConnectCatalogToolkit[]>([]);
   const [globalCatalogTotal, setGlobalCatalogTotal] = useState<number | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(true);
+  // Until the account's connections are known, the Installed shelf must not claim there are none.
+  const [connectionsLoading, setConnectionsLoading] = useState(true);
 
   const [searchCatalogItems, setSearchCatalogItems] = useState<XrogaConnectCatalogToolkit[]>([]);
   const [semanticCatalogItems, setSemanticCatalogItems] = useState<XrogaConnectCatalogToolkit[]>([]);
@@ -1136,6 +1138,7 @@ export function PluginMarketplace() {
 
         if (!availability.configured) {
           setCatalogLoading(false);
+          setConnectionsLoading(false);
           return;
         }
 
@@ -1198,11 +1201,13 @@ export function PluginMarketplace() {
             // Catalogue browsing remains available when connection status lookup fails.
           }
         }
+        if (active) setConnectionsLoading(false);
       })
       .catch(() => {
         if (!active) return;
         setComposioConfigured(false);
         setCatalogLoading(false);
+        setConnectionsLoading(false);
       });
 
     return () => {
@@ -2123,6 +2128,7 @@ export function PluginMarketplace() {
             <div className="space-y-8">
               <InstalledPluginsShelf
                 plugins={connectedPlugins}
+                loading={connectionsLoading && !connectedPlugins.length}
                 onViewAll={() => setView('connected')}
               />
 

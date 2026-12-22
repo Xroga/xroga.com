@@ -22,9 +22,11 @@ function detailHref(plugin: RuntimePlugin): string {
 export function InstalledPluginsShelf({
   plugins,
   onViewAll,
+  loading = false,
 }: {
   plugins: RuntimePlugin[];
   onViewAll: () => void;
+  loading?: boolean;
 }) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const closeTimerRef = useRef<number | null>(null);
@@ -196,13 +198,15 @@ export function InstalledPluginsShelf({
           ) : null}
         </div>
       ) : (
-        <div className="rounded-token-lg border border-dashed border-[var(--border-subtle)] bg-[var(--surface-inset)]/45 px-4 py-4">
+        <div role={loading ? 'status' : undefined} className="rounded-token-lg border border-dashed border-[var(--border-subtle)] bg-[var(--surface-inset)]/45 px-4 py-4">
           <p className="text-sm font-medium text-[var(--text-primary)]">
-            No Plugins installed yet.
+            {loading ? 'Loading your Plugins…' : 'No Plugins installed yet.'}
           </p>
-          <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">
-            Connect an app below and it will appear here.
-          </p>
+          {loading ? null : (
+            <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">
+              Connect an app below and it will appear here.
+            </p>
+          )}
         </div>
       )}
     </section>

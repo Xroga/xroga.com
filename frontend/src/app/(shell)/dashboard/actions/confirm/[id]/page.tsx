@@ -547,9 +547,10 @@ export default function BusinessActionConfirmationPage() {
             ) : null}
 
             {message ? (
-              <p className="text-sm font-medium text-[var(--text-primary)]">
+              // Keep the result's own line breaks so app data reads as lines, not one paragraph.
+              <div className="max-h-[28rem] overflow-auto whitespace-pre-wrap break-words text-sm font-medium text-[var(--text-primary)]">
                 {message}
-              </p>
+              </div>
             ) : null}
 
             {nextConfirmationId ? <a className="inline-flex rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white" href={`/dashboard/actions/confirm/${encodeURIComponent(nextConfirmationId)}`}>Review next workflow step</a> : null}
