@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { runTask, type AgentDeps, type Reply, type ToolAnswer } from './agent';
 import { fill, fillCall } from './program';
@@ -70,10 +71,30 @@ test('Stop ends a program between two of its steps', async () => {
 });
 
 test('in a command a result is a value, whatever it is called', () => {
-  const known = { item: "a'; Remove-Item x; '", n: 'plain name.txt' };
-  assert.equal(fillCall('run', { command: 'type {{item}}' }, known).command, "type 'a''; Remove-Item x; '''");
-  assert.equal(fillCall('run', { command: 'cat "{{item}}"' }, known, true).command, "cat 'a'\\''; Remove-Item x; '\\'''");
-  assert.equal(fillCall('run', { command: 'type "C:\\in\\{{n}}"' }, known).command, 'type "C:\\in\\plain name.txt"');
-  assert.throws(() => fillCall('run', { command: 'type "C:\\in\\{{item}}"' }, known), /would change the command/);
-  assert.equal(fillCall('write', { text: '{{item}}' }, known).text, known.item);
+  const bad = "a'; Remove-Item x; '", known = { item: bad, sub: '$(calc)', n: 'plain name.txt' };
+  const run = (command: string, posix = false, on?: string) => fillCall('run', { command, ...(on ? { on } : {}) }, known, posix).command;
+  assert.equal(run('type {{item}}'), "type 'a''; Remove-Item x; '''");
+  assert.equal(run('type "{{item}}"; b'), "type 'a''; Remove-Item x; '''; b");
+  assert.equal(run('cat "{{item}}"', true), "cat 'a'\\''; Remove-Item x; '\\'''");
+  assert.equal(run('type "C:\\in\\{{n}}"'), 'type "C:\\in\\plain name.txt"');
+  assert.equal(run('type {{n}}'), "type 'plain name.txt'");
+  assert.equal(run('echo {{other}} {{n}}'), "echo {{other}} 'plain name.txt'");
+  // Inside other quotes, after a comment, a here-string or an escape, nothing that could end or escape them gets in.
+  for (const command of ['echo "a {{item}} b"', 'echo "a {{sub}} b"', "echo 'a {{item}} b'", 'type "C:\\in\\{{item}}"', "# don't\necho \"it's {{sub}} y\"", "@'\n {{item}} \n'@", 'echo `" {{sub}} `"', 'python -c "print( {{sub}} )"', 'echo {{sub}}{{sub}}', 'type x{{item}}', 'echo "{{item}}{{sub}}"'])
+    assert.throws(() => run(command), /would change the command/, command);
+  assert.equal(run('echo \\" {{sub}}', true), "echo \\\" '$(calc)'");
+  assert.throws(() => run('echo "\\" {{sub}} "', true), /would change the command/);
+  assert.throws(() => run('type {{item}}', false, 'me@pc'), /another computer/);
+  assert.equal(fillCall('write', { text: '{{item}}' }, known).text, bad);
+});
+
+test('PowerShell and bash read such a value as one plain argument', () => {
+  const item = "it's $(1+1) `; \"q\" & | > typo\u2019s; 1+1 -Force\ntwo lines";
+  if (process.platform === 'win32') {
+    const command = String(fillCall('run', { command: '[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes({{item}}))' }, { item }).command);
+    const out = spawnSync('powershell', ['-NoProfile', '-EncodedCommand', Buffer.from(command, 'utf16le').toString('base64')], { encoding: 'utf8' }).stdout.trim();
+    assert.equal(Buffer.from(out, 'base64').toString('utf16le'), item);
+  }
+  const bash = process.platform === 'win32' ? undefined : spawnSync('bash', ['-c', String(fillCall('run', { command: 'printf %s {{item}}' }, { item }, true).command)], { encoding: 'utf8' });
+  if (bash) assert.equal(bash.stdout, item);
 });

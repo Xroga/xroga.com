@@ -399,8 +399,8 @@ test('the live transcript does not mount the starter headline as a scrolling wal
 
 
 test('there is one view of a conversation, and no check made at page load can bring the retired one back', () => {
-  const log = readFileSync(resolve(process.cwd(), 'src/components/terminal/SwarmMessageLog.tsx'), 'utf8');
-  const page = readFileSync(resolve(process.cwd(), 'src/app/(workspace)/workspace/page.tsx'), 'utf8');
+  const log = read('../components/terminal/SwarmMessageLog.tsx');
+  const page = read('../app/(workspace)/workspace/page.tsx');
   assert.match(log, /<ConversationTurnV2/);
   assert.doesNotMatch(log, /MessageBubbleActions|MessageSuggestionChips|useResponseExperienceEnabled/);
   assert.doesNotMatch(page, /RESPONSE_EXPERIENCE|getUser|authorizedUserId/);

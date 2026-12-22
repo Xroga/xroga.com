@@ -42,27 +42,46 @@ export function fill(value: unknown, known: Record<string, unknown>): unknown {
   return value;
 }
 
+/** True when the end of this piece of a command is certainly outside quotes. Whatever makes that hard to say counts as inside. */
+function outside(before: string, posix: boolean): boolean {
+  if (/[#`\u2018-\u201f]|@['"]|<<|\$\(|--%/.test(before)) return false;
+  let quote = '';
+  for (let at = 0; at < before.length; at += 1) {
+    const char = before[at]!;
+    if (posix && char === '\\' && quote !== "'") at += 1;
+    else if (quote) { if (char === quote) quote = ''; } else if (char === "'" || char === '"') quote = char;
+  }
+  return !quote;
+}
+
+const PLAIN = /^[\p{L}\p{N} ._:\\/@+=,~-]*$/u;
+
 /**
  * The arguments of a call with earlier results in place. In a command a result is data, never part of the command: a file
- * named `a'; Remove-Item x` stays a name. Alone (with or without quotes around it) it is quoted here; inside other text only
- * plain characters are let through.
+ * named `a'; Remove-Item x` stays a name. As an argument of its own (with or without quotes around it) it is quoted here;
+ * anywhere inside other quotes or text only plain characters are let through.
  */
 export function fillCall(tool: string, args: Record<string, unknown>, known: Record<string, unknown>, posix = false): Record<string, unknown> {
   if (tool !== 'run' || typeof args.command !== 'string') return fill(args, known) as Record<string, unknown>;
-  const { command, ...rest } = args;
-  const text = (command as string).replace(/(^|[\s=(,])(["']?)\{\{\s*([\p{L}\p{N}_$.-]+)\s*\}\}\2(?=$|[\s),;|])|\{\{\s*([\p{L}\p{N}_$.-]+)\s*\}\}/gu, (whole, before: string | undefined, _quote, alone: string | undefined, within: string | undefined) => {
-    const path = (alone ?? within)!;
-    if (!Object.hasOwn(known, path.split('.')[0]!)) return whole;
+  const { command, ...rest } = args as { command: string };
+  let text = '', last = 0;
+  for (const match of command.matchAll(NAME)) {
+    const path = match[1]!;
+    if (!Object.hasOwn(known, path.split('.')[0]!)) continue;
     const found = look(path, known), value = typeof found === 'string' ? found : JSON.stringify(found);
-    if (alone === undefined) {
-      if (/^[\p{L}\p{N} ._:\\/@+=,~-]*$/u.test(value)) return value;
-      throw new Error(`"${path}" has characters that would change the command; use {{${path}}} as an argument of its own, which is quoted for you`);
+    let from = match.index, to = from + match[0].length;
+    if (/['"]/.test(command[from - 1] ?? '') && command[to] === command[from - 1]) { from -= 1; to += 1; }
+    if (/^[\s=(,]?$/.test(command[from - 1] ?? '') && /^[\s),;|]?$/.test(command[to] ?? '') && outside(command.slice(0, from), posix)) {
+      // Windows PowerShell also reads typographic quotes as quotes.
+      if (args.on && /['\u2018-\u201b]/.test(value)) throw new Error(`"${path}" has a quote in it and cannot be used in a command on another computer; use a file action`);
+      text += `${command.slice(last, from)}'${posix ? value.replace(/'/g, "'\\''") : value.replace(/['\u2018-\u201b]/g, '$&$&')}'`;
+    } else {
+      if (!PLAIN.test(value)) throw new Error(`"${path}" has characters that would change the command; use {{${path}}} as an argument of its own, outside quotes, and it is quoted for you`);
+      text += `${command.slice(last, from)}${command.slice(from, match.index)}${value}${command.slice(match.index + match[0].length, to)}`;
     }
-    // Windows PowerShell also reads typographic quotes as quotes.
-    if (args.on && /['\u2018-\u201b]/.test(value)) throw new Error(`"${path}" has a quote in it and cannot be used in a command on another computer; use a file action`);
-    return `${before}'${posix ? value.replace(/'/g, "'\\''") : value.replace(/['\u2018-\u201b]/g, '$&$&')}'`;
-  });
-  return { ...fill(rest, known) as Record<string, unknown>, command: text };
+    last = to;
+  }
+  return { ...fill(rest, known) as Record<string, unknown>, command: text + command.slice(last) };
 }
 
 /** A list as it is, or in a command's output: JSON, or one thing on each line. */
