@@ -14,6 +14,12 @@ const PROGRESS_TURNS_TO_RELAX = 4;
 const CALM_TO_NONE = 1;
 /** Adaptive runs: failures in a row before the next turn thinks (owner rule: high only when stuck). The first two are retried another way at `none`. */
 const FAILURES_TO_HIGH = 3;
+/**
+ * Ladder runs: turns of real progress in a row after which a raised level steps down one. Measured on 447 live product turns (2026-12-20 to 22): the
+ * ladder kept a raised level for the rest of the task, so 55% of all turns ran at max; at the same request size (under 60 thousand tokens) a max turn
+ * took a median 19.5 s against 11.5 s at none, writing about 700 reasoning tokens each. Thinking stays where the failure was, not for the whole task.
+ */
+const LADDER_CALM_TO_STEP_DOWN = 3;
 
 /** What the turn just finished says about the next one. Only failure asks for thought: never the wording of a task, how
  * large it looks, or a read-back of finished work. */
@@ -44,6 +50,8 @@ export class EffortControl {
   #level: Effort;
   #calm = 0;
   #failures = 0;
+  /** The level the task asked for (start or begin): the ladder never steps below it. */
+  #floor: Effort;
   #changes: Array<{ turn: number; level: Effort; why: string }> = [];
   #turn = 0;
 
@@ -64,6 +72,7 @@ export class EffortControl {
     this.#fixed = options.fixed === true;
     this.#adaptive = (options.adaptive === true || this.#ladder) && !this.#fixed;
     this.#level = start;
+    this.#floor = start;
   }
 
   get level(): Effort {
@@ -83,6 +92,7 @@ export class EffortControl {
   /** The level the request itself asks for, applied once at the start: it only raises. */
   begin(level: Effort, why: string): void {
     const order: Effort[] = ['none', 'high', 'max'];
+    if (order.indexOf(level) > order.indexOf(this.#floor)) this.#floor = level;
     if (order.indexOf(level) > order.indexOf(this.#level)) this.#set(level, why);
   }
 
@@ -102,10 +112,18 @@ export class EffortControl {
     this.#turn++;
     if (this.#fixed) return;
     if (this.#ladder) {
-      if (stalled) { this.#failures = 0; this.#up('the run stopped making progress'); } else if (signal.error || signal.uncertain) {
+      if (stalled) { this.#failures = 0; this.#calm = 0; this.#up('the run stopped making progress'); } else if (signal.error || signal.uncertain) {
+        this.#calm = 0;
         this.#failures++;
         if (this.#failures >= 2) { this.#failures = 0; this.#up('two failed attempts in a row'); } else this.#onChange?.(this.snapshot());
-      } else if (this.#failures) { this.#failures = 0; this.#onChange?.(this.snapshot()); }
+      } else {
+        if (this.#failures) { this.#failures = 0; this.#onChange?.(this.snapshot()); }
+        // A raised level that has been working steps back down one, never below what the task asked for.
+        if (this.#level !== this.#floor && ++this.#calm >= LADDER_CALM_TO_STEP_DOWN) {
+          this.#calm = 0;
+          this.#set(this.#level === 'max' ? 'high' : 'none', `${LADDER_CALM_TO_STEP_DOWN} turns of progress`);
+        }
+      }
       return;
     }
     if (stalled) {

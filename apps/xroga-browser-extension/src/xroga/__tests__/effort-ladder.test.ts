@@ -16,13 +16,27 @@ describe('starting effort from the request', () => {
 
 describe('the escalation ladder', () => {
   const make = () => new EffortControl('none', { ladder: true });
-  it('one failure does nothing; two in a row go to high; two more to max; the level stays', () => {
+  it('one failure does nothing; two in a row go to high; two more to max', () => {
     const e = make();
     e.noteTurn(false, fail); expect(e.level).toBe('none');
     e.noteTurn(false, fail); expect(e.level).toBe('high');
     e.noteTurn(false, fail); expect(e.level).toBe('high');
     e.noteTurn(false, fail); expect(e.level).toBe('max');
-    for (let i = 0; i < 10; i++) e.noteTurn(false); expect(e.level).toBe('max');
+  });
+  it('a raised level steps down one after three turns of progress, and back up on the next failures', () => {
+    const e = make();
+    for (let i = 0; i < 4; i++) e.noteTurn(false, fail);
+    expect(e.level).toBe('max');
+    e.noteTurn(false); e.noteTurn(false); expect(e.level).toBe('max');
+    e.noteTurn(false); expect(e.level).toBe('high');
+    e.noteTurn(false); e.noteTurn(false); e.noteTurn(false); expect(e.level).toBe('none');
+    e.noteTurn(false, fail); e.noteTurn(false, fail); expect(e.level).toBe('high');
+  });
+  it('never steps below the level the request asked for', () => {
+    const e = make(); e.begin('high', 'asked');
+    e.noteTurn(true); expect(e.level).toBe('max');
+    for (let i = 0; i < 10; i++) e.noteTurn(false);
+    expect(e.level).toBe('high');
   });
   it('a success between failures resets the count, so scattered errors do not escalate', () => {
     const e = make();

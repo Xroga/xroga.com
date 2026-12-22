@@ -105,6 +105,8 @@ export interface TabState {
   capture: CaptureState;
   /** Revision of the last observation. */
   rev: number;
+  /** A background tab that is only read: none of the page hooks are added to it (see attach). */
+  reader?: boolean;
   /** Increases with every dispatched action; a capture taken before it is not reused. */
   actionSeq: number;
   last?: { observation: Observation; actionSeq: number; at: number; loaders: Array<[string, string]> };
@@ -335,12 +337,16 @@ export class Controller {
           state.attachment = attachment;
           state.capture = { enabledSessions: new Set() };
           state.probe = new ProbeClient(attachment.cdp);
-          // Page-made downloads: remember the Blobs the page offers, so a file the page revokes at once can still be kept (blob-capture.ts).
-          void installBlobHook(attachment.cdp);
-          // Text a page paints on a canvas has no element: its exact words and positions are remembered so a label can be targeted, not read off a picture (painted-text.ts).
-          void installPaintHook(attachment.cdp);
-          // Tools a page offers an agent through navigator.modelContext (WebMCP) are listed, so the webmcp tool can call them (webmcp-hook.ts).
-          void installWebMcpHook(attachment.cdp);
+          // The hooks below change the page's own scripts (globals, patched functions, navigator.modelContext), which a site's bot check can see. A reader tab is only
+          // read, so it gets none of them and its page sees an unchanged browser; a tab the agent works in keeps them.
+          if (!state.reader) {
+            // Page-made downloads: remember the Blobs the page offers, so a file the page revokes at once can still be kept (blob-capture.ts).
+            void installBlobHook(attachment.cdp);
+            // Text a page paints on a canvas has no element: its exact words and positions are remembered so a label can be targeted, not read off a picture (painted-text.ts).
+            void installPaintHook(attachment.cdp);
+            // Tools a page offers an agent through navigator.modelContext (WebMCP) are listed, so the webmcp tool can call them (webmcp-hook.ts).
+            void installWebMcpHook(attachment.cdp);
+          }
           // Any navigation ends the reuse of the last capture.
           attachment.topology.onFrameEvent(event => {
             if (event.type !== 'attached') state.last = undefined;

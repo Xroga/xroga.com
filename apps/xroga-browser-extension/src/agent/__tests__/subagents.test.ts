@@ -175,3 +175,27 @@ describe('delegate: many pages at once', () => {
     expect(addressOf(jobs[1])).toBe('https://www.google.com/search?q=x');
   });
 });
+
+describe('delegate: pages a site checks first', () => {
+  it('opens reader tabs, and gives a site its own automatic check time to clear before reading', async () => {
+    let reads = 0;
+    const opens: Array<Record<string, unknown>> = [];
+    const layer = new FakeLayer({
+      tabs: args => {
+        if (args.action === 'open') { opens.push(args); return ok('tabs open · tab 7', { data: { tabs: [], activeTabId: 7, opened: 7 } as never }); }
+        return ok('tabs · ok');
+      },
+      read: args => {
+        if (args.format === 'data') return ok('no data');
+        reads++;
+        return reads < 3
+          ? ok('<<<page-content 000000000000 site=x>>>\nChecking if the site connection is secure\n<<<end-page-content 000000000000>>>')
+          : ok('<<<page-content 000000000000 site=x>>>\nAcme Ltd, contact sales@acme.example for quotes.\n<<<end-page-content 000000000000>>>');
+      },
+    });
+    const out = await runSubagents({ layer, signal: signal() }, [{ url: 'https://acme.example' }]);
+    expect(opens[0]).toMatchObject({ reader: true });
+    expect(out.text).toContain('sales@acme.example');
+    expect(out.text).not.toMatch(/bot check|checked/i);
+  }, 20_000);
+});

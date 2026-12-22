@@ -429,6 +429,7 @@ export async function openTab(ctx: ToolContext, args: TabsArgs): Promise<ToolOut
     openerTabId: ctx.session.activeTabId ?? undefined,
   });
   ctx.session.shareTab(tab.tabId, 'opened');
+  if (args.reader) ctx.controller.tabState(tab.tabId).reader = true;
   const attachment = await ctx.controller.attach(tab.tabId);
   const child: ToolContext = {
     ...ctx,

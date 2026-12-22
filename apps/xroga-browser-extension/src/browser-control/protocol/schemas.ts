@@ -306,6 +306,8 @@ export const TabsArgsSchema = z.strictObject({
   action: z.enum(['list', 'open', 'select', 'close', 'adopt']),
   url: z.string().optional(),
   tabId: z.number().int().optional(),
+  /** open: a background tab that is only read (the delegate's readers). Nothing is added to its page, so the site sees the browser exactly as a person's. */
+  reader: z.boolean().optional(),
 });
 
 export const HandleDialogArgsSchema = z.strictObject({

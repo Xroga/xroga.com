@@ -2414,11 +2414,12 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     if (args.action === 'set') {
       const err = this.#plan.set(args.milestones as never);
       if (err) return fail(err);
-      // A plan of several parts must not turn into one-after-another work: parts that do not need each other's result run at the same time. "Work on the
-      // milestone marked [~]" alone made a three-service request run its parts in order (8–17 min, no workers, 2026-12-22).
+      // A plan of several parts must not turn into one-after-another work. "Work on the milestone marked [~]" alone made a three-service request run its parts in
+      // order (8–17 min, 2026-12-22). Sending every part to a worker was measured next and was slower still (three workers, 15+ min, unfinished at 18): finding and
+      // reading tools already read many pages at once, so the parts are gathered together in one reply, and workers are kept for long work inside a site.
       const parts = Array.isArray(args.milestones) ? args.milestones.length : 0;
       const workers = this.options.tools.some(t => t.name === 'start_parallel_tasks');
-      if (parts >= 2 && workers) return done(`Plan shown to the user. Parts that do not need another part's result are not done one after another: in this same reply or the next, start them together with start_parallel_tasks, one worker per part with a complete instruction, and mark each part done when its worker returns. A part that needs another's result waits for it ("after"). Work yourself only on a part that is a few quick steps.`);
+      if (parts >= 2) return done(`Plan shown to the user. Parts that do not need another part's result are not done one after another: gather them together, every part's searches and reads in the same reply${workers ? ', and give a part to a worker (start_parallel_tasks) only when it needs long work of its own in a site' : ''}. A part that needs another's result waits for it. Mark each part done as it is finished.`);
       return done('Plan shown to the user. Work on the milestone marked [~]; update it when done.');
     }
     if (args.action === 'update') {

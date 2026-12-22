@@ -29,7 +29,10 @@ export function contextThreshold(profile: ModelProfile, window = profile.context
  * one with over 200 thousand took 32, and over a third of all turns were in that last group because compaction waited for 80 percent of a one-million window. Compaction starts at this size
  * instead, so a long task keeps its speed; what it replaces is summarised, and the newest part stays whole.
  */
-export const SPEED_CEILING_TOKENS = 180_000;
+export const SPEED_CEILING_TOKENS = 100_000;
+// Lowered from 180,000 after 447 live product turns (2026-12-20 to 22), by actual input tokens: at none, under 60 thousand took a median 11.5 s, 60 to 120 thousand
+// 12.6 s, 120 to 200 thousand 20.6 s and over 200 thousand 32.9 s (the server's own work and the upload grow with the request: 850 KB at the top). The estimate here
+// (characters / 4) reads about 15% under the provider's count, so 100,000 estimated is about 115,000 real: the last size band that stays fast.
 const BIG_WINDOW = 300_000;
 
 /** Step 1 runs only when it saves at least this many tokens, unless the request is over the threshold. */
