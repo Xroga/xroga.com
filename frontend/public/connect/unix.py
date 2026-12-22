@@ -472,6 +472,23 @@ def sandboxed(command, box, network):
     return line + (['--share-net'] if network else []) + ['bash', '-c', command]
 
 
+def working(job):
+    """Whether a command that says nothing is using the processor (see Test-Working in windows.ps1)."""
+    now = time.time()
+    if now - job.get('work_at', 0) >= 2:
+        used = 0.0
+        for line in subprocess.run(['ps', '-axo', 'pgid=,time='], capture_output=True, text=True, timeout=20).stdout.splitlines():
+            group, _, spent = line.strip().partition(' ')
+            if group == str(job['process'].pid):
+                days, _, clock = spent.strip().rpartition('-')
+                used += int(days or 0) * 86400 + sum(float(part) * 60 ** at for at, part in enumerate(reversed(clock.split(':'))))
+        # Whole seconds on Linux, so a change stands for the 10 seconds after it.
+        if 'work' in job and used > job['work']:
+            job['worked'] = now
+        job['work'], job['work_at'] = used, now
+    return now - job.get('worked', 0) < 10
+
+
 def left_open(job):
     """The programs a finished command left open. Its shell waits as long as they hold the output it reads (see Get-LeftOpen
     in windows.ps1): nothing the shell started itself is alive, a program further down is, and nothing was said for 5 seconds."""
@@ -511,6 +528,8 @@ def read_job(job):
             return {'id': job['id'], 'running': False, 'exitCode': None, 'leftOpen': job['left'], 'output': hide(said),
                     'note': 'The command itself has finished. %s, which it opened, is still open and keeps its last output back: check the result itself (the file it made). An open program is not unfinished work; if it is an installer still working, wait {process, gone:true}.' % ', '.join(job['left'])}
     answer = {'id': job['id'], 'running': code is None, 'exitCode': code, 'output': hide(said)}
+    if code is None:
+        answer['working'] = working(job)
     why = job.get('boxed') and sandbox_why(said, job.get('network'))
     if why:
         answer['note'] = why

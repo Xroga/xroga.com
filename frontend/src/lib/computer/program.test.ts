@@ -71,7 +71,7 @@ test('Stop ends a program between two of its steps', async () => {
 });
 
 test('in a command a result is a value, whatever it is called', () => {
-  const bad = "a'; Remove-Item x; '", known = { item: bad, sub: '$(calc)', n: 'plain name.txt' };
+  const bad = "a'; Remove-Item x; '", known = { item: bad, sub: '$(calc)', n: 'plain name.txt', back: 'end\\' };
   const run = (command: string, posix = false, on?: string) => fillCall('run', { command, ...(on ? { on } : {}) }, known, posix).command;
   assert.equal(run('type {{item}}'), "type 'a''; Remove-Item x; '''");
   assert.equal(run('type "{{item}}"; b'), "type 'a''; Remove-Item x; '''; b");
@@ -86,7 +86,7 @@ test('in a command a result is a value, whatever it is called', () => {
   assert.throws(() => run('echo "\\" {{sub}} "', true), /would change the command/);
   assert.throws(() => run("echo $'it\\'s {{sub}} y'", true), /would change the command/);
   // Where the quotes cannot be told, a name with a space or a leading dash would become several arguments or an option.
-  for (const command of ['# x\nrm {{n}}', 'd=$(date); rm {{n}}', 'd=${x}; rm {{n}}', 'rm x{{n}}']) assert.throws(() => run(command, true), /would change the command/, command);
+  for (const command of ['# x\nrm {{n}}', 'd=$(date); rm {{n}}', 'd=${x}; rm {{n}}', 'rm x{{n}}', 'rm "a"{{n}}"b"', 'echo "hi {{back}}" {{item}}']) assert.throws(() => run(command, true), /would change the command/, command);
   assert.throws(() => run('type {{item}}', false, 'me@pc'), /another computer/);
   assert.equal(fillCall('write', { text: '{{item}}' }, known).text, bad);
 });

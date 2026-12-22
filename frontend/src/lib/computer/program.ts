@@ -78,7 +78,8 @@ export function fillCall(tool: string, args: Record<string, unknown>, known: Rec
       if (args.on && /['\u2018-\u201b]/.test(value)) throw new Error(`"${path}" has a quote in it and cannot be used in a command on another computer; use a file action`);
       text += `${command.slice(last, from)}'${posix ? value.replace(/'/g, "'\\''") : value.replace(/['\u2018-\u201b]/g, '$&$&')}'`;
     } else {
-      if (!(state === 'inside' || from < match.index && state === 'outside' ? PLAIN : ONE).test(value)) throw new Error(`"${path}" has characters that would change the command; use {{${path}}} as an argument of its own, outside quotes, and it is quoted for you`);
+      // Judged at the value itself, not at the quote before it. To bash a backslash at the end would escape what follows.
+      if ((posix && value.includes('\\')) || !(quoting(command.slice(0, match.index), posix) === 'inside' ? PLAIN : ONE).test(value)) throw new Error(`"${path}" has characters that would change the command; use {{${path}}} as an argument of its own, outside quotes, and it is quoted for you`);
       text += `${command.slice(last, from)}${command.slice(from, match.index)}${value}${command.slice(match.index + match[0].length, to)}`;
     }
     last = to;

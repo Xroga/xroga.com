@@ -555,6 +555,16 @@ Add-Type -Namespace Xroga -Name Mouse -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern bool AssignProcessToJobObject(System.IntPtr job, System.IntPtr process);
 [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool QueryInformationJobObject(System.IntPtr job, int what, System.IntPtr into, int size, System.IntPtr used);
 // Every program a command started, also those whose own starter has already ended.
+// Processor time (100 ns) and bytes read and written by everything a command started, those already ended included.
+public static long[] JobWork(System.IntPtr job) {
+  System.IntPtr into = System.Runtime.InteropServices.Marshal.AllocHGlobal(96);
+  try {
+    if (!QueryInformationJobObject(job, 8, into, 96, System.IntPtr.Zero)) return null;
+    long bytes = 0;
+    for (int at = 72; at < 96; at += 8) bytes += System.Runtime.InteropServices.Marshal.ReadInt64(into, at);
+    return new long[] { System.Runtime.InteropServices.Marshal.ReadInt64(into, 0) + System.Runtime.InteropServices.Marshal.ReadInt64(into, 8), bytes };
+  } finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(into); }
+}
 public static int[] JobPrograms(System.IntPtr job) {
   int size = 8 + 1024 * System.IntPtr.Size; System.IntPtr into = System.Runtime.InteropServices.Marshal.AllocHGlobal(size);
   try {
@@ -1705,8 +1715,24 @@ function Read-Job($job) {
   if ($done -and $job.video) { foreach ($extra in '.events.jsonl', '.metadata.json') { Remove-Item -LiteralPath ($job.video + $extra) -Force -ErrorAction SilentlyContinue } }
   if ($done) { $code = $job.process.ExitCode }
   $answer = @{ id = $job.id; running = -not $done; exitCode = $code; output = (Hide-Secrets $text) }
+  if (-not $done) { $answer.working = Test-Working $job }
   if ($job.sandbox) { $why = Get-SandboxWhy $text $job.network; if ($why) { $answer.note = $why } }
   return $answer
+}
+
+# A command can work for minutes without a word (a render whose output is piped to its last lines, seen 2026-12-23: its
+# picture was looked for after 60 silent seconds, before it was made). Using the processor or moving data tells it from
+# a server that has started and waits.
+function Test-Working($job) {
+  if (-not $job.group) { return $false }
+  $now = Get-Date
+  $seconds = if ($job.workAt) { ($now - $job.workAt).TotalSeconds } else { 0 }
+  if ($job.workAt -and $seconds -lt 2) { return [bool]$job.working }
+  $work = [Xroga.Mouse]::JobWork($job.group)
+  if (-not $work) { return $false }
+  if ($job.workAt) { $job.working = ($work[0] - $job.work[0]) / 1e7 -gt 0.1 * $seconds -or ($work[1] - $job.work[1]) -gt 65536 * $seconds }
+  $job.work = $work; $job.workAt = $now
+  return [bool]$job.working
 }
 
 # A script that opens a program and ends leaves its shell waiting for as long as that program stays open, because the
