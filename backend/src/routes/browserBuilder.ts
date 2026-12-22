@@ -22,10 +22,20 @@ const modelId = 'deepseek_v4_1_flash_1017';
 /** Reasoning that has produced none of its answer after this long is not progress; the step is asked again with thinking off. */
 const REASONING_WITHOUT_OUTPUT_MS = 120_000;
 const BEAT_EVERY_MS = 2_000;
+/** A second request on a step is its own reservation, so it needs its own key: the ledger keys are UUIDs, derived here
+ * from the step's own key so a retried step reuses them. */
+export function builderLaneKey(key: string, lane: string): string {
+  const h = createHash('sha256').update(`${key}:${lane}`).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${((parseInt(h[16]!, 16) & 3) | 8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
 
 import { planFrom } from '../ai/buildPlan.js';
 import { liveContent, liveFiles, liveFilesFromWhole } from '../ai/liveFiles.js';
-import { withPartialSink } from '../ai/progressChannel.js';
+import { gatePartial, withPartialSink } from '../ai/progressChannel.js';
+import { createHash } from 'node:crypto';
+import { firstWordRace } from '../workers/stallRace.js';
+import { answerHedgeAfterMs } from '../ai/pipeline.js';
+import { isTerminalModelFailure } from '../ai/providerRuntime.js';
 import { readOpenSource } from '../ai/openSource.js';
 import { withoutHiddenText } from '../ai/hiddenText.js';
 import { readPackageDocs } from '../ai/packageDocs.js';
@@ -177,7 +187,14 @@ router.post('/step', (req, res, next) => {
     // Reasoning is not progress: a step that has thought for a long time and written none of its answer is not producing a
     // file, so it is stopped and asked again with the thinking off (the answer is then written directly). Work already
     // written is kept; nothing is discarded but the unproductive thinking. Only a step that is thinking can be stopped this way.
-    const callModel = (mode: typeof limits.reasoningMode, key: string, giveUp?: AbortSignal) => { modelCalls += 1; return whileWriting(async () => await withTenantModelReservation({
+    // The model relay sometimes holds one request for tens of seconds while an identical one answers in a few. A step that
+    // has shown no sign of life by then gets one identical second request; the first to show life is used, the other is
+    // cancelled at once. A failure is never retried here, and an uncertain-cost failure ends the race.
+    const hedgeAfterMs = answerHedgeAfterMs(Math.ceil(Buffer.byteLength(JSON.stringify(messages), 'utf8') / 4));
+    const callModel = (mode: typeof limits.reasoningMode, key: string, giveUp?: AbortSignal) => firstWordRace((index, raced, claim) =>
+      callLane(mode, index ? builderLaneKey(key, 'second') : key, AbortSignal.any([raced, ...(giveUp ? [giveUp] : [])]), claim),
+      controller.signal, hedgeAfterMs, isTerminalModelFailure);
+    const callLane = (mode: typeof limits.reasoningMode, key: string, laneSignal: AbortSignal, claim: () => boolean) => { modelCalls += 1; return whileWriting(() => gatePartial(claim, async () => await withTenantModelReservation({
       scope: {
         context, userId: context.userId, connectedAccountId: 'platform',
         revalidateBeforeDispatch: async () => {
@@ -199,13 +216,14 @@ router.post('/step', (req, res, next) => {
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
         beforeDispatch: dispatch.beforeDispatch, onDispatch: () => quiet.alive(),
         onActivity: (answerChars?: number, reasoning?: number) => {
+          if (!claim()) return;
           firstAt ||= Date.now(); thought += reasoning ?? 0; quiet.alive(); beat();
           if ((answerChars ?? 0) > 0) answeredAt ||= Date.now();
-        }, signal: giveUp ? AbortSignal.any([quiet.signal, giveUp]) : quiet.signal,
+        }, signal: AbortSignal.any([quiet.signal, laneSignal]),
         credentialOverride: dispatch.credentialOverride,
-        onDelta: (piece: string) => { received += piece; if (live) tell(piece); },
+        onDelta: (piece: string) => { if (!claim()) return; received += piece; if (live) tell(piece); },
       }),
-    })); };
+    }))); };
     let answeredAt = 0;
     const thinkingGuard = new AbortController();
     let reasoningStopped = false;
@@ -221,7 +239,7 @@ router.post('/step', (req, res, next) => {
         console.warn('[builder-step-reasoning-only]', { step: body.data.step, effort, thoughtCharacters: thought, ms: Date.now() - startedAt });
         reasoningOnlyStops += 1;
         effort = 'none'; thought = 0; firstAt = 0; answeredAt = 0;
-        result = await callModel('none', `${body.data.attempt}:direct`);
+        result = await callModel('none', builderLaneKey(body.data.attempt, 'direct'));
       }
     } finally { if (watchThinking) clearInterval(watchThinking); quiet.done(); }
     // Sizes and times only, so a slow step can be traced to the model or to us; no request or reply text.
