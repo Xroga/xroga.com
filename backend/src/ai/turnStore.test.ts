@@ -12,7 +12,7 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const reply = (text: string): TurnEvent => ({ event: 'result', data: { status: 200, body: { response: text } } });
 const draft = (text: string): TurnEvent => ({ event: 'partial', data: { text } });
 
-/** The three database functions of 20261222120000_chat_turns.sql, in memory. The SQL itself is not run here. */
+/** The three database functions of 20261222120000_chat_turns.sql, in memory. The SQL itself is not run here; the audit records its run on Postgres. */
 function database() {
   const rows = new Map<string, { sealed: string | null; finished: boolean; stop: boolean; at: number }>();
   const calls: string[] = [];

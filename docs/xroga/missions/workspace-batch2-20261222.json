@@ -192,7 +192,7 @@
   "rollback": "Return the website and the API to the previous release. No data to restore.",
   "knownGaps": [
     "No live before and after timing; the offline measurement covers Xroga's own delay only.",
-    "The SQL of the shared chat turn has not been run on a real Postgres.",
+    "The shared chat turn migration was run on a throwaway PostgreSQL 17.5, not on a Supabase project.",
     "Stale budget holds stay locked until the owner chooses XROGA_STALE_HOLD_POLICY.",
     "The database report was run on a real Postgres engine and on fixtures, not on a live Supabase project.",
     "The caller review records for billingWebhook.ts and providerTransports.ts describe earlier versions and need a fresh security review."

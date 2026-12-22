@@ -161,8 +161,11 @@ two seconds. A reconnect says it is one (`?rejoin=1`); only then does the server
 waits for it. Another server then shows the draft, what is added, and the one reply, with no second model call. Stop
 from another server is heard at the next report. If the first server has been silent for 20 seconds the request runs
 again. The text is sealed with a key made from the turn id, and the table keeps only a hash of that id. Rows are gone
-after ten minutes. Without the table everything works as before. Tests: `backend/src/ai/turnStore.test.ts` (9). The SQL
-functions themselves have **not** been run on a real Postgres.
+after ten minutes. Without the table everything works as before. Tests: `backend/src/ai/turnStore.test.ts` (9). The
+migration's exact statements were also run, twice in a row, on a throwaway PostgreSQL 17.5 (PGlite 0.3.14): draft kept,
+finished answer not overwritten, Stop heard once, a silent server seen as gone, expiry and sweep, a malformed id refused,
+another user sees and stops nothing, rows gone with the user, and `anon` and `authenticated` refused on the table and all
+four functions. It has **not** been applied to a Supabase project, and two servers writing at once were not tried there.
 
 ## Plan budget left locked by a dead server
 
