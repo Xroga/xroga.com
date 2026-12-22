@@ -35,3 +35,39 @@ export function stallRace<T>(attempt: (index: 0 | 1, signal: AbortSignal) => Pro
     start(0);
   });
 }
+
+/** The same held-request cure for a streamed answer, where the first words arrive long before the end. The first attempt
+ * to write anything is the one the reader sees; the other is cancelled at once. `claim` is called by an attempt on each
+ * piece it produces and says whether that attempt is the one being shown. When the first attempt has written nothing after
+ * `afterMs`, an identical second one is sent. A failure is never retried: only silence starts the second attempt. */
+export function firstWordRace<T>(attempt: (index: 0 | 1, signal: AbortSignal, claim: () => boolean) => Promise<T>,
+  signal: AbortSignal | undefined, afterMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const attempts: AbortController[] = [];
+    let running = 0, settled = false, winner: number | undefined, firstError: unknown;
+    const cancelOthers = (keep: number) => attempts.forEach((other, index) => { if (index !== keep) other.abort(); });
+    const start = (index: 0 | 1) => {
+      const own = new AbortController();
+      attempts[index] = own;
+      running++;
+      const claim = () => {
+        if (winner === undefined && !settled) { winner = index; clearTimeout(timer); cancelOthers(index); }
+        return winner === index;
+      };
+      attempt(index, signal ? AbortSignal.any([signal, own.signal]) : own.signal, claim).then(value => {
+        running--;
+        if (settled || (winner !== undefined && winner !== index)) return;
+        settled = true; winner = index; clearTimeout(timer); cancelOthers(index);
+        resolve(value);
+      }, error => {
+        running--;
+        if (settled) return;
+        if (winner === index) { settled = true; clearTimeout(timer); reject(error); return; }
+        if (winner === undefined && (index === 0 || firstError === undefined)) firstError = error;
+        if (running === 0 && winner === undefined) { settled = true; clearTimeout(timer); reject(firstError); }
+      });
+    };
+    const timer = setTimeout(() => { if (!settled && winner === undefined && !signal?.aborted) start(1); }, afterMs);
+    start(0);
+  });
+}

@@ -1,3 +1,4 @@
+import { stallRace } from '../../workers/stallRace.js';
 import { OWN_DEVICE_TRUTH } from './productTruth.js';
 import {
   chatCompletion,
@@ -387,8 +388,10 @@ const PLANNER_SPEED_RULES = 'Answer quickly, with the shortest valid JSON. Never
 export const SEMANTIC_PLANNER_ROUTE_TIMEOUT_MS =
   28_000;
 
+// A plan normally returns in 3-5 s; live, one in several was held for 10-28 s (2026-12-19 to 12-22) while an identical
+// request answered in 3-5. Past this, an identical second request is sent and the first plan back is used.
 export const SEMANTIC_PLANNER_HEDGE_DELAY_MS =
-  4_000;
+  6_000;
 
 // Allow room for the semantic decision and its answer obligations in one
 // dispatch. A clipped JSON decision cannot safely authorize a route.
@@ -416,13 +419,17 @@ export function semanticPlannerCompletionOptions(
   };
 }
 
-/** Compatibility entry point over the existing canonical executor. One
- * admitted DeepSeek request, no hedge, replay or cross-model substitution. */
+/** Compatibility entry point over the existing canonical executor. One DeepSeek route, no replay after a failure and no
+ * cross-model substitution. With hedgeDelayMs, a request still silent after that long gets an identical second request
+ * (stallRace): each is its own admitted, reserved call and the first plan back is used. */
 export async function executeHedgedPlannerFallback<T>(input:{routes:readonly ModelId[];execute:(modelId:ModelId,signal:AbortSignal)=>Promise<T>;
   signal:AbortSignal;routeTimeoutMs:number;hedgeDelayMs?:number}):Promise<{value:T;modelId:ModelId}>{
   const primary=input.routes[0];
   if(primary!=='deepseek_v4_1_flash_1017')throw Object.assign(new Error('The semantic planner requires the approved default model.'),{code:'MODEL_DESTINATION_DENIED'});
-  const result=await executeWithProviderFallback({routes:[primary],execute:input.execute,signal:input.signal,
+  const hedgeAfter=input.hedgeDelayMs;
+  const execute=hedgeAfter===undefined?input.execute
+    :(modelId:ModelId,signal:AbortSignal)=>stallRace((_index,raced)=>input.execute(modelId,raced),signal,hedgeAfter);
+  const result=await executeWithProviderFallback({routes:[primary],execute,signal:input.signal,
     timeoutMs:Math.min(input.routeTimeoutMs,SEMANTIC_PLANNER_MAX_TOTAL_TIMEOUT_MS),maximumAttemptsPerRoute:1});
   return {value:result.value,modelId:result.modelId};
 }
@@ -1544,6 +1551,9 @@ export async function planSemanticRequest(
           signal:
             totalController
               .signal,
+
+          hedgeDelayMs:
+            SEMANTIC_PLANNER_HEDGE_DELAY_MS,
 
           execute:
             async (

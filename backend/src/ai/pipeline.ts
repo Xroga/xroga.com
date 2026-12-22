@@ -37,7 +37,8 @@ import { pictureSearch } from './pictureSearch.js';
 import { EXTRA_PUBLIC_SEARCHES } from './researchSearchProvider.js';
 import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
-import { observePartial, partialReporter, showDraft } from './progressChannel.js';
+import { gatePartial, observePartial, partialReporter, showDraft } from './progressChannel.js';
+import { firstWordRace } from '../workers/stallRace.js';
 import { OWN_PAGE_SEARCHES, confirmNamedPages, isSiteQuery, itemSearchQueries, ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
@@ -745,6 +746,12 @@ export async function hydratePriorFiles(
  * backstop that guards a stream that has already started). It is not a first-word deadline. */
 const NORMAL_CHAT_SILENCE_MS = DEFAULT_BUILDER_BUDGET.stallMs;
 
+/** How long a streamed answer may stay silent before an identical second request is sent: what a request of this size
+ * ordinarily needs to start writing (about 4 s, plus about 1 s for every 10,000 tokens read), with room to spare. */
+export function answerHedgeAfterMs(inputTokens: number): number {
+  return 6_000 + Math.ceil(Math.max(0, inputTokens) / 10_000) * 1_000;
+}
+
 export async function callBuilderStream(
   preferred: ModelId,
   messages: ChatMessage[],
@@ -790,6 +797,9 @@ export async function callBuilderStream(
     onStreamDelta?: (delta: string) => void;
     /** Display only: each provider piece as it arrives (see chatCompletion). */
     onProviderDelta?: (delta: string) => void;
+    /** The provider now and then holds one request while an identical one answers at once: when nothing has been
+     * written after this long, an identical second request is sent and whichever writes first is used (firstWordRace). */
+    hedgeAfterMs?: number;
   },
 ): Promise<Awaited<ReturnType<typeof chatCompletionStream>>> {
   const context=requireTenantContext(opts.tenantContext);requireResourceOwner(context,opts.userId);
@@ -822,48 +832,56 @@ export async function callBuilderStream(
         opts.onModelFallback?.(preferred, modelId);
       }
       const provider = MODELS[modelId].provider;
-      const execute = async (dispatch:BoundModelDispatch) => {
+      // One of two raced requests: its pieces reach the reader only while it is the one being shown.
+      type Lane = { signal: AbortSignal; claim: () => boolean };
+      const makeExecute = (lane?: Lane) => async (dispatch:BoundModelDispatch) => {
         // Streaming attempts have a silence deadline. Buffered, receipt-verified
         // responses have no observable activity until completion, so only their
         // total generation deadline applies. Cancellation and output bounds remain.
         const attempt = await runBuilderAttempt(
           async ({ signal, onActivity }) => {
-            const completion = await chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
+            const shown = () => !lane || lane.claim();
+            const completion = await gatePartial(shown, () => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
               maxTokens: outputLimit,
               temperature: opts.temperature,
               reasoningMode: opts.reasoningMode,
               responseFormat: opts.responseFormat,
-              onProviderDelta: opts.onProviderDelta,
+              onProviderDelta: lane ? (delta) => { if (shown()) opts.onProviderDelta?.(delta); } : opts.onProviderDelta,
               onDelta: (delta) => {
+                if (!shown()) return;
                 opts.onStreamDelta?.(delta);
                 opts.onDelta?.(delta);
               },
               onActivity,
-              signal,
+              signal: lane ? AbortSignal.any([signal, lane.signal]) : signal,
               credentialOverride: dispatch.credentialOverride,
               beforeDispatch:dispatch.beforeDispatch,
-            });
+            }));
             return completion;
           },
           { budget: opts.budget, signal: opts.signal, responseMode: completionResponseMode(modelId) },
         );
         return attempt.value;
       };
-      const reserveAndRun = () =>
+      const reserveAndRun = (lane?: Lane) =>
         withTenantModelReservation({scope:{context,userId:context.userId,projectId:opts.databaseProjectId,runAttempt:opts.modelRunAttempt,repository:opts.modelRepository,
               connectedAccountId:opts.modelConnectedAccountId??(opts.credentialOverrides?(opts.credentialOverrides[modelId]?`apikey_${provider}`:'platform'):undefined),maximumCostMicroUsd:opts.modelMaximumCostMicroUsd,revalidateBeforeDispatch:opts.modelRevalidateBeforeDispatch},
               modelId,payload:{messages,...(opts.responseFormat?{responseFormat:process.env.ZURELAY_JSON_SCHEMA_VERIFIED==='1'?opts.responseFormat:{type:'json_object'}}:{})},estimatedInputTokens:opts.conservativeInputReservation||opts.modelMaximumCostMicroUsd!==undefined
                 ?Buffer.byteLength(JSON.stringify({messages,responseFormat:opts.responseFormat}),'utf8'):estimateMessageTokens(messages)
                 + (opts.responseFormat ? estimateMessageTokens([{ role: 'system', content: JSON.stringify(opts.responseFormat) }]) : 0),
-              maximumOutputTokens:outputLimit??8192,execute,validateResponse:opts.validateResponse});
+              maximumOutputTokens:outputLimit??8192,execute:makeExecute(lane),validateResponse:opts.validateResponse});
       // A balance too small to hold the model's whole limit, or a provider that refuses it, still gets
       // an answer: nothing was generated or charged, so it is asked again at the ordinary size.
-      const runAttempt = () => reserveAndRun().catch(error => {
+      const runOnce = (lane?: Lane) => reserveAndRun(lane).catch(error => {
         const refused = (error as { code?: string })?.code === 'PAID_PROVIDER_CAPACITY_UNAVAILABLE' || (error as { status?: number })?.status === 400;
         if (!refused || (outputLimit ?? 0) <= FALLBACK_ANSWER_OUTPUT_TOKENS || opts.signal?.aborted) throw error;
         outputLimit = FALLBACK_ANSWER_OUTPUT_TOKENS;
-        return reserveAndRun();
+        return reserveAndRun(lane);
       });
+      // Each raced request is its own admitted, reserved call; the one cancelled is settled as cancelled.
+      const runAttempt = () => opts.hedgeAfterMs
+        ? firstWordRace((_index, signal, claim) => runOnce({ signal, claim }), opts.signal, opts.hedgeAfterMs)
+        : runOnce();
       return opts.onWaiting
         ? await withProgressHeartbeat(
             {
@@ -1425,6 +1443,9 @@ export async function runChatPipeline(opts: {
       // The provider can take a long time to start writing a long answer. It is waited for; only a provider that stays
       // completely silent is given up on, and that is the stall backstop, not a first-word deadline.
       budget: { firstTokenMs: NORMAL_CHAT_SILENCE_MS },
+      // An answer normally starts in 3-5 s; a held request waited 20-40 s (live, 2026-12-19 to 12-22). Past what this request
+      // ordinarily needs to start (more for a longer one), an identical second request is sent and the first to write is shown.
+      hedgeAfterMs: answerHedgeAfterMs(estimateMessageTokens([{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: typeof askedContent === 'string' ? askedContent : JSON.stringify(askedContent) }])),
       temperature: 0.5,
       onProviderDelta: liveProjection ? delta => { const visible = liveProjection.append(delta); if (visible) (draftReport ??= partialReporter())?.(visible); } : undefined,
       // The provider adapter publishes only after canonical usage settlement.

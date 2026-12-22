@@ -88,6 +88,13 @@ export function withPartialSink<T>(sink: PartialSink, run: () => T): T {
   return partialChannel.run(sink, run);
 }
 
+/** Runs one of two raced attempts: its partial text reaches the reader only while `allow` says it is the one being shown. */
+export function gatePartial<T>(allow: () => boolean, run: () => T): T {
+  const shown = partialChannel.getStore();
+  if (!shown) return run();
+  return partialChannel.run((text, written) => { if (allow()) shown(text, written); }, run);
+}
+
 /** Lets server work follow the answer while it is written, without changing what the reader is shown. */
 export function observePartial<T>(observe: (text: string) => void, run: () => T): T {
   const shown = partialChannel.getStore();
