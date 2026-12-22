@@ -17,5 +17,11 @@ test('a very long chat keeps how it began, one line per older turn, and the newe
   assert.match(out[0]!.content, /Azure and Gold/);
   assert.equal(out[2]!.role, 'user');
   assert.equal(out.at(-1)!.content, h.at(-1)!.content);
-  assert.ok(out.reduce((n, t) => n + t.content.length, 0) < 14_000);
+  assert.ok(out.reduce((n, t) => n + t.content.length, 0) < 40_000);
+});
+
+test('a chat of ordinary length goes to the model word for word', () => {
+  const h: HistoryTurn[] = [];
+  for (let i = 0; i < 40; i += 1) h.push(turn('user', `question ${i} ${'x'.repeat(600)}`), turn('assistant', `answer ${i} ${'y'.repeat(1_500)}`));
+  assert.deepEqual(condenseHistory(h), h);
 });

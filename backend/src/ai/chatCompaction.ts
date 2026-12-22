@@ -1,10 +1,13 @@
 export interface HistoryTurn { role: 'user' | 'assistant'; content: string }
 
-const RECENT_BUDGET = 30_000;
+// The model reads a million tokens at about three cents a million, so a long chat keeps its detail: roughly 30,000 tokens
+// of the newest turns word for word (about a tenth of a cent a turn), and a fuller line for each older one. Folding much
+// earlier made "as I said above" lose what was said (studied: mini-swe-agent keeps everything until the window is 90% full).
+const RECENT_BUDGET = 120_000;
 const START_TURNS = 2;
-const START_CHARS = 1_500;
-const DIGEST_LINE = 180;
-const DIGEST_BUDGET = 6_000;
+const START_CHARS = 4_000;
+const DIGEST_LINE = 400;
+const DIGEST_BUDGET = 24_000;
 
 /**
  * A chat can run for as long as the person likes. The newest turns always go to the model word for word, up to a size
