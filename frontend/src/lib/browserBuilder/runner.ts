@@ -10,6 +10,7 @@ import { projectKind } from './programs';
 import { runPlan, runWords } from './runPlan';
 import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
+import { recall } from './recall';
 
 /** The newest build named in a chat, if there is one. */
 export function lastBuildId(messages: ReadonlyArray<{ role: string; content: string }>): string | undefined {
@@ -143,10 +144,11 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       const same = from && from.repo?.name === repo?.name;
       const session = { ...newBuildSession(id, request, same ? base : undefined), ...(same && locked.length ? { locked } : {}) };
       // Files carried over keep the map of the files that were never read.
-      // The first request and the most recent ones are kept, as the ends matter most.
-      const asked = from && same !== false ? [...(from.history ?? []), from.request + (from.question ? ` (you asked: ${from.question})` : '')].map((item) => item.slice(0, 2_000)) : [];
-      const history = asked.length > 12 ? [asked[0]!, ...asked.slice(-11)] : asked;
-      const next = history.length ? { ...session, history } : session;
+      // Every earlier request is kept with the build; what is sent is the first, the most recent and any older one that
+      // bears on this request, so a requirement given long ago is not lost by position alone.
+      const asked = from && same !== false ? [...(from.all ?? from.history ?? []), from.request + (from.question ? ` (you asked: ${from.question})` : '')].map((item) => item.slice(0, 2_000)) : [];
+      const history = recall(asked, (item) => item, request, 11);
+      const next = history.length ? { ...session, history, ...(asked.length > history.length ? { all: asked } : {}) } : session;
       return run(repo ? { ...next, repo: same && base ? { ...repo, outline: from.repo?.outline } : repo } : next);
     },
     resume: (id: string) => { const { session, running } = view(id); return session && !running ? run(session) : Promise.resolve(); },

@@ -53,8 +53,10 @@ export interface BuildSession {
   seen: string[];
   /** Changes the last step meant to make that are not in the files yet. */
   unapplied?: string[];
-  /** The requests that led to this one, oldest first. */
+  /** The requests that led to this one that are sent with it, oldest first. */
   history?: string[];
+  /** Every earlier request, when more were made than are sent, so a later one can still recall any of them. */
+  all?: string[];
   /** The builder skills that fit this request. */
   skills?: string[];
   /** What was looked up for the step being done. */
