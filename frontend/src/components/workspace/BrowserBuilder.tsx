@@ -184,7 +184,9 @@ export function BrowserBuild({ id }: { id: string }) {
       </div> : null}
     </BuildPreviewPanel> : null}
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
-      <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button></p> : null}
+      <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button>
+      {/* The version before this change is kept, so a page that breaks can go straight back to the one that worked. */}
+      {session.base && !session.repo && !session.undone && Object.keys(session.base).length ? <>{' '}<button type="button" className={button} onClick={() => builds.undo(id)}>Go back to the version that worked</button></> : null}</p> : null}
     {running ? null : <BuildFilesCard locked={session.locked} onLock={session.repo ? undefined : (name) => builds.lock(id, name)} names={session.repo ? changed : names} base={session.base} files={session.files} onOpen={(name) => (session.repo ? showPreview(id, name) : openInPanel('changes'))} actions={[
       { label: 'Open side panel', icon: PanelRight, run: () => openInPanel('changes') },
       session.base && !session.repo && Object.keys(session.base).length ? { label: session.undone ? 'Put the change back' : 'Undo this change', icon: session.undone ? Redo2 : Undo2, run: () => builds.undo(id) } : undefined,
