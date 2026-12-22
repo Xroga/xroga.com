@@ -19,3 +19,10 @@ test('a body cannot name its owner, carry files, or use an unknown status', () =
   assert.equal(buildRunSchema.safeParse({ ...valid, buildId: 'a b' }).success, false);
   assert.equal(buildRunSchema.safeParse({ ...valid, events: [{ at: 1, status: 'writing', repairs: 0, files: [{ path: 'a.js', size: 3, text: 'secret' }] }] }).success, false);
 });
+
+test('a build record may carry the steps taken, with counts only', () => {
+  const ok = buildRunSchema.safeParse({ buildId: 'build-12345678', status: 'done', events: [{ at: 1, status: 'writing', repairs: 0, files: [], step: { name: 'write', ms: 1200, ok: true, detail: '3 files' } }] });
+  assert.equal(ok.success, true);
+  const extra = buildRunSchema.safeParse({ buildId: 'build-12345678', status: 'done', events: [{ at: 1, status: 'writing', repairs: 0, files: [], step: { name: 'write', ms: 1, ok: true, content: 'x' } }] });
+  assert.equal(extra.success, false, 'nothing beyond the named fields');
+});
