@@ -20,7 +20,7 @@ import { adaptTerminalEvent } from '@/lib/terminal/terminalEventAdapter';
 import { terminalRunReducer } from '@/lib/terminal/terminalRunReducer';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { streamSwarmExecute, apiFetch, ApiError, type ChatAttachment, api, phase1ChatWithProgress } from '@/lib/api';
+import { streamSwarmExecute, apiFetch, ApiError, type ChatAttachment, api, phase1ChatWithProgress, type Phase1ChatResult } from '@/lib/api';
 import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
 import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
@@ -3114,6 +3114,8 @@ const stopRequestedRunIdRef =
             onCard: card => { cards.push(card); showWork(); },
           }).catch((error: unknown) => { if (handedOver?.aborted && !controller.signal.aborted) return null; throw error; });
           if (handedOver?.aborted && !steps && !controller.signal.aborted) return false;
+          // Words alone from the lead cannot schedule anything: when the plan says this is a scheduled task, its own path answers.
+          if (handedOver && !steps && !built && !controller.signal.aborted && (await plannedAlongside?.catch(() => undefined))?.goalContract.scheduledTask === true) return false;
           if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return true;
           if (reply !== null) {
             const summary = summarizeSteps(kinds);
@@ -3434,10 +3436,10 @@ if (
             // Anything that goes wrong there falls back to the ordinary answer.
             const byParts = semanticPlan.goalContract.parallelParts === true && !incognito && !sentAttachments?.length;
             // A message that sets up, lists or removes a scheduled task is carried out by the server, which answers it.
-            const bySchedule = semanticPlan.goalContract.scheduledTask === true && !incognito;
-            const askForAnswer = () => bySchedule ? import('@/lib/scheduledTaskAnswer').then(({ answerScheduledTask }) =>
-              answerScheduledTask(displayPrompt, history.slice(-6).map((turn) => `${turn.role === 'user' ? 'Person' : 'Xroga'}: ${turn.content.slice(0, 1_500)}`), (path, init) => apiFetch(path, init), controller.signal))
-              .catch((scheduleError: unknown) => { if (controller.signal.aborted) throw scheduleError; return askOnce(); })
+            const bySchedule = semanticPlan.goalContract.scheduledTask === true;
+            const askForAnswer = (): Promise<Phase1ChatResult> => bySchedule ? import('@/lib/scheduledTaskAnswer').then(({ answerScheduledTask, PRIVATE_CHAT_CANNOT_SCHEDULE }) => incognito
+              ? { response: PRIVATE_CHAT_CANNOT_SCHEDULE, intent: 'scheduled_task' } as Phase1ChatResult
+              : answerScheduledTask(displayPrompt, history.slice(-6).map((turn) => `${turn.role === 'user' ? 'Person' : 'Xroga'}: ${turn.content.slice(0, 1_500)}`), (path, init) => apiFetch(path, init), controller.signal))
               : !byParts ? askOnce() : import('@/lib/partsAnswer').then(({ answerWithParts }) =>
               answerWithParts(history.length ? `${displayPrompt}\n\nEarlier in this chat:\n${history.slice(-6).map((turn) => `${turn.role === 'user' ? 'Person' : 'Xroga'}: ${turn.content.slice(0, 1_500)}`).join('\n')}` : displayPrompt,
                 (path, init) => apiFetch(path, init), { signal: controller.signal, onPartial: (text) => handlers.onPartial(text) }))

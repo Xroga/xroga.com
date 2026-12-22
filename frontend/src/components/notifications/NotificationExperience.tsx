@@ -11,7 +11,7 @@ import { refreshBrowserPushAccount, XROGA_PUSH_ENABLED_KEY } from '@/lib/browser
 import {
   NOTIFICATION_PREFERENCES_EVENT, NOTIFICATION_STACK_KEY, notificationPreference,
   notificationStatus, notificationTone, playNotificationChime, readSeenNotifications,
-  rememberSeenNotifications, setNotificationPreference, primeNotificationAudio,
+  rememberSeenNotifications, scheduledResult, setNotificationPreference, primeNotificationAudio,
 } from '@/lib/notificationExperience';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -22,6 +22,7 @@ export function NotificationExperience() {
   const router = useRouter();
   const [alerts, setAlerts] = useState<XrogaNotification[]>([]);
   const [expanded, setExpanded] = useState(false);
+  const [readingId, setReadingId] = useState<string | null>(null);
   const touchStartX = useRef<number | null>(null);
   const suppressClick = useRef(false);
   const [stackEnabled, setStackEnabled] = useState(false);
@@ -94,6 +95,7 @@ export function NotificationExperience() {
         unreadCount: Math.max(0, state.unreadCount - 1),
       }));
     }
+    if (scheduledResult(n)) { setReadingId((current) => current === n.id ? null : n.id); return; }
     setAlerts((items) => items.filter((item) => item.id !== n.id));
     const link = typeof n.link === 'string' && n.link.startsWith('/') && !n.link.startsWith('//') ? n.link : '/workspace';
     router.push(link === '/dashboard' ? '/workspace' : link);
@@ -111,7 +113,7 @@ export function NotificationExperience() {
         <div className="relative z-10 max-h-[min(60dvh,420px)] space-y-1 overflow-y-auto overscroll-contain">
           {(expanded ? alerts : alerts.slice(0, 1)).map((n) => <button key={n.id} type="button" onClick={() => void openAlert(n)} onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => { if (touchStartX.current !== null && Math.abs((event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current) > 72) { suppressClick.current = true; setAlerts((items) => items.filter((item) => item.id !== n.id)); window.setTimeout(() => { suppressClick.current = false; }, 350); } touchStartX.current = null; }} className="flex w-full touch-pan-y items-start gap-3 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[.025] px-3 py-2.5 text-left transition hover:bg-[var(--foreground)]/[.065] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 motion-reduce:transition-none">
             <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${toneClass[notificationTone(n)]}`} aria-hidden="true" />
-            <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><span className="truncate text-xs font-semibold">{n.title}</span><span className="ml-auto shrink-0 text-[10px] text-[var(--muted)]">{notificationStatus(n)}</span></span><span className={`mt-0.5 block text-[11px] leading-relaxed text-[var(--muted)] ${expanded ? 'line-clamp-2' : 'truncate'}`}>{n.message}</span><span className="mt-1 block text-[10px] text-[var(--muted)]">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}</span></span>
+            <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><span className="truncate text-xs font-semibold">{n.title}</span><span className="ml-auto shrink-0 text-[10px] text-[var(--muted)]">{notificationStatus(n)}</span></span><span className={`mt-0.5 block text-[11px] leading-relaxed text-[var(--muted)] ${readingId === n.id ? 'whitespace-pre-wrap break-words' : expanded ? 'line-clamp-2' : 'truncate'}`}>{(readingId === n.id && scheduledResult(n)) || n.message}</span><span className="mt-1 block text-[10px] text-[var(--muted)]">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}</span></span>
           </button>)}
         </div>
         {expanded && <button type="button" onClick={() => { setNotificationPreference(NOTIFICATION_STACK_KEY, false); setAlerts([]); }} className="relative z-10 mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] text-[var(--muted)] hover:bg-[var(--foreground)]/[.06]"><BellOff className="h-3 w-3" /> Don&apos;t show pop-ups again</button>}
