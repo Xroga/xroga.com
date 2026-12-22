@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { askStep, describeCall as shown, runTask, trimHistory, type Reply } from './agent';
+import { askStep, describeCall as shown, receiptsFrom, runTask, trimHistory, type Reply } from './agent';
 
 const run = async (allowed: boolean) => {
   const replies: Reply[] = [{ tool: 'delete', args: { path: 'a' } }, { done: 'ok' }];
@@ -283,14 +283,16 @@ test('reading further and further past the end of a file is noticed as going rou
   assert.ok(results.some(result => /The same call has given/.test(result)));
 });
 
-test('steps that teach nothing new are ended with the reason, however differently each is worded', async () => {
+test('steps that teach nothing new are pointed out ever more firmly, and only the model, Stop or the balance end the task', async () => {
   let ran = 0; const results: string[] = [];
-  await assert.rejects(runTask({ ...still,
-    step: async turns => { if (turns.length) results.push(turns.at(-1)!.result); return { tool: 'run', args: { command: `winget install thing --try ${ran}` } }; },
-    tool: async () => { ran += 1; return { ok: false, error: `not found (attempt ${ran})` }; } }, new AbortController().signal), /going round in circles/);
-  assert.equal(ran, 17);
+  const answer = await runTask({ ...still,
+    step: async turns => { if (turns.length) results.push(turns.at(-1)!.result); return ran >= 30 ? { done: 'Blocked: the package does not exist.', status: 'blocked' as const } : { tool: 'run', args: { command: `winget install thing --try ${ran}` } }; },
+    tool: async () => { ran += 1; return { ok: false, error: `not found (attempt ${ran})` }; } }, new AbortController().signal);
+  assert.equal(ran, 30, 'no counter ended the task before the model did');
+  assert.match(answer!, /Blocked/);
   assert.ok(results.some(result => /reach it a different way/.test(result)));
   assert.ok(results.some(result => /finish with status "blocked"/.test(result)));
+  assert.ok(results.some(result => /Do not take another step of the same kind/.test(result)));
   // Work that keeps learning is never ended, however long.
   let n = 0;
   const long = await runTask({ ...still, step: async () => n < 40 ? { tool: 'run', args: { command: `mkdir d${n}` } } : { done: 'made' }, tool: async () => { n += 1; return { ok: true, result: { output: '', exitCode: 0 } }; } }, new AbortController().signal);
@@ -311,4 +313,29 @@ test('a command that worked twice with the same output is not run a third time, 
     step: async () => changing >= 5 ? { done: 'ok' } : { tool: 'run', args: { command: 'Get-Volume' } },
     tool: async () => { changing += 1; return { ok: true, result: { exitCode: 0, output: `free ${'x'.repeat(changing)}` } }; } }, new AbortController().signal);
   assert.equal(changing, 5);
+});
+
+test('a resumed task is told what is done and how to find its running commands, and does not run a finished specialist job again', async () => {
+  const job = { task: 'a landing page' };
+  const finished = [{ tool: 'build', args: job, result: JSON.stringify({ files: ['index.html'], checked: true }) }, { tool: 'run', args: { command: 'ffmpeg -i a.mp4 b.mp4' }, result: '{"id":3,"running":true}' }];
+  const ran: string[] = [];
+  const asked: Array<Array<{ tool: string; result: string }>> = [];
+  const replies: Reply[] = [{ tool: 'build', args: job }, { done: 'ok', status: 'complete' }];
+  await runTask({ ...still, resume: finished,
+    step: async turns => { asked.push(turns); return replies.shift()!; },
+    tool: async name => { ran.push(name); return { ok: true, result: {} }; } }, new AbortController().signal);
+  assert.deepEqual(ran, [], 'the build was answered from its receipt');
+  assert.match(asked[0]!.at(-1)!.result, /output with no id to list them/);
+  assert.match(asked[0]!.at(-1)!.result, /do not repeat them/);
+  assert.match(asked[1]!.at(-1)!.result, /already done earlier in this task/);
+});
+
+test('receipts are rebuilt from finished specialist steps only, never from failed or shortened ones', () => {
+  const found = receiptsFrom([
+    { tool: 'build', args: { task: 'a' }, result: '{"files":1}' },
+    { tool: 'app', args: { task: 'b' }, result: 'Failed: not connected' },
+    { tool: 'browser', args: { note: 'arguments shortened', url: 'x' }, result: '{"ok":true}' },
+    { tool: 'run', args: { command: 'x' }, result: '{"exit":0}' },
+  ]);
+  assert.deepEqual([...found.keys()], [JSON.stringify(['build', { task: 'a' }])]);
 });

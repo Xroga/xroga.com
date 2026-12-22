@@ -17,3 +17,12 @@ test('only a task cut off while running starts again by itself', () => {
   setCheckpointOwner('a:chat2', store);
   assert.equal(interruptedTask(), undefined, 'another chat does not pick it up');
 });
+
+test('a task keeps one run id through an interruption and a continue', () => {
+  setCheckpointOwner('a:chat3', store);
+  keepTask({ ...task, runId: 'run-1' });
+  assert.equal(savedTask('make the drive')?.runId, 'run-1');
+  assert.equal(savedTask('continue')?.runId, 'run-1', 'the same task, not a new one');
+  pauseTask();
+  assert.equal(savedTask('Continue where you stopped')?.runId, 'run-1', 'pausing does not change it');
+});

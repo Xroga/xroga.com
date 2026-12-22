@@ -251,6 +251,7 @@ export const computer = {
     const inFolder = state.connected ? undefined : folder;
     const steps: string[] = [];
     const saved = savedTask(request);
+    const runId = saved?.runId ?? globalThis.crypto.randomUUID();
     beginGoal(saved?.request ?? goal);
     link.asked ??= goal;
     let about = '';
@@ -263,7 +264,7 @@ export const computer = {
     };
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) return named;
-    const over = announce(`computer-${globalThis.crypto.randomUUID()}`, goal);
+    const over = announce(`computer-${runId}`, goal);
     if (state.connected && !inFolder) await switching;
     let release = () => {};
     void globalThis.navigator?.locks?.request(TASK_LOCK, { mode: 'shared' }, () => new Promise<void>(done => { release = done; }));
@@ -272,7 +273,7 @@ export const computer = {
     try {
       const answer = await runTask({
         resume: saved?.turns,
-        keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, turns: trimHistory(turns) }); },
+        keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, runId, turns: trimHistory(turns) }); },
         step: async (turns, stepSignal, picture) => { const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
