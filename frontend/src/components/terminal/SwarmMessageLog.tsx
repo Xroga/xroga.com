@@ -302,14 +302,6 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
     setActiveTurnId(turnId);
   }
 
-  const lastAssistantId = useMemo(() => {
-    for (let i = visibleMessages.length - 1; i >= 0; i--) {
-      const m = visibleMessages[i];
-      if (m.role === 'assistant' && (m.content || m.featureOutput)) return m.id;
-    }
-    return null;
-  }, [visibleMessages]);
-
   const lastUserText = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) {
       if (messages[i].role === 'user') return messages[i].content;

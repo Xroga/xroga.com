@@ -398,25 +398,12 @@ test('the live transcript does not mount the starter headline as a scrolling wal
 });
 
 
-test('full prompt expands the existing prompt bubble instead of rendering a duplicate box', () => {
-  assert.match(
-    PRIVACY,
-    /expanded && 'is-expanded'/,
-  );
-
-  assert.equal(
-    (
-      PRIVACY.match(
-        /className="xv-settings-prompt-expanded"/g,
-      ) ?? []
-    ).length,
-    0,
-  );
-
-  assert.match(
-    PRIVACY,
-    /aria-label=\{expanded \? 'Collapse full prompt' : 'Expand full prompt'\}/,
-  );
+test('there is one view of a conversation, and no check made at page load can bring the retired one back', () => {
+  const log = readFileSync(resolve(process.cwd(), 'src/components/terminal/SwarmMessageLog.tsx'), 'utf8');
+  const page = readFileSync(resolve(process.cwd(), 'src/app/(workspace)/workspace/page.tsx'), 'utf8');
+  assert.match(log, /<ConversationTurnV2/);
+  assert.doesNotMatch(log, /MessageBubbleActions|MessageSuggestionChips|useResponseExperienceEnabled/);
+  assert.doesNotMatch(page, /RESPONSE_EXPERIENCE|getUser|authorizedUserId/);
 });
 
 

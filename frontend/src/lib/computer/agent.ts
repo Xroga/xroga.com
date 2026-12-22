@@ -3,8 +3,10 @@
  * local helper decides whether it may run, and only the reader's own click marks a call as approved.
  */
 export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
-export type Reply = { about?: string; tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; also?: Array<{ tool: string; args?: Record<string, unknown> }>; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
+export type Reply = { about?: string; tool?: string; args?: Record<string, unknown>; say?: string; as?: string; next?: Line[]; also?: Call[]; needs?: Need[]; check?: Check; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean; /** Nothing was done: this step needs the screen and the person is using it. */ needsScreen?: boolean };
+import { Results, type Check, type Clock, type Need } from './finish';
+import { advance, fillCall, type Call, type Line } from './program';
 import { looksSame } from './sketch';
 import { changedPaths, whileHolding } from './fileLock';
 import { stepEvidence, stepLabel, type Progress, type StepLabel } from './narration';
@@ -13,7 +15,7 @@ import { NOTHING_CHANGED, unchanged, unproven, unread } from './proof';
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
 export interface AgentDeps {
-  step(turns: Turn[], signal: AbortSignal, picture?: string): Promise<Reply>;
+  step(turns: Turn[], signal: AbortSignal, picture?: string, clock?: Clock): Promise<Reply>;
   tool(name: string, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer>;
   approve(name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<boolean>;
   onStep(text: string): void;
@@ -33,6 +35,10 @@ export interface AgentDeps {
   now?(): number;
   /** Steps already done, when a task cut off by a closed page is taken up again. */
   resume?: Turn[];
+  /** Commands go to bash (Mac, Linux) and not to PowerShell. */
+  posix?: boolean;
+  /** Told where the time went, when the task ends in any way. */
+  timed?(clock: Clock): void;
   /** Told the steps after each one, so they outlive the page. */
   keep?(turns: Turn[]): void;
 }
@@ -75,7 +81,7 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
 /** A step that has not answered by now is given up on and asked again, so a stuck connection never stops a task. */
 export const STEP_MS = 1_200_000;
 
-export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSignal, picture?: string, limit = STEP_MS): Promise<Reply> {
+export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSignal, picture?: string, limit = STEP_MS, clock?: Clock): Promise<Reply> {
   for (let attempt = 0; ; attempt += 1) {
     const own = new AbortController();
     const stop = () => own.abort(signal.reason);
@@ -83,7 +89,7 @@ export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSigna
     let late = false;
     const timer = setTimeout(() => { late = true; own.abort(); }, limit);
     try {
-      return await deps.step(trimHistory(turns), own.signal, picture);
+      return await deps.step(trimHistory(turns), own.signal, picture, clock);
     } catch (caught) {
       signal.throwIfAborted();
       const error = late ? Object.assign(new Error('The step took too long to answer.'), { status: 504 }) : caught;
@@ -204,16 +210,37 @@ export function receiptsFrom(turns: Turn[]): Map<string, unknown> {
   return found;
 }
 
+/** The steps say what the person will receive, so a task taken up again still knows it. */
+const RECEIVES = 'What the person will receive: ';
+
 /** Gives the finished answer, or null when the message is not about this computer. */
 export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<string | null> {
   const turns: Turn[] = [...deps.resume ?? []];
   if (turns.length) turns.push({ tool: 'info', args: {}, result: 'The page was closed or reloaded here, or the connection was lost. The steps above are done and verified by their own results: do not repeat them. An action that was under way may or may not have happened, so look before doing it again, then carry on from the last finished step. Commands this task started keep running on the computer unless it was restarted: ask output with no id to list them, then follow the one you were waiting for instead of starting it again.' });
+  const now = deps.now ?? Date.now;
+  const began = now();
+  const clock: Clock = { total: 0, model: 0, tools: 0, person: 0, steps: 0, asks: 0 };
+  // In a task taken up again the files may have been made before the page closed.
+  const results = new Results(deps.resume?.length ? 0 : began);
+  const receives = turns.findLast(turn => turn.tool === 'info' && turn.result.startsWith(RECEIVES));
+  if (receives) try { results.want(JSON.parse(receives.result.slice(RECEIVES.length)) as Need[]); } catch { /* shortened: the model names them again */ }
+  /** Looks on the disk for what is still to come. A computer that cannot say (a shared folder, an older helper) leaves it open. */
+  const lookFor = async () => {
+    await Promise.all(results.missing().map(async path => {
+      const answer = await deps.tool('wait', { path, seconds: 1, now: true }, false, signal).catch(() => undefined);
+      if (answer?.ok) results.found(path, answer.result as { done?: boolean });
+    }));
+    signal.throwIfAborted();
+    if (results.ready()) clock.ready ??= now() - began;
+  };
+  /** What earlier steps returned, by the name the model gave them. */
+  const named: Record<string, unknown> = {};
   const seen = new Map<string, number>();
   /** What each specialist handed back, so an identical job is answered from it. A resumed task starts with what its finished steps already handed back. */
   const receipts = receiptsFrom(turns);
   /** A command that worked twice with the same output is not run a third time: the first two already say what it does. */
   const worked = new Map<string, { times: number; result: unknown }>();
-  let queue: Array<{ tool: string; args?: Record<string, unknown> }> = [...deps.routine ?? []];
+  let queue: Line[] = [...deps.routine ?? []];
   let replaying = queue.length > 0;
   if (replaying) deps.onStep('Repeating the steps that worked last time');
   let picture: string | undefined;
@@ -229,12 +256,14 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   // Calls may run side by side, but the person is asked about one thing at a time.
   let asking: Promise<unknown> = Promise.resolve();
   const approve = (name: string, args: Record<string, unknown>) => {
-    const answer = asking.then(() => deps.approve(name, args, signal));
+    const answer = asking.then(async () => {
+      const from = now();
+      try { return await deps.approve(name, args, signal); } finally { clock.person += now() - from; }
+    });
     asking = answer.catch(() => undefined);
     return answer;
   };
   let said = '';
-  const now = deps.now ?? Date.now;
   /** Commands still running on the computer: when each was first seen, last spoke, and how long to wait next. */
   const jobs = new Map<number, { since: number; spoke: number; tail: string; wait: number; on?: unknown }>();
   const follow = async (name: string, args: Record<string, unknown>, first: ToolAnswer): Promise<ToolAnswer> => {
@@ -259,7 +288,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     // Steps already sent to follow this command need it finished (render, then look at the picture): it is waited out for as
     // long as it keeps talking, or the look runs too early, fails, and the model is asked for all of it again. A server that
     // has started and gone quiet is not waited for.
-    const needed = () => queue.length > 0 && queue[0]!.tool !== 'output' && now() - seen.spoke < FIRST_WAIT_MS;
+    const needed = () => queue.length > 0 && !('tool' in queue[0]! && queue[0].tool === 'output') && now() - seen.spoke < FIRST_WAIT_MS;
     // Waiting is done here, with the computer alone: nothing is asked of the model while there is nothing to decide.
     for (let slice = 0; job.running && !ASKS.test(seen.tail) && (now() - began < window && slice < window / 1_000 || needed()); slice += 1) {
       signal.throwIfAborted();
@@ -328,7 +357,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
               const got = await deps.tool(name, sent, approved, signal);
               if (!got.needsScreen) return got;
               if (!asked) deps.onProgress?.({ phase: 'say', text: `I need your screen for a moment${args.window ? ` to work in ${String(args.window).replace(/\s*\(window \d+\)$/, '')}` : ''}. Please take your hands off the mouse and keyboard; I give it back straight after.` });
+              const from = now();
               await (deps.pause ?? sleep)(2_000, signal);
+              clock.person += now() - from;
             }
           };
           const first = await send(false);
@@ -359,14 +390,36 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     deps.onProgress?.({ phase: 'did', ok: answer.ok, id, ...label, ...(evidence ? { evidence } : {}) });
     return { name, args, answer };
   };
-  for (;;) {
+  const work = async (): Promise<string | null> => { for (;;) {
     // Actions sent together run one after another; otherwise ask. Asking changes nothing, so it is safe to repeat.
-    const queued = queue.shift();
+    let queued: Call | undefined;
+    if (queue.length) {
+      try { ({ call: queued, rest: queue } = advance(queue, named, deps.posix)); } catch (error) {
+        queue = [];
+        turns.push({ tool: 'info', args: {}, result: `Failed: the next step could not be prepared, so it and those after it were not done: ${error instanceof Error ? error.message : 'unknown reason'}. The steps before it are done.` });
+      }
+    }
     if (!queued) deps.onProgress?.({ phase: 'thinking' });
-    const reply: Reply = queued ?? await askStep(deps, turns, signal, picture);
+    const asked = now();
+    const reply: Reply = queued ?? await askStep(deps, turns, signal, picture, undefined, { ...clock, total: asked - began });
+    if (!queued) { clock.asks += 1; clock.model += now() - asked; }
     signal.throwIfAborted();
     if (reply.workspace && !turns.length) return null;
+    if (reply.needs?.length && !queued) {
+      results.want(reply.needs);
+      if (reply.tool) turns.push({ tool: 'info', args: {}, result: `${RECEIVES}${JSON.stringify(reply.needs)}` });
+    }
     if (reply.done) {
+      if (reply.status === 'complete' && results.missing().length) {
+        await lookFor();
+        const gone = results.notThere();
+        if (gone.length && !challenged) {
+          challenged = true;
+          turns.push({ tool: 'info', args: {}, result: `Failed: you said the person receives ${gone.join(', ')}, and it is not on the computer. Make it now, yourself, in the place they expect it, then answer. If it was saved somewhere else, copy it there.` });
+          continue;
+        }
+        if (gone.length) reply.status = 'partial';
+      }
       const claimed = reply.status === 'question' ? [] : unproven(reply.done, turns);
       if (reply.status === 'complete' && !challenged && unread(turns)) {
         challenged = true;
@@ -400,22 +453,37 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     }
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');
     if (!queued) queue = [...reply.next ?? []];
+    if (reply.check && !queued) {
+      if (reply.check.right && results.missing().length) await lookFor();
+      const note = results.judge(reply.check, [reply, ...reply.also ?? [], ...queue].flatMap(function tools(line): string[] { return 'each' in line ? line.do.flatMap(tools) : [String((line as Call).tool)]; }));
+      if (note) turns.push({ tool: 'info', args: {}, result: note });
+      if (note && reply.check.right) { queue = []; continue; }
+    }
     const replayed = replaying && Boolean(queued);
     if (reply.plan?.length) deps.onProgress?.({ phase: 'plan', items: reply.plan });
     if (reply.step && reply.step !== planAt) { planAt = reply.step; deps.onProgress?.({ phase: 'planStep', index: reply.step }); }
     // What is about to run is written down first: a page closed in the middle is then not silently repeated (idea:
     // DBOS and Temporal record a step before its result).
-    const starting = [reply, ...reply.also ?? []].map(call => describeCall(call.tool!, call.args ?? {}).slice(0, 300));
+    const calls: Call[] = [{ tool: reply.tool, args: reply.args, as: reply.as, into: queued?.into, keep: queued?.keep }, ...reply.also ?? []];
+    try { if (!queued) for (const call of calls) call.args = fillCall(call.tool, call.args ?? {}, named, deps.posix); } catch (error) {
+      queue = [];
+      turns.push({ tool: 'info', args: {}, result: `Failed: nothing was done: ${error instanceof Error ? error.message : 'unknown reason'}.` });
+      continue;
+    }
+    const starting = calls.map(call => describeCall(call.tool, call.args ?? {}).slice(0, 300));
     deps.keep?.([...turns, { tool: 'info', args: {}, result: `Started and never confirmed, so it may or may not have happened: ${starting.join('; ')}` }]);
-    const outcomes = await Promise.all([
-      perform(reply.tool, reply.args ?? {}, reply.say),
-      ...(reply.also ?? []).map(call => perform(call.tool, call.args ?? {})),
-    ]);
+    const doing = now(), waited = clock.person;
+    const outcomes = await Promise.all(calls.map((call, at) => perform(call.tool, call.args ?? {}, at ? undefined : reply.say)));
+    clock.steps += calls.length;
+    clock.tools += Math.max(0, now() - doing - (clock.person - waited));
     picture = undefined;
-    for (const { name, args, answer } of outcomes) {
+    for (const [at, { name, args, answer }] of outcomes.entries()) {
       // A picture travels beside the history, with the next step only.
       const { image, ...rest } = (answer.result ?? {}) as { image?: unknown };
       if (typeof image === 'string') picture = image;
+      const { as, into, keep } = calls[at]!;
+      if (answer.ok && as) named[as] = typeof answer.result === 'string' ? answer.result : rest;
+      if (answer.ok && into) (named[into] as unknown[]).push(typeof answer.result === 'string' ? answer.result : rest);
       let result = answer.ok ? JSON.stringify(typeof answer.result === 'string' ? answer.result : rest) : `Failed: ${answer.error ?? 'unknown reason'}`;
       if (result.length > RESULT_CHARS) result = `${result.slice(0, RESULT_CHARS)}\n[cut]`;
       if (name === 'see' && typeof image === 'string') {
@@ -426,7 +494,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         if (sketch) looked.set(what, { sketch, at: turns.length + 1 });
       }
       // What follows a failure, or needs a look at a picture first, is decided again.
-      if (!answer.ok || typeof image === 'string' || /"exit(?:Code)?":\s*-?[1-9]/.test(result)) queue = [];
+      if (typeof image === 'string') queue = [];
+      // One thing in a list that fails does not end the others: only the rest of its own round is left out.
+      else if (!answer.ok || /"exit(?:Code)?":\s*-?[1-9]/.test(result)) queue = keep ? queue.filter(line => line.keep !== keep) : [];
       // Clock times and ids differ on every run; a result that differs only by them is the same result (loopstop, Pathlayer).
       // Reading that returns nothing is past the end or in the wrong place: the next line number along is the same
       // mistake, so numbers are not what tells two such tries apart.
@@ -466,8 +536,15 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       }
       turns.push({ tool: name, args, result });
     }
+    // Looked for only when the model is about to be asked: files are read by code, never believed.
+    if (!queue.length) {
+      if (results.missing().length) await lookFor();
+      const note = picture ? results.ask() : results.arrived();
+      if (note) turns.at(-1)!.result += note;
+    }
     deps.keep?.(turns);
-  }
+  } };
+  try { return await work(); } finally { deps.timed?.({ ...clock, total: now() - began }); }
 }
 
 /** The computer stopped answering (asleep, restarting, the helper closed). Nothing is asked of the model meanwhile:
