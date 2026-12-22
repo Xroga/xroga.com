@@ -133,3 +133,18 @@ not show it. Fixed after it, with a test that refuses those requests.
 | The near wall hid the room after four corrections | Hidden by calculation in the scene script |
 
 Live runs used the released site with the new instructions added in the test tab only.
+
+Same task each time: "Use my Blender to build this room as a small 3D isometric scene from the photo" (photo from the clip).
+
+| Run | Thinking | First render | Result |
+|---|---|---|---|
+| 1 | none | about 2 min 15 s | Poor: walls in the way, furniture scattered; stopped at 8 min |
+| 2 | high | none | One reply took 4 min 34 s; stopped |
+| 3 | none | not comparable (waited for approvals) | Good, near wall in the way; closing message was undecodable text |
+| 4 | none | 2 min 27 s | Good, near wall in the way: `matrix_world` was read before `view_layer.update()`; stopped at 7.5 min |
+| 5 | none | 1 min 25 s | Whole room visible at once; all visible faults corrected by the render at 12 min 46 s; went on polishing and was stopped at 17 min 42 s |
+
+So the first picture is fast and the finish is not. After its first reply the model sent write, run, wait and look apart again,
+because the history showed them apart. The history now shows them as one action, the playbook says to finish when the picture
+is right, and running programs get a lower priority (a render froze the browser tab). These three are tested in code only.
+No run has yet finished by itself with the scene left open in Blender.

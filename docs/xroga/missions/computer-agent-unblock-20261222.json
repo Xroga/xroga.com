@@ -114,7 +114,8 @@
     "Click, type, keys, mouse and open ask for approval for every call outside Full access: a long task that drives a program's window needs Full access or many Allow clicks. Changing that is the owner's decision.",
     "Working behind the person's windows is Windows only. Mac and Linux still use the screen and keep the older approval rule.",
     "In Ask mode a window Xroga opened is not closed at the end, because closing it would need one more approval.",
-    "Live runs cover Calculator and Settings only. A step that borrows the screen has been run by script, not yet by the live model; Chromium and Office windows have not been run."
+    "Live runs cover Calculator and Settings only. A step that borrows the screen has been run by script, not yet by the live model; Chromium and Office windows have not been run.",
+    "No live Blender run has finished by itself with the scene left open; the last three speed changes have no live run."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
