@@ -174,17 +174,38 @@ $onlyWrites = 'notepad', 'calculatorapp', 'applicationframehost', 'wordpad', 'ms
 $plainFiles = '.pdf', '.txt', '.md', '.csv', '.log', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.heic', '.docx', '.xlsx', '.pptx', '.odt', '.ods', '.odp', '.rtf', '.mp4', '.mov', '.mkv', '.webm', '.mp3', '.wav', '.m4a', '.flac', '.zip'
 
 # The window a step really acts in. A control given by id belongs to the window it was read from, whatever window is named beside it.
-function Get-Target($a) {
-  if ($null -eq $a.id) { return $(if ($a.window) { Find-Window $a.window } else { $state.window }) }
+function Get-Target([string]$op, $a) {
+  # Only a plain click, type or mouse step uses the id; every other step works in the window it names.
+  if ($null -eq $a.id -or $op -notin 'click', 'type', 'mouse' -or $a.names -or $a.menu -or $a.select) { return $(if ($a.window) { Find-Window $a.window } else { $state.window }) }
   $walk = [Windows.Automation.TreeWalker]::RawViewWalker
   $root = [Windows.Automation.AutomationElement]::RootElement
   $at = $state.controls[[int]$a.id]
   while ($at) {
     $up = $walk.GetParent($at)
-    if ($up -and [Windows.Automation.Automation]::Compare($up, $root)) { return @{ element = $at; processId = $at.Current.ProcessId } }
+    if ($up -and [Windows.Automation.Automation]::Compare($up, $root)) {
+      $found = @{ element = $at; processId = $at.Current.ProcessId }
+      if ($a.window -and (Get-Handle (Find-Window $a.window)) -ne (Get-Handle $found)) { throw 'That control is in another window.' }
+      return $found
+    }
     $at = $up
   }
   throw 'That control is gone.'
+}
+
+# One spelling for the check and for the opening, so what is judged is what is opened.
+function Format-Target($target) {
+  $target = ([string]$target).Trim('"', ' ', "`t", "`r", "`n")
+  if ($target -match '^~') { $target = $env:USERPROFILE + $target.Substring(1) }
+  # A program named without a folder is looked up here, so the file that is judged is the file that is started.
+  if ($target -match '^[^\\/:]+$' -and [IO.Path]::GetExtension($target) -in '', '.exe') {
+    $name = if ($target -match '\.exe$') { $target } else { "$target.exe" }
+    foreach ($key in 'HKCU', 'HKLM') {
+      try { $path = [string](Get-ItemProperty -LiteralPath "${key}:\Software\Microsoft\Windows\CurrentVersion\App Paths\$name" -ErrorAction Stop).'(default)'; if ($path) { return $path.Trim('"') } } catch {}
+    }
+    $found = @(Get-Command -Name $name -CommandType Application -ErrorAction SilentlyContinue)[0]
+    if ($found) { return $found.Source }
+  }
+  return $target
 }
 
 function Test-Harm([string]$op, $a) {
@@ -194,7 +215,7 @@ function Test-Harm([string]$op, $a) {
   if ($op -eq 'clipboard') { return $null -eq $a.text }
   if ($op -eq 'table' -and $null -eq $a.row) { return $false }
   if ($op -eq 'open') {
-    $target = [string]$a.target
+    $target = Format-Target $a.target
     if ($a.args) { return $true }
     if ($target -match '^https?://') { 
       # An address can carry something out, so each new site is allowed once, and one with a query always asks.
@@ -209,18 +230,23 @@ function Test-Harm([string]$op, $a) {
     # Only what is known to be plain is free: a program by its own name or installed for everyone, a folder, a document that runs nothing.
     $clean = $target.Trim('"', ' ').TrimEnd('.', ' ')
     $kind = [IO.Path]::GetExtension($clean)
-    if ($clean -notmatch '[\\/:]') { return $kind -and $kind -ne '.exe' -and $plainFiles -notcontains $kind }
+    if ($clean -match '(?i)^www\.') { return $true }   # Windows opens this as a web address
+    if ($clean -notmatch '[\\/:]') { return $true }   # not found as a program: what would open is unknown
+    # Without a drive it may be an address; a document is free only when it is really there.
+    if ($clean -notmatch '^[a-zA-Z]:[\\/]') { return $true }
     if (Test-Path -LiteralPath $clean -PathType Container) { return $false }
-    if ($plainFiles -contains $kind) { return $false }
+    if ($plainFiles -contains $kind) { return -not (Test-Path -LiteralPath $clean -PathType Leaf) }
     if ($kind -ne '.exe' -or $clean -match '\.\.') { return $true }
-    return -not (($env:SystemRoot, $env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ -and $clean.StartsWith($_ + '\', 'OrdinalIgnoreCase') })
+    # Some folders inside Windows can be written by anyone, so only its own program folders count.
+    if ((Split-Path -Parent $clean) -in $env:SystemRoot, "$env:SystemRoot\System32", "$env:SystemRoot\SysWOW64") { return $false }
+    return -not (($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ -and $clean.StartsWith($_ + '\', 'OrdinalIgnoreCase') })
   }
   if ($op -eq 'keys' -and [string]$a.keys -match '^\{(VOLUMEUP|VOLUMEDOWN|MUTE|PLAY|NEXT|PREV)(?: (\d+))?\}$') { return $false }
   # These leave the window for the Start menu, another program or the Run box.
-  if ($op -eq 'keys' -and [string]$a.keys -match '(?i)\^[+%(]*\{ESC|%[+^(]*\{(TAB|ESC)') { return $true }
+  if ($op -eq 'keys' -and [string]$a.keys -match '[\^%]' -and [string]$a.keys -match '(?i)\{(ESC|TAB)') { return $true }
   if ($op -eq 'mouse' -and [string]$a.hold -match '(?i)win') { return $true }
   # A window that is not there is reported by the tool itself; nothing is done. A control whose window is unknown asks.
-  try { $window = Get-Target $a; if (-not $window) { return $false } } catch { return $null -ne $a.id }
+  try { $window = Get-Target $op $a; if (-not $window) { return $false } } catch { return $null -ne $a.id }
   if ($op -eq 'click' -and $a.show) { return $false }
   if ($op -eq 'window' -and [string]$a.action -ne 'close') { return $false }
   $handle = Get-Handle $window
@@ -241,6 +267,17 @@ function Get-Handle($window) { try { return [long]$window.element.Current.Native
 function Set-Behind([IntPtr]$handle, [IntPtr]$person) {
   if ($handle -eq $person -or $person -eq [IntPtr]::Zero) { return }
   [Xroga.Mouse]::Behind($handle, $person)
+}
+
+# Sends keys piece by piece and stops when another program has come to the front, so the rest never lands in the person's window.
+function Send-Keys([string]$keys) {
+  $owner = [Xroga.Mouse]::Owner([Xroga.Mouse]::GetForegroundWindow())
+  $sent = ''
+  foreach ($piece in [regex]::Matches($keys, '(?s)[+^%]*(?:\((?:\{[^}]+\}|\{\}\}|[^()])*\)|\{\}\}|\{[^}]+\})|[+^%]+.|[^+^%~(){}\[\]]{1,20}|.')) {
+    if ([Xroga.Mouse]::Owner([Xroga.Mouse]::GetForegroundWindow()) -ne $owner) { throw "Another program came to the front, so the keys stopped there. $($sent.Length) of $($keys.Length) characters were sent. Look at the window before going on." }
+    [Windows.Forms.SendKeys]::SendWait($piece.Value)
+    $sent += $piece.Value
+  }
 }
 
 function Use-Front($window, [scriptblock]$do) {
@@ -2597,7 +2634,7 @@ function Invoke-Work([string]$op, $a) {
       }
       # Characters that mean something to SendKeys are sent as themselves.
       $plain = [regex]::Replace(([string]$a.text).Replace("`r`n", "`n"), '[+^%~(){}\[\]]', '{$0}').Replace("`n", '{ENTER}')
-      Use-Front $window { Set-WindowFocus $window; if ($null -ne $a.id) { Set-ControlFocus (Get-Control $a) $window }; [Windows.Forms.SendKeys]::SendWait($plain) }
+      Use-Front $window { Set-WindowFocus $window; if ($null -ne $a.id) { Set-ControlFocus (Get-Control $a) $window }; Send-Keys $plain }
       $done = @{ typed = ([string]$a.text).Length }
       Start-Sleep -Milliseconds 200
       $first = (([string]$a.text).Replace("`r`n", "`n").Split("`n") | Select-Object -First 1)
@@ -2635,13 +2672,12 @@ function Invoke-Work([string]$op, $a) {
       }
       $state.window = Find-Window $a.window
       $before = Get-Witness $null
-      Use-Front $state.window { Set-WindowFocus $state.window; [Windows.Forms.SendKeys]::SendWait([string]$a.keys) }
+      Use-Front $state.window { Set-WindowFocus $state.window; Send-Keys ([string]$a.keys) }
       return Add-Outcome @{ sent = [string]$a.keys } $before $null
     }
     'open' {
-      $target = [string]$a.target
-      if (-not $target.Trim()) { throw 'Name what to open: a program, file, folder or web address.' }
-      if ($target -match '^~') { $target = $env:USERPROFILE + $target.Substring(1) }
+      $target = Format-Target $a.target
+      if (-not $target) { throw 'Name what to open: a program, file, folder or web address.' }
       $person = [Xroga.Mouse]::GetForegroundWindow()
       $before = @(Get-Windows | ForEach-Object { Get-Handle $_ })
       $began = Get-Date
@@ -2751,8 +2787,8 @@ function Receive-Request($client) {
       if ((Test-NeedsApproval $op $a) -and $request.approved -ne $true) { Send-Response $stream 200 $origin @{ ok = $false; needsApproval = $true }; return }
       # Allowed once in "Approve for me", a window stays allowed until the connection closes. A step that sends, pays or deletes asks again.
       if ($request.approved -eq $true -and $state.mode -eq 'auto' -and $a.final -ne $true) {
-        if ($a.window -and $op -in 'click', 'type', 'keys', 'mouse', 'table') { try { $state.allowed[(Get-Handle (Get-Target $a))] = $true } catch {} }
-        if ($op -eq 'open' -and [string]$a.target -match '^https?://') { try { $state.hosts[([Uri][string]$a.target).IdnHost.ToLowerInvariant()] = $true } catch {} }
+        if ($a.window -and $op -in 'click', 'type', 'keys', 'mouse', 'table') { try { $state.allowed[(Get-Handle (Get-Target $op $a))] = $true } catch {} }
+        if ($op -eq 'open' -and (Format-Target $a.target) -match '^https?://') { try { $state.hosts[([Uri](Format-Target $a.target)).IdnHost.ToLowerInvariant()] = $true } catch {} }
       }
       $shown = [string]$a.path
       if ($a.window) { $shown = [string]$a.window }
