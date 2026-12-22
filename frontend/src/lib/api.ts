@@ -6336,6 +6336,8 @@ export interface SemanticRequestPlan {
     buildTarget?: 'new' | 'earlier';
     /** Which numbered earlier build, when the planner was shown several. */
     buildRef?: number;
+    /** Set by the planner when a written answer divides into independent parts done by separate agents at once. */
+    parallelParts?: boolean;
   };
 
   dispatch:

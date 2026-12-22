@@ -256,6 +256,9 @@ deploymentRequirement:
     buildTarget: z.enum(['new', 'earlier']).optional(),
     // With buildTarget earlier, when the chat lists several numbered builds: the number of the one this request is about.
     buildRef: z.number().int().min(1).max(500).optional(),
+    // A written answer whose work splits into several independent parts that are faster done at the same time by
+    // separate agents (each researching or writing its own part), then combined. Stated by the model; never inferred from words.
+    parallelParts: z.boolean().optional(),
 
     contextComplexity:
       z
@@ -334,6 +337,7 @@ const GOAL_KEYS =
     'blockers',
     'buildTarget',
     'buildRef',
+    'parallelParts',
     'contextComplexity',
   ]);
 
@@ -837,6 +841,7 @@ deploymentRequirement:
       modelBlockers,
 
     ...(decision.buildTarget === 'new' || decision.buildTarget === 'earlier' ? { buildTarget: decision.buildTarget } : {}),
+    ...(decision.parallelParts === true ? { parallelParts: true } : {}),
     ...(decision.buildTarget === 'earlier' && typeof decision.buildRef === 'number' && Number.isInteger(decision.buildRef) && decision.buildRef >= 1 && decision.buildRef <= 500 ? { buildRef: decision.buildRef } : {}),
 
     contextComplexity:

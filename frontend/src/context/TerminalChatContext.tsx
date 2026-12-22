@@ -3266,7 +3266,7 @@ const usePhase1Engine =
 const runSwarmBuild: boolean = false;
 
 // The plan can arrive before the first words. They are waited for, since they may only say that more is needed.
-const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && plannedAsPlainAnswer(semanticPlan) && await earlyAnswer!.words;
+const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && semanticPlan.goalContract.parallelParts !== true && plannedAsPlainAnswer(semanticPlan) && await earlyAnswer!.words;
 // An action Xroga cannot run yet still gets the written help, such as the draft of a message.
 const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' && earlyAnswer && await earlyAnswer.words ? earlyAnswer : null;
 if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
@@ -3409,10 +3409,17 @@ if (
               } };
             let sentAttachments = attachments;
             const sendAnswerRequest = () => (unsentAnswerRef.current = null, phase1ChatWithProgress({ message: displayPrompt, history, ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }), ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers));
-            const askForAnswer = () => sendAnswerRequest().catch((answerError: unknown) => {
+            const askOnce = () => sendAnswerRequest().catch((answerError: unknown) => {
               if (controller.signal.aborted || !worthAskingAgain(semanticPlan, answerError)) throw answerError;
               return sendAnswerRequest();
             });
+            // Work the planner found to divide into independent parts is done by separate agents at the same time and combined.
+            // Anything that goes wrong there falls back to the ordinary answer.
+            const byParts = semanticPlan.goalContract.parallelParts === true && !incognito && !sentAttachments?.length;
+            const askForAnswer = () => !byParts ? askOnce() : import('@/lib/partsAnswer').then(({ answerWithParts }) =>
+              answerWithParts(history.length ? `${displayPrompt}\n\nEarlier in this chat:\n${history.slice(-6).map((turn) => `${turn.role === 'user' ? 'Person' : 'Xroga'}: ${turn.content.slice(0, 1_500)}`).join('\n')}` : displayPrompt,
+                (path, init) => apiFetch(path, init), { signal: controller.signal, onPartial: (text) => handlers.onPartial(text) }))
+              .catch((partsError: unknown) => { if (controller.signal.aborted) throw partsError; return askOnce(); });
             const firstResult = await (showEarlyAnswer && earlyAnswer
               ? earlyAnswer.adopt(handlers).catch((earlyError: unknown) => {
                   if (controller.signal.aborted) throw earlyError;

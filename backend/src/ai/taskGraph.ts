@@ -83,6 +83,8 @@ export interface GraphTask {
    * as long as its parent and at least one part succeeded. It is told which parts are missing.
    */
   acceptsPartial?: boolean;
+  /** Live web searches this part runs before it writes, chosen by the planner when the part needs current facts. */
+  search?: readonly string[];
 }
 
 export interface TaskGraphSnapshot {

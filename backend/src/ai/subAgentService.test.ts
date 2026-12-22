@@ -37,3 +37,23 @@ test('a beat before the run row exists keeps the run going; only an existing row
   assert.deepEqual(interpretBeat([{ held: true, cancel_generation: 2 }]), { held: true, generation: 2 });
   assert.deepEqual(interpretBeat([{ held: false, cancel_generation: 1 }]), { held: false, generation: 1 });
 });
+
+test('the planner may give a part its own web searches, and they are kept on the part', async () => {
+  const specs = parsePlan(JSON.stringify({ tasks: [{ id: 'uae', title: 'UAE prices', prompt: 'find', search: ['dubai hotel prices december 2026', '', 7] }, { id: 'sum', prompt: 'write' }] }));
+  assert.deepEqual(specs[0]!.search, ['dubai hotel prices december 2026']);
+  assert.equal(specs[1]!.search, undefined);
+});
+
+test('a part runs its searches together and gets every result once, with its link', async () => {
+  const { searchesFor } = await import('./subAgentService.js');
+  const calls: string[] = [];
+  const fake = (async (query: string) => {
+    calls.push(query);
+    return { query, summary: '', provider: 'parallel' as const, sources: [{ title: 'Rates', url: 'https://example.com/rates', snippet: `rate for ${query}`, source: 'parallel' }] };
+  }) as Parameters<typeof searchesFor>[2];
+  const text = await searchesFor(['a', 'b'], { userId: 'u1' } as Parameters<typeof searchesFor>[1], fake);
+  assert.deepEqual(calls.sort(), ['a', 'b']);
+  assert.equal(text.match(/https:\/\/example\.com\/rates/g)!.length, 1);
+  const none = await searchesFor(['x'], { userId: 'u1' } as Parameters<typeof searchesFor>[1], (async (query: string) => ({ query, summary: '', provider: 'none' as const, sources: [] })) as Parameters<typeof searchesFor>[2]);
+  assert.match(none, /found nothing usable/);
+});

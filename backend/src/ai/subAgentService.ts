@@ -11,6 +11,8 @@ import type { CheckpointStore } from './taskGraphRunner.js';
 import type { TaskGraphSnapshot } from './taskGraph.js';
 import { getTenantSupabaseAdmin } from '../security/serviceRoleGuard.js';
 import { chatPresentationSystem } from './prompts.js';
+import { gatherResearch, type ResearchSource } from './research.js';
+import { isTerminalModelFailure as isTerminal } from './providerRuntime.js';
 import type { TenantContext } from '../security/tenantContext.js';
 
 /**
@@ -91,7 +93,7 @@ async function ask(scope: TenantModelScope, system: string, user: string, json: 
   return result.text;
 }
 
-const PLAN_SYSTEM = 'You split a goal into independent parts that separate agents can work on at the same time. Reply with JSON only: {"tasks":[{"id":"short-id","title":"what it covers","prompt":"a complete instruction an agent can follow without seeing anything else","dependsOn":["ids of tasks whose results it needs"]}]}. Use as many tasks as the goal truly needs, and only add dependsOn where one part needs another part\'s result.';
+const PLAN_SYSTEM = 'You split a goal into independent parts that separate agents can work on at the same time. Reply with JSON only: {"tasks":[{"id":"short-id","title":"what it covers","prompt":"a complete instruction an agent can follow without seeing anything else","dependsOn":["ids of tasks whose results it needs"]}]}. Use as many tasks as the goal truly needs, and only add dependsOn where one part needs another part\'s result. When a part needs current or checkable facts (prices, news, people, products, places, figures, anything that changes), add "search":["one to four web searches that find them"] to that part; leave it out for a part that only reasons or writes from what it is given.';
 
 /** Turns the planner's JSON into specs with safe, unique ids. Anything unusable is dropped; nothing usable means no plan. */
 export function parsePlan(text: string): SubAgentSpec[] {
@@ -100,7 +102,7 @@ export function parsePlan(text: string): SubAgentSpec[] {
   const raw = (value as { tasks?: unknown })?.tasks;
   if (!Array.isArray(raw)) return [];
   const idOf = new Map<string, string>();
-  const clean = raw.filter((item): item is { id: unknown; title?: unknown; prompt?: unknown; dependsOn?: unknown } => !!item && typeof item === 'object');
+  const clean = raw.filter((item): item is { id: unknown; title?: unknown; prompt?: unknown; dependsOn?: unknown; search?: unknown } => !!item && typeof item === 'object');
   clean.forEach((item, index) => { if (typeof item.id === 'string' && !idOf.has(item.id)) idOf.set(item.id, `sa${index + 1}-${item.id.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30) || 'task'}`); });
   const specs: SubAgentSpec[] = [];
   const used = new Set<string>();
@@ -110,7 +112,8 @@ export function parsePlan(text: string): SubAgentSpec[] {
     if (used.has(id)) continue;
     used.add(id);
     const dependsOn = (Array.isArray(item.dependsOn) ? item.dependsOn : []).map(dep => typeof dep === 'string' ? idOf.get(dep) : undefined).filter((dep): dep is string => !!dep && dep !== id);
-    specs.push({ id, title: typeof item.title === 'string' && item.title.trim() ? item.title.trim().slice(0, 120) : item.id, prompt: item.prompt.trim(), dependsOn });
+    const search = (Array.isArray(item.search) ? item.search : []).filter((query): query is string => typeof query === 'string' && !!query.trim()).map(query => query.trim().slice(0, 300)).slice(0, 6);
+    specs.push({ id, title: typeof item.title === 'string' && item.title.trim() ? item.title.trim().slice(0, 120) : item.id, prompt: item.prompt.trim(), dependsOn, ...(search.length ? { search } : {}) });
   }
   return specs;
 }
@@ -130,9 +133,25 @@ export function modelExecutor(scope: TenantModelScope, goal: string): SubAgentEx
       return { state: 'succeeded', evidence: [{ kind: 'result', detail: text }] };
     }
     const earlier = Object.entries(ctx.inputs).map(([id, text]) => `### ${id}\n${text}`).join('\n\n');
-    const text = await ask(scope, `You are one of several agents working on a larger goal: ${goal}\nDo only your part, fully and accurately.`, earlier ? `${ctx.task.prompt}\n\nResults you may use:\n${earlier}` : ctx.task.prompt ?? ctx.task.title, false, ctx.signal);
+    // A part that needs current facts searches first, all its searches at once, and writes from what was found.
+    const found = ctx.task.search?.length ? await searchesFor(ctx.task.search, scope) : '';
+    const asked = [ctx.task.prompt ?? ctx.task.title, earlier ? `Results you may use:\n${earlier}` : '', found].filter(Boolean).join('\n\n');
+    const text = await ask(scope, `You are one of several agents working on a larger goal: ${goal}\nDo only your part, fully and accurately.${found ? ' Base current facts on the search results given, keep the link of each fact you use next to it as a markdown link, and say plainly what the results did not show. Never invent a figure or a link.' : ''}`, asked, false, ctx.signal);
     return { state: 'succeeded', evidence: [{ kind: 'result', detail: text }] };
   };
+}
+
+/** The searches of one part, run together; what came back is written out with its links for the part to use. */
+export async function searchesFor(queries: readonly string[], scope: TenantModelScope, search: typeof gatherResearch = gatherResearch): Promise<string> {
+  const results = await Promise.allSettled(queries.map(query => search(query, scope.userId, scope)));
+  const seen = new Set<string>();
+  const sources: ResearchSource[] = [];
+  for (const result of results) {
+    if (result.status === 'rejected') { if (isTerminal(result.reason)) throw result.reason; continue; }
+    for (const source of result.value.sources) if (!seen.has(source.url)) { seen.add(source.url); sources.push(source); }
+  }
+  if (!sources.length) return `Live web search for this part found nothing usable (${queries.join('; ')}). Say so in one line and give what you know, with when it was last true.`;
+  return `Live web search results (${queries.join('; ')}):\n` + sources.slice(0, 24).map((source, at) => `${at + 1}. [${source.title}](${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n');
 }
 
 /** Runs of this process that can still be cancelled while they work. */
