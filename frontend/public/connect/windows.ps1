@@ -149,6 +149,7 @@ function Test-Autostart($path) {
 
 function Test-NeedsApproval([string]$op, $a) {
   if ($state.mode -eq 'full') { return $false }
+  if ($op -eq 'see' -and $a.path) { return $false }   # reading a file, like read
   # Offering a file to the network is sending it out.
   if ($op -eq 'share') { return (-not $a.off) -and $state.mode -ne 'full' }
   if ($op -eq 'undo') { return (-not $a.list) -and $state.mode -eq 'ask' }
@@ -254,9 +255,10 @@ function Test-Harm([string]$op, $a) {
   if ($op -ne 'window') {
     $program = ''; try { $program = (Get-Process -Id $window.processId -ErrorAction Stop).ProcessName } catch { return $true }
     if ($program -in $runsWhatIsTyped) { return $true }
-    # The script editor and the macro list of Office ask every time, also in a window that was allowed.
+    # The script editor and the macro list of Office ask every time, also in a window that was allowed: a press on Run there
+    # runs code just as typing it does, so no kind of step is left out.
     if ($op -eq 'keys' -and [string]$a.keys -match '%' -and [string]$a.keys -match '(?i)\{F(8|11)\b') { return $true }
-    if ($op -in 'type', 'keys' -and [string]$window.element.Current.ClassName -match '(?i)^wndclass_desked_gsk') { return $true }
+    if ([string]$window.element.Current.ClassName -match '(?i)^wndclass_desked_gsk') { return $true }
   }
   $mine = $state.own.ContainsKey($handle) -or ($state.ownProcess -contains $window.processId)
   if ($mine -and ($op -notin 'type', 'keys' -or $program -in $onlyWrites)) { return $false }
@@ -352,6 +354,36 @@ function Get-WindowDrawing([IntPtr]$handle, $area) {
     if ($colours.Count -gt 2) { return $full }
   }
   $full.Dispose(); return $null
+}
+
+# A picture file, made small enough to look at. It is only read; region is in the pixels of the picture this gives back.
+function Get-PictureFile([string]$file, $region) {
+  $path = Resolve-Safe $file
+  if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "There is no file at $path." }
+  $stream = [IO.File]::Open($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+  $memory = New-Object IO.MemoryStream
+  $full = $null; $small = $null
+  try {
+    try { $full = [Drawing.Image]::FromStream($stream) } catch { throw 'This file is not a picture that can be opened here (png, jpg, bmp, gif and tif can). For a video take a frame out first; convert any other picture to png.' }
+    $scale = [Math]::Max(1.0, [Math]::Max($full.Width / 1400.0, $full.Height / 1000.0))
+    $part = New-Object Drawing.Rectangle(0, 0, $full.Width, $full.Height)
+    if ($region) {
+      $r = @($region | ForEach-Object { [double]$_ })
+      if ($r.Count -eq 4) { $part = [Drawing.Rectangle]::Intersect($part, (New-Object Drawing.Rectangle([int]($r[0] * $scale), [int]($r[1] * $scale), [int]($r[2] * $scale), [int]($r[3] * $scale)))) }
+      if ($part.Width -lt 1 -or $part.Height -lt 1) { throw 'That part is outside the picture.' }
+      $scale = [Math]::Max(1.0, [Math]::Max($part.Width / 1400.0, $part.Height / 1000.0))
+    }
+    $small = New-Object Drawing.Bitmap([Math]::Max(1, [int]($part.Width / $scale)), [Math]::Max(1, [int]($part.Height / $scale)))
+    $draw = [Drawing.Graphics]::FromImage($small)
+    try {
+      # What is see-through is shown on white, as most programs do.
+      $draw.Clear([Drawing.Color]::White)
+      $draw.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+      $draw.DrawImage($full, (New-Object Drawing.Rectangle(0, 0, $small.Width, $small.Height)), $part, [Drawing.GraphicsUnit]::Pixel)
+    } finally { $draw.Dispose() }
+    $small.Save($memory, [Drawing.Imaging.ImageFormat]::Jpeg)
+    return @{ path = $path; width = $small.Width; height = $small.Height; fullWidth = $full.Width; fullHeight = $full.Height; image = ('data:image/jpeg;base64,' + [Convert]::ToBase64String($memory.ToArray())) }
+  } finally { if ($small) { $small.Dispose() }; if ($full) { $full.Dispose() }; $memory.Dispose(); $stream.Dispose() }
 }
 
 function Get-Picture([string]$title, $region = $null, $marks = $false, $number = 0) {
@@ -1988,7 +2020,7 @@ function Invoke-Tool([string]$op, $a) {
     $state.covers = @($state.covers) + (Start-Cover $x $y $width $height $seconds)
     return @{ covered = @($x, $y, $width, $height); seconds = $seconds; note = 'A click on it removes it.' }
   }
-  if ($op -in 'see', 'ocr' -and -not $a.window -and $state.acted -and ((Get-Date) - $state.acted).TotalSeconds -lt 4) { Wait-Quiet; $state.acted = $null }
+  if ($op -in 'see', 'ocr' -and -not $a.window -and -not $a.path -and $state.acted -and ((Get-Date) - $state.acted).TotalSeconds -lt 4) { Wait-Quiet; $state.acted = $null }
   if ($op -notin 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip', 'delete') {
     $person = [Xroga.Mouse]::GetForegroundWindow()
     if ($op -in 'click', 'type', 'mouse', 'table', 'open', 'window' -and -not $a.show -and -not $a.front -and -not $state.back -and ($op -ne 'window' -or [string]$a.action -eq 'close')) {
@@ -2025,7 +2057,7 @@ function Invoke-Tool([string]$op, $a) {
 function Invoke-Work([string]$op, $a) {
   $state.used = Get-Date
   # Nothing on a locked screen can be seen or pressed; files and commands still work.
-  if ($op -in 'mouse', 'keys', 'input', 'click', 'type', 'see', 'look', 'ocr', 'screen' -and (Get-Process -Name LogonUI -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq [Diagnostics.Process]::GetCurrentProcess().SessionId })) {
+  if ($op -in 'mouse', 'keys', 'input', 'click', 'type', 'see', 'look', 'ocr', 'screen' -and -not ($op -eq 'see' -and $a.path) -and (Get-Process -Name LogonUI -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq [Diagnostics.Process]::GetCurrentProcess().SessionId })) {
     throw 'The screen is locked, so nothing on it can be seen or pressed. Ask the person to unlock the computer, or finish the parts that only need files and commands.'
   }
   # While the mouse and keys are being driven the person can hardly press Stop: pushing the mouse into the
@@ -2663,7 +2695,7 @@ function Invoke-Work([string]$op, $a) {
     }
     'table' { return Invoke-Table $a }
     'look' { return Read-Window $a.window }
-    'see' { return Get-Picture ([string]$a.window) $a.region ([bool]$a.marks) ([int]$a.screen) }
+    'see' { if ($a.path) { return Get-PictureFile ([string]$a.path) $a.region }; return Get-Picture ([string]$a.window) $a.region ([bool]$a.marks) ([int]$a.screen) }
     'ocr' { return Read-ScreenText ([string]$a.window) }
     'displays' { return Get-Displays }
     'selfcheck' { return Get-SelfCheck }

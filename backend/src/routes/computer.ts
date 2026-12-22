@@ -10,7 +10,7 @@ import { stallGuard } from '../ai/stall.js';
 import { isTerminalModelFailure } from '../ai/providerRuntime.js';
 import { firstWordRace, STALL_AFTER_MS } from '../workers/stallRace.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
-import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, stepCallKey, stepFailureReceipt, takeComputerStep } from '../ai/computerStep.js';
+import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, pictureBytes, stepCallKey, stepFailureReceipt, takeComputerStep } from '../ai/computerStep.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
 import { supabaseDeviceStore } from '../ai/computerDeviceStore.js';
@@ -46,6 +46,7 @@ router.post('/step', (_req, res, next) => {
     await assertCanUseModel(context.userId, modelId);
     const notes = await loadMemoryBlock(context, computerNotesScope(body.data), body.data.request);
     const messages: ChatMessage[] = computerStepMessages(body.data, notes);
+    const pictures = pictureBytes(body.data);
     const effort = computerStepEffort(body.data);
     // Thinking is billed as output, so a hard step gets room for it.
     const maxTokens = MAX_TOKENS;
@@ -59,7 +60,7 @@ router.post('/step', (_req, res, next) => {
       },
       modelId, payload: { messages: turn }, idempotencyKey: key,
       // A picture is billed as a few thousand tokens, not by the length of its encoded text.
-      estimatedInputTokens: Buffer.byteLength(JSON.stringify(turn), 'utf8') - (body.data.picture ? body.data.picture.length - 4_000 : 0),
+      estimatedInputTokens: Buffer.byteLength(JSON.stringify(turn), 'utf8') - pictures.length + pictures.count * 4_000,
       maximumOutputTokens: maxTokens,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
         maxTokens, temperature: 0.2, reasoningMode: effort,

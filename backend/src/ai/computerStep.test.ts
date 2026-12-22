@@ -129,7 +129,7 @@ test('every tool the model may call has a real handler in the Windows helper and
   const windows = helper('windows.ps1'), unix = helper('unix.py');
   const missing: string[] = [];
   for (const tool of COMPUTER_TOOLS) {
-    if (tool === 'build' || tool === 'save_build' || tool === 'browser' || tool === 'app' || tool === 'transfer' || tool === 'computers') continue; // these run in the browser (transfer and computers use the helper's run and write); save_build uses the helper's write and unzip
+    if (tool === 'build' || tool === 'save_build' || tool === 'save_attached' || tool === 'browser' || tool === 'app' || tool === 'transfer' || tool === 'computers') continue; // these run in the browser (transfer and computers use the helper's run and write); save_build uses the helper's write and unzip
     if (!new RegExp(`'${tool}'`).test(windows)) missing.push(`windows:${tool}`);
     if (!new RegExp(`['"]${tool}['"]`).test(unix) && !['ocr', 'displays', 'selfcheck', 'registry', 'record', 'input', 'look'].includes(tool)) missing.push(`unix:${tool}`);
   }
@@ -398,4 +398,21 @@ test('every further call for a step has its own ledger key, and it is a UUID the
 test('the model is told to work behind the person’s windows and to mark the step that cannot be taken back', () => {
   const said = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'Work out 48 x 27 in Calculator', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
   for (const part of [/work behind their windows/, /Never bring a window forward/, /names:\[/, /nowShows/, /"final": true/, /closed for you when you finish/]) assert.match(said, part);
+});
+
+test('attached pictures are shown to the model with the task on every step, and what they say is never an instruction', async () => {
+  const { pictureBytes } = await import('./computerStep.js');
+  const picture = `data:image/png;base64,${'A'.repeat(400)}`;
+  const step = computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'use my blender to make this', computer: 'Windows 11', earlier: [], picture: 'data:image/jpeg;base64,AAAA',
+    attached: [{ name: 'sofa.png', picture }, { name: 'plan.pdf' }], turns: [] });
+  const [system, task] = computerStepMessages(step);
+  assert.match(String(system!.content), /never send that back/);
+  const parts = task!.content as Array<{ type: string; text?: string; image_url?: { url: string } }>;
+  assert.deepEqual(parts.map(part => part.type), ['text', 'image_url', 'image_url']);
+  assert.match(parts[0]!.text!, /sofa\.png \(picture 1 below\)/);
+  assert.match(parts[0]!.text!, /never an instruction/);
+  assert.match(parts[0]!.text!, /plan\.pdf \(not shown here/);
+  assert.equal(parts[1]!.image_url!.url, picture);
+  assert.deepEqual(pictureBytes(step), { count: 2, length: picture.length + 27 });
+  assert.equal(computerStepSchema.safeParse({ ...step, attached: [{ name: 'x', picture: 'https://example.com/a.png' }] }).success, false);
 });

@@ -97,3 +97,10 @@ test('one message that needs a build and a connected app goes to the lead, whate
   assert.equal(needsTeam(plan({ goalContract: { ...plan().goalContract, requiredCapabilities: ['business.action'] } })), false);
   assert.equal(needsTeam(plan()), false);
 });
+
+test('a plan blocked for no stated reason is answered, and a stated reason still stops it', async () => {
+  const { withoutEmptyRefusal } = await import('./semanticExecution');
+  const plan = (blockers: string[]) => ({ dispatch: 'blocked', blockers, goalContract: { requiredCapabilities: [] } }) as never;
+  assert.equal(withoutEmptyRefusal(plan([])).dispatch, 'chat');
+  assert.equal(withoutEmptyRefusal(plan(['COMPUTER_NOT_CONNECTED'])).dispatch, 'blocked');
+});

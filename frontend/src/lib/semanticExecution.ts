@@ -33,3 +33,11 @@ export function needsTeam(plan: SemanticRequestPlan): boolean {
   const needed = plan.goalContract.requiredCapabilities;
   return needed.includes('software.implement') && needed.some(capability => capability.startsWith('business.'));
 }
+
+/**
+ * A plan that is "blocked" without saying what is missing is a planner's doubt, not a limit: it is answered like any
+ * other message. Only a named reason (no computer connected, a sign-in that is needed) may turn a request away.
+ */
+export function withoutEmptyRefusal(plan: SemanticRequestPlan): SemanticRequestPlan {
+  return plan.dispatch === 'blocked' && !plan.blockers.length ? { ...plan, dispatch: 'chat' } : plan;
+}

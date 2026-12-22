@@ -174,5 +174,5 @@ test('a blocked plan says what to do when the only thing missing is a connected 
   const { blockedReply } = await import('./writeWhilePlanning');
   assert.match(blockedReply(['COMPUTER_NOT_CONNECTED']), /Connect computer/);
   assert.match(blockedReply(['AUTH_REQUIRED', 'x']), /AUTH_REQUIRED · x/);
-  assert.match(blockedReply([]), /could not match/);
+  assert.doesNotMatch(blockedReply([]), /capabilit|authorized/);
 });

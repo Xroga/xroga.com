@@ -334,6 +334,8 @@ def needs_approval(op, a):
     mode = STATE['mode']
     if mode == 'full':
         return False
+    if op == 'see' and a.get('path'):
+        return False  # reading a file, like read
     if op == 'undo':
         return not a.get('list') and mode == 'ask'
     if op in ('write', 'edit', 'move', 'copy', 'unzip') and autostart(a.get('path') if op in ('write', 'edit') else a.get('to')):
@@ -670,6 +672,41 @@ def selfcheck():
     add('Free space', free > 2, '%.1f GB free' % free, 'Free up space')
     problems = [c for c in out if not c['ok'] and c['fix']]
     return {'checks': out, 'problems': len(problems), 'summary': '%d thing(s) to fix before everything works' % len(problems) if problems else 'everything the helper needs is present'}
+
+
+def picture_file(source):
+    """A picture file, made small enough to look at. The file itself is only read."""
+    import base64
+    if not os.path.isfile(source):
+        raise ValueError('There is no file at %s.' % source)
+    folder = tempfile.mkdtemp(prefix='xroga-see-')
+    path = os.path.join(folder, 'picture.jpg')
+    try:
+        if MAC:
+            sh(['sips', '-Z', '1400', '-s', 'format', 'jpeg', source, '--out', path], 30)
+        else:
+            try:
+                from PIL import Image
+                with Image.open(source) as full:
+                    full.thumbnail((1400, 1000))
+                    seen = full.convert('RGBA')
+                    flat = Image.new('RGB', seen.size, 'white')
+                    flat.paste(seen, mask=seen.split()[3])
+                    flat.save(path, 'JPEG', quality=80)
+            except Exception:
+                for line in (['magick', source + '[0]'], ['convert', source + '[0]']):
+                    if not os.path.exists(path) and shutil.which(line[0]):
+                        sh(line + ['-background', 'white', '-flatten', '-resize', '1400x1000>', path], 30)
+                if not os.path.exists(path) and shutil.which('ffmpeg'):
+                    sh(['ffmpeg', '-y', '-i', source, '-frames:v', '1', '-vf', 'scale=1400:1000:force_original_aspect_ratio=decrease', path], 30)
+        if not os.path.exists(path) and source.lower().endswith(('.jpg', '.jpeg')) and os.path.getsize(source) < 2_000_000:
+            path = source
+        if not os.path.exists(path):
+            raise ValueError('This picture could not be opened here. Convert it to png or jpg first' + ('.' if MAC else ', or install python3-pil or imagemagick.'))
+        data = open(path, 'rb').read()
+        return {'path': source, 'image': 'data:image/jpeg;base64,' + base64.b64encode(data).decode()}
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def picture(number=0):
@@ -1647,6 +1684,8 @@ def work(op, a):
         return selfcheck()
     if op == 'displays':
         return displays()
+    if op == 'see' and a.get('path'):
+        return picture_file(safe(a.get('path')))
     if op == 'see':
         return picture(int(a.get('screen') or 0))
     if op == 'windows':
