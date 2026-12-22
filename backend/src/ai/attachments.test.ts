@@ -389,11 +389,10 @@ it('only readable files are returned for follow-up questions, with typed keys hi
   assert.ok(!found[0]!.text.includes(key));
 });
 
-it('the planner reads long earlier turns in brief', async () => {
+it('the planner reads every turn, and only a very long pasted one by its start and end', async () => {
   const { plannerHistory } = await import('./universal/semanticRequestPlanner.js');
-  const brief = plannerHistory(['short', 'x'.repeat(100_000) + 'END', ...Array(40).fill('t')]);
-  assert.equal(brief.length, 24);
+  assert.equal(plannerHistory(['short', 'x'.repeat(100_000) + 'END', ...Array(40).fill('t')]).length, 42);
   const long = plannerHistory(['x'.repeat(100_000) + 'END'])[0]!;
-  assert.ok(long.length < 4_100 && long.endsWith('END'));
-  assert.deepEqual(plannerHistory(['short']), ['short']);
+  assert.ok(long.length < 20_100 && long.endsWith('END'));
+  assert.deepEqual(plannerHistory(['short', 'y'.repeat(19_000)]), ['short', 'y'.repeat(19_000)]);
 });

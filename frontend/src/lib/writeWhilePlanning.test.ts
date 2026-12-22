@@ -1,5 +1,5 @@
 import { requiresSoftwareExecution } from './semanticExecution';
-import { writtenBuildPlan } from './writeWhilePlanning';
+import { writtenBuildPlan, writtenSchedulePlan, writtenSearchPlan } from './writeWhilePlanning';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { goalContractSchema } from '../../../backend/src/ai/universal/goalContract';
@@ -10,9 +10,11 @@ const turn = { prompt: 'Why do leaves change colour?', hasAttachments: false, ha
 test('only a plain turn starts writing early', () => {
   assert.equal(canWriteWhilePlanning(turn), true);
   for (const change of [{ hasAttachments: true }, { hasProject: true }, { isBuildWork: true }, { prompt: '  ' }, { prompt: '/build a shop' },
-    { prompt: 'Search the web for train times' }, { prompt: 'Summarise https://example.com' }, { prompt: 'Explain this with sources' }]) {
+    { prompt: '@Web search train times' }]) {
     assert.equal(canWriteWhilePlanning({ ...turn, ...change }), false, JSON.stringify(change));
   }
+  // No other word holds the quick answer back: the model says itself when it needs the web.
+  for (const prompt of ['Search the web for train times', 'Summarise https://example.com', 'Is my shop online?']) assert.equal(canWriteWhilePlanning({ ...turn, prompt }), true, prompt);
 });
 
 test('the early request is a valid read-only contract that grants nothing but writing', () => {
@@ -175,4 +177,19 @@ test('a blocked plan says what to do when the only thing missing is a connected 
   assert.match(blockedReply(['COMPUTER_NOT_CONNECTED']), /Connect computer/);
   assert.match(blockedReply(['AUTH_REQUIRED', 'x']), /AUTH_REQUIRED · x/);
   assert.doesNotMatch(blockedReply([]), /capabilit|authorized/);
+});
+
+test('the model can start a web search or a scheduled task itself, with no plan to wait for', async () => {
+  const read = async (reply: string) => {
+    const early = startEarlyAnswer({}, new AbortController().signal, async (_body, options) => { options.onPartial?.(reply.slice(0, 9), false); options.onPartial?.(reply, true); return { response: reply } as never; });
+    return { words: await early.words, build: await early.build, direct: await early.direct };
+  };
+  const found = await read('[[more:search gold price Pakistan December 2026 | 24k gold rate Karachi today]]');
+  assert.deepEqual(found, { words: false, build: false, direct: { search: ['gold price Pakistan December 2026', '24k gold rate Karachi today'] } });
+  assert.deepEqual((await read(`[[more:search ${'long words '.repeat(40)}]]`)).direct, { search: ['long words '.repeat(11) + 'long'] });
+  assert.equal((await read('[[more:schedule]]')).direct, 'schedule');
+  assert.deepEqual(await read('[[more]]'), { words: false, build: false, direct: false });
+  const plan = writtenSearchPlan('gold price', ['a', 'b']).goalContract as unknown as Record<string, unknown>;
+  assert.deepEqual([plan.publicWebQuery, plan.publicWebQueries, plan.freshnessRequirement], ['a', ['b'], 'PREFERRED']);
+  assert.equal(writtenSchedulePlan('remind me').goalContract.scheduledTask, true);
 });

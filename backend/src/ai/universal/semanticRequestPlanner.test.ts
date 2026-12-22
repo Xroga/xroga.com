@@ -1,17 +1,13 @@
 import assert from 'node:assert/strict';
+import { MODEL_PROVIDER_TIMEOUT_MS } from '../openaiCompat.js';
 import { describe, it } from 'node:test';
 import { universalCapabilityRegistry } from '../../capabilities/index.js';
 import {
   dispatchForGoal,
-  enforceExplicitBusinessWorkflowControls,
-  enforceExplicitExecutionControls,
-  enforceExplicitPublicResearchControls,
-  enforceInlineAnswerIntent,
   executeHedgedPlannerFallback,
   interpreterModelOrder,
   planExplicitProjectBuild,
   plannerContractCoherenceError,
-  protocolSocialResponse,
   resolveStructuredGoalContract,
   selectPlannerRoutes,
   semanticPlannerCompletionOptions,
@@ -95,125 +91,6 @@ describe('semantic request dispatch', () => {
     }
     assert.equal(goalContractSchema.safeParse({ ...goal(), presentation: [{ kind: 'prose', heading: 'Answer', instruction: 'Explain.', authority: 'owner' }] }).success, false);
   });
-  it('preserves read and action capabilities for an explicit multi-app request', () => {
-    const previousKey = process.env.COMPOSIO_API_KEY;
-    process.env.COMPOSIO_API_KEY = 'test-key';
-    try {
-      const corrected = enforceExplicitBusinessWorkflowControls({
-        goalContract: goal({ requiredCapabilities: ['business.read'] }),
-        dispatch: 'chat', capabilityIds: ['business.read'], rationale: 'model collapsed request', blockers: [], usage: {} as never,
-      }, 'Find clients in my CRM and email them an introduction');
-      assert.deepEqual(corrected.capabilityIds, ['business.read', 'business.action']);
-      assert.equal(corrected.goalContract.semanticIntent, 'MIXED');
-      assert.equal(corrected.dispatch, 'chat');
-    } finally {
-      if (previousKey === undefined) delete process.env.COMPOSIO_API_KEY;
-      else process.env.COMPOSIO_API_KEY = previousKey;
-    }
-  });
-
-  it('keeps an explicit public web search out of connected-app discovery', () => {
-    const previousKey = process.env.DEEPSEEK_WEBSEARCH_FETCH_API;
-    process.env.DEEPSEEK_WEBSEARCH_FETCH_API = 'test-key';
-    try {
-      const misroutedGoal = goal({
-        semanticIntent: 'INVESTIGATE',
-        requiredCapabilities: ['business.read'],
-      });
-      const corrected = enforceExplicitPublicResearchControls({
-        goalContract: misroutedGoal,
-        dispatch: 'chat',
-        capabilityIds: ['business.read'],
-        rationale: 'model-selected app search',
-        blockers: [],
-        usage: {} as never,
-      }, 'Do the web searches and plan a trip to Europe from Pakistan');
-
-      assert.deepEqual(corrected.capabilityIds, ['research.public-web', 'conversation.respond']);
-      assert.equal(corrected.goalContract.freshnessRequirement, 'CURRENT_REQUIRED');
-      assert.equal(corrected.dispatch, 'chat');
-    } finally {
-      if (previousKey === undefined) delete process.env.DEEPSEEK_WEBSEARCH_FETCH_API;
-      else process.env.DEEPSEEK_WEBSEARCH_FETCH_API = previousKey;
-    }
-  });
-
-  it('reports provider unavailability instead of falling back to Composio for public search', () => {
-    const previousKey = process.env.DEEPSEEK_WEBSEARCH_FETCH_API;
-    delete process.env.DEEPSEEK_WEBSEARCH_FETCH_API;
-    try {
-      const corrected = enforceExplicitPublicResearchControls({
-        goalContract: goal({ requiredCapabilities: ['business.read'] }),
-        dispatch: 'chat',
-        capabilityIds: ['business.read'],
-        rationale: 'model-selected app search',
-        blockers: [],
-        usage: {} as never,
-      }, 'Search the web for flight fares');
-      assert.equal(corrected.dispatch, 'blocked');
-      assert.deepEqual(corrected.blockers, ['Web search is temporarily unavailable.']);
-    } finally {
-      if (previousKey !== undefined) process.env.DEEPSEEK_WEBSEARCH_FETCH_API = previousKey;
-    }
-  });
-
-  it('does not override connected-app reads or a request not to browse', () => {
-    const appPlan = {
-      goalContract: goal({ requiredCapabilities: ['business.read'] }),
-      dispatch: 'chat' as const,
-      capabilityIds: ['business.read'],
-      rationale: 'connected app read',
-      blockers: [],
-      usage: {} as never,
-    };
-    assert.equal(enforceExplicitPublicResearchControls(appPlan, 'Search my Gmail messages'), appPlan);
-    assert.equal(enforceExplicitPublicResearchControls(appPlan, 'Do not search the web; read my Gmail'), appPlan);
-  });
-
-  it('does not silently drop a requested app action after public web research', () => {
-    const plan = {
-      goalContract: goal({ requiredCapabilities: ['business.read'] }),
-      dispatch: 'chat' as const,
-      capabilityIds: ['business.read'],
-      rationale: 'model collapsed request',
-      blockers: [],
-      usage: {} as never,
-    };
-    const guarded = enforceExplicitPublicResearchControls(plan, 'Search the web for flights and email the results to Jane');
-    assert.equal(guarded.dispatch, 'blocked');
-    assert.match(guarded.blockers.join(' '), /no action was executed/i);
-    for (const prompt of [
-      'Search the web for flights and create a table in the connected spreadsheet.',
-      'Search the web for flights and create a table, then email the results to Jane.',
-    ]) assert.equal(enforceExplicitPublicResearchControls(plan, prompt).dispatch, 'blocked');
-  });
-
-  it('treats a requested inline chart or table as part of the public answer', () => {
-    const originalKey = process.env.DEEPSEEK_WEBSEARCH_FETCH_API;
-    process.env.DEEPSEEK_WEBSEARCH_FETCH_API = 'test-key';
-    try {
-      const plan = {
-        goalContract: goal(),
-        dispatch: 'chat' as const,
-        capabilityIds: ['conversation.respond'],
-        rationale: 'ordinary chat',
-        blockers: [],
-        usage: {} as never,
-      };
-      for (const prompt of [
-        'Search the web for seasonal migration and create a compact table.',
-        'Search the web for public trail data and create a chart in this answer.',
-      ]) {
-        const corrected = enforceExplicitPublicResearchControls(plan, prompt);
-        assert.equal(corrected.dispatch, 'chat');
-        assert.ok(corrected.capabilityIds.includes('research.public-web'));
-      }
-    } finally {
-      if (originalKey === undefined) delete process.env.DEEPSEEK_WEBSEARCH_FETCH_API;
-      else process.env.DEEPSEEK_WEBSEARCH_FETCH_API = originalKey;
-    }
-  });
-
   it('keeps a normal answer and public research out of the build path', () => {
     assert.equal(dispatchForGoal(goal(), ['conversation.respond']), 'chat');
     assert.equal(
@@ -247,81 +124,6 @@ describe('semantic request dispatch', () => {
     // The refusal in the 2026-12-22 recording: work in a program on the person's computer was "blocked" with no reason.
     assert.equal(dispatchForGoal(goal({ semanticIntent: 'MODIFY' }), ['computer.use', 'attachment.analyze']), 'chat');
     assert.equal(dispatchForGoal(goal({ semanticIntent: 'EXTERNAL_ACTION' }), ['computer.use']), 'chat');
-  });
-
-  it('routes the hosted file-backed calculator request to the native answer path', () => {
-    const planned = goal({ semanticIntent: 'MODIFY', requiredCapabilities: ['software.implement', 'validation.run'] });
-    const attachments = [{ name: 'workshop-notes.txt', mediaType: 'text/plain' }];
-    const message = 'Use my attached workshop notes to build an interactive gross revenue calculator with a reset. Chart and tabulate all attendance scenarios in the notes. Label the slider Attendees and let it change by one attendee at a time. Start at the initial attendance in the notes. No web search.';
-    const corrected = enforceInlineAnswerIntent(planned, { message, attachments });
-    assert.equal(corrected.semanticIntent, 'ANSWER');
-    assert.deepEqual(corrected.requiredCapabilities, ['conversation.respond', 'attachment.analyze']);
-    assert.equal(dispatchForGoal(corrected, corrected.requiredCapabilities), 'chat');
-
-    const inline = enforceInlineAnswerIntent(planned, {
-      message: 'Make a calculator in this answer with a slider for quantity.', attachments: [],
-    });
-    assert.deepEqual(inline.requiredCapabilities, ['conversation.respond']);
-  });
-
-  it('keeps software deliverables, external actions and explicit project controls on their existing routes', () => {
-    const planned = goal({ semanticIntent: 'MODIFY', requiredCapabilities: ['software.implement', 'validation.run'] });
-    const attachments = [{ name: 'notes.txt', mediaType: 'text/plain' }];
-    for (const message of [
-      'Build a calculator app with a slider and chart from the notes.',
-      'Build a calculator with a slider and chart from the notes, then deploy it.',
-      'Build a calculator with a slider and chart from the notes and send the result.',
-      'Build a calculator with a slider.',
-    ]) assert.equal(enforceInlineAnswerIntent(planned, { message, attachments }), planned);
-
-    const message = 'Make a calculator in this answer with a slider.';
-    for (const other of [
-      { ...planned, previewRequirement: 'REQUIRED' as const },
-      { ...planned, projectContext: { repo: 'owner/repository', branch: 'main', projectRoot: '/' } },
-      { ...planned, requiredCapabilities: [...planned.requiredCapabilities, 'business.action'] },
-      { ...planned, blockers: ['An input is missing.'] },
-    ]) assert.equal(enforceInlineAnswerIntent(other, { message, attachments }), other);
-  });
-
-  it('keeps standalone Office and PDF deliverables in chat even when the model selects a build', () => {
-    const planned = goal({ semanticIntent: 'MODIFY', requiredCapabilities: ['software.implement', 'validation.run'] });
-    for (const [message, attachments] of [
-      ['Create a DOCX proposal with editable sections.', []],
-      ['Create a PDF executive report from this attached dataset.', [{ name: 'report.csv', mediaType: 'text/csv' }]],
-      ['Create an XLSX budget spreadsheet with formulas.', []],
-      ['Create a professional PPTX slide deck from these supplied notes.', []],
-    ] as const) {
-      const answer = enforceInlineAnswerIntent(planned, { message, attachments: [...attachments] });
-      assert.equal(dispatchForGoal(answer, answer.requiredCapabilities), 'chat');
-      assert.deepEqual(answer.requiredCapabilities, ['conversation.respond', ...(attachments.length ? ['attachment.analyze'] : [])]);
-    }
-    for (const message of [
-      'Create a DOCX proposal, and send it to the client.',
-      'Create a PDF report and commit it to the repository.',
-      'Build an application with DOCX and PDF downloads.',
-      'Create a PPTX deck and upload it to the client drive.',
-    ]) assert.equal(enforceInlineAnswerIntent(planned, { message, attachments: [] }), planned);
-  });
-
-  it('delivers standalone code and sample tests in chat without converting project work', () => {
-    const planned = goal({ semanticIntent: 'MODIFY', requiredCapabilities: ['software.implement', 'validation.run'] });
-    for (const message of [
-      'Write a TypeScript function that groups a list of items by status, preserving first appearance. Include a test.',
-      'Show a Python snippet that converts a list of pairs to a dictionary.',
-      'Provide an example of a JavaScript function and explain its output.',
-    ]) {
-      const answer = enforceInlineAnswerIntent(planned, { message, attachments: [] });
-      assert.equal(answer.semanticIntent, 'ANSWER');
-      assert.deepEqual(answer.requiredCapabilities, ['conversation.respond']);
-      assert.equal(dispatchForGoal(answer, answer.requiredCapabilities), 'chat');
-    }
-    for (const message of [
-      'Write a TypeScript function in the repository and include a test.',
-      'Generate a function in a file in the project.',
-      'Write a grouping function and run tests.',
-      'Generate a complete downloadable app with a grouping function.',
-      'Write a function and deploy the changes.',
-    ]) assert.equal(enforceInlineAnswerIntent(planned, { message, attachments: [] }), planned);
   });
 
   it('rejects a connected-app action that claims it can produce a software Preview', () => {
@@ -394,136 +196,6 @@ describe('software-build planner correction', () => {
     assert.equal(dispatchForGoal(contract, contract.requiredCapabilities), 'build');
   });
 
-  it('preserves explicit Preview and no-deploy controls when the planner omits them', async () => {
-    let attempts = 0;
-    const interpretation = {
-      message:
-        'Create a lightweight reservation portal with validation and tests. Create a Preview, but do not deploy it.',
-      history: [],
-      attachments: [],
-      projectContext: null,
-    };
-
-    const contract = await resolveStructuredGoalContract(
-      async (hint) => {
-        attempts += 1;
-
-        return JSON.stringify(
-          hint
-            ? {
-                semanticIntent: 'MODIFY',
-                requiredCapabilities: ['software.implement', 'validation.run'],
-                freshnessRequirement: 'NONE',
-                deploymentRequirement: 'REQUESTED',
-                confidence: 0.9,
-              }
-            : {
-                semanticIntent: 'EXTERNAL_ACTION',
-                requiredCapabilities: ['business.action'],
-                freshnessRequirement: 'NONE',
-                confidence: 0.8,
-              },
-        );
-      },
-      1,
-      (value) => normalizePlannerDecisionCandidate(value, interpretation),
-    );
-
-    assert.equal(attempts, 2);
-    assert.equal(contract.previewRequirement, 'REQUIRED');
-    assert.equal(contract.deploymentRequirement, 'NONE');
-    assert.deepEqual(contract.requiredCapabilities, [
-      'software.implement',
-      'validation.run',
-    ]);
-  });
-
-  it('enforces explicit product controls at the API boundary before Connect can execute', () => {
-    const misroutedGoal = goal({
-      semanticIntent: 'EXTERNAL_ACTION',
-      previewRequirement: 'NONE',
-      deploymentRequirement: 'REQUESTED',
-      requiredCapabilities: ['business.action'],
-    });
-
-    const corrected = enforceExplicitExecutionControls(
-      {
-        goalContract: misroutedGoal,
-        dispatch: 'chat',
-        // The API boundary must not rely on this projection agreeing with the
-        // goal contract. A stale/partial projection was the production bug.
-        capabilityIds: ['conversation.respond'],
-        rationale: 'model-selected external action',
-        blockers: [],
-        usage: {
-          inputTokensUsed: 0,
-          outputTokensUsed: 0,
-          totalTokensUsed: 0,
-          inputTokensRemaining: 1,
-          outputTokensRemaining: 1,
-          totalTokensRemaining: 1,
-          percentUsed: 0,
-          quotaPeriodStart: '2026-10-01',
-          emergencyTokensAvailable: false,
-          emergencyTokensClaimedThisMonth: false,
-          totalLimit: 1,
-          planTier: 'free',
-        },
-      },
-      'Produce a compact scheduling portal with automated checks. Give me a runnable Preview without deploying it.',
-    );
-
-    assert.equal(corrected.dispatch, 'build');
-    assert.equal(corrected.goalContract.previewRequirement, 'REQUIRED');
-    assert.equal(corrected.goalContract.deploymentRequirement, 'NONE');
-    assert.deepEqual(corrected.capabilityIds, [
-      'software.implement',
-      'validation.run',
-    ]);
-  });
-
-  it('repairs a build dispatch whose goal contract still points at Connect', () => {
-    const corrected = enforceExplicitExecutionControls(
-      {
-        goalContract: goal({
-          semanticIntent: 'EXTERNAL_ACTION',
-          previewRequirement: 'REQUIRED',
-          deploymentRequirement: 'NONE',
-          requiredCapabilities: ['business.action'],
-        }),
-        dispatch: 'build',
-        capabilityIds: ['software.implement', 'validation.run'],
-        rationale: 'inconsistent planner projections',
-        blockers: [],
-        directResponse: 'I will use the connected scheduling service.',
-        usage: {
-          inputTokensUsed: 0,
-          outputTokensUsed: 0,
-          totalTokensUsed: 0,
-          inputTokensRemaining: 1,
-          outputTokensRemaining: 1,
-          totalTokensRemaining: 1,
-          percentUsed: 0,
-          quotaPeriodStart: '2026-10-01',
-          emergencyTokensAvailable: false,
-          emergencyTokensClaimedThisMonth: false,
-          totalLimit: 1,
-          planTier: 'free',
-        },
-      },
-      'Make a responsive clinic scheduler with tests. Create a Preview, but do not deploy it.',
-    );
-
-    assert.equal(corrected.dispatch, 'build');
-    assert.equal(corrected.directResponse, undefined);
-    assert.equal(corrected.goalContract.semanticIntent, 'MODIFY');
-    assert.equal(corrected.goalContract.previewRequirement, 'REQUIRED');
-    assert.equal(corrected.goalContract.deploymentRequirement, 'NONE');
-    assert.deepEqual(corrected.goalContract.requiredCapabilities, [
-      'software.implement',
-      'validation.run',
-    ]);
-  });
 });
 
 describe('semantic authority blockers', () => {
@@ -596,7 +268,7 @@ describe('semantic planner single-model delivery',()=>{
     const signal=new AbortController().signal;
     assert.deepEqual(semanticPlannerCompletionOptions(signal),{maxTokens:393216,temperature:0,json:true,reasoningMode:'none',signal});
     assert.equal(SEMANTIC_PLANNER_ROUTE_TIMEOUT_MS,SEMANTIC_PLANNER_DEFAULT_TOTAL_TIMEOUT_MS);
-    assert.ok(SEMANTIC_PLANNER_MAX_TOTAL_TIMEOUT_MS<60000);
+    assert.equal(SEMANTIC_PLANNER_MAX_TOTAL_TIMEOUT_MS,MODEL_PROVIDER_TIMEOUT_MS);
   });
   it('uses only the default while honoring current operator policy and circuit health',()=>{
     assert.deepEqual(interpreterModelOrder({}),['deepseek_v4_1_flash_1017']);
@@ -609,26 +281,6 @@ describe('semantic planner single-model delivery',()=>{
     await assert.rejects(resolveStructuredGoalContract(async()=>{calls++;return 'not JSON';}));assert.equal(calls,1);
     const contract=await resolveStructuredGoalContract(async()=>JSON.stringify({...goal({semanticIntent:'PROPOSE'}),commentary:'not part of the contract'}));
     assert.equal(contract.semanticIntent,'PROPOSE');assert.equal('commentary' in contract,false);
-  });
-});
-
-describe('social protocol fast path', () => {
-  it('answers only bounded social turns and never questions or attached requests', () => {
-    assert.match(protocolSocialResponse('hello') ?? '', /help you/i);
-    assert.match(protocolSocialResponse('Good evening — glad to be here.') ?? '', /help you/i);
-    assert.match(protocolSocialResponse('Hello there — nice to connect!') ?? '', /help you/i);
-    assert.equal(protocolSocialResponse('Can you build a parser?'), null);
-    assert.equal(protocolSocialResponse('hello?', false), null);
-    assert.equal(protocolSocialResponse('Hello — inspect this repository'), null);
-    assert.equal(protocolSocialResponse('hi', true), null);
-    for (const hello of ['hello, good evening!', 'Hi, how are you today?', 'how are you?', 'السلام علیکم', 'سلام، آپ کیسے ہیں؟', 'Assalam o alaikum kaise ho?', 'नमस्ते, आप कैसे हैं?', 'Bonjour, comment allez-vous ?', '¿cómo estás?', 'Привет, как дела?']) {
-      assert.ok(protocolSocialResponse(hello), hello);
-    }
-    assert.match(protocolSocialResponse('نمستے') ?? 'none', /none/);
-    assert.match(protocolSocialResponse('सलाम') ?? 'none', /none/);
-    for (const other of ['hello world program?', 'how are you going to fix my build', 'hi, make me a website', 'سلام کی تاریخ بتائیں', 'good evening plan for Dubai', 'salute']) {
-      assert.equal(protocolSocialResponse(other), null, other);
-    }
   });
 });
 
@@ -687,5 +339,23 @@ describe('plan input copy', () => {
     const clone = structuredClone({ a: 1 });
     assert.equal(typeof new AbortController().signal.addEventListener, 'function');
     assert.ok(clone);
+  });
+});
+
+describe('the model decides, not the words', () => {
+  it('no word in the message changes what the model decided', () => {
+    for (const [message, decided] of [
+      ['Build this video in my Blender app and show me a preview', { requiredCapabilities: ['computer.use'], previewRequirement: 'NONE' }],
+      ['Search the web, then email the results to Jane', { requiredCapabilities: ['research.public-web', 'business.action'], previewRequirement: 'NONE' }],
+      ['Create a preview of my calendar', { requiredCapabilities: ['business.read'], previewRequirement: 'NONE' }],
+    ] as const) {
+      const goal = normalizePlannerDecisionCandidate({ semanticIntent: 'ANSWER', freshnessRequirement: 'NONE', ...decided }, { message, history: [], attachments: [], projectContext: null } as never) as { requiredCapabilities: string[]; previewRequirement: string };
+      assert.deepEqual(goal.requiredCapabilities, [...decided.requiredCapabilities], message);
+      assert.equal(goal.previewRequirement, 'NONE', message);
+    }
+  });
+
+  it('a plan is not cut off before the provider itself would end it', () => {
+    assert.equal(SEMANTIC_PLANNER_DEFAULT_TOTAL_TIMEOUT_MS, MODEL_PROVIDER_TIMEOUT_MS);
   });
 });

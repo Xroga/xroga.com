@@ -51,7 +51,7 @@ test('actual semantic planner carries issued actor, platform reservation and exa
         });
       }
       const expectedPrompt = contextualLiteral?.message ??
-        (mode === 'misrouted-calculator' ? 'build an interactive calculator' : 'Explain a safe local parser');
+        (mode === 'model-decides' ? 'build an interactive calculator' : 'Explain a safe local parser');
       const system = body.messages[0].content as string;
       assert.match(system, /reader operates or sees drawn.*include the presentation outline and answerObligations/, 'A tool or drawing keeps its outline');
       assert.equal(system.split('Retrieve current public evidence through the configured provider adapter.').length, 2,
@@ -73,7 +73,7 @@ test('actual semantic planner carries issued actor, platform reservation and exa
         }], usage: { prompt_tokens: 3348, completion_tokens: 8192, total_tokens: 11540 } },
         { headers: { 'x-request-id': 'synthetic-truncated', 'x-zurelay-model': 'deepseek-v4.1-flash-1214' } });
       }
-      const decision = mode === 'misrouted-calculator'
+      const decision = mode === 'model-decides'
         ? { semanticIntent: 'MODIFY', requiredCapabilities: ['software.implement', 'validation.run'] }
         : { semanticIntent: 'ANSWER', requiredCapabilities: ['conversation.respond'] };
       const id = 'synthetic-planner-' + mode;
@@ -132,28 +132,32 @@ test('actual semantic planner carries issued actor, platform reservation and exa
     modelId: 'deepseek_v4_1_flash_1017', code: 'PLANNER_INVALID_OUTPUT', finish: 'length', outputTokens: 8192,
   });
   assert.doesNotMatch(JSON.stringify(warnings), /fixture-private-fragment/);
-  mode = 'misrouted-calculator';
+  mode = 'model-decides';
   const calculator = await planSemanticRequest({ ...request,
     message: 'Use the notes to build an interactive calculator with a slider and a chart.',
     attachments: [{ name: 'notes.txt', mediaType: 'text/plain' }],
   });
-  assert.equal(calculator.dispatch, 'chat');
-  assert.equal(calculator.goalContract.semanticIntent, 'ANSWER');
-  assert.deepEqual(calculator.capabilityIds, ['conversation.respond', 'attachment.analyze']);
-  assert.deepEqual([effects, reservations, settlements, receipts], [3, 3, 3, 3], 'Correct routing must not purchase another planner call');
+  // What the model decided stands: no word in the message rewrites it.
+  assert.equal(calculator.dispatch, 'build');
+  assert.equal(calculator.goalContract.semanticIntent, 'MODIFY');
+  assert.ok(calculator.capabilityIds.includes('software.implement'));
+  assert.deepEqual([effects, reservations, settlements, receipts], [3, 3, 3, 3], 'One message is one planner call');
 
   const literalRequest = { ...request, message: literalPrompt, history: [] };
   await assert.rejects(planSemanticRequest({ ...literalRequest, userId: foreign }), { code: 'RESOURCE_NOT_FOUND' });
   await assert.rejects(planSemanticRequest({ ...literalRequest, tenantContext: { ...context } }), { code: 'TENANT_AUTH_REQUIRED' });
-  mode = 'literal-answer';
+  mode = 'contextual-literal';
+  contextualLiteral = literalRequest;
   const literal = await planSemanticRequest(literalRequest);
+  contextualLiteral = undefined;
+  mode = 'literal-answer';
   assert.equal(literal.dispatch, 'chat');
   assert.equal(literal.directResponse, undefined);
   assert.equal(literal.goalContract.semanticIntent, 'ANSWER');
   assert.equal(literal.goalContract.freshnessRequirement, 'NONE');
   assert.deepEqual(literal.goalContract.requiredAuthorities, ['model:execute']);
   assert.deepEqual(literal.capabilityIds, ['conversation.respond']);
-  assert.deepEqual([effects, reservations, settlements, receipts], [3, 3, 3, 3]);
+  assert.deepEqual([effects, reservations, settlements, receipts], [4, 4, 4, 4]);
   const answer = await runChatPipeline({
     ...literalRequest, prompt: literalPrompt, goalContract: literal.goalContract,
     workspaceSearch: { prompt: literalPrompt },
@@ -162,7 +166,7 @@ test('actual semantic planner carries issued actor, platform reservation and exa
   assert.equal(answer.route.useResearch, false);
   assert.deepEqual(answer.completion, { status: 'complete' });
   assert.deepEqual(answer.responseSource, { format: 'xroga-openui-v1', text: '' });
-  assert.deepEqual([effects, reservations, settlements, receipts], [4, 4, 4, 4], 'Only the DeepSeek answer is admitted and settled');
+  assert.deepEqual([effects, reservations, settlements, receipts], [5, 5, 5, 5], 'Only the DeepSeek answer is admitted and settled');
 
   mode = 'contextual-literal';
   for (const context of [

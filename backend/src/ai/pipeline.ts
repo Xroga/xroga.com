@@ -29,7 +29,7 @@ import { hasVideoIndex, videoInspectionSkill } from './videoInspectionSkill.js';
 import { nativeDocumentDelivery, nativeDocumentPrompt, nativeDocumentRequiresAttachment, nativeDocumentRequiresPriorAnswer, plannedNativeDocument, requestedNativeDocumentFormat, type NativeDocumentFormat } from './nativeDocumentDownload.js';
 import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
 import { presentPublicResearchAnswer } from './researchAnswer.js';
-import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js';
+import { pressedWebSearch } from './workspacePublicSearch.js';
 import { nativeWrittenPrompt, shownThingsRule } from './nativeOpenUiPrompt.js';
 import { readerCity, readerCountry, readerInstruction } from './readerContext.js';
 import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
@@ -47,7 +47,6 @@ import { readPageNotes, sharedPageRead } from './pageText.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
 import { BUILDER_SKILLS, answerSkillGuidance } from './builderSkills.js';
-import {prepareSonnetConversation,requestedSonnetReason} from './sonnetApproval.js';
 import {
   buildVisionUserContent,
   chatCompletion,
@@ -1041,8 +1040,8 @@ function finalizeBuildTodos(
  * The model decides, in the call that writes the answer, whether words are the whole job. When they are, the reader sees
  * them at once instead of after the plan; when they are not, it says only the marker and the plan decides as before.
  */
-export const HAND_ON_RULE = 'Before anything else decide whether words written from your own knowledge are the whole job. They are NOT, and you reply with exactly [[more]] and nothing else, when: the message asks about or for any particular real place, landmark, person, organisation, product, business, price, rate, rule or event, or anything current (these are checked on the web and shown with pictures, even when you know the answer); something must be built or changed (app, website, page, tool, game, project); it needs their apps, accounts, computer, browser or files; it wants something done later, at a set time or again and again (a reminder, a regular check or report, an alert when something happens), or is about what they have scheduled that way, including stopping it; it asks for a map, a photo or picture of something real, or a downloadable file; or it changes something an earlier turn built. Otherwise (greetings, what you can do, translating, rewriting or summarising given text, creative writing, maths, calculators (also when the words are make or build a calculator), charts, graphs and diagrams of figures the person gave or of pure maths, writing or explaining code, general concepts that name no particular thing, personal matters) just answer directly, drawing any calculator, chart or diagram yourself. The cases above come first: a calculator or chart that needs a real price or rate is one of them, and so is an app, website or game to be built, even a small one.'
-  + ` One more thing: when you would reply [[more]] only because an app, website or game (never a calculator, converter or chart, which you draw yourself) has to be built, and nothing of theirs is needed for it, reply [[more:build]] instead. Something to be made in, with or by a program on their own computer is never that, whatever word they use: reply [[more]]. When the conversation already holds something built, begin the marker with its target: new for a separate product (anything that makes sense on its own, even of the same kind), or earlier for a change to what was built before, followed by the number of that build when numbered builds are listed, as in [[more:build new]] or [[more:build earlier 2]]. Inside that marker you may also name up to three of these that would help, as in [[more:build new, name, name]]: ${BUILDER_SKILLS.map((skill) => skill.name).join(', ')}.`;
+export const HAND_ON_RULE = 'Before anything else decide whether words written from your own knowledge are the whole job. Read what the whole message means, in any language: no single word decides it, and the same word (build, create, make, design, run) means different work in different messages. They are NOT, and you reply with exactly [[more]] and nothing else, when: the message asks about or for any particular real place, landmark, person, organisation, product, business, price, rate, rule or event, or anything current (these are checked on the web and shown with pictures, even when you know the answer); something must be built or changed (app, website, page, game, project); it needs their apps, accounts, computer, browser or files; it wants something done later, at a set time or again and again (a reminder, a regular check or report, an alert when something happens), or is about what they have scheduled that way, including stopping it; it asks for a map, a photo or picture of something real, or a downloadable file; or it changes something an earlier turn built. Otherwise (greetings, what you can do, translating, rewriting or summarising given text, creative writing, maths, calculators (also when the words are make or build a calculator), charts, graphs and diagrams of figures the person gave or of pure maths, writing or explaining code, general concepts that name no particular thing, personal matters) just answer directly, drawing any calculator, chart or diagram yourself. The cases above come first: a calculator or chart that needs a real price or rate is one of them, and so is an app, website or game to be built, even a small one.'
+  + ` A calculator, converter, chart, table or diagram the person can use or read right here is an answer you write and draw yourself, whatever word they use for making it, so none of the markers below is for it: just answer with it. Three jobs start at once from your reply, without waiting for a plan. First, when an answer written here from public facts on the web is the whole job, reply with a search marker: [[more:search, a space, the search you write for this message, and ]]. Write it short, in the language that finds the best sources, with the place, month or year when they matter; put | between two searches. It is only for a message that is finished once the answer is read: when anything is still to be done after the facts are found (sent, emailed, posted, saved, put in an app or a file, built, scheduled), or something of theirs has to be looked at, or it is a long report whose parts each need their own research, reply [[more]]. One search is enough for a single fact; for something they will choose, compare, buy or act on add one to three that each find what the others will not (official page, price, reviews, another option). Never put private details of theirs in a search. Second, when they want something done later, at a set time or again and again, or it is about what they have scheduled, and the work itself does not happen on their own computer, reply [[more:schedule]]. Third, when you would reply [[more]] only because an app, website or game (never a calculator, converter or chart, which you draw yourself) has to be built, and nothing of theirs is needed for it, reply [[more:build]] instead. That marker is only for software Xroga makes and shows here in the chat. Ask where the finished thing has to be: a video, scene, model, drawing, document, song or anything else to be made in, with or by a program, app or device of theirs is not that, whatever word they use for making it: reply [[more]]. When the conversation already holds something built, begin the marker with its target: new for a separate product (anything that makes sense on its own, even of the same kind), or earlier for a change to what was built before, followed by the number of that build when numbered builds are listed, as in [[more:build new]] or [[more:build earlier 2]]. Inside that marker you may also name up to three of these that would help, as in [[more:build new, name, name]]: ${BUILDER_SKILLS.map((skill) => skill.name).join(', ')}.`;
 
 export async function runChatPipeline(opts: {
   userId: string;
@@ -1178,18 +1177,10 @@ export async function runChatPipeline(opts: {
   }
 
   const typedWorkspacePrompt = opts.workspaceSearch?.prompt;
-  const explicitWorkspaceSearch = !!typedWorkspacePrompt && explicitlyRequestsWorkspaceWebSearch(typedWorkspacePrompt);
+  const explicitWorkspaceSearch = !!typedWorkspacePrompt && pressedWebSearch(typedWorkspacePrompt);
   const modelSelectedWorkspaceSearch = !!typedWorkspacePrompt && !!opts.goalContract?.publicWebQuery
     && opts.goalContract.requiredCapabilities.includes('research.public-web');
   const route = routeReadOnlyConversation(typedWorkspacePrompt ?? opts.prompt, opts.goalContract, explicitWorkspaceSearch, modelSelectedWorkspaceSearch);
-  if(requestedSonnetReason(opts.prompt)){
-    const usage = await checkQuotaBeforePreparation();
-    if(hasAttachments||route.kind==='research')throw new RuntimeFailure('CAPABILITY_UNSUPPORTED','The approved complex-model response supports text engineering work only. No alternate model or research request was made.');
-    const response=await prepareSonnetConversation(opts.modelScope??{context:requireTenantContext(opts.tenantContext),userId:opts.userId},opts.prompt,opts.history);
-    return {response,
-      intent:'model_approval',usage:usageToTokenUsage(usage),webSources:[],modelId:route.builder,route};
-  }
-
   if (!opts.goalContract && isBuildPrompt(opts.prompt) && route.kind.startsWith('build')) {
     await checkQuotaBeforePreparation();
     const err = new Error('USE_BUILD_PIPELINE');
@@ -1283,7 +1274,7 @@ export async function runChatPipeline(opts: {
     && opts.goalContract?.freshnessRequirement === 'CURRENT_REQUIRED'
     && !opts.goalContract.deliverables.length && !formats.length
     && !answerContract.requirements.some(item => item.origin === 'requested' && item.formats.some(format => format !== 'prose'))
-    && isDirectCurrentFactLookup(opts.prompt);
+    && opts.goalContract.contextComplexity === 'low';
   const userContent =
     (route.kind === 'research' && researchBlock
       ? researchSynthesisPrompt(promptWithProjectEvidence, withoutCredentialLines(researchBlock), directPublicLookup)
@@ -1574,8 +1565,6 @@ export async function runBuildPipeline(opts: {
 }): Promise<BuildPipelineResult> {
   const tenantContext=requireTenantContext(opts.tenantContext);
   requireResourceOwner(tenantContext,opts.userId);
-  if(requestedSonnetReason(opts.prompt))throw new RuntimeFailure('CAPABILITY_UNSUPPORTED',
-    'Sonnet requires the separate capped engineering-response approval in Workspace conversation. It cannot silently replace a model inside a repository build. No build or model request was started.');
   opts={...opts,userId:tenantContext.userId};
   const runId = opts.runId ?? randomUUID();
   const trace = new RunTrace(runId, opts.userId);

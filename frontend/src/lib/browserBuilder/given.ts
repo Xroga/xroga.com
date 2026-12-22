@@ -15,12 +15,8 @@ export function givenWithBuild(
   const kept = history
     .map(({ role, content }) => ({ role, content: content.replace(/```xroga-build\s*([^\s`]*)\s*```/g, (_all, id: string) => (built?.(id) ? `(${built(id)})` : '')).trim() }))
     .filter((message) => message.content);
-  // The latest turns, and the very first one: the first message of a chat usually holds the requirements that still
-  // bind (a style, a language, what not to use), which the last few turns no longer repeat.
-  const said = (kept.length > 6 ? [kept[0]!, ...kept.slice(-5)] : kept)
-    .map((message) => `${message.role === 'user' ? 'Person' : 'Xroga'}: ${message.content.slice(0, 5_000)}`)
-    .join('\n\n')
-    .slice(-30_000);
+  // The whole conversation: a requirement given once (a style, a language, what not to use) binds however long ago it was said.
+  const said = kept.map((message) => `${message.role === 'user' ? 'Person' : 'Xroga'}: ${message.content}`).join('\n\n');
   // Only files held as data are sent; the server never fetches an address given as a file.
   const files = (attachments ?? []).filter((file) => file.url.startsWith('data:')).slice(0, 25).map(({ url, name, mimeType }) => ({ url, name, mimeType }));
   const usable = others.filter((other) => Object.keys(other.files).length);
