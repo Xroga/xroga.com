@@ -86,3 +86,33 @@ test('a long chat keeps its first message with the latest turns', () => {
   assert.match(given?.material ?? '', /turn 11/);
   assert.doesNotMatch(given?.material ?? '', /turn 3\b/);
 });
+
+test('every new look-up in a step is answered, and its notes add up', async () => {
+  const replies: Written[] = [
+    { need: { read: [], search: [], web: ['stripe checkout docs'] } },
+    { need: { read: [], search: [], web: ['stripe webhooks'] } },
+    { need: { read: [], search: [], web: [], docs: ['supabase auth'] } },
+    { 'index.html': 'done' },
+  ];
+  const seen: Array<string | undefined> = [];
+  let looks = 0;
+  const done = await runBuild(newBuildSession('5', 'x'), { ...base,
+    write: async (_r, _p, _e, _s, _b, more) => { seen.push(more?.notes); return replies.shift()!; },
+    look: async (need) => { looks++; return { files: {}, notes: 'found ' + JSON.stringify(need.web.length ? need.web : need.docs) }; } });
+  assert.equal(done.status, 'done');
+  assert.equal(looks, 3);
+  assert.match(seen[3]!, /checkout[\s\S]*webhooks[\s\S]*supabase/);
+});
+
+test('the same look-up again gets a reminder, a third time asks the person', async () => {
+  const same: Written = { need: { read: [], search: [], web: ['Stripe docs '] } };
+  let looks = 0;
+  const notes: Array<string | undefined> = [];
+  const stopped = await runBuild(newBuildSession('6', 'x'), { ...base,
+    write: async (_r, _p, _e, _s, _b, more) => { notes.push(more?.notes); return { need: { read: [], search: [], web: [notes.length % 2 ? 'stripe docs' : ' Stripe docs'] } }; },
+    look: async () => { looks++; return { files: {}, notes: 'docs' }; } });
+  assert.equal(looks, 1, 'looked up once');
+  assert.match(notes[2]!, /already shown above/);
+  assert.equal(stopped.status, 'needs_reader');
+  void same;
+});
