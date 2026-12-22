@@ -25,7 +25,7 @@ const plan = z.array(z.string());
 const part = z.object({ files: z.array(path).min(1).max(40), others: z.array(path).max(120), agreement: z.string(), first: z.boolean() }).strict();
 /** What the person gave with the request: files they attached (as data, never an address to fetch) and the chat before it. */
 const given = {
-  attachments: z.array(z.object({ url: z.string().startsWith('data:').max(8_000_000), name: z.string().max(200).optional(), mimeType: z.string().max(100).optional() }).strict()).max(8).optional(),
+  attachments: z.array(z.object({ url: z.string().startsWith('data:').max(8_000_000), name: z.string().max(200).optional(), mimeType: z.string().max(100).optional() }).strict()).max(25).optional(),
   material: z.string().optional(),
 };
 /** How the page looked on a phone screen, drawn by the reader's own browser. */
