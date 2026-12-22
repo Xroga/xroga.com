@@ -60,3 +60,9 @@ A first Blender run showed a wrong "complete": that was the script marking a sti
 3. Owner decision on per-window approval for GUI actions in "Approve for me".
 4. Durable run record on the server (resume from another device) if the owner wants it; today it is browser-local.
 5. ImageMagick, Godot and Vite runs; a Mac run.
+
+## Step errors of 2026-12-21, 18:35-19:04 UTC (24)
+
+- 500, 15 times: the model's host refused the call (`invalid_request`). Two were logged as `content_policy_violation`; the reason for the other 13 was not logged. The same input was refused 5, 3 and 6 times and then accepted. Not fixed: the browser asks again until it is accepted. From now on `[computer-step-failed]` records status and code.
+- 502, 8 times: the reply had no text (5 native tool calls, 3 thinking only). The correction in the route was skipped because an empty reply arrives as an error. Fixed in `takeComputerStep`, with unit tests; not yet seen against the live model.
+- 504, once: the model was silent for 75 s and the stall guard stopped it.
