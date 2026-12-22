@@ -53,6 +53,43 @@ test('children wait for their dependencies and are blocked when one fails', asyn
   assert.ok(!order.includes('b'));
 });
 
+test('when one part fails for good, the combined answer still uses the parts that finished and names the missing one', async () => {
+  let joinInputs: Record<string, string> = {};
+  const run = SubAgentRun.create('r2b', { id: 'root', title: 'root', prompt: 'p' }, {
+    store: new MemoryCheckpointStore(),
+    execute: async ctx => {
+      if (ctx.task.id === 'root') {
+        await ctx.spawn([
+          { id: 'api', title: 'API work', prompt: 'api', maxAttempts: 1 },
+          { id: 'ui', title: 'UI work', prompt: 'ui' },
+        ], { id: 'join', title: 'join', prompt: 'combine' });
+        return ok('spawned');
+      }
+      if (ctx.task.id === 'api') return { state: 'failed' as const, detail: 'provider down' };
+      if (ctx.task.id === 'join') { joinInputs = ctx.inputs; return ok('combined'); }
+      return ok('ui done');
+    },
+  });
+  const { snapshot } = await run.run();
+  assert.equal(snapshot.tasks.find(t => t.id === 'join')!.state, 'succeeded');
+  assert.equal(snapshot.tasks.find(t => t.id === 'ui')!.attempts, 1, 'the finished part is not run again');
+  assert.equal(joinInputs.ui, 'ui done');
+  assert.match(joinInputs.api!, /API work.*could not be finished.*provider down/);
+});
+
+test('a combining step does not run when every part failed', async () => {
+  const run = SubAgentRun.create('r2c', { id: 'root', title: 'root', prompt: 'p' }, {
+    store: new MemoryCheckpointStore(),
+    execute: async ctx => {
+      if (ctx.task.id === 'root') { await ctx.spawn([{ id: 'a', title: 'a', prompt: 'a', maxAttempts: 1 }], { id: 'join', title: 'join', prompt: 'c' }); return ok('spawned'); }
+      if (ctx.task.id === 'join') return ok('should not run');
+      return { state: 'failed' as const, detail: 'boom' };
+    },
+  });
+  const { snapshot } = await run.run();
+  assert.equal(snapshot.tasks.find(t => t.id === 'join')!.state, 'blocked');
+});
+
 test('cycles, unknown dependencies, duplicate ids and a child repeating its ancestor are rejected', () => {
   const g = buildTaskGraph('r3', [{ id: 'root', title: 'root' }]);
   g.tasks[0]!.prompt = 'same';
