@@ -1250,11 +1250,10 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         rt.runs.load(ctx.userId, row.runId).then(record => active(localRecord(record, ctx.userId))),
       ]);
     };
-    // The timer below re-checks every 2.5 s for as long as the turn lasts and aborts the turn the moment a check fails, so the
-    // turn's own back-to-back checks (before the reservation, after it, after the answer) reuse a pass that finished less than
-    // 5 s ago instead of each waiting on the far database again. One pass takes about 2 s there; with a 1.5 s reuse window and a
-    // check every second the closing check nearly always waited for a fresh pass (2-7 s per turn outside the provider call).
-    // A failed check is never reused, and the first check before any spend is always fresh.
+    // The timer below re-checks every second for as long as the turn lasts and aborts the turn the moment a check fails, so the
+    // turn's own back-to-back checks reuse a pass that finished less than 1.5 s ago instead of each waiting on the far database
+    // again. The closing check after the answer runs beside the save of the settled spend, which waits on the same database
+    // anyway, so it no longer adds its own 2 s. A failed check is never reused.
     const checks = { count: 0, ms: 0 };
     let running: Promise<void> | undefined;
     let passedAt = -Infinity;
@@ -1268,13 +1267,13 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       ).finally(() => { running = undefined; });
       return running;
     };
-    const revalidate = (): Promise<void> => (performance.now() - passedAt < 5_000 ? Promise.resolve() : check());
+    const revalidate = (): Promise<void> => (performance.now() - passedAt < 1_500 ? Promise.resolve() : check());
     // A failed check is not reused, so the check before the model call runs again and answers for it.
     await Promise.all([charged, check().catch(() => undefined)]);
     const abort = new AbortController();
     const disconnect = () => { if (!res.writableFinished) abort.abort(); };
     res.once('close', disconnect);
-    const timer = setInterval(() => void check().catch(() => abort.abort()), 2_500);
+    const timer = setInterval(() => void check().catch(() => abort.abort()), 1_000);
     const digest = createHash('sha256').update(`local-browser:${row.runId}:${turn}`).digest('hex');
     const started = performance.now();
     const timings: Record<string, number> = {};
@@ -1302,10 +1301,10 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         cachedInputTokens: result.usage.prompt_tokens_details?.cached_tokens,
         reasoningTokens: result.usage.completion_tokens_details?.reasoning_tokens,
       });
-      await revalidate();
+      // The settled spend is saved whatever the check finds (it only lowers the charge); the answer is sent only if both pass.
       row.state.productManifest.localBrowserSpendMicros = priorSpend + settled;
       const saveStarted = performance.now();
-      await rt.runs.stateStore(ctx.userId, () => lease).save(row.state);
+      await Promise.all([revalidate(), rt.runs.stateStore(ctx.userId, () => lease).save(row.state)]);
       timings.save = Math.round(performance.now() - saveStarted);
       console.info('[browser-turn]', { runId: row.runId, turn, model: MODEL, providerModel: result.model, providerRequestId, toolCalls: choice.message.tool_calls?.length ?? 0,
         finishReason: choice.finish_reason, timings, checks, requestBytes,

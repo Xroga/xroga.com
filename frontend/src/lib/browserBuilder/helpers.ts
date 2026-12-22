@@ -795,10 +795,10 @@ function matches(field, condition, value) {
 
 const SAFE = `
 /**
- * Server calls to an address a person typed or saved. safeFetch resolves the name and refuses private, loopback,
- * link-local and other internal addresses before connecting and again on every redirect, gives the call a time limit
- * and caps the reply size. It cannot stop a name whose answer changes between the check and the connection; for that,
- * also block internal ranges in the host firewall.
+ * Server calls to an address a person typed or saved. safeFetch resolves the name, refuses private, loopback,
+ * link-local and other internal addresses, and then connects to exactly the address it checked (the name is not looked
+ * up a second time, so it cannot be switched to an internal one in between). Every redirect is checked the same way,
+ * the call has a time limit and the reply a size limit. Certificates are still checked against the name.
  *   const reply = await safeFetch(userUrl, { headers: { authorization: 'Bearer ' + key } }, { timeoutMs: 15000 });
  *   reply.status, reply.headers, reply.text, reply.json(); if (needsReconnect(reply)) ask the person to connect again.
  */
@@ -823,6 +823,9 @@ function privateAddress(ip) {
   return first === 0x2002 || (first === 0x2001 && (second === 0 || second === 0xdb8));
 }
 async function checkAddress(address) {
+  return (await publicTarget(address)).url;
+}
+async function publicTarget(address) {
   var url = new URL(address);
   if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Only web addresses are allowed: ' + url.protocol);
   if (url.username || url.password) throw new Error('Addresses with a user part are refused');
@@ -830,7 +833,37 @@ async function checkAddress(address) {
   var host = url.hostname.replace(/^\\[|\\]$/g, '');
   var found = await dns.promises.lookup(host, { all: true });
   if (!found.length || found.some(function (f) { return privateAddress(f.address); })) throw new Error('Refused: ' + host + ' is not a public address');
-  return url;
+  return { url: url, address: found[0].address, family: found[0].family };
+}
+async function pinnedRequest(target, init, timeoutMs, limit) {
+  var http = await import(target.url.protocol === 'https:' ? 'node:https' : 'node:http');
+  var headers = {};
+  new Headers(init.headers || {}).forEach(function (value, key) { headers[key] = value; });
+  return new Promise(function (resolve, reject) {
+    var request = http.request(target.url, {
+      method: init.method || 'GET', headers: headers,
+      // The connection goes to the address that was checked, never to a fresh answer for the name.
+      lookup: function (_host, options, done) {
+        if (options && options.all) done(null, [{ address: target.address, family: target.family }]);
+        else done(null, target.address, target.family);
+      },
+    }, function (response) {
+      var chunks = [], size = 0;
+      var declared = Number(response.headers['content-length']);
+      if (declared > limit) { request.destroy(new Error('The reply is larger than ' + limit + ' bytes')); return; }
+      response.on('data', function (chunk) {
+        size += chunk.length;
+        if (size > limit) { request.destroy(new Error('The reply is larger than ' + limit + ' bytes')); return; }
+        chunks.push(chunk);
+      });
+      response.on('end', function () { clearTimeout(timer); resolve({ status: response.statusCode, headers: response.headers, bytes: concatBytes(chunks, size) }); });
+      response.on('error', function (error) { clearTimeout(timer); reject(error); });
+    });
+    var timer = setTimeout(function () { request.destroy(new Error('The call took longer than ' + timeoutMs + ' ms')); }, timeoutMs);
+    request.on('error', function (error) { clearTimeout(timer); reject(error); });
+    if (init.body != null) request.write(typeof init.body === 'string' || init.body instanceof Uint8Array ? init.body : JSON.stringify(init.body));
+    request.end();
+  });
 }
 async function safeFetch(address, init, opts) {
   init = Object.assign({}, init || {});
@@ -838,9 +871,9 @@ async function safeFetch(address, init, opts) {
   var limit = opts.maxBytes || 5 * 1024 * 1024, hops = opts.maxRedirects == null ? 5 : opts.maxRedirects;
   var current = String(address);
   for (var hop = 0; ; hop++) {
-    await checkAddress(current);
-    var res = await fetch(current, Object.assign({}, init, { redirect: 'manual', signal: AbortSignal.timeout(opts.timeoutMs || 15000) }));
-    var to = res.headers.get('location');
+    var target = await publicTarget(current);
+    var res = await pinnedRequest(target, init, opts.timeoutMs || 15000, limit);
+    var to = res.headers.location;
     if (res.status >= 300 && res.status < 400 && to) {
       if (hop >= hops) throw new Error('Too many redirects');
       var next = new URL(to, current);
@@ -855,18 +888,8 @@ async function safeFetch(address, init, opts) {
       if (res.status === 303 || ((res.status === 301 || res.status === 302) && init.method && init.method !== 'GET')) { init.method = 'GET'; delete init.body; }
       continue;
     }
-    var declared = Number(res.headers.get('content-length'));
-    if (declared > limit) throw new Error('The reply is larger than ' + limit + ' bytes');
-    var reader = res.body ? res.body.getReader() : null, chunks = [], size = 0;
-    while (reader) {
-      var part = await reader.read();
-      if (part.done) break;
-      size += part.value.length;
-      if (size > limit) { await reader.cancel(); throw new Error('The reply is larger than ' + limit + ' bytes'); }
-      chunks.push(part.value);
-    }
-    var text = new TextDecoder().decode(chunks.length === 1 ? chunks[0] : concatBytes(chunks, size));
-    return { status: res.status, ok: res.ok, url: current, headers: redact(Object.fromEntries(res.headers)), text: text, json: function () { return JSON.parse(text); } };
+    var text = new TextDecoder().decode(res.bytes);
+    return { status: res.status, ok: res.status >= 200 && res.status < 300, url: current, headers: redact(res.headers), text: text, json: function () { return JSON.parse(text); } };
   }
 }
 function concatBytes(chunks, size) { var out = new Uint8Array(size), at = 0; chunks.forEach(function (c) { out.set(c, at); at += c.length; }); return out; }
