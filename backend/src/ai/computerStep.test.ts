@@ -444,3 +444,14 @@ test('a reply of undecodable characters is never the final answer: the model is 
   assert.equal(asked.length, 2);
   assert.doesNotMatch(asked[1]!, /\uFFFD/);
 });
+
+test('a program written, run and looked at is shown to the model as the one action it can be sent as', () => {
+  const turn = (tool: string, args: Record<string, unknown>, result = 'ok') => ({ tool, args, result });
+  const shown = (turns: unknown[]) => computerStepMessages(computerStepSchema.parse({ request: 'a scene', computer: 'Windows', attempt: '3b241101-e2bb-4255-8caf-4136c566a962', turns })).filter(message => message.role === 'assistant').map(message => JSON.parse(String(message.content)));
+  const run = turn('run', { command: 'go', cwd: 'C:/a' }), see = turn('see', { path: 'C:/a/r.png' });
+  assert.deepEqual(shown([turn('write', { path: 'C:/a/s.py', text: 'x' }), run, see]), [{ tool: 'write', args: { path: 'C:/a/s.py', text: 'x', command: 'go', cwd: 'C:/a', see: 'C:/a/r.png' } }]);
+  assert.deepEqual(shown([turn('edit', { path: 's', old: '1', new: '2' }), turn('edit', { path: 's', old: '3', new: '4' }), run]), [{ tool: 'write', args: { path: 's', edits: [{ old: '1', new: '2' }, { old: '3', new: '4' }], command: 'go', cwd: 'C:/a' } }]);
+  assert.deepEqual(shown([turn('write', { path: 'a', text: 'x' }), see, run]).map(call => call.tool), ['write', 'see', 'run']);
+  const both = computerStepMessages(computerStepSchema.parse({ request: 'a', computer: 'Windows', attempt: '3b241101-e2bb-4255-8caf-4136c566a962', turns: [turn('write', { path: 'a', text: 'x' }, 'saved'), turn('run', { command: 'go' }, 'Failed: no such thing')] })).at(-1)!;
+  assert.match(String(both.content), /Result of write[\s\S]*saved[\s\S]*Result of run[\s\S]*Failed: no such thing/);
+});

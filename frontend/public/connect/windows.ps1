@@ -1813,6 +1813,8 @@ function Start-Job-Here([string]$file, [string]$arguments, [string]$cwd, $job) {
   $start.RedirectStandardOutput = $true
   $start.RedirectStandardError = $true
   $job.process = [Diagnostics.Process]::Start($start)
+  # A render or a build uses every core. It is as fast on an idle computer, and gives way to the person and their browser.
+  try { $job.process.PriorityClass = 'BelowNormal' } catch {}
   $job.sinks = @(foreach ($name in $job.out, $job.err) { New-Object IO.FileStream($name, 'Create', 'Write', 'ReadWrite', 1) })
   $job.copies = @($job.process.StandardOutput.BaseStream.CopyToAsync($job.sinks[0]), $job.process.StandardError.BaseStream.CopyToAsync($job.sinks[1]))
 }

@@ -1897,6 +1897,10 @@ def work(op, a):
         with open(job['out'], 'wb') as out, open(job['err'], 'wb') as err:
             job['process'] = subprocess.Popen(line, cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True,
                                               env={'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': box, 'TMPDIR': box, 'LANG': 'C.UTF-8'} if box else None)
+        try:  # a render uses every core: it gives way to the person and their browser
+            os.setpriority(os.PRIO_PROCESS, job['process'].pid, 5)
+        except OSError:
+            pass
         STATE['jobs'][number] = job
         wait_job(job, 15000 if a.get('waitMs') is None else a['waitMs'])
         return dict(read_job(job), **({'sandbox': box} if box else {}))
