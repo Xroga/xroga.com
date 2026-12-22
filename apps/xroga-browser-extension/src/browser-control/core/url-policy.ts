@@ -130,6 +130,23 @@ export function publicOnlyAllows(rule: PublicOnlyRule, url: string): boolean {
   return rule.paths.some(p => (p === '/' ? path === '/' : path === p || path.startsWith(`${p}/`)));
 }
 
+/**
+ * This computer and its own network: localhost, names without a dot, .local/.internal names, and private, loopback and link-local addresses. Everything else on
+ * the public internet opens, on any port and by address too (the founder: every site enabled by default, no blank pages, 2026-12-23).
+ */
+export function isPrivateHost(rawHost: string): boolean {
+  const host = rawHost.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host.includes('.') && !host.includes(':')) return true;
+  if (/\.(?:local|localhost|internal|home\.arpa|lan)$/.test(host) || host === 'localhost') return true;
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+  }
+  if (host.includes(':')) return host === '::1' || host === '::' || /^(?:fc|fd|fe8|fe9|fea|feb)/.test(host) || host.startsWith('::ffff:');
+  return false;
+}
+
 export function allows(policy: UrlPolicy, url: string): boolean {
   if (policy.publicOnly && url !== 'about:blank' && !publicOnlyAllows(policy.publicOnly, url)) return false;
   if (policy.publicHttps && url !== 'about:blank') {
@@ -143,11 +160,7 @@ export function allows(policy: UrlPolicy, url: string): boolean {
         (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
         parsed.username ||
         parsed.password ||
-        parsed.port ||
-        !host.includes('.') ||
-        /^[\d.]+$/.test(host) ||
-        host.includes(':') ||
-        /\.(?:local|localhost|internal|home\.arpa)$/.test(host)
+        isPrivateHost(host)
       )
         return false;
     } catch {

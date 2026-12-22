@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 // Xroga packages the browser agent without its developer entry points.
 import { createHash, createPublicKey } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
@@ -16,6 +17,13 @@ const productPermissions = !autorun || !!process.env.WXT_PRODUCT_PERMISSIONS;
 // XROGA_LOCAL_BROWSER_DEVICE_EXTENSION_ID on the API). Without it Chrome makes an ID from the folder and Connect is
 // refused. The Chrome Web Store gives an item its own, so a store upload is built with WXT_XROGA_STORE=1.
 const XROGA_PUBLIC_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1XvCcB6ClX4GqiFavhrElGB4ewksHiC28tBYuCna071NRUQQnxNNqb1PE+NuSnl7ZY7Kbf1WRIXmm82HQrBi1TDuS+4HxbHCn00+nwaCPkr+VyRmUq6Wh6UgxXXnl2DKDKawz+5LMx0PkTQqd2HKumF7iJnq3ovj+MjVM9amTwWHnj8euDgomonqV9icYxfzwuRpTmaS1dsUM358NzjmBgPiVv3BUCrwyHTeiwe/LSaHpunH07XcqgYug78fFeBsUlDguAgj4gpV4RNgbG3uOAYM9nkmrYELGdWQPP6qDQwMSsr9yETzeub3L9PFs1KsFJwNeZsJxeCFO/wXiAXj4wIDAQAB';
+// Shown in chrome://extensions next to the version, so a tester and the team can tell which build is installed (every build said 0.3.0, and an old test zip
+// looked like the current extension, 2026-12-23).
+const BUILD_NAME = (() => {
+  let commit = '';
+  try { commit = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { commit = ''; }
+  return `0.3.0 · ${new Date().toISOString().slice(0, 10)}${commit ? ` · ${commit}` : ''}`;
+})();
 const manifestKey = process.env.WXT_XROGA_EXTENSION_PUBLIC_KEY?.trim()
   || (autorun || process.env.WXT_XROGA_STORE ? undefined : XROGA_PUBLIC_KEY);
 if (manifestKey) {
@@ -62,7 +70,7 @@ export default defineConfig({
       : 'Use Xroga to work in your own Chrome tabs, with live actions and approval controls.',
     default_locale: 'en',
     // The harness build keeps the pinned extension id when a key is given, so a device enrolled against the real backend is bound to it.
-    ...(autorun ? (manifestKey ? { key: manifestKey } : {}) : { version: '0.3.0', ...(manifestKey ? { key: manifestKey } : {}) }),
+    ...(autorun ? (manifestKey ? { key: manifestKey } : {}) : { version: '0.3.0', version_name: BUILD_NAME, ...(manifestKey ? { key: manifestKey } : {}) }),
     minimum_chrome_version: '125',
     ...(autorun
       ? {
@@ -76,7 +84,8 @@ export default defineConfig({
           content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
         }
       : {
-          host_permissions: ['https://*/*'],
+          // Every web page, http as well as https, so a plain-http site never ends as a blank tab (founder, 2026-12-23: all sites enabled by default).
+          host_permissions: ['https://*/*', 'http://*/*'],
           ...permissionLists('xroga'),
           action: { default_icon: 'icon-32.png', default_title: 'Open Xroga Browser Automation' },
           icons: { 16: 'icon-16.png', 32: 'icon-32.png', 48: 'xroga-icon-48.png', 128: 'icon-128.png' },

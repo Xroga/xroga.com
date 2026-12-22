@@ -36,7 +36,11 @@ describe('public pages of a domain whose app is blocked', () => {
     expect(allows(policy, 'http://localhost/')).toBe(false);
     expect(allows(policy, 'http://192.168.1.1/')).toBe(false);
     expect(allows(policy, 'http://router.local/')).toBe(false);
-    expect(allows(policy, 'http://example.com:8080/')).toBe(false);
+    expect(allows(policy, 'http://example.com:8080/')).toBe(true);
+    expect(allows(policy, 'http://93.184.216.34/')).toBe(true);
+    expect(allows(policy, 'http://10.0.0.5/')).toBe(false);
+    expect(allows(policy, 'http://[::1]/')).toBe(false);
+    expect(allows(policy, 'https://user:pw@example.com/')).toBe(false);
     expect(allows(policy, 'ftp://example.com/')).toBe(false);
   });
 

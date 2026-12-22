@@ -73,11 +73,35 @@ type Json = Record<string, unknown>;
 
 const str = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 
+// The public place search answers one request a second per user and refuses more with 429 or 629; several cities asked at once all failed but the first
+// (live run 2026-12-23). Its requests wait their turn here, a little over a second apart, and a refusal is asked again after a pause.
+const SPACED_HOST = 'nominatim.openstreetmap.org';
+const SPACING_MS = 1_100;
+let spacedTail: Promise<void> = Promise.resolve();
+let spacedLast = 0;
+function spaced(signal: AbortSignal): Promise<void> {
+  const turn = spacedTail.then(async () => {
+    const wait = spacedLast + SPACING_MS - Date.now();
+    if (wait > 0) await new Promise<void>((resolve, reject) => {
+      const t = setTimeout(resolve, wait);
+      signal.addEventListener('abort', () => { clearTimeout(t); reject(signal.reason); }, { once: true });
+    });
+    spacedLast = Date.now();
+  });
+  spacedTail = turn.catch(() => undefined);
+  return turn;
+}
+
 async function getJson(url: string, deps: ProspectDeps, init: RequestInit = {}): Promise<unknown> {
   if (deps.allowed && !deps.allowed(url)) throw new Error('blocked in Settings');
-  const response = await (deps.fetch ?? fetch)(url, { ...init, credentials: 'omit', signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]) });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.json();
+  const limited = url.includes(SPACED_HOST) && !deps.fetch;
+  for (let attempt = 0; ; attempt++) {
+    if (limited) await spaced(deps.signal);
+    const response = await (deps.fetch ?? fetch)(url, { ...init, credentials: 'omit', signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]) });
+    if (response.ok) return response.json();
+    if (!limited || ![429, 503, 629].includes(response.status) || attempt >= 3) throw new Error(`HTTP ${response.status}`);
+    await new Promise(resolve => setTimeout(resolve, 2_000 * (attempt + 1)));
+  }
 }
 
 function fit(lines: string[]): string {
