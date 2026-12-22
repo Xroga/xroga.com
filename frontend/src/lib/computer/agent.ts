@@ -154,8 +154,19 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
 const handles = (args: Record<string, unknown>) => Object.fromEntries(['path', 'to', 'command', 'window', 'name', 'id', 'target', 'url', 'find', 'from']
   .filter(key => args[key] !== undefined).map(key => [key, typeof args[key] === 'string' ? (args[key] as string).slice(0, 200) : args[key]]));
 
+/** The first line of the note that stands in for steps left out of what is sent to the model. */
+const LEDGER = 'Earlier steps, done and left out of this list to fit:';
+const isLedger = (turn: Turn) => turn.tool === 'info' && turn.result.startsWith(LEDGER);
+const LEDGER_LINES = 400;
+
 export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
-  const kept = turns.slice(-KEPT_TURNS).map(turn => ({ ...turn }));
+  // A task of any length keeps its early work in view: what falls out of the window becomes one line in a ledger, never silence.
+  const earlier = turns.find(isLedger)?.result.split('\n').slice(1) ?? [];
+  const body = turns.filter(turn => !isLedger(turn));
+  const out = body.slice(0, Math.max(0, body.length - KEPT_TURNS));
+  const noted = [...earlier, ...out.map(turn => `${turn.tool} ${JSON.stringify(handles(turn.args)).slice(0, 160)} ${/^Failed:/.test(turn.result) ? 'failed' : 'ok'}`)];
+  const lines = noted.slice(-LEDGER_LINES);
+  const kept = body.slice(-KEPT_TURNS).map(turn => ({ ...turn }));
   let total = kept.reduce((sum, turn) => sum + turn.result.length + JSON.stringify(turn.args).length, 0);
   for (let i = 0; i < kept.length - 2 && total > limit; i += 1) {
     const turn = kept[i]!;
@@ -165,7 +176,9 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
     if (JSON.stringify(turn.args).length > 600) turn.args = { ...handles(turn.args), note: 'arguments shortened' };
     total -= before - turn.result.length - JSON.stringify(turn.args).length;
   }
-  return kept;
+  if (!lines.length) return kept;
+  const more = noted.length - lines.length;
+  return [{ tool: 'info', args: {}, result: `${LEDGER}\n${more > 0 ? `(${more} still earlier steps not listed)\n` : ''}${lines.join('\n')}` }, ...kept];
 }
 
 /** The jobs the other workers already finished in the steps being resumed, keyed like a live job, so a build, app call or browser job that

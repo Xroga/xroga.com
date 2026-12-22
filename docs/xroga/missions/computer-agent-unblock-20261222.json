@@ -1,0 +1,89 @@
+{
+  "version": "1.0",
+  "missionId": "COMPUTER-AGENT-UNBLOCK-20261222",
+  "baseSha": "e02cbae6f334bd79dd08b6834d0237b7348f9c6b",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "Computer Agent: no counter of repeated steps ends a task any more (the model is told ever more firmly and finishes, or Stop, or the balance ends it); a task resumed after a closed page, a reload or a lost connection keeps one run id, answers an already finished builder, app or browser job from its receipt instead of doing it again, and is told how to find the commands still running on the computer; long histories keep a ledger of the steps left out of the model's context; the install, Blender, video and image playbooks install a missing tool and carry on and never stop after two attempts.",
+  "changedFiles": [
+    "backend/src/ai/computerSkills.ts",
+    "docs/xroga/missions/computer-agent-unblock-20261222.json",
+    "frontend/src/lib/computer/agent.test.ts",
+    "frontend/src/lib/computer/agent.ts",
+    "frontend/src/lib/computer/checkpoint.ts",
+    "frontend/src/lib/computer/resume.test.ts",
+    "frontend/src/lib/computer/store.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "The helper permission modes and their approval rules (autostart.test.ts pins them): click, type, keys, mouse, open and every non-trivial run still ask outside Full access",
+      "User Stop, plan balance, per-task cost reservation, refusal of consequential actions without consent"
+    ],
+    "extend": [
+      "frontend/src/lib/computer/agent.ts runTask resume path and checkpoint.ts SavedTask"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Same runTask loop, same checkpoint store and the same /api/computer/step route; no scheduler or control plane added.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No database change.",
+    "rollback": "Revert the commits."
+  },
+  "securityImpact": {
+    "auth": { "changed": false, "description": "No auth changes." },
+    "tenant": { "changed": false, "description": "The saved task stays per account and per chat in this browser; the run id is a random UUID used only as the lease name and in the saved record." },
+    "approval": { "changed": false, "description": "No approval rule changed. A resumed task asks for approval exactly as a new one does. Playbook text says the permission prompt is the person's consent for an install." },
+    "credentials": { "changed": false, "description": "No credentials changes." },
+    "egress": { "changed": false, "description": "No new network destinations. Playbooks name winget, brew, apt and the makers' own download pages, as before." },
+    "cost": { "changed": true, "description": "A task that is going round in circles is no longer ended by a counter, so it can use more model steps until the model finishes, the person presses Stop or the plan balance ends it. Reservation and settlement are unchanged." },
+    "billing": { "changed": false, "description": "No billing changes." }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/computer/agent.test.ts frontend/src/lib/computer/resume.test.ts frontend/src/lib/computer/checkpoint.test.ts",
+      "scope": "No counter ends a looping task; resumed task rebuilds receipts and is told about running commands; run id survives pause and continue.",
+      "negative": true,
+      "reference": "frontend/src/lib/computer/agent.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/computerStep.test.ts",
+      "scope": "Playbook text still loads and matches.",
+      "negative": false,
+      "reference": "backend/src/ai/computerStep.test.ts"
+    }
+  ],
+  "rollout": "Frontend changes need a web release; playbook changes need an API release. Owner release approval is required before either.",
+  "rollback": "Redeploy the previous web deployment and API revision.",
+  "knownGaps": [
+    "Real runs used the real loop, checkpoint store and Windows helper with a scripted stand-in for the model (no model key on the development PC). The live DeepSeek model on the same prompts is not measured.",
+    "The saved task lives in this browser's storage: resuming from another browser or device is not possible.",
+    "Mac and Linux helpers were not run in this session.",
+    "Click, type, keys, mouse and open ask for approval for every call outside Full access: a long task that drives a program's window needs Full access or many Allow clicks. Changing that is the owner's decision."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/donor-study/COMPUTER-AGENT-PROOF-20261222.md"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner release approval; live signed-in run with the real model."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

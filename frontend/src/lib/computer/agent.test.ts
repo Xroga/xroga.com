@@ -339,3 +339,21 @@ test('receipts are rebuilt from finished specialist steps only, never from faile
   ]);
   assert.deepEqual([...found.keys()], [JSON.stringify(['build', { task: 'a' }])]);
 });
+
+test('steps that fall out of a very long task stay in view as a ledger, and the ledger survives being trimmed again', () => {
+  const turns = Array.from({ length: 340 }, (_, i) => ({ tool: 'run', args: { command: `step ${i}` }, result: i === 5 ? 'Failed: nope' : '{"exitCode":0}' }));
+  const first = trimHistory(turns);
+  assert.equal(first.length, 301, 'the newest 300 plus one ledger');
+  assert.match(first[0]!.result, /^Earlier steps, done and left out/);
+  assert.match(first[0]!.result, /step 5"?\}? failed/);
+  assert.match(first[0]!.result, /step 39/);
+  assert.equal(first[1]!.args.command, 'step 40');
+  // Saved, resumed and grown again: the old ledger is carried, not dropped as the oldest turn.
+  const grown = [...first, ...Array.from({ length: 20 }, (_, i) => ({ tool: 'run', args: { command: `later ${i}` }, result: '{}' }))];
+  const second = trimHistory(grown);
+  assert.equal(second.filter(turn => turn.result.startsWith('Earlier steps')).length, 1);
+  assert.match(second[0]!.result, /step 5/);
+  assert.match(second[0]!.result, /step 59/);
+  // A short task has no ledger.
+  assert.equal(trimHistory(turns.slice(0, 10)).length, 10);
+});
