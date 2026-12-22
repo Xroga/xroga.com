@@ -46,12 +46,12 @@ test('"Approve for me" lets ordinary work through, and still asks for what runs 
   const file = helper('windows.ps1');
   const body = `
 $ast=[Management.Automation.Language.Parser]::ParseFile('${file.replace(/'/g, "''")}',[ref]$null,[ref]$null)
-foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in 'Test-NeedsApproval','Test-Harm','Test-Autostart','Get-Handle'){ Invoke-Expression $f.Extent.Text } }
-$line=(Get-Content -LiteralPath '${file.replace(/'/g, "''")}' | Where-Object { $_ -like '$runsWhatIsTyped =*' -or $_ -like '$readOnlyCommand =*' }); $line | ForEach-Object { Invoke-Expression $_ }
+foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in 'Test-NeedsApproval','Test-Harm','Get-Target','Test-Autostart','Get-Handle'){ Invoke-Expression $f.Extent.Text } }
+$line=(Get-Content -LiteralPath '${file.replace(/'/g, "''")}' | Where-Object { $_ -like '$runsWhatIsTyped =*' -or $_ -like '$readOnlyCommand =*' -or $_ -like '$onlyWrites =*' -or $_ -like '$plainFiles =*' }); $line | ForEach-Object { Invoke-Expression $_ }
 function Find-Window($t){ if($t -eq 'mine'){@{processId=$PID;element=@{Current=@{NativeWindowHandle=7}}}} elseif($t -eq 'shell'){@{processId=$PID;element=@{Current=@{NativeWindowHandle=9}}}} else {@{processId=$PID;element=@{Current=@{NativeWindowHandle=8}}}} }
-$program='notes'
+$program='notepad'
 function Get-Process { [pscustomobject]@{ProcessName=$script:program} }
-$state=@{mode='auto';own=@{[long]7=$true;[long]9=$true};ownProcess=@();allowed=@{}}
+$state=@{mode='auto';own=@{[long]7=$true;[long]9=$true};ownProcess=@();allowed=@{};hosts=@{'known.example'=$true};controls=@{}}
 $q={param($op,$a) [bool](Test-NeedsApproval $op ([pscustomobject]$a))}
 $r=@{}
 $r.openApp=& $q 'open' @{target='calc.exe'}; $r.settings=& $q 'open' @{target='ms-settings:display'}
@@ -61,11 +61,15 @@ $r.openFile=& $q 'open' @{target='C:\\Users\\a\\report.pdf'}
 $r.ownWindow=& $q 'click' @{window='mine';name='OK'}; $r.final=& $q 'click' @{window='mine';name='Send';final=$true}
 $r.theirs=& $q 'click' @{window='theirs';name='OK'}; $state.allowed[[long]8]=$true; $r.theirsAllowed=& $q 'click' @{window='theirs';name='OK'}; $r.closeTheirs=& $q 'window' @{window='theirs';action='close'}
 $r.see=& $q 'see' @{window='theirs'}; $r.delete=& $q 'delete' @{path='x'}; $r.run=& $q 'run' @{command='Remove-Item x'}; $r.runRead=& $q 'run' @{command='Get-Date'}
+$r.openNetwork=& $q 'open' @{target='\\\\box\\share\\a.pdf'}; $r.openOddFile=& $q 'open' @{target='C:\\a\\x.settingcontent-ms'}; $r.openDotted=& $q 'open' @{target='C:\\a\\x.exe.'}
+$r.openNewSite=& $q 'open' @{target='https://new.example/secret'}; $r.openKnownSite=& $q 'open' @{target='https://known.example/page'}
+$r.startMenu=& $q 'keys' @{window='mine';keys='^{ESC}'}; $r.goneControl=& $q 'click' @{window='mine';id=5}; $r.typeInOwn=& $q 'type' @{window='mine';text='x'}
+$program='code'; $r.typeInEditor=& $q 'type' @{window='mine';text='x'}; $r.clickInEditor=& $q 'click' @{window='mine';name='x'}
 $program='powershell'; $r.typeInShell=& $q 'type' @{window='shell';text='x'}
 $state.mode='ask'; $r.askMode=& $q 'click' @{window='mine';name='OK'}; $state.mode='full'; $r.fullMode=& $q 'click' @{window='mine';name='Send';final=$true}
 $r | ConvertTo-Json -Compress`;
   const done = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', '-'], { input: `${body}\n\n`, encoding: 'utf8' });
   const said = JSON.parse(done.stdout.trim().split('\n').pop()!) as Record<string, boolean>;
   const asks = Object.keys(said).filter(name => said[name]).sort();
-  assert.deepEqual(asks, ['askMode', 'closeTheirs', 'delete', 'final', 'openAddress', 'openArgs', 'openDownload', 'openShell', 'run', 'theirs', 'typeInShell'], done.stderr);
+  assert.deepEqual(asks, ['askMode', 'closeTheirs', 'delete', 'final', 'goneControl', 'openAddress', 'openArgs', 'openDotted', 'openDownload', 'openNetwork', 'openNewSite', 'openOddFile', 'openShell', 'run', 'startMenu', 'theirs', 'typeInEditor', 'typeInShell'], done.stderr);
 });

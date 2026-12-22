@@ -29,7 +29,7 @@ if ($PSVersionTable.PSVersion.Major -lt 5) {
 }
 Add-Type -AssemblyName Microsoft.VisualBasic, UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-$state = @{ own = @{}; ownProcess = @(); allowed = @{}; mode = 'ask'; jobs = @{}; controls = @{}; next = 0; stop = $false; remote = @{} }
+$state = @{ hosts = @{}; own = @{}; ownProcess = @(); allowed = @{}; mode = 'ask'; jobs = @{}; controls = @{}; next = 0; stop = $false; remote = @{} }
 # An updated helper takes over the same connection and keeps the permission mode the person chose.
 if ($env:XROGA_MODE -in 'ask', 'auto', 'full') { $state.mode = $env:XROGA_MODE }
 $env:XROGA_MODE = $null
@@ -169,6 +169,24 @@ function Test-NeedsApproval([string]$op, $a) {
 # "Approve for me" stops only for a step that could cause harm. Working in a window Xroga opened, or in one the person
 # has already allowed since connecting, is not one. A window that runs whatever is typed into it always is.
 $runsWhatIsTyped = 'powershell', 'pwsh', 'powershell_ise', 'cmd', 'conhost', 'openconsole', 'windowsterminal', 'wsl', 'bash', 'mintty', 'python', 'node', 'explorer', 'regedit', 'mmc', 'taskmgr', 'consent'
+# Typing here only writes. Any other program may have a place that runs what is typed (an editor's terminal), so it asks once per window.
+$onlyWrites = 'notepad', 'calculatorapp', 'applicationframehost', 'wordpad', 'mspaint', 'winword', 'excel', 'powerpnt', 'soffice.bin', 'soffice', 'acrord32', 'acrobat'
+$plainFiles = '.pdf', '.txt', '.md', '.csv', '.log', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.heic', '.docx', '.xlsx', '.pptx', '.odt', '.ods', '.odp', '.rtf', '.mp4', '.mov', '.mkv', '.webm', '.mp3', '.wav', '.m4a', '.flac', '.zip'
+
+# The window a step really acts in. A control given by id belongs to the window it was read from, whatever window is named beside it.
+function Get-Target($a) {
+  if ($null -eq $a.id) { return $(if ($a.window) { Find-Window $a.window } else { $state.window }) }
+  $walk = [Windows.Automation.TreeWalker]::RawViewWalker
+  $root = [Windows.Automation.AutomationElement]::RootElement
+  $at = $state.controls[[int]$a.id]
+  while ($at) {
+    $up = $walk.GetParent($at)
+    if ($up -and [Windows.Automation.Automation]::Compare($up, $root)) { return @{ element = $at; processId = $at.Current.ProcessId } }
+    $at = $up
+  }
+  throw 'That control is gone.'
+}
+
 function Test-Harm([string]$op, $a) {
   if ($a.final -eq $true) { return $true }   # sends, buys, pays, publishes, or deletes for good
   if ($op -in 'see', 'ocr', 'kill') { return $false }
@@ -178,18 +196,31 @@ function Test-Harm([string]$op, $a) {
   if ($op -eq 'open') {
     $target = [string]$a.target
     if ($a.args) { return $true }
-    if ($target -match '^https?://') { return $target -match '[?#]' }
+    if ($target -match '^https?://') { 
+      # An address can carry something out, so each new site is allowed once, and one with a query always asks.
+      $address = $null
+      if (-not [Uri]::TryCreate($target, 'Absolute', [ref]$address)) { return $true }
+      return [bool]($address.UserInfo -or $address.Query -or $address.Fragment -or -not $state.hosts.ContainsKey($address.IdnHost.ToLowerInvariant()))
+    }
     if ($target -match '^[a-z][a-z0-9+.-]+:' -and $target -notmatch '^[a-z]:') { return $target -notmatch '^ms-settings:' -and $target -notmatch '^[a-z][a-z0-9+.-]+:/*$' }
     $name = [IO.Path]::GetFileNameWithoutExtension($target.Trim('"', ' '))
     if ($name -in $runsWhatIsTyped -and $name -ne 'explorer') { return $true }
-    # A program by its own name, or one installed for everyone, is ordinary; one lying in a download folder is not.
-    if ($target -notmatch '[\\/]') { return $target -match '\.(ps1|bat|cmd|vbs|js|jse|wsf|hta|msi|reg|scr|lnk)$' }
-    if ($target -match '\.(exe|com|ps1|bat|cmd|vbs|vbe|js|jse|wsf|wsh|hta|msi|msix|appx|reg|scr|lnk|url|jar|py|cpl|inf)["\s]*$') { return -not (($env:SystemRoot, $env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ -and $target.Trim('"').StartsWith($_ + '\', 'OrdinalIgnoreCase') -and $target -notmatch '\.\.' }) }
-    return $false
+    if ($target -match '^\s*"?[\\/]{2}') { return $true }
+    # Only what is known to be plain is free: a program by its own name or installed for everyone, a folder, a document that runs nothing.
+    $clean = $target.Trim('"', ' ').TrimEnd('.', ' ')
+    $kind = [IO.Path]::GetExtension($clean)
+    if ($clean -notmatch '[\\/:]') { return $kind -and $kind -ne '.exe' -and $plainFiles -notcontains $kind }
+    if (Test-Path -LiteralPath $clean -PathType Container) { return $false }
+    if ($plainFiles -contains $kind) { return $false }
+    if ($kind -ne '.exe' -or $clean -match '\.\.') { return $true }
+    return -not (($env:SystemRoot, $env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ -and $clean.StartsWith($_ + '\', 'OrdinalIgnoreCase') })
   }
   if ($op -eq 'keys' -and [string]$a.keys -match '^\{(VOLUMEUP|VOLUMEDOWN|MUTE|PLAY|NEXT|PREV)(?: (\d+))?\}$') { return $false }
-  # A window that is not there is reported by the tool itself; nothing is done.
-  try { $window = if ($a.window) { Find-Window $a.window } else { $state.window }; if (-not $window) { return $false } } catch { return $false }
+  # These leave the window for the Start menu, another program or the Run box.
+  if ($op -eq 'keys' -and [string]$a.keys -match '(?i)\^[+%(]*\{ESC|%[+^(]*\{(TAB|ESC)') { return $true }
+  if ($op -eq 'mouse' -and [string]$a.hold -match '(?i)win') { return $true }
+  # A window that is not there is reported by the tool itself; nothing is done. A control whose window is unknown asks.
+  try { $window = Get-Target $a; if (-not $window) { return $false } } catch { return $null -ne $a.id }
   if ($op -eq 'click' -and $a.show) { return $false }
   if ($op -eq 'window' -and [string]$a.action -ne 'close') { return $false }
   $handle = Get-Handle $window
@@ -197,7 +228,8 @@ function Test-Harm([string]$op, $a) {
     $program = ''; try { $program = (Get-Process -Id $window.processId -ErrorAction Stop).ProcessName } catch { return $true }
     if ($program -in $runsWhatIsTyped) { return $true }
   }
-  if ($state.own.ContainsKey($handle) -or ($state.ownProcess -contains $window.processId)) { return $false }
+  $mine = $state.own.ContainsKey($handle) -or ($state.ownProcess -contains $window.processId)
+  if ($mine -and ($op -notin 'type', 'keys' -or $program -in $onlyWrites)) { return $false }
   return -not ($op -ne 'window' -and $state.allowed.ContainsKey($handle))
 }
 
@@ -2718,7 +2750,10 @@ function Receive-Request($client) {
       # "approved" is set by the website only after the person presses Allow; the model cannot send it.
       if ((Test-NeedsApproval $op $a) -and $request.approved -ne $true) { Send-Response $stream 200 $origin @{ ok = $false; needsApproval = $true }; return }
       # Allowed once in "Approve for me", a window stays allowed until the connection closes. A step that sends, pays or deletes asks again.
-      if ($request.approved -eq $true -and $state.mode -eq 'auto' -and $a.window -and $a.final -ne $true -and $op -in 'click', 'type', 'keys', 'mouse', 'table') { try { $state.allowed[(Get-Handle (Find-Window $a.window))] = $true } catch {} }
+      if ($request.approved -eq $true -and $state.mode -eq 'auto' -and $a.final -ne $true) {
+        if ($a.window -and $op -in 'click', 'type', 'keys', 'mouse', 'table') { try { $state.allowed[(Get-Handle (Get-Target $a))] = $true } catch {} }
+        if ($op -eq 'open' -and [string]$a.target -match '^https?://') { try { $state.hosts[([Uri][string]$a.target).IdnHost.ToLowerInvariant()] = $true } catch {} }
+      }
       $shown = [string]$a.path
       if ($a.window) { $shown = [string]$a.window }
       if ($a.command) { $shown = [string]$a.command } elseif ($a.target) { $shown = ([string]$a.target + ' ' + [string]$a.args).Trim() }
