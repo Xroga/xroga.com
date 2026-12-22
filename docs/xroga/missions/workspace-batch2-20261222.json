@@ -1,0 +1,189 @@
+{
+    "version":  "1.0",
+    "missionId":  "WORKSPACE-BATCH2-20261222",
+    "baseSha":  "c2b3566e8025dcc2088cc9bc0f986bdb42687ae2",
+    "requirementIds":  [
+                           "XR-FAMILY-billing",
+                           "XR-ORIGINAL-F107",
+                           "XR-ORIGINAL-F108"
+                       ],
+    "state":  "IN_PROGRESS",
+    "risk":  "high",
+    "scope":  "Workspace Batch 2 (sources 21-40): remove artificial waits from chat and Builder, rejoin a dropped answer and stop one on the server, recover a payment webhook whose server died, keep several products apart in one Builder chat, read the structure of a connected Supabase database, and trace one chat turn from the browser to the model.",
+    "changedFiles":  [
+                         "backend/src/ai/browserBuilderStep.test.ts",
+                         "backend/src/ai/browserBuilderStep.ts",
+                         "backend/src/ai/builderAttempt.test.ts",
+                         "backend/src/ai/builderAttempt.ts",
+                         "backend/src/ai/builderSkills.ts",
+                         "backend/src/ai/computerStep.ts",
+                         "backend/src/ai/latencyGuard.test.ts",
+                         "backend/src/ai/modelSilenceLimit.test.ts",
+                         "backend/src/ai/openaiCompat.egress.test.ts",
+                         "backend/src/ai/openaiCompat.ts",
+                         "backend/src/ai/progressChannel.test.ts",
+                         "backend/src/ai/progressChannel.ts",
+                         "backend/src/ai/stopSignal.test.ts",
+                         "backend/src/ai/stopSignal.ts",
+                         "backend/src/ai/turnRelay.ts",
+                         "backend/src/ai/turnTrace.test.ts",
+                         "backend/src/ai/turnTrace.ts",
+                         "backend/src/ai/universal/capabilityDiscovery.test.ts",
+                         "backend/src/ai/universal/capabilityRegistry.ts",
+                         "backend/src/ai/universal/planner.ts",
+                         "backend/src/ai/universal/semanticRequestPlanner.ts",
+                         "backend/src/builder/data/databaseReport.test.ts",
+                         "backend/src/builder/data/databaseReport.ts",
+                         "backend/src/builder/providerBoundary.security.test.ts",
+                         "backend/src/builder/providerTransports.ts",
+                         "backend/src/capabilities/modules/conversationRespond.ts",
+                         "backend/src/capabilities/modules/publicResearch.ts",
+                         "backend/src/capabilities/modules/softwareImplement.ts",
+                         "backend/src/index.ts",
+                         "backend/src/lib/deployVerify.test.ts",
+                         "backend/src/lib/deployVerify.ts",
+                         "backend/src/routes/billingWebhook.test.ts",
+                         "backend/src/routes/billingWebhook.ts",
+                         "backend/src/routes/billingWebhookClaim.test.ts",
+                         "backend/src/routes/browserBuilder.ts",
+                         "backend/src/routes/phase1ChatProgress.test.ts",
+                         "backend/src/routes/phase1ChatProgress.ts",
+                         "backend/src/routes/phase1ChatResume.test.ts",
+                         "docs/xroga/donor-study/BATCH2-SPEED-AUDIT-20261222.md",
+                         "docs/xroga/missions/workspace-batch2-20261222.json",
+                         "frontend/src/context/TerminalChatContext.tsx",
+                         "frontend/src/lib/api.ts",
+                         "frontend/src/lib/browserBuilder/capabilities.test.ts",
+                         "frontend/src/lib/browserBuilder/given.ts",
+                         "frontend/src/lib/browserBuilder/loop.ts",
+                         "frontend/src/lib/browserBuilder/modelSteps.ts",
+                         "frontend/src/lib/browserBuilder/projects.test.ts",
+                         "frontend/src/lib/browserBuilder/projects.ts",
+                         "frontend/src/lib/browserBuilder/recall.test.ts",
+                         "frontend/src/lib/browserBuilder/recall.ts",
+                         "frontend/src/lib/browserBuilder/runner.ts",
+                         "frontend/src/lib/browserBuilder/sessionStore.ts",
+                         "frontend/src/lib/chatTurnReconnect.test.ts",
+                         "frontend/src/lib/computer/buildWorker.test.ts",
+                         "frontend/src/lib/computer/buildWorker.ts",
+                         "frontend/src/lib/turnTiming.test.ts",
+                         "frontend/src/lib/turnTiming.ts",
+                         "frontend/src/lib/writeWhilePlanning.test.ts",
+                         "frontend/src/lib/writeWhilePlanning.ts"
+                     ],
+    "decisions":  {
+                      "keep":  [
+                                   "Model admission, budget reservation, settlement, approval and tenant checks"
+                               ],
+                      "extend":  [
+                                     "Chat progress stream",
+                                     "Browser Builder loop and lookups",
+                                     "Capability registry",
+                                     "Whop webhook receipt handling"
+                                 ],
+                      "replace":  [
+
+                                  ],
+                      "deprecate":  [
+
+                                    ]
+                  },
+    "architecture":  {
+                         "change":  "extends_canonical",
+                         "reason":  "Every change sits in the existing chat route, model transport, Builder loop, registry or webhook route. No second orchestrator, scheduler or queue was added.",
+                         "rfc":  null
+                     },
+    "schemaImpact":  {
+                         "changed":  false,
+                         "migrations":  [
+
+                                        ],
+                         "rollout":  "No data changes. The webhook uses columns that webhook_deliveries already has.",
+                         "rollback":  "No schema rollback."
+                     },
+    "securityImpact":  {
+                           "auth":  {
+                                        "changed":  false,
+                                        "description":  "No sign-in changes. Stop and rejoin use the verified user from the existing middleware."
+                                    },
+                           "tenant":  {
+                                          "changed":  false,
+                                          "description":  "Chat turns are keyed by verified user and turn id. The database reader is bound to the signed-in tenant context and an owned project."
+                                      },
+                           "approval":  {
+                                            "changed":  false,
+                                            "description":  "No approval changes."
+                                        },
+                           "credentials":  {
+                                               "changed":  false,
+                                               "description":  "The existing pinned Supabase connection is used. No credential is stored, returned or logged."
+                                           },
+                           "egress":  {
+                                          "changed":  true,
+                                          "description":  "Three fixed catalog SELECT statements join the exact allow list for Supabase management reads. They return structure, never rows of the tables the person keeps data in. A report that contains a secret is withheld."
+                                      },
+                           "cost":  {
+                                        "changed":  true,
+                                        "description":  "A rejoined answer is no longer paid for twice and Stop ends the model call. Builder may use one more model call when a request moves to another project or asks for a lookup. Reservation and settlement are unchanged."
+                                    },
+                           "billing":  {
+                                           "changed":  true,
+                                           "description":  "A Whop receipt left in processing for five minutes, or failed, is taken over by one later delivery with a growing claim number. A membership event is skipped when a newer one for the same membership was already applied. Payments are never skipped."
+                                       }
+                       },
+    "tests":  [
+                  {
+                      "command":  "tsx --test src/routes/billingWebhook.test.ts src/routes/billingWebhookClaim.test.ts",
+                      "scope":  "Crash after receipt, one takeover in a race, a stale handler, a late membership event.",
+                      "negative":  true,
+                      "reference":  "backend/src/routes/billingWebhookClaim.test.ts"
+                  },
+                  {
+                      "command":  "tsx --test frontend/src/lib/browserBuilder/projects.test.ts",
+                      "scope":  "A website and a game in one chat: separate files, edits that leave the other unchanged, joining only on request, undo, locks and storage.",
+                      "negative":  true,
+                      "reference":  "frontend/src/lib/browserBuilder/projects.test.ts"
+                  },
+                  {
+                      "command":  "tsx --test src/builder/data/databaseReport.test.ts src/builder/providerBoundary.security.test.ts",
+                      "scope":  "Missing, unreadable and empty parts told apart; any other SQL, project or account is refused.",
+                      "negative":  true,
+                      "reference":  "backend/src/builder/providerBoundary.security.test.ts"
+                  },
+                  {
+                      "command":  "tsx --test src/routes/phase1ChatProgress.test.ts src/routes/phase1ChatResume.test.ts src/ai/turnTrace.test.ts src/ai/stopSignal.test.ts src/ai/latencyGuard.test.ts",
+                      "scope":  "First words before the answer ends, rejoin, Stop, isolated traces, no artificial waits.",
+                      "negative":  true,
+                      "reference":  "backend/src/routes/phase1ChatProgress.test.ts"
+                  }
+              ],
+    "rollout":  "Deploy the API before the website. The older API refuses the new projects field, so Builder edits would fail with 400 if the website went first. Owner approval is required before any push, merge or deploy.",
+    "rollback":  "Return the website first, then the API, to the previous release. No data to restore.",
+    "knownGaps":  [
+                      "No live before and after timing.",
+                      "Rejoin and Stop work within one server instance only.",
+                      "A budget hold left by a server that died is not given back within the billing cycle. Charging or releasing it is an owner decision.",
+                      "The database report was run on a real Postgres engine and on fixtures, not on a live Supabase project.",
+                      "The caller review records for billingWebhook.ts and providerTransports.ts describe earlier versions and need a fresh security review."
+                  ],
+    "placeholderClaimsRemaining":  [
+
+                                   ],
+    "evidenceRefs":  [
+                         "docs/xroga/donor-study/BATCH2-SPEED-AUDIT-20261222.md"
+                     ],
+    "claimsFullProductCompletion":  false,
+    "claimsAllBatchCommandsComplete":  false,
+    "release":  {
+                    "state":  "BLOCKED",
+                    "blockers":  [
+                                     "Owner release approval.",
+                                     "Fresh caller review of the two bound files.",
+                                     "Authenticated and live verification."
+                                 ],
+                    "authenticatedE2e":  "BLOCKED",
+                    "stagedSecurity":  "BLOCKED",
+                    "liveUrl":  null,
+                    "deployedSha":  null
+                }
+}
