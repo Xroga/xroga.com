@@ -18,9 +18,18 @@
     "backend/src/workers/stallRace.test.ts",
     "backend/src/workers/stallRace.ts",
     "docs/xroga/donor-study/COMPUTER-AGENT-PROOF-20261222.md",
+    "docs/xroga/donor-study/COMPUTER-AGENT-REPOS-20261223.md",
+    "docs/xroga/missions/batch-1-phase-4-google-integration.json",
     "docs/xroga/missions/computer-agent-unblock-20261222.json",
+    "docs/xroga/missions/workspace-native-openui-20261109.json",
+    "frontend/public/connect/localsend.ps1",
     "frontend/public/connect/unix.py",
     "frontend/public/connect/windows.ps1",
+    "frontend/src/app/(workspace)/workspace/page.tsx",
+    "frontend/src/components/icons/animated/animatedIcons.test.ts",
+    "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx",
+    "frontend/src/components/settings/PrivacySettingsPanel.tsx",
+    "frontend/src/components/terminal/SwarmMessageLog.tsx",
     "frontend/src/lib/computer/agent.test.ts",
     "frontend/src/lib/computer/agent.ts",
     "frontend/src/lib/computer/attached.test.ts",
@@ -28,11 +37,18 @@
     "frontend/src/lib/computer/checkpoint.test.ts",
     "frontend/src/lib/computer/checkpoint.ts",
     "frontend/src/lib/computer/controls.test.ts",
+    "frontend/src/lib/computer/finish.test.ts",
+    "frontend/src/lib/computer/finish.ts",
+    "frontend/src/lib/computer/leftOpen.test.ts",
+    "frontend/src/lib/computer/localsend.test.ts",
     "frontend/src/lib/computer/loop.test.ts",
+    "frontend/src/lib/computer/program.test.ts",
+    "frontend/src/lib/computer/program.ts",
     "frontend/src/lib/computer/resume.test.ts",
     "frontend/src/lib/computer/sketch.ts",
     "frontend/src/lib/computer/store.ts",
-    "frontend/src/lib/computer/usbcache.test.ts"
+    "frontend/src/lib/computer/usbcache.test.ts",
+    "frontend/src/lib/workspaceEmptyComposer.test.ts"
   ],
   "decisions": {
     "keep": [
@@ -74,8 +90,8 @@
       "description": "No credentials changes."
     },
     "egress": {
-      "changed": false,
-      "description": "No new network destinations. Playbooks name winget, brew, apt and the makers' own download pages, as before."
+      "changed": true,
+      "description": "New helper script localsend.ps1 sends a file the person names to a device on their own network, only when a task asks for it. No new internet destination."
     },
     "cost": {
       "changed": true,
@@ -104,6 +120,12 @@
       "scope": "A silent stream is settled when stopped; a silent call is raced; Store apps are one window.",
       "negative": true,
       "reference": "backend/src/ai/openaiCompat.egress.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test \"frontend/src/lib/computer/*.test.ts\"",
+      "scope": "A task ends when what was asked for is on the disk; a silent command at work is waited for; a program left open does not hold a command; results put into commands stay data.",
+      "negative": true,
+      "reference": "frontend/src/lib/computer/leftOpen.test.ts"
     }
   ],
   "rollout": "Frontend changes need a web release; playbook changes need an API release. Owner release approval is required before either.",
@@ -115,11 +137,13 @@
     "Working behind the person's windows is Windows only. Mac and Linux still use the screen and keep the older approval rule.",
     "In Ask mode a window Xroga opened is not closed at the end, because closing it would need one more approval.",
     "Live runs cover Calculator and Settings only. A step that borrows the screen has been run by script, not yet by the live model; Chromium and Office windows have not been run.",
-    "No live Blender run has finished by itself with the scene left open; the last three speed changes have no live run."
+    "No Blender run by the live model has finished by itself; the finish was proved on 2026-12-23 with prepared replies only.",
+    "Photoshop, Illustrator and InDesign scripting, sending to a real phone and writing to a USB device were not run."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
-    "docs/xroga/donor-study/COMPUTER-AGENT-PROOF-20261222.md"
+    "docs/xroga/donor-study/COMPUTER-AGENT-PROOF-20261222.md",
+    "docs/xroga/donor-study/COMPUTER-AGENT-REPOS-20261223.md"
   ],
   "claimsFullProductCompletion": false,
   "claimsAllBatchCommandsComplete": false,
@@ -131,6 +155,6 @@
     "authenticatedE2e": "BLOCKED",
     "stagedSecurity": "NOT_APPLICABLE",
     "liveUrl": null,
-    "deployedSha": "1299aca765b1ae15637931ae1207b9d00231880f"
+    "deployedSha": null
   }
 }

@@ -1,0 +1,57 @@
+# Computer Agent: what was taken from the ten repositories (2026-12-23)
+
+Not released. Pinned revisions are those of the pack `Xroga_Computer_Agent_10_Repos.zip` (`evidence/revisions.csv`).
+The separate `Xroga_Computer_Agent_Completion_Kit.zip` was not on this computer, so nothing here comes from it.
+
+**Honest depth.** The pack's own summary of all ten repositories was read in full. Source code was then read only where it
+answers a question this agent has: the 14 files named below. The repositories hold about 45,000 files; they were not read
+line by line and this record does not claim it. No source code was copied from any of them.
+
+| Repository (revision, licence) | Source files read | Taken into Xroga | Not taken, and why |
+|---|---|---|---|
+| deepseek-harness (`9e7a0955`) | ptc-runtime-node `execution.ts`, tool-registry-ptc `ptc-calls.ts`, cua-windows `native-transport.ts`, docs computer-use and ptc-runtime | One reply can be a whole program: named results, loops over files or lines, each step approved by itself, Stop between steps (`program.ts`) | Its code runner: model-written JavaScript would need its own sandbox in the browser. A list of steps does the same work with the approvals that exist |
+| dsh-blender-plugin (`235268de`) | `receipts/envelope.ts`, `session/txn.ts`, `blender-modeling/SKILL.md`, `counts.json` | Measuring in the scene, comparing renders from the same camera, finding a fault before correcting; a write that says whether it happened | Its 36 families of ready-made operators. Xroga writes the Blender script itself, so results depend on the model |
+| cua (`83405a6e`) | `batch_tools.rs`, `damage_settle.rs`, `element_token.rs` | Ordered actions in one reply (already present), nothing carried on after a step that failed | Waiting until the window stops redrawing; its virtual machines |
+| mcp-for-blender (`ed60f22a`, GPL-3.0) | None: licence | Idea only: look at the scene before changing it | All code |
+| pywinauto (`46b1b0ae`) | None beyond the summary | Used as a program: listed 11 real windows here | Xroga's helper already finds and presses controls through Windows' own interface |
+| playwright (`3e38e4b3`) | None beyond the summary | Already used through the browser worker | The extension belongs to another developer |
+| uxp-photoshop-plugin-samples (`d937f1a3`) | None beyond the summary | Skill for Photoshop, Illustrator and InDesign scripting, and layered PSD files with no Adobe program | A Photoshop plugin: the person would have to install it |
+| libusb (`2301d095`, LGPL) and hidapi (`2df47a9c`) | None beyond the summary | Skill `usb-hid-direct`, using their published Python packages: 20 HID entries and 3 USB devices read here | Writing to a device was not tried on real hardware |
+| localsend (`c9c3e3fc`) | None: written from its public protocol | `localsend.ps1`, our own sender; skill `send-to-devices` | Receiving; a phone with LocalSend was not available |
+
+| Second list | Taken | Not taken |
+|---|---|---|
+| OpenHands agent SDK, `stuck_detector.py` | Repeats are judged by result, not by wording (already present) | Ending the task at a count: against the founder's direction |
+| Execa, `wait-subprocess.js`, `contents.js`, `termination.md` | A command's end is not the closing of its output: "Running Python 39m" | The library: the helper is PowerShell and Python |
+| XState, BullMQ, Temporal | Nothing new. Steps are already written down before they run | A second scheduler or queue is forbidden without an RFC (INV-01, INV-02), and a user's own computer needs no server queue |
+
+## Faults found by running real programs
+
+| Seen | Cause | Now |
+|---|---|---|
+| "Running Python 39m 25s" | The shell waited for a program the script had left open | Reported finished in about 6 to 10 s, naming what is open (Windows and Ubuntu, real programs) |
+| The render was "missing" and made again | A render whose output is piped says nothing; after 60 silent seconds the next step looked for its picture | The helper says whether the command uses the processor or moves data; a look at a file waits for the command to end |
+| The same on a busy computer | The render got about 2 percent of the processor and looked idle | One percent counts as work |
+| A finished task went on polishing | Nothing recorded what the person asked for | The model names the files first; they are looked for on the disk, and a finished result ends the task |
+| A file name could end a command | Results are put into commands | Quoted as data, or refused where quoting cannot be certain |
+
+## Proof of 2026-12-23
+
+Room in Blender, then a layered poster from its render, on this computer: the real loop, the real Windows helper, the real
+server reader of replies and the real Blender. **The model was replaced by prepared replies**, so this proves the loop, not
+the model's design work.
+
+| Try | Result |
+|---|---|
+| 1 and 2 | Failed: the picture was looked for while Blender still worked (fault above) |
+| 3 | Finished by itself in 142 s: `room.blend`, `render.png`, `poster.psd` with four layers, `poster.png` |
+
+In try 3 the render took 132 s on a busy computer, the poster 3 s. One reply that wanted to polish after "it is right" was
+held back. A Blender left open did not hold the task: noticed after 5 s.
+
+Tests: 192 of 192 computer tests; frontend suite 2383 of 2385; backend suite 6149 of 6204 with 30 failures in 23 files. None
+of those files was changed here. The five not in the earlier list were run again: they need a key vault or a sign-in
+that this computer does not have.
+
+Not proved: any of this with the live model (the new instructions reach it only with a release); Photoshop, Illustrator and
+InDesign (not installed); sending to a real phone; writing to a USB device; macOS; two tasks side by side on real programs.

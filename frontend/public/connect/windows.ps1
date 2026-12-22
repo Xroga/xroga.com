@@ -1722,7 +1722,7 @@ function Read-Job($job) {
 
 # A command can work for minutes without a word (a render whose output is piped to its last lines, seen 2026-12-23: its
 # picture was looked for after 60 silent seconds, before it was made). Using the processor or moving data tells it from
-# a server that has started and waits.
+# a server that has started and waits. On a busy computer a render gets as little as 2 percent of it.
 function Test-Working($job) {
   if (-not $job.group) { return $false }
   $now = Get-Date
@@ -1730,7 +1730,7 @@ function Test-Working($job) {
   if ($job.workAt -and $seconds -lt 2) { return [bool]$job.working }
   $work = [Xroga.Mouse]::JobWork($job.group)
   if (-not $work) { return $false }
-  if ($job.workAt) { $job.working = ($work[0] - $job.work[0]) / 1e7 -gt 0.1 * $seconds -or ($work[1] - $job.work[1]) -gt 65536 * $seconds }
+  if ($job.workAt) { $job.working = ($work[0] - $job.work[0]) / 1e7 -gt 0.01 * $seconds -or ($work[1] - $job.work[1]) -gt 65536 * $seconds }
   $job.work = $work; $job.workAt = $now
   return [bool]$job.working
 }

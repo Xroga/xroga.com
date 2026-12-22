@@ -288,7 +288,10 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     // Steps already sent to follow this command need it finished (render, then look at the picture): it is waited out for as
     // long as it keeps talking or working, or the look runs too early, fails, and the model is asked for all of it again. A server that
     // has started and gone quiet is not waited for.
-    const needed = () => queue.length > 0 && !('tool' in queue[0]! && queue[0].tool === 'output') && now() - Math.max(seen.spoke, seen.worked) < FIRST_WAIT_MS;
+    // When what follows is a look at a file, only the command's end says the file is ready, so its silence counts for less.
+    const following = queue[0] && 'tool' in queue[0] ? queue[0] : undefined;
+    const quiet = following?.tool === 'see' && following.args?.path ? LONGEST_WAIT_MS : FIRST_WAIT_MS;
+    const needed = () => queue.length > 0 && following?.tool !== 'output' && now() - Math.max(seen.spoke, seen.worked) < quiet;
     // Waiting is done here, with the computer alone: nothing is asked of the model while there is nothing to decide.
     for (let slice = 0; job.running && !ASKS.test(seen.tail) && (now() - began < window && slice < window / 1_000 || needed()); slice += 1) {
       signal.throwIfAborted();
@@ -415,7 +418,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         const gone = results.notThere();
         if (gone.length && !challenged) {
           challenged = true;
-          turns.push({ tool: 'info', args: {}, result: `Failed: you said the person receives ${gone.join(', ')}, and it is not on the computer. Make it now, yourself, in the place they expect it, then answer. If it was saved somewhere else, copy it there.` });
+          turns.push({ tool: 'info', args: {}, result: `Failed: you said the person receives ${gone.join(', ')}, and it is not on the computer. ${jobs.size ? `Command ${[...jobs.keys()].join(', ')} is still running and may be making it: ask output with that id and let it finish; do not start it again. If that is not what makes it, make it now, yourself.` : 'Make it now, yourself, in the place they expect it, then answer. If it was saved somewhere else, copy it there.'}` });
           continue;
         }
         if (gone.length) reply.status = 'partial';

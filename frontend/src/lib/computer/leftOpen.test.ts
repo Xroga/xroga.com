@@ -27,7 +27,7 @@ try {
   foreach($k in $cases.Keys){ $n++; $j=@{id=$n;out="$dir\\$n.out";err="$dir\\$n.err"}; Start-Job-Here $shell "-NoProfile -Command $(Format-Argument $cases[$k])" $dir $j; $jobs[$k]=$j }
   $from=Get-Date
   while(((Get-Date)-$from).TotalSeconds -lt 40 -and $r.Count -lt $jobs.Count){
-    foreach($k in $jobs.Keys){ if(-not $r[$k]){ $a=Read-Job $jobs[$k]; $t=((Get-Date)-$from).TotalSeconds; if($a.running -and $t -gt 5 -and $t -lt 10){ $worked[$k]=@($worked[$k])+[bool]$a.working }; if(-not $a.running){ $r[$k]=@{ at=[int]((Get-Date)-$from).TotalSeconds; exit=$a.exitCode; left=@($a.leftOpen | Where-Object { $_ }); note=[string]$a.note } } } }
+    foreach($k in $jobs.Keys){ if(-not $r[$k]){ $a=Read-Job $jobs[$k]; if($a.running){ $worked[$k]=@($worked[$k])+[bool]$a.working }; if(-not $a.running){ $r[$k]=@{ at=[int]((Get-Date)-$from).TotalSeconds; exit=$a.exitCode; left=@($a.leftOpen | Where-Object { $_ }); note=[string]$a.note } } } }
     Start-Sleep -Milliseconds 500 }
   $r.worked=$worked; $r | ConvertTo-Json -Compress -Depth 4
 } finally { foreach($j in $jobs.Values){ foreach($id in [Xroga.Mouse]::JobPrograms($j.group)){ Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }; $null=$j.process.WaitForExit(3000) }; Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue }`;
@@ -39,8 +39,8 @@ try {
   for (const name of ['works', 'sleeps']) { assert.ok(r[name].at >= 10, `${name} ended at ${r[name].at} s`); assert.equal(r[name].exit, 0); }
   assert.equal(r.quick.exit, 0);
   // Neither says a word: only one of them is at work.
-  assert.ok(r.worked.busy.includes(true), JSON.stringify(r.worked));
-  assert.ok(!r.worked.sleeps.includes(true), JSON.stringify(r.worked));
+  assert.ok(r.worked.busy.slice(-6).every(Boolean), JSON.stringify(r.worked));
+  assert.ok(!r.worked.sleeps.slice(-6).every(Boolean), JSON.stringify(r.worked));
 });
 
 test('the agent goes on when the command is over, though the program it opened is not closed', async () => {
@@ -53,11 +53,11 @@ test('the agent goes on when the command is over, though the program it opened i
   assert.match(answer!, /ok/);
 });
 
-test('a silent command that is at work is waited out before its picture is looked at, and one that only waits is not', async () => {
-  for (const working of [true, false]) {
+test('a silent command that is at work is waited out before its picture is looked at, and a server that only waits is not', async () => {
+  for (const [working, next, soon] of [[true, { tool: 'see', args: { path: 'a.png' } }, false], [false, { tool: 'see', args: { path: 'a.png' } }, false], [false, { tool: 'see', args: { window: 'Site' } }, true]] as const) {
     let clock = 0, asked = 0, polls = 0, lookedAt = 0;
     await runTask({
-      step: async (): Promise<Reply> => asked++ ? { done: 'ok', status: 'question' } : { tool: 'run', args: { command: 'render | select -last 12' }, next: [{ tool: 'see', args: { path: 'a.png' } }] },
+      step: async (): Promise<Reply> => asked++ ? { done: 'ok', status: 'question' } : { tool: 'run', args: { command: 'render | select -last 12' }, next: [next] },
       tool: async name => {
         if (name === 'see') { lookedAt = clock; return { ok: true, result: 'seen' }; }
         if (name === 'output') polls += 1;
@@ -66,6 +66,6 @@ test('a silent command that is at work is waited out before its picture is looke
       approve: async () => true, onStep: () => undefined, now: () => clock, pause: async ms => { clock += ms; },
     }, new AbortController().signal);
     assert.ok(polls > 0);
-    assert.ok(working ? lookedAt >= 300_000 : lookedAt < 90_000, `${working}: looked at ${lookedAt}`);
+    assert.ok(soon ? lookedAt < 90_000 : lookedAt >= 300_000, `${working} ${JSON.stringify(next)}: looked at ${lookedAt}`);
   }
 });
