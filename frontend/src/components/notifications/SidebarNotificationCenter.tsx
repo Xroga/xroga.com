@@ -9,7 +9,7 @@ import { Bell, CheckCheck, Settings2, X } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { api, type Notification as XrogaNotification } from '@/lib/api';
 import { useAppStore } from '@/store/useAppStore';
-import { notificationStatus, notificationTone } from '@/lib/notificationExperience';
+import { notificationStatus, notificationTone, scheduledResult } from '@/lib/notificationExperience';
 
 const toneClass = { success: 'bg-emerald-400', warning: 'bg-amber-400', error: 'bg-rose-500', info: 'bg-sky-400' };
 
@@ -30,6 +30,7 @@ export function SidebarNotificationCenter({ open, onClose }: Pick<Props, 'open' 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [browserStatus, setBrowserStatus] = useState('');
+  const [readingId, setReadingId] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
     let active = true;
@@ -47,6 +48,7 @@ export function SidebarNotificationCenter({ open, onClose }: Pick<Props, 'open' 
         useAppStore.setState((state) => ({ notifications: state.notifications.map((item) => item.id === n.id ? { ...item, read: true } : item), unreadCount: Math.max(0, state.unreadCount - 1) }));
       } catch { /* Navigate without pretending the update was saved. */ }
     }
+    if (scheduledResult(n)) { setReadingId((current) => current === n.id ? null : n.id); return; }
     onClose();
     const link = typeof n.link === 'string' && n.link.startsWith('/') && !n.link.startsWith('//') ? n.link : '/workspace';
     router.push(link === '/dashboard' ? '/workspace' : link);
@@ -79,7 +81,7 @@ export function SidebarNotificationCenter({ open, onClose }: Pick<Props, 'open' 
       {error ? <p role="alert" className="mb-2 text-xs">{error}</p> : null}
       {notifications.length === 0 ? <div className="px-3 py-10 text-center text-xs text-[var(--muted)]">No notifications yet. Real task updates will appear here.</div> : notifications.map((n) => <button key={n.id} type="button" onClick={() => void openNotification(n)} className={`mb-1 flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2.5 text-left transition hover:bg-[var(--foreground)]/[.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${n.read ? '' : 'bg-[var(--foreground)]/[.045]'}`}>
         <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${toneClass[notificationTone(n)]}`} aria-hidden="true" />
-        <span className="min-w-0 flex-1"><span className="block text-xs font-semibold leading-snug">{n.title}</span><span className="mt-1 block text-[11px] leading-relaxed text-[var(--muted)] line-clamp-3">{n.message}</span><span className="mt-1.5 flex gap-2 text-[10px] text-[var(--muted)]"><span>{notificationStatus(n)}</span><span>·</span><span>{formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}</span></span></span>
+        <span className="min-w-0 flex-1"><span className="block text-xs font-semibold leading-snug">{n.title}</span><span className={`mt-1 block text-[11px] leading-relaxed text-[var(--muted)] ${readingId === n.id ? 'whitespace-pre-wrap break-words' : 'line-clamp-3'}`}>{(readingId === n.id && scheduledResult(n)) || n.message}</span><span className="mt-1.5 flex gap-2 text-[10px] text-[var(--muted)]"><span>{notificationStatus(n)}</span><span>·</span><span>{formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}</span></span></span>
       </button>)}
     </div>
     <Link href="/settings?tab=notifications" onClick={onClose} className="flex items-center gap-2 border-t border-[var(--card-border)] px-3 py-3 text-xs text-[var(--muted)] hover:bg-[var(--foreground)]/[.05]"><Settings2 className="h-3.5 w-3.5" /> Notification settings</Link>

@@ -40,6 +40,7 @@ import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import {
   enforceExplicitBusinessWorkflowControls,
   enforceExplicitExecutionControls,
+  enforceScheduledTask,
   enforceExplicitPublicResearchControls,
   planExplicitProjectBuild,
   planSemanticRequest,
@@ -603,6 +604,7 @@ router.post(
       console.info('[plan-timing]', JSON.stringify({ ms: Date.now() - planStarted }));
 
       return res.json(
+        enforceScheduledTask(plan.goalContract.scheduledTask === true ? plan :
         enforceExplicitPublicResearchControls(
           enforceExplicitBusinessWorkflowControls(
             enforceExplicitExecutionControls(
@@ -612,7 +614,7 @@ router.post(
             message,
           ),
           message,
-        ),
+        )),
       );
     } catch (err) {
       const error =
