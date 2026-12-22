@@ -1250,9 +1250,11 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         rt.runs.load(ctx.userId, row.runId).then(record => active(localRecord(record, ctx.userId))),
       ]);
     };
-    // The timer below re-checks every second for as long as the turn lasts, so the turn's own back-to-back checks reuse a pass
-    // that finished less than 1.5 s ago instead of each waiting on the far database again (measured: 2-10 s per turn).
-    // A failed check is never reused.
+    // The timer below re-checks every 2.5 s for as long as the turn lasts and aborts the turn the moment a check fails, so the
+    // turn's own back-to-back checks (before the reservation, after it, after the answer) reuse a pass that finished less than
+    // 5 s ago instead of each waiting on the far database again. One pass takes about 2 s there; with a 1.5 s reuse window and a
+    // check every second the closing check nearly always waited for a fresh pass (2-7 s per turn outside the provider call).
+    // A failed check is never reused, and the first check before any spend is always fresh.
     const checks = { count: 0, ms: 0 };
     let running: Promise<void> | undefined;
     let passedAt = -Infinity;
@@ -1266,13 +1268,13 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       ).finally(() => { running = undefined; });
       return running;
     };
-    const revalidate = (): Promise<void> => (performance.now() - passedAt < 1_500 ? Promise.resolve() : check());
+    const revalidate = (): Promise<void> => (performance.now() - passedAt < 5_000 ? Promise.resolve() : check());
     // A failed check is not reused, so the check before the model call runs again and answers for it.
     await Promise.all([charged, check().catch(() => undefined)]);
     const abort = new AbortController();
     const disconnect = () => { if (!res.writableFinished) abort.abort(); };
     res.once('close', disconnect);
-    const timer = setInterval(() => void check().catch(() => abort.abort()), 1_000);
+    const timer = setInterval(() => void check().catch(() => abort.abort()), 2_500);
     const digest = createHash('sha256').update(`local-browser:${row.runId}:${turn}`).digest('hex');
     const started = performance.now();
     const timings: Record<string, number> = {};

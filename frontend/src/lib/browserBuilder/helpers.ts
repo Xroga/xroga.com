@@ -716,8 +716,8 @@ const FLOW = `
  *   draft -submit-> running; running -approve-> approved, -reject-> rejected, -return-> returned, -withdraw-> withdrawn;
  *   returned -resubmit-> running, -cancel-> withdrawn; running or returned -terminate-> terminated.
  *   approved, rejected, withdrawn and terminated are final.
- * approvalMove(request, 'approve', { by: userId, note, allowed }) returns { request, entry } or throws with a reason.
- * allowed(move, request, by) is your own permission check (only the approver approves, only the sender withdraws);
+ * await approvalMove(request, 'approve', { by: userId, note, allowed }) returns { request, entry } or throws with a reason.
+ * allowed(move, request, by) is required and is your own permission check (it may be async and must return true) (only the approver approves, only the sender withdraws);
  * run this on the server, never trust the page for it. Store entry as one history row: who, when, from, to, note.
  */
 var APPROVAL_MOVES = {
@@ -726,14 +726,15 @@ var APPROVAL_MOVES = {
   return: [['running'], 'returned'], terminate: [['running', 'returned'], 'terminated'],
 };
 var APPROVAL_FINAL = ['approved', 'rejected', 'withdrawn', 'terminated'];
-function approvalMove(request, move, opts) {
+async function approvalMove(request, move, opts) {
   opts = opts || {};
   var rule = APPROVAL_MOVES[move];
   if (!rule) throw new Error('Unknown move ' + move);
   var from = request.status || 'draft';
   if (APPROVAL_FINAL.indexOf(from) >= 0) throw new Error('This request is already ' + from);
   if (rule[0].indexOf(from) < 0) throw new Error('A request that is ' + from + ' cannot be moved by ' + move);
-  if (typeof opts.allowed === 'function' && !opts.allowed(move, request, opts.by)) throw new Error('Not allowed to ' + move + ' this request');
+  if (typeof opts.allowed !== 'function') throw new Error('approvalMove needs an allowed(move, request, by) check');
+  if ((await opts.allowed(move, request, opts.by)) !== true) throw new Error('Not allowed to ' + move + ' this request');
   var at = new Date().toISOString();
   var entry = { requestId: request.id, move: move, from: from, to: rule[1], by: opts.by == null ? null : opts.by, note: opts.note || '', at: at };
   return { request: Object.assign({}, request, { status: rule[1], statusChangedAt: at }), entry: entry };
@@ -802,17 +803,24 @@ const SAFE = `
  *   reply.status, reply.headers, reply.text, reply.json(); if (needsReconnect(reply)) ask the person to connect again.
  */
 function privateAddress(ip) {
-  var v = String(ip).toLowerCase();
+  var v = String(ip).toLowerCase().replace(/^\\[|\\]$/g, '').split('%')[0];
   var mapped = /^::ffff:(\\d+\\.\\d+\\.\\d+\\.\\d+)$/.exec(v);
   if (mapped) v = mapped[1];
+  var hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(v);
+  if (hex) { var h = parseInt(hex[1], 16), l = parseInt(hex[2], 16); v = [h >> 8, h & 255, l >> 8, l & 255].join('.'); }
   var four = /^(\\d+)\\.(\\d+)\\.(\\d+)\\.(\\d+)$/.exec(v);
   if (four) {
     var a = +four[1], b = +four[2];
+    if ([a, b, +four[3], +four[4]].some(function (n) { return n > 255; })) return true;
     return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
       (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0 && +four[3] === 0) ||
       (a === 198 && (b === 18 || b === 19)) || a >= 224;
   }
-  return v === '::' || v === '::1' || /^f[cd]/.test(v) || /^fe[89ab]/.test(v) || /^ff/.test(v);
+  // IPv6: only global unicast (2000::/3) is public; 6to4, Teredo and documentation ranges embed or stand for other addresses.
+  if (v.indexOf(':') < 0 || v.indexOf('::') === 0) return true;
+  var groups = v.split(':'), first = parseInt(groups[0], 16), second = parseInt(groups[1] || '0', 16);
+  if (!(first >= 0x2000 && first <= 0x3fff)) return true;
+  return first === 0x2002 || (first === 0x2001 && (second === 0 || second === 0xdb8));
 }
 async function checkAddress(address) {
   var url = new URL(address);
@@ -835,7 +843,15 @@ async function safeFetch(address, init, opts) {
     var to = res.headers.get('location');
     if (res.status >= 300 && res.status < 400 && to) {
       if (hop >= hops) throw new Error('Too many redirects');
-      current = new URL(to, current).toString();
+      var next = new URL(to, current);
+      if (next.origin !== new URL(current).origin) {
+        // Sign-in values are never carried to another site, and neither is a body.
+        var kept = new Headers(init.headers);
+        Array.from(kept.keys()).forEach(function (k) { if (SECRET_NAME.test(k)) kept.delete(k); });
+        init.headers = kept;
+        if (res.status === 307 || res.status === 308) delete init.body;
+      }
+      current = next.toString();
       if (res.status === 303 || ((res.status === 301 || res.status === 302) && init.method && init.method !== 'GET')) { init.method = 'GET'; delete init.body; }
       continue;
     }
@@ -891,24 +907,28 @@ function sharedList(fs, dir) {
   function ensure() { if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true }); }
   function read(path) { return JSON.parse(String(fs.readFileSync(path, 'utf8'))); }
   function order() { return fs.existsSync(orderFile) ? read(orderFile) : []; }
+  function fileOf(id) {
+    if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id) || id === 'order') throw new Error('Not a valid item id: ' + id);
+    return dir + '/' + id + '.json';
+  }
   function newId() { return (globalThis.crypto && globalThis.crypto.randomUUID) ? globalThis.crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); }
   function add(item) {
     ensure();
     var id = item.id || newId();
-    var path = dir + '/' + id + '.json';
+    var path = fileOf(id);
     if (fs.existsSync(path)) throw new Error('An item with id ' + id + ' already exists');
     var stored = Object.assign({}, item, { id: id, createdAt: item.createdAt || new Date().toISOString() });
     fs.writeFileSync(path, JSON.stringify(stored, null, 2) + '\\n');
     return stored;
   }
   function update(id, changes) {
-    var path = dir + '/' + id + '.json';
+    var path = fileOf(id);
     var next = Object.assign(read(path), changes, { id: id });
     fs.writeFileSync(path, JSON.stringify(next, null, 2) + '\\n');
     return next;
   }
-  function remove(id) { var path = dir + '/' + id + '.json'; if (fs.existsSync(path)) fs.unlinkSync(path); }
-  function move(ids) { ensure(); fs.writeFileSync(orderFile, JSON.stringify(ids, null, 2) + '\\n'); }
+  function remove(id) { var path = fileOf(id); if (fs.existsSync(path)) fs.unlinkSync(path); }
+  function move(ids) { ids.forEach(fileOf); ensure(); fs.writeFileSync(orderFile, JSON.stringify(ids, null, 2) + '\\n'); }
   function all() {
     if (!fs.existsSync(dir)) return [];
     var items = fs.readdirSync(dir).filter(function (f) { return /\\.json$/.test(f) && f !== 'order.json'; }).map(function (f) { return read(dir + '/' + f); });
