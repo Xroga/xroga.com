@@ -358,6 +358,34 @@ export function computerStepCorrection(finishReason: string | null | undefined, 
   return undefined;
 }
 
+type StepResult = { text: string; finishReason?: string | null };
+const EMPTY_REPLY = 'Your reply had no text in it, so nothing happened. A native tool or function call is not seen here, and neither is anything you only thought. Write the reply as text now: exactly one JSON object, either the next action {"tool": ..., "args": ...} or the finished answer {"done": ..., "status": ...}.';
+
+/**
+ * Asks for one step, and once more with the mistake named when the reply is not an action or an answer. A reply with no
+ * text at all arrives as an error, so it used to skip that correction: on 2026-12-21 the model answered eight steps with a
+ * native tool call or with thinking only, and the browser repeated the same request each time. Other errors pass through.
+ */
+export async function takeComputerStep(messages: ChatMessage[], ask: (messages: ChatMessage[], again: boolean) => Promise<StepResult>): Promise<ComputerReply | undefined> {
+  const usable = (result: StepResult) => result.finishReason === 'stop' ? readComputerStep(result.text) : undefined;
+  let first: StepResult | undefined;
+  try { first = await ask(messages, false); } catch (error) {
+    if ((error as { code?: unknown } | null)?.code !== 'EMPTY_PROVIDER_RESPONSE') throw error;
+  }
+  const read = first && usable(first);
+  if (read) return read;
+  const correction = first ? computerStepCorrection(first.finishReason, first.text) : { content: EMPTY_REPLY };
+  if (!correction) return undefined;
+  return usable(await ask([...messages, { role: 'assistant', content: first?.text.slice(0, 4_000) || (first ? '(cut off)' : '(no text)') }, { role: 'user', content: correction.content }], true));
+}
+
+/** Why a step failed, for the server log: status and codes only, never the provider's message or anything of the person's. */
+export function stepFailureReceipt(error: unknown): { status: number | null; code: string | null; type: string | null } {
+  const value = (error ?? {}) as { status?: unknown; code?: unknown; type?: unknown };
+  const word = (item: unknown) => typeof item === 'string' && /^[\w.:-]{1,80}$/.test(item) ? item : null;
+  return { status: typeof value.status === 'number' ? value.status : null, code: word(value.code), type: word(value.type) };
+}
+
 export function readComputerStep(text: string): ComputerReply | undefined {
   if (text.includes('<｜DSML｜')) return readMarkupCall(text);
   // The model sometimes imitates the results it is shown. That is neither an action nor an answer: ask again.

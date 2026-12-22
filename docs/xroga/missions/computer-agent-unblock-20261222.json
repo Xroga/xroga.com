@@ -16,7 +16,10 @@
     "frontend/src/lib/computer/agent.ts",
     "frontend/src/lib/computer/checkpoint.ts",
     "frontend/src/lib/computer/resume.test.ts",
-    "frontend/src/lib/computer/store.ts"
+    "frontend/src/lib/computer/store.ts",
+    "backend/src/ai/computerStep.ts",
+    "backend/src/ai/computerStep.test.ts",
+    "backend/src/routes/computer.ts"
   ],
   "decisions": {
     "keep": [
@@ -41,13 +44,34 @@
     "rollback": "Revert the commits."
   },
   "securityImpact": {
-    "auth": { "changed": false, "description": "No auth changes." },
-    "tenant": { "changed": false, "description": "The saved task stays per account and per chat in this browser; the run id is a random UUID used only as the lease name and in the saved record." },
-    "approval": { "changed": false, "description": "No approval rule changed. A resumed task asks for approval exactly as a new one does. Playbook text says the permission prompt is the person's consent for an install." },
-    "credentials": { "changed": false, "description": "No credentials changes." },
-    "egress": { "changed": false, "description": "No new network destinations. Playbooks name winget, brew, apt and the makers' own download pages, as before." },
-    "cost": { "changed": true, "description": "A task that is going round in circles is no longer ended by a counter, so it can use more model steps until the model finishes, the person presses Stop or the plan balance ends it. Reservation and settlement are unchanged." },
-    "billing": { "changed": false, "description": "No billing changes." }
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The saved task stays per account and per chat in this browser; the run id is a random UUID used only as the lease name and in the saved record."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval rule changed. A resumed task asks for approval exactly as a new one does. Playbook text says the permission prompt is the person's consent for an install."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials changes."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No new network destinations. Playbooks name winget, brew, apt and the makers' own download pages, as before."
+    },
+    "cost": {
+      "changed": true,
+      "description": "A task that is going round in circles is no longer ended by a counter, so it can use more model steps until the model finishes, the person presses Stop or the plan balance ends it. Reservation and settlement are unchanged."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
   },
   "tests": [
     {

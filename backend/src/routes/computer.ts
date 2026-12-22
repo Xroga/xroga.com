@@ -8,7 +8,7 @@ import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
 import { stallGuard } from '../ai/stall.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
-import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, computerStepCorrection, readComputerStep } from '../ai/computerStep.js';
+import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, stepFailureReceipt, takeComputerStep } from '../ai/computerStep.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
 import { supabaseDeviceStore } from '../ai/computerDeviceStore.js';
@@ -64,16 +64,9 @@ router.post('/step', (_req, res, next) => {
         credentialOverride: dispatch.credentialOverride,
       }).finally(() => quiet.done()),
     });
-    let result = await ask(messages, body.data.attempt);
-    let read = result.finishReason === 'stop' ? readComputerStep(result.text) : undefined;
     // One path: a reply that is not an action or an answer is corrected here, at once, with the model's own words shown
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
-    const correction = read ? undefined : computerStepCorrection(result.finishReason, result.text);
-    if (correction) {
-      const again: ChatMessage[] = [...messages, { role: 'assistant', content: result.text.slice(0, 4_000) || '(cut off)' }, { role: 'user', content: correction.content }];
-      result = await ask(again, `${body.data.attempt}:retry`);
-      read = result.finishReason === 'stop' ? readComputerStep(result.text) : undefined;
-    }
+    const read = await takeComputerStep(messages, (turn, again) => ask(turn, again ? `${body.data.attempt}:retry` : body.data.attempt));
     if (!read) return res.status(502).json({ error: 'The step returned nothing usable. Try it again.' });
     return res.json(handBack(body.data, read));
   } catch (error) {
@@ -81,6 +74,7 @@ router.post('/step', (_req, res, next) => {
     if (quiet.stalled) console.warn('[computer-step-stall]', JSON.stringify({ ...quiet.receipt(), effort: computerStepEffort(body.data), turns: body.data.turns.length, picture: Boolean(body.data.picture) }));
     if (quiet.stalled) return res.status(504).json({ error: 'The model stopped answering. Asking again.' });
     const failure = publicRuntimeFailure(error);
+    console.warn('[computer-step-failed]', JSON.stringify({ answered: failure.status, ...stepFailureReceipt(error), effort: computerStepEffort(body.data), turns: body.data.turns.length }));
     return res.status(failure.status).json(failure.body);
   } finally {
     quiet.done();

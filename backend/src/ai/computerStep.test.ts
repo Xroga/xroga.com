@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack } from './computerStep.js';
+import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, stepFailureReceipt, takeComputerStep } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -288,6 +288,41 @@ test('a reply cut off at the length limit is asked to be smaller, not simply rep
   assert.match(computerStepCorrection('stop', 'I will do it')!.content, /not an action or an answer/);
   assert.equal(computerStepCorrection('stop', '  '), undefined);
   assert.equal(computerStepCorrection('content_filter', 'x'), undefined);
+});
+
+test('a reply with no text is corrected at once instead of the same request being repeated', async () => {
+  const empty = () => Object.assign(new Error('empty'), { code: 'EMPTY_PROVIDER_RESPONSE' });
+  const start = [{ role: 'user' as const, content: 'go' }];
+  const sent: Array<{ messages: unknown[]; again: boolean }> = [];
+  const reply = await takeComputerStep(start, async (messages, again) => {
+    sent.push({ messages, again });
+    if (!again) throw empty();
+    return { text: '{"tool":"list","args":{"path":"~"}}', finishReason: 'stop' };
+  });
+  assert.equal(reply && 'tool' in reply && reply.tool, 'list');
+  assert.deepEqual(sent.map(item => item.again), [false, true]);
+  assert.match(JSON.stringify(sent[1]!.messages.at(-1)), /no text.*native tool/);
+  assert.equal(start.length, 1);
+  // Two empty replies are still reported as a failure, and any other failure is never asked again here.
+  await assert.rejects(takeComputerStep(start, async () => { throw empty(); }), { code: 'EMPTY_PROVIDER_RESPONSE' });
+  let calls = 0;
+  await assert.rejects(takeComputerStep(start, async () => { calls += 1; throw Object.assign(new Error('no'), { status: 400 }); }), { status: 400 });
+  assert.equal(calls, 1);
+});
+
+test('a usable reply is asked for once, and an unusable one is corrected once', async () => {
+  let calls = 0;
+  const run = (texts: string[]) => { calls = 0; return takeComputerStep([], async () => ({ text: texts[calls++]!, finishReason: 'stop' })); };
+  assert.deepEqual(await run(['{"done":"Finished."}']), { done: 'Finished.' });
+  assert.equal(calls, 1);
+  assert.deepEqual(await run(['{"tool":"nope"}', '{"done":"Finished."}']), { done: 'Finished.' });
+  assert.equal(await run(['{"tool":"nope"}', '{"tool":"nope"}']), undefined);
+  assert.equal(calls, 2);
+});
+
+test('a failed step is logged by status and code, never by its message', () => {
+  assert.deepEqual(stepFailureReceipt(Object.assign(new Error('private words'), { status: 400, code: 'content_policy_violation', type: 'two private words' })), { status: 400, code: 'content_policy_violation', type: null });
+  assert.deepEqual(stepFailureReceipt(undefined), { status: null, code: null, type: null });
 });
 
 test('the lead takes a long task whole', () => {
