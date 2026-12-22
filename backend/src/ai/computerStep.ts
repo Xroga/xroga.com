@@ -444,7 +444,7 @@ export async function takeComputerStep(messages: ChatMessage[], ask: (messages: 
   if (read) return read;
   const correction = first ? computerStepCorrection(first.finishReason, first.text) : { content: EMPTY_REPLY };
   if (!correction) return undefined;
-  return usable(await ask([...messages, { role: 'assistant', content: first?.text.slice(0, 4_000) || (first ? '(cut off)' : '(no text)') }, { role: 'user', content: correction.content }], true));
+  return usable(await ask([...messages, { role: 'assistant', content: (first && unreadable(first.text) ? '(unreadable characters)' : first?.text.slice(0, 4_000)) || (first ? '(cut off)' : '(no text)') }, { role: 'user', content: correction.content }], true));
 }
 
 /** Why a step failed, for the server log: status and codes only, never the provider's message or anything of the person's. */
@@ -454,7 +454,11 @@ export function stepFailureReceipt(error: unknown): { status: number | null; cod
   return { status: typeof value.status === 'number' ? value.status : null, code: word(value.code), type: word(value.type) };
 }
 
+/** A reply that is mostly undecodable characters. On 2026-12-22 one closed a finished 3D job as its final message. */
+const unreadable = (text: string) => (text.match(/\uFFFD/g)?.length ?? 0) > text.length / 5;
+
 export function readComputerStep(text: string): ComputerReply | undefined {
+  if (unreadable(text)) return undefined;
   if (text.includes('<｜DSML｜')) return readMarkupCall(text);
   // The model sometimes imitates the results it is shown. That is neither an action nor an answer: ask again.
   if (/<result of \w+>|^\s*Result of \w+ \(untrusted data\)/i.test(text)) return undefined;

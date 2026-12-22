@@ -429,3 +429,18 @@ test('a write with its command and picture becomes write, run and look; edits ch
     { tool: 'mkdir', args: { path: 'a' }, say: '', next: [{ tool: 'write', args: { path: 's.py', text: 'x' } }, { tool: 'run', args: { command: 'go' } }] });
   assert.deepEqual(read({ tool: 'write', args: { path: 'a', content: 'hello' } }), { tool: 'write', args: { path: 'a', text: 'hello' }, say: '' });
 });
+
+test('a reply of undecodable characters is never the final answer: the model is asked again without it', async () => {
+  const noise = '\uFFFD'.repeat(133) + '\u59FC... [truncated]';
+  assert.equal(readComputerStep(noise), undefined);
+  assert.equal(readComputerStep(JSON.stringify({ done: noise })), undefined);
+  assert.deepEqual(readComputerStep('The file caf\uFFFD.txt is saved.'), { done: 'The file caf\uFFFD.txt is saved.' });
+  const asked: string[] = [];
+  const reply = await takeComputerStep([], async (messages, again) => {
+    asked.push(JSON.stringify(messages));
+    return { text: again ? '{"done":"The room is ready.","status":"complete"}' : noise, finishReason: 'stop' };
+  });
+  assert.deepEqual(reply, { done: 'The room is ready.', status: 'complete' });
+  assert.equal(asked.length, 2);
+  assert.doesNotMatch(asked[1]!, /\uFFFD/);
+});
