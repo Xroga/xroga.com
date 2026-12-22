@@ -631,7 +631,11 @@ export async function finishFailedProviderReservation(input: {
   /** A caller that owns the decision (the browser operator, owner decision 2026-12-20) gives an uncertain outcome back instead of holding it. */
   releaseUncertain?: boolean;
 }): Promise<void> {
-  const failure = normalizeProviderError(input.error);
+  const normalized = normalizeProviderError(input.error);
+  // The SDK reports our own abort (a stall race's slower call, a Stop) as a plain Error, "Request was aborted.". That is a
+  // cancelled call, not an unknown one: without this a caller that gives cancelled calls back kept them held for good.
+  const sdkAbort = normalized.kind === 'unknown' && /^request was aborted\.?$/i.test((input.error as { message?: string })?.message ?? '');
+  const failure = sdkAbort ? { ...normalized, kind: 'cancelled' as const } : normalized;
   const uncertain = ['timeout', 'cancelled', 'transient', 'unknown'].includes(failure.kind)
     || (input.error as {type?:unknown})?.type===MODEL_REDIRECT_AFTER_DISPATCH;
   // Only a call that was stopped or timed out is given back: nothing proves it was answered. An unknown or transient failure, or a reply

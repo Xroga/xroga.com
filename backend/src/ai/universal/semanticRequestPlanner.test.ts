@@ -553,16 +553,34 @@ describe('semantic planner single-model delivery',()=>{
       assert.deepEqual(calls,['deepseek_v4_1_flash_1017']);
     }
   });
-  it('never purchases a hedge after a provider outage or a slow default request',async()=>{
-    for(const timeout of [false,true]){
-      const calls:string[]=[];let aborted=false;
-      await assert.rejects(executeHedgedPlannerFallback({routes:['deepseek_v4_1_flash_1017','claude_sonnet_5_5'],signal:new AbortController().signal,
-        routeTimeoutMs:10,hedgeDelayMs:0,execute:async(model,signal)=>{
-          calls.push(model);if(!timeout)throw Object.assign(Error('Service unavailable'),{status:503});
-          return new Promise<string>((resolve,reject)=>signal.addEventListener('abort',()=>{aborted=true;reject(Error('request timed out'));},{once:true}));
-        }}),{code:'PROVIDER_UNAVAILABLE'});
-      assert.deepEqual(calls,['deepseek_v4_1_flash_1017']);assert.equal(aborted,timeout);
-    }
+  it('never buys a second request after a provider outage, and never another model',async()=>{
+    const calls:string[]=[];
+    await assert.rejects(executeHedgedPlannerFallback({routes:['deepseek_v4_1_flash_1017','claude_sonnet_5_5'],signal:new AbortController().signal,
+      routeTimeoutMs:200,hedgeDelayMs:20,execute:async(model)=>{calls.push(model);throw Object.assign(Error('Service unavailable'),{status:503});}}),
+      {code:'PROVIDER_UNAVAILABLE'});
+    await new Promise(resolve=>setTimeout(resolve,40));
+    assert.deepEqual(calls,['deepseek_v4_1_flash_1017']);
+  });
+  it('a plan held silent past the hedge delay gets one identical second request on the same model, and the held one is cancelled',async()=>{
+    const calls:string[]=[];const aborted:boolean[]=[];
+    const planned=await executeHedgedPlannerFallback({routes:['deepseek_v4_1_flash_1017','claude_sonnet_5_5'],signal:new AbortController().signal,
+      routeTimeoutMs:1000,hedgeDelayMs:20,execute:async(model,signal)=>{
+        const index=calls.push(model)-1;aborted[index]=false;
+        return new Promise<string>((resolve,reject)=>{
+          const timer=setTimeout(()=>resolve('plan '+index),index?5:5000);
+          signal.addEventListener('abort',()=>{clearTimeout(timer);aborted[index]=true;reject(Error('cancelled'));},{once:true});
+        });
+      }});
+    assert.deepEqual(planned,{value:'plan 1',modelId:'deepseek_v4_1_flash_1017'});
+    assert.deepEqual(calls,['deepseek_v4_1_flash_1017','deepseek_v4_1_flash_1017']);
+    assert.deepEqual(aborted,[true,false]);
+  });
+  it('a plan that answers in time is asked for once',async()=>{
+    let calls=0;
+    await executeHedgedPlannerFallback({routes:['deepseek_v4_1_flash_1017'],signal:new AbortController().signal,routeTimeoutMs:1000,hedgeDelayMs:50,
+      execute:async()=>{calls++;await new Promise(resolve=>setTimeout(resolve,5));return 'plan';}});
+    await new Promise(resolve=>setTimeout(resolve,80));
+    assert.equal(calls,1);
   });
   it('returns the first plan once and refuses a retired or premium planner before execution',async()=>{
     let calls=0;

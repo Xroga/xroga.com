@@ -7,6 +7,7 @@ import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
 import { stallGuard } from '../ai/stall.js';
+import { isTerminalModelFailure } from '../ai/providerRuntime.js';
 import { firstWordRace } from '../workers/stallRace.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, stepCallKey, stepFailureReceipt, takeComputerStep } from '../ai/computerStep.js';
@@ -23,6 +24,8 @@ const MAX_TOKENS = WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS;
 /** Half of all model calls begin to answer within 9 s, and 11% take over 25 s (697 calls, 2026-12-20 to 22). Past this an
  * identical second request is sent and the first one to write is used, instead of waiting out the whole quiet limit. */
 const HEDGE_AFTER_MS = 25_000;
+/** An uncertain cost or a security refusal is the answer at once. A second request the balance has no room for is not: the first is still being answered. */
+const endsRace = (error: unknown) => isTerminalModelFailure(error) && (error as { code?: string } | null)?.code !== 'PAID_PROVIDER_CAPACITY_UNAVAILABLE';
 const router = Router();
 /** `XROGA_COMPUTER_CONNECT=off` closes it. */
 const closed = () => process.env.XROGA_COMPUTER_CONNECT?.trim().toLowerCase() === 'off';
@@ -70,7 +73,7 @@ router.post('/step', (_req, res, next) => {
     });
     const ask = (turn: ChatMessage[], again: boolean) => firstWordRace((index, signal, claim) =>
       askOnce(turn, stepCallKey(body.data.attempt, again ? (index ? 'retry:second' : 'retry') : (index ? 'second' : '')), index === 0, signal, claim),
-      quiet.signal, HEDGE_AFTER_MS).finally(() => quiet.done());
+      quiet.signal, HEDGE_AFTER_MS, endsRace).finally(() => quiet.done());
     // One path: a reply that is not an action or an answer is corrected here, at once, with the model's own words shown
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
     const read = await takeComputerStep(messages, ask);
