@@ -101,3 +101,16 @@ Cause of the complaint: every press waited for the mouse to be free and then fai
 - All step calls returned 200; no `[computer-step-failed]` line and no error in the revision's log.
 - The model calls take most of the time: 5 to 10 s each.
 - Not run live: a step that has to borrow the screen, Chromium or Office windows, a second screen, macOS, Linux windows, the USB stick.
+
+## Founder recording of 2026-12-22: causes and fixes
+
+| Seen in the recording | Cause | Fix |
+|---|---|---|
+| Picture + "use my Blender" refused twice | Any attachment switched the Computer Agent off, and a plan blocked with no reason printed a refusal | Attachments reach the agent (`attached`), `save_attached` puts them on the computer, a reasonless block is answered |
+| "Build in my Blender app" went to the website builder, also after a correction | Routing rules treated the word as a software build | Work in the person's own program is `computer.use`; the latest correction wins |
+| 16 minutes for one design | 14 failed replies (fixed 2026-12-22), no way to look at a picture file, steps spent on finding Blender | `see {path}`; installed programs named in the message are looked up before the first step; small preview first |
+
+Measured on this computer (Intel Iris Xe): preview render 800x450, Cycles 16 samples 18.3 s; Eevee in the background did not
+finish in 45 s and was stopped. Reading the preview for the model 0.16 s. `map` for Blender 3.3 s the first time, then 0.04 s.
+Tests: the store-to-helper path with a picture (`runAttached.test.ts`), the real PowerShell picture reader (`seeFile.test.ts`).
+Not verified: the new prompts with the real model and a signed-in run; Mac `sips` path; video files put on the computer.
