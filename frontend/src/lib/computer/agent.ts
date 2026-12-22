@@ -44,7 +44,7 @@ const BADGES: Partial<Record<Outcome, string>> = { complete: '{=✓ Completed gr
 const MAY_REPEAT = ['output', 'wait'];
 /** A loop is steps that teach nothing new, however differently each is worded. Productive work never adds to this, so a
  *  long task is not limited by it. */
-const STUCK_WARN = 6, STUCK_REPORT = 10, STUCK_END = 16;
+const STUCK_WARN = 6, STUCK_REPORT = 10, STUCK_END = 16;  // only ever more firmly worded: no count ends a task
 const LOOKS = /^(info|list|read|search|largest|duplicates|processes|displays)$/;
 /** How long a running command is waited on before the model is asked again: 1 minute, then twice as long, up to 10. */
 const FIRST_WAIT_MS = 60_000;
@@ -154,8 +154,19 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
 const handles = (args: Record<string, unknown>) => Object.fromEntries(['path', 'to', 'command', 'window', 'name', 'id', 'target', 'url', 'find', 'from']
   .filter(key => args[key] !== undefined).map(key => [key, typeof args[key] === 'string' ? (args[key] as string).slice(0, 200) : args[key]]));
 
+/** The first line of the note that stands in for steps left out of what is sent to the model. */
+const LEDGER = 'Earlier steps, done and left out of this list to fit:';
+const isLedger = (turn: Turn) => turn.tool === 'info' && turn.result.startsWith(LEDGER);
+const LEDGER_LINES = 400;
+
 export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
-  const kept = turns.slice(-KEPT_TURNS).map(turn => ({ ...turn }));
+  // A task of any length keeps its early work in view: what falls out of the window becomes one line in a ledger, never silence.
+  const earlier = turns.find(isLedger)?.result.split('\n').slice(1) ?? [];
+  const body = turns.filter(turn => !isLedger(turn));
+  const out = body.slice(0, Math.max(0, body.length - KEPT_TURNS));
+  const noted = [...earlier, ...out.map(turn => `${turn.tool} ${JSON.stringify(handles(turn.args)).slice(0, 160)} ${/^Failed:/.test(turn.result) ? 'failed' : 'ok'}`)];
+  const lines = noted.slice(-LEDGER_LINES);
+  const kept = body.slice(-KEPT_TURNS).map(turn => ({ ...turn }));
   let total = kept.reduce((sum, turn) => sum + turn.result.length + JSON.stringify(turn.args).length, 0);
   for (let i = 0; i < kept.length - 2 && total > limit; i += 1) {
     const turn = kept[i]!;
@@ -165,16 +176,33 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
     if (JSON.stringify(turn.args).length > 600) turn.args = { ...handles(turn.args), note: 'arguments shortened' };
     total -= before - turn.result.length - JSON.stringify(turn.args).length;
   }
-  return kept;
+  if (!lines.length) return kept;
+  const more = noted.length - lines.length;
+  return [{ tool: 'info', args: {}, result: `${LEDGER}\n${more > 0 ? `(${more} still earlier steps not listed)\n` : ''}${lines.join('\n')}` }, ...kept];
+}
+
+/** The jobs the other workers already finished in the steps being resumed, keyed like a live job, so a build, app call or browser job that
+ *  was done before the page closed is answered from its result and never made or sent a second time. */
+export function receiptsFrom(turns: Turn[]): Map<string, unknown> {
+  const found = new Map<string, unknown>();
+  for (const turn of turns) {
+    if (!SPECIALISTS.includes(turn.tool) || turn.result.startsWith('Failed:')) continue;
+    // A step whose arguments were shortened for storage no longer says which job it was.
+    if ((turn.args as { note?: unknown }).note === 'arguments shortened') continue;
+    let result: unknown = turn.result;
+    try { result = JSON.parse(turn.result); } catch { /* kept as the text it was */ }
+    found.set(JSON.stringify([turn.tool, turn.args]), result);
+  }
+  return found;
 }
 
 /** Gives the finished answer, or null when the message is not about this computer. */
 export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<string | null> {
   const turns: Turn[] = [...deps.resume ?? []];
-  if (turns.length) turns.push({ tool: 'info', args: {}, result: 'The page was closed or reloaded here. The steps above are done: do not repeat them. An action that was under way may or may not have happened, so look before doing it again, then carry on.' });
+  if (turns.length) turns.push({ tool: 'info', args: {}, result: 'The page was closed or reloaded here, or the connection was lost. The steps above are done and verified by their own results: do not repeat them. An action that was under way may or may not have happened, so look before doing it again, then carry on from the last finished step. Commands this task started keep running on the computer unless it was restarted: ask output with no id to list them, then follow the one you were waiting for instead of starting it again.' });
   const seen = new Map<string, number>();
-  /** What each specialist handed back, so an identical job is answered from it. */
-  const receipts = new Map<string, unknown>();
+  /** What each specialist handed back, so an identical job is answered from it. A resumed task starts with what its finished steps already handed back. */
+  const receipts = receiptsFrom(turns);
   /** A command that worked twice with the same output is not run a third time: the first two already say what it does. */
   const worked = new Map<string, { times: number; result: unknown }>();
   let queue: Array<{ tool: string; args?: Record<string, unknown> }> = [...deps.routine ?? []];
@@ -374,7 +402,6 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       const news = !answer.ok || /"exit(?:Code)?":\s*-?[1-9]/.test(result) ? result.replace(/\d+/g, '#')
         : empty ? 'nothing there' : LOOKS.test(name) ? result : key;
       if (!MAY_REPEAT.includes(name)) { stale = known.has(news) ? stale + 1 : 0; known.add(news); }
-      if (stale >= STUCK_END) throw new Error('Xroga was going round in circles: many steps in a row found nothing new, so it stopped instead of using more of your time and balance. Your computer and the work done so far are as the steps left them.');
       failures = answer.ok ? 0 : failures + 1;
       const call = JSON.stringify([name, args]);
       if (!answer.ok) failed.set(call, (failed.get(call) ?? 0) + 1);
@@ -384,7 +411,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       else if (times >= 3) result += '\n[The same call has given the same result several times. Do something different.]';
       else if (!answer.ok && failed.get(call)! >= 3) result += `\n[This same action has failed ${failed.get(call)} times. Do not send it again; use a different method, or finish with status "blocked" saying why.]`;
       else if (failures >= 3) result += `\n[${failures} steps in a row have failed. Stop trying variations of the same way: use a different method or another worker, or finish with status "blocked" saying why.]`;
-      if (stale >= STUCK_REPORT) result += '\n[Many steps have found nothing new. Stop now: finish with status "blocked" or "question" and tell the person what you tried, what stops you and what would get past it.]';
+      if (stale >= STUCK_END) result += '\n[Xroga has pointed this out many times and nothing new has come in. Do not take another step of the same kind. Either use a way you have not tried at all (another program, source or route), or finish now with status "blocked" and say exactly what you tried and what would get past it.]';
+      else if (stale >= STUCK_REPORT) result += '\n[Many steps have found nothing new. Stop now: finish with status "blocked" or "question" and tell the person what you tried, what stops you and what would get past it.]';
       else if (stale >= STUCK_WARN) result += '\n[The same call has given nothing new for several steps. Step back: state the goal, then reach it a different way (another tool, program, source or order of work), not another variation of this one.]';
       if (replayed) {
         // A saved action that fails, or presses something and changes nothing, ends the replay: the model takes over.

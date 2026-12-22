@@ -64,7 +64,8 @@ export function renderCheckpoint(): string[] {
 
 /** The steps of the task in hand, kept so a closed or reloaded page does not start it again from nothing. */
 /** `live` is when a step was last saved while the task was still running; 0 once it ended with a message. */
-export interface SavedTask { request: string; turns: Array<{ tool: string; args: Record<string, unknown>; result: string }>; live?: number }
+/** `runId` names the task for as long as it lives: a resume after a closed page, a reload or a lost connection keeps it, so it is one task and not a new one. */
+export interface SavedTask { request: string; runId?: string; turns: Array<{ tool: string; args: Record<string, unknown>; result: string }>; live?: number }
 const taskKey = () => (kept ? `${kept.key}:task` : '');
 export function keepTask(task: SavedTask): void { try { if (kept) kept.store.setItem(taskKey(), JSON.stringify({ live: Date.now(), ...task })); } catch { /* storage may be full or unavailable */ } }
 const readTask = (): SavedTask | null => { try { return JSON.parse((kept && kept.store.getItem(taskKey())) || 'null') as SavedTask | null; } catch { return null; } };
