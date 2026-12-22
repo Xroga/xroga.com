@@ -100,6 +100,7 @@ export function addChildren(
     added.push({
       id: join.id, title: join.title, prompt: join.prompt, parentId: parent.parentId ?? parentId,
       dependsOn: [parentId, ...children.map(child => child.id)], state: 'pending', attempts: 0, maxAttempts: 2, evidence: [],
+      acceptsPartial: true,
     });
   }
   for (const task of added) {
@@ -206,8 +207,22 @@ export class SubAgentRun {
       const done = this.snapshot.tasks.find(candidate => candidate.id === dep);
       const result = done?.evidence.filter(item => item.kind === 'result').map(item => item.detail).join('\n');
       if (done && result) inputs[dep] = result;
+      else if (done && task.acceptsPartial) inputs[dep] = `(This part, "${done.title}", could not be finished: ${done.detail ?? 'no result'}. Say so plainly and give everything the other parts found.)`;
     }
     return inputs;
+  }
+
+  /** A combining task whose parent succeeded and whose parts have all ended, at least one of them with a result. */
+  private partialReady(): GraphTask[] {
+    const ended = (task: GraphTask) => task.state === 'succeeded' || task.state === 'blocked' || task.state === 'skipped' || (task.state === 'failed' && task.attempts >= task.maxAttempts);
+    const byId = new Map(this.snapshot.tasks.map(task => [task.id, task]));
+    return this.snapshot.tasks.filter(task => {
+      // The shared blocking pass marks it blocked once a part has failed; it may still start while it has attempts left.
+      if (!task.acceptsPartial || (task.state !== 'pending' && task.state !== 'blocked') || task.attempts >= task.maxAttempts) return false;
+      const deps = task.dependsOn.map(id => byId.get(id)).filter((dep): dep is GraphTask => !!dep);
+      const [parent, ...parts] = deps;
+      return !!parent && parent.state === 'succeeded' && deps.every(ended) && parts.some(part => part.state === 'succeeded');
+    });
   }
 
   private signalFor(task: GraphTask, controller: AbortController): AbortSignal {
@@ -295,7 +310,16 @@ export class SubAgentRun {
         const running = this.start(task).finally(() => { this.inFlight.delete(task.id); });
         this.inFlight.set(task.id, running);
       }
-      if (!this.inFlight.size) break;
+      if (!this.inFlight.size) {
+        // Nothing else can run. Before giving up, mark what can never run and let a combining step use the parts that finished.
+        propagateBlocked(this.snapshot);
+        const partial = this.partialReady();
+        if (!partial.length) break;
+        for (const task of partial) {
+          const running = this.start(task).finally(() => { this.inFlight.delete(task.id); });
+          this.inFlight.set(task.id, running);
+        }
+      }
       await Promise.race(this.inFlight.values());
     }
     await Promise.all(this.inFlight.values());

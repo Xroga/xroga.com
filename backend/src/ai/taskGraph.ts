@@ -78,6 +78,11 @@ export interface GraphTask {
   parentId?: string;
   /** What the sub-agent was asked to do. */
   prompt?: string;
+  /**
+   * A combining task that still runs when some of the parts it combines could not be finished,
+   * as long as its parent and at least one part succeeded. It is told which parts are missing.
+   */
+  acceptsPartial?: boolean;
 }
 
 export interface TaskGraphSnapshot {

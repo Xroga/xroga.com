@@ -6,6 +6,7 @@ import { AgentGraph } from './AgentGraph';
 import { BlackHoleRun } from './BlackHoleRun';
 import { RUN_LABEL, STATE_LABEL, type AgentRun } from './agentLayout';
 import styles from './agents.module.css';
+import { NativeWorkspaceAnswer } from '@/components/native-openui/NativeWorkspaceAnswer';
 
 const FINAL = new Set(['succeeded', 'failed', 'incomplete', 'cancelled']);
 
@@ -64,7 +65,7 @@ export function AgentsClient() {
           <ul className={styles.list} aria-label="Tasks">
             {run.tasks.map(task => <li key={task.id} className={styles.item}><strong>{task.title}</strong><span>{STATE_LABEL[task.state] ?? task.state}{task.detail ? ` — ${task.detail}` : ''}</span></li>)}
           </ul>
-          {run.answer ? <div className={styles.answer}>{run.answer}</div> : null}
+          {run.answer ? <div className={styles.answer}><NativeWorkspaceAnswer answer={{ text: run.answer, library: 'xroga-native-v1', format: 'xroga-openui-v1' }} /></div> : null}
         </section>
       ) : null}
     </main>
