@@ -38,6 +38,30 @@ test('files the model asks to see are looked up once and then written against', 
   assert.equal(done.base!['lib/b.ts'], 'b');
 });
 
+test('the builder may look again for as long as each look finds something new, and stops when one finds nothing new', async () => {
+  const start = { ...newBuildSession('3b', 'x', { 'a.ts': 'a' }), repo: { name: 'o/r', branch: 'main', outline: '- lib/b.ts\n- lib/c.ts\n- lib/d.ts' } };
+  const replies: Written[] = [
+    { need: { read: ['lib/b.ts'], search: [], web: [] } },
+    { need: { read: ['lib/c.ts'], search: [], web: [] } },
+    { need: { read: ['lib/d.ts'], search: [], web: [] } },
+    { 'a.ts': 'new' },
+  ];
+  const shelf: Record<string, string> = { 'lib/b.ts': 'b', 'lib/c.ts': 'c', 'lib/d.ts': 'd' };
+  let looks = 0;
+  const done = await runBuild(start, { ...base,
+    write: async () => replies.shift()!,
+    look: async (need) => { looks++; const name = need.read[0]!; return { files: { [name]: shelf[name]! }, notes: '' }; } });
+  assert.equal(looks, 3);
+  assert.equal(done.status, 'done');
+  assert.equal(done.base!['lib/d.ts'], 'd');
+
+  const again = { ...newBuildSession('3c', 'x', { 'a.ts': 'a' }), repo: { name: 'o/r', branch: 'main', outline: '- lib/b.ts' } };
+  const stuck = await runBuild(again, { ...base,
+    write: async () => ({ need: { read: ['lib/b.ts'], search: [], web: [] } }),
+    look: async () => ({ files: { 'lib/b.ts': 'b' }, notes: '' }) });
+  assert.equal(stuck.status, 'needs_reader', 'a look that brings nothing new is not repeated forever');
+});
+
 test('an unclear request is asked about instead of guessed', async () => {
   const stopped = await runBuild(newBuildSession('4', 'do it'), { ...base, plan: async () => ({ plan: [], question: 'What should be built?' }) });
   assert.equal(stopped.status, 'needs_reader');

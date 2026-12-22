@@ -3070,7 +3070,20 @@ const stopRequestedRunIdRef =
           hasProject: Boolean(canonicalProjectContext),
           isBuildWork: startingHeavyBuild || startingHeavyJob || isBuildUpdate || isBuildAnswer || Boolean(resumeRunId) || Boolean(priorSite),
         })
-          ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress)
+          ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress, {
+              // The answer is shown as it is written, without waiting for the plan. If the plan makes this turn a build
+              // or an action, the draft is taken away and that work takes over the message.
+              show: (text) => {
+                if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+                if (text.trimStart().startsWith('{')) return;
+                if (devicesNow && '[[use-device]]'.startsWith(text.trim().slice(0, 14))) return;
+                setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: text } : message)));
+              },
+              retract: () => {
+                if (sessionIdRef.current !== originatingSessionId) return;
+                setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: '' } : message)));
+              },
+            })
           : null;
         const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,

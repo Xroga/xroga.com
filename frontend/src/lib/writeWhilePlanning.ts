@@ -107,11 +107,23 @@ export type EarlyAnswer = {
   settled: Promise<void>;
 };
 
-export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSignal, run: RunAnswer): EarlyAnswer {
+/**
+ * Showing the draft before the plan arrives. `show` paints each piece as it is written, so the planner is never
+ * on the path to the first visible words of an ordinary answer. `retract` runs once if the draft was shown and the
+ * plan then turns out to be a build or an action: the draft is taken away and that work takes over the message.
+ */
+export type EarlyPreview = { show: (text: string, written?: boolean) => void; retract: () => void };
+
+export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSignal, run: RunAnswer, preview?: EarlyPreview): EarlyAnswer {
   const controller = new AbortController();
-  const stop = () => controller.abort();
-  if (signal.aborted) stop();
-  else signal.addEventListener('abort', stop, { once: true });
+  let shown = false;
+  let adopted = false;
+  const stop = () => {
+    controller.abort();
+    if (shown && !adopted) { shown = false; try { preview?.retract(); } catch { /* Display only. */ } }
+  };
+  if (signal.aborted) controller.abort();
+  else signal.addEventListener('abort', () => controller.abort(), { once: true });
   let live: AnswerHandlers | undefined;
   let latest: string | undefined;
   let written: boolean | undefined;
@@ -119,18 +131,21 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
   const answer = Promise.resolve().then(() => run(body, {
     signal: controller.signal,
     onPartial: (text, done) => {
-      if (live) live.onPartial?.(text, done);
-      else { latest = text; written = done; }
+      if (live) { live.onPartial?.(text, done); return; }
+      latest = text; written = done;
+      if (preview && !controller.signal.aborted) {
+        try { preview.show(text, done); shown = true; } catch { /* Display only. */ }
+      }
     },
     onProgress: (frame) => {
       if (live) live.onProgress?.(frame);
       else progress.push(frame);
     },
   }));
-  const settled = answer.then(() => undefined, () => undefined)
-    .finally(() => signal.removeEventListener('abort', stop));
+  const settled = answer.then(() => undefined, () => undefined);
   return {
     adopt: (handlers) => {
+      adopted = true;
       live = handlers;
       for (const frame of progress.splice(0)) handlers.onProgress?.(frame);
       if (latest !== undefined) handlers.onPartial?.(latest, written);

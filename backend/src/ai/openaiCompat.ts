@@ -191,6 +191,22 @@ export function resolveEndpoint(modelId: ModelId, credentialOverride?: string): 
   };
 }
 
+/**
+ * Restarts the silence timer on every chunk of the provider's body and stops it when the body ends or is cancelled.
+ * Status and headers are kept. A response without a body has nothing left to wait for.
+ */
+export function watchSilence(response: Response, alive: () => void, done: () => void): Response {
+  if (!response.body || [101, 204, 205, 304].includes(response.status)) { done(); return response; }
+  alive();
+  const transformer = {
+    transform(chunk: Uint8Array, controller: TransformStreamDefaultController<Uint8Array>) { alive(); controller.enqueue(chunk); },
+    flush() { done(); },
+    cancel() { done(); },
+  };
+  const body = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>(transformer));
+  return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
+}
+
 export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispatch?:(wireBody:string)=>Promise<void>,reservationGuard=beforeDispatch,
   onTiming?: (phase: 'queue' | 'provider_headers', elapsedMs: number) => void, totalTimeoutMs = MODEL_PROVIDER_TIMEOUT_MS): OpenAI {
   publicHttpsUrl(endpoint.baseUrl);
@@ -242,10 +258,22 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       headers.set('x-zurelay-fallback', 'off');
       let response:Response;
       const providerStarted = performance.now();
+      // The limit counts silence, not total time: it restarts whenever the provider sends a byte. A reply that is still
+      // being written is never cut off part way, however long it is; a call that goes quiet for the whole limit ends.
+      const watchdog=new AbortController();
+      let silence:ReturnType<typeof setTimeout>|undefined;
+      const arm=()=>{
+        if(silence)clearTimeout(silence);
+        silence=setTimeout(()=>watchdog.abort(new DOMException(`Model provider sent nothing for ${Math.round(totalTimeoutMs/1000)}s`,'TimeoutError')),totalTimeoutMs);
+        silence.unref?.();
+      };
+      const disarm=()=>{if(silence)clearTimeout(silence);silence=undefined;};
+      arm();
       try{
-        const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),AbortSignal.timeout(totalTimeoutMs)]);
+        const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),watchdog.signal]);
         response=await globalThis.fetch(url,{method:'POST',body:init.body,headers,signal,redirect:'manual'});
-      }catch(error){await release();throw error;}
+      }catch(error){disarm();await release();throw error;}
+      response=watchSilence(response,arm,disarm);
       onTiming?.('provider_headers', performance.now() - providerStarted);
       if(response.status===429){cooldown=providerCooldownSeconds(response.headers.get('retry-after'));await release();}
       if(response.redirected||(response.status>=300&&response.status<400)){

@@ -195,13 +195,24 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
   };
   if (deps.watch) deps.watch.file = (path) => { if (!signal?.aborted) void keep({ writing: [...new Set([...(session.writing ?? []), path])] }); };
   const stopped = () => Boolean(signal?.aborted);
-  /** One lookup for a step; the answer to a second request for more is to stop and say so. */
+  /**
+   * Looks up what a step asked to see. There is no fixed number of lookups: the builder may keep asking for as long
+   * as each lookup brings something it had not seen. A lookup that finds nothing new stops and says so, since asking
+   * again would only repeat it.
+   */
   const lookUp = async (need: Need): Promise<boolean> => {
-    if (session.notes !== undefined || !deps.look) {
+    if (!deps.look) {
       await keep({ status: 'needs_reader', question: 'The builder could not find what it needed to see. Name the files or give more detail.' });
       return false;
     }
     const found = await deps.look(need, session.repo, signal);
+    const known = (name: string) => session.files[name] !== undefined || session.base?.[name] !== undefined;
+    const fresh = Object.keys(found.files).filter((name) => !known(name));
+    const freshNotes = Boolean(found.notes?.trim()) && !(session.notes ?? '').includes(found.notes!.trim());
+    if (session.notes !== undefined && !fresh.length && !freshNotes) {
+      await keep({ status: 'needs_reader', question: 'The builder could not find what it needed to see. Name the files or give more detail.' });
+      return false;
+    }
     const names = Object.keys(found.files);
     const notes = [found.notes, names.length ? 'Files now shown: ' + names.join(', ') : ''].filter(Boolean).join('\n\n') || 'Nothing was found.';
     await keep({

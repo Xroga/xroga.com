@@ -62,6 +62,53 @@ test('nothing is shown before the plan agrees, then the written text and the res
   assert.deepEqual(shown, ['Leaves lose', 'Leaves lose chlorophyll']);
 });
 
+test('with a preview the first words are painted before the plan arrives, then the adopted answer continues', async () => {
+  let write!: (text: string) => void;
+  let finish!: () => void;
+  const run: RunAnswer = (_body, options) => new Promise(resolve => {
+    write = text => options.onPartial?.(text);
+    finish = () => resolve({ response: 'Leaves lose chlorophyll.' } as never);
+  });
+  const painted: string[] = [];
+  let retracted = 0;
+  const early = startEarlyAnswer({}, new AbortController().signal, run, { show: text => painted.push(text), retract: () => { retracted++; } });
+  await Promise.resolve();
+  write('Leaves');
+  assert.deepEqual(painted, ['Leaves'], 'no plan needed for the first visible words');
+  const shown: string[] = [];
+  const answer = early.adopt({ onPartial: text => shown.push(text) });
+  write('Leaves lose chlorophyll');
+  finish();
+  await answer;
+  early.discard();
+  assert.deepEqual(painted, ['Leaves'], 'after adoption the live handlers paint');
+  assert.deepEqual(shown, ['Leaves', 'Leaves lose chlorophyll']);
+  assert.equal(retracted, 0, 'an adopted answer is never taken away');
+});
+
+test('a shown draft is taken away once when the plan makes the turn a build; an unshown one needs nothing', async () => {
+  let write!: (text: string) => void;
+  const run: RunAnswer = (_body, options) => new Promise((_resolve, reject) => {
+    write = text => options.onPartial?.(text);
+    options.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+  });
+  let retracted = 0;
+  const early = startEarlyAnswer({}, new AbortController().signal, run, { show: () => undefined, retract: () => { retracted++; } });
+  await Promise.resolve();
+  write('Here is the code for your app');
+  early.discard();
+  early.discard();
+  write('late text after the drop');
+  await early.settled;
+  assert.equal(retracted, 1);
+  let quiet = 0;
+  const unseen = startEarlyAnswer({}, new AbortController().signal, run, { show: () => undefined, retract: () => { quiet++; } });
+  await Promise.resolve();
+  unseen.discard();
+  await unseen.settled;
+  assert.equal(quiet, 0);
+});
+
 test('a dropped or stopped early answer is cancelled and its failure is contained', async () => {
   for (const cancel of ['discard', 'user'] as const) {
     const user = new AbortController();

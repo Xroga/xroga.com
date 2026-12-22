@@ -39,6 +39,47 @@ test('partial answer text reaches only a listening request, paced, always as the
   assert.deepEqual(seen, ['Hel', 'Hello wor', 'Hello world']);
 });
 
+test('the first piece is shown at once and the last batch is flushed while the provider pauses', async () => {
+  const seen: string[] = [];
+  let now = 0;
+  const pending: Array<{ run: () => void; ms: number; cancelled: boolean }> = [];
+  const later = (run: () => void, ms: number) => {
+    const job = { run, ms, cancelled: false };
+    pending.push(job);
+    return () => { job.cancelled = true; };
+  };
+  withPartialSink((text) => seen.push(text), () => {
+    const report = partialReporter(() => now, later)!;
+    report('First');
+    assert.deepEqual(seen, ['First'], 'no wait before the first visible text');
+    now = 20;
+    report(' delta');
+    assert.equal(pending.length, 1);
+    assert.equal(pending[0]!.ms, 130, 'flush waits only for the rest of the batching window');
+    // The provider pauses: no further pieces arrive. The scheduled flush shows the held text.
+    now = 150;
+    pending[0]!.run();
+  });
+  assert.deepEqual(seen, ['First', 'First delta']);
+});
+
+test('a burst never sends the same text twice and never schedules more than one flush', () => {
+  const seen: string[] = [];
+  let now = 0;
+  let scheduled = 0;
+  let flush: (() => void) | undefined;
+  withPartialSink((text) => seen.push(text), () => {
+    const report = partialReporter(() => now, (run) => { scheduled++; flush = run; return () => { flush = undefined; }; })!;
+    report('a');
+    for (let i = 0; i < 50; i++) { now += 1; report('b'); }
+    assert.equal(scheduled, 1);
+    now = 200;
+    report('c');
+    assert.equal(flush, undefined, 'an immediate send cancels the pending flush');
+  });
+  assert.deepEqual(seen, ['a', `a${'b'.repeat(50)}c`]);
+});
+
 test('a failing listener never breaks the model call', async () => {
   await withPartialSink(() => { throw new Error('x'); }, async () => { partialReporter()!('text'); });
 });

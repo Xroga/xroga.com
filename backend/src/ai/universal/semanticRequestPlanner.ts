@@ -1339,9 +1339,11 @@ export async function planSemanticRequest(
   const models =
     selectPlannerRoutes();
 
+  // The whole catalog while it is small; core capabilities plus the ones relevant to this message once it
+  // grows, so a short request never carries thousands of capability descriptions.
   const available =
     universalCapabilityRegistry
-      .list();
+      .forPlanner(input.message);
 
   const authorities =
     await resolveRequestAuthorities(

@@ -102,17 +102,34 @@ export function observePartial<T>(observe: (text: string) => void, run: () => T)
  * steady pace. Display only. It changes nothing about verification, accounting or the delivered answer,
  * which arrives complete and checked afterwards and replaces what was shown.
  */
-export function partialReporter(now: () => number = Date.now): ((piece: string) => void) | undefined {
+export function partialReporter(
+  now: () => number = Date.now,
+  later: (run: () => void, ms: number) => () => void = (run, ms) => {
+    const timer = setTimeout(run, ms);
+    timer.unref?.();
+    return () => clearTimeout(timer);
+  },
+): ((piece: string) => void) | undefined {
   const sink = partialChannel.getStore();
   if (!sink) return undefined;
   let text = '';
+  let sent = '';
   let last: number | undefined;
+  let cancel: (() => void) | undefined;
+  const send = () => {
+    cancel = undefined;
+    if (text === sent) return;
+    sent = text;
+    last = now();
+    try { sink(text); } catch { /* Display only. */ }
+  };
+  // The first piece is shown at once. Later pieces are batched at most PARTIAL_EVERY_MS apart, and the
+  // last batch is always flushed: text that arrives just before the provider pauses is never held back.
   return (piece) => {
     text += piece;
-    const at = now();
-    if (last !== undefined && at - last < PARTIAL_EVERY_MS) return;
-    last = at;
-    try { sink(text); } catch { /* Display only. */ }
+    const waited = last === undefined ? PARTIAL_EVERY_MS : now() - last;
+    if (waited >= PARTIAL_EVERY_MS) { cancel?.(); send(); return; }
+    cancel ??= later(send, PARTIAL_EVERY_MS - waited);
   };
 }
 
