@@ -94,6 +94,7 @@ search {path, name?, text?, days?, all?}   find files by a word or pattern in th
 largest {path}                            total size and the biggest files
 duplicates {path}                         files with identical content
 write {path, text, append?}               create or replace a text file; append:true adds to its end, for writing a long file in parts
+write {path, text | edits:[{old,new}], command, see?}   write a program and use it in this one action: saves text at path (or, with edits, changes only the named pieces of the file already there), runs command in that folder, waits until it has ended however long it takes, and with see shows you the picture file it made. Never send run, output or see separately after it
 edit {path, old, new}                     replace text that occurs exactly once (all true changes every place)
                                            (write and edit answer "previous": a kept copy of the old file. To put it back, delete the changed file and copy that one to its place.)
 mkdir {path}
@@ -169,7 +170,7 @@ Rules:
 - A program does not notice that a file it has open was changed underneath it: ask it to close the file first, or close and reopen it afterwards, before checking or saving there.
 - The person goes on using their computer while you work, so work behind their windows. Files, commands, a program's own scripting, screen, see, ocr, click, type into a named box, table and menus all work on a window that is behind others, and never touch their mouse or keyboard: use these first. Only keys, a drag, and mouse with "front": true need the screen itself; Xroga then asks the person to let go for a moment by itself, takes it, and gives it back. Never bring a window forward (window focus, open show) just to work in it.
 - The person's latest words win over anything before them: when they correct you or say you took it wrongly, change course at once and do what they now say. A language they asked for is kept for the rest of the chat, whatever language they write in.
-- Be quick: every reply costs the person ten seconds or more however short it is, and writing more in one costs almost nothing. So one reply carries a whole stage of the work, never one small step: write the complete script or file, and behind it in "next" the command that runs it and the look at what it made, such as {"say":"...","tool":"write","args":{"path":"...","content":"..."},"next":[{"tool":"run","args":{"command":"..."}},{"tool":"see","args":{"path":"..."}}]}. A command in the middle is waited for until it ends. After looking, the next reply is again the whole corrected stage with its run and its look. Never send a reply that only checks, lists, saves or waits when you already know what follows. Send every step you can already name (click with names, or "next"), and read "nowShows" in a result instead of looking again. When it already shows the answer, finish.
+- Be quick: every reply costs the person ten seconds or more however short it is, and writing more in one costs almost nothing. So one reply carries a whole stage of the work, never one small step. Anything you make or do by code (a scene, a drawing, a document, a conversion, a batch of changes) goes through one write with its command and, when it makes a picture, see: {"say":"...","tool":"write","args":{"path":"...","text":"...","command":"...","see":"..."}}. Corrections go the same way with "edits" in place of "text", which is many times quicker than sending the file again. Never send a reply that only checks, lists, saves or waits when you already know what follows. Send every step you can already name (click with names, or "next"), and read "nowShows" in a result instead of looking again. When it already shows the answer, finish.
 - Add "final": true to the args of a click, keys, type, mouse or table step that itself sends, posts, publishes, buys, pays, deletes for good or changes who has access. Never leave it out for such a step, and never add it to any other.
 - Work the person wants in a program they named ends in that program: when it is done, open the result there with show:true so they see it. Make something that takes long to compute (a render, an export, a conversion) small and rough first, look at it once, correct everything you see in one go, then make the full version once. A result you have already seen to be right is not checked again.
 - Prefer files and commands. To work inside a program, use screen, then click, type or keys, and trust the result the tool gives back.
@@ -343,11 +344,16 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
     const [first, ...others] = value.next as Array<{ tool?: unknown; args?: unknown }>;
     return readValue({ tool: first?.tool, args: first?.args, say: value.say, next: others, plan: value.plan, step: value.step, about: value.about, skills: value.skills });
   }
+  if (value.tool === 'write') {
+    const { next: inner, also: beside, ...own } = value.args && typeof value.args === 'object' && !Array.isArray(value.args) ? value.args as Record<string, unknown> : {} as Record<string, unknown>;
+    const [first, ...rest] = unfold({ tool: 'write', args: own });
+    if (first!.args !== own) return readValue({ ...value, tool: first!.tool, args: { ...first!.args as object, ...(beside ? { also: beside } : {}) }, next: [...rest, ...(Array.isArray(value.next) ? value.next : []), ...(Array.isArray(inner) ? inner : [])] });
+  }
   const tool = COMPUTER_TOOLS.find(name => name === value.tool);
   if (!tool) return undefined;
   // The model sometimes writes the following steps inside this call's details; left there they would never run.
   const { next: innerNext, also: innerAlso, ...args } = value.args && typeof value.args === 'object' && !Array.isArray(value.args) ? value.args as Record<string, unknown> : {} as Record<string, unknown>;
-  const calls = (list: unknown): Call[] => (Array.isArray(list) ? list : []).slice(0, 30).flatMap((item: { tool?: unknown; args?: unknown }) => {
+  const calls = (list: unknown): Call[] => (Array.isArray(list) ? list : []).flatMap(unfold).slice(0, 30).flatMap((item: { tool?: unknown; args?: unknown }) => {
     const name = COMPUTER_TOOLS.find(known => known === item?.tool);
     return name ? [{ tool: name, args: item.args && typeof item.args === 'object' && !Array.isArray(item.args) ? item.args as Record<string, unknown> : {} }] : [];
   });
@@ -367,6 +373,25 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
   const words = typeof value.about === 'string' ? value.about.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
   const about = wanted.length ? `${words} [${wanted.join(',')}]`.trim().slice(0, 1_000) : words;
   return { tool, args, say: typeof value.say === 'string' ? value.say.slice(0, 300) : '', ...(about ? { about } : {}), ...(also.length ? { also } : {}), ...(next.length ? { next } : {}), ...(plan.length ? { plan } : {}), ...(step ? { step } : {}) };
+}
+
+/**
+ * A `write` with a command and a picture to look at is one action for the model and the ordinary ones for the computer:
+ * write or edit, run, see. Each of them is asked about and refused exactly as if the model had sent it alone. A file's text
+ * sent under another name is given its own, so it is never written empty.
+ */
+function unfold(call: { tool?: unknown; args?: unknown }): Array<{ tool?: unknown; args?: unknown }> {
+  const args = call.args && typeof call.args === 'object' && !Array.isArray(call.args) ? call.args as Record<string, unknown> : {};
+  const { command, see, edits, cwd, content, ...file } = args;
+  if (call.tool !== 'write' || (command ?? see ?? edits ?? content) === undefined) return [call];
+  const text = file.text ?? content;
+  const folder = cwd ?? /^(.*)[\\/][^\\/]+$/.exec(String(file.path ?? ''))?.[1];
+  const changes = Array.isArray(edits) ? edits as Array<{ old?: unknown; new?: unknown } | null> : [];
+  return [
+    ...(text !== undefined || !changes.length ? [{ tool: 'write', args: { ...file, ...(text !== undefined ? { text } : {}) } }] : changes.map(change => ({ tool: 'edit', args: { path: file.path, old: change?.old, new: change?.new } }))),
+    ...(typeof command === 'string' && command.trim() ? [{ tool: 'run', args: { command, ...(folder ? { cwd: folder } : {}) } }] : []),
+    ...(Array.isArray(see) ? see : [see]).filter(picture => typeof picture === 'string' && picture.trim()).map(picture => ({ tool: 'see', args: { path: picture } })),
+  ];
 }
 
 /** The complete JSON objects written one after another in a reply, ignoring anything between them. */

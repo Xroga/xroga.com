@@ -2163,6 +2163,7 @@ function Invoke-Work([string]$op, $a) {
       return @{ path = $root; groups = @($same) }
     }
     'write' {
+      if ($null -eq $a.text -and $null -eq $a.base64) { throw 'Nothing was written: the text of the file is missing. Send it as "text".' }
       $path = Resolve-Safe $a.path
       $parent = Split-Path -Parent $path
       if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }

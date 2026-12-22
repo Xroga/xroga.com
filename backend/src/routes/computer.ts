@@ -64,6 +64,9 @@ router.post('/step', (_req, res, next) => {
       maximumOutputTokens: maxTokens,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
         maxTokens, temperature: 0.2, reasoningMode: effort,
+        // A step that is still thinking or writing is never cut by the clock: 310 s threw away a whole scene on 2026-12-22 and
+        // began it again. Silence is what ends it (`quiet`), and the person's Stop.
+        totalTimeoutMs: 0,
         // Silence means a hung call only when the reply arrives in pieces. A reply that arrives whole is silent while
         // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.

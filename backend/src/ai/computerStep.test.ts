@@ -418,3 +418,14 @@ test('attached pictures are shown to the model with the task on every step, and 
   assert.deepEqual(pictureBytes(step), { count: 2, length: picture.length + 27 });
   assert.equal(computerStepSchema.safeParse({ ...step, attached: [{ name: 'x', picture: 'https://example.com/a.png' }] }).success, false);
 });
+
+test('a write with its command and picture becomes write, run and look; edits change only the named pieces; a file is never written empty by a wrong name', () => {
+  const read = (value: unknown) => readComputerStep(JSON.stringify(value));
+  assert.deepEqual(read({ say: 'Building', tool: 'write', args: { path: 'C:\\a\\s.py', text: 'x', command: 'blender', see: 'C:\\a\\r.png' }, next: [{ tool: 'open', args: { target: 'z' } }] }),
+    { tool: 'write', args: { path: 'C:\\a\\s.py', text: 'x' }, say: 'Building', next: [{ tool: 'run', args: { command: 'blender', cwd: 'C:\\a' } }, { tool: 'see', args: { path: 'C:\\a\\r.png' } }, { tool: 'open', args: { target: 'z' } }] });
+  assert.deepEqual(read({ tool: 'write', args: { path: '/a/s.py', edits: [{ old: '1', new: '2' }, { old: '3', new: '4' }], command: 'go' } }),
+    { tool: 'edit', args: { path: '/a/s.py', old: '1', new: '2' }, say: '', next: [{ tool: 'edit', args: { path: '/a/s.py', old: '3', new: '4' } }, { tool: 'run', args: { command: 'go', cwd: '/a' } }] });
+  assert.deepEqual(read({ tool: 'mkdir', args: { path: 'a' }, next: [{ tool: 'write', args: { path: 's.py', text: 'x', command: 'go' } }] }),
+    { tool: 'mkdir', args: { path: 'a' }, say: '', next: [{ tool: 'write', args: { path: 's.py', text: 'x' } }, { tool: 'run', args: { command: 'go' } }] });
+  assert.deepEqual(read({ tool: 'write', args: { path: 'a', content: 'hello' } }), { tool: 'write', args: { path: 'a', text: 'hello' }, say: '' });
+});

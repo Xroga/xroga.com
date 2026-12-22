@@ -1771,6 +1771,8 @@ def work(op, a):
             same += [{'bytes': size, 'paths': p} for p in hashes.values() if len(p) > 1]
         return {'path': root, 'groups': same}
     if op == 'write':
+        if a.get('text') is None and a.get('base64') is None:
+            raise ValueError('Nothing was written: the text of the file is missing. Send it as "text".')
         path = safe(a.get('path'))
         os.makedirs(os.path.dirname(path), exist_ok=True)
         previous = None if a.get('append') is True else keep_previous(path)
