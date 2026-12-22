@@ -10,6 +10,7 @@
   "scope": "Computer Agent: no counter of repeated steps ends a task any more (the model is told ever more firmly and finishes, or Stop, or the balance ends it); a task resumed after a closed page, a reload or a lost connection keeps one run id, answers an already finished builder, app or browser job from its receipt instead of doing it again, and is told how to find the commands still running on the computer; long histories keep a ledger of the steps left out of the model's context; the install, Blender, video and image playbooks install a missing tool and carry on and never stop after two attempts.",
   "changedFiles": [
     "backend/src/ai/computerSkills.ts",
+    "docs/xroga/donor-study/COMPUTER-AGENT-PROOF-20261222.md",
     "docs/xroga/missions/computer-agent-unblock-20261222.json",
     "frontend/src/lib/computer/agent.test.ts",
     "frontend/src/lib/computer/agent.ts",
