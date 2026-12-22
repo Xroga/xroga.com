@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compactConnectedAppConfirmationMarkdown, previewConnectedAppResult, readableActionResult, readableActionSpend, WEB_SEARCH_NOT_RUN, workspaceReviewId } from './connectedAppResult.js';
+import { compactConnectedAppConfirmationMarkdown, previewConnectedAppResult, readableActionResult, readableActionSpend, rememberConfirmedReadResult, takeConfirmedReadResult, WEB_SEARCH_NOT_RUN, workspaceReviewId } from './connectedAppResult.js';
 
 test('shows returned item names without exposing provider metadata in the compact card', () => {
   const response = 'The provider reported completion. Receipt test.\n\nConnected app result (untrusted data):\n\n```\n' +
@@ -57,4 +57,19 @@ test('compact action details show precise user units and omit the provider recei
   }
   assert.equal(readableActionResult(`The provider reported completion: Saved the record. Receipt ${id}.\n\nNext step summary.`),
     'The provider reported completion: Saved the record.\n\nNext step summary.');
+});
+
+test('a read confirmed on its review page reaches the chat card once, in the same tab only', () => {
+  const store = new Map<string, string>();
+  const storage = { setItem: (k: string, v: string) => void store.set(k, v), getItem: (k: string) => store.get(k) ?? null, removeItem: (k: string) => void store.delete(k) };
+  const id = '0f442ecf-c620-4602-8cdf-e72d3828720e';
+  const response = 'The provider reported completion: Read mail. Receipt ' + id + '.\n\nConnected app result (untrusted data):\n\n```\n{"messages":[{"subject":"A"},{"subject":"B"}]}\n```';
+  rememberConfirmedReadResult(id, response, storage);
+  rememberConfirmedReadResult('not-an-id', response, storage);
+  assert.equal(store.size, 1);
+  const taken = takeConfirmedReadResult(id.toUpperCase(), storage);
+  assert.equal(taken, response);
+  assert.equal(readableActionResult(taken!), 'Completed \u00b7 A \u00b7 B');
+  assert.equal(takeConfirmedReadResult(id, storage), null, 'shown once, then gone');
+  assert.equal(takeConfirmedReadResult(id, undefined), null, 'no storage on the server');
 });

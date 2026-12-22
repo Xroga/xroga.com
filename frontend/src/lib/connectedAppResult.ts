@@ -93,3 +93,26 @@ export function readableActionResult(response: string): string {
     'The provider reported completion: $1.',
   );
 }
+
+// A private read confirmed on the review page returns its result to that page only; the server keeps no copy and never shows it to a
+// model. Hand it to the chat card in this same browser tab, once, so the conversation shows what was read.
+const CONFIRMED_READ_KEY = 'xroga:confirmed-read:';
+const CONFIRMED_READ_ID = /^[\da-f]{8}-[\da-f]{4}-[1-5][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
+
+export function rememberConfirmedReadResult(confirmationId: string, response: string, storage: Pick<Storage, 'setItem'> | undefined = browserSession()): void {
+  if (!storage || !CONFIRMED_READ_ID.test(confirmationId) || !response) return;
+  try { storage.setItem(CONFIRMED_READ_KEY + confirmationId.toLowerCase(), response); } catch { /* storage full or blocked: the review page still shows it */ }
+}
+
+export function takeConfirmedReadResult(confirmationId: string, storage: Pick<Storage, 'getItem' | 'removeItem'> | undefined = browserSession()): string | null {
+  if (!storage || !CONFIRMED_READ_ID.test(confirmationId)) return null;
+  try {
+    const key = CONFIRMED_READ_KEY + confirmationId.toLowerCase(), value = storage.getItem(key);
+    storage.removeItem(key);
+    return value || null;
+  } catch { return null; }
+}
+
+function browserSession(): Storage | undefined {
+  try { return typeof window === 'undefined' ? undefined : window.sessionStorage; } catch { return undefined; }
+}

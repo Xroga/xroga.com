@@ -41,7 +41,7 @@ import {
 } from './oauthPopupResult';
 
 import { xrogaConnect } from './xrogaConnect';
-import { compactConnectedAppConfirmationMarkdown, readableActionResult, readableActionSpend, workspaceReviewId } from './connectedAppResult';
+import { compactConnectedAppConfirmationMarkdown, previewConnectedAppResult, readableActionResult, readableActionSpend, takeConfirmedReadResult, workspaceReviewId } from './connectedAppResult';
 import { RESEARCH_RECEIPT_AVAILABLE } from './researchHandoff';
 
 function joinClasses(
@@ -223,6 +223,7 @@ export function BusinessActionConfirmationInline({
     );
 
   const [researchReviewOpen, setResearchReviewOpen] = useState(false);
+  const [readDetails, setReadDetails] = useState<string | null>(null);
 
   useEffect(
     () => {
@@ -245,6 +246,13 @@ export function BusinessActionConfirmationInline({
               setConfirmation(
                 result.confirmation,
               );
+              // A read confirmed on its review page comes back here once, in this tab only.
+              const read = result.confirmation.status === 'consumed' && result.confirmation.risk === 'read'
+                ? takeConfirmedReadResult(confirmationId) : null;
+              if (read) {
+                setNotice(readableActionResult(read));
+                setReadDetails(previewConnectedAppResult(read).details);
+              }
             }
           },
         )
@@ -330,6 +338,7 @@ export function BusinessActionConfirmationInline({
           setNotice(
             result.toolkit === 'xroga-native-research' ? null : readableActionResult(result.response),
           );
+          if (result.toolkit !== 'xroga-native-research') setReadDetails(previewConnectedAppResult(result.response).details);
           if (result.ok && result.toolkit === 'xroga-native-research' &&
               result.confirmation.status === 'consumed' && result.confirmation.id === confirmationId) {
             window.dispatchEvent(new CustomEvent(RESEARCH_RECEIPT_AVAILABLE, { detail: confirmationId }));
@@ -556,6 +565,15 @@ export function BusinessActionConfirmationInline({
         <span role={failed ? 'alert' : 'status'} className={joinClasses('text-[12px] font-medium', failed ? 'text-red-500' : 'text-[var(--foreground)]/75')}>
           {notice}
         </span>
+      ) : null}
+
+      {readDetails && !failed ? (
+        <details className="text-[12px] text-[var(--foreground)]/75">
+          <summary className="cursor-pointer font-medium">Show what was read</summary>
+          <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[var(--foreground)]/[0.04] p-2 text-[11px]">
+            {readDetails.slice(readDetails.indexOf('Connected app result'))}
+          </pre>
+        </details>
       ) : null}
     </span>
   );

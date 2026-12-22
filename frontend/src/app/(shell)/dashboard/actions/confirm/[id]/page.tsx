@@ -15,6 +15,7 @@ import {
 import {
   apiFetch,
 } from '@/lib/api';
+import { rememberConfirmedReadResult } from '@/lib/connectedAppResult';
 
 type ConfirmationStatus =
   | 'pending'
@@ -312,6 +313,9 @@ export default function BusinessActionConfirmationPage() {
             : result.response || 'Action completed.',
         );
         setNextConfirmationId(result.nextConfirmationId ?? null);
+        if (result.confirmation.risk === 'read' && result.confirmation.toolkit !== 'xroga-native-research') {
+          rememberConfirmedReadResult(confirmationId, result.response);
+        }
       } catch (
         confirmError
       ) {
@@ -414,13 +418,15 @@ export default function BusinessActionConfirmationPage() {
         </p>
 
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-          {research ? 'Review research information' : 'Review action'}
+          {research ? 'Review research information' : confirmation?.risk === 'read' ? 'Review read' : 'Review action'}
         </h1>
 
         <p className="text-sm leading-6 text-[var(--text-secondary)]">
           {research
             ? 'Approve sending the information below for this research request.'
-            : 'High-risk connected-app actions run only after you approve the exact prepared action.'}
+            : confirmation?.risk === 'read'
+              ? 'Xroga reads from your app only after you approve this exact request.'
+              : 'High-risk connected-app actions run only after you approve the exact prepared action.'}
         </p>
       </div>
 
