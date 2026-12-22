@@ -31,6 +31,17 @@ test('multi-app and unnamed requests are not silently pinned to one app', () => 
   );
 });
 
+test('an app mentioned in passing does not narrow the search to it', () => {
+  assert.equal(
+    explicitlyNamedConnectedToolkit('Last quarter our designers moved everything to Canva and it went well. Find my recent spreadsheets and list their owners.', connected),
+    undefined,
+  );
+  assert.equal(
+    explicitlyNamedConnectedToolkit('We stopped using Canva last year. Now list three Google Sheets spreadsheets I own.', connected),
+    'googlesheets',
+  );
+});
+
 test('tool search sends only the named app slug, even with several connected apps', async (t) => {
   const owner = '11111111-1111-4111-8111-111111111111';
   const context = createTenantContext({ userId: owner, via: 'remote_getuser' });

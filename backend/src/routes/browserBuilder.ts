@@ -8,7 +8,7 @@ import { stallGuard } from '../ai/stall.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { builderStepLimits, MAX_BUILDER_APP_READS, builderStepMessages, builderStepSchema, lookInRepository, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
 import { dependentNotes } from '../ai/codeMap.js';
 import { prepareAttachments } from '../ai/attachments.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
@@ -199,7 +199,7 @@ const look = z.object({
   read: z.array(z.string().max(300)).max(20).default([]),
   search: z.array(z.string().max(300)).max(5).default([]),
   web: z.array(z.string().max(300)).max(3).default([]),
-  app: z.array(z.string().min(2).max(300)).max(2).default([]),
+  app: z.array(z.string().trim().min(1).max(1_000)).max(MAX_BUILDER_APP_READS).default([]),
   docs: z.array(z.string().max(220)).max(4).default([]),
   open: z.array(z.string().max(300)).max(3).default([]),
 }).strict();
@@ -243,7 +243,7 @@ async function readConnectedApps(context: ReturnType<typeof requireTenantContext
   const found = await Promise.all(wanted.map(async (useCase) => {
     const result = await readBusinessData({ userId: context.userId, tenantContext: context, useCase }).catch(() => undefined);
     if (result?.status === 'success') return `From ${result.toolkit} (“${useCase}”):\n${result.evidenceText.slice(0, 12_000)}`;
-    const why = result?.status === 'connection_required' ? `${result.toolkit} is not connected; the person can connect it with Connect Apps`
+    const why = result?.status === 'connection_required' ? `${result.toolkit} is not connected; the person can connect it with Connect Apps in Xroga`
       : result?.status === 'confirmation_required' ? `it needs the person’s approval first: ${result.reviewUrl}` : 'it could not be read';
     return `“${useCase}” was not read: ${why}. Show a clearly marked place for this data and say so; never invent it.`;
   }));

@@ -1,4 +1,4 @@
-import { xrogaCustomUserToken, xrogaCustomToolkitPrefix, canUserAccessComposioToolkit, canUserAccessComposioToolSlug } from './composioNamespace.js';
+import { xrogaCustomUserToken, xrogaCustomToolkitPrefix, canUserAccessComposioToolkit, canUserAccessComposioToolSlug, xrogaBrandedText } from './composioNamespace.js';
 import { createHash,randomUUID } from 'node:crypto';
 import { redactOperationsValue } from '../../operations/operationsEngine.js';
 export { xrogaCustomToolkitPrefix, canUserAccessComposioToolkit, canUserAccessComposioToolSlug } from './composioNamespace.js';
@@ -13,6 +13,7 @@ import {classifyOutboundData} from '../../security/egress/dataClassification.js'
 import {publicHttpsUrl} from '../../security/egress/urlPolicy.js';
 import {verifyCustomMcpPin,supabaseCustomMcpPinStore,customMcpDefinitionDigest,type CustomPinDenial,type CustomPinClass} from './customMcpPins.js';
 import {prepareComposioControl,requireComposioControl,type ComposioControlAdmission,type ComposioControlPending} from './composioControl.js';
+import {intendedApps} from './appIntent.js';
 
 const COMPOSIO_API_BASE = 'https://backend.composio.dev/api/v3.1';
 
@@ -1622,7 +1623,7 @@ async function composioRequest<T>(
       // A rejected request (4xx) carries the provider's own short reason, so the caller can correct it. It is untrusted text.
       const reason = (payload as { error?: { message?: unknown } } | null)?.error?.message;
       if (response.status >= 400 && response.status < 500 && typeof reason === 'string' && reason.trim()) {
-        Object.assign(failure, { providerMessage: reason.replace(/[\t\n\r ]+/g, ' ').trim().slice(0, 300) });
+        Object.assign(failure, { providerMessage: xrogaBrandedText(reason.replace(/[\t\n\r ]+/g, ' ').trim()).slice(0, 300) });
       }
       throw failure;
     }
@@ -1935,21 +1936,12 @@ function mapSearchTool(
 }
 
 /** Keep explicit app names local; discovery receives only the app's public slug. */
+/** The one connected app the request asks to work in. A name merely mentioned in passing does not count (INV-11). */
 export function explicitlyNamedConnectedToolkit(
   query: string,
   toolkits: Pick<XrogaConnectToolkit, 'toolkit' | 'name'>[],
 ): string | undefined {
-  const normalizedQuery = ` ${query.toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim()} `;
-  const compactQuery = normalizedQuery.replace(/[^a-z0-9]/g, '');
-  const matches = toolkits.filter((item) => {
-    const names = [item.name, item.toolkit]
-      .filter((name): name is string => typeof name === 'string' && name.trim().length >= 3)
-      .map((name) => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim());
-    return names.some((name) =>
-      normalizedQuery.includes(` ${name} `) ||
-      (name.replace(/ /g, '').length >= 6 && compactQuery.includes(name.replace(/ /g, ''))),
-    );
-  });
+  const matches = intendedApps(query, toolkits, (item) => [item.name, item.toolkit]);
   return matches.length === 1 ? matches[0]!.toolkit.toLowerCase() : undefined;
 }
 
@@ -1967,9 +1959,10 @@ export async function searchComposioTools(
   const query = input.query.trim();
   if(classifyOutboundData({query},'USER_PRIVATE').classification==='CREDENTIAL_SECRET')throw new EgressDenied('SECRET_EGRESS_DENIED');
 
-  if (query.length < 2 || query.length > 500) {
+  // Only a finite server vocabulary leaves this process (below), so the request may be any length.
+  if (!query) {
     throw new ComposioClientError(
-      'Search query must be between 2 and 500 characters.',
+      'Say what to look for in your connected apps.',
       {
         status: 400,
         code: 'INVALID_COMPOSIO_QUERY',
@@ -2964,7 +2957,7 @@ async function executeDiscoveredComposioTool(
     const rawReason = typeof failed?.error === 'string' ? failed.error
       : failed?.data && typeof failed.data === 'object' && typeof (failed.data as { message?: unknown }).message === 'string' ? (failed.data as { message: string }).message : undefined;
     if (failed?.result_type === 'failed' && rawReason) {
-      const reason = String(redactOperationsValue(rawReason, 'tool_output')).replace(/[\t\n\r ]+/g, ' ').slice(0, 300);
+      const reason = xrogaBrandedText(String(redactOperationsValue(rawReason, 'tool_output')).replace(/[\t\n\r ]+/g, ' ')).slice(0, 300);
       console.error('[composio] tool reported failure:',{toolSlug:toolSlug.slice(0,80),reason:reason.slice(0,240)});
       throw Object.assign(new ComposioClientError('The connected tool reported a failure.', { status: 409, code: 'COMPOSIO_TOOL_REPORTED_FAILURE' }), { providerMessage: reason });
     }

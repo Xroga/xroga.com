@@ -41,13 +41,13 @@ import {
 } from './composioClient.js';
 
 import { boundedComposioGuidance, rankToolsBySkill } from './composioSkillGuidance.js';
+import { wantsApp } from './appIntent.js';
 
 import {
   getUserPluginPermissionMode,
   type PluginPermissionMode,
 } from './pluginPermissionPolicy.js';
 
-const MAX_USE_CASE_LENGTH = 500;
 const MAX_TOOL_CANDIDATES = 10;
 const MAX_SCHEMA_CHARS = 7_500;
 const MAX_ARGUMENT_CHARS = 24_000;
@@ -243,45 +243,12 @@ function displayToolkitName(
     .join(' ');
 }
 
-function normalizedProviderText(
-  value: string,
-): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
+/** The request asks for work in this app, not merely mentions it (INV-11). */
 function userExplicitlyNamedToolkit(
   useCase: string,
   toolkit: XrogaConnectToolkit,
 ): boolean {
-  const haystack =
-    ` ${normalizedProviderText(useCase)} `;
-
-  const names = [
-    toolkit.toolkit,
-    toolkit.name,
-  ]
-    .filter(
-      (value): value is string =>
-        typeof value === 'string' &&
-        value.trim().length >= 3,
-    )
-    .map(normalizedProviderText)
-    .filter(Boolean);
-
-  return names.some(
-    (name) =>
-      haystack.includes(
-        ` ${name} `,
-      ) ||
-      (
-        name.length >= 6 &&
-        haystack.includes(name)
-      ),
-  );
+  return wantsApp(useCase, [toolkit.toolkit, toolkit.name].filter((value): value is string => typeof value === 'string'));
 }
 
 function toolkitMetadataFor(
@@ -1115,13 +1082,12 @@ export async function prepareBusinessAction(
     );
   }
 
+  // Any length of request may use connected apps; only an empty one has nothing to do.
   if (
-    useCase.length < 2 ||
-    useCase.length >
-      MAX_USE_CASE_LENGTH
+    !useCase
   ) {
     throw new ComposioClientError(
-      'Business action request must be between 2 and 500 characters.',
+      'Say what Xroga should do in your connected apps.',
       {
         status: 400,
 

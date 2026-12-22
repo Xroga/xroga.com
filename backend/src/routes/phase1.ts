@@ -79,6 +79,7 @@ import {
 } from '../services/integrations/businessWorkflow.js';
 
 import { connectionCardMarkdown } from '../services/integrations/businessConnectionUi.js';
+import { xrogaBrandedText } from '../services/integrations/composioNamespace.js';
 
 import {
   createBusinessWorkflowRun,
@@ -332,11 +333,12 @@ function businessRuntimeFailure(
       }
     )?.code;
 
-  const message =
+  // Users see Xroga Connect, never the provider behind it, even in a raw code.
+  const message = xrogaBrandedText(
     error instanceof
     Error
       ? error.message
-      : fallbackMessage;
+      : fallbackMessage);
 
   const upstreamStatus =
     (

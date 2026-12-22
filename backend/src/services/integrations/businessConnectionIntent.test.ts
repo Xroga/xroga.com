@@ -42,3 +42,18 @@ test('explicit link commands still reach app connection discovery', () => {
 test('the named connection target outranks an app mentioned in the task context', () => {
   assert.equal(connectionSearchTerms('Read my Gmail, then connect Google Calendar so we can schedule a meeting')?.[0], 'google calendar');
 });
+
+test('connect in passing inside a long message is not a connection request', () => {
+  const paragraph = 'Our platform helps small bakeries connect with their customers. Many owners already run their orders through Gmail and talk to staff on Slack, '
+    + 'and some of them told us the hardest part is staying in touch after a sale. Write a friendly 200-word homepage introduction for the platform.';
+  assert.equal(connectionSearchTerms(paragraph), null);
+  assert.equal(connectionSearchTerms('I want to connect with my audience on Instagram more often. Give me five post ideas.'), null);
+  assert.equal(connectionSearchTerms('Our mission is to connect people with Slack-style tools. Summarize that in one line.'), null);
+});
+
+test('the connection target comes from the asking sentence, not from apps named elsewhere', () => {
+  const terms = connectionSearchTerms('Last year we tried Notion and Trello for planning and both were fine. Please connect my Slack account.');
+  assert.equal(terms?.[0], 'slack');
+  assert.ok(!terms?.includes('notion'));
+  assert.ok(!terms?.includes('trello'));
+});

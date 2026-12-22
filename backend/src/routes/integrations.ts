@@ -67,6 +67,7 @@ import {
   syncUserCustomMcpToolkit,
   pinUserCustomMcpTool,
 } from '../services/integrations/composioClient.js';
+import { xrogaBrandedCode } from '../services/integrations/composioNamespace.js';
 
 const router = Router();
 
@@ -1036,7 +1037,7 @@ function sendComposioError(
   res: Response,
   error: unknown,
 ): void {
-  if(error instanceof AuthorityError||error instanceof EgressDenied){res.status(403).json({ok:false,error:'Connection access or approved scope was denied.',code:'COMPOSIO_SECURITY_DENIED'});return;}
+  if(error instanceof AuthorityError||error instanceof EgressDenied){res.status(403).json({ok:false,error:'Connection access or approved scope was denied.',code:'XROGA_CONNECT_SECURITY_DENIED'});return;}
   if (
     error instanceof
     ComposioClientError
@@ -1050,7 +1051,7 @@ function sendComposioError(
         error.message,
 
       code:
-        error.code,
+        xrogaBrandedCode(error.code),
     });
 
     return;
@@ -1615,8 +1616,7 @@ router.post(
         query: z
           .string()
           .trim()
-          .min(2)
-          .max(500),
+          .min(1),
 
         sessionId: z
           .string()
@@ -1697,7 +1697,7 @@ router.post(
     res,
   ) => {
     const schema = z.object({
-      query: z.string().trim().min(2).max(500),
+      query: z.string().trim().min(1),
       sessionId: z
         .string()
         .trim()
@@ -2142,8 +2142,7 @@ router.post(
         useCase: z
           .string()
           .trim()
-          .min(2)
-          .max(500),
+          .min(1),
 
         toolSlug: z
           .string()

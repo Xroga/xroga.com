@@ -40,7 +40,7 @@ function validRule(value: unknown): value is BusinessAutomationRule {
 
 function explicitSteps(request: string): BusinessWorkflowStep[] {
   const steps = splitExplicitBusinessWorkflow(request);
-  if (!steps) throw new Error('Automations need two to four explicit connected-app steps, including an action.');
+  if (!steps) throw new Error('Automations need at least two explicit connected-app steps, including an action.');
   return steps;
 }
 
@@ -52,7 +52,7 @@ export async function createBusinessAutomationRule(userId: string, input: {
   const actor=requireTenantContext(tenantContext);requireResourceOwner(actor,userId);input=structuredClone(input);
   const name = input.name.trim();
   const request = input.request.trim();
-  if (name.length < 3 || name.length > 120 || request.length < 8 || request.length > 1_500) throw new Error('Provide a short name and an explicit workflow request.');
+  if (name.length < 3 || name.length > 120 || !request) throw new Error('Provide a short name and an explicit workflow request.');
   if (!isComposioConfigured()) throw new Error('Xroga Connect must be set up before creating an app automation.');
   const steps = explicitSteps(request);
   let triggerId: string | null = null;
