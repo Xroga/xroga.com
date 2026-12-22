@@ -640,22 +640,6 @@ export function normalizePlannerDecisionCandidate(
         .freshnessRequirement,
     );
 
-  /*
-   * Preview and deployment are product control directives, not semantic
-   * routing hints. Preserve an explicit directive even when the planner
-   * omits an optional JSON field, so a malformed plan cannot erase the
-   * user's requested verification or add a forbidden deployment.
-   */
-  const {
-    previewRequirement:
-      explicitPreviewRequirement,
-
-    deploymentForbidden:
-      explicitlyForbidsDeployment,
-  } = explicitExecutionControls(
-    input.message,
-  );
-
   const suppliedSource =
     decision.sourcePolicy &&
     typeof decision
@@ -803,10 +787,7 @@ export function normalizePlannerDecisionCandidate(
     ...(publicWebQueries.length ? { publicWebQueries } : {}),
 
     previewRequirement:
-      explicitPreviewRequirement ===
-        'REQUIRED'
-        ? explicitPreviewRequirement
-        : enumValue(
+      enumValue(
             decision
               .previewRequirement,
           ) ??
@@ -820,9 +801,7 @@ publicationRequirement:
   'NONE',
 
 deploymentRequirement:
-      explicitlyForbidsDeployment
-        ? 'NONE'
-        : enumValue(
+      enumValue(
             decision
               .deploymentRequirement,
           ) ??
@@ -858,39 +837,6 @@ deploymentRequirement:
             .trim()
             .toLowerCase()
         : 'unknown',
-  };
-}
-
-/**
- * Reads only explicit Xroga execution controls. This is deliberately not an
- * application-domain or intent classifier: it cannot decide what to build,
- * which framework to use, or whether a connected-app action is appropriate.
- */
-export function explicitExecutionControls(
-  message: string,
-): {
-  previewRequirement:
-    | 'NONE'
-    | 'REQUIRED';
-
-  deploymentForbidden:
-    boolean;
-} {
-  const previewRequirement =
-    /\b(?:create|generate|produce|provide|show|open|start|run|include|give(?:\s+me)?)\s+(?:me\s+)?(?:an?\s+)?(?:live\s+|responsive\s+|working\s+|runnable\s+)?preview\b/i.test(
-      message,
-    )
-      ? 'REQUIRED'
-      : 'NONE';
-
-  const deploymentForbidden =
-    /\b(?:do\s+not|don't|without|no)\s+(?:a\s+|any\s+)?deploy(?:ment|ing)?\b/i.test(
-      message,
-    );
-
-  return {
-    previewRequirement,
-    deploymentForbidden,
   };
 }
 

@@ -16,7 +16,7 @@ test('a fresh-product terminal never inherits the previously routed project', ()
   assert.match(source, /const freshProductIntent\s*=\s*hasFreshTerminalIntent\(\)/);
   assert.equal(projectContextForRequest({ repo: 'random-org/old-repo', branch: 'topic/one', projectRoot: '/' }, true), null);
   assert.match(source, /const repoContextEarly\s*=\s*projectContextForRequest\(/);
-  assert.match(source, /!freshProductIntent &&\s*!adviceTurn/);
+  assert.match(source, /const isBuildUpdate\s*=\s*!freshProductIntent &&/);
   assert.match(source, /const repoContext\s*=\s*freshProductIntent\s*\?\s*null\s*:\s*repoContextEarly/);
   assert.match(source, /const canonicalProjectContext\s*=\s*projectContextForRequest\(/);
   assert.equal(projectIdForRequest('run:active-project', 'legacy-route', true), undefined);

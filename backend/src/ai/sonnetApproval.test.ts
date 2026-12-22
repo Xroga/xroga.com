@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {prepareSonnetApproval,requestedSonnetReason,SONNET_TASK_MAXIMUM_MICRO_USD} from './sonnetApproval.js';
+import {prepareSonnetApproval,prepareSonnetConversation,requestedSonnetReason,SONNET_TASK_MAXIMUM_MICRO_USD} from './sonnetApproval.js';
 import {confirmBusinessAction,getBusinessActionConfirmation} from '../services/integrations/businessActionConfirmations.js';
 import {readModelResult} from '../services/integrations/modelResult.js';
 import {setStorageServiceForTests} from '../storage/runtime.js';
 import {createTenantContext} from '../security/tenantContext.js';
 import {actionPlanDigest} from '../services/integrations/businessAction.js';
-import {planSemanticRequest} from './universal/semanticRequestPlanner.js';
 
 test('only an explicit complex engineering request proposes Sonnet, never formatting or frustration',()=>{
  assert.equal(requestedSonnetReason('Use Sonnet to debug this complex concurrency race condition.'),'user_requested_complex_work');
@@ -79,10 +78,9 @@ test('actual confirmation adapter resumes pending approval once, persists its re
  const messages=[{role:'system' as const,content:'Review only. No actions are authorized.'},{role:'user' as const,content:'Use Sonnet to debug this complex multi-file concurrency race condition.'}];
  await assert.rejects(prepareSonnetApproval(scope,[messages[0],{...messages[1],content:messages[1].content+' SYNTHETIC_CREDENTIAL_CANARY_MUST_NOT_LEAVE'}]));
  assert.equal(rows.size,0);assert.equal(effects,0);
- const workspacePlan=await planSemanticRequest({userId:owner,tenantContext:context,message:messages[1].content,history:['USER: The failure is a concurrency regression.','ASSISTANT: Inspect the transaction boundary.']});
- assert.equal(workspacePlan.dispatch,'chat');assert.deepEqual(workspacePlan.capabilityIds,['conversation.respond']);
- assert.match(workspacePlan.directResponse!,/separate capped spending approval/);
- const pending={confirmationId:workspacePlan.directResponse!.match(/\/confirm\/([a-f0-9-]{36})/)![1]};
+ const proposal=await prepareSonnetConversation(scope,messages[1].content,[{role:'user',content:'The failure is a concurrency regression.'},{role:'assistant',content:'Inspect the transaction boundary.'}]);
+ assert.match(proposal,/separate capped spending approval/);
+ const pending={confirmationId:proposal.match(/\/confirm\/([a-f0-9-]{36})/)![1]};
  assert.equal(effects,0);assert.equal(rows.get(pending.confirmationId).status,'pending');
  await assert.rejects(confirmBusinessAction(createTenantContext({userId:foreign,via:'remote_getuser'}),pending.confirmationId));assert.equal(effects,0);
  const approved=await confirmBusinessAction(context,pending.confirmationId);

@@ -35,58 +35,6 @@ export interface StartDecision { effort: ReasoningEffort; reason: StartReason }
 
 const EXPLICIT_MAX = /\b(?:(?:full|maximum|max|highest|absolute)[\s-]+(?:max(?:imum)?[\s-]+)?(?:effort|reasoning|thinking)|max(?:imum)?[\s-]+(?:effort|reasoning|thinking)|(?:use|with)\s+(?:your\s+)?max(?:imum)?\s+(?:effort|reasoning|thinking|power))\b/i;
 const EXPLICIT_HIGH = /\b(?:full\s+)?high[\s-]+(?:effort|reasoning|thinking)\b|\bhigh\s+effort\b/i;
-const FULL_CAPABILITY = /\b(?:(?:your|my|the)\s+)?full\s+(?:potential|power|capabilit(?:y|ies))\b|\ball\s+(?:of\s+)?(?:your\s+|the\s+)?(?:relevant\s+)?(?:capabilities|tools\s+and\s+(?:features|agents)|tools,\s*(?:skills|agents)|features\s+and\s+capabilities)\b|\buse\s+all\s+(?:relevant\s+|available\s+)?(?:tools|capabilities|agents)\b/i;
-const KEEP_FAST = /\b(?:keep\s+it\s+(?:fast|quick|short|simple)|(?:quick|fast)(?:ly)?\s+(?:answer|reply|response|fix|one|question|check)|just\s+(?:a\s+)?quick|simple\s+(?:answer|reply|question|one|response)|in\s+a\s+(?:sentence|word|line))\b/i;
-
-/** Wording that says the work is advanced. Each pattern counts once; a request needs two to start at high on its own. */
-const ADVANCED: readonly RegExp[] = [
-  /\b(?:highly\s+)?advanced\b/i,
-  /\bpremium\b/i,
-  /\bsophisticated\b/i,
-  /\b(?:complex|complicated|intricate)\b/i,
-  /\b(?:difficult|hard)\s+(?:to\s+(?:find|reproduce)|bug|problem|issue)\b|\bdifficult\b/i,
-  /\bintermittent\b|\bflaky\b|\brace\s+condition\b/i,
-  /\bmulti[\s-](?:service|module|tenant|region|system|step)\b|\bmany\s+(?:services|dependencies|modules)\b/i,
-  /\bdistributed\b|\bmicroservices?\b/i,
-  /\broot[\s-]cause\b|\bdeep\s+(?:analysis|dive|investigation)\b/i,
-  /\b(?:complex|rich|advanced|sophisticated|smooth|cinematic)\s+(?:animations?|transitions?|interactions?|motion)\b|\banimations?\s+and\s+interactions?\b/i,
-  /\b3d\b[^.\n]{0,40}\b(?:scene|world|animation|game|engine)\b|\bwebgl\b|\bthree\.?js\b/i,
-  /\b(?:production[\s-]grade|enterprise[\s-]grade|mission[\s-]critical)\b/i,
-  /\bmigration\b[^.\n]{0,60}\b(?:multiple|several|related|systems?)\b/i,
-  /\bend[\s-]to[\s-]end\b[^.\n]{0,60}\b(?:platform|system|application|app)\b/i,
-];
-const EXCEPTIONAL = /\b(?:exceptionally|extremely|insanely|incredibly|enormously)\s+(?:complex|complicated|difficult|hard|advanced)\b|\b(?:most|maximally)\s+(?:complex|advanced|difficult)\b|\binterdependent\b|\bhigh[\s-]uncertainty\b|\bdefeated\s+(?:previous|earlier|all)\b/i;
-
-const SUBSTANTIAL_CHARS = 120;
-
-/**
- * How demanding the task itself is, read from its structure and not from adjectives: how many separate requirements it
- * lists, and how many different technical concerns (people and permissions, live data, stored state, outside systems,
- * several data sources, existing code to fit into) it spans. Requirements alone (a long list of cards and charts) stay
- * routine; it is the breadth across concerns that makes a task architectural. No model call is made.
- */
-const CONCERNS: readonly RegExp[] = [
-  /\b(?:auth(?:entication|orization|enticated)?|log-?in|roles?|permissions?|multi[\s-]?tenant|sso|oauth)\b/i,
-  /\b(?:real[\s-]?time|websockets?|live\s+(?:updates?|data)|streaming|push\s+notifications?)\b/i,
-  /\b(?:persist\w*|database|schema|migrations?|stored\s+state|offline|sync(?:hroni[sz]ation)?)\b/i,
-  /\b(?:integrat\w+|api\s+keys?|webhooks?|third[\s-]party|several\s+(?:data\s+)?sources|multiple\s+(?:data\s+)?sources|payments?)\b/i,
-  /\b(?:existing\s+(?:backend|codebase|code|project|system|app)|our\s+(?:backend|codebase|api))\b/i,
-  /\b(?:export|import|pdf|csv|xlsx)\b/i,
-  /\b(?:concurren\w+|race\s+conditions?|distributed|queues?|scal(?:e|ing|able)|high\s+availability)\b/i,
-  /\b(?:security|encrypt\w*|compliance|audit\s+log|gdpr)\b/i,
-];
-const HIGH_SCORE = 4;
-const EXCEPTIONAL_SCORE = 8;
-function structuralComplexity(text: string): number {
-  if (text.length < SUBSTANTIAL_CHARS) return 0;
-  const concerns = CONCERNS.reduce((n, pattern) => n + (pattern.test(text) ? 1 : 0), 0);
-  const items = text.split(/[,;]|\band\b|\n|\u2022|\s-\s/i).filter((part) => part.trim().length > 8).length;
-  // Breadth across concerns carries the score; a long list of items only adds a little, and a single concern adds nothing.
-  return concerns >= 3 ? concerns + Math.min(3, Math.floor(items / 4)) : 0;
-}
-
-const advancedHits = (text: string): number => ADVANCED.reduce((n, pattern) => n + (pattern.test(text) ? 1 : 0), 0);
-
 /**
  * The level a new task starts at. No model call, no topic word list: explicit effort wording wins, then "full potential"
  * on a substantial request, then wording that plainly describes advanced or exceptional work, otherwise none.
@@ -96,14 +44,7 @@ export function resolveStartEffort(prompt: string | undefined | null): StartDeci
   if (!text) return { effort: 'none', reason: 'default' };
   if (EXPLICIT_MAX.test(text)) return { effort: 'max', reason: 'explicit_effort' };
   if (EXPLICIT_HIGH.test(text)) return { effort: 'high', reason: 'explicit_effort' };
-  // Owner decision 2026-12-19: the words used to describe a task ("advanced", "premium") never set the level. What sets it is
-  // the task itself (structural complexity below), or the person plainly asking for full effort, which they are free to do.
-  const keepFast = KEEP_FAST.test(text);
-  if (FULL_CAPABILITY.test(text) && !keepFast && text.length >= SUBSTANTIAL_CHARS) return { effort: 'max', reason: 'explicit_capability' };
-  if (keepFast) return { effort: 'none', reason: 'default' };
-  const complexity = structuralComplexity(text);
-  if (complexity >= EXCEPTIONAL_SCORE) return { effort: 'max', reason: 'explicit_complexity' };
-  if (complexity >= HIGH_SCORE) return { effort: 'high', reason: 'explicit_complexity' };
+  // Neither the subject nor the words that describe a task set the level: it starts fast and rises only after real failures.
   return { effort: 'none', reason: 'default' };
 }
 
@@ -276,7 +217,7 @@ export interface RefinementEvidence {
 export function classifyRefinement(feedback: string | undefined | null, evidence: RefinementEvidence): RefinementVerdict {
   const text = String(feedback ?? '');
   if (DISSATISFIED.test(text) && evidence.artifactMissesCriteria) return 'failed_attempt';
-  if ((UPGRADE.test(text) || advancedHits(text) >= 2) && evidence.scopeClearlyLarger) return 'substantial_upgrade';
+  if (UPGRADE.test(text) && evidence.scopeClearlyLarger) return 'substantial_upgrade';
   return 'ordinary';
 }
 

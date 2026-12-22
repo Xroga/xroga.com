@@ -38,10 +38,7 @@ import {
 
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import {
-  enforceExplicitBusinessWorkflowControls,
-  enforceExplicitExecutionControls,
   enforceScheduledTask,
-  enforceExplicitPublicResearchControls,
   planExplicitProjectBuild,
   planSemanticRequest,
 } from '../ai/universal/semanticRequestPlanner.js';
@@ -78,7 +75,6 @@ import {
 } from '../services/integrations/businessAction.js';
 
 import {
-  splitExplicitBusinessWorkflow,
 } from '../services/integrations/businessWorkflow.js';
 
 import { connectionCardMarkdown } from '../services/integrations/businessConnectionUi.js';
@@ -604,17 +600,7 @@ router.post(
       console.info('[plan-timing]', JSON.stringify({ ms: Date.now() - planStarted }));
 
       return res.json(
-        enforceScheduledTask(plan.goalContract.scheduledTask === true ? plan :
-        enforceExplicitPublicResearchControls(
-          enforceExplicitBusinessWorkflowControls(
-            enforceExplicitExecutionControls(
-              plan,
-              message,
-            ),
-            message,
-          ),
-          message,
-        )),
+        enforceScheduledTask(plan),
       );
     } catch (err) {
       const error =
@@ -820,42 +806,6 @@ router.post(
             retryable: true,
           },
         );
-      }
-
-      const explicitWorkflow = semanticGoal.data.requiredCapabilities.every((capability) =>
-          capability === 'business.action' ||
-          capability === 'business.read' ||
-          capability === 'conversation.respond',
-        )
-        ? splitExplicitBusinessWorkflow(message)
-        : null;
-
-      if (explicitWorkflow) {
-        if (attachments?.length) {
-          throw new RuntimeFailure(
-            'CAPABILITY_UNSUPPORTED',
-            'Xroga Connect cannot combine uploaded attachments with connected-app actions in the same execution yet.',
-            { status: 422, retryable: false },
-          );
-        }
-        let workflow;
-        try {
-          workflow = await createBusinessWorkflowRun(requireTenantContext(req.tenantContext), message, explicitWorkflow);
-        } catch (error) {
-          throw businessRuntimeFailure(error, 'Xroga Connect could not start the multi-app workflow. Check its status before retrying because an earlier step may already have completed.');
-        }
-
-        const usage = await getUsage(userId);
-        return res.json({
-          response: businessWorkflowProgressMarkdown(workflow),
-          intent: `business_workflow_${workflow.run.status}`,
-          usage: usageToTokenUsage(usage),
-          webSources: [],
-          engine: 'xroga',
-          businessAction: true,
-          businessActionConfirmationRequired: workflow.run.status === 'awaiting_confirmation',
-          businessWorkflowRunId: workflow.run.id,
-        });
       }
 
       /*

@@ -79,12 +79,12 @@ test('the chat before a build and its attached files go with it; addresses are n
   assert.equal(givenWithBuild([], []), undefined);
 });
 
-test('a long chat keeps its first message with the latest turns', () => {
+test('a build is given the whole conversation, however long', () => {
   const history = Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: i === 0 ? 'Use only plain CSS, no frameworks' : `turn ${i}` }));
   const given = givenWithBuild(history);
   assert.match(given?.material ?? '', /plain CSS/);
   assert.match(given?.material ?? '', /turn 11/);
-  assert.doesNotMatch(given?.material ?? '', /turn 3\b/);
+  assert.match(given?.material ?? '', /turn 3\b/);
 });
 
 test('every new look-up in a step is answered, and its notes add up', async () => {

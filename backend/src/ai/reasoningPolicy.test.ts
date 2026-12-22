@@ -207,11 +207,14 @@ test('V15-1/2/3: ordinary starts at none; explicit full High effort starts at hi
   assert.equal(resolveStartEffort('Set max retries to 5 and use max-width on the card').effort, 'none');
 });
 
-test('V15-4 (changed 2026-12-19): a person asking for full potential or all capabilities on a substantial task starts at max', () => {
-  assert.deepEqual(resolveStartEffort('Use your full potential and all capabilities. ' + SUBSTANTIAL), { effort: 'max', reason: 'explicit_capability' });
-  assert.equal(resolveStartEffort('Use your full potential.').effort, 'none', 'a short request is not a substantial task');
-  const exceptional = 'Use your full potential and all capabilities. Build an exceptionally complex interactive 3D scene with multiple interdependent systems, sophisticated animation and a distributed multi-service backend.';
-  assert.equal(resolveStartEffort(exceptional).effort, 'max');
+test('2026-12-23: only a plain request for effort sets the starting level, never the subject or wording of the task', () => {
+  assert.equal(resolveStartEffort('Use maximum effort on this.').effort, 'max');
+  assert.equal(resolveStartEffort('Use high effort here.').effort, 'high');
+  for (const prompt of [
+    'Use your full potential and all capabilities. ' + SUBSTANTIAL,
+    'Build a multi-tenant analytics dashboard with authenticated roles, real-time updates, several data sources, complex filters, persistent state, export functionality and integration with our existing backend.',
+    'Build a highly advanced, premium UI/UX with sophisticated animations and cinematic transitions for a landing page about coffee.',
+  ]) assert.deepEqual(resolveStartEffort(prompt), { effort: 'none', reason: 'default' }, prompt);
 });
 
 test('V15-5: "use all tools but keep it fast" and quick/simple requests stay at none', () => {
@@ -245,17 +248,3 @@ test('V15-17: completion resets only the next independent task: a new prompt wit
   assert.equal(describeEffort(second), undefined);
 });
 
-test('2026-12-19: the task decides the starting level, not the adjectives used for it', () => {
-  // Wording alone never raises the level.
-  for (const prompt of [
-    'Build an advanced responsive sales dashboard with a line chart and a bar chart, smooth transitions, and interactive filtering by region and month. Use made-up sample data and say so.',
-    'Create a dashboard with four KPI cards and a chart, using sample numbers and a clean layout for a small shop owner.',
-    'Build a highly advanced, premium UI/UX with sophisticated animations and cinematic transitions for a landing page about coffee.',
-  ]) assert.deepEqual(resolveStartEffort(prompt), { effort: 'none', reason: 'default' }, prompt);
-  // Breadth across real technical concerns does, whatever the vocabulary.
-  assert.deepEqual(
-    resolveStartEffort('Build a multi-tenant analytics dashboard with authenticated roles, real-time updates, several data sources, complex filters, persistent state, export functionality and integration with our existing backend.'),
-    { effort: 'high', reason: 'explicit_complexity' });
-  // A short request never counts, and keeping it fast wins over breadth.
-  assert.equal(resolveStartEffort('Add login, roles, a database and export.').effort, 'none');
-});

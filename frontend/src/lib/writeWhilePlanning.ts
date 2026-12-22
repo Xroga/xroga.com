@@ -17,19 +17,19 @@ export type AnswerHandlers = {
 };
 export type RunAnswer = (body: Record<string, unknown>, options: AnswerHandlers) => Promise<Phase1ChatResult>;
 
-/** A request that asks to search, or names a web address, would start a search before it was planned. */
-const ASKS_FOR_THE_WEB = /https?:\/\/|www\.|\b(?:search|google|browse|look\s+(?:it\s+|this\s+)?up|on\s+the\s+web|online|sources?|cite|citations?)\b/i;
+/** The mark the web search button writes into the message: its search comes first. */
+const PRESSED_WEB_SEARCH = /@web\s*search\b/i;
 
 export function canWriteWhilePlanning(turn: {
   prompt: string;
   hasAttachments: boolean;
   hasProject: boolean;
-  /** A build, a build update, a build clarification or a resumed run. */
+  /** A resumed run. */
   isBuildWork: boolean;
 }): boolean {
   const prompt = turn.prompt.trim();
   return Boolean(prompt) && !prompt.startsWith('/') && !turn.hasAttachments && !turn.hasProject
-    && !turn.isBuildWork && !ASKS_FOR_THE_WEB.test(prompt);
+    && !turn.isBuildWork && !PRESSED_WEB_SEARCH.test(prompt);
 }
 
 /** The plain read-only answer that most turns are planned as. It grants nothing beyond writing text. */
@@ -80,6 +80,22 @@ export function writtenBuildPlan(prompt: string, target?: { target: 'new' | 'ear
   } as unknown as SemanticRequestPlan;
 }
 
+/** Stands in for the plan when the model said that only public facts are missing, and wrote the searches itself. */
+export function writtenSearchPlan(prompt: string, queries: readonly string[]): SemanticRequestPlan {
+  const [first, ...others] = queries;
+  return {
+    goalContract: { ...provisionalGoal(prompt), semanticIntent: 'INVESTIGATE', requiredCapabilities: ['research.public-web', 'conversation.respond'], requiredAuthorities: ['model:execute', 'network:public-read'],
+      freshnessRequirement: 'PREFERRED', publicWebQuery: first, ...(others.length ? { publicWebQueries: others } : {}) },
+    dispatch: 'chat', capabilityIds: ['research.public-web', 'conversation.respond'], rationale: '', blockers: [],
+  } as unknown as SemanticRequestPlan;
+}
+
+/** Stands in for the plan when the model said the message is about something done later or again and again. */
+export function writtenSchedulePlan(prompt: string): SemanticRequestPlan {
+  const plan = writtenAnswerPlan(prompt);
+  return { ...plan, goalContract: { ...plan.goalContract, scheduledTask: true } } as SemanticRequestPlan;
+}
+
 /** Shapes an answer writes directly. Calculators and relationship diagrams are written again with the plan's outline. */
 const WRITTEN: ReadonlySet<string> = new Set(['prose', 'table', 'steps']);
 
@@ -107,12 +123,18 @@ export type EarlyAnswer = {
   words: Promise<boolean>;
   /** Set when the model said the whole job is building something, so no plan is needed to start: the ways of working it chose. */
   build: Promise<string[] | false>;
+  /** The searches the model wrote when only public facts are missing, or 'schedule': these start without a plan too. */
+  direct: Promise<{ search: string[] } | 'schedule' | false>;
   /** Which build the model said a build request is about, once its marker has been read. */
   buildTarget: () => { target: 'new' | 'earlier'; ref?: number } | undefined;
 };
 
 const HAND_ON = '[[more]]';
 const BUILD = /^\[\[more:build\b([^\]]*)\]\]/;
+const SEARCH = /^\[\[more:search\b([^\]]*)\]\]/;
+const SCHEDULE = /^\[\[more:schedule\b[^\]]*\]\]/;
+/** The search service takes 128 characters: a longer line ends at a word. */
+const fitSearch = (text: string) => { const line = text.replace(/\s+/g, ' ').replace(/^[\s,:]+/, '').trim(); return [...line].length <= 128 ? line : [...line].slice(0, 128).join('').replace(/\s+\S*$/, ''); };
 /** Undefined while the first characters could still turn out to be the marker. */
 export function wordsAreTheAnswer(text: string): boolean | undefined {
   const start = text.trimStart();
@@ -134,10 +156,15 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
   const words = new Promise<boolean>((resolve) => { decide = resolve; });
   let decideBuild: (value: string[] | false) => void = () => undefined;
   const build = new Promise<string[] | false>((resolve) => { decideBuild = resolve; });
+  let decideDirect: (value: { search: string[] } | 'schedule' | false) => void = () => undefined;
+  const direct = new Promise<{ search: string[] } | 'schedule' | false>((resolve) => { decideDirect = resolve; });
   const read = (text: string) => {
     const said = wordsAreTheAnswer(text);
     if (said !== undefined) decide(said);
-    if (said) decideBuild(false);
+    if (said) { decideBuild(false); decideDirect(false); }
+    const searches = SEARCH.exec(text.trimStart())?.[1]!.split('|').map(fitSearch).filter((line) => /[\p{L}\p{N}]/u.test(line));
+    if (searches?.length) { decideBuild(false); decideDirect({ search: [...new Set(searches)].slice(0, 8) }); }
+    if (SCHEDULE.test(text.trimStart())) { decideBuild(false); decideDirect('schedule'); }
     const marker = BUILD.exec(text.trimStart());
     if (marker) {
       const parts = marker[1]!.split(/[\s,:]+/).filter(Boolean);
@@ -162,7 +189,7 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
       else progress.push(frame);
     },
   }));
-  const settled = answer.then((result) => { read(result?.response ?? ''); decide(wordsAreTheAnswer(result?.response ?? '') === true); decideBuild(false); }, () => { decide(false); decideBuild(false); })
+  const settled = answer.then((result) => { read(result?.response ?? ''); decide(wordsAreTheAnswer(result?.response ?? '') === true); decideBuild(false); decideDirect(false); }, () => { decide(false); decideBuild(false); decideDirect(false); })
     .finally(() => signal.removeEventListener('abort', stop));
   return {
     adopt: (handlers) => {
@@ -175,6 +202,7 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
     settled,
     words,
     build,
+    direct,
     buildTarget: () => chosenTarget,
   };
 }

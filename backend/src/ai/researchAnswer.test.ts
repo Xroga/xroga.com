@@ -482,10 +482,10 @@ test('one exact research approval completes its original rich answer, saves evid
 
  const currentPrompt='price of btc currently';
  const currentGoal=goalContractSchema.parse({...goal,goal:'substituted planner context',desiredOutcome:'substituted planner context',
-  requiredCapabilities:['conversation.respond'],projectContext:{repo:'example/AMBIENT_PRIVATE_REPOSITORY',branch:'main'}});
+  requiredCapabilities:['conversation.respond'],contextComplexity:'low',projectContext:{repo:'example/AMBIENT_PRIVATE_REPOSITORY',branch:'main'}});
  const automaticRequest={userId:owner,tenantContext:context,prompt:currentPrompt,goalContract:currentGoal,workspaceSearch:{prompt:currentPrompt},
   history:[{role:'user' as const,content:unrelatedHistory},{role:'assistant' as const,content:'SYNTHETIC_CREDENTIAL_MUST_NOT_LEAVE'}]};
- const withPublicPrompt=(prompt:string)=>({...automaticRequest,prompt,workspaceSearch:{prompt}});
+ const withPublicPrompt=(prompt:string)=>({...automaticRequest,prompt,workspaceSearch:{prompt},goalContract:{...currentGoal,contextComplexity:'medium' as const}});
  const confirmedRow=confirmation.row;
  process.env.XROGA_NATIVE_OPENUI_WORKSPACE='1';
  mode='automatic';
@@ -528,7 +528,7 @@ test('one exact research approval completes its original rich answer, saves evid
 
  mode='automatic-official';
  const nasaPrompt='Using only official NASA sources, look up the difference between solar and lunar eclipses, why they don’t happen every month, and cite your sources.';
- const nasaGoal=goalContractSchema.parse({...currentGoal,sourcePolicy:{mode:'official_only',scope:'public_web',officialDomains:['evil.example']}});
+ const nasaGoal=goalContractSchema.parse({...currentGoal,contextComplexity:'medium',sourcePolicy:{mode:'official_only',scope:'public_web',officialDomains:['evil.example']}});
  const nasa=await runChatPipeline({...withPublicPrompt(nasaPrompt),goalContract:nasaGoal});
  assert.equal(nasa.publicWebRetrieved,true);assert.equal(nasa.webSources?.length,1);
  assert.equal(nasa.webSources?.[0]?.siteIconDomain,'science.nasa.gov');
@@ -555,7 +555,7 @@ test('one exact research approval completes its original rich answer, saves evid
 
  const lastConfirmation=confirmation.row;
  const ranking={...withPublicPrompt(rankingPrompt),
-  goalContract:goalContractSchema.parse({...currentGoal,semanticIntent:'PROPOSE',sourcePolicy:{mode:'official_only',scope:'public_web',officialDomains:['evil.example']}})};
+  goalContract:goalContractSchema.parse({...currentGoal,contextComplexity:'medium',semanticIntent:'PROPOSE',sourcePolicy:{mode:'official_only',scope:'public_web',officialDomains:['evil.example']}})};
  mode='automatic-ranking';
  const ranked=await runChatPipeline(ranking);
  assert.equal(ranked.intent,'research');
@@ -632,11 +632,11 @@ test('one exact research approval completes its original rich answer, saves evid
  mode='automatic-parity';
  expectedPublicQuery=/^narwhals$/u;
  const explicit = await runChatPipeline({
-  ...withPublicPrompt('Could you search the public web for narwhals?'),
+  ...withPublicPrompt('@Web search narwhals'),
   goalContract:goalContractSchema.parse({...currentGoal,semanticIntent:'ANSWER',freshnessRequirement:'NONE'}),
  });
  assert.equal(explicit.intent,'research');
- assert.equal(explicit.publicWebRetrieved,true,'The typed public Search request survives a plan that selected ordinary chat');
+ assert.equal(explicit.publicWebRetrieved,true,'The pressed web search button survives a plan that selected ordinary chat');
  const consumer=publicWorkspaceResearchAnswer(explicit);
  assert.match(consumer.response,/https:\/\/example\.com\/docs/);
  assert.doesNotMatch(JSON.stringify(consumer),/Review action|Confirm action|approval|settled_micro_usd|provider_request_id/i);

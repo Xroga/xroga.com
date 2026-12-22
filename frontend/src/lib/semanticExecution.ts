@@ -26,12 +26,19 @@ export function onlyWords(plan: SemanticRequestPlan): boolean {
 }
 
 /**
- * One message that needs a build and a connected app together needs two specialists, so the lead takes it (RFC-003).
- * The planner already decided what is needed, so this costs no extra model call.
+ * One message that needs several specialists goes to the lead (RFC-003): something built and a connected app, or reading in
+ * an app and then acting there. The planner already decided what is needed, so this costs no extra model call.
  */
 export function needsTeam(plan: SemanticRequestPlan): boolean {
   const needed = plan.goalContract.requiredCapabilities;
-  return needed.includes('software.implement') && needed.some(capability => capability.startsWith('business.'));
+  const apps = needed.filter(capability => capability.startsWith('business.'));
+  return apps.length > 1 || (needed.includes('software.implement') && apps.length > 0);
+}
+
+/** Something to do in a connected app with facts from the public web: the facts are found first, then the lead uses them. */
+export function searchesThenActs(plan: SemanticRequestPlan): boolean {
+  const needed = plan.goalContract.requiredCapabilities;
+  return needed.includes('business.action') && needed.some(capability => capability.startsWith('research.'));
 }
 
 /**
