@@ -25,7 +25,8 @@ describe('races, repeated with varied order', () => {
       await Promise.all(jobs);
     }
     expect(overlaps).toBe(0);
-  });
+    // 100 rounds of real timers: about 2 s alone, but the full suite runs files side by side, so it gets room to finish all rounds.
+  }, 120_000);
 
   it('independent tabs always make progress while another is held', async () => {
     let blockedOther = 0;

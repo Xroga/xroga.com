@@ -333,12 +333,21 @@ describe('a worker that goes silent', () => {
 describe('workers start at the same moment', () => {
   it('three workers take about one start time, not three', async () => {
     let n = 0;
-    const { workers } = harness({ open: async () => { n++; await new Promise(r => setTimeout(r, 120)); return { conversationId: `c${n}`, windowId: 7, tabId: n }; }, activeLimit: () => 6 });
-    const t0 = performance.now();
+    let inFlight = 0;
+    let most = 0;
+    const { workers } = harness({
+      open: async () => {
+        n++; inFlight++; most = Math.max(most, inFlight);
+        await new Promise(r => setTimeout(r, 120));
+        inFlight--;
+        return { conversationId: `c${n}`, windowId: 7, tabId: n };
+      },
+      activeLimit: () => 6,
+    });
     await workers.start('parent', { tasks: [task(1), task(2), task(3), task(4)] });
-    const took = performance.now() - t0;
-    // the first opens the window (120 ms), the other three join it together (120 ms): well under four in a row (480 ms)
-    expect(took).toBeLessThan(380);
+    // the first opens the window, the other three join it together: three opens are in flight at once, not one after another.
+    // Counted, not timed, so a busy machine cannot make it fail or pass by chance.
+    expect(most).toBe(3);
     expect(n).toBe(4);
   });
 });
@@ -346,16 +355,22 @@ describe('workers start at the same moment', () => {
 describe('workers in the person\'s own window', () => {
   it('opens every worker at once, and closes only the worker tab, never the person\'s window', async () => {
     let n = 0;
+    let inFlight = 0;
+    let most = 0;
     const tabsClosed: number[] = [];
     const h = harness({
       inPersonWindow: true,
       closeTab: async id => { tabsClosed.push(id); },
-      open: async () => { const me = ++n; await new Promise(r => setTimeout(r, 120)); return { conversationId: `c${me}`, windowId: 7, tabId: 50 + me, personWindow: true }; },
+      open: async () => {
+        const me = ++n; inFlight++; most = Math.max(most, inFlight);
+        await new Promise(r => setTimeout(r, 120));
+        inFlight--;
+        return { conversationId: `c${me}`, windowId: 7, tabId: 50 + me, personWindow: true };
+      },
       activeLimit: () => 6,
     });
-    const t0 = performance.now();
     await h.workers.start('parent', { tasks: [task(1), task(2), task(3)] });
-    expect(performance.now() - t0).toBeLessThan(260); // all three together: one start time, not a first window and then the rest
+    expect(most).toBe(3); // all three together: one start time, not a first window and then the rest
     for (const id of ['c1', 'c2', 'c3']) await h.workers.ended(id, { status: 'done', outcome: 'success', result: 'ok' });
     expect(tabsClosed.sort()).toEqual([51, 52, 53]);
     expect(h.closed).toEqual([]); // the person's window stays open

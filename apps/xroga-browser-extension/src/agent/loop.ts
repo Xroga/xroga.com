@@ -1,3 +1,4 @@
+import { requestShape } from './request-shape';
 import { describeMcpHit, searchMcpCatalog } from './mcp-catalog';
 import { withoutQuoted } from './tab-intent';
 import { renderBrief } from './capability-brief';
@@ -644,6 +645,8 @@ export class AgentLoop {
     const chars =
       contextChars(messages, this.options.system) +
       JSON.stringify(tools.map(t => [t.name, t.description, t.parameters])).length;
+    // What fills this request, by part (sizes and tool names only): read afterwards to see why a turn is large or slow.
+    console.info('[turn-size]', JSON.stringify({ turn: this.#turns + 1, ...requestShape(this.options.system, tools, messages as never) }));
     return { messages, tools, chars };
   }
 

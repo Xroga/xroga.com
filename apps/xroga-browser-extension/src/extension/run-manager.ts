@@ -2198,6 +2198,9 @@ export class RunManager {
         const pluginCaller = repairingPluginCaller((name, body) => pluginRun(name, body), slug => [...appTools.values()].some(info => info.slug === slug && info.kind === 'write'));
         // Posts this run has already been shown, so a repeat search brings only new ones.
         const opportunitiesShown = new Set<string>();
+        // What this run already fetched; a new run starts empty, so every client hunt brings fresh results.
+        const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
+        const opportunityAnswers = new Map<string, unknown>();
         const loop = new AgentLoop({
           effort,
           timings,
@@ -2273,6 +2276,7 @@ export class RunManager {
             if (call.toolName === 'find_businesses' || call.toolName === 'find_hiring') {
               return (call.toolName === 'find_businesses' ? findBusinesses : findHiring)(call.input, {
                 signal,
+                kept: businessLists,
                 allowed: url => !isBlockedSite(url, this.permissions.blockedSites()),
                 wrap: text => session.wrap(text, { site: 'OpenStreetMap and public job boards' }),
               });
@@ -2281,6 +2285,7 @@ export class RunManager {
               return findOpportunities(call.input, {
                 signal,
                 shown: opportunitiesShown,
+                kept: opportunityAnswers,
                 allowed: url => !isBlockedSite(url, this.permissions.blockedSites()),
                 wrap: text => session.wrap(text, { site: 'public posts and job boards' }),
               });

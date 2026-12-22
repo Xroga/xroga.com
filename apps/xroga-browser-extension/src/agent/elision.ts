@@ -98,7 +98,10 @@ export function planElision(branch: Entry[]): Elision[] {
       const part = m.parts.find(p => p.type === 'tool-result');
       if (!part || part.type !== 'tool-result' || !part.text.includes('<<<page-content ')) continue;
       const page = (e.result as StoredPage | undefined)?.page;
-      const tab = String(page?.tabId ?? '?');
+      // Only a page can be stubbed: its tab can be read again. A result with no tab (a search list, an API read, fetched pages)
+      // is data the run gathered and cannot get back by looking; it stays whole until compaction summarises the history.
+      if (page?.tabId === undefined) continue;
+      const tab = String(page.tabId);
       if (edited.has(e.id)) {
         newestPerTab.add(tab);
         continue;

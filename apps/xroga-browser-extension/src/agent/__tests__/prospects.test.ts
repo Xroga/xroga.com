@@ -60,7 +60,7 @@ describe('find_businesses', () => {
 
   it('does not fetch the same list twice, however the question is spelled, and shares one fetch between parallel asks', async () => {
     const answer = vi.fn((url: string) => (url.includes('nominatim') ? place : { elements: [{ tags: { name: 'Quiet' } }] }));
-    const d = deps(answer);
+    const d = { ...deps(answer), kept: new Map() };
     const [one, two] = await Promise.all([findBusinesses({ place: 'Town', kinds: ['shop=bakery', 'shop=cafe'] }, d), findBusinesses({ place: ' town ', kinds: ['shop=cafe', 'shop=bakery'] }, d)]);
     expect(one.text).toBe(two.text);
     const calls = answer.mock.calls.length;
@@ -68,6 +68,15 @@ describe('find_businesses', () => {
     expect(answer.mock.calls.length).toBe(calls);
     expect(again.text).toContain('Same list as asked a moment ago');
     expect(again.text).toContain('Quiet');
+  });
+
+  it('a new run fetches a fresh list: nothing is kept between runs', async () => {
+    const answer = vi.fn((url: string) => (url.includes('nominatim') ? place : { elements: [{ tags: { name: 'Quiet' } }] }));
+    await findBusinesses({ place: 'Town', kinds: ['shop=bakery'] }, { ...deps(answer), kept: new Map() });
+    const calls = answer.mock.calls.length;
+    const next = await findBusinesses({ place: 'Town', kinds: ['shop=bakery'] }, { ...deps(answer), kept: new Map() });
+    expect(answer.mock.calls.length).toBeGreaterThan(calls);
+    expect(next.text).not.toContain('Same list as asked a moment ago');
   });
 
   it('does not keep an error', async () => {

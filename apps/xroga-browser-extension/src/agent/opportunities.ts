@@ -31,8 +31,6 @@ interface Source {
 type Ask = (url: string, post?: unknown) => Promise<unknown>;
 
 const TIMEOUT_MS = 12_000;
-const CACHE_MS = 10 * 60_000;
-const CACHE_MAX = 300;
 const TEXT_CHARS = 320;
 // About 6,000 tokens: every later step of the run carries what a search returned, so a result is kept short.
 const OUTPUT_CHARS = 24_000;
@@ -296,10 +294,8 @@ export function closeness(title: string, text: string, query: string, weight: (w
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 
-const cache = new Map<string, { at: number; value: unknown }>();
-export function resetOpportunityCache(): void {
-  cache.clear();
-}
+/** For tests: nothing is kept between runs any more (each run passes its own `kept`), so there is nothing to forget. */
+export function resetOpportunityCache(): void {}
 
 export interface OpportunityDeps {
   signal: AbortSignal;
@@ -310,6 +306,11 @@ export interface OpportunityDeps {
   now?: () => number;
   /** Addresses already shown in this run. A later search leaves them out, so it only brings new ones. */
   shown?: Set<string>;
+  /**
+   * Answers already read in this run, by address. Client hunting must bring fresh posts every time the person asks, so nothing is kept
+   * between runs; inside one run, the same address asked twice (a retry, two queries sharing a source) is read once.
+   */
+  kept?: Map<string, unknown>;
 }
 
 export async function findOpportunities(input: unknown, deps: OpportunityDeps): Promise<{ text: string; isError: boolean }> {
@@ -327,8 +328,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const pending = new Map<string, Promise<unknown>>();
   const ask: Ask = (url, post) => {
     const key = post === undefined ? url : `${url} ${JSON.stringify(post)}`;
-    const hit = cache.get(key);
-    if (hit && now - hit.at < CACHE_MS) return Promise.resolve(hit.value);
+    if (deps.kept?.has(key)) return Promise.resolve(deps.kept.get(key));
     const going = pending.get(key);
     if (going) return going;
     const read = (async () => {
@@ -340,8 +340,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
       });
       if (!response.ok) throw new Error(response.status === 403 || response.status === 429 ? 'asked us to slow down' : `answered ${response.status}`);
       const value: unknown = await response.json();
-      if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
-      cache.set(key, { at: now, value });
+      deps.kept?.set(key, value);
       return value;
     })();
     pending.set(key, read);
