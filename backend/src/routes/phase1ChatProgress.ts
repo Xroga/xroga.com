@@ -8,6 +8,7 @@ import { redactSecrets } from '../lib/truthfulExecution.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import { chatTurns, turnId } from '../ai/turnRelay.js';
 import { withStopSignal } from '../ai/stopSignal.js';
+import { createTurnTrace } from '../ai/turnTrace.js';
 
 /**
  * Optional live progress for the Workspace chat answer lane.
@@ -100,6 +101,7 @@ router.post('/chat', (req: AuthRequest, res, next) => {
     res.once('close', stop);
     return;
   }
+  const trace = createTurnTrace(id);
   const turn = owner && id ? chatTurns.start(owner, id) : undefined;
   const write = (event: string, data: unknown, fromHandler = true) => {
     turn?.send({ event, data }, fromHandler);
@@ -152,6 +154,10 @@ router.post('/chat', (req: AuthRequest, res, next) => {
     if (status < 400) preparing('completed', 'Prepared your answer');
     else preparing('failed', 'Could not prepare the answer');
     if (updates) still(status < 400 ? 'completed' : 'failed', status < 400 ? 'Finished the answer' : 'Could not finish the answer');
+    trace.mark('result');
+    const timing = trace.receipt();
+    console.info('[turn-timing]', JSON.stringify({ ...timing, status }));
+    show('timing', timing);
     turn?.finish({ event: 'result', data: { status, body } });
     show('result', { status, body });
     open = false;
@@ -167,6 +173,7 @@ router.post('/chat', (req: AuthRequest, res, next) => {
     // Pictures appear only in the checked reply, so a half-written draft can never load an address.
     const text = publicAiText(redactSecrets(resolvePictureBlocks(splitNativeOpenUiAnswer(raw, true).text, []))).trim();
     if (!text || text.startsWith('{') || (text === shown && (finished || !written))) return;
+    if (!shown) trace.mark('first_shown');
     shown = text;
     finished = Boolean(written);
     write('partial', { text, ...(written ? { written: true } : {}) });
@@ -175,7 +182,7 @@ router.post('/chat', (req: AuthRequest, res, next) => {
   const handle = () => withPartialSink(partial, () => withProgressSink((frame) => {
     for (const source of frame.sources ?? []) sourceUrls.add(source.url);
     write('progress', publicAiPayload({ ...frame }));
-  }, () => next()));
+  }, () => { trace.mark('handler'); trace.run(() => next()); }));
   return turn ? withStopSignal(turn.signal, handle) : handle();
 });
 

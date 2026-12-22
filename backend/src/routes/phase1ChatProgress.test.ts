@@ -4,6 +4,10 @@ import type { AddressInfo } from 'node:net';
 import express from 'express';
 import router, { progressTiming } from './phase1ChatProgress.js';
 import { partialReporter, startProgressStep } from '../ai/progressChannel.js';
+import { traceMark } from '../ai/turnTrace.js';
+
+/** A reply whose end waits until the test lets it go. */
+const held = (() => { let resolve!: () => void; const promise = new Promise<void>((done) => { resolve = done; }); return { promise, resolve }; })();
 
 async function serve<T>(run: (base: string) => Promise<T>): Promise<T> {
   const app = express();
@@ -14,6 +18,13 @@ async function serve<T>(run: (base: string) => Promise<T>): Promise<T> {
     if (req.body?.message === 'slow') {
       startProgressStep('Searching the web').done('Searched the web', [{ title: 'A', url: 'https://a.example' }, { title: 'B', url: 'https://b.example' }]);
       setTimeout(() => res.json({ response: 'late' }), 130);
+      return;
+    }
+    if (req.body?.message === 'held') {
+      const report = partialReporter()!;
+      traceMark('model_first_text');
+      report('The first words.');
+      void held.promise.then(() => res.json({ response: 'The first words. And the rest.' }));
       return;
     }
     if (req.body?.message === 'stream') {
@@ -113,5 +124,24 @@ test('the answer is shown while it is written, as readable text only, before the
     assert.equal(partial.length, 1);
     assert.equal(partial[0]!.data.text, 'The first half of the answer.');
     assert.ok(all.indexOf(partial[0]!) < all.findIndex((frame) => frame.event === 'result'));
+  });
+});
+
+test('the first words reach the reader while the rest of the answer is still held back', async () => {
+  await serve(async (base) => {
+    const res = await post(base, 'held', 'text/event-stream');
+    const reader = res.body!.getReader();
+    const decoder = new TextDecoder();
+    let text = '';
+    // The answer cannot finish until `held` is released below, so reading these words proves nothing waited for the end.
+    while (!text.includes('The first words.')) text += decoder.decode((await reader.read()).value, { stream: true });
+    assert.ok(!text.includes('event: result'));
+    held.resolve();
+    for (let part = await reader.read(); !part.done; part = await reader.read()) text += decoder.decode(part.value, { stream: true });
+    const all = frames(text);
+    assert.deepEqual(all.slice(-2).map((frame) => frame.event), ['timing', 'result']);
+    const { spans } = all.at(-2)!.data as { spans: Array<{ name: string; at: number }> };
+    assert.deepEqual(spans.map((span) => span.name), ['handler', 'model_first_text', 'first_shown', 'result']);
+    assert.ok(spans.every((span, i) => i === 0 || span.at >= spans[i - 1]!.at), 'time only goes forward');
   });
 });

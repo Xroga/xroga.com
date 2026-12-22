@@ -1,3 +1,4 @@
+import { turnTiming } from './turnTiming';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { createClient } from '@/lib/supabase/client';
@@ -1668,10 +1669,12 @@ export async function phase1ChatWithProgress(
   let finished = false;
   const stop = () => { if (!finished) void stopChatTurn(turn); };
   options.signal?.addEventListener('abort', stop, { once: true });
+  const mark = turnTiming(turn);
   try {
-    return await phase1ChatAttempts(body, options, turn, waits);
+    return await phase1ChatAttempts(body, { ...options, mark }, turn, waits);
   } finally {
     finished = true;
+    mark('finished');
     options.signal?.removeEventListener('abort', stop);
   }
 }
@@ -1690,7 +1693,7 @@ export async function stopChatTurn(turn: string): Promise<void> {
 
 async function phase1ChatAttempts(
   body: Record<string, unknown>,
-  options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void },
+  options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void; mark?: ReturnType<typeof turnTiming> },
   turn: string,
   waits: readonly number[],
 ): Promise<Phase1ChatResult> {
@@ -1712,7 +1715,7 @@ async function phase1ChatAttempts(
 
 async function phase1ChatTurn(
   body: Record<string, unknown>,
-  options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void },
+  options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void; mark?: ReturnType<typeof turnTiming> },
   turn: string,
 ): Promise<Phase1ChatResult> {
   const token = await getAccessToken();
@@ -1727,6 +1730,7 @@ async function phase1ChatTurn(
     },
     body: JSON.stringify({ ...body, reader: browserReader() }),
   });
+  options.mark?.('connected');
   const contentType = res.headers.get('content-type') ?? '';
   if (!contentType.includes('text/event-stream') || !res.body) {
     const data = await res.json().catch(() => ({})) as Record<string, unknown>;
@@ -1752,8 +1756,9 @@ async function phase1ChatTurn(
       if (event && data) {
         try {
           const parsed = JSON.parse(data) as Record<string, unknown>;
-          if (event === 'progress') options.onProgress?.(parsed);
-          else if (event === 'partial') { if (typeof parsed.text === 'string') options.onPartial?.(parsed.text, parsed.written === true); }
+          if (event === 'progress') { options.mark?.('first_progress'); options.onProgress?.(parsed); }
+          else if (event === 'partial') { if (typeof parsed.text === 'string') { options.mark?.('first_words'); options.onPartial?.(parsed.text, parsed.written === true); } }
+          else if (event === 'timing') options.mark?.('server', parsed.spans);
           else if (event === 'result') result = parsed as unknown as { status: number; body: Record<string, unknown> };
         } catch { /* A malformed frame is skipped; the result frame decides the outcome. */ }
       }

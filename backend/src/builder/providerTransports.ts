@@ -20,6 +20,7 @@ import type {ProjectFile} from '../ai/patches.js';
 import type {GitHubTransport} from './github/restPort.js';
 import {CATALOG_TABLES_SQL,CATALOG_GRANTS_SQL,type SupabaseTransport} from './data/restPort.js';
 import type {GitHubPlan} from './github/service.js';
+import {REPORT_QUERIES} from './data/databaseReport.js';
 
 const blobSha=(content:string)=>createHash('sha1').update(`blob ${Buffer.byteLength(content)}\0`).update(content).digest('hex');
 const fullSha=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value);
@@ -61,7 +62,7 @@ export function createBuilderProviderBoundary(context:TenantContext,deps:{phase2
   const read=method==='GET'&&init?.body===undefined&&(path==='/projects'||/^\/projects\/[a-z0-9]{20}\/api-keys\?reveal=false$/.test(path));
   const project=/^\/projects\/([a-z0-9]{20})\/(?:api-keys\?reveal=false|database\/query)$/.exec(path)?.[1];
   if(method==='POST'&&project&&path.endsWith('/database/query')&&typeof init?.body==='string'&&Buffer.byteLength(init.body)<=512*1024){try{payload=JSON.parse(init.body);}catch{throw builderAdmissionDenied();}}
-  const query=payload as {query?:unknown}|undefined,catalog=!!query&&Object.keys(query).join()==='query'&&[CATALOG_TABLES_SQL,CATALOG_GRANTS_SQL].includes(String(query.query));
+  const query=payload as {query?:unknown}|undefined,catalog=!!query&&Object.keys(query).join()==='query'&&[CATALOG_TABLES_SQL,CATALOG_GRANTS_SQL,...REPORT_QUERIES].includes(String(query.query));
   if(!read&&!catalog){
    if(!effect||effect.context!==context||effect.operation.provider!=='supabase'||effect.operation.action!=='apply_migration'||effect.operation.plan.projectRef!==project||!query||Object.keys(query).join()!=='query'||query.query!==`begin;\n${effect.operation.plan.sql}\ncommit;`)throw builderAdmissionDenied();
   }
@@ -79,6 +80,13 @@ export function createBuilderProviderBoundary(context:TenantContext,deps:{phase2
   return Response.json(result,{status:response.status});
  };
  return{github,supabase,githubTokenFor:tokenFor('github'),supabaseTokenFor:tokenFor('supabase'),githubAdmission,supabaseAdmission};
+}
+
+/** Catalog reads only, for a request with no builder project: it holds no store, so no approved write can be made through it. */
+export function createSupabaseCatalogReader(context:TenantContext){
+ const none=new Proxy({},{get(){throw builderAdmissionDenied();}}) as never;
+ const {supabase,supabaseTokenFor}=createBuilderProviderBoundary(context,{phase2:none,builder:none,githubFiles:async()=>{throw builderAdmissionDenied();}});
+ return{supabase,supabaseTokenFor};
 }
 
 async function githubGuard(effect:BuilderEffect,filesFor:(op:ExternalOperation)=>Promise<ProjectFile[]>){

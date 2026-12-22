@@ -1,5 +1,6 @@
 import { partialReporter } from './progressChannel.js';
 import { currentStopSignal } from './stopSignal.js';
+import { traceMark } from './turnTrace.js';
 import OpenAI, {type ClientOptions} from 'openai';
 import { isDeepStrictEqual } from 'node:util';
 import { getSecret } from '../config/envSecrets.js';
@@ -238,6 +239,7 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       let cooldown=0;
       const release=async()=>{try{await lease?.release(cooldown);}catch{console.warn('[model-pacing] release unavailable; bounded lease remains conservative');}};
       const queuedAt = performance.now();
+      traceMark('model_queued');
       if(process.env.NODE_ENV==='production'){
         try{
           const binding=admittedModelReservation(reservationGuard);
@@ -264,6 +266,7 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       headers.set('x-zurelay-fallback', 'off');
       let response:Response;
       const providerStarted = performance.now();
+      traceMark('model_sent');
       // The limit counts silence, not total time: it restarts whenever the provider sends a byte. A reply that is still
       // being written is never cut off part way, however long it is; a call that goes quiet for the whole limit ends.
       const watchdog=new AbortController();
@@ -281,6 +284,7 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       }catch(error){disarm();await release();throw error;}
       response=watchSilence(response,arm,disarm);
       onTiming?.('provider_headers', performance.now() - providerStarted);
+      traceMark('model_headers');
       if(response.status===429){cooldown=providerCooldownSeconds(response.headers.get('retry-after'));await release();}
       if(response.redirected||(response.status>=300&&response.status<400)){
         await response.body?.cancel().catch(()=>undefined);
@@ -529,6 +533,7 @@ export async function chatCompletionStream(
       finishReason = choice?.finish_reason ?? finishReason;
       if (delta) {
         if(text.length+delta.length>DEFAULT_BUILDER_BUDGET.maxOutputChars)throw Object.assign(Error('Provider exceeded the bounded output buffer'),{code:'BUILDER_OUTPUT_LIMIT'});
+        if (!text) traceMark('model_first_text');
         text += delta;
         showPartial?.(delta);
       }

@@ -202,13 +202,14 @@ const look = z.object({
   app: z.array(z.string().min(2).max(300)).max(2).default([]),
   docs: z.array(z.string().max(220)).max(4).default([]),
   open: z.array(z.string().max(300)).max(3).default([]),
+  database: z.array(z.string().max(300)).max(1).default([]),
 }).strict();
 
 /** What the model asked to see: files of the account's own repository, and public web results. */
 router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
   const body = look.safeParse(req.body);
   if (!body.success) return res.status(400).json({ error: 'This lookup is not valid.' });
-  const { repo, branch, read, search, web, app, docs, open: repositories } = body.data;
+  const { repo, branch, read, search, web, app, docs, open: repositories, database } = body.data;
   try {
     const context = requireTenantContext(req.tenantContext);
     // The repository, search, documentation, connected apps and open source are independent: all start at once, and
@@ -229,7 +230,7 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       return searched ? presentResearchResult({ ok: true, operation: 'search', result: searched.result }, undefined).sources.slice(0, 6)
         .map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000) : '';
     };
-    const [{ files, symbols }, ...others] = await Promise.all([readRepository(), searchWeb(), docs.length ? readPackageDocs(docs) : '', app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories)]);
+    const [{ files, symbols }, ...others] = await Promise.all([readRepository(), searchWeb(), docs.length ? readPackageDocs(docs) : '', app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories), database.length ? readConnectedDatabase(context) : '']);
     const notes = [symbols, ...others].filter(Boolean).join('\n\n');
     return res.json({ files, notes });
   } catch {
@@ -248,6 +249,24 @@ async function readConnectedApps(context: ReturnType<typeof requireTenantContext
     return `“${useCase}” was not read: ${why}. Show a clearly marked place for this data and say so; never invent it.`;
   }));
   return found.join('\n\n');
+}
+
+/** The person's own connected Supabase project: what its database holds, never the rows in it. */
+async function readConnectedDatabase(context: ReturnType<typeof requireTenantContext>): Promise<string> {
+  const said = (why: string) => `The connected database was not read: ${why}. Say so, and do not guess what it holds.`;
+  try {
+    const { readUserSupabaseBundle } = await import('../services/integrations/userProviderKeys.js');
+    const ref = /^https:\/\/([a-z0-9]{20})\.supabase\.co\/?$/.exec((await readUserSupabaseBundle(context.userId))?.projectUrl ?? '')?.[1];
+    if (!ref) return said('no Supabase project is connected; the person can connect one in Connect Apps');
+    const [{ createSupabaseCatalogReader }, { readDatabaseReport }] = await Promise.all([import('../builder/providerTransports.js'), import('../builder/data/databaseReport.js')]);
+    const reader = createSupabaseCatalogReader(context);
+    const token = await reader.supabaseTokenFor(context.userId);
+    if (!token) return said('Supabase is connected with keys only; signing in with Supabase in Connect Apps lets Xroga read the structure');
+    const report = await readDatabaseReport(reader.supabase, token, ref);
+    return containsCredentialSecretText(report) ? said('its definitions hold a secret key') : report;
+  } catch {
+    return said('the connection refused it or has expired; reconnecting Supabase usually fixes that');
+  }
 }
 
 const newRepository = z.object({

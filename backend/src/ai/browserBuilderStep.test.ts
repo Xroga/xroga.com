@@ -135,6 +135,10 @@ test('a change may answer that the request is for another project, and only a wr
   assert.equal(readBuilderStep('repair', block('new')), undefined);
 });
 
+test('the builder can ask what the connected database holds', () => {
+  assert.deepEqual(readBuilderStep('write', '```need\ndatabase: tables\n```'), { need: { read: [], search: [], web: [], database: ['tables'] } });
+});
+
 test('which project is asked only for a change that may be about another one', () => {
   const ask = (more: object) => builderStepMessages(builderStepSchema.parse({ step: 'write', attempt, request: 'x', plan: [], ...more }))[1]!.content as string;
   assert.match(ask({ files: { 'a.html': '1' }, projects: ['A game (files: game.js)'] }), /1\. A game \(files: game\.js\)/);

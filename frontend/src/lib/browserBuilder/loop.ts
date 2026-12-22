@@ -13,7 +13,7 @@ export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; pa
 /** The request is about another project of this chat, or a new one; "use" asks to see that project's files as well. */
 export interface Turn { project: number | 'new'; use?: boolean }
 /** What the model asked to see before writing. */
-export interface Need { read: string[]; search: string[]; web: string[]; app?: string[]; docs?: string[]; open?: string[] }
+export interface Need { read: string[]; search: string[]; web: string[]; app?: string[]; docs?: string[]; open?: string[]; database?: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
 export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share; projects?: string[] }
 /** One share of a large build, written at the same time as the others. */

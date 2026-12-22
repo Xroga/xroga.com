@@ -40,7 +40,7 @@ async function boundaryFixture(t:import('node:test').TestContext){
  const site=await builder.createProject(owner,{prompt:'Build a modern website for a home renovation company with Home, Services and Contact pages.',requestKey:'site-fixture-0001'});
  const app=await builder.createProject(owner,{prompt:'Build a task-management application with user accounts, dashboard, task creation, editing, completion, deletion, and saved data that remains after a refresh. Different users must not see each other tasks.',requestKey:'app-fixture-00001'});
  const tokens={github:'synthetic-connected-github',supabase_oauth:'synthetic-connected-supabase',vercel:'synthetic-connected-vercel'};
- const state={epoch:'original',mode:'ok',dispatches:0,writes:0,audits:0,auditUnavailable:false,revokeAfterWrite:false,vercelProject:false,vercelProduction:false,vercelMeta:{} as Record<string,string>,catalog:[] as {name:string;rls:boolean;comment:string|null}[],repository:false,head:'a'.repeat(40),tree:'b'.repeat(40),commit:'c'.repeat(40),treeEntries:[] as unknown[],commitParents:[] as string[]};
+ const state={epoch:'original',mode:'ok',dispatches:0,writes:0,audits:0,auditUnavailable:false,revokeAfterWrite:false,vercelProject:false,vercelProduction:false,vercelMeta:{} as Record<string,string>,catalog:[] as {name:string;rls:boolean;comment:string|null}[],report:[] as unknown[],repository:false,head:'a'.repeat(40),tree:'b'.repeat(40),commit:'c'.repeat(40),treeEntries:[] as unknown[],commitParents:[] as string[]};
  const repo=()=>({id:51,full_name:'alice/fixture',name:'fixture',owner:{id:501,login:'alice'},private:true,html_url:'https://github.com/alice/fixture',description:'Generated with Xroga.',default_branch:'main',permissions:{push:true},archived:false,disabled:false});
  t.mock.method(globalThis,'fetch',async(input:Parameters<typeof fetch>[0],init?:RequestInit)=>{
   const url=new URL(String(input)),method=init?.method??'GET';
@@ -93,6 +93,7 @@ async function boundaryFixture(t:import('node:test').TestContext){
   const body=JSON.parse(String(init?.body));
   if(body.query===CATALOG_TABLES_SQL)return Response.json(state.catalog);
   if(body.query===CATALOG_GRANTS_SQL)return Response.json([]);
+  if(body.query===REPORT_SQL)return Response.json(state.report);
   assert.ok(body.query.startsWith('begin;\n'));state.writes++;if(state.revokeAfterWrite)state.epoch='revoked';const project=await builder.requireProject(owner,app.project.id),schema=schemaFor(project.spec)!;state.catalog=schema.tables.map(name=>({name,rls:true,comment:schemaMarker(schema.archetype)}));return Response.json([]);
  });
  let github:GitHubExportService;
@@ -135,6 +136,18 @@ test('revocation during publication prevents all subsequent mutations and automa
 test('redirect and provider authorization denial are terminal while an ordinary read outage can recover',async t=>{
  const h=await boundaryFixture(t);for(const mode of ['redirect','forbidden']){const {github}=h.bind();h.state.mode=mode;await assert.rejects(github.targets(h.owner),e=>{assert.doesNotMatch(String(e),/SYNTHETIC_PROVIDER_CREDENTIAL_CANARY/);return true;});}
  h.state.mode='outage';const {github}=h.bind();await assert.rejects(github.targets(h.owner));h.state.mode='ok';assert.equal((await github.targets(h.owner)).connected,true);assert.equal(h.state.writes,0);
+});
+
+import {createSupabaseCatalogReader} from './providerTransports.js';
+import {REPORT_SQL} from './data/databaseReport.js';
+test('the database report reads fixed catalog queries only: any other SQL, project or account sends nothing',async t=>{
+ const h=await boundaryFixture(t),reader=createSupabaseCatalogReader(h.context),token=(await reader.supabaseTokenFor(h.owner))!;
+ const send=(query:string,ref=h.ref)=>reader.supabase(token,`/projects/${ref}/database/query`,{method:'POST',body:JSON.stringify({query})});
+ h.state.report=[{report:{tables:[]}}];assert.deepEqual(await(await send(REPORT_SQL)).json(),h.state.report);
+ const before=h.state.dispatches;
+ for(const query of ['select * from auth.users',REPORT_SQL+'; drop table orders','begin;\nselect 1\ncommit;'])await assert.rejects(send(query));
+ assert.equal(h.state.dispatches,before);
+ await assert.rejects(send(REPORT_SQL,'zyxwvutsrqponmlkjihg'));await assert.rejects(reader.supabaseTokenFor(h.other));assert.equal(h.state.writes,0);
 });
 
 import {HostingService} from './hosting/service.js';
