@@ -122,8 +122,7 @@ const placeAt = (source: string, node: Node, where: 'before' | 'after', html: st
 export function applyVisualEdit(source: string, edit: VisualEdit): string | undefined {
   const tree = elementTree(source);
   const node = locate(tree, edit.at);
-  // Code and styles are never changed from the page, only what a person sees.
-  if (!node || RAW.has(node.tag) || ['head', 'html', 'meta', 'link', 'base'].includes(node.tag)) return undefined;
+  if (!node) return undefined;
   if (edit.op === 'text') {
     if (node.children.length || squash(decode(source.slice(node.openEnd, node.closeStart))) !== squash(edit.before)) return undefined;
     return source.slice(0, node.openEnd) + escape(edit.text) + source.slice(node.closeStart);
@@ -134,7 +133,7 @@ export function applyVisualEdit(source: string, edit: VisualEdit): string | unde
     return source.slice(0, at) + text + source.slice(at);
   }
   const target = locate(tree, edit.to);
-  if (!target || RAW.has(target.tag) || target === node || (target.start >= node.start && target.end <= node.end)) return undefined;
+  if (!target || target === node || (target.start >= node.start && target.end <= node.end)) return undefined;
   const range = wholeLines(source, node);
   const moved = source.slice(node.start, node.end).split('\n').map((line, i) => (i ? line.replace(new RegExp('^' + indentAt(source, node.start)), '') : line)).join('\n');
   const { at, text } = placeAt(source, target, edit.where, moved);
