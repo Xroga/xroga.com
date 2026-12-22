@@ -82,6 +82,8 @@ export interface RetryPolicy {
 }
 
 export const DEFAULT_RETRY: RetryPolicy = { attempts: 6, baseMs: 400, maxMs: 10_000 };
+/** How long a dropped connection is retried before the turn reports the failure. */
+export const NETWORK_PATIENCE_MS = 120_000;
 
 export interface TurnRequest {
   chat: ChatModel;
@@ -360,7 +362,11 @@ async function streamTurnNow(request: TurnRequest): Promise<TurnResult> {
       attempt--;
       continue;
     }
-    if (!started && attempt < policy.attempts && isRetryable(failure)) {
+    // A connection that dropped (no answer at all, so nothing was received or charged) is asked again for as long as the network
+    // stays down, up to two minutes, instead of failing the whole run after a few quick tries: a Wi-Fi blip or a sleeping laptop
+    // must not end the person's task. Answers the provider did give (rate limits, server errors) keep the attempt count.
+    const offline = getApiCallStatusCode(failure) === undefined && unwrapError(failure) instanceof TypeError;
+    if (!started && isRetryable(failure) && (attempt < policy.attempts || (offline && policy.attempts > 1 && Date.now() - start < NETWORK_PATIENCE_MS))) {
       await sleep(backoffMs(attempt, policy, failure), request.signal);
       if (request.signal?.aborted) {
         return { text, toolCalls: [], finish: 'aborted', usage, durationMs: Date.now() - start, attempts: attempt };

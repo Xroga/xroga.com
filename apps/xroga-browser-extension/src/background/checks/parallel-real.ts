@@ -3,7 +3,7 @@
 // Grading is by the answer containing the four codes (the page decides them); wall time, workers seen at once and the codes found are reported per arm.
 import { openDB } from 'idb';
 import { runManager } from '@src/extension/index';
-import { listConversations } from '@src/store/conversations';
+import { activeBranch, listConversations } from '@src/store/conversations';
 import { FIXTURE_ORIGIN } from '../fixtures-config';
 import { defineCheck } from './registry';
 import { sleep, waitForLoad } from './helpers';
@@ -86,7 +86,10 @@ defineCheck({
           const codes = ALL_CODES.slice(0, Math.min(20, args.pages ?? 4));
           const found = codes.filter(c => text.includes(c));
           const workers = (await listConversations()).filter(c => !known.has(c.id) && c.title.startsWith('Worker: '));
-          out.push({ arm, rep, ms, status: last.status, found: found.length, ok: found.length === codes.length, pages: codes.length, maxWindows, jobs: everJobs.size, byState: [...everJobs.values()].reduce((m: Record<string, number>, j) => ((m[j.state] = (m[j.state] ?? 0) + 1), m), {}), failedJobs: [...everJobs.values()].filter(j => j.state !== 'completed').map(j => `${j.label}:${j.state}:${j.result ?? ''}`).slice(0, 8), workers: workers.length, maxActive,
+          // The parent's tool calls, reply by reply (names only): shows whether the model split the work, and if not, what it did instead.
+          const parent = (await listConversations()).find(c => !known.has(c.id) && !c.title.startsWith('Worker: '));
+          const replies = parent ? (await activeBranch(parent.id)).flatMap(e => { const m = (e as { message?: { role?: string; parts?: Array<{ type?: string; toolName?: string }> } }).message; return m?.role === 'assistant' ? [(m.parts ?? []).filter(p => p.type === 'tool-call').map(p => p.toolName).join('+') || 'text'] : []; }) : [];
+          out.push({ arm, rep, ms, replies, status: last.status, found: found.length, ok: found.length === codes.length, pages: codes.length, maxWindows, jobs: everJobs.size, byState: [...everJobs.values()].reduce((m: Record<string, number>, j) => ((m[j.state] = (m[j.state] ?? 0) + 1), m), {}), failedJobs: [...everJobs.values()].filter(j => j.state !== 'completed').map(j => `${j.label}:${j.state}:${j.result ?? ''}`).slice(0, 8), workers: workers.length, maxActive,
             // Each worker's own timeline (seconds from the request): when it began, when it ended, and what it waited for. Overlapping spans with no
             // `after` mean the parts ran side by side without waiting on each other.
             timeline: [...everJobs.values()].map(j => ({ label: j.label, after: j.after ?? [], outcome: j.outcome ?? j.state, began: j.startedAt ? +((j.startedAt - start) / 1000).toFixed(1) : null, ended: j.endedAt ? +((j.endedAt - start) / 1000).toFixed(1) : null, result: (j.result ?? '').slice(0, 300) })),

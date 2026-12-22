@@ -44,6 +44,22 @@ export function describeHits(engine: string, query: string, hits: SearchHit[], b
   ];
 }
 
+const OPERATOR = /^(?:site|inurl|intitle|filetype|or|and|not)$/i;
+/** The words a result must touch to be about the question: three letters or more, search operators and their values left out. */
+export function queryWords(query: string): string[] {
+  const plain = query.replace(/\b(?:site|inurl|intitle|filetype):\S+/gi, ' ');
+  return [...new Set((plain.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(w => !OPERATOR.test(w)))];
+}
+/** The hits that share at least one word of the question in their title, snippet or address. A query with no such words keeps every hit. */
+export function relatedHits(query: string, hits: SearchHit[]): SearchHit[] {
+  const words = queryWords(query).map(w => (w.length > 5 ? w.slice(0, -2) : w));
+  if (!words.length) return hits;
+  return hits.filter(h => {
+    const text = `${h.title} ${h.snippet ?? ''} ${h.url}`.toLowerCase();
+    return words.some(w => text.includes(w));
+  });
+}
+
 /** Several searches in one call: each runs at once, spread over the engines (an engine is never hit in a burst, so the rest wait their turn), and the answers come back together in one reply. */
 export async function webSearch(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOutcome> {
   const { more, ...first } = args;
@@ -114,9 +130,13 @@ async function searchOnce(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOu
         if (previous !== null && previous !== undefined && ctx.session.hasTab(previous)) ctx.session.setActive(previous);
       }
     }
+    // An engine that answered with pages unrelated to the question (a degraded page, a trending list) has not answered it: those are dropped, and when
+    // nothing related is left the next engine is asked in the same call, so the model never reads junk and searches again.
+    const found = hits.length;
+    hits = relatedHits(query, hits);
     gate.record(engine, query, { hits, ...(blocked ? { blocked } : {}) });
     if (hits.length) break;
-    skipped.push(`${engine} ${blocked ? 'asked for a check' : 'returned nothing'}`);
+    skipped.push(`${engine} ${blocked ? 'asked for a check' : found ? 'returned only unrelated pages' : 'returned nothing'}`);
   }
   const moved = engine !== asked ? [`(${skipped.join('; ') || `${asked} is resting after a check`}, so ${engine} was used)`] : [];
   return { data: { engine, query, hits, ...(blocked ? { blocked } : {}) }, lines: [...moved, ...describeHits(engine, query, hits, blocked)] };
