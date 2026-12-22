@@ -74,3 +74,12 @@ test('independent workflow reads are grouped to run at the same time; a dependen
   assert.deepEqual(independentReadBatch(steps, 3), [3]);
   assert.deepEqual(independentReadBatch(steps, 4), []);
 });
+
+test('the read and action selectors receive the current time so relative dates become real dates', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const file of ['businessRead.ts', 'businessAction.ts']) {
+    const source = await readFile(new URL(`./${file}`, import.meta.url), 'utf8');
+    assert.match(source, /currentTime:\s*new Date\(\)\.toISOString\(\)/, `${file} sends currentTime`);
+    assert.match(source, /currentTime is the real current time \(UTC\)/, `${file} tells the selector how to use it`);
+  }
+});
