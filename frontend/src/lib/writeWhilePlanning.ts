@@ -186,7 +186,7 @@ export function blockedReply(blockers: readonly string[]): string {
   }
   return blockers.length
     ? `I can't complete that with the capabilities or authorization currently available: ${blockers.join(' · ')}`
-    : 'I could not match this request to an available, authorized capability.';
+    : 'I did not understand what should be done here. Tell me what you want to have at the end, and where, and I will start on it.';
 }
 
 /** What the reader gets when Xroga cannot do the thing yet: the written help, and plainly what is still needed. */

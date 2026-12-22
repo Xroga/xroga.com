@@ -132,6 +132,8 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'build') return `Build: ${String(args.task ?? '').slice(0, 400)}`;
   if (name === 'save_build') return `Save the built project to ${String(args.to ?? 'a folder')}`;
   if (name === 'registry') return `Read the registry key ${String(args.path ?? '')}`;
+  if (name === 'save_attached') return `Save the attached file ${String(args.name ?? '')} to ${String(args.to ?? 'Downloads')}`;
+  if (name === 'see' && args.path) return `Look at the picture ${path}`;
   if (name === 'see') return args.window ? `Take a picture of the window ${String(args.window)}` : 'Take a picture of the screen';
   if (name === 'copy') return `Copy ${path} to ${String(args.to ?? '')}`;
   if (name === 'zip') return `Zip ${path} into ${String(args.to ?? '')}`;

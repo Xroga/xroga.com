@@ -8,6 +8,8 @@ import { rememberRun } from './learned';
 import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
 import { beginGoal, dropTask, interruptedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
+import { describeAttached, saveAttached, type Attached } from './attached';
+import { describePrograms, namedPrograms, programsIn, type Program } from './programs';
 import { describeFiles, rememberTurns } from './files';
 import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
 import { builds } from '@/lib/browserBuilder/runner';
@@ -94,6 +96,17 @@ async function helper(path: '/tool' | '/mode' | '/disconnect' | '/update', body:
   return response.json() as Promise<ToolAnswer>;
 }
 
+/** What is installed, asked once and again after each task. The computer takes a few seconds the first time, so it is asked early. */
+let installed: Promise<Program[]> | undefined;
+const installedPrograms = (): Promise<Program[]> => installed ??= helper('/tool', { tool: 'map', args: {} })
+  .then(answer => programsIn(answer.ok ? answer.result : undefined)).catch(() => { installed = undefined; return []; });
+
+/** A connect window from before `see` could open a file would send a picture of the screen instead: that is never shown as the file. */
+const ofThatFile = (name: string, args: Record<string, unknown>, answer: ToolAnswer): ToolAnswer =>
+  name === 'see' && args.path && answer.ok && !(answer.result as { path?: unknown } | undefined)?.path
+    ? { ok: false, error: 'This connection cannot open a picture file yet. It updates itself after this task; until then open the picture on the computer and use see on its window.' }
+    : answer;
+
 /** What reaching the person's other computers over the internet needs. */
 const reach = (signal: AbortSignal, local: boolean): DeviceDeps => ({
   api: apiFetch,
@@ -151,7 +164,7 @@ export const computer = {
       if (first || (typeof reported === 'string' && reported !== state.mode)) await helper('/mode', { mode: state.mode });
       localStorage.setItem(READY_NAME, '1');
       change({ connected: true, waiting: undefined, problem: undefined, computer: JSON.stringify(answer.result).slice(0, 3_000) });
-      if (first) updateHelper();
+      if (first) { updateHelper(); void switching?.then(installedPrograms); }
       return true;
     } catch (error) {
       if (state.connected) change({ connected: false });
@@ -246,7 +259,7 @@ export const computer = {
    * Carries out one message on the computer, reporting each step. Gives null when the ordinary Workspace should answer
    * instead: the message is not about the computer, or nothing could be started.
    */
-  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request, onProgress?: (event: Progress) => void, link: BuildLink & AppLink = {}): Promise<string | null> {
+  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request, onProgress?: (event: Progress) => void, link: BuildLink & AppLink & { attached?: Attached } = {}): Promise<string | null> {
     // The full connection, when there is one, can do everything the folder can.
     const inFolder = state.connected ? undefined : folder;
     const steps: string[] = [];
@@ -254,13 +267,19 @@ export const computer = {
     const runId = saved?.runId ?? globalThis.crypto.randomUUID();
     beginGoal(saved?.request ?? goal);
     link.asked ??= goal;
+    // Made ready once, while the first step is being prepared, and sent the same way with each step.
+    const attached = describeAttached(link.attached).catch(() => link.attached?.files.map((file, at) => ({ name: file.name || `attachment-${at + 1}` })));
     let about = '';
     const others = describeDevices(await devices(apiFetch));
+    // A step costs far more than this short wait, which is only needed when the computer was connected a moment ago.
+    const programs = state.connected && !inFolder
+      ? describePrograms(namedPrograms(await Promise.race([installedPrograms(), new Promise<Program[]>(resolve => setTimeout(() => resolve([]), 4_000))]), [request, ...earlier.filter(line => line.startsWith('Person:')).slice(-2)].join('\n')))
+      : '';
     const describeHere = () => {
       const here = inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : others ? 'No computer is connected to this browser.' : noComputer();
       const files = state.connected ? describeFiles() : '';
-      const room = 3_000 - Math.min(others?.length ?? 0, 900) - Math.min(files.length, 1_500) - 2;
-      return [here.slice(0, Math.max(room, 600)), files.slice(0, 1_500), others?.slice(0, 900)].filter(Boolean).join('\n').slice(0, 3_000);
+      const room = 3_000 - Math.min(others?.length ?? 0, 900) - Math.min(files.length, 1_500) - programs.length - 3;
+      return [here.slice(0, Math.max(room, 600)), programs, files.slice(0, 1_500), others?.slice(0, 900)].filter(Boolean).join('\n').slice(0, 3_000);
     };
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) return named;
@@ -274,7 +293,7 @@ export const computer = {
       const answer = await runTask({
         resume: saved?.turns,
         keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, runId, turns: trimHistory(turns) }); },
-        step: async (turns, stepSignal, picture) => { const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
+        step: async (turns, stepSignal, picture) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(given ? { attached: given } : {}), ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
           : name === 'app'
@@ -283,6 +302,12 @@ export const computer = {
           ? runBuildTool(args, link, toolSignal, builds)
           : name === 'computers'
           ? computersTool(args, approved, toolSignal, reach(toolSignal, state.connected))
+          : name === 'save_attached' && (inFolder || !(state.connected || overInternet(args)))
+          ? { ok: false, error: 'Putting an attached file on the computer needs the full computer connection.' }
+          : name === 'save_attached'
+          ? saveAttached(link.attached, args, approved, (tool, toolArgs, ok) => overInternet(args)
+            ? runOn({ ...toolArgs, on: args.on }, tool, ok, toolSignal, reach(toolSignal, state.connected))
+            : helper('/tool', { tool, args: toolArgs, approved: ok }, toolSignal))
           : overInternet(args)
           ? runOn(args, name, approved, toolSignal, reach(toolSignal, state.connected))
           : !state.connected && !inFolder
@@ -301,7 +326,7 @@ export const computer = {
             }))
           : inFolder
           ? folderTool(inFolder, state.mode, name, args, approved, toolSignal)
-          : inParts(name, args, sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)),
+          : inParts(name, args, sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)).then(answer => ofThatFile(name, args, answer)),
         approve: (name, args, approveSignal) => new Promise<boolean>(resolve => {
           const answer = (allowed: boolean) => { change({ pending: undefined }); resolve(allowed); };
           approveSignal.addEventListener('abort', () => answer(false), { once: true });
@@ -333,6 +358,7 @@ export const computer = {
     } finally {
       if (keepMode) clearInterval(keepMode);
       release();
+      installed = undefined;   // a task may have installed something
       if (state.connected && !inFolder) setTimeout(updateHelper, 1_000);
       over();
       if (state.pending) change({ pending: undefined });

@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/client';
 import { api, ApiError } from '@/lib/api';
 import { streamTextReveal } from '@/lib/streamText';
 import { blockedReply } from '@/lib/writeWhilePlanning';
+import { withoutEmptyRefusal } from '@/lib/semanticExecution';
 
 export interface LightLaneHistoryTurn {
   role: 'user' | 'assistant';
@@ -45,7 +46,7 @@ export async function runLightLaneChat(opts: {
   if (!session?.access_token) throw new Error('Please sign in to chat.');
 
   try {
-    const plan = await api.phase1.plan(opts.prompt, opts.history, undefined, opts.projectContext ?? null, undefined, opts.signal);
+    const plan = withoutEmptyRefusal(await api.phase1.plan(opts.prompt, opts.history, undefined, opts.projectContext ?? null, undefined, opts.signal));
     if (plan.directResponse) {
       opts.onPartial(plan.directResponse);
       return { response: plan.directResponse, usage: plan.usage };

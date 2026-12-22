@@ -244,6 +244,9 @@ describe('semantic request dispatch', () => {
   it('routes real implementation to build and refuses unfulfilled external actions', () => {
     assert.equal(dispatchForGoal(goal({ semanticIntent: 'MODIFY' }), ['software.implement', 'repository.write']), 'build');
     assert.equal(dispatchForGoal(goal({ semanticIntent: 'EXTERNAL_ACTION' }), ['conversation.respond']), 'blocked');
+    // The refusal in the 2026-12-22 recording: work in a program on the person's computer was "blocked" with no reason.
+    assert.equal(dispatchForGoal(goal({ semanticIntent: 'MODIFY' }), ['computer.use', 'attachment.analyze']), 'chat');
+    assert.equal(dispatchForGoal(goal({ semanticIntent: 'EXTERNAL_ACTION' }), ['computer.use']), 'chat');
   });
 
   it('routes the hosted file-backed calculator request to the native answer path', () => {

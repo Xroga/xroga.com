@@ -109,7 +109,7 @@ import {
   updatePendingBuildSequence,
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
-import { needsTeam, onlyBuild, onlyWords, requiresSoftwareExecution } from '@/lib/semanticExecution';
+import { needsTeam, onlyBuild, onlyWords, requiresSoftwareExecution, withoutEmptyRefusal } from '@/lib/semanticExecution';
 import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, buildIdsIn, lastBuildId } from '@/lib/browserBuilder/runner';
 import { buildIndexNote, chooseEarlierBuild } from '@/lib/browserBuilder/intent';
@@ -906,6 +906,8 @@ const submittedRequestLimit =
   ) => Promise<void>
 >(async () => {});
   const queueRef = useRef<QueuedPrompt[]>([]);
+  /** The files of the latest message that had any, kept in memory only. */
+  const lastAttachedRef = useRef<{ sessionId: string; at: number; files: ChatAttachment[] } | null>(null);
   const lastTurnRef = useRef<{ userMessageId: string; assistantId: string; text: string } | null>(null);
   const skipNextQueueRef = useRef(false);
 
@@ -3045,6 +3047,13 @@ const stopRequestedRunIdRef =
         // The lead (RFC-003): it carries a message out on the computer, or shares one job among the specialists.
         // Says true when the turn is finished here; false when the ordinary answer should carry on.
         let handedBack = false;
+        // Files stay in view while their message is among the turns the work is told about, so "no, do it on my computer"
+        // after a picture still has the picture.
+        if (attachments?.length) lastAttachedRef.current = { sessionId: originatingSessionId, at: history.length, files: attachments };
+        const sent = lastAttachedRef.current;
+        const attachedHere = sent && !incognito && sent.sessionId === originatingSessionId && history.length - sent.at <= 6
+          ? { files: sent.files, earlier: !attachments?.length, videoIds: sent.files.flatMap(file => cardsFor(file) ?? []).flatMap(card => card.videoId ?? []) }
+          : undefined;
         const leadHere = async (handedOver?: AbortSignal): Promise<boolean> => {
           // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
           let steps = 0;
@@ -3076,6 +3085,11 @@ const stopRequestedRunIdRef =
             ));
           };
           const stop = handedOver ? AbortSignal.any([controller.signal, handedOver]) : controller.signal;
+          // A video travels as its frames; the file itself is still in this page, for a program on the computer to use.
+          const originals = attachedHere?.videoIds.length
+            ? await import('@/lib/video/workspace').then(({ videoSession }) => attachedHere.videoIds.flatMap(id => videoSession.find(id)?.file ?? [])).catch(() => [])
+            : [];
+          if (attachedHere?.earlier) earlier.push('Fact: the attached files came with an earlier message of this chat, not with this one.');
           if (handedBack) earlier.push('Fact: the ordinary chat could not answer the latest message because it needs their computer or browser, which only you can use.');
           const reply = await computer.run(displayPrompt, earlier, stop, () => undefined, displayPrompt, event => {
             if (event.phase === 'plan') { plan = event.items; planAt = Math.max(1, planAt); showPlan(planAt); }
@@ -3089,7 +3103,8 @@ const stopRequestedRunIdRef =
           }, {
             buildId: lastBuildId(buildChatRef.current),
             repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,
-            given: givenWithBuild(history, undefined, describeBuild),
+            given: givenWithBuild(history, attachments, describeBuild),
+            ...(attachedHere ? { attached: { files: attachedHere.files, originals } } : {}),
             onBuild: buildId => {
               built = '```xroga-build\n' + buildId + '\n```';
               builds.setOwner(session.user.id);
@@ -3116,7 +3131,7 @@ const stopRequestedRunIdRef =
           return false;
         };
         // Every answer path is told what is really connected, and may hand a message to the lead that can use it.
-        const devicesNow = incognito || attachments?.length || resumeRunId ? '' : [computer.state().connected && 'computer', browserOperatorReady() && 'browser'].filter(Boolean).join(' ');
+        const devicesNow = incognito || resumeRunId ? '' : [computer.state().connected && 'computer', browserOperatorReady() && 'browser'].filter(Boolean).join(' ');
         document.documentElement.dataset.xrogaDevices = devicesNow;
         let answerStore: 'sidebar' | 'terminal' = 'sidebar';
         // The saved conversation must exist on the server before the answer can be stored on it, so it is saved now,
@@ -3129,7 +3144,7 @@ const stopRequestedRunIdRef =
         }
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
         // With several builds in the chat the models are shown them numbered, so that they can say which one a request is about.
-        const buildNote = !incognito && !attachments?.length && !resumeRunId ? buildIndexNote(buildIdsIn(buildChatRef.current), (id) => builds.view(id).session?.request.slice(0, 200)) : undefined;
+        const buildNote = !incognito && !resumeRunId ? buildIndexNote(buildIdsIn(buildChatRef.current), (id) => builds.view(id).session?.request.slice(0, 200)) : undefined;
         const modelHistory = buildNote ? [...history, { role: 'assistant' as const, content: buildNote }] : history;
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
@@ -3147,8 +3162,8 @@ const stopRequestedRunIdRef =
         // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
         // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
         // it back costs the reader no wait. A task that is carried out leaves that answer unread.
-        const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
-        const buildInChat = !incognito && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
+        const connected = !incognito && !resumeRunId && (browserOperatorReady() || await computer.ready());
+        const buildInChat = !incognito && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
         const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,
           modelHistory,
@@ -3162,8 +3177,8 @@ const stopRequestedRunIdRef =
             : null,
           { hasExistingPreview: Boolean(priorSite) || buildInChat },
           AbortSignal.any([signal, planStop.signal]),
-          // Only a known absence is said as such: an incognito turn or one with attachments does not look.
-          connected ? true : (!incognito && !attachments?.length && !resumeRunId ? false : undefined),
+          // Only a known absence is said as such: an incognito turn does not look.
+          connected ? true : (!incognito && !resumeRunId ? false : undefined),
         );
         // Words that are the whole answer are shown as they arrive: the plan and the computer check are no longer wanted.
         const planStop = new AbortController();
@@ -3206,7 +3221,7 @@ plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !le
           earlyAnswer?.discard();
           return;
         }
-        const semanticPlan = await (plannedAlongside ?? wordsOrPlan(requestPlan())).catch(async (planError: unknown) => {
+        const planned = await (plannedAlongside ?? wordsOrPlan(requestPlan())).catch(async (planError: unknown) => {
           if (planningUnavailable(planError) && !controller.signal.aborted) {
             // Planned once more, since only the plan can tell something to build from something to answer: a written answer
             // in its place would print an app's code at someone who asked for the app. It is shown when planning fails twice.
@@ -3222,6 +3237,8 @@ plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !le
           await earlyAnswer.settled;
           return requestPlan();
         });
+        // A blocked action keeps the help already written for it (a draft), which says plainly that nothing was done.
+        const semanticPlan = earlyAnswer && planned.dispatch === 'blocked' && await earlyAnswer.words ? planned : withoutEmptyRefusal(planned);
         /*
  * Clicking Retry on a stopped build is explicit execution intent.
  *
@@ -3236,7 +3253,7 @@ const explicitResume =
 
 // One message that needs a build and a connected app together is shared among the specialists by the lead. With a
 // computer connected the lead has already had its turn above.
-if (!explicitResume && !incognito && !attachments?.length && needsTeam(semanticPlan) && !(browserOperatorReady() || await computer.ready())) {
+if (!explicitResume && !incognito && needsTeam(semanticPlan) && !(browserOperatorReady() || await computer.ready())) {
   earlyAnswer?.discard();
   if (await leadHere()) return;
 }
