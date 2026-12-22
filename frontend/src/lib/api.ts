@@ -1699,7 +1699,7 @@ async function phase1ChatAttempts(
 ): Promise<Phase1ChatResult> {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await phase1ChatTurn(body, options, turn);
+      return await phase1ChatTurn(body, options, turn, attempt > 0);
     } catch (error) {
       options.signal?.throwIfAborted();
       const broken = !(error instanceof ApiError) || error.status === 0 || (error.data as { code?: unknown } | undefined)?.code === 'STREAM_CUT';
@@ -1717,9 +1717,11 @@ async function phase1ChatTurn(
   body: Record<string, unknown>,
   options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void; mark?: ReturnType<typeof turnTiming> },
   turn: string,
+  again = false,
 ): Promise<Phase1ChatResult> {
   const token = await getAccessToken();
-  const res = await fetchApiResponse(`${API_URL}/api/phase1/chat`, {
+  // A reconnect says so, and the server then looks for the answer on the other servers too.
+  const res = await fetchApiResponse(`${API_URL}/api/phase1/chat${again ? '?rejoin=1' : ''}`, {
     method: 'POST',
     signal: options.signal,
     headers: {

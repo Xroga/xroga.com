@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type NextFunction, type Response } from 'express';
 import { publicAiPayload } from '../lib/publicAiIdentity.js';
 import { withPartialSink, withProgressSink } from '../ai/progressChannel.js';
 import { splitNativeOpenUiAnswer } from '../ai/nativeOpenUi.js';
@@ -8,6 +8,7 @@ import { redactSecrets } from '../lib/truthfulExecution.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import { chatTurns, turnId } from '../ai/turnRelay.js';
 import { withStopSignal } from '../ai/stopSignal.js';
+import { followTurn, shareTurn, turnStoreFor, type TurnStore } from '../ai/turnStore.js';
 import { createTurnTrace } from '../ai/turnTrace.js';
 
 /**
@@ -40,6 +41,9 @@ export const progressTiming = {
   everyMs: 12_000,
 };
 
+/** Where a turn is shared with the other servers. Tests replace it. */
+export const sharedTurns = { storeFor: turnStoreFor };
+
 /** Each line only restates what is known while the request is still open. */
 function stillWorking(sourceCount: number): readonly string[] {
   const found = sourceCount ? ` with ${sourceCount} ${sourceCount === 1 ? 'source' : 'sources'}` : '';
@@ -59,12 +63,14 @@ function wantsStream(accept: unknown): boolean {
  * turn going so it can be rejoined. The browser says so here, and the model call in flight ends at once, so a
  * stopped answer is not written (or charged) to the end. Only the signed-in owner of the turn can stop it.
  */
-router.post('/chat/stop', (req: AuthRequest, res) => {
+router.post('/chat/stop', async (req: AuthRequest, res) => {
   const owner = typeof req.userId === 'string' && req.userId ? req.userId : undefined;
   const id = turnId(req.headers['x-xroga-turn']);
   if (!owner) return res.status(401).json({ error: 'Sign in to stop an answer.', code: 'UNAUTHENTICATED' });
   if (!id) return res.status(400).json({ error: 'Which answer to stop is missing.', code: 'TURN_ID_INVALID' });
-  return res.json({ stopped: chatTurns.stop(owner, id) });
+  if (chatTurns.stop(owner, id)) return res.json({ stopped: true });
+  // Written by another server: it hears the Stop the next time it reports.
+  return res.json({ stopped: await sharedTurns.storeFor(req.tenantContext)?.stop(id).catch(() => false) ?? false });
 });
 
 router.post('/chat', (req: AuthRequest, res, next) => {
@@ -101,8 +107,28 @@ router.post('/chat', (req: AuthRequest, res, next) => {
     res.once('close', stop);
     return;
   }
+  const store = owner && id ? sharedTurns.storeFor(req.tenantContext) : undefined;
+  const close = () => { open = false; clearInterval(heartbeat); };
+  const run = () => answerTurn(req, res, next, { show, close, owner, id, store });
+  // Only a reconnect looks for the answer on another server, so a first request never waits for the database.
+  if (!store || req.query.rejoin !== '1') return run();
+  void followTurn(store, id!, (event) => show(event.event, event.data), () => open).catch(() => false).then((followed) => {
+    // Gone again while looking: nobody is waiting, so nothing is started (or charged) for them.
+    if (!open) return;
+    if (!followed) return run();
+    close();
+    if (!res.writableEnded) res.end();
+  }).catch(next);
+});
+
+/** Runs the request's own handler, relaying what it reports and its one reply. */
+function answerTurn(req: AuthRequest, res: Response, next: NextFunction, stream: {
+  show: (event: string, data: unknown) => void; close: () => void; owner?: string; id?: string; store?: TurnStore;
+}) {
+  const { show, close, owner, id, store } = stream;
   const trace = createTurnTrace(id);
   const turn = owner && id ? chatTurns.start(owner, id) : undefined;
+  const shared = turn && store ? shareTurn(store, id!, turn.state, turn.stop) : undefined;
   const write = (event: string, data: unknown, fromHandler = true) => {
     turn?.send({ event, data }, fromHandler);
     show(event, data);
@@ -147,7 +173,6 @@ router.post('/chat', (req: AuthRequest, res, next) => {
   let status = 200;
   res.status = ((code: number) => { status = code; return res; }) as typeof res.status;
   res.json = ((body: unknown) => {
-    clearInterval(heartbeat);
     clearInterval(reminder);
     res.status = originalStatus;
     res.json = sendJson;
@@ -159,8 +184,9 @@ router.post('/chat', (req: AuthRequest, res, next) => {
     console.info('[turn-timing]', JSON.stringify({ ...timing, status }));
     show('timing', timing);
     turn?.finish({ event: 'result', data: { status, body } });
+    shared?.finish();
     show('result', { status, body });
-    open = false;
+    close();
     res.end();
     return res;
   }) as typeof res.json;
@@ -184,6 +210,6 @@ router.post('/chat', (req: AuthRequest, res, next) => {
     write('progress', publicAiPayload({ ...frame }));
   }, () => { trace.mark('handler'); trace.run(() => next()); }));
   return turn ? withStopSignal(turn.signal, handle) : handle();
-});
+}
 
 export default router;

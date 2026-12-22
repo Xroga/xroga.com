@@ -80,10 +80,17 @@ cost reservation, output-token caps, tenant checks, approval boundaries, secret-
 - Backend and frontend `tsc --noEmit`: clean.
 - Targeted tests for every changed file pass (computer step and builder routes 80/80, builder attempt 41/41,
   model transport 39/39 and 23/23, browser builder 111/111, write-while-planning 12/12, registry 123/123).
-- Full backend suite: 6,025 tests, 5,972 pass, 27 fail, 1 cancelled, 25 skipped. The failures need Python,
-  Playwright browsers, a database, or Whop/OAuth/Supabase/Vercel/KMS secrets, none of which are on this
-  machine. The two that were not obviously environmental (`projectRuntime`, `diagnosticCommands`) fail the
-  same way on the original commit `c2b3566e8` ("Production CredentialVault KMS is not configured").
+- Full backend suite in test mode: 6,084 tests, 6,066 pass, 3 fail, 15 skipped. Two failures needed Python and pass
+  with Python 3.12.10. The third is the private-storage rule named below.
+- Full frontend suite: 2,267 tests, 2,262 pass, 4 fail, 1 skipped. Three needed Python and pass with it; the table test
+  passes through its required maintenance runner.
+- The checkout guard and the 5xx rule were added after those runs; their own tests and both type checks pass.
+- `browserReadOnlyTransport.security.test.ts` failed about one run in three: its proxy did not handle a reset on a
+  connection it had refused. Fixed in the test; 12 of 12 runs pass. No check was removed.
+- `scripts/security`: five files fail, in the same way on the original commit `c2b3566e8`: `audit-tenant-policies` and
+  `source-lifetime-bindings` (out-of-date review records), `evaluate-phase-three` (a missing proof marker),
+  `proxy-origin-fixture` (needs openssl) and `tenant-rls.database`. `check-runtime-config.mjs` also fails
+  (`VERCEL_DEPLOYMENT_ID` undocumented), a gap that was there before.
 
 ## Entries 21–40: status in Xroga
 
@@ -138,8 +145,7 @@ up to three times (0.3 s, 1 s, 3 s) with the same id. The server (`backend/src/a
 at once, with no second model call. Turns are keyed by the verified user from `phase1AuthMiddleware` plus the id,
 so one person never reaches another's turn. Server failures (5xx) are not replayed. A turn whose handler goes
 silent for 5 minutes is given up and anyone waiting is told to send again. Finished replies are kept 10 minutes.
-This is process memory, not durable storage: a reconnect that reaches another server instance runs the request
-again as before. Tests: `backend/src/routes/phase1ChatResume.test.ts` (5), `frontend/src/lib/chatTurnReconnect.test.ts` (4).
+A reconnect or a Stop that reaches another server is covered by the shared turn below. Tests: `backend/src/routes/phase1ChatResume.test.ts` (5), `frontend/src/lib/chatTurnReconnect.test.ts` (4).
 
 The latency guard now also fails on these inherited defaults: `maxDuration` exports, `smoothStream`, small fixed
 step counts, small `recursionLimit`, `useSmooth`.
@@ -147,25 +153,68 @@ step counts, small `recursionLimit`, `useSmooth`.
 ## One chat, several products
 
 **Defect found and fixed.** Builder always edited the newest build of a chat, so "make a game" after a website started inside the website's files. Builds are now grouped into projects. The request's own words pick the likely project, and the model may answer that another project, or a new one, is meant. Files of one project enter another only when asked. Changes to one product no longer push another product's saved build out of storage. The computer agent's own notes still name only the newest build.
+
+## One answer, any server
+
+A running turn is also reported to the database (`ai/turnStore.ts`, table `xroga_chat_turns`), in the background, every
+two seconds. A reconnect says it is one (`?rejoin=1`); only then does the server look there, so a first request never
+waits for it. Another server then shows the draft, what is added, and the one reply, with no second model call. Stop
+from another server is heard at the next report. If the first server has been silent for 20 seconds the request runs
+again. The text is sealed with a key made from the turn id, and the table keeps only a hash of that id. Rows are gone
+after ten minutes. Without the table everything works as before. Tests: `backend/src/ai/turnStore.test.ts` (9). The SQL
+functions themselves have **not** been run on a real Postgres.
+
+## Plan budget left locked by a dead server
+
+`ai/staleProviderHolds.ts` ends holds older than two hours, on the existing maintenance tick, through the existing
+settle and release functions. It is **off** until `XROGA_STALE_HOLD_POLICY` is set: `estimate` charges the price of what
+was sent and returns the rest, `release` returns all of it. Which one is the owner's money decision. Tests: 6.
+
+## Xroga's own delay, measured offline
+
+`npx tsx --tsconfig backend/tsconfig.json scripts/xroga/measure-chat-delay.mts` runs the real chat route, handler,
+prompt, budget and model transport against a stand-in model and a stand-in database that takes 25 ms a trip. It is not
+a live speed test.
+
+| Median of 25 turns | Before | After |
+|---|---|---|
+| Request to model call | 138.8 ms | 105.6 ms |
+| Model's first word to the reader | 1.2 ms | 1.4 ms |
+| Model's last word to the finished reply | 102.5 ms | 102.7 ms |
+
+The quota check, the saved notes and the saved answer style were read one after another and are now read together. Files,
+repositories and research keep their second quota check. The style read is switched off in test mode, so its saving is
+not in these numbers. What is left before the model is asked is the credential lookup and the budget reservation, which
+stay in order because the reservation is what allows spending. The accounting after the last word is unchanged.
+
+## A second subscription is refused
+
+Reading 22 `billing.py` showed a real gap: Xroga let someone with a running Pro plan open another checkout, which would
+have been a second subscription charging every month. `routes/billing.ts` now refuses it (409, `already_subscribed`) when
+the checkout is prepared and again when it is confirmed. A plan that ended, was cancelled or is set to end can be bought.
+Two purchases confirmed at the same moment in two tabs can still both get a link; each still needs payment on Whop.
+The other files added nothing Xroga lacks: a price table that returns zero for an unknown model (25) is weaker than the
+refusal here, duplicate tool names (24) are already refused by the capability registry, and the settlement sweep (24)
+is the stale hold recovery above.
+
 ## Not done, stated plainly
 
 - No live P50/P90/P95 before/after numbers: they need the running API with real model credentials. Nothing
   here claims a measured production speedup.
 - Trace: one turn id now joins the browser's marks (`lib/turnTiming.ts`) and the server's (`ai/turnTrace.ts`) for the answer request. The planning call before it and Builder steps are not in the trace. Before this: none across UI → API → model → first delta.
-- The parts of each upstream repository that the review names were read at a pinned commit for entries 21–40, not every file. Not read: LiteLLM-style price resolvers (25 `resolver.py`, `pricing.py`), 22 `billing.py`, 24 `ai-chat/tools.ts` and `billing-settlement.ts`.
-- Chat turn rejoin is per server instance. Making it survive across instances needs a shared store (for example
-  the existing database) and is not done.
+- The parts of each upstream repository that the review names were read at a pinned commit for entries 21–40, not every file. The last five files the review names were read on this pass: 22 `billing.py`, 24 `ai-chat/tools.ts` and `billing-settlement.ts`, 25 `resolver.py` and `pricing.py`.
 - Stop now reaches the server (`POST /api/phase1/chat/stop`, owner-scoped by the same turn key). The model call in
   flight is cancelled and no further call is admitted, all through the one model transport. A streamed reply is
   settled on what had actually streamed, as any cut reply already was. Limits: a buffered (non-streaming) call
   that was already sent may still be billed by the provider for the whole reply; non-model work already running
-  (a web read, an app action) finishes; and like rejoin, Stop is per server instance. Not proven live.
+  (a web read, an app action) finishes. Not proven live.
 - Found and fixed while doing that: the earlier rejoin commit sent an `X-Xroga-Turn` header that the API's CORS
   list did not allow, so a cross-origin browser would have had its streamed chat request refused at preflight.
 - Runtime items that need real infrastructure to prove: the database report on a live Supabase project (30), preview
   database branches (31), durable queue fence (32), webhook crash-after-receipt test on the live billing path (28).
 - The multi-project acceptance test covers the Builder steps (`projects.test.ts`). Its research step and its computer-agent step with a real device receipt are not covered.
-- Deploy order: the API first, then the website. The older API refuses the new `projects` field, so Builder edits would fail with 400.
-- `mission-check.mjs` fails on two older missions that name `frontend/src/lib/onboarding.test.ts`, a file missing before this work. The Batch 2 mission passes the same rules on its own.
-- The recorded security reviews of `billingWebhook.ts` and `providerTransports.ts` describe earlier versions and need a fresh review before release.
+- Deploy order no longer matters for Builder: when an older API refuses the `projects` list, the website asks again without it.
+- `mission-check.mjs` passes. Two older missions named `frontend/src/lib/onboarding.test.ts`, which commit `adf7ca21b` had deleted on purpose; that reference was removed from both.
+- `privateR2DependencyReachability.test.ts` fails because `routes/computer.ts` (computer agent, commit `7bfafc5d5`) builds its own private-storage client. The allow list is a security control, so its owner should review it; it was not changed here.
+- The recorded security reviews of `billingWebhook.ts` and `providerTransports.ts` describe earlier versions, and `routes/billing.ts`, `pipeline.ts` and two new service-role entries (`chat_turn_sweep`, `stale_provider_hold_recovery`) changed here. The author read them again and found one fault, fixed (a finished server failure was replayed across servers). An independent review is still needed before release; no record was signed here.
 - Nothing pushed or deployed.

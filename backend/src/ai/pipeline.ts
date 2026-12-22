@@ -756,6 +756,8 @@ export async function callBuilderStream(
     modelMaximumCostMicroUsd?:number;
     conservativeInputReservation?:true;
     modelRevalidateBeforeDispatch?:()=>Promise<void>;
+    /** This request's own quota check, when it is already under way; otherwise the quota is read here. */
+    quotaCheck?: Promise<unknown>;
     signal?: AbortSignal;
     onModelFallback?: (from: ModelId, to: ModelId) => void;
     credentialOverrides?: Partial<Record<ModelId, string>>;
@@ -806,7 +808,7 @@ export async function callBuilderStream(
         throw err;
       }
       if (opts.userId) {
-        await assertCanUseModel(opts.userId, modelId);
+        await (opts.quotaCheck ?? assertCanUseModel(opts.userId, modelId));
       }
       if (modelId !== preferred) {
         console.warn(`[pipeline] Falling back from ${preferred} → ${modelId}`);
@@ -1016,28 +1018,33 @@ export async function runChatPipeline(opts: {
   workspaceSearch?: WorkspacePublicSearch;
   /** Unverified browser language and time zone, used only as a hint for local currency and examples. */
   reader?: unknown;
-  /** The person's own saved notes, framed as data; read by the route beside the request. */
-  savedNotes?: string;
+  /** The person's own saved notes, framed as data; still being read when the request starts. */
+  savedNotes?: string | Promise<string>;
   /** Receives the words read from the attached files, for the same reader's follow-up questions. */
   onFilesRead?: (files: Array<{ name: string; text: string }>) => void;
   /** Private server continuation, populated only by the exact native research adapter. */
   approvedResearch?:{bundle:ResearchBundle;evidence:string};
 }): Promise<ChatPipelineResult> {
   requireResourceOwner(requireTenantContext(opts.tenantContext),opts.userId);
-  // Text-only answers use the fresh quota check at model dispatch. Check
-  // earlier when the pipeline can fetch data or prepare an approved action.
+  // The quota, the saved notes and the saved style do not depend on each other, so they are read together: one wait
+  // for the database before the model is asked, not three. The budget reservation still follows, on its own, and is
+  // what decides whether anything may be spent.
+  const startedAt = Date.now();
   let preflightUsage: ReturnType<typeof assertHasQuota> | undefined;
   const checkQuotaBeforePreparation = () => preflightUsage ??= assertHasQuota(opts.userId);
+  checkQuotaBeforePreparation().catch(() => undefined);
+  const standingLookRead = opts.workspaceSearch?.prompt && !opts.approvedResearch && process.env.NODE_ENV !== 'test'
+    ? readStandingLook(opts.userId) : Promise.resolve(null);
+  // Checked before anything is fetched or an approved action is prepared.
   if (opts.attachments?.length) await checkQuotaBeforePreparation();
 
   // How long each real step took, in milliseconds. Numbers only; nothing about the request.
-  const startedAt = Date.now();
   const timing: Record<string, number> = {};
   const prepared = await prepareAttachments(opts.attachments);
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
   if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared));
   const readerText = readerInstruction(opts.reader);
-  const readerHint = [readerText, opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history)]
+  const readerHint = [readerText, await opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history)]
     .filter(Boolean).map(rule => '\n\n' + rule).join('');
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'
@@ -1275,9 +1282,7 @@ export async function runChatPipeline(opts: {
   const instructions = directPublicLookup ? DIRECT_RESEARCH_SYSTEM : native
     ? nativeWrittenPrompt(Boolean(evidenceIds.size))
     : chatPresentationSystem(opts.prompt) + (presentation?.length ? '\n\n' + presentationRequestInstructions(presentation) : '');
-  // The reader's saved style is fetched while the picture pages are read.
-  const standingLook = native && opts.workspaceSearch?.prompt && !opts.approvedResearch && process.env.NODE_ENV !== 'test'
-    ? readStandingLook(opts.userId) : Promise.resolve(null);
+  const standingLook = native ? standingLookRead : Promise.resolve(null);
   // The pages the person linked, and the first results of a search, are read alongside the pictures.
   const mayReadPages = native && !directPublicLookup && !opts.approvedResearch && !opts.projectEvidence && !searchWithFiles
     && Boolean(opts.workspaceSearch?.prompt) && process.env.XROGA_PAGE_READING !== '0' && process.env.NODE_ENV !== 'test';
@@ -1382,6 +1387,10 @@ export async function runChatPipeline(opts: {
       conservativeInputReservation:publicWebRetrieved,
       modelRevalidateBeforeDispatch:opts.modelScope?.revalidateBeforeDispatch,
       signal: publicWebRetrieved ? opts.workspaceSearch?.signal : undefined,
+      // A plain question's quota was read moments ago, for this same request. Files, repositories and research are
+      // checked again here, after what they prepared.
+      quotaCheck: !opts.attachments?.length && !opts.approvedResearch && !opts.projectEvidence && !route.useResearch
+        && Date.now() - startedAt < 3_000 ? preflightUsage : undefined,
       temperature: 0.5,
       // The provider adapter publishes only after canonical usage settlement.
       onDelta: native || publicWebRetrieved ? undefined

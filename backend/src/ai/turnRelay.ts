@@ -5,8 +5,8 @@
  * so one turn gives one answer and one charge.
  *
  * Scope: keyed by the verified signed-in user and a turn id the browser picks, so one person can never reach
- * another's turn. Process memory, not durable storage (INV-09): a reconnect that reaches another server
- * instance, or arrives after the turn is forgotten, simply runs the request again as before.
+ * another's turn. This is one server's memory, not durable storage (INV-09). `turnStore.ts` shares a running turn
+ * with the other servers; a turn neither knows any more simply runs again.
  */
 export interface TurnEvent { event: string; data: unknown }
 type Listener = (event: TurnEvent) => void;
@@ -77,6 +77,11 @@ export function createTurnRelay(timing: { later?: (run: () => void, ms: number) 
       giveUp();
       return {
         signal: turn.stop.signal,
+        /** Stop pressed on another server. */
+        stop() { if (!turn.result) turn.stop.abort(); },
+        /** What a person joining now should see; nothing once the turn was given up. */
+        state: (): TurnEvent[] | undefined => turn.result || turns.get(name) === turn
+          ? [...turn.progress.values(), ...(turn.partial ? [turn.partial] : []), ...(turn.result ? [turn.result] : [])] : undefined,
         send(event: TurnEvent, fromHandler = true) {
           if (turn.result) return;
           if (event.event === 'partial') turn.partial = event;

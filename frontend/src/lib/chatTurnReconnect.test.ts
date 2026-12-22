@@ -91,3 +91,16 @@ test('it gives up after the last reconnect and says the reply was cut off', asyn
     assert.equal(mock.turns.length, 3);
   } finally { mock.restore(); }
 });
+
+test('only a reconnect asks the server to look for the answer elsewhere', async () => {
+  const original = globalThis.fetch;
+  const urls: string[] = [];
+  globalThis.fetch = (async (url: string) => {
+    urls.push(String(url));
+    return urls.length === 1 ? breaking('') : new Response(sse(['result', { status: 200, body: { response: 'done' } }]), { headers: { 'content-type': 'text/event-stream' } });
+  }) as typeof fetch;
+  try {
+    await phase1ChatWithProgress({ message: 'x' }, { waits: [0] });
+    assert.deepEqual(urls.map((url) => new URL(url).search), ['', '?rejoin=1']);
+  } finally { globalThis.fetch = original; }
+});

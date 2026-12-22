@@ -35,6 +35,8 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       try {
         return (await send({ ...body, attempt: newAttempt() }, own.signal)) as Reply;
       } catch (error) {
+        // A server from before one chat could hold several products refuses the list of them: ask as it expects.
+        if (body.projects && (error as { status?: number }).status === 400) { body = { ...body, projects: undefined }; tried = 0; continue; }
         if (late && !signal?.aborted) error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 });
         if (tried >= 3 || signal?.aborted || !PASSING.has((error as { status?: number }).status ?? 0)) throw error;
         await wait(1_000 * 2 ** (tried - 1) * (0.75 + Math.random() * 0.5));

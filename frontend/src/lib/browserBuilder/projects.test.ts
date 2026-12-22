@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { newBuildSession, type BuildFiles, type BuildSession, type More, type Written } from './loop';
+import { modelSteps } from './modelSteps';
 import { chatProjects, likelyProject } from './projects';
 import { buildIds, createRunner } from './runner';
 import { loadSessions, saveSession } from './sessionStore';
@@ -138,4 +139,17 @@ test('many versions of one product never push out another product of the same pe
 test('every build of a chat is read in order', () => {
   const block = (n: number) => ({ role: 'assistant', content: '```xroga-build\n' + `${n}`.repeat(8) + '-0000-4000-8000-000000000000\n```\n\ndone' });
   assert.deepEqual(buildIds([block(1), { role: 'user', content: 'x' }, block(2)]).map((id) => id[0]), ['1', '2']);
+});
+
+test('the website can go live before the server: one that refuses the list of projects is asked without it', async () => {
+  const asked: Array<Record<string, unknown>> = [];
+  const old = modelSteps(async (body) => {
+    asked.push(body);
+    if (body.projects) throw Object.assign(new Error('This builder step is not valid.'), { status: 400 });
+    return { files: { 'a.html': '2' } };
+  }, () => 'attempt', false, async () => {});
+  assert.deepEqual(await old.write('change it', ['a'], 'none', undefined, { 'a.html': '1' }, { projects: ['A shop'] }), { 'a.html': '2' });
+  assert.equal(asked.length, 2);
+  const refused = modelSteps(async () => { throw Object.assign(new Error('not valid'), { status: 400 }); }, () => 'attempt', false, async () => {});
+  await assert.rejects(refused.write('change it', ['a'], 'none', undefined, undefined, {}), /not valid/, 'any other refusal is still shown');
 });
