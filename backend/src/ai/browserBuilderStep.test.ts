@@ -167,3 +167,13 @@ test('a write reply carries its own plan, and the plan is not repeated in the an
   assert.equal(read.report, 'Here is your calculator.');
   assert.deepEqual(Object.keys(read.files), ['index.html']);
 });
+
+test('a write with no planned skills sees every skill and may read any of them, whatever its words', () => {
+  const step = builderStepSchema.parse({ step: 'write', attempt, request: 'make it', plan: [] });
+  const asked = builderStepMessages(step)[1]!.content as string;
+  for (const skill of BUILDER_SKILLS) assert.ok(asked.includes(`- ${skill.name}: `), skill.name);
+  assert.match(asked, /"skill: <name>"/);
+  assert.deepEqual(readBuilderStep('write', '```need\nskill: online-store\nskill: three-d\n```'), { need: { read: [], search: [], web: [], skill: ['online-store', 'three-d'] } });
+  const planned = builderStepSchema.parse({ step: 'write', attempt, request: 'make it', plan: [], skills: [BUILDER_SKILLS[0]!.name] });
+  assert.doesNotMatch(builderStepMessages(planned)[1]!.content as string, /"skill: <name>"/);
+});
