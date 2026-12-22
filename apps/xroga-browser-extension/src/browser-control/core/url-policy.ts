@@ -136,8 +136,11 @@ export function allows(policy: UrlPolicy, url: string): boolean {
     try {
       const parsed = new URL(url);
       const host = parsed.hostname.replace(/\.$/, '');
+      // Plain http on a public site is allowed: many small businesses and listings still serve it, and a result link whose first hop is http (then a redirect to
+      // https) was cancelled, leaving the tab on about:blank (testers, 2026-12-23). What stays closed is this computer and its network: local and bare-address hosts,
+      // other ports, and addresses that carry a name and password.
       if (
-        parsed.protocol !== 'https:' ||
+        (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
         parsed.username ||
         parsed.password ||
         parsed.port ||

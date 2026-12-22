@@ -1,6 +1,7 @@
 // write_grid: a whole table into any spreadsheet-like grid (Excel Online, Google Sheets, database grids) in ONE tool call. Code types each cell and presses Tab
-// or Enter, so there is no model turn between cells and no clipboard (a paste makes some apps open a permission bubble the agent cannot see). One type call per
-// cell, because a Tab moves focus and the typing guard rightly stops a single text that crosses it. Every keystroke goes through the run's own gates.
+// or Enter, so there is no model turn between cells and no clipboard (a paste makes some apps open a permission bubble the agent cannot see). With a start cell,
+// blocks of rows go in one type call each (sheet apps keep one key target); a grid with a field per cell, where the typing guard stops a text at the first Tab,
+// is written one cell at a time. Every keystroke goes through the run's own gates.
 import { parseCsv } from './sheet-read';
 import type { AgentTool } from './tools';
 
@@ -95,18 +96,45 @@ export async function runWriteGrid(args: GridArgs, call: GridCall, readBack?: Re
     const taken = await occupiedCells(args.rows, column(at[1]!), Number(at[2]), readBack).catch(() => null);
     if (taken?.length) return { ok: false, text: `write_grid · nothing written: ${taken.length} cell${taken.length === 1 ? '' : 's'} already hold data: ${taken.slice(0, 8).join('; ')}. If replacing them is what was asked, call again with overwrite true; otherwise write to empty cells.` };
   }
-  if (at) {
-    // Excel exposes its Name Box as a combobox, Google Sheets as a text box.
+  // Excel exposes its Name Box as a combobox, Google Sheets as a text box.
+  const goTo = async (addr: string): Promise<GridStepResult> => {
     let moved: GridStepResult = { ok: false, text: '' };
     for (const role of ['combobox', 'textbox']) {
-      moved = await call('type', { ...tab, target: { role, name: 'Name Box' }, text: `${args.cell!.toUpperCase()}\n`, intent });
+      moved = await call('type', { ...tab, target: { role, name: 'Name Box' }, text: `${addr.toUpperCase()}\n`, intent });
       if (moved.ok) break;
     }
+    return moved;
+  };
+  if (at) {
+    const moved = await goTo(args.cell!);
     if (!moved.ok) return { ok: false, text: `write_grid · nothing written: could not go to ${args.cell} by the Name Box. Click the start cell yourself, then call write_grid without cell.\n${moved.text.slice(0, 300)}` };
   }
   const press = (keys: string) => call('press', { ...tab, keys, intent });
   let written = 0;
-  for (let r = 0; r < args.rows.length; r++) {
+  // Fast path: in a sheet app every key goes to one hidden editor, so a block of rows is typed in ONE call (Tab between cells, Enter ends a row and the app returns
+  // to the block's first column), and the next block starts from the Name Box, so columns can never drift. 1,000 rows were about 12,000 calls one cell at a time,
+  // each through every gate: slow, and one failed call stopped the whole write (tester, 2026-12-23). A grid with a field per cell stops that typing at the first
+  // Tab: the rest is then written one cell at a time, as before.
+  let fast = !!at;
+  const BLOCK = 10;
+  while (fast && written < args.rows.length) {
+    const block = args.rows.slice(written, written + BLOCK);
+    if (written > 0) {
+      const moved = await goTo(`${at![1]}${Number(at![2]) + written}`);
+      if (!moved.ok) { fast = false; break; }
+    }
+    const text = block.map(r => r.map(cellText).join('\t')).join('\n') + '\n';
+    const res = await call('type', { ...tab, text, intent });
+    if (!res.ok) {
+      // Part of the block may have gone in: it is typed again cell by cell from its first row (the same values over the same cells).
+      fast = false;
+      const back = await goTo(`${at![1]}${Number(at![2]) + written}`);
+      if (!back.ok) return { ok: false, text: `write_grid · stopped after ${written} rows: the sheet did not take a block of rows and the Name Box could not return to row ${written + 1}. Check the sheet, then continue from there.\n${res.text.slice(0, 300)}` };
+      break;
+    }
+    written += block.length;
+  }
+  for (let r = written; r < args.rows.length; r++) {
     const row = args.rows[r]!;
     for (let c = 0; c < row.length; c++) {
       const text = cellText(row[c]);

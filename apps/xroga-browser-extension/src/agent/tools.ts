@@ -173,6 +173,8 @@ export const DONE_TOOL: AgentTool = {
     properties: {
       outcome: { type: 'string', enum: ['success', 'partial', 'failed'] },
       summary: { type: 'string', description: 'The answer for the user, in Markdown' },
+      asked: { type: 'number', description: 'Count asked for, if any' },
+      delivered: { type: 'number' },
     },
     required: ['outcome', 'summary'],
     additionalProperties: false,

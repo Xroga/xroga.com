@@ -1437,12 +1437,27 @@ ${ledger}` : ''),
   /** Accepts or refuses done: success is refused while debt is left. */
   #emptyRefused = false;
   #groundRefused = false;
+  /** The count delivered when an early finish was last sent back (asked/delivered on done). */
+  #countRefusedAt: number | undefined;
   async #judgeDone(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const requested = (['success', 'partial', 'failed'] as const).find(o => o === args.outcome) ?? 'partial';
-    const outcomeArg = this.#recoveryReadOnly && requested === 'success' ? 'partial' : requested;
+    let outcomeArg: 'success' | 'partial' | 'failed' = this.#recoveryReadOnly && requested === 'success' ? 'partial' : requested;
     let summary = String(args.summary ?? '');
     if (this.#recoveryReadOnly) summary = [summary, UNCERTAIN_WRITE_SUMMARY].filter(Boolean).join('\n\n');
     await this.#retireLostTabs();
+    // A number the person asked for (1,000 leads, 50 products) is the task: finishing short of it while the work still finds more is sent back, each time with the
+    // count, for as long as each round adds to it. When a round adds nothing, the run ends there as partial with the real count. No ceiling and no word list: the
+    // model states both numbers (a tester asked for 1,000 fresh clients and got about 20 in a "success", 2026-12-23).
+    const asked = Number(args.asked), delivered = Number(args.delivered);
+    if (requested !== 'failed' && Number.isFinite(asked) && Number.isFinite(delivered) && asked > 0 && delivered < asked) {
+      if (this.#countRefusedAt === undefined || delivered > this.#countRefusedAt) {
+        this.#countRefusedAt = delivered;
+        return { call, kind, isError: true, text: `Not finished: ${delivered} of the ${asked} asked for. Keep going without stopping: new kinds of places and new searches each round, many in one reply (several finding tools, delegate for many pages, workers for long work in a site), save as you go, then call done with the new count. If no source can give more, say why in a partial result.` };
+      }
+      // The last round added nothing: the run may end, as partial with the real count, after the same checks as any other finish.
+      outcomeArg = 'partial';
+      if (!summary.includes(String(delivered))) summary = `${summary}\n\nDelivered ${delivered} of the ${asked} asked for: the last round found no more.`;
+    }
     const open = this.#debt.filter(d => d.state === 'open');
     if (outcomeArg === 'success' && open.length) {
       this.#doneRefusals++;
@@ -2163,7 +2178,13 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
    */
   async #steerable(kind: ToolKind, call: (signal: AbortSignal) => Promise<AgentToolResult>): Promise<AgentToolResult> {
     const outer = this.options.signal;
-    if (kind !== 'read' || this.hasSteering()) return call(outer);
+    // Stop and Pause end a tool call at once, whatever it is: a tool still busy (a long read, a worker, a slow site) no longer holds the run, so the buttons answer
+    // in a second and a Resume or a new message is not left waiting behind it. A change already sent is reported as unknown, never as done.
+    const stopped = new Promise<AgentToolResult>(resolve => {
+      if (outer.aborted) resolve({ text: 'aborted: stopped by the user (whether a change it was making took effect is unknown).', isError: true });
+      else outer.addEventListener('abort', () => resolve({ text: 'aborted: stopped by the user (whether a change it was making took effect is unknown).', isError: true }), { once: true });
+    });
+    if (kind !== 'read' || this.hasSteering()) return Promise.race([call(outer), stopped]);
     const ctl = new AbortController();
     const onAbort = () => ctl.abort(outer.reason);
     outer.addEventListener('abort', onAbort, { once: true });
@@ -2178,7 +2199,7 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
       }, 300);
     });
     try {
-      return await Promise.race([call(ctl.signal).then(r => (steered ? { ...r, text: `${r.text}\n(Cut short: the user sent a new message.)` } : r)), cut]);
+      return await Promise.race([call(ctl.signal).then(r => (steered ? { ...r, text: `${r.text}\n(Cut short: the user sent a new message.)` } : r)), cut, stopped]);
     } finally {
       clearInterval(watch);
       outer.removeEventListener('abort', onAbort);

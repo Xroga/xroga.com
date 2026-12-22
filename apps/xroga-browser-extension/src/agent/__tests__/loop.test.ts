@@ -435,6 +435,33 @@ describe('a message sent while a long read runs', () => {
   });
 });
 
+describe('a number the person asked for', () => {
+  it('sends an early finish back while each round adds more, and ends as partial when a round adds nothing', async () => {
+    const fin = (delivered: number, id: string) => ({ toolCalls: [call('done', { outcome: 'success', summary: `Found ${delivered} leads.`, asked: 1000, delivered }, id)] });
+    const { c, loop } = await setup([fin(20, 'd1'), fin(140, 'd2'), fin(140, 'd3')], new FakeLayer({}));
+    const end = await loop.run();
+    const r = await results(c.id);
+    expect(r.d1).toContain('20 of the 1000');
+    expect(r.d2).toContain('140 of the 1000');
+    expect(end.outcome).toBe('partial');
+  });
+});
+
+describe('Stop while a tool is still busy', () => {
+  it('ends the run at once even if the tool never answers', async () => {
+    const controller = new AbortController();
+    const agentTool = () => new Promise<{ text: string; isError: boolean }>(() => { setTimeout(() => controller.abort(), 50); });
+    const { loop } = await setup(
+      [{ toolCalls: [call('memory', { action: 'list' }, 'a')] }, done()],
+      new FakeLayer({}),
+      { agentTool, signal: controller.signal, tools: toolsForRun({ disabled: [], vision: false, agentTools: [MEMORY_TOOL] }) } as Partial<LoopOptions>,
+    );
+    const started = Date.now();
+    expect((await loop.run()).status).toBe('stopped');
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+});
+
 describe('a page prompt dialog left open by a call', () => {
   it('dismisses the dialog when the user cancels the hand-over', async () => {
     const layer: FakeLayer = new FakeLayer({

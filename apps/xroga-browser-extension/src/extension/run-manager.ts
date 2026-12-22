@@ -1154,6 +1154,24 @@ export class RunManager {
     let conversation: Conversation | undefined;
     if (command.conversationId) {
       conversation = await getConversation(command.conversationId);
+      // A message to a paused or stopped task carries that task on with the new words added: it shows in the chat and the run picks up from its checkpoint
+      // at once. Before, it was refused ("Resume or stop the saved task first"), so the message never appeared and nothing ran (tester, 2026-12-23).
+      if (XROGA_PRODUCT && conversation && !this.#runs.has(conversation.id) && text) {
+        const saved = await getRun(conversation.id);
+        if (saved?.canonicalBrowserRunId && (saved.status === 'interrupted' || saved.status === 'capped')) {
+          if (!(await this.#takeUp(connection, conversation.id))) return;
+          const entry = await appendEntry(conversation.id, { type: 'message', message: { role: 'user', parts: [{ type: 'text', text }] } });
+          this.emit(conversation.id, { type: 'message_end', entry: { kind: 'user', id: entry.id, text, at: entry.at } });
+          await clearCutOff(conversation.id).catch(() => undefined);
+          if (saved.canonicalBrowserFinish) {
+            // The earlier result is still being written to the Workspace: settle it, then start on the new message.
+            await this.#settleBrowserFinish(saved).catch(() => undefined);
+            if (!this.#runs.has(conversation.id)) this.#launch(conversation.id);
+            return;
+          }
+          return this.#continue(conversation.id, saved.status, 'the user sent the message above while the task was paused: add it to the task, change course if it asks, and go on at once from where the work stopped (observe the page before acting).');
+        }
+      }
       if (
         conversation &&
         !this.#runs.has(conversation.id) &&

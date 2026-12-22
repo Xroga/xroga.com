@@ -31,7 +31,13 @@ describe('public pages of a domain whose app is blocked', () => {
   it('leaves other sites to the remaining rules', () => {
     expect(allows(policy, 'https://example.com/')).toBe(true);
     expect(allows(policy, 'https://notxroga.com/workspace')).toBe(true);
-    expect(allows(policy, 'http://example.com/')).toBe(false);
+    // Plain http on a public site opens (many small business sites); this computer and its network stay closed.
+    expect(allows(policy, 'http://example.com/')).toBe(true);
+    expect(allows(policy, 'http://localhost/')).toBe(false);
+    expect(allows(policy, 'http://192.168.1.1/')).toBe(false);
+    expect(allows(policy, 'http://router.local/')).toBe(false);
+    expect(allows(policy, 'http://example.com:8080/')).toBe(false);
+    expect(allows(policy, 'ftp://example.com/')).toBe(false);
   });
 
   it('survives normalization', () => {

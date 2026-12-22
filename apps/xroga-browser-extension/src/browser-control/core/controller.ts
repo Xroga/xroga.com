@@ -6,7 +6,7 @@ import { installWebMcpHook, removeWebMcpHook } from './webmcp-hook';
 import { isLayerError, LayerError } from '../protocol/errors';
 import type { ErrorCode, ProtocolError } from '../protocol/errors';
 import { argsJsonSchema, isReadOnly, listTools, toolSpec } from '../protocol/catalogue';
-import { waitForHumanQuiet } from './human-guard';
+import { refuseIfPersonMovedFocus, waitForHumanQuiet } from './human-guard';
 import type { Capability, ToolSpec } from '../protocol/catalogue';
 import type { Observe, Target } from '../protocol/schemas';
 import { resolveTarget } from './interaction/resolve';
@@ -811,6 +811,8 @@ export class Session {
           throw new LayerError('STALE_VIEW', 'The last change to this tab timed out and may or may not have happened. Take a snapshot and check the page first: repeating it could do it twice. Nothing was sent.', { delivered: false });
         // A person using the tab holds back a tool that changes it; the tool's own input is marked as the agent's so it is not mistaken for theirs.
         if (!readOnly && tabId !== null) await waitForHumanQuiet(ctx);
+        // Typing and keys that go to whatever has focus: refused once if the person has clicked or typed since, so the model looks again first.
+        if (tabId !== null && (tool === 'press' || (tool === 'type' && !(args as { target?: unknown }).target))) await refuseIfPersonMovedFocus(ctx);
         return handler(ctx, args);
       };
       const outcome = tabId === null ? await run() : await this.controller.locks.run(tabId, run);
