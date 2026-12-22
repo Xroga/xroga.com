@@ -258,7 +258,9 @@ export function listenForWorkspace(
             deviceMode = true;
             const wasReady = directReady();
             const ready = await verifyDevice();
-            if (ready && !restoredDevice) {
+            // The first sign-in check of this browser session, and every return after a lost connection, resumes the tasks a cut left waiting (auto-resume.ts):
+            // before, only the first did, so after one drop a task waited for Resume however soon the connection came back.
+            if (ready && (!restoredDevice || !wasReady)) {
               restoredDevice = true;
               void connectedHandler?.().catch(() => undefined);
             } else if (wasReady && !ready) {

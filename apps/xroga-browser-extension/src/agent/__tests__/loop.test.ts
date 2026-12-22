@@ -409,6 +409,32 @@ describe('the loop', () => {
   });
 });
 
+describe('a message sent while a long read runs', () => {
+  it('cuts the read short at once instead of holding the message until the read ends', async () => {
+    const queue: string[] = [];
+    let aborted = false;
+    // A read that would take a minute (a deep search): the message arrives 50 ms in.
+    const agentTool = (_call: unknown, signal: AbortSignal) =>
+      new Promise<{ text: string; isError: boolean }>(resolve => {
+        const timer = setTimeout(() => resolve({ text: 'all results', isError: false }), 60_000);
+        signal.addEventListener('abort', () => { aborted = true; clearTimeout(timer); resolve({ text: 'partial', isError: false }); }, { once: true });
+        setTimeout(() => queue.push('Only Dubai, please'), 50);
+      });
+    const { c, loop, scripted } = await setup(
+      [{ toolCalls: [call('memory', { action: 'list' }, 'a')] }, done()],
+      new FakeLayer({}),
+      { agentTool, takeSteering: () => queue.splice(0), tools: toolsForRun({ disabled: [], vision: false, agentTools: [MEMORY_TOOL] }) } as Partial<LoopOptions>,
+    );
+    loop.hasSteering = () => queue.length > 0;
+    const started = Date.now();
+    await loop.run();
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(aborted).toBe(true);
+    expect((await results(c.id)).a).toContain('Cut short');
+    expect(JSON.stringify(scripted.calls[1].prompt)).toContain('Only Dubai, please');
+  });
+});
+
 describe('a page prompt dialog left open by a call', () => {
   it('dismisses the dialog when the user cancels the hand-over', async () => {
     const layer: FakeLayer = new FakeLayer({

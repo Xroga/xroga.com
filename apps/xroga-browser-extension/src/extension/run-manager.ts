@@ -2498,14 +2498,15 @@ The name ${asked} was not offered in this task. Do not search again: call one of
             canonical.requestInterrupted
           ) {
             postWorkspace({ type: 'paused', runId: finishedRunId });
-            // A model request that only timed out (the provider was slow, nothing was lost, nothing was charged) is picked up again by itself, with a pause that grows
-            // up to a minute, for as long as it keeps timing out, so the person never has to press Resume for a hiccup that carries no decision.
+            // A model request that only timed out or lost the network (nothing was decided) is picked up again by itself, with a pause that grows up to a minute
+            // (2 s first), for as long as it keeps failing that way, so the person never has to press Resume for a hiccup that carries no decision.
             if (
               canonical.requestInterrupted &&
               !pausedByUser &&
               !connectionLost &&
               !controller.signal.aborted &&
-              /timeout|timed out/i.test(canonical.lastErrorCode ?? '')
+              // A request the network dropped (Wi-Fi gone, laptop asleep, connection reset) is the same kind of hiccup as a timeout: no decision, picked up again by itself.
+              /timeout|timed out|failed to fetch|network|ERR_INTERNET|ERR_CONNECTION|ECONN|offline|load failed/i.test(canonical.lastErrorCode ?? '')
             ) {
               const tries = this.#autoResumes.get(conversationId) ?? 0;
               this.#autoResumes.set(conversationId, tries + 1);

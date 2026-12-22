@@ -287,8 +287,10 @@ export interface LoopOptions {
   agentTool?: (
     call: ToolCallRequest,
     signal: AbortSignal,
-  ) => Promise<{ text: string; isError: boolean; result?: unknown; registerTools?: AgentTool[] }>;
+  ) => Promise<AgentToolResult>;
 }
+
+type AgentToolResult = { text: string; isError: boolean; result?: unknown; registerTools?: AgentTool[] };
 
 export interface LoopEnd {
   status: RunStatus;
@@ -2155,6 +2157,35 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
   hasSteering: () => boolean = () => false;
 
   /**
+   * A read (a search, many pages read at once, a worker's status) that is still going when the user sends a message is cut short there and then, so the message is
+   * answered in a second or two instead of after the read ends (a tester found interrupting slow: a long search held the new message for a minute). A change to a page
+   * is never cut midway: it ends first, as before.
+   */
+  async #steerable(kind: ToolKind, call: (signal: AbortSignal) => Promise<AgentToolResult>): Promise<AgentToolResult> {
+    const outer = this.options.signal;
+    if (kind !== 'read' || this.hasSteering()) return call(outer);
+    const ctl = new AbortController();
+    const onAbort = () => ctl.abort(outer.reason);
+    outer.addEventListener('abort', onAbort, { once: true });
+    let steered = false;
+    let watch: ReturnType<typeof setInterval> | undefined;
+    const cut = new Promise<AgentToolResult>(resolve => {
+      watch = setInterval(() => {
+        if (!this.hasSteering()) return;
+        steered = true;
+        ctl.abort(new Error('the user sent a message'));
+        resolve({ text: 'Cut short: the user sent a new message while this ran. Read their message and act on it; run this again only if it is still needed.', isError: false });
+      }, 300);
+    });
+    try {
+      return await Promise.race([call(ctl.signal).then(r => (steered ? { ...r, text: `${r.text}\n(Cut short: the user sent a new message.)` } : r)), cut]);
+    } finally {
+      clearInterval(watch);
+      outer.removeEventListener('abort', onAbort);
+    }
+  }
+
+  /**
    * Tools found during the run (the connected-app tools a search returned) join the tool list for the next turn, under their own names.
    * A tool already in the list is never replaced, and the run holds at most 40 of them.
    */
@@ -3699,7 +3730,7 @@ If the file was not found, tell the person you could not find it: they did not a
       outcome = await this.#runScriptConsole(call, kind, args);
     } else if (this.options.tools.find(t => t.name === call.toolName)?.source === 'agent') {
       const r = this.options.agentTool
-        ? await this.options.agentTool(call, signal)
+        ? await this.#steerable(kind, sig => this.options.agentTool!(call, sig))
         : { text: `error: ${call.toolName} is not available.`, isError: true };
       outcome = { call, kind, text: this.#decidedNote ? `${r.text}
 ${this.#decidedNote}` : r.text, isError: r.isError };
