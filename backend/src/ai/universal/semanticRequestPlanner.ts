@@ -428,7 +428,7 @@ export async function executeHedgedPlannerFallback<T>(input:{routes:readonly Mod
   if(primary!=='deepseek_v4_1_flash_1017')throw Object.assign(new Error('The semantic planner requires the approved default model.'),{code:'MODEL_DESTINATION_DENIED'});
   const hedgeAfter=input.hedgeDelayMs;
   const execute=hedgeAfter===undefined?input.execute
-    :(modelId:ModelId,signal:AbortSignal)=>stallRace((_index,raced)=>input.execute(modelId,raced),signal,hedgeAfter);
+    :(modelId:ModelId,signal:AbortSignal)=>stallRace((_index,raced)=>input.execute(modelId,raced),signal,hedgeAfter,isTerminalModelFailure);
   const result=await executeWithProviderFallback({routes:[primary],execute,signal:input.signal,
     timeoutMs:Math.min(input.routeTimeoutMs,SEMANTIC_PLANNER_MAX_TOTAL_TIMEOUT_MS),maximumAttemptsPerRoute:1});
   return {value:result.value,modelId:result.modelId};

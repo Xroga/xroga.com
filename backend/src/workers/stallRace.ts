@@ -6,7 +6,10 @@
 // Below 10 s a second request was paid on about half of all production steps.
 export const STALL_AFTER_MS = 15_000;
 
-export function stallRace<T>(attempt: (index: 0 | 1, signal: AbortSignal) => Promise<T>, signal: AbortSignal, afterMs = STALL_AFTER_MS): Promise<T> {
+/** `final`: a failure that ends the race at once, such as an outcome whose cost or authority is uncertain. The other attempt
+ * is cancelled and that failure is the answer: another request's success must never stand in for it. */
+export function stallRace<T>(attempt: (index: 0 | 1, signal: AbortSignal) => Promise<T>, signal: AbortSignal, afterMs = STALL_AFTER_MS,
+  final: (error: unknown) => boolean = () => false): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const attempts: AbortController[] = [];
     let running = 0, settled = false, firstError: unknown;
@@ -26,6 +29,7 @@ export function stallRace<T>(attempt: (index: 0 | 1, signal: AbortSignal) => Pro
       }, error => {
         running--;
         if (settled) return;
+        if (final(error)) { end(); reject(error); return; }
         // The first attempt's own failure is the answer unless a second one is still on its way.
         if (index === 0 || firstError === undefined) firstError = error;
         if (running === 0) { end(); reject(firstError); }
@@ -41,7 +45,7 @@ export function stallRace<T>(attempt: (index: 0 | 1, signal: AbortSignal) => Pro
  * piece it produces and says whether that attempt is the one being shown. When the first attempt has written nothing after
  * `afterMs`, an identical second one is sent. A failure is never retried: only silence starts the second attempt. */
 export function firstWordRace<T>(attempt: (index: 0 | 1, signal: AbortSignal, claim: () => boolean) => Promise<T>,
-  signal: AbortSignal | undefined, afterMs: number): Promise<T> {
+  signal: AbortSignal | undefined, afterMs: number, final: (error: unknown) => boolean = () => false): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const attempts: AbortController[] = [];
     let running = 0, settled = false, winner: number | undefined, firstError: unknown;
@@ -62,7 +66,7 @@ export function firstWordRace<T>(attempt: (index: 0 | 1, signal: AbortSignal, cl
       }, error => {
         running--;
         if (settled) return;
-        if (winner === index) { settled = true; clearTimeout(timer); reject(error); return; }
+        if (winner === index || (winner === undefined && final(error))) { settled = true; clearTimeout(timer); cancelOthers(index); reject(error); return; }
         if (winner === undefined && (index === 0 || firstError === undefined)) firstError = error;
         if (running === 0 && winner === undefined) { settled = true; clearTimeout(timer); reject(firstError); }
       });

@@ -880,7 +880,7 @@ export async function callBuilderStream(
       });
       // Each raced request is its own admitted, reserved call; the one cancelled is settled as cancelled.
       const runAttempt = () => opts.hedgeAfterMs
-        ? firstWordRace((_index, signal, claim) => runOnce({ signal, claim }), opts.signal, opts.hedgeAfterMs)
+        ? firstWordRace((_index, signal, claim) => runOnce({ signal, claim }), opts.signal, opts.hedgeAfterMs, isTerminalModelFailure)
         : runOnce();
       return opts.onWaiting
         ? await withProgressHeartbeat(
