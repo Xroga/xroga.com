@@ -62,3 +62,8 @@ test('what the frame sends is checked field by field, and the edit tools ride in
   assert.match(withPointer('<head></head>', 'n'), /xrogaEdit/);
   assert.match(editInWords({ op: 'move', at: hero, to: about, where: 'after' }), /move the section/);
 });
+
+test('code and styles are never changed from the page', () => {
+  assert.equal(applyVisualEdit(page, { op: 'remove', at: { path: [2], tags: ['script'] } }), undefined);
+  assert.equal(applyVisualEdit(page, { op: 'move', at: about, to: { path: [2], tags: ['script'] }, where: 'after' }), undefined);
+});

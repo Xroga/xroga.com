@@ -65,7 +65,10 @@ export function BrowserBuild({ id }: { id: string }) {
   const [asked, setAsked] = useState<{ to: string }>();
   // Editing the page by hand: on or off, where the page was scrolled to, and what to do with each change it reports.
   const [editing, setEditing] = useState(false);
-  const [editNote, setEditNote] = useState<string>();
+  const [editNote, setEditNote] = useState<{ text: string; words?: string }>();
+  // The page runs the build's own code, so a change it reports counts only while the person has editing turned on.
+  const editingNow = useRef(false);
+  editingNow.current = editing;
   const editScroll = useRef(0);
   const applyEdit = useRef<(edit: VisualEdit) => void>(() => undefined);
   const previewOpen = useSyncExternalStore(watchPreview, () => openPreview === id, () => false);
@@ -99,7 +102,7 @@ export function BrowserBuild({ id }: { id: string }) {
       if (got?.go) setAsked({ to: got.go });
       if (got?.image) { const a = document.createElement('a'); a.href = got.image; a.download = 'page.png'; document.body.append(a); a.click(); a.remove(); }
       if (got?.imageFailed) setRaised('The page could not be drawn as a picture. Use Save as PDF instead.');
-      if (got?.edit) { editScroll.current = got.scroll ?? editScroll.current; applyEdit.current(got.edit); }
+      if (got?.edit && editingNow.current) { editScroll.current = got.scroll ?? editScroll.current; applyEdit.current(got.edit); }
     };
     window.addEventListener('message', heard);
     return () => window.removeEventListener('message', heard);
@@ -171,8 +174,8 @@ export function BrowserBuild({ id }: { id: string }) {
     const name = shown && session.files[shown] !== undefined ? shown : sitePages(session.files)[0];
     const next = name === undefined ? undefined : applyVisualEdit(session.files[name]!, edit);
     if (name !== undefined && next !== undefined) { setEditNote(undefined); builds.edit(id, { ...session.files, [name]: next }); return; }
-    builds.pick(id, editInWords(edit));
-    setEditNote('That part is drawn by the page\u2019s own script, so it cannot be changed by hand. The change is added to your next message for Xroga to make.');
+    // Never added to the next message on the page's word: the person sees the request and adds it themselves.
+    setEditNote({ text: 'That part cannot be changed by hand (it is drawn by the page\u2019s own script, or is code). Xroga can make this change:', words: editInWords(edit) });
   };
   const tellFrame = (on: boolean) => frame.current?.contentWindow?.postMessage({ xrogaEdit: nonce, on, scroll: editScroll.current }, '*');
   const names = Object.keys(session.files).sort();
@@ -201,7 +204,7 @@ export function BrowserBuild({ id }: { id: string }) {
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaImage: nonce }, '*')}>Save as image</button>
       </div> : null}
       {editing && !chosen && !program ? <p className="text-sm">Click any part to select it, then drag it, change its words, insert something after it or delete it. Every change can be undone.</p> : null}
-      {editNote ? <p className="text-sm" role="status">{editNote}</p> : null}
+      {editNote ? <p className="text-sm" role="status">{editNote.text}{editNote.words ? <> <q>{editNote.words}</q>{' '}<button type="button" className={button} onClick={() => { builds.pick(id, editNote.words); setEditNote(undefined); }}>Add to my next message</button></> : null}</p> : null}
     </BuildPreviewPanel> : null}
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button>
