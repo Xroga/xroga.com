@@ -358,6 +358,8 @@ export class ParallelWorkers {
       return {
         text: JSON.stringify({
           started: created.map(j => ({ id: j.label, task: j.instruction.slice(0, 120), state: j.state, ...(j.after.length ? { after: j.after } : {}), ...(j.state === 'failed' || j.state === 'cancelled' ? { note: j.result } : {}) })),
+          // Live run 2026-12-22: three workers started, and the parent then searched for the same three parts itself for 18 minutes.
+          next: 'These parts are now with the workers. Do not search or read for them yourself: that repeats their work and delays the answer. Do only a part you kept for yourself, then call parallel_task_status (it waits until a worker finishes). When all are back, merge their results and answer.',
         }),
         isError: false,
       };
@@ -414,6 +416,9 @@ export class ParallelWorkers {
           ...(j.outcome ? { outcome: j.outcome } : {}),
           ...(isEnded(j.state) ? { result: j.resultRef ? (await this.deps.loadResult?.(j.resultRef).catch(() => undefined)) ?? j.result ?? '' : (j.result ?? '') } : {}),
         }))),
+        next: jobs.every(j => isEnded(j.state))
+          ? 'Every worker has ended. Merge their results now and give the answer; redo only a part whose worker failed, with a different method.'
+          : 'Use what is ready. Do not redo the parts still running; call parallel_task_status again to wait for them.',
       }),
       isError: false,
     };
