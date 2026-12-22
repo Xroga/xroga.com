@@ -85,15 +85,44 @@ cost reservation, output-token caps, tenant checks, approval boundaries, secret-
   machine. The two that were not obviously environmental (`projectRuntime`, `diagnosticCommands`) fail the
   same way on the original commit `c2b3566e8` ("Production CredentialVault KMS is not configured").
 
+## Entries 27–40: status in Xroga
+
+Two kinds of work come out of the review: behaviour of Xroga itself, and know-how the builder applies to the apps
+it makes for people (`backend/src/ai/builderSkills.ts`, read only when the planner picks the skill).
+
+| # | Source | In Xroga itself | In the builder's skills |
+|---|--------|-----------------|-------------------------|
+| 27 | NexusAI (replaced as reference) | Done: no 20-message window. `frontend/src/lib/browserBuilder/recall.ts` keeps the first, the latest and any older message or request that shares the new request's distinctive words (`recall.test.ts`: a requirement 30 turns back is recalled). No duration rule; no fake streaming (`latencyGuard.test.ts`). | n/a |
+| 28 | buildproven | Billing webhooks belong to the existing Whop path, guarded by its own tests; not changed here. | Done: receipt vs applied states, outbox, retry applies a receipt saved before a crash (`payments-and-billing`). |
+| 29 | saasaloy | Capability registry with neutral contract and lazy load (first pass). | Already covered (`payments-and-billing` adapters with stand-ins). |
+| 30 | supabase | Not changed (read-only inspector needs a real project to verify). | Already covered (`accounts-and-database`: RLS, two-account proof, migrations). |
+| 31 | neon | Not changed. | Already covered (preview gets its own branch or copy of data). |
+| 32 | redis | Not changed. | Done: save result before acknowledging, claim generation number, reclaimed job checks receipts (`files-and-background-work`). |
+| 33 | hasura | Already met: `GET /api/swarm/runs/:id` returns current status and output on every poll plus events after the cursor, and says when older events were dropped; sign-in and owner are checked. Browser builds are read from local storage at once by a new view. | Done: snapshot on (re)connect, no repeated completion, re-check on role change (`live-updates-and-chat`). |
+| 34 | duckdb | n/a | Done: DuckDB-WASM for large CSV/Parquet, first rows early, cancel, totals checked (`charts-and-reports`, `files-and-background-work`). |
+| 35 | clickhouse | Process-local P50/P90/P95 in the capability registry; no analytics store added (not justified by volume yet). | n/a |
+| 36 | airbyte | n/a | Done: shared position only after every stream writes; reset only the changed stream (`files-and-background-work`). |
+| 37 | dbt | Builder lookups already add dependent files (`dependentNotes`). | Done: new `monorepo-and-incremental-builds`. |
+| 38 | infisical | Existing vault and secret-file filtering kept. | Done: new `secrets-and-config`. |
+| 39 | docker compose | Deploy check waits for a real HTML answer with backoff (`deployVerify.ts`). | Already covered (`server-and-api` compose with health-ordered start). |
+| 40 | workers-sdk | n/a | Done: new `deploy-and-hosting` (dry run never publishes, release id, verify the live version, reconcile a lost reply, rollback separate from migrations). |
+
+Limits reviewed and kept, with the reason:
+- `SOFTWARE_AGENT_MAX_ITERATIONS = 60` is a cost guard with its own protection test, in the older engine that is not on the chat path.
+- `routes/computer.ts` `MAX_TOKENS = 12_000` and `routes/localBrowser.ts` `MAX_IMAGES_PER_TURN = 3` belong to the computer agent and browser agent, which other developers own; left for them.
+
+Composio apps, plugins and custom MCPs in the Workspace are being done in a separate session on its own branch.
+
 ## Not done, stated plainly
 
 - No live P50/P90/P95 before/after numbers: they need the running API with real model credentials. Nothing
   here claims a measured production speedup.
 - No trace IDs or timing spans yet across UI → API → model → first delta.
-- Remaining hard numbers not yet reviewed: `SOFTWARE_AGENT_MAX_ITERATIONS = 60` (guarded by its own test),
-  computer route `MAX_TOKENS 12_000`, `MAX_IMAGES_PER_TURN = 3`, synthesis caps in the older engine (not on
-  the chat path).
-- Batch 2 entries 28–40 and the other five entry-27 references (Vercel AI SDK, assistant-ui, LangGraph,
-  Microsoft Agent Framework, Vercel Chatbot) are not source-read yet; the single-conversation multi-project
-  acceptance test is not built.
+- Entries 28–40 were worked from the review's evidence and the existing code, not by cloning each upstream
+  repository; their upstream source has not been read line by line.
+- The other five entry-27 references (Vercel AI SDK, assistant-ui, LangGraph, Microsoft Agent Framework,
+  Vercel Chatbot) are not source-read yet.
+- Runtime items that need real infrastructure to prove: read-only Supabase project inspector (30), preview
+  database branches (31), durable queue fence (32), webhook crash-after-receipt test on the live billing path (28).
+- The single-conversation multi-project acceptance test is not built.
 - Nothing pushed or deployed.
