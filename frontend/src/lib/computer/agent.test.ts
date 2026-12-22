@@ -291,7 +291,7 @@ test('steps that teach nothing new are pointed out ever more firmly, and only th
   assert.equal(ran, 30, 'no counter ended the task before the model did');
   assert.match(answer!, /Blocked/);
   assert.ok(results.some(result => /reach it a different way/.test(result)));
-  assert.ok(results.some(result => /finish with status "blocked"/.test(result)));
+  assert.ok(!results.some(result => /finish (now )?with status "blocked"/.test(result)), 'it is told to change its way, never to give up');
   assert.ok(results.some(result => /Do not take another step of the same kind/.test(result)));
   // Work that keeps learning is never ended, however long.
   let n = 0;
@@ -356,4 +356,23 @@ test('steps that fall out of a very long task stay in view as a ledger, and the 
   assert.match(second[0]!.result, /step 59/);
   // A short task has no ledger.
   assert.equal(trimHistory(turns.slice(0, 10)).length, 10);
+});
+
+test('a step that needs the screen asks the person once and is sent again until the screen is free', async () => {
+  let sent = 0; const said: string[] = [];
+  const answer = await runTask({ ...still, onProgress: event => { if (event.phase === 'say') said.push(event.text); },
+    step: async turns => turns.length ? { done: 'Saved.', status: 'complete' as const } : { tool: 'keys', args: { window: 'Report (window 12)', keys: '^s' } },
+    tool: async () => { sent += 1; return sent < 4 ? { ok: false, needsScreen: true, error: 'busy' } : { ok: true, result: { sent: '^s', changed: ['content'] } }; } }, new AbortController().signal);
+  assert.equal(sent, 4);
+  assert.equal(said.length, 1);
+  assert.match(said[0]!, /to work in Report\. Please take your hands off/);
+  assert.match(answer!, /Saved/);
+});
+
+test('what was opened only to work in is closed at the end; what was shown, or was already open, stays', async () => {
+  const closed: unknown[] = []; let turn = 0;
+  const opens = [{ target: 'calc.exe' }, { target: 'report.pdf', show: true }, { target: 'mail' }];
+  await runTask({ ...still, step: async () => turn < 3 ? { tool: 'open', args: opens[turn++]! } : { done: '1,296', status: 'complete' as const },
+    tool: async (name, args) => { if (name === 'window') { closed.push(args); return { ok: true, result: {} }; } return { ok: true, result: { window: 'x', number: 40 + turn, wasOpen: turn === 3 } }; } }, new AbortController().signal);
+  assert.deepEqual(closed, [{ window: '(window 41)', action: 'close' }]);
 });

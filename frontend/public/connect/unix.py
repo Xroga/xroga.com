@@ -1352,6 +1352,16 @@ def select_words(a):
 
 
 def click(a):
+    if isinstance(a.get('names'), list) and a['names']:
+        # Several controls one after another, as a person keys in a number.
+        done = []
+        for name in a['names']:
+            try:
+                last = click({**{k: v for k, v in a.items() if k != 'names'}, 'name': str(name)})
+            except Exception as error:
+                raise ValueError('Pressed so far: %s. Then: %s' % (', '.join(done) or 'nothing', error))
+            done.append(str(name))
+        return {**(last or {}), 'clicked': done}
     if a.get('select'):
         return select_words(a)
     if a.get('menu'):
@@ -1645,7 +1655,7 @@ def work(op, a):
         return screen(a)
     if op == 'table':
         return table(a)
-    if op == 'click' and (a.get('menu') or a.get('select') or a.get('name') or a.get('id') is not None):
+    if op == 'click' and (a.get('menu') or a.get('select') or a.get('name') or a.get('names') or a.get('id') is not None):
         return click(a)
     if op == 'type':
         return type_into(a)

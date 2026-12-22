@@ -8,7 +8,7 @@ import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
 import { stallGuard } from '../ai/stall.js';
 import { isTerminalModelFailure } from '../ai/providerRuntime.js';
-import { firstWordRace } from '../workers/stallRace.js';
+import { firstWordRace, STALL_AFTER_MS } from '../workers/stallRace.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, stepCallKey, stepFailureReceipt, takeComputerStep } from '../ai/computerStep.js';
 
@@ -23,7 +23,7 @@ const modelId = 'deepseek_v4_1_flash_1017';
 const MAX_TOKENS = WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS;
 /** Half of all model calls begin to answer within 9 s, and 11% take over 25 s (697 calls, 2026-12-20 to 22). Past this an
  * identical second request is sent and the first one to write is used, instead of waiting out the whole quiet limit. */
-const HEDGE_AFTER_MS = 25_000;
+const HEDGE_AFTER_MS = STALL_AFTER_MS;
 /** An uncertain cost or a security refusal is the answer at once. A second request the balance has no room for is not: the first is still being answered. */
 const endsRace = (error: unknown) => isTerminalModelFailure(error) && (error as { code?: string } | null)?.code !== 'PAID_PROVIDER_CAPACITY_UNAVAILABLE';
 const router = Router();

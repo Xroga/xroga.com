@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -30,4 +30,42 @@ test('a Store app is one window, and two windows with one title can still be tol
   assert.match(part('Get-Windows'), /ApplicationFrameWindow[\s\S]*\$info\.Name -cne \$frame/);
   assert.match(part('Find-Window'), /\(window \$number\)/);
   assert.match(part('Find-Window'), /NativeWindowHandle -eq \$number/);
+});
+
+test('work goes on behind the person’s windows, and only a step that needs the screen waits for them', () => {
+  const script = readFileSync(helper('windows.ps1'), 'utf8').replace(/\r\n/g, '\n');
+  const work = script.slice(script.indexOf('function Invoke-Work(')).slice(0, 1_500);
+  assert.doesNotMatch(work, /Wait-ForPerson/, 'pressing a named button never waits for the mouse to be free');
+  assert.match(script, /function Use-Front\(\$window, \[scriptblock\]\$do\) \{[\s\S]{0,120}Wait-ForPerson/);
+  assert.match(script, /needsScreen = \$true/);
+  assert.match(script, /PrintWindow\(\$handle, \$dc, 2\)/);
+  assert.match(script, /Guard\(\$person, \$target/);
+});
+
+test('"Approve for me" lets ordinary work through, and still asks for what runs commands or cannot be taken back', { skip: process.platform !== 'win32' }, () => {
+  const file = helper('windows.ps1');
+  const body = `
+$ast=[Management.Automation.Language.Parser]::ParseFile('${file.replace(/'/g, "''")}',[ref]$null,[ref]$null)
+foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in 'Test-NeedsApproval','Test-Harm','Test-Autostart','Get-Handle'){ Invoke-Expression $f.Extent.Text } }
+$line=(Get-Content -LiteralPath '${file.replace(/'/g, "''")}' | Where-Object { $_ -like '$runsWhatIsTyped =*' -or $_ -like '$readOnlyCommand =*' }); $line | ForEach-Object { Invoke-Expression $_ }
+function Find-Window($t){ if($t -eq 'mine'){@{processId=$PID;element=@{Current=@{NativeWindowHandle=7}}}} elseif($t -eq 'shell'){@{processId=$PID;element=@{Current=@{NativeWindowHandle=9}}}} else {@{processId=$PID;element=@{Current=@{NativeWindowHandle=8}}}} }
+$program='notes'
+function Get-Process { [pscustomobject]@{ProcessName=$script:program} }
+$state=@{mode='auto';own=@{[long]7=$true;[long]9=$true};ownProcess=@();allowed=@{}}
+$q={param($op,$a) [bool](Test-NeedsApproval $op ([pscustomobject]$a))}
+$r=@{}
+$r.openApp=& $q 'open' @{target='calc.exe'}; $r.settings=& $q 'open' @{target='ms-settings:display'}
+$r.openShell=& $q 'open' @{target='powershell.exe'}; $r.openArgs=& $q 'open' @{target='notes.exe';args='x'}
+$r.openDownload=& $q 'open' @{target='C:\\Users\\a\\Downloads\\setup.exe'}; $r.openAddress=& $q 'open' @{target='https://a.example/?q=private'}
+$r.openFile=& $q 'open' @{target='C:\\Users\\a\\report.pdf'}
+$r.ownWindow=& $q 'click' @{window='mine';name='OK'}; $r.final=& $q 'click' @{window='mine';name='Send';final=$true}
+$r.theirs=& $q 'click' @{window='theirs';name='OK'}; $state.allowed[[long]8]=$true; $r.theirsAllowed=& $q 'click' @{window='theirs';name='OK'}; $r.closeTheirs=& $q 'window' @{window='theirs';action='close'}
+$r.see=& $q 'see' @{window='theirs'}; $r.delete=& $q 'delete' @{path='x'}; $r.run=& $q 'run' @{command='Remove-Item x'}; $r.runRead=& $q 'run' @{command='Get-Date'}
+$program='powershell'; $r.typeInShell=& $q 'type' @{window='shell';text='x'}
+$state.mode='ask'; $r.askMode=& $q 'click' @{window='mine';name='OK'}; $state.mode='full'; $r.fullMode=& $q 'click' @{window='mine';name='Send';final=$true}
+$r | ConvertTo-Json -Compress`;
+  const done = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', '-'], { input: `${body}\n\n`, encoding: 'utf8' });
+  const said = JSON.parse(done.stdout.trim().split('\n').pop()!) as Record<string, boolean>;
+  const asks = Object.keys(said).filter(name => said[name]).sort();
+  assert.deepEqual(asks, ['askMode', 'closeTheirs', 'delete', 'final', 'openAddress', 'openArgs', 'openDownload', 'openShell', 'run', 'theirs', 'typeInShell'], done.stderr);
 });

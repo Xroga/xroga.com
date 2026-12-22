@@ -83,3 +83,12 @@ Found by these runs. All are fixed on the branch after `d95b8b148`; none is live
 Linux helper on Ubuntu 24.04 (WSL2): 14 of 15 checks. `screen` needs `gir1.2-atspi-2.0` and `python3-gi`, which were not installed, so window driving on Linux is unproved.
 
 Still BLOCKED: macOS (no Mac here), the USB stick on the second laptop, the model driving a window end to end (needs items 1 to 5 released).
+
+## Working behind the person's windows (2026-12-22, helper driven by script, no model)
+
+Cause of the complaint: every press waited for the mouse to be free and then failed, pictures and keys took the front and never gave it back, "Approve for me" asked at each press, and each press cost its own model call.
+
+- Calculator, 48 x 27, while this PC was in use: 9 of 9 checks in six runs of the final watch. Opened in 2.1 to 2.9 s with its buttons in the answer; six presses in one action; "Display is 1,296" returned by that action; picture and OCR read while the window was behind. Whole script 7 to 13 s.
+- Calculator still took the front once for 0.16 to 0.18 s at opening, and for about 0.01 s, 5 to 10 times a run. It is not zero. A Store app sent back sooner than 100 ms after it appears is never drawn at all (measured: 0 ms fails, 100 ms works), so the first moment cannot be removed.
+- A classic form: 5 of 5. Typing and a button worked from behind. A press on a bare panel that was covered by another window did nothing, the helper said so, and the same press with "front": true worked. Ctrl+S borrowed the screen and the person's window was in front again afterwards.
+- Not run: the live model using this, Chromium or Office windows, a second screen, macOS, and the new `names` action on Linux.

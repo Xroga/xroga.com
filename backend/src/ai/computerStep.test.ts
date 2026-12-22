@@ -394,3 +394,8 @@ test('every further call for a step has its own ledger key, and it is a UUID the
   assert.equal(stepCallKey(attempt, 'retry'), keys[2]);
   assert.notEqual(stepCallKey('3f2b8c1e-0000-4000-8000-000000000001', 'retry'), keys[2]);
 });
+
+test('the model is told to work behind the person’s windows and to mark the step that cannot be taken back', () => {
+  const said = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'Work out 48 x 27 in Calculator', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
+  for (const part of [/work behind their windows/, /Never bring a window forward/, /names:\[/, /nowShows/, /"final": true/, /closed for you when you finish/]) assert.match(said, part);
+});
