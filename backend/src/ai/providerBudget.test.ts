@@ -202,3 +202,13 @@ test('a reply cut off part way costs an estimate of what arrived, and one with n
   await finishFailedProviderReservation({ userId, reservation: unknown, error: new TypeError('terminated') });
   assert.equal(await left(), reserved);
 });
+
+test('the SDK abort of a slower raced call is cancelled, so a caller that gives cancelled calls back gets it back', async () => {
+  const userId = '44444444-4444-4444-8444-444444444444';
+  resetProviderBudgetMemoryForTests();
+  await assert.rejects(withProviderReservation({
+    userId, modelId: 'deepseek_v4_1_flash_1017', estimatedInputTokens: 20_000, maximumOutputTokens: 4_000, releaseUncertain: true,
+    execute: async () => { throw new Error('Request was aborted.'); },
+  }));
+  assert.equal((await getProviderEntitlementStatus(userId)).capacityRemainingPercent, 100);
+});
