@@ -11,6 +11,10 @@ import { asAdded } from '@/components/code/DiffView';
 import type { BuildSession } from '@/lib/browserBuilder/loop';
 import { changedFiles, phaseWhy } from '@/lib/browserBuilder/cardNotes';
 
+const LOOKED = {
+  web: ['research', 'Searched the web for'], docs: ['research', 'Read the documentation for'], open: ['research', 'Opened'],
+  read: ['read', 'Read'], search: ['read', 'Searched the code for'], app: ['connected', 'Read from the connected app:'], skill: ['read', 'Read the working rules for'],
+} as const;
 const NOW_DOING = { planning: 'Thinking', writing: 'Writing the files', checking: 'Running and checking it', repairing: 'Fixing what failed' } as const;
 
 /** What one check looked at and what it found, in words, from the check's own report. */
@@ -61,6 +65,14 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   const planned = session.plan.filter((step) => step.title);
   if (planned.length > 1) planned.forEach((step, index) => stream.push({ type: 'note', id: 'plan:' + step.id, text: withoutLongDashes(step.title), plan: true, planNumber: index + 1,
     planStatus: step.status === 'done' ? 'done' : step.status === 'failed' ? 'failed' : step.status === 'active' ? 'active' : 'pending' }));
+  // What the builder looked up comes first, as it did: each search, page, document, file or connected app it read, with
+  // what came back behind the row (as the OpenHands search and file views do).
+  (session.lookups ?? []).forEach((lookup, index) => lookup.asked.forEach((line, row) => {
+    const [kind, ...rest] = line.split(': ');
+    const what = rest.join(': ');
+    const said = LOOKED[kind as keyof typeof LOOKED] ?? LOOKED.web;
+    stream.push({ type: 'step', id: `look:${index}:${row}`, family: said[0], state: 'done', text: `${said[1]} ${what}`, evidence: { notes: lookup.found || 'Nothing was found.' } });
+  }));
   // Short updates between the rows, saying what the rows under each one are for.
   const say = (id: string, text: string) => stream.push({ type: 'note', id: 'say:' + id, text });
   // The updates stay in the order they happened, so the whole story can be read back.

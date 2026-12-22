@@ -9,7 +9,7 @@ import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCh
 import { dataWarnings, staticProblems } from './guards';
 import { projectKind } from './programs';
 import { runPlan, runWords } from './runPlan';
-import { createBuildRecorder } from './buildRecorder';
+import { createBuildRecorder, timedSteps } from './buildRecorder';
 import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
 import { browserDisk, createBuilderStore } from './builderStore';
@@ -249,7 +249,8 @@ export const builds = createRunner(
     // One id for this whole build, sent with every step, so a slow build can be followed through the API's logs.
     const trace = crypto.randomUUID();
     const recorder = createBuildRecorder(trace, (record) => apiFetch('/api/build-runs', { method: 'POST', body: JSON.stringify(record) }));
-    return {
+    // Every step (each model call, look-up and check) is recorded with its time and outcome, counts only.
+    return timedSteps({
       ...modelSteps((body, signal, alive) => {
         const release = stopOnServerWhenAborted(body.attempt, signal, (attempt) => apiFetch('/api/browser-builder/cancel', { method: 'POST', body: JSON.stringify({ attempt }) }));
         return apiFetchLines('/api/browser-builder/step', body, signal,
@@ -272,7 +273,7 @@ export const builds = createRunner(
       check: checkInBrowser,
       syntax: checkSyntax,
       database: checkDatabase,
-    };
+    }, (step) => recorder.step(step));
   },
   async (repo) => {
     const { apiFetch } = await import('@/lib/api');

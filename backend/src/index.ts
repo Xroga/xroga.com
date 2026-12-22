@@ -181,6 +181,8 @@ if(googleBackgroundSelected()){
 }
 // A message may carry up to 25 attached pictures.
 app.use('/api/phase1', express.json({ limit: '24mb' }));
+// A build can be given a whole screen recording: its index and up to 24 contact sheets, as the chat is.
+app.use('/api/browser-builder', express.json({ limit: '24mb' }));
 // Documents attached in the browser extension can be up to 25 MB (base64 in JSON). The larger body limit applies to that one route and only
 // to a request that carries a device bearer token in the expected shape; the token itself is verified by the route's own auth afterwards.
 const documentsAuth = createLocalBrowserAuth();

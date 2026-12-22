@@ -12,6 +12,8 @@ export type BuildFiles = Record<string, string>;
 /** What a step wrote; `unapplied` names the changes that could not be put into the files. */
 export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; partial?: boolean; report?: string; buildPlan?: string[] } | { need: Need } | { question: string };
 /** What the model asked to see before writing. */
+/** One look-up as the person sees it: what was asked, in the builder's own request lines, and what came back. */
+export interface Lookup { asked: string[]; found: string; files: string[] }
 export interface Need { read: string[]; search: string[]; web: string[]; app?: string[]; docs?: string[]; open?: string[]; skill?: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
 export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share; shell?: boolean }
@@ -66,6 +68,10 @@ export interface BuildSession {
   skills?: string[];
   /** What was looked up for the step being done. */
   notes?: string;
+  /** The look-ups already answered in this step, so asking for the same one again is seen as going round. */
+  looked?: string[];
+  /** Every look-up of the whole build and what it found, so the build card can show what was read (kept short). */
+  lookups?: Lookup[];
   /** Files completed by replies that were cut off. */
   written?: string[];
   /** The shares of a large new build that are still to be written, and what they agreed on. */
@@ -177,7 +183,7 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
     settled.forEach((result, at) => {
       if (result.status === 'rejected') { fault = result.reason; return; }
       const reply = read(result.value);
-      if (reply.need && !session.notes) need = reply.need;
+      if (reply.need) need = reply.need;
       // A reply cut off or with unapplied changes keeps only what it completed.
       for (const path of wanted[asked[at]!]!) if (reply.files[path] !== undefined) files[path] = reply.files[path]!;
       report ??= reply.report;
@@ -258,7 +264,7 @@ async function writeLinked(session: BuildSession, wanted: string[], deps: Builde
   settled.forEach((result, at) => {
     if (result.status === 'rejected') { fault = result.reason; return; }
     const reply = read(result.value);
-    if (reply.need && !session.notes) need = reply.need;
+    if (reply.need) need = reply.need;
     for (const name of Object.keys(reply.files)) if (shares[at]!.includes(name) || (at === 0 && name === 'xroga.test.js')) files[name] = reply.files[name]!;
     report ??= reply.report;
   });
@@ -311,17 +317,34 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
   if (deps.watch) deps.watch.plan = (steps) => { if (!signal?.aborted) void keep({ plan: applyModelPlan(session.plan, steps) }); };
   if (deps.watch) deps.watch.reasoning = (note) => { if (!signal?.aborted) void keep({ reasoning: { effort: note.effort ?? session.reasoning?.effort, characters: note.characters ?? session.reasoning?.characters ?? 0 } }); };
   const stopped = () => Boolean(signal?.aborted);
-  /** One lookup for a step; the answer to a second request for more is to stop and say so. */
+  /**
+   * Every new look-up a step asks for is answered, as many as the work needs. Going round is what stops it, as in the
+   * OpenHands stuck detector: the same look-up asked again gets one reminder that it is already shown, and asked a third
+   * time it is the person who is asked, since repeating it would only spend more.
+   */
   const lookUp = async (need: Need): Promise<boolean> => {
-    if (session.notes !== undefined || !deps.look) {
+    if (!deps.look) {
       await keep({ status: 'needs_reader', question: 'The builder could not find what it needed to see. Name the files or give more detail.' });
       return false;
+    }
+    const key = JSON.stringify(Object.entries(need).filter(([, value]) => Array.isArray(value) && value.length).map(([name, value]) => [name, [...(value as string[])].map((v) => v.trim().toLowerCase()).sort()]).sort());
+    const looked = session.looked ?? [];
+    if (looked.includes(key)) {
+      if (looked.filter((seen) => seen === key).length > 1) {
+        await keep({ status: 'needs_reader', question: 'The builder kept asking for the same thing it had already been shown. Say what is missing, or name the files or details it should use.' });
+        return false;
+      }
+      await keep({ looked: [...looked, key], notes: (session.notes ? session.notes + '\n\n' : '') + 'You asked for this again and it is already shown above. Write the work now from what is shown, or ask for something different.' });
+      return true;
     }
     const found = await deps.look(need, session.repo, signal);
     const names = Object.keys(found.files);
     const notes = [found.notes, names.length ? 'Files now shown: ' + names.join(', ') : ''].filter(Boolean).join('\n\n') || 'Nothing was found.';
+    const asked = Object.entries(need).flatMap(([kind, value]) => (Array.isArray(value) ? value.map((item) => `${kind}: ${String(item).slice(0, 200)}`) : []));
     await keep({
-      notes,
+      lookups: [...(session.lookups ?? []), { asked, found: notes.slice(0, 4_000), files: names }].slice(-40),
+      looked: [...looked, key],
+      notes: (session.notes ? session.notes + '\n\n' : '') + notes,
       ...(names.length ? {
         base: { ...found.files, ...session.base },
         files: Object.keys(session.files).length ? { ...found.files, ...session.files } : session.files,
@@ -347,7 +370,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const done = { files, report, parts: undefined, agreement: undefined };
         if (!whole || !Object.keys(files).length) { await keep({ ...done, written: Object.keys(files).length ? Object.keys(files) : undefined }); continue; }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
-        await keep({ ...done, status: 'checking', plan, notes: undefined });
+        await keep({ ...done, status: 'checking', plan, notes: undefined, looked: undefined });
       } else if (session.status === 'writing' && session.shelled && !session.written?.length) {
         const wanted = [...new Set([...linkedFiles(session.files['index.html'] ?? ''), ...importedFiles(session.files)])].filter((name) => withHelpers(session.files)[name] === undefined);
         const { files, report, need } = wanted.length ? await writeLinked(session, wanted, deps, signal, (share) => keep({ files: { ...session.files, ...share } })) : { files: {}, report: undefined, need: undefined };
@@ -358,7 +381,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         if (report) await keep({ report });
         if (left.length) { await keep({ files: all, written: Object.keys(all), shelled: undefined }); continue; }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
-        await keep({ files: all, status: 'checking', plan, shelled: undefined, notes: undefined, written: undefined });
+        await keep({ files: all, status: 'checking', plan, shelled: undefined, notes: undefined, looked: undefined, written: undefined });
       } else if (session.status === 'writing') {
         const fresh = !session.written?.length && !session.shelled && !session.repo && !Object.keys(session.base ?? {}).length && !Object.keys(session.files).length;
         const base = session.written?.length ? session.files : session.base;
@@ -379,7 +402,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         }
         // A cut-off reply is continued for as long as it keeps adding files.
         if (partial && Object.keys(written).some((path) => !session.written?.includes(path))) {
-          await keep({ files, written: [...new Set([...(session.written ?? []), ...Object.keys(written)])], notes: undefined });
+          await keep({ files, written: [...new Set([...(session.written ?? []), ...Object.keys(written)])], notes: undefined, looked: undefined });
           continue;
         }
         if (!Object.keys(files).length) { await keep({ status: 'needs_reader', question: 'No files were written. Try again, or describe the request differently.' }); return session; }
@@ -389,7 +412,13 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
           continue;
         }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
-        await keep({ status: 'checking', files, plan, unapplied, notes: undefined, written: undefined });
+        // A change that leaves every file as it was has not been made (the OpenHands empty-patch critic): it is a failure to
+        // repair, never a finished build.
+        const before = session.base ?? {};
+        const nothingChanged = !fresh && Object.keys(before).length > 0 && Object.keys(files).length === Object.keys(before).length
+          && Object.entries(files).every(([path, text]) => before[path] === text);
+        const missed = nothingChanged && !unapplied.length ? [...unapplied, 'The reply changed no file, so the change that was asked for has not been made. Make it in the files.'] : unapplied;
+        await keep({ status: 'checking', files, plan, unapplied: missed, notes: undefined, looked: undefined, written: undefined });
       } else if (session.status === 'checking') {
         const { picture: _picture, ...ran } = await deps.check(session.files, signal);
         if (stopped()) continue;
@@ -423,7 +452,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         // The same check runs again on whatever came back; unchanged files are caught there.
-        await keep({ status: 'checking', files: { ...session.files, ...changed }, repairs: session.repairs + 1, unapplied, notes: undefined });
+        await keep({ status: 'checking', files: { ...session.files, ...changed }, repairs: session.repairs + 1, unapplied, notes: undefined, looked: undefined });
       }
     }
   } catch (error) {

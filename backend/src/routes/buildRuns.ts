@@ -25,6 +25,8 @@ export const buildRunSchema = z.object({
     repairs: z.number().int().nonnegative().max(10_000),
     files: z.array(z.object({ path: z.string().max(300), size: z.number().int().nonnegative() }).strict()).max(2_000),
     note: z.string().max(300).optional(),
+    // One step the builder took (a model call, a look-up, a check): how long it took, whether it worked, and counts only.
+    step: z.object({ name: z.string().max(40), ms: z.number().int().nonnegative(), ok: z.boolean(), detail: z.string().max(200).optional() }).strict().optional(),
   }).strict()).max(2_000).default([]),
 }).strict();
 

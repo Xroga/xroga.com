@@ -46,7 +46,8 @@ test('chosen skills, earlier requests and looked-up notes reach the model; unkno
   const asked = builderStepMessages(step)[1]!.content as string;
   assert.match(asked, /make a cart/);
   assert.match(asked, /docs here/);
-  assert.doesNotMatch(asked, /language is need/);
+  // After a look-up, more look-ups stay open for what is still missing.
+  assert.match(asked, /If something you still need is not shown above[\s\S]*language is need/);
   assert.equal(skillGuidance(['nope']), '');
   assert.equal(builderStepLimits(builderStepSchema.parse({ step: 'review', attempt, request: 'x', files: {} })).reasoningMode, 'none');
 });

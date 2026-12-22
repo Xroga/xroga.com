@@ -22,7 +22,7 @@ export function givenWithBuild(
     .join('\n\n')
     .slice(-30_000);
   // Only files held as data are sent; the server never fetches an address given as a file.
-  const files = (attachments ?? []).filter((file) => file.url.startsWith('data:')).slice(0, 8).map(({ url, name, mimeType }) => ({ url, name, mimeType }));
+  const files = (attachments ?? []).filter((file) => file.url.startsWith('data:')).slice(0, 25).map(({ url, name, mimeType }) => ({ url, name, mimeType }));
   const usable = others.filter((other) => Object.keys(other.files).length);
   const listed = usable.length ? `Other builds made in this chat. They are separate projects: change one only when the request is about it. To use code from one (for example to combine it into this build), read its files with need lines such as "read: ${usable[0]!.name}/${Object.keys(usable[0]!.files)[0]}", then write what this build needs into its own files.\n${usable.map((other) => `- ${other.name}: ${Object.keys(other.files).slice(0, 40).join(', ')}`).join('\n')}` : '';
   const material = [said ? `Earlier in this chat:\n${said}` : '', listed].filter(Boolean).join('\n\n');
