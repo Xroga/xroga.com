@@ -66,6 +66,8 @@ $r.openPadded=& $q 'open' @{target=' https://new.example/a.pdf'}; $r.openWww=& $
 $r.altGroup=& $q 'keys' @{window='mine';keys='%(a{TAB})'}; $r.save=& $q 'keys' @{window='mine';keys='^s'}
 $r.openNewSite=& $q 'open' @{target='https://new.example/secret'}; $r.openKnownSite=& $q 'open' @{target='https://known.example/page'}
 $r.startMenu=& $q 'keys' @{window='mine';keys='^{ESC}'}; $r.goneControl=& $q 'click' @{window='mine';id=5}; $r.typeInOwn=& $q 'type' @{window='mine';text='x'}
+$r.mouseSpareNames=& $q 'mouse' @{window='mine';id=5;names=@('x')}; $r.typeSpareMenu=& $q 'type' @{window='mine';id=5;menu='x';text='a'}; $r.clickNames=& $q 'click' @{window='mine';id=5;names=@('x')}
+$program='winword'; $r.typeInWord=& $q 'type' @{window='mine';text='x'}; $state.allowed[[long]7]=$true; $r.typeInWordAllowed=& $q 'type' @{window='mine';text='x'}; $r.macroKeys=& $q 'keys' @{window='mine';keys='%{F11}'}; $state.allowed=@{}
 $program='code'; $r.typeInEditor=& $q 'type' @{window='mine';text='x'}; $r.clickInEditor=& $q 'click' @{window='mine';name='x'}
 $program='powershell'; $r.typeInShell=& $q 'type' @{window='shell';text='x'}
 $state.mode='ask'; $r.askMode=& $q 'click' @{window='mine';name='OK'}; $state.mode='full'; $r.fullMode=& $q 'click' @{window='mine';name='Send';final=$true}
@@ -74,5 +76,5 @@ $r | ConvertTo-Json -Compress`;
   const done = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', '-'], { input: `${body}\n\n`, encoding: 'utf8' });
   const said = JSON.parse(done.stdout.trim().split('\n').pop()!) as Record<string, boolean>;
   const asks = Object.keys(said).filter(name => said[name]).sort();
-  assert.deepEqual(asks, ['altGroup', 'askMode', 'closeTheirs', 'delete', 'final', 'goneControl', 'keysWithId', 'openAddress', 'openArgs', 'openBare', 'openDotted', 'openDownload', 'openMissing', 'openNetwork', 'openNewSite', 'openOddFile', 'openPadded', 'openShell', 'openTasks', 'openUnknown', 'openWww', 'run', 'startMenu', 'theirs', 'typeInEditor', 'typeInShell'], done.stderr);
+  assert.deepEqual(asks, ['altGroup', 'askMode', 'closeTheirs', 'delete', 'final', 'goneControl', 'keysWithId', 'macroKeys', 'mouseSpareNames', 'openAddress', 'openArgs', 'openBare', 'openDotted', 'openDownload', 'openMissing', 'openNetwork', 'openNewSite', 'openOddFile', 'openPadded', 'openShell', 'openTasks', 'openUnknown', 'openWww', 'run', 'startMenu', 'theirs', 'typeInEditor', 'typeInShell', 'typeInWord', 'typeSpareMenu'], done.stderr);
 });
