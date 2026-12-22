@@ -277,7 +277,9 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
   if (!tool) return undefined;
   // The model sometimes writes the following steps inside this call's details; left there they would never run.
   const { next: innerNext, also: innerAlso, ...args } = value.args && typeof value.args === 'object' && !Array.isArray(value.args) ? value.args as Record<string, unknown> : {} as Record<string, unknown>;
-  const calls = (list: unknown): Call[] => (Array.isArray(list) ? list : []).slice(0, 30).flatMap((item: { tool?: unknown; args?: unknown }) => {
+  // No fixed number of actions per reply: a batch of independent steps saves a model round trip for each one. Every
+  // action still goes through the same approval and runs in order, stopping at the first failure.
+  const calls = (list: unknown): Call[] => (Array.isArray(list) ? list : []).flatMap((item: { tool?: unknown; args?: unknown }) => {
     const name = COMPUTER_TOOLS.find(known => known === item?.tool);
     return name ? [{ tool: name, args: item.args && typeof item.args === 'object' && !Array.isArray(item.args) ? item.args as Record<string, unknown> : {} }] : [];
   });

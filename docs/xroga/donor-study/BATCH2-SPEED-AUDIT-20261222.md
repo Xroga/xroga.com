@@ -54,18 +54,46 @@ split-text loops that wait on a timer (the NexusAI pattern), word-by-word typewr
 a timer in the finished-reply paint, a first delta held back (barrier test), and any await inside the model
 stream's per-chunk loop.
 
-## Not done in this pass, stated plainly
+## Second pass (same day): limits lifted and waits removed
 
-- No live P50/P90/P95 before/after numbers. They need the running API with real model credentials and the
-  same prompt set; none are on this machine. Nothing here claims a measured speedup in production.
-- The six replacement references for entry 27 (DeepSeek Harness, Vercel AI SDK, assistant-ui, LangGraph,
-  Microsoft Agent Framework, Vercel Chatbot) and entries 28–40 have not been source-read yet.
+- **Planner no longer delays the first words.** The early answer is painted as it streams
+  (`writeWhilePlanning.ts` `EarlyPreview`) and retracted once only if the plan turns out to be a build or action.
+- **Model time limit is now silence, not total time.** `openaiCompat.ts` `watchSilence` re-arms on every byte;
+  `builderAttempt.ts` does the same in stream mode. A model that keeps writing is never cut off; one that goes
+  silent still fails with `generation_timeout`. Endless output is still stopped by the output cap (cost guard).
+- **Builder lookups:** no one-lookup-per-step limit (`loop.ts`); a lookup repeats while it finds new files or
+  notes. The lookup route (`routes/browserBuilder.ts` `/look`) now reads the repository, web search, docs,
+  connected apps and open source at the same time instead of repository first.
+- **Computer agent:** no 30-action cap per batch (`computerStep.ts`). Every action still passes the same
+  approval and runs in order, stopping at the first failure. The agent already had no step limit.
+- **Deploy check:** backoff 250 ms → 3 s instead of fixed pauses (`deployVerify.ts`).
+- **DeepSeek Harness PTC** (MIT, master `9e7a0955`) was read: `PtcCalls` admits one program per session,
+  waits only for cancelled predecessors, and cancels on sandbox-mode or workspace-root change. Xroga's
+  equivalent is the computer step's `also`/`next` batching (read-only looks and the other workers run side by
+  side; anything that changes the computer keeps its order). No second orchestrator was added (INV-01/02).
+
+Kept on purpose (these are genuine guards, not artificial limits): provider pacing `MODEL_PROVIDER_BUSY`,
+cost reservation, output-token caps, tenant checks, approval boundaries, secret-file filtering.
+
+## Check results
+
+- Backend and frontend `tsc --noEmit`: clean.
+- Targeted tests for every changed file pass (computer step and builder routes 80/80, builder attempt 41/41,
+  model transport 39/39 and 23/23, browser builder 111/111, write-while-planning 12/12, registry 123/123).
+- Full backend suite: 6,025 tests, 5,972 pass, 27 fail, 1 cancelled, 25 skipped. The failures need Python,
+  Playwright browsers, a database, or Whop/OAuth/Supabase/Vercel/KMS secrets, none of which are on this
+  machine. The two that were not obviously environmental (`projectRuntime`, `diagnosticCommands`) fail the
+  same way on the original commit `c2b3566e8` ("Production CredentialVault KMS is not configured").
+
+## Not done, stated plainly
+
+- No live P50/P90/P95 before/after numbers: they need the running API with real model credentials. Nothing
+  here claims a measured production speedup.
+- No trace IDs or timing spans yet across UI → API → model → first delta.
+- Remaining hard numbers not yet reviewed: `SOFTWARE_AGENT_MAX_ITERATIONS = 60` (guarded by its own test),
+  computer route `MAX_TOKENS 12_000`, `MAX_IMAGES_PER_TURN = 3`, synthesis caps in the older engine (not on
+  the chat path).
+- Batch 2 entries 28–40 and the other five entry-27 references (Vercel AI SDK, assistant-ui, LangGraph,
+  Microsoft Agent Framework, Vercel Chatbot) are not source-read yet; the single-conversation multi-project
+  acceptance test is not built.
 - Nothing pushed or deployed.
-
-## Next steps
-
-1. Plan gate: show the early answer's text as soon as it streams, and retract it only if the plan says the
-   turn is a build or action. This removes the planner from time-to-first-text for ordinary questions at the
-   cost of a brief retraction on build prompts. Needs the owner's yes because it changes what users see.
-2. Trace IDs and timing spans across UI → API → model → first delta, so P50/P90/P95 can be measured.
-3. Source-read the six entry-27 replacements and entries 28–40, starting with DeepSeek Harness PTC.

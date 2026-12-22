@@ -211,17 +211,17 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
   const { repo, branch, read, search, web, app, docs, open: repositories } = body.data;
   try {
     const context = requireTenantContext(req.tenantContext);
-    let files: Record<string, string> = {};
-    let symbols = '';
-    if (repo && (read.length || search.length)) {
+    // The repository, search, documentation, connected apps and open source are independent: all start at once, and
+    // the slowest one alone sets how long the lookup takes. Results are kept in this order.
+    const readRepository = async (): Promise<{ files: Record<string, string>; symbols: string }> => {
+      if (!repo || !(read.length || search.length)) return { files: {}, symbols: '' };
       const { fetchRepositoryTextFilesFromGitHub } = await import('../services/integrations/githubDeploy.js');
       const snapshot = await fetchRepositoryTextFilesFromGitHub(context.userId, repo, branch ?? 'main', context);
-      files = lookInRepository(snapshot, read, search);
+      const found = lookInRepository(snapshot, read, search);
       // Secret files were never given to the model, so they are not searched for names either.
       const open = snapshot.filter((file) => !SECRET_FILE.test(file.path));
-      symbols = [symbolNotes(open, search), dependentNotes(open, Object.keys(files))].filter(Boolean).join('\n\n');
-    }
-    // Search, documentation and connected apps are asked at the same time and kept in this order.
+      return { files: found, symbols: [symbolNotes(open, search), dependentNotes(open, Object.keys(found))].filter(Boolean).join('\n\n') };
+    };
     const searchWeb = async () => {
       if (!web.length) return '';
       const [{ executeWorkspacePublicSearch }, { presentResearchResult }] = await Promise.all([import('../ai/parallelApproval.js'), import('../services/integrations/researchResult.js')]);
@@ -229,7 +229,8 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       return searched ? presentResearchResult({ ok: true, operation: 'search', result: searched.result }, undefined).sources.slice(0, 6)
         .map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000) : '';
     };
-    const notes = (await Promise.all([symbols, searchWeb(), docs.length ? readPackageDocs(docs) : '', app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories)])).filter(Boolean).join('\n\n');
+    const [{ files, symbols }, ...others] = await Promise.all([readRepository(), searchWeb(), docs.length ? readPackageDocs(docs) : '', app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories)]);
+    const notes = [symbols, ...others].filter(Boolean).join('\n\n');
     return res.json({ files, notes });
   } catch {
     return res.status(502).json({ error: 'The lookup could not be completed.' });
