@@ -25,3 +25,18 @@ test('a toolkit detail without auth_schemes takes its sign-in methods from auth_
   const categories = await listComposioCatalogCategories();
   assert.deepEqual(categories.map(category => category.id), ['crm', 'popular', 'productivity']);
 });
+
+test('an expired connection says to reconnect the app instead of a generic failure', async (t) => {
+  const previousFetch = globalThis.fetch, previousKey = process.env.COMPOSIO_API_KEY;
+  process.env.COMPOSIO_API_KEY = 'fixture-only';
+  // The provider's live answer for an account it still listed as ACTIVE (2026-12-22, Canva MCP).
+  globalThis.fetch = (async () => Response.json({ error: { message: "Connected account ca_x for toolkit 'canva_mcp' is in EXPIRED state",
+    code: 1820, slug: 'ActionExecute_ConnectedAccountExpired', status: 410 } }, { status: 410 })) as typeof fetch;
+  t.after(() => { globalThis.fetch = previousFetch; if (previousKey === undefined) delete process.env.COMPOSIO_API_KEY; else process.env.COMPOSIO_API_KEY = previousKey; });
+  await assert.rejects(getComposioCatalogToolkit('expiredapp'), (error: Error & { providerMessage?: string }) => {
+    assert.match(error.message, /connection has expired\. Reconnect the app in Plugins/);
+    assert.match(String(error.providerMessage), /EXPIRED state/);
+    assert.doesNotMatch(String(error.providerMessage), /composio/i);
+    return true;
+  });
+});

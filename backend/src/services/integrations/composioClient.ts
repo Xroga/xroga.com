@@ -1610,6 +1610,9 @@ async function composioRequest<T>(
         message = 'The requested Xroga Connect resource was not found.';
       } else if (response.status === 409) {
         message = 'Xroga Connect reported a conflict with this app request. Refresh the connection and try again.';
+      } else if (response.status === 410 || /ConnectedAccountExpired/i.test(String((payload as { error?: { slug?: unknown } } | null)?.error?.slug ?? ''))) {
+        // Seen live: an account the provider still lists as ACTIVE refuses to run because its sign-in expired. Nothing ran.
+        message = 'This app connection has expired. Reconnect the app in Plugins, then ask again.';
       } else if (response.status === 408) {
         message = 'Xroga Connect request timed out.';
       } else if (response.status === 413) {
