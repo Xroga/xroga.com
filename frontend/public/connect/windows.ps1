@@ -551,6 +551,19 @@ Add-Type -Namespace Xroga -Name Mouse -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, int data, int extra);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, int extra);
 [System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);
+[System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern System.IntPtr CreateJobObject(System.IntPtr security, string name);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern bool AssignProcessToJobObject(System.IntPtr job, System.IntPtr process);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool QueryInformationJobObject(System.IntPtr job, int what, System.IntPtr into, int size, System.IntPtr used);
+// Every program a command started, also those whose own starter has already ended.
+public static int[] JobPrograms(System.IntPtr job) {
+  int size = 8 + 1024 * System.IntPtr.Size; System.IntPtr into = System.Runtime.InteropServices.Marshal.AllocHGlobal(size);
+  try {
+    if (!QueryInformationJobObject(job, 3, into, size, System.IntPtr.Zero)) return new int[0];
+    int[] ids = new int[System.Runtime.InteropServices.Marshal.ReadInt32(into, 4)];
+    for (int i = 0; i < ids.Length; i++) ids[i] = (int)System.Runtime.InteropServices.Marshal.ReadIntPtr(into, 8 + i * System.IntPtr.Size);
+    return ids;
+  } finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(into); }
+}
 public struct Last { public uint size; public uint time; }
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref Last info);
 public static uint LastInput() { Last i = new Last(); i.size = 8; GetLastInputInfo(ref i); return i.time; }
@@ -1674,6 +1687,11 @@ function Read-Job($job) {
       } finally { $stream.Dispose() }
     }
   }
+  if (-not $job.process.HasExited -and -not $job.left) { $job.left = Get-LeftOpen $job }
+  if ($job.left -and -not $job.process.HasExited) {
+    return @{ id = $job.id; running = $false; exitCode = $null; leftOpen = @($job.left); output = (Hide-Secrets $text)
+      note = "The command itself has finished. $(@($job.left) -join ', '), which it opened, is still open and keeps its last output back: check the result itself (the file it made). An open program is not unfinished work; if it is an installer still working, wait {process, gone:true}." }
+  }
   $done = $job.process.HasExited
   $code = $null
   if ($done -and $job.copies) {
@@ -1689,6 +1707,29 @@ function Read-Job($job) {
   $answer = @{ id = $job.id; running = -not $done; exitCode = $code; output = (Hide-Secrets $text) }
   if ($job.sandbox) { $why = Get-SandboxWhy $text $job.network; if ($why) { $answer.note = $why } }
   return $answer
+}
+
+# A script that opens a program and ends leaves its shell waiting for as long as that program stays open, because the
+# program inherited its output (seen 2026-12-23: a 1 second script "running" until Blender was closed; execa and Node
+# tell a program's exit from the closing of its streams for the same reason). The command is over when nothing it
+# started itself is alive, a program further down is, and the shell has done and said nothing for 5 seconds.
+function Get-LeftOpen($job) {
+  if (-not $job.group) { return }
+  $now = Get-Date
+  $job.process.Refresh()
+  $mark = '{0}/{1}' -f $job.process.TotalProcessorTime.Ticks, (@($job.sinks | ForEach-Object { $_.Length }) -join '+')
+  if ($job.still -ne $mark) { $job.still = $mark; $job.stillSince = $now; return }
+  if (($now - $job.stillSince).TotalSeconds -lt 5) { return }
+  $job.stillSince = $now   # looked at again in 5 seconds, not on every read
+  $shell = $job.process.Id
+  $ids = @([Xroga.Mouse]::JobPrograms($job.group) | Where-Object { $_ -ne $shell })
+  if (-not $ids.Count) { return }
+  $rows = @(Get-CimInstance Win32_Process -Filter (($ids | ForEach-Object { "ProcessId=$_" }) -join ' OR ') -Property ProcessId, ParentProcessId, Name | Where-Object { $_.Name -ne 'conhost.exe' })
+  # What only passes text on (a pipe to findstr) is itself waiting for the program that stayed open.
+  if (@($rows | Where-Object { $_.ParentProcessId -eq $shell -and $_.Name -notmatch '^(findstr|find|more|sort|tee|grep|tail|head|cat)\.' }).Count) { return }
+  $alive = @($rows | ForEach-Object { [int]$_.ProcessId }) + $shell
+  $left = @($rows | Where-Object { $alive -notcontains [int]$_.ParentProcessId } | ForEach-Object { $_.Name } | Sort-Object -Unique)
+  if ($left.Count) { return $left }
 }
 
 # What a sandbox refused reads like any other error, so it is said what it was and what to do next (idea: Fence's monitor).
@@ -1815,6 +1856,8 @@ function Start-Job-Here([string]$file, [string]$arguments, [string]$cwd, $job) {
   $job.process = [Diagnostics.Process]::Start($start)
   # A render or a build uses every core. It is as fast on an idle computer, and gives way to the person and their browser.
   try { $job.process.PriorityClass = 'BelowNormal' } catch {}
+  # Kept together, so that a program it leaves open can be told from the command itself (Get-LeftOpen).
+  try { $group = [Xroga.Mouse]::CreateJobObject([IntPtr]::Zero, $null); if ([Xroga.Mouse]::AssignProcessToJobObject($group, $job.process.Handle)) { $job.group = $group } } catch {}
   $job.sinks = @(foreach ($name in $job.out, $job.err) { New-Object IO.FileStream($name, 'Create', 'Write', 'ReadWrite', 1) })
   $job.copies = @($job.process.StandardOutput.BaseStream.CopyToAsync($job.sinks[0]), $job.process.StandardError.BaseStream.CopyToAsync($job.sinks[1]))
 }
@@ -2394,7 +2437,11 @@ function Invoke-Work([string]$op, $a) {
         $file = if ($a.path) { Resolve-Safe $a.path }
         do {
           $found = if ($file) { Test-Path -LiteralPath $file } else { [bool](Get-Process -Name ([string]$a.process) -ErrorAction SilentlyContinue) }
-          if ($found -ne [bool]$a.gone) { return @{ done = $true } }
+          if ($found -ne [bool]$a.gone) {
+            if ($file -and $found) { $item = Get-Item -LiteralPath $file -Force; return @{ done = $true; size = $(if ($item.PSIsContainer) { -1 } else { $item.Length }); changed = [int64]($item.LastWriteTimeUtc - [datetime]'1970-01-01').TotalMilliseconds } }
+            return @{ done = $true }
+          }
+          if ($a.now) { break }
           Start-Sleep -Milliseconds 400
         } while ((Get-Date) -lt $until)
         return @{ done = $false; note = 'Not yet. Wait again.' }
@@ -2449,7 +2496,7 @@ function Invoke-Work([string]$op, $a) {
       if ($a.cwd) { $cwd = Resolve-Safe $a.cwd }
       # One installer, download or build at a time: the same command still running is reported, not started twice
       # (idea: pg-boss singletonKey, Graphile Worker job_key). again:true starts another on purpose.
-      $same = @($state.jobs.Values | Where-Object { $_.command -ceq $command -and $_.cwd -eq $cwd -and $_.admin -eq ($a.admin -eq $true) -and -not $_.process.HasExited })
+      $same = @($state.jobs.Values | Where-Object { $_.command -ceq $command -and $_.cwd -eq $cwd -and $_.admin -eq ($a.admin -eq $true) -and -not $_.left -and -not $_.process.HasExited })
       if ($same.Count -and $a.again -ne $true) {
         $read = Read-Job $same[0]
         $read.alreadyRunning = $true
@@ -2512,7 +2559,7 @@ function Invoke-Work([string]$op, $a) {
     'output' {
       # Without a number: what this connection has started, so a new conversation can pick one up (idea: tmux list-sessions).
       if ($null -eq $a.id) {
-        return @{ commands = @($state.jobs.Keys | Sort-Object | ForEach-Object { $j = $state.jobs[$_]; $line = Hide-Secrets ([string]$j.command); @{ id = $j.id; command = $line.Substring(0, [Math]::Min(200, $line.Length)); running = -not $j.process.HasExited } }) }
+        return @{ commands = @($state.jobs.Keys | Sort-Object | ForEach-Object { $j = $state.jobs[$_]; $line = Hide-Secrets ([string]$j.command); @{ id = $j.id; command = $line.Substring(0, [Math]::Min(200, $line.Length)); running = -not ($j.left -or $j.process.HasExited) } }) }
       }
       $job = $state.jobs[[int]$a.id]
       if (-not $job) { throw 'No such command.' }
@@ -2813,7 +2860,7 @@ function Receive-Request($client) {
       Send-Response $stream 200 $origin @{ ok = $true; result = @{ mode = $state.mode } }
     } elseif ($path -eq '/update') {
       # Asked by the website before a new task, never during one. Nothing running is ever cut off for it.
-      $busy = @($state.jobs.Values | Where-Object { -not $_.process.HasExited }).Count -or (Test-AdminSession)
+      $busy = @($state.jobs.Values | Where-Object { -not $_.left -and -not $_.process.HasExited }).Count -or (Test-AdminSession)
       $fresh = ''
       if ($state.source -and -not $busy) { try { $fresh = [string](Invoke-RestMethod -UseBasicParsing -TimeoutSec 8 "$($origins[0])/connect/windows.ps1") } catch {} }
       $updating = $false
