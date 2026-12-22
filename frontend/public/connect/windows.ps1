@@ -255,9 +255,10 @@ function Test-Harm([string]$op, $a) {
   if ($op -ne 'window') {
     $program = ''; try { $program = (Get-Process -Id $window.processId -ErrorAction Stop).ProcessName } catch { return $true }
     if ($program -in $runsWhatIsTyped) { return $true }
-    # The script editor and the macro list of Office ask every time, also in a window that was allowed.
+    # The script editor and the macro list of Office ask every time, also in a window that was allowed: a press on Run there
+    # runs code just as typing it does, so no kind of step is left out.
     if ($op -eq 'keys' -and [string]$a.keys -match '%' -and [string]$a.keys -match '(?i)\{F(8|11)\b') { return $true }
-    if ($op -in 'type', 'keys' -and [string]$window.element.Current.ClassName -match '(?i)^wndclass_desked_gsk') { return $true }
+    if ([string]$window.element.Current.ClassName -match '(?i)^wndclass_desked_gsk') { return $true }
   }
   $mine = $state.own.ContainsKey($handle) -or ($state.ownProcess -contains $window.processId)
   if ($mine -and ($op -notin 'type', 'keys' -or $program -in $onlyWrites)) { return $false }

@@ -48,7 +48,7 @@ test('"Approve for me" lets ordinary work through, and still asks for what runs 
 $ast=[Management.Automation.Language.Parser]::ParseFile('${file.replace(/'/g, "''")}',[ref]$null,[ref]$null)
 foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in 'Test-NeedsApproval','Test-Harm','Format-Target','Get-Target','Test-Autostart','Get-Handle'){ Invoke-Expression $f.Extent.Text } }
 $line=(Get-Content -LiteralPath '${file.replace(/'/g, "''")}' | Where-Object { $_ -like '$runsWhatIsTyped =*' -or $_ -like '$readOnlyCommand =*' -or $_ -like '$onlyWrites =*' -or $_ -like '$plainFiles =*' }); $line | ForEach-Object { Invoke-Expression $_ }
-function Find-Window($t){ if($t -eq 'mine'){@{processId=$PID;element=@{Current=@{NativeWindowHandle=7}}}} elseif($t -eq 'shell'){@{processId=$PID;element=@{Current=@{NativeWindowHandle=9}}}} else {@{processId=$PID;element=@{Current=@{NativeWindowHandle=8}}}} }
+function Find-Window($t){ if($t -eq 'mine'){@{processId=$PID;element=@{Current=@{NativeWindowHandle=7}}}} elseif($t -eq 'script'){@{processId=$PID;element=@{Current=@{NativeWindowHandle=7;ClassName='wndclass_desked_gsk'}}}} elseif($t -eq 'shell'){@{processId=$PID;element=@{Current=@{NativeWindowHandle=9}}}} else {@{processId=$PID;element=@{Current=@{NativeWindowHandle=8}}}} }
 $program='notepad'
 function Get-Process { [pscustomobject]@{ProcessName=$script:program} }
 $state=@{mode='auto';own=@{[long]7=$true;[long]9=$true};ownProcess=@();allowed=@{};hosts=@{'known.example'=$true};controls=@{}}
@@ -67,7 +67,7 @@ $r.altGroup=& $q 'keys' @{window='mine';keys='%(a{TAB})'}; $r.save=& $q 'keys' @
 $r.openNewSite=& $q 'open' @{target='https://new.example/secret'}; $r.openKnownSite=& $q 'open' @{target='https://known.example/page'}
 $r.startMenu=& $q 'keys' @{window='mine';keys='^{ESC}'}; $r.goneControl=& $q 'click' @{window='mine';id=5}; $r.typeInOwn=& $q 'type' @{window='mine';text='x'}
 $r.mouseSpareNames=& $q 'mouse' @{window='mine';id=5;names=@('x')}; $r.typeSpareMenu=& $q 'type' @{window='mine';id=5;menu='x';text='a'}; $r.clickNames=& $q 'click' @{window='mine';id=5;names=@('x')}
-$program='winword'; $r.typeInWord=& $q 'type' @{window='mine';text='x'}; $state.allowed[[long]7]=$true; $r.typeInWordAllowed=& $q 'type' @{window='mine';text='x'}; $r.macroKeys=& $q 'keys' @{window='mine';keys='%{F11}'}; $state.allowed=@{}
+$program='winword'; $r.typeInWord=& $q 'type' @{window='mine';text='x'}; $state.allowed[[long]7]=$true; $r.typeInWordAllowed=& $q 'type' @{window='mine';text='x'}; $r.macroKeys=& $q 'keys' @{window='mine';keys='%{F11}'}; $r.scriptType=& $q 'type' @{window='script';text='x'}; $r.scriptKeys=& $q 'keys' @{window='script';keys='{F5}'}; $r.scriptClick=& $q 'click' @{window='script';name='Run'}; $r.scriptMouse=& $q 'mouse' @{window='script';x=1;y=1}; $r.scriptTable=& $q 'table' @{window='script';row=1;text='x'}; $r.wordClick=& $q 'click' @{window='mine';name='Bold'}; $state.allowed=@{}
 $program='code'; $r.typeInEditor=& $q 'type' @{window='mine';text='x'}; $r.clickInEditor=& $q 'click' @{window='mine';name='x'}
 $program='powershell'; $r.typeInShell=& $q 'type' @{window='shell';text='x'}
 $state.mode='ask'; $r.askMode=& $q 'click' @{window='mine';name='OK'}; $state.mode='full'; $r.fullMode=& $q 'click' @{window='mine';name='Send';final=$true}
@@ -76,5 +76,5 @@ $r | ConvertTo-Json -Compress`;
   const done = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', '-'], { input: `${body}\n\n`, encoding: 'utf8' });
   const said = JSON.parse(done.stdout.trim().split('\n').pop()!) as Record<string, boolean>;
   const asks = Object.keys(said).filter(name => said[name]).sort();
-  assert.deepEqual(asks, ['altGroup', 'askMode', 'closeTheirs', 'delete', 'final', 'goneControl', 'keysWithId', 'macroKeys', 'mouseSpareNames', 'openAddress', 'openArgs', 'openBare', 'openDotted', 'openDownload', 'openMissing', 'openNetwork', 'openNewSite', 'openOddFile', 'openPadded', 'openShell', 'openTasks', 'openUnknown', 'openWww', 'run', 'startMenu', 'theirs', 'typeInEditor', 'typeInShell', 'typeInWord', 'typeSpareMenu'], done.stderr);
+  assert.deepEqual(asks, ['altGroup', 'askMode', 'closeTheirs', 'delete', 'final', 'goneControl', 'keysWithId', 'macroKeys', 'mouseSpareNames', 'openAddress', 'openArgs', 'openBare', 'openDotted', 'openDownload', 'openMissing', 'openNetwork', 'openNewSite', 'openOddFile', 'openPadded', 'openShell', 'openTasks', 'openUnknown', 'openWww', 'run', 'scriptClick', 'scriptKeys', 'scriptMouse', 'scriptTable', 'scriptType', 'startMenu', 'theirs', 'typeInEditor', 'typeInShell', 'typeInWord', 'typeSpareMenu'], done.stderr);
 });
