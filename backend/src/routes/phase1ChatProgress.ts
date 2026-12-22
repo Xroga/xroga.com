@@ -6,6 +6,7 @@ import { resolvePictureBlocks } from '../ai/answerPictures.js';
 import { publicAiText } from '../lib/publicAiIdentity.js';
 import { redactSecrets } from '../lib/truthfulExecution.js';
 import type { AuthRequest } from '../middleware/auth.js';
+import { chatTurns, turnId } from '../ai/turnRelay.js';
 
 /**
  * Optional live progress for the Workspace chat answer lane.
@@ -62,7 +63,7 @@ router.post('/chat', (req: AuthRequest, res, next) => {
   res.flushHeaders?.();
 
   let open = true;
-  const write = (event: string, data: unknown) => {
+  const show = (event: string, data: unknown) => {
     if (!open || res.writableEnded || res.destroyed) return;
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   };
@@ -73,12 +74,30 @@ router.post('/chat', (req: AuthRequest, res, next) => {
   heartbeat.unref?.();
   res.once('close', () => { open = false; clearInterval(heartbeat); });
 
+  // A reconnect for a turn already under way rejoins it: no second model call and no second charge.
+  const owner = typeof req.userId === 'string' && req.userId ? req.userId : undefined;
+  const id = owner ? turnId(req.headers['x-xroga-turn']) : undefined;
+  const joined = owner && id ? chatTurns.rejoin(owner, id) : undefined;
+  if (joined) {
+    const end = () => { open = false; clearInterval(heartbeat); if (!res.writableEnded) res.end(); };
+    for (const event of joined.snapshot) show(event.event, event.data);
+    if (joined.finished) { end(); return; }
+    const stop = joined.listen((event) => { show(event.event, event.data); if (event.event === 'result') end(); });
+    res.once('close', stop);
+    return;
+  }
+  const turn = owner && id ? chatTurns.start(owner, id) : undefined;
+  const write = (event: string, data: unknown, fromHandler = true) => {
+    turn?.send({ event, data }, fromHandler);
+    show(event, data);
+  };
+
   // A long answer reports nothing while the model writes, so this says it is still running, in its own step.
   const sourceUrls = new Set<string>();
   let updates = 0;
   const still = (activityStatus: 'running' | 'completed' | 'failed', text: string) => write('progress', publicAiPayload({
     agent: 'session', status: 'step', activityId: 'still-working', activityStatus, message: text, swarmActivity: text,
-  }));
+  }), false);
   const reminder = setInterval(() => {
     const lines = stillWorking(sourceUrls.size);
     still('running', lines[Math.min(updates++, lines.length - 1)]!);
@@ -119,7 +138,8 @@ router.post('/chat', (req: AuthRequest, res, next) => {
     if (status < 400) preparing('completed', 'Prepared your answer');
     else preparing('failed', 'Could not prepare the answer');
     if (updates) still(status < 400 ? 'completed' : 'failed', status < 400 ? 'Finished the answer' : 'Could not finish the answer');
-    write('result', { status, body });
+    turn?.finish({ event: 'result', data: { status, body } });
+    show('result', { status, body });
     open = false;
     res.end();
     return res;

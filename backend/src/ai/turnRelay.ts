@@ -1,0 +1,91 @@
+/**
+ * One chat turn's stream, kept so a dropped connection can rejoin it (Batch 2 #27; the resumable-stream idea in
+ * Vercel's Chatbot, whose own resume route is an empty 204). A reconnect that names the same turn sees the current
+ * draft, the progress so far and then the rest live, or the finished reply at once. The model is not asked again,
+ * so one turn gives one answer and one charge.
+ *
+ * Scope: keyed by the verified signed-in user and a turn id the browser picks, so one person can never reach
+ * another's turn. Process memory, not durable storage (INV-09): a reconnect that reaches another server
+ * instance, or arrives after the turn is forgotten, simply runs the request again as before.
+ */
+export interface TurnEvent { event: string; data: unknown }
+type Listener = (event: TurnEvent) => void;
+
+interface Turn {
+  progress: Map<string, TurnEvent>;
+  partial?: TurnEvent;
+  result?: TurnEvent;
+  listeners: Set<Listener>;
+  forget?: ReturnType<typeof setTimeout>;
+}
+
+/** A finished reply is kept this long for a reconnect. */
+export const KEEP_FINISHED_MS = 10 * 60_000;
+/** A turn that has heard nothing from its handler for this long is given up, and anyone waiting is told. */
+export const GIVE_UP_SILENT_MS = 5 * 60_000;
+const TURN_ID = /^[A-Za-z0-9_-]{8,80}$/;
+
+export const turnId = (value: unknown): string | undefined => typeof value === 'string' && TURN_ID.test(value) ? value : undefined;
+
+export function createTurnRelay(timing: { later?: (run: () => void, ms: number) => ReturnType<typeof setTimeout> } = {}) {
+  const turns = new Map<string, Turn>();
+  const later = timing.later ?? ((run, ms) => { const timer = setTimeout(run, ms); timer.unref?.(); return timer; });
+  const key = (owner: string, id: string) => `${owner}\u0000${id}`;
+  const forgetIn = (name: string, turn: Turn, ms: number, onForget?: () => void) => {
+    if (turn.forget) clearTimeout(turn.forget);
+    turn.forget = later(() => { if (turns.get(name) === turn) turns.delete(name); onForget?.(); }, ms);
+  };
+  const lost: TurnEvent = { event: 'result', data: { status: 504, body: { error: 'The answer stopped before it finished. Please send it again.', code: 'TURN_LOST' } } };
+
+  return {
+    get size() { return turns.size; },
+
+    /** An existing turn to rejoin: what to show now, and a way to hear the rest. */
+    rejoin(owner: string, id: string): { snapshot: TurnEvent[]; finished: boolean; listen(listener: Listener): () => void } | undefined {
+      const turn = turns.get(key(owner, id));
+      if (!turn) return undefined;
+      const snapshot = [...turn.progress.values(), ...(turn.partial ? [turn.partial] : []), ...(turn.result ? [turn.result] : [])];
+      return {
+        snapshot,
+        finished: Boolean(turn.result),
+        listen: (listener) => { turn.listeners.add(listener); return () => { turn.listeners.delete(listener); }; },
+      };
+    },
+
+    /** A new turn: everything the handler sends goes through `send`, and the reply through `finish`. */
+    start(owner: string, id: string) {
+      const name = key(owner, id);
+      const turn: Turn = { progress: new Map(), listeners: new Set() };
+      turns.set(name, turn);
+      const giveUp = () => forgetIn(name, turn, GIVE_UP_SILENT_MS, () => {
+        if (turn.result) return;
+        for (const listener of [...turn.listeners]) listener(lost);
+      });
+      giveUp();
+      return {
+        send(event: TurnEvent, fromHandler = true) {
+          if (turn.result) return;
+          if (event.event === 'partial') turn.partial = event;
+          else if (event.event === 'progress') {
+            const activity = (event.data as { activityId?: unknown } | null)?.activityId;
+            turn.progress.set(typeof activity === 'string' ? activity : `step-${turn.progress.size}`, event);
+          }
+          for (const listener of [...turn.listeners]) listener(event);
+          if (fromHandler) giveUp();
+        },
+        finish(event: TurnEvent) {
+          if (turn.result) return;
+          turn.result = event;
+          for (const listener of [...turn.listeners]) listener(event);
+          turn.listeners.clear();
+          // A server failure is not kept: asking again should run again, not repeat the failure.
+          const status = Number((event.data as { status?: unknown } | null)?.status ?? 200);
+          if (status >= 500) { if (turn.forget) clearTimeout(turn.forget); turns.delete(name); }
+          else forgetIn(name, turn, KEEP_FINISHED_MS);
+        },
+      };
+    },
+  };
+}
+
+export const chatTurns = createTurnRelay();

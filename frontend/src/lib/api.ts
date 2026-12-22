@@ -1649,9 +1649,40 @@ function browserReader(): { language?: string; timeZone?: string; devices?: stri
  * the final `result` frame is returned (or thrown as an ApiError, exactly like the JSON path).
  * A server that answers with plain JSON is handled too, so this is safe to ship first.
  */
+/** How long to wait before each reconnect to a turn whose stream broke. */
+export const TURN_RECONNECT_WAITS_MS = [300, 1_000, 3_000];
+
+/**
+ * The answer for one chat turn. The turn has an id, so when the connection breaks (a phone losing signal, a
+ * sleeping laptop) the same turn is joined again: the server shows the draft so far and then the rest, or the
+ * finished reply, without asking the model a second time or charging twice. Stop still stops it.
+ */
 export async function phase1ChatWithProgress(
   body: Record<string, unknown>,
-  options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void } = {},
+  options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void; turnId?: string; waits?: readonly number[] } = {},
+): Promise<Phase1ChatResult> {
+  const turn = options.turnId ?? globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  const waits = options.waits ?? TURN_RECONNECT_WAITS_MS;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await phase1ChatTurn(body, options, turn);
+    } catch (error) {
+      options.signal?.throwIfAborted();
+      const broken = !(error instanceof ApiError) || error.status === 0 || (error.data as { code?: unknown } | undefined)?.code === 'STREAM_CUT';
+      if (!broken || attempt >= waits.length) throw error;
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => { options.signal?.removeEventListener('abort', stop); resolve(); }, waits[attempt]);
+        const stop = () => { clearTimeout(timer); reject(options.signal?.reason); };
+        options.signal?.addEventListener('abort', stop, { once: true });
+      });
+    }
+  }
+}
+
+async function phase1ChatTurn(
+  body: Record<string, unknown>,
+  options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void },
+  turn: string,
 ): Promise<Phase1ChatResult> {
   const token = await getAccessToken();
   const res = await fetchApiResponse(`${API_URL}/api/phase1/chat`, {
@@ -1660,6 +1691,7 @@ export async function phase1ChatWithProgress(
     headers: {
       'Content-Type': 'application/json',
       Accept: 'text/event-stream, application/json;q=0.9',
+      'X-Xroga-Turn': turn,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({ ...body, reader: browserReader() }),
@@ -1675,7 +1707,10 @@ export async function phase1ChatWithProgress(
   let buffer = '';
   let result: { status: number; body: Record<string, unknown> } | null = null;
   for (;;) {
-    const { done, value } = await reader.read();
+    const { done, value } = await reader.read().catch((error: unknown) => {
+      options.signal?.throwIfAborted();
+      throw new ApiError('The connection broke while the answer was being written.', 0, { code: 'STREAM_CUT', cause: String(error) });
+    });
     if (value) buffer += decoder.decode(value, { stream: !done });
     let boundary = buffer.indexOf('\n\n');
     while (boundary !== -1) {
@@ -1695,7 +1730,7 @@ export async function phase1ChatWithProgress(
     }
     if (done) break;
   }
-  if (!result) throw new ApiError('The reply ended before it was complete. Please send it again.', 502, {});
+  if (!result) throw new ApiError('The reply ended before it was complete. Please send it again.', 502, { code: 'STREAM_CUT' });
   if (result.status >= 400) {
     const data = result.body ?? {};
     throw new ApiError(typeof data.error === 'string' ? data.error : `Request failed (${result.status})`, result.status, data);

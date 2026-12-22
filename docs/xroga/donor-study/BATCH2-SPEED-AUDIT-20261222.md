@@ -113,6 +113,31 @@ Limits reviewed and kept, with the reason:
 
 Composio apps, plugins and custom MCPs in the Workspace are being done in a separate session on its own branch.
 
+## Entry-27 references, read at source (engineering references, not runtime dependencies)
+
+| Reference | Licence, commit read | Adopted in Xroga | Avoided (inherited limit) |
+|-----------|----------------------|------------------|---------------------------|
+| Vercel Chatbot | Apache-2.0, `a8989b5` | The resumable-stream idea, done for real (see below). | `export const maxDuration = 60`; `stopWhen: isStepCount(5)`; `smoothStream({ chunking: "word" })`. Its resume route `app/(chat)/api/chat/[id]/stream/route.ts` only returns 204, so its advertised resume does not work. |
+| Vercel AI SDK | Apache-2.0, `c8bde59` | Confirms Xroga's design: tool calls in one step start together with results kept in order, nothing new starts after cancel or failure (`tool-call-concurrency.ts` `mapWithConcurrency`); approval decided per call (auto, ask the user, denied) before execution. | `generateText` default `stopWhen = isStepCount(1)`; `smoothStream` pacing. |
+| assistant-ui | MIT, `2cbc312` | n/a (Xroga already paints text as it arrives). | `useSmooth` reveals received text frame by frame with a drain time. |
+| LangGraph JS | MIT, `bb9e12c` | Interrupt-before for approval maps to Xroga's existing approval boundary; no new graph runtime (INV-01/02). | Default `recursionLimit` 25 steps. |
+| Microsoft Agent Framework | MIT, `7e23e3f` | Read-only tools marked never-require-approval matches Xroga's free reads; background agents run concurrently, like the computer agent's side-by-side workers. | Agent loop `DEFAULT_MAX_ITERATIONS = 10`. |
+
+**New: a dropped chat answer is rejoined, not lost and paid twice.** Before, when the browser connection broke
+mid-answer, the server kept writing and charged for the answer (only web search stopped), but the result could
+not be delivered and the person had to ask again. Now each chat request carries a turn id
+(`X-Xroga-Turn`, `frontend/src/lib/api.ts` `phase1ChatWithProgress`). On a broken stream the browser reconnects
+up to three times (0.3 s, 1 s, 3 s) with the same id. The server (`backend/src/ai/turnRelay.ts`, wired in
+`routes/phase1ChatProgress.ts`) shows the draft and progress so far and then the rest live, or the finished reply
+at once, with no second model call. Turns are keyed by the verified user from `phase1AuthMiddleware` plus the id,
+so one person never reaches another's turn. Server failures (5xx) are not replayed. A turn whose handler goes
+silent for 5 minutes is given up and anyone waiting is told to send again. Finished replies are kept 10 minutes.
+This is process memory, not durable storage: a reconnect that reaches another server instance runs the request
+again as before. Tests: `backend/src/routes/phase1ChatResume.test.ts` (5), `frontend/src/lib/chatTurnReconnect.test.ts` (4).
+
+The latency guard now also fails on these inherited defaults: `maxDuration` exports, `smoothStream`, small fixed
+step counts, small `recursionLimit`, `useSmooth`.
+
 ## Not done, stated plainly
 
 - No live P50/P90/P95 before/after numbers: they need the running API with real model credentials. Nothing
@@ -120,8 +145,10 @@ Composio apps, plugins and custom MCPs in the Workspace are being done in a sepa
 - No trace IDs or timing spans yet across UI → API → model → first delta.
 - Entries 28–40 were worked from the review's evidence and the existing code, not by cloning each upstream
   repository; their upstream source has not been read line by line.
-- The other five entry-27 references (Vercel AI SDK, assistant-ui, LangGraph, Microsoft Agent Framework,
-  Vercel Chatbot) are not source-read yet.
+- Chat turn rejoin is per server instance. Making it survive across instances needs a shared store (for example
+  the existing database) and is not done.
+- Pressing Stop in the chat still lets the server finish the answer it was writing (only web search stops), so
+  it is still charged. Not changed here.
 - Runtime items that need real infrastructure to prove: read-only Supabase project inspector (30), preview
   database branches (31), durable queue fence (32), webhook crash-after-receipt test on the live billing path (28).
 - The single-conversation multi-project acceptance test is not built.
