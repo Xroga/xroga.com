@@ -10,20 +10,29 @@
   "scope": "Computer Agent: no counter of repeated steps ends a task any more (the model is told ever more firmly and finishes, or Stop, or the balance ends it); a task resumed after a closed page, a reload or a lost connection keeps one run id, answers an already finished builder, app or browser job from its receipt instead of doing it again, and is told how to find the commands still running on the computer; long histories keep a ledger of the steps left out of the model's context; the install, Blender, video and image playbooks install a missing tool and carry on and never stop after two attempts.",
   "changedFiles": [
     "backend/src/ai/computerSkills.ts",
+    "backend/src/ai/computerStep.test.ts",
+    "backend/src/ai/computerStep.ts",
+    "backend/src/ai/openaiCompat.egress.test.ts",
+    "backend/src/ai/openaiCompat.ts",
+    "backend/src/routes/computer.ts",
+    "backend/src/workers/stallRace.test.ts",
+    "backend/src/workers/stallRace.ts",
     "docs/xroga/donor-study/COMPUTER-AGENT-PROOF-20261222.md",
     "docs/xroga/missions/computer-agent-unblock-20261222.json",
+    "frontend/public/connect/unix.py",
+    "frontend/public/connect/windows.ps1",
     "frontend/src/lib/computer/agent.test.ts",
     "frontend/src/lib/computer/agent.ts",
+    "frontend/src/lib/computer/checkpoint.test.ts",
     "frontend/src/lib/computer/checkpoint.ts",
+    "frontend/src/lib/computer/controls.test.ts",
     "frontend/src/lib/computer/resume.test.ts",
     "frontend/src/lib/computer/store.ts",
-    "backend/src/ai/computerStep.ts",
-    "backend/src/ai/computerStep.test.ts",
-    "backend/src/routes/computer.ts"
+    "frontend/src/lib/computer/usbcache.test.ts"
   ],
   "decisions": {
     "keep": [
-      "The helper permission modes and their approval rules (autostart.test.ts pins them): click, type, keys, mouse, open and every non-trivial run still ask outside Full access",
+      "Ask mode and Full access keep their approval rules. In \"Approve for me\" delete, registry, endprocess, share, input, record, autostart paths and every run that is not read-only still ask.",
       "User Stop, plan balance, per-task cost reservation, refusal of consequential actions without consent"
     ],
     "extend": [
@@ -53,8 +62,8 @@
       "description": "The saved task stays per account and per chat in this browser; the run id is a random UUID used only as the lease name and in the saved record."
     },
     "approval": {
-      "changed": false,
-      "description": "No approval rule changed. A resumed task asks for approval exactly as a new one does. Playbook text says the permission prompt is the person's consent for an install."
+      "changed": true,
+      "description": "Founder direction 2026-12-22 (remove self-made restrictions, do not disturb the person). Windows helper, \"Approve for me\" only: opening a program or file by name, and working in a window Xroga opened, no longer ask; a window the person already had asks once per connection; see, ocr, clipboard write and stopping Xroga's own command no longer ask. Still asks: a step the model marks final (sends, posts, buys, pays, publishes, deletes for good), typing into shells, terminals, Explorer or Registry Editor; typing into any other program not on a short list of plain ones (once per window); Start menu and program-switch keys; open with arguments, of a network path, of anything but a folder, plain document or installed program, of an address with a query, or of a new site (once per site); a control id read from another window (judged by its real window); and closing the person's own window. Limit: whether a click is final is the model's own mark; the helper cannot tell a Send button from another."
     },
     "credentials": {
       "changed": false,
@@ -85,15 +94,24 @@
       "scope": "Playbook text still loads and matches.",
       "negative": false,
       "reference": "backend/src/ai/computerStep.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/openaiCompat.egress.test.ts backend/src/workers/stallRace.test.ts frontend/src/lib/computer/controls.test.ts",
+      "scope": "A silent stream is settled when stopped; a silent call is raced; Store apps are one window.",
+      "negative": true,
+      "reference": "backend/src/ai/openaiCompat.egress.test.ts"
     }
   ],
   "rollout": "Frontend changes need a web release; playbook changes need an API release. Owner release approval is required before either.",
   "rollback": "Redeploy the previous web deployment and API revision.",
   "knownGaps": [
-    "Real runs used the real loop, checkpoint store and Windows helper with a scripted stand-in for the model (no model key on the development PC). The live DeepSeek model on the same prompts is not measured.",
+    "The live model finished the video task on 2026-12-22. It has not yet driven a program's window end to end: that run hit the Store app defect fixed after d95b8b148.",
     "The saved task lives in this browser's storage: resuming from another browser or device is not possible.",
-    "Mac and Linux helpers were not run in this session.",
-    "Click, type, keys, mouse and open ask for approval for every call outside Full access: a long task that drives a program's window needs Full access or many Allow clicks. Changing that is the owner's decision."
+    "macOS was not run. Linux ran 14 of 15 checks in WSL2; its window reading needs packages that were not installed.",
+    "Click, type, keys, mouse and open ask for approval for every call outside Full access: a long task that drives a program's window needs Full access or many Allow clicks. Changing that is the owner's decision.",
+    "Working behind the person's windows is Windows only. Mac and Linux still use the screen and keep the older approval rule.",
+    "The background way of working has been run by script on this PC, not yet by the live model.",
+    "In Ask mode a window Xroga opened is not closed at the end, because closing it would need one more approval."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
@@ -104,7 +122,7 @@
   "release": {
     "state": "BLOCKED",
     "blockers": [
-      "Owner release approval; live signed-in run with the real model."
+      "Owner release approval for the background-work commit (web first, then API)."
     ],
     "authenticatedE2e": "BLOCKED",
     "stagedSecurity": "NOT_APPLICABLE",

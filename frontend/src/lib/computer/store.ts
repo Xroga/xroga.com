@@ -305,7 +305,9 @@ export const computer = {
         approve: (name, args, approveSignal) => new Promise<boolean>(resolve => {
           const answer = (allowed: boolean) => { change({ pending: undefined }); resolve(allowed); };
           approveSignal.addEventListener('abort', () => answer(false), { once: true });
-          change({ pending: { text: describeCall(name, args), answer } });
+          // In "Approve for me" one yes covers the ordinary work in that window; what it covers is said where it is given.
+          const covers = state.mode === 'auto' && args.window && args.final !== true && ['click', 'type', 'keys', 'mouse'].includes(name);
+          change({ pending: { text: `${describeCall(name, args)}${args.final === true ? ' (this sends, pays, publishes or deletes for good)' : covers ? ' (and go on working in this window)' : ''}`, answer } });
         }),
         onStep: text => { steps.push(text); onStep(text); },
         onProgress,

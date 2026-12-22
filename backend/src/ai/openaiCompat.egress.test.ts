@@ -48,6 +48,8 @@ function admitted(t:TestContext,modelId:ModelId='deepseek_v4_1_flash_1017',settl
     if(url.pathname==='/rest/v1/model_provider_health')return Response.json(null);
     if(url.pathname.endsWith('/reserve_xroga_provider_budget')){
       assert.equal(b.p_user_id,owner);
+      // The database column is a UUID: anything else is refused there, so it is refused here too.
+      assert.match(b.p_idempotency_key,/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
       const r={id:randomUUID(),user_id:owner,status:'reserved',idempotency_key:b.p_idempotency_key,internal_route:b.p_internal_route,purpose:b.p_purpose,
         price_version:b.p_price_version,estimated_input_tokens:b.p_estimated_input_tokens,maximum_output_tokens:b.p_maximum_output_tokens,reserved_micro_usd:b.p_reservation_micro_usd};
       reservations.set(r.id,r);return Response.json(r);
@@ -461,4 +463,23 @@ test('a listening Workspace sees streamed text early, while settlement and the r
   withUsage=false;shown.length=0;
   await assert.rejects(withPartialSink(text=>shown.push(text),()=>run(chatCompletionStream,[{role:'user',content:'a second ordinary source'}],opts)),{code:'MODEL_DESTINATION_DENIED'});
   assert.deepEqual(shown,['safe stream']);assert.equal(settlements.length,1);
+});
+
+test('a stream that sends its headers and then nothing is settled for what was sent when it is stopped, never held',async t=>{
+  const accounting:AccountingCalls={settlements:[],usage:[],releases:[]};
+  const mode=process.env.ZURELAY_STREAM_USAGE_VERIFIED;process.env.ZURELAY_STREAM_USAGE_VERIFIED='1';
+  t.after(()=>{if(mode===undefined)delete process.env.ZURELAY_STREAM_USAGE_VERIFIED;else process.env.ZURELAY_STREAM_USAGE_VERIFIED=mode;});
+  const stop=new AbortController();
+  const run=admitted(t,'deepseek_v4_1_flash_1017',[],accounting),delegate=globalThis.fetch;
+  t.mock.method(globalThis,'fetch',async(input:Parameters<typeof fetch>[0],init?:RequestInit)=>{
+    if(new URL(String(input)).origin!=='https://api.zurelay.com')return delegate(input,init);
+    setTimeout(()=>stop.abort(),200);
+    const body=new ReadableStream<Uint8Array>({start(out){init?.signal?.addEventListener('abort',()=>out.error(new DOMException('This operation was aborted','AbortError')),{once:true});}});
+    return new Response(body,{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-request','x-zurelay-model':'deepseek-v4.1-flash-1214'}});
+  });
+  await assert.rejects(run(chatCompletionStream,[{role:'user',content:'ordinary private source'}],{maxTokens:64,signal:stop.signal}),{code:'BUILD_CANCELLED'});
+  assert.equal(accounting.settlements.length,1);
+  assert.equal(accounting.settlements[0]!.p_output_tokens,0);
+  assert.ok(Number(accounting.settlements[0]!.p_actual_input_tokens)>0);
+  assert.equal(accounting.releases.length,0);
 });

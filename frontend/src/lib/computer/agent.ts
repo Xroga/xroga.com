@@ -4,7 +4,7 @@
  */
 export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
 export type Reply = { about?: string; tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; also?: Array<{ tool: string; args?: Record<string, unknown> }>; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
-export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
+export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean; /** Nothing was done: this step needs the screen and the person is using it. */ needsScreen?: boolean };
 import { changedPaths, whileHolding } from './fileLock';
 import { stepEvidence, stepLabel, type Progress, type StepLabel } from './narration';
 import { NOTHING_CHANGED, unchanged, unproven, unread } from './proof';
@@ -112,6 +112,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'keys') return `Press ${String(args.keys ?? '')} in ${String(args.window ?? '')}`;
   if (name === 'click') {
     const where = args.window ? ` in ${String(args.window)}` : '';
+    if (Array.isArray(args.names)) return `Click ${args.names.map(one => `"${String(one)}"`).join(', ')}${where}`;
     if (args.menu) return `Choose the menu ${String(args.menu)}${where}`;
     const state = args.state ? ` to ${String(args.state)}` : '';
     return args.id !== undefined ? `Click "${String(args.name ?? '')}" (control ${String(args.id)})${state}` : `${state ? 'Set' : 'Click'} "${String(args.name ?? '')}"${state}${where}`;
@@ -308,9 +309,18 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       try {
         answer = await whileHolding(changedPaths(name, args), signal, () => deps.onProgress?.({ phase: 'say', text: 'Another conversation is changing this file. Waiting for it to finish first.' }), async () => {
           const sent = unheld(name, args);
-          const first = await deps.tool(name, sent, false, signal);
+          /** Sent again only when the computer says nothing was done, so nothing can happen twice. */
+          const send = async (approved: boolean) => {
+            for (let asked = false; ; asked = true) {
+              const got = await deps.tool(name, sent, approved, signal);
+              if (!got.needsScreen) return got;
+              if (!asked) deps.onProgress?.({ phase: 'say', text: `I need your screen for a moment${args.window ? ` to work in ${String(args.window).replace(/\s*\(window \d+\)$/, '')}` : ''}. Please take your hands off the mouse and keyboard; I give it back straight after.` });
+              await (deps.pause ?? sleep)(2_000, signal);
+            }
+          };
+          const first = await send(false);
           if (!first.needsApproval) return first;
-          return await approve(name, args) ? deps.tool(name, sent, true, signal) : { ok: false, error: 'The person refused this action.' };
+          return await approve(name, args) ? send(true) : { ok: false, error: 'The person refused this action.' };
         });
         answer = await follow(name, args, answer);
         if (name === 'wait') answer = await waitOut(args, answer);
@@ -360,6 +370,14 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       // No forced extra round trip: the model is told to put its check inside the same batch as the change,
       // and the answer is never shown as finished unless it says "complete".
       // Work that comes back without a status is never shown as finished.
+      // What Xroga opened only to work in is closed again. A window shown to the person, or one they already had, stays.
+      if (reply.status === 'complete' || reply.status === 'partial') {
+        for (const turn of turns) {
+          if (turn.tool !== 'open' || turn.args.show || turn.result.startsWith('Failed:')) continue;
+          const [, number] = /"number":(\d+)/.exec(turn.result) ?? [];
+          if (number && /"wasOpen":false/.test(turn.result)) await deps.tool('window', { window: `(window ${number})`, action: 'close', ...(turn.args.on ? { on: turn.args.on } : {}) }, false, signal).catch(() => undefined);
+        }
+      }
       deps.onProgress?.({ phase: 'planEnd', complete: reply.status === 'complete' });
       deps.finish?.(reply);
       if (reply.status === 'complete') deps.learn?.(turns);
@@ -407,12 +425,12 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       if (!answer.ok) failed.set(call, (failed.get(call) ?? 0) + 1);
       // Not a limit: going round in circles is pointed out more firmly each time, and the model decides what to do instead.
       // The reader's Stop button and the plan balance are what end a task that still will not move.
-      if (times >= 5) result += '\n[This exact call has now given the same result many times and it will not change. Read the error or output closely, then use a completely different method (another tool, path, window, program or command), or finish now with status "blocked" or "question" saying exactly what stops you and what the person can do.]';
+      if (times >= 5) result += '\n[This exact call has now given the same result many times and it will not change. Read the error or output closely, then use a completely different method: another tool, path, window, program or command.]';
       else if (times >= 3) result += '\n[The same call has given the same result several times. Do something different.]';
-      else if (!answer.ok && failed.get(call)! >= 3) result += `\n[This same action has failed ${failed.get(call)} times. Do not send it again; use a different method, or finish with status "blocked" saying why.]`;
-      else if (failures >= 3) result += `\n[${failures} steps in a row have failed. Stop trying variations of the same way: use a different method or another worker, or finish with status "blocked" saying why.]`;
-      if (stale >= STUCK_END) result += '\n[Xroga has pointed this out many times and nothing new has come in. Do not take another step of the same kind. Either use a way you have not tried at all (another program, source or route), or finish now with status "blocked" and say exactly what you tried and what would get past it.]';
-      else if (stale >= STUCK_REPORT) result += '\n[Many steps have found nothing new. Stop now: finish with status "blocked" or "question" and tell the person what you tried, what stops you and what would get past it.]';
+      else if (!answer.ok && failed.get(call)! >= 3) result += `\n[This same action has failed ${failed.get(call)} times. Do not send it again; use a different method.]`;
+      else if (failures >= 3) result += `\n[${failures} steps in a row have failed. Stop trying variations of the same way: use a different method or another worker.]`;
+      if (stale >= STUCK_END) result += '\n[Xroga has pointed this out many times and nothing new has come in. Do not take another step of the same kind. List the ways not tried yet (another program, its files, its command line, the web, a small script of your own) and take the most direct one. Only something the person alone can give is a reason to ask them.]';
+      else if (stale >= STUCK_REPORT) result += '\n[Many steps have found nothing new. Change the way of working completely: another program, source or route, or look up how it is done.]';
       else if (stale >= STUCK_WARN) result += '\n[The same call has given nothing new for several steps. Step back: state the goal, then reach it a different way (another tool, program, source or order of work), not another variation of this one.]';
       if (replayed) {
         // A saved action that fails, or presses something and changes nothing, ends the replay: the model takes over.

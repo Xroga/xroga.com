@@ -48,12 +48,14 @@ export function addArtifact(item: string): void { state = { ...state, artifacts:
 export const checkpoint = (): Readonly<Checkpoint> => state;
 export function clearCheckpoint(): void { state = empty(); dropTask(); try { if (kept) kept.store.removeItem(kept.key); } catch { /* nothing to remove */ } }
 
-/** The block the next worker reads first. Empty until there is something to say. */
+/** The block the next worker reads first. Empty until there is something to say. A goal alone is the request the worker is
+ *  given anyway: sent as a hand-over with "nothing is left", it made the model begin a new task by believing it was done. */
 export function renderCheckpoint(): string[] {
-  if (!state.goal && !state.done.length && !state.remaining.length && !state.blocked.length) return [];
+  const started = state.done.length || state.remaining.length || state.blocked.length;
+  if (!started && !state.artifacts.length) return [];
   const list = (title: string, items: string[]) => items.length ? `${title}\n${items.map(item => `- ${item}`).join('\n')}` : '';
   const next = state.blocked.length ? `Resolve what is blocked, or tell the person exactly what they must do: ${state.blocked[0]}`
-    : state.remaining.length ? state.remaining[0]! : 'Nothing is left unless the new request asks for more.';
+    : state.remaining.length ? state.remaining[0]! : !started ? 'Nothing has been done for this goal yet. The results listed are from other work.' : 'Nothing is left unless the new request asks for more.';
   return [[
     'HAND-OVER CHECKPOINT (written by the part of Xroga that worked before you; read it first. If this request continues that work, go on from Next and never redo Done; if it is about something else, leave it alone)',
     state.goal ? `Goal: ${state.goal}` : '',

@@ -64,5 +64,31 @@ A first Blender run showed a wrong "complete": that was the script marking a sti
 ## Step errors of 2026-12-21, 18:35-19:04 UTC (24)
 
 - 500, 15 times: the model's host refused the call (`invalid_request`). Two were logged as `content_policy_violation`; the reason for the other 13 was not logged. The same input was refused 5, 3 and 6 times and then accepted. Not fixed: the browser asks again until it is accepted. From now on `[computer-step-failed]` records status and code.
-- 502, 8 times: the reply had no text (5 native tool calls, 3 thinking only). The correction in the route was skipped because an empty reply arrives as an error. Fixed in `takeComputerStep`, with unit tests; not yet seen against the live model.
+- 502, 8 times: the reply had no text (5 native tool calls, 3 thinking only). The correction in the route was skipped because an empty reply arrives as an error. `takeComputerStep` (d95b8b148) now asks for the correction, but that call was refused by the ledger; see the next section.
 - 504, once: the model was silent for 75 s and the stall guard stopped it.
+
+## Live runs of 2026-12-22 (signed in, live DeepSeek V4.1 Flash 1214, this Windows PC)
+
+- Live: API `d95b8b148`, web `5029a8e86`. The signed-in page's bundle holds the new loop text and not the old "going round in circles" text.
+- Video task, mode "Ask for approval": completed in 7 min 3 s including the waits for Allow. Checked separately: `final.mp4` 6.000000 s, 640x360, H.264 and AAC, 340,735 bytes; frames 0 and 179 are black and frame 90 is full, so both fades are there. One of its steps stalled for 75 s and was asked again.
+- Calculator task: FAILED on the live helper and was stopped. A Store app was counted as three windows with one title.
+
+Found by these runs. All are fixed on the branch after `d95b8b148`; none is live:
+1. The correction call used `<attempt>:retry` as its ledger key. The column is a UUID, so the database refused every correction, ever since it was added. Seen live at 11:41 UTC: 503 `PAID_PROVIDER_CAPACITY_UNAVAILABLE`. The earlier statement that the 502 case was fixed was wrong. Now `stepCallKey`.
+2. A silent model call waited the full 75 s. 11% of 697 calls (12-20 to 12-22) took over 25 s to send headers. Now a second identical request goes out after 25 s and the first to write is used.
+3. A stopped stream ends quietly in the SDK, so its whole hold (about 0.06 USD) stayed pending. It is now settled for what was sent.
+4. A new task was handed over as "Nothing is left", so the model began with "The earlier run finished this". A goal with nothing done is no longer sent as a hand-over.
+5. Store apps are one window again, and windows sharing a title are named by number. Real run of the fixed helper: Calculator opened, 48 x 27 pressed on its own buttons, "Display is 1,296" read from the window, closed, 13 of 13 checks (scripted, no model).
+
+Linux helper on Ubuntu 24.04 (WSL2): 14 of 15 checks. `screen` needs `gir1.2-atspi-2.0` and `python3-gi`, which were not installed, so window driving on Linux is unproved.
+
+Still BLOCKED: macOS (no Mac here), the USB stick on the second laptop, the model driving a window end to end (needs items 1 to 5 released).
+
+## Working behind the person's windows (2026-12-22, helper driven by script, no model)
+
+Cause of the complaint: every press waited for the mouse to be free and then failed, pictures and keys took the front and never gave it back, "Approve for me" asked at each press, and each press cost its own model call.
+
+- Calculator, 48 x 27, while this PC was in use: 9 of 9 checks in six runs of the final watch. Opened in 2.1 to 2.9 s with its buttons in the answer; six presses in one action; "Display is 1,296" returned by that action; picture and OCR read while the window was behind. Whole script 7 to 13 s.
+- Calculator still took the front once for 0.16 to 0.18 s at opening, and for about 0.01 s, 5 to 10 times a run. It is not zero. A Store app sent back sooner than 100 ms after it appears is never drawn at all (measured: 0 ms fails, 100 ms works), so the first moment cannot be removed.
+- A classic form: 5 of 5. Typing and a button worked from behind. A press on a bare panel that was covered by another window did nothing, the helper said so, and the same press with "front": true worked. Ctrl+S borrowed the screen and the person's window was in front again afterwards.
+- Not run: the live model using this, Chromium or Office windows, a second screen, macOS, and the new `names` action on Linux.

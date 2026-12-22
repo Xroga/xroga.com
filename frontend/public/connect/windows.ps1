@@ -29,7 +29,7 @@ if ($PSVersionTable.PSVersion.Major -lt 5) {
 }
 Add-Type -AssemblyName Microsoft.VisualBasic, UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-$state = @{ mode = 'ask'; jobs = @{}; controls = @{}; next = 0; stop = $false; remote = @{} }
+$state = @{ hosts = @{}; own = @{}; ownProcess = @(); allowed = @{}; mode = 'ask'; jobs = @{}; controls = @{}; next = 0; stop = $false; remote = @{} }
 # An updated helper takes over the same connection and keeps the permission mode the person chose.
 if ($env:XROGA_MODE -in 'ask', 'auto', 'full') { $state.mode = $env:XROGA_MODE }
 $env:XROGA_MODE = $null
@@ -156,6 +156,7 @@ function Test-NeedsApproval([string]$op, $a) {
     $target = if ($op -in 'write', 'edit') { $a.path } else { $a.to }
     if (Test-Autostart $target) { return $true }
   }
+  if ($state.mode -eq 'auto' -and $op -in 'open', 'click', 'type', 'keys', 'mouse', 'window', 'look', 'see', 'ocr', 'table', 'clipboard', 'kill') { return Test-Harm $op $a }
   if ($op -eq 'table') { return ($null -ne $a.row) }
   switch ($op) {
     { $_ -in 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip' } { return $state.mode -eq 'ask' }
@@ -163,6 +164,144 @@ function Test-NeedsApproval([string]$op, $a) {
     'run' { return ($state.mode -eq 'ask') -or (($a.admin -eq $true) -and -not (Test-AdminSession)) -or -not (([string]$a.command) -match $readOnlyCommand) }
     default { return $false }
   }
+}
+
+# "Approve for me" stops only for a step that could cause harm. Working in a window Xroga opened, or in one the person
+# has already allowed since connecting, is not one. A window that runs whatever is typed into it always is.
+$runsWhatIsTyped = 'powershell', 'pwsh', 'powershell_ise', 'cmd', 'conhost', 'openconsole', 'windowsterminal', 'wsl', 'bash', 'mintty', 'python', 'node', 'explorer', 'regedit', 'mmc', 'taskmgr', 'consent'
+# Typing here only writes. Any other program may have a place that runs what is typed (an editor's terminal), so it asks once per window.
+$onlyWrites = 'notepad', 'calculatorapp', 'applicationframehost', 'wordpad', 'mspaint', 'winword', 'excel', 'powerpnt', 'soffice.bin', 'soffice', 'acrord32', 'acrobat'
+$plainFiles = '.pdf', '.txt', '.md', '.csv', '.log', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.heic', '.docx', '.xlsx', '.pptx', '.odt', '.ods', '.odp', '.rtf', '.mp4', '.mov', '.mkv', '.webm', '.mp3', '.wav', '.m4a', '.flac', '.zip'
+
+# The window a step really acts in. A control given by id belongs to the window it was read from, whatever window is named beside it.
+function Get-Target([string]$op, $a) {
+  # Only a plain click, type or mouse step uses the id; every other step works in the window it names.
+  if ($null -eq $a.id -or $op -notin 'click', 'type', 'mouse' -or $a.names -or $a.menu -or $a.select) { return $(if ($a.window) { Find-Window $a.window } else { $state.window }) }
+  $walk = [Windows.Automation.TreeWalker]::RawViewWalker
+  $root = [Windows.Automation.AutomationElement]::RootElement
+  $at = $state.controls[[int]$a.id]
+  while ($at) {
+    $up = $walk.GetParent($at)
+    if ($up -and [Windows.Automation.Automation]::Compare($up, $root)) {
+      $found = @{ element = $at; processId = $at.Current.ProcessId }
+      if ($a.window -and (Get-Handle (Find-Window $a.window)) -ne (Get-Handle $found)) { throw 'That control is in another window.' }
+      return $found
+    }
+    $at = $up
+  }
+  throw 'That control is gone.'
+}
+
+# One spelling for the check and for the opening, so what is judged is what is opened.
+function Format-Target($target) {
+  $target = ([string]$target).Trim('"', ' ', "`t", "`r", "`n")
+  if ($target -match '^~') { $target = $env:USERPROFILE + $target.Substring(1) }
+  # A program named without a folder is looked up here, so the file that is judged is the file that is started.
+  if ($target -match '^[^\\/:]+$' -and [IO.Path]::GetExtension($target) -in '', '.exe') {
+    $name = if ($target -match '\.exe$') { $target } else { "$target.exe" }
+    foreach ($key in 'HKCU', 'HKLM') {
+      try { $path = [string](Get-ItemProperty -LiteralPath "${key}:\Software\Microsoft\Windows\CurrentVersion\App Paths\$name" -ErrorAction Stop).'(default)'; if ($path) { return $path.Trim('"') } } catch {}
+    }
+    $found = @(Get-Command -Name $name -CommandType Application -ErrorAction SilentlyContinue)[0]
+    if ($found) { return $found.Source }
+  }
+  return $target
+}
+
+function Test-Harm([string]$op, $a) {
+  if ($a.final -eq $true) { return $true }   # sends, buys, pays, publishes, or deletes for good
+  if ($op -in 'see', 'ocr', 'kill') { return $false }
+  if ($op -eq 'look') { return -not (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Xroga\pointframe-6.7.201\Pointframe.Cli.exe')) }
+  if ($op -eq 'clipboard') { return $null -eq $a.text }
+  if ($op -eq 'table' -and $null -eq $a.row) { return $false }
+  if ($op -eq 'open') {
+    $target = Format-Target $a.target
+    if ($a.args) { return $true }
+    if ($target -match '^https?://') { 
+      # An address can carry something out, so each new site is allowed once, and one with a query always asks.
+      $address = $null
+      if (-not [Uri]::TryCreate($target, 'Absolute', [ref]$address)) { return $true }
+      return [bool]($address.UserInfo -or $address.Query -or $address.Fragment -or -not $state.hosts.ContainsKey($address.IdnHost.ToLowerInvariant()))
+    }
+    if ($target -match '^[a-z][a-z0-9+.-]+:' -and $target -notmatch '^[a-z]:') { return $target -notmatch '^ms-settings:' -and $target -notmatch '^[a-z][a-z0-9+.-]+:/*$' }
+    $name = [IO.Path]::GetFileNameWithoutExtension($target.Trim('"', ' '))
+    if ($name -in $runsWhatIsTyped -and $name -ne 'explorer') { return $true }
+    if ($target -match '^\s*"?[\\/]{2}') { return $true }
+    # Only what is known to be plain is free: a program by its own name or installed for everyone, a folder, a document that runs nothing.
+    $clean = $target.Trim('"', ' ').TrimEnd('.', ' ')
+    $kind = [IO.Path]::GetExtension($clean)
+    if ($clean -match '(?i)^www\.') { return $true }   # Windows opens this as a web address
+    if ($clean -notmatch '[\\/:]') { return $true }   # not found as a program: what would open is unknown
+    # Without a drive it may be an address; a document is free only when it is really there.
+    if ($clean -notmatch '^[a-zA-Z]:[\\/]') { return $true }
+    if (Test-Path -LiteralPath $clean -PathType Container) { return $false }
+    if ($plainFiles -contains $kind) { return -not (Test-Path -LiteralPath $clean -PathType Leaf) }
+    if ($kind -ne '.exe' -or $clean -match '\.\.') { return $true }
+    # Some folders inside Windows can be written by anyone, so only its own program folders count.
+    if ((Split-Path -Parent $clean) -in $env:SystemRoot, "$env:SystemRoot\System32", "$env:SystemRoot\SysWOW64") { return $false }
+    return -not (($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ -and $clean.StartsWith($_ + '\', 'OrdinalIgnoreCase') })
+  }
+  if ($op -eq 'keys' -and [string]$a.keys -match '^\{(VOLUMEUP|VOLUMEDOWN|MUTE|PLAY|NEXT|PREV)(?: (\d+))?\}$') { return $false }
+  # These leave the window for the Start menu, another program or the Run box.
+  if ($op -eq 'keys' -and [string]$a.keys -match '[\^%]' -and [string]$a.keys -match '(?i)\{(ESC|TAB)') { return $true }
+  if ($op -eq 'mouse' -and [string]$a.hold -match '(?i)win') { return $true }
+  # A window that is not there is reported by the tool itself; nothing is done. A control whose window is unknown asks.
+  try { $window = Get-Target $op $a; if (-not $window) { return $false } } catch { return $null -ne $a.id }
+  if ($op -eq 'click' -and $a.show) { return $false }
+  if ($op -eq 'window' -and [string]$a.action -ne 'close') { return $false }
+  $handle = Get-Handle $window
+  if ($op -ne 'window') {
+    $program = ''; try { $program = (Get-Process -Id $window.processId -ErrorAction Stop).ProcessName } catch { return $true }
+    if ($program -in $runsWhatIsTyped) { return $true }
+  }
+  $mine = $state.own.ContainsKey($handle) -or ($state.ownProcess -contains $window.processId)
+  if ($mine -and ($op -notin 'type', 'keys' -or $program -in $onlyWrites)) { return $false }
+  return -not ($op -ne 'window' -and $state.allowed.ContainsKey($handle))
+}
+
+# --- The person's screen -----------------------------------------------------------------------------------
+# Work goes on behind whatever the person is doing. Only what cannot be done from behind takes the front, once their
+# hands are off the mouse and keyboard, and the front is given back straight afterwards.
+function Get-Handle($window) { try { return [long]$window.element.Current.NativeWindowHandle } catch { return [long]0 } }
+
+function Set-Behind([IntPtr]$handle, [IntPtr]$person) {
+  if ($handle -eq $person -or $person -eq [IntPtr]::Zero) { return }
+  [Xroga.Mouse]::Behind($handle, $person)
+}
+
+# Sends keys piece by piece and stops when another program has come to the front, so the rest never lands in the person's window.
+function Send-Keys([string]$keys) {
+  $owner = [Xroga.Mouse]::Owner([Xroga.Mouse]::GetForegroundWindow())
+  $sent = ''
+  foreach ($piece in [regex]::Matches($keys, '(?s)[+^%]*(?:\((?:\{[^}]+\}|\{\}\}|[^()])*\)|\{\}\}|\{[^}]+\})|[+^%]+.|[^+^%~(){}\[\]]{1,20}|.')) {
+    if ([Xroga.Mouse]::Owner([Xroga.Mouse]::GetForegroundWindow()) -ne $owner) { throw "Another program came to the front, so the keys stopped there. $($sent.Length) of $($keys.Length) characters were sent. Look at the window before going on." }
+    [Windows.Forms.SendKeys]::SendWait($piece.Value)
+    $sent += $piece.Value
+  }
+}
+
+function Use-Front($window, [scriptblock]$do) {
+  $handle = [IntPtr](Get-Handle $window)
+  Wait-ForPerson
+  $now = [Xroga.Mouse]::GetForegroundWindow()
+  if ($now -ne $handle -and -not $state.back) { $state.back = @{ person = $now; ours = $handle; pointer = [Windows.Forms.Cursor]::Position; small = [Xroga.Mouse]::IsIconic($handle) } }
+  [Xroga.Mouse]::Unguard()
+  $state.front = $true
+  try { & $do } finally { $state.front = $false; if ($state.back) { $state.back.at = (Get-Date).AddMilliseconds(1500) } }
+}
+
+# Called while nothing else is asked: the next key press of the same piece of work finds the window still in front.
+function Return-Front {
+  $back = $state.back
+  if (-not $back -or -not $back.at -or (Get-Date) -lt $back.at -or [Xroga.Mouse]::InMenu()) { return }
+  $state.back = $null
+  $now = [Xroga.Mouse]::GetForegroundWindow()
+  # The person has already gone on to another window: theirs is left alone.
+  if ([Xroga.Mouse]::Owner($now) -ne [Xroga.Mouse]::Owner($back.ours)) { return }
+  if ($back.small) { $null = [Xroga.Mouse]::ShowWindow($back.ours, 7) }
+  Set-Behind $now $back.person
+  if ($now -ne $back.ours -and -not $back.small) { Set-Behind $back.ours $back.person }
+  if ($back.moved -and -not [Xroga.Mouse]::PersonSince($state.sent)) { $null = [Xroga.Mouse]::SetCursorPos($back.pointer.X, $back.pointer.Y) }
 }
 
 # --- Pictures ----------------------------------------------------------------------------------------------
@@ -197,8 +336,22 @@ function Get-HiddenPicture($window, [IntPtr]$handle) {
   } finally { $memory.Dispose(); $small.Dispose() }
 }
 
+# The window drawn by Windows itself, whatever lies in front of it. Nothing when the program draws only to the screen.
+function Get-WindowDrawing([IntPtr]$handle, $area) {
+  $full = New-Object Drawing.Bitmap($area.Width, $area.Height)
+  $draw = [Drawing.Graphics]::FromImage($full)
+  try { $dc = $draw.GetHdc(); try { $ok = [Xroga.Mouse]::PrintWindow($handle, $dc, 2) } finally { $draw.ReleaseHdc($dc) } } finally { $draw.Dispose() }
+  if ($ok) {
+    $small = New-Object Drawing.Bitmap($full, 48, 32)
+    $colours = @{}; foreach ($y in 4..27) { foreach ($x in 0..47) { $colours[$small.GetPixel($x, $y).ToArgb()] = 1 } }
+    $small.Dispose()
+    if ($colours.Count -gt 2) { return $full }
+  }
+  $full.Dispose(); return $null
+}
+
 function Get-Picture([string]$title, $region = $null, $marks = $false, $number = 0) {
-  $window = $null; $box = $null
+  $window = $null; $box = $null; $drawn = $null; $whole = $null
   # A zoom: only the part of the last picture named by region (x, y, width, height in that picture's pixels), at full detail.
   $zoom = $null
   if ($region -and $state.shot) { $r = @($region | ForEach-Object { [double]$_ }); if ($r.Count -eq 4 -and $r[2] -gt 4 -and $r[3] -gt 4) { $zoom = $r; if (-not $title -and $state.shot.window) { $title = [string]$state.shot.window.title } } }
@@ -206,11 +359,15 @@ function Get-Picture([string]$title, $region = $null, $marks = $false, $number =
     $window = Find-Window $title
     $handle = [IntPtr]$window.element.Current.NativeWindowHandle
     if ([Xroga.Mouse]::IsIconic($handle) -and -not $region) { return Get-HiddenPicture $window $handle }
-    Set-WindowFocus $window
-    Start-Sleep -Milliseconds 250
     $box = $window.element.Current.BoundingRectangle
-    $screen = [Windows.Forms.SystemInformation]::VirtualScreen
-    $area = [Drawing.Rectangle]::Intersect((New-Object Drawing.Rectangle([int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height)), $screen)
+    $area = New-Object Drawing.Rectangle([int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height)
+    if ($area.Width -gt 1 -and $area.Height -gt 1) { $drawn = Get-WindowDrawing $handle $area }
+    if (-not $drawn) {
+      Use-Front $window { Set-WindowFocus $window; Start-Sleep -Milliseconds 250 }
+      $box = $window.element.Current.BoundingRectangle
+      $area = [Drawing.Rectangle]::Intersect((New-Object Drawing.Rectangle([int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height)), [Windows.Forms.SystemInformation]::VirtualScreen)
+    }
+    $whole = $area
   } elseif ($number) {
     # One screen of several, counted as displays lists them (idea: usecomputer's --display).
     $all = @([Windows.Forms.Screen]::AllScreens)
@@ -221,12 +378,13 @@ function Get-Picture([string]$title, $region = $null, $marks = $false, $number =
   # Numbers drawn on the controls, the same ids screen gives, so a picture can be acted on by id (idea: set-of-marks in NOVA).
   $controls = @()
   if ($marks -and $window -and -not $zoom) { $controls = @((Invoke-Work 'screen' ([pscustomobject]@{ window = $window.title })).controls | Where-Object { $_.at -and $_.type -in 'Button', 'Edit', 'CheckBox', 'RadioButton', 'ComboBox', 'Hyperlink', 'ListItem', 'MenuItem', 'TabItem', 'TreeItem', 'SplitButton', 'Slider' } | Select-Object -First 80) }
-  if ($zoom) { $sc = [double]$state.shot.scale; $area = [Drawing.Rectangle]::Intersect((New-Object Drawing.Rectangle([int]($state.shot.left + $zoom[0] * $sc), [int]($state.shot.top + $zoom[1] * $sc), [int]($zoom[2] * $sc), [int]($zoom[3] * $sc))), [Windows.Forms.SystemInformation]::VirtualScreen) }
+  if ($zoom) { $sc = [double]$state.shot.scale; $area = [Drawing.Rectangle]::Intersect((New-Object Drawing.Rectangle([int]($state.shot.left + $zoom[0] * $sc), [int]($state.shot.top + $zoom[1] * $sc), [int]($zoom[2] * $sc), [int]($zoom[3] * $sc))), $(if ($drawn) { $whole } else { [Windows.Forms.SystemInformation]::VirtualScreen })) }
   if ($area.Width -lt 1 -or $area.Height -lt 1) { throw 'That window is not on the screen.' }
   $full = New-Object Drawing.Bitmap($area.Width, $area.Height)
   $draw = [Drawing.Graphics]::FromImage($full)
   try {
-    $draw.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
+    if ($drawn) { $draw.DrawImage($drawn, (New-Object Drawing.Rectangle(0, 0, $area.Width, $area.Height)), (New-Object Drawing.Rectangle(($area.X - $whole.X), ($area.Y - $whole.Y), $area.Width, $area.Height)), [Drawing.GraphicsUnit]::Pixel) }
+    else { $draw.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size) }
     if ($controls.Count) {
       $pen = New-Object Drawing.Pen([Drawing.Color]::Red, 2); $font = New-Object Drawing.Font('Segoe UI', 10, [Drawing.FontStyle]::Bold)
       foreach ($c in $controls) {
@@ -240,8 +398,8 @@ function Get-Picture([string]$title, $region = $null, $marks = $false, $number =
       }
       $pen.Dispose(); $font.Dispose()
     }
-  } finally { $draw.Dispose() }
-  $scale = [Math]::Max(1.0, [Math]::Max($area.Width / 1400.0, $area.Height / 1000.0))
+  } finally { $draw.Dispose(); if ($drawn) { $drawn.Dispose() } }
+  $scale = if ($state.sharp) { 1.0 } else { [Math]::Max(1.0, [Math]::Max($area.Width / 1400.0, $area.Height / 1000.0)) }
   $small = New-Object Drawing.Bitmap($full, [int]($area.Width / $scale), [int]($area.Height / $scale))
   $full.Dispose()
   $memory = New-Object IO.MemoryStream
@@ -264,15 +422,13 @@ function Read-ScreenText([string]$title) {
   $wait = { param($op, [Type]$type) $m = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0].MakeGenericMethod($type); $t = $m.Invoke($null, @($op)); $t.Wait(20000) | Out-Null; $t.Result }
   $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
   if (-not $engine) { throw 'Windows has no text-recognition language installed. Add one in Settings, Time and language, Language.' }
-  $null = Get-Picture $title
-  $shot = $state.shot
-  $area = if ($shot.box) { $shot.box } else { [Windows.Forms.Screen]::PrimaryScreen.Bounds }
-  $bmp = New-Object Drawing.Bitmap([int]$shot.width, [int]$shot.height)
-  $g = [Drawing.Graphics]::FromImage($bmp)
-  try { $g.CopyFromScreen([int]$shot.left, [int]$shot.top, 0, 0, (New-Object Drawing.Size([int]($shot.width * $shot.scale), [int]($shot.height * $shot.scale)))) } finally { $g.Dispose() }
+  $state.sharp = $true
+  try { $shot = Get-Picture $title } finally { $state.sharp = $false }
+  $jpeg = New-Object IO.MemoryStream(, [Convert]::FromBase64String(($shot.image -split ',', 2)[1]))
   $ms = New-Object IO.MemoryStream
+  try { $drawing = [Drawing.Image]::FromStream($jpeg); $drawing.Save($ms, [Drawing.Imaging.ImageFormat]::Png); $drawing.Dispose() } finally { $jpeg.Dispose() }
+  $ms.Position = 0
   try {
-    $bmp.Save($ms, [Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
     $stream = [IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($ms)
     $decoder = & $wait ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
     $soft = & $wait ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
@@ -375,6 +531,82 @@ public static bool PersonSince(uint sent) { return unchecked((int)(LastInput() -
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern uint GetMenuItemID(System.IntPtr menu, int position);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern uint GetMenuState(System.IntPtr menu, uint position, uint flags);
 [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern int GetMenuString(System.IntPtr menu, uint position, System.Text.StringBuilder text, int size, uint flags);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr window, out uint process);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool AttachThreadInput(uint from, uint to, bool on);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr GetAncestor(System.IntPtr window, uint which);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsHungAppWindow(System.IntPtr window);
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] public struct Spot { public int x; public int y; }
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ScreenToClient(System.IntPtr window, ref Spot at);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr ChildWindowFromPointEx(System.IntPtr window, Spot at, uint skip);
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] public struct Gui { public int size; public int flags; public System.IntPtr active, focus, capture, menu, move, caret; public int l, t, r, b; }
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetGUIThreadInfo(uint thread, ref Gui info);
+public static bool InMenu() { Gui g = new Gui(); g.size = System.Runtime.InteropServices.Marshal.SizeOf(typeof(Gui)); return GetGUIThreadInfo(0, ref g) && (g.flags & 0x14) != 0; }
+public static uint Owner(System.IntPtr window) { uint p; GetWindowThreadProcessId(window, out p); return p; }
+// Windows lets the program in use hand the front over; joining its input for a moment is how another program may do so.
+public static bool Front(System.IntPtr window) {
+  if (window == System.IntPtr.Zero) return false;
+  System.IntPtr now = GetForegroundWindow(); if (now == window) return true;
+  SetForegroundWindow(window); if (GetForegroundWindow() == window) return true;
+  // The program that gave the last input may choose the window in front: a mouse movement of nothing is one (as PowerToys does).
+  mouse_event(1, 0, 0, 0, 0); SetForegroundWindow(window); if (GetForegroundWindow() == window) return true;
+  uint p, there = GetWindowThreadProcessId(now, out p), here = GetCurrentThreadId();
+  if (now != System.IntPtr.Zero && there != here && !IsHungAppWindow(now) && AttachThreadInput(here, there, true)) { try { SetForegroundWindow(window); } finally { AttachThreadInput(here, there, false); } }
+  return GetForegroundWindow() == window;
+}
+public static void Behind(System.IntPtr window, System.IntPtr person) {
+  if (GetForegroundWindow() == window) for (int i = 0; i < 5 && !Front(person); i++) System.Threading.Thread.Sleep(10);
+  SetWindowPos(window, person, 0, 0, 0, 0, 0x13);
+}
+// While something is done behind the person's window, a program that comes forward by itself is put back within a few
+// milliseconds, so their typing never lands in it. Their own click on it, or Alt+Tab to it, ends the watch: what they bring forward stays.
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
+delegate bool Each(System.IntPtr window, System.IntPtr more);
+[System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool EnumWindows(Each each, System.IntPtr more);
+public static System.IntPtr Here;   // the person's window now: it follows them when they move to another of theirs
+[System.Runtime.InteropServices.DllImport("user32.dll")] static extern System.IntPtr WindowFromPoint(Spot at);
+[System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetCursorPos(out Spot at);
+[System.Runtime.InteropServices.DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(System.IntPtr window, int what, out int value, int size);
+static bool Unseen(System.IntPtr window) { int value; return DwmGetWindowAttribute(window, 14, out value, 4) == 0 && value != 0; }
+static int turn = 0; static long until = 0;
+public static void Unguard() { System.Threading.Interlocked.Increment(ref turn); }
+public static void GuardFor(int more) { System.Threading.Interlocked.Exchange(ref until, System.DateTime.UtcNow.AddMilliseconds(more).Ticks); }
+public static void Guard(System.IntPtr person, System.IntPtr target, bool any) {
+  int mine = System.Threading.Interlocked.Increment(ref turn); GuardFor(60000); Here = person;
+  if (person == System.IntPtr.Zero || person == target) return;
+  System.Collections.Generic.Dictionary<System.IntPtr, bool> known = new System.Collections.Generic.Dictionary<System.IntPtr, bool>();
+  EnumWindows(delegate(System.IntPtr w, System.IntPtr m) { if (!Unseen(w)) known[w] = true; return true; }, System.IntPtr.Zero);
+  uint owner = target == System.IntPtr.Zero ? 0 : Owner(target);
+  GetAsyncKeyState(1); GetAsyncKeyState(2); System.IntPtr waited = System.IntPtr.Zero;
+  System.Threading.Thread watch = new System.Threading.Thread(delegate() {
+    while (turn == mine && System.DateTime.UtcNow.Ticks < System.Threading.Interlocked.Read(ref until)) {
+      bool clicked = (GetAsyncKeyState(1) | GetAsyncKeyState(2)) != 0, switching = (GetAsyncKeyState(0x12) & 0x8000) != 0 || (GetAsyncKeyState(0x5B) & 0x8000) != 0;
+      System.IntPtr now = GetForegroundWindow();
+      if (now != Here && now != System.IntPtr.Zero) {
+        if (now == target || (!known.ContainsKey(now) && (any || Owner(now) == owner))) {
+          Spot at; GetCursorPos(out at);
+          if (switching || (clicked && GetAncestor(WindowFromPoint(at), 2) == now)) { Here = now; return; }
+          // A Store app is not drawn yet when it takes the front. Sent back at once it is never shown at all; from 100 ms on it is.
+          if (waited != now && Unseen(now)) { waited = now; System.Threading.Thread.Sleep(150); continue; }
+          Behind(now, Here);
+        } else if (known.ContainsKey(now)) Here = now;
+      }
+      System.Threading.Thread.Sleep(4);
+    }
+  });
+  watch.IsBackground = true; watch.Priority = System.Threading.ThreadPriority.AboveNormal; watch.Start();
+}
+// A press sent to the window itself: the person's own pointer does not move and the window may be behind others.
+public static void Press(System.IntPtr window, int x, int y, uint down, uint up, int held, bool twice, int wheel, bool across) {
+  System.IntPtr at = window; Spot place;
+  for (int i = 0; i < 20; i++) { place = new Spot(); place.x = x; place.y = y; ScreenToClient(at, ref place); System.IntPtr inner = ChildWindowFromPointEx(at, place, 5); if (inner == System.IntPtr.Zero || inner == at) break; at = inner; }
+  place = new Spot(); place.x = x; place.y = y;
+  if (wheel != 0) { PostMessage(at, across ? 0x20Eu : 0x20Au, new System.IntPtr(wheel * 120 << 16), new System.IntPtr((y << 16) | (x & 0xFFFF))); return; }
+  ScreenToClient(at, ref place); System.IntPtr where = new System.IntPtr((place.y << 16) | (place.x & 0xFFFF));
+  PostMessage(at, 0x200, System.IntPtr.Zero, where); PostMessage(at, down, new System.IntPtr(held), where); PostMessage(at, up, System.IntPtr.Zero, where);
+  if (twice) { PostMessage(at, down + 2, new System.IntPtr(held), where); PostMessage(at, up, System.IntPtr.Zero, where); }
+}
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr window, uint message, System.IntPtr first, System.IntPtr second);
 '@
 $null = [Xroga.Mouse]::SetProcessDPIAware()   # so that positions are the real ones on scaled screens
@@ -384,7 +616,8 @@ $null = [Xroga.Mouse]::SetProcessDPIAware()   # so that positions are the real o
 # sits outside the target so the click reaches it, and is left out of pictures of the screen.
 function Show-Frame([double]$x, [double]$y, [double]$width, [double]$height) {
   try {
-    if ($width -lt 1 -or $height -lt 1) { return }
+    # Over a window that is behind the person's own, a frame would only be in their way.
+    if (-not $state.front -or $width -lt 1 -or $height -lt 1) { return }
     if (-not $state.frames) {
       $state.frames = @(foreach ($side in 1..4) {
           $form = New-Object Windows.Forms.Form
@@ -413,11 +646,11 @@ function Hide-Frame {
 
 # The person's own mouse and keys come first: while they are being used, the next action waits (Dagu's WaitForIdle).
 function Wait-ForPerson {
-  if ($null -eq $state.sent) { return }
-  $until = (Get-Date).AddSeconds(30)
-  while ([Xroga.Mouse]::PersonSince($state.sent) -and [Xroga.Mouse]::Idle() -lt 2500) {
-    if ((Get-Date) -ge $until) { throw 'The person is using the mouse or keyboard, so nothing was done. Ask them to pause, or go on with files and commands.' }
-    Start-Sleep -Milliseconds 300
+  $until = (Get-Date).AddSeconds(3)
+  while ([Xroga.Mouse]::Idle() -lt 1500 -and ($null -eq $state.sent -or [Xroga.Mouse]::PersonSince($state.sent))) {
+    # Nothing was done, so Xroga asks the person for the screen in the chat and sends the same action again.
+    if ((Get-Date) -ge $until) { throw 'NEEDS_SCREEN: The person is using the mouse or keyboard, so nothing was done.' }
+    Start-Sleep -Milliseconds 150
   }
 }
 
@@ -447,8 +680,77 @@ function Get-Point($window, $id, $x, $y) {
   return @{ x = [int]$x; y = [int]$y }
 }
 
+# The control drawn at a place inside a window, found from the window's own list, so it does not matter what lies in front.
+function Find-At($window, [double]$x, [double]$y) {
+  $id = [Windows.Automation.AutomationElement]
+  $ask = New-Object Windows.Automation.CacheRequest
+  foreach ($what in $id::BoundingRectangleProperty, $id::IsOffscreenProperty, $id::IsEnabledProperty, $id::ControlTypeProperty, $id::IsInvokePatternAvailableProperty, $id::IsTogglePatternAvailableProperty, $id::IsSelectionItemPatternAvailableProperty) { $ask.Add($what) }
+  $on = $ask.Activate()
+  try { $all = $window.element.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) } finally { $on.Dispose() }
+  $least = $null; $usable = $null; $size = [double]::MaxValue; $room = [double]::MaxValue
+  foreach ($one in $all) {
+    $box = $one.Cached.BoundingRectangle
+    if ($box.IsEmpty -or $one.Cached.IsOffscreen -or -not $box.Contains($x, $y)) { continue }
+    $area = $box.Width * $box.Height
+    if ($area -le $size) { $least = $one; $size = $area }
+    if ($area -le $room -and $one.Cached.IsEnabled -and ($one.GetCachedPropertyValue($id::IsInvokePatternAvailableProperty) -or $one.GetCachedPropertyValue($id::IsTogglePatternAvailableProperty) -or $one.GetCachedPropertyValue($id::IsSelectionItemPatternAvailableProperty))) { $usable = $one; $room = $area }
+  }
+  # A picture or words on a button are the button; a box to write in, or a drawing, inside something larger is not.
+  if ($usable -and ($room -le $size -or $least.Cached.ControlType -in [Windows.Automation.ControlType]::Text, [Windows.Automation.ControlType]::Image)) { return $usable }
+  return $null
+}
+
+# Presses a control through its own action. It needs no focus, no mouse, and the window may be behind others.
+function Invoke-Press($control) {
+  $pattern = $null
+  if ($control.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) { $pattern.Invoke(); return $true }
+  if ($control.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { $pattern.Toggle(); return $true }
+  if ($control.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$pattern)) { $pattern.Select(); return $true }
+  if ($control.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) { $pattern.Expand(); return $true }
+  if ($control.Current.ClassName -match '(?i)(^|\.)Button(\.|$)' -and $control.Current.NativeWindowHandle) {
+    # A classic button is sent its own click message (BM_CLICK). Posting it returns at once even when the button opens a dialog.
+    $null = [Xroga.Mouse]::PostMessage([IntPtr]$control.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
+    Start-Sleep -Milliseconds 150
+    return $true
+  }
+  return $false
+}
+
+# These draw their own controls and take a press only from the real mouse.
+$realMouseOnly = '^(ApplicationFrameWindow|Windows\.UI\.Core\.CoreWindow|HwndWrapper|WinUIDesktopWin32WindowClass|UnrealWindow|UnityWndClass|SDL_app|GLFW)'
 function Invoke-Mouse($a) {
   $window = Find-Window $a.window
+  $do = if ($a.action) { [string]$a.action } else { 'click' }
+  $handle = [IntPtr](Get-Handle $window)
+  if (-not $a.front -and -not $a.hold -and $do -in 'click', 'double', 'right', 'middle', 'scroll' -and -not [Xroga.Mouse]::IsIconic($handle)) {
+    $x, $y = Get-Place $a.x $a.y $a.px $a.py
+    $control = $null
+    if ($null -ne $a.id) { $control = Get-Control $a; $box = $control.Current.BoundingRectangle; if ($box.IsEmpty) { throw 'That control is not on the screen.' }; $x = $box.X + $box.Width / 2; $y = $box.Y + $box.Height / 2 }
+    if ($null -eq $x -or $null -eq $y) { throw 'Name a control id, or x and y.' }
+    if (-not $window.element.Current.BoundingRectangle.Contains([double]$x, [double]$y)) { throw 'That place is outside the window.' }
+    $state.window = $window
+    $before = Get-Witness $control
+    $done = @{ action = $do; x = [int]$x; y = [int]$y }
+    if ($do -eq 'click') {
+      if (-not $control) { $control = Find-At $window $x $y }
+      if ($control -and (Invoke-Press $control)) { return Add-Outcome $done $before $control }
+    }
+    if ($window.element.Current.ClassName -notmatch $realMouseOnly) {
+      $code = switch ($do) { 'right' { 0x204, 0x205, 2 } 'middle' { 0x207, 0x208, 16 } default { 0x201, 0x202, 1 } }
+      [Xroga.Mouse]::Press($handle, [int]$x, [int]$y, $code[0], $code[1], $code[2], ($do -eq 'double'), $(if ($do -eq 'scroll') { [int]$a.amount } else { 0 }), [bool]$a.across)
+      $done = Add-Outcome $done $before $control
+      if (-not $done.changed.Count) { $done.note = 'Sent to the window from behind and no change could be read. If a picture shows nothing happened either, send it again with "front": true.' }
+      return $done
+    }
+  }
+  $state.window = $window
+  $before = Get-Witness $null
+  $done = Use-Front $window { Invoke-RealMouse $a $window }
+  if ($do -eq 'move') { return $done }
+  return Add-Outcome $done $before $null
+}
+
+function Invoke-RealMouse($a, $window) {
   # The point check below is what keeps the mouse inside this window, so a refused keyboard focus does not stop it.
   try { Set-WindowFocus $window } catch {}
   $x, $y = Get-Place $a.x $a.y $a.px $a.py
@@ -458,6 +760,7 @@ function Invoke-Mouse($a) {
   # Ctrl- and Shift-click pick several things, as for a person.
   $held = @(foreach ($name in ([string]$a.hold -split '[+ ,]+')) { if ($name) { switch ($name) { 'ctrl' { 0x11 } 'shift' { 0x10 } 'alt' { 0x12 } 'win' { 0x5B } default { throw 'hold is ctrl, shift, alt or win.' } } } })
   Show-Frame ($at.x - 10) ($at.y - 10) 20 20
+  if ($state.back) { $state.back.moved = $true }
   $null = [Xroga.Mouse]::SetCursorPos($at.x, $at.y)
   Start-Sleep -Milliseconds 80
   # A left-handed person has the buttons swapped: the "main" button is then the right one (as PyAutoGUI checks).
@@ -509,11 +812,13 @@ function Invoke-Mouse($a) {
 function Get-Windows {
   $auto = [Windows.Automation.AutomationElement]
   foreach ($window in $auto::RootElement.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) {
-    try { $info = $window.Current; if ($info.Name) { @{ element = $window; title = $info.Name; processId = $info.ProcessId } } } catch {}
-    # A program's own pop-up (Save as, a message box) sits under its window, not beside it.
+    $info = $null; $frame = ''
+    try { $info = $window.Current; if ($info.Name) { @{ element = $window; title = $info.Name; processId = $info.ProcessId } }; if ($info.ClassName -eq 'ApplicationFrameWindow') { $frame = $info.Name } } catch {}
+    # A program's own pop-up (Save as, a message box) sits under its window, not beside it. A Store app (Calculator, Settings,
+    # Photos) holds its title bar and its content there under its own name: those are parts of the one window, not more of it.
     try {
       $pops = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Window)
-      foreach ($pop in $window.FindAll('Children', $pops)) { $info = $pop.Current; if ($info.Name) { @{ element = $pop; title = $info.Name; processId = $info.ProcessId } } }
+      foreach ($pop in $window.FindAll('Children', $pops)) { $info = $pop.Current; if ($info.Name -and $info.Name -cne $frame) { @{ element = $pop; title = $info.Name; processId = $info.ProcessId } } }
     } catch {}
   }
 }
@@ -845,10 +1150,21 @@ function Find-Staged([string]$exe, [string]$root, [string]$name, [string]$text, 
 function Find-Window([string]$title) {
   if (-not $title) { throw 'Name the window.' }
   $all = @(Get-Windows)
+  # Two windows can have the same title. Then each is named by its number, which stays the same while the window is open.
+  if ($title -match '\(window (\d+)\)\s*$') {
+    $number = [long]$Matches[1]
+    $one = @($all | Where-Object { try { $_.element.Current.NativeWindowHandle -eq $number } catch { $false } })
+    if (-not $one.Count) { throw "Window $number is not open any more." }
+    return @{ element = $one[0].element; title = "$($one[0].title) (window $number)"; processId = $one[0].processId }
+  }
   $found = @($all | Where-Object { $_.title -eq $title })
   if (-not $found.Count) { $found = @($all | Where-Object { $_.title.IndexOf($title, [StringComparison]::OrdinalIgnoreCase) -ge 0 }) }
   if (-not $found.Count) { throw "No open window is called '$title'." }
-  if ($found.Count -gt 1) { throw ('Several windows match: ' + (($found | ForEach-Object { $_.title }) -join ' | ')) }
+  if ($found.Count -gt 1) {
+    $same = @($found | Group-Object { $_.title }).Count -lt $found.Count
+    $names = @($found | ForEach-Object { if ($same) { $number = 0; try { $number = $_.element.Current.NativeWindowHandle } catch {}; "$($_.title) (window $number)" } else { $_.title } })
+    throw ('Several windows match, name one of them exactly: ' + ($names -join ' | '))
+  }
   return $found[0]
 }
 
@@ -1180,6 +1496,11 @@ function Add-Outcome($done, $before, $control) {
   # Focus landing on the pressed control is the press itself, not an effect of it.
   if ($before.self -and [string]$after.focus -ceq [string]$before.self) { $changed = @($changed | Where-Object { $_ -ne 'focus' }) }
   $done.changed = $changed
+  # What the window shows now that it did not before, so that it need not be read again to see the result.
+  $names = { param($text) @(([string]$text) -split "`n" | Select-Object -Skip 1 | ForEach-Object { ($_ -split '\|(True|False)\|')[0] } | Where-Object { $_.Trim() }) }
+  $were = & $names $before.content
+  $fresh = @(& $names $after.content | Where-Object { $were -cnotcontains $_ } | Select-Object -Unique -First 20 | ForEach-Object { Hide-Secrets $_.Substring(0, [Math]::Min(300, $_.Length)) })
+  if ($fresh.Count) { $done.nowShows = $fresh }
   # A window that opened because of the action, such as a question or an error box, is named so it is not missed.
   $had = ([string]$before.windows) -split '\|'
   $new = @(([string]$after.windows) -split '\|' | Where-Object { $_ -and $had -cnotcontains $_ })
@@ -1201,16 +1522,16 @@ function Test-Inside($element, $window) {
 # Keys go to whatever has the focus, so the focus is moved to the window first and checked.
 function Set-WindowFocus($window) {
   # Windows does not always let a background program move another window forward, so several ordinary ways are tried.
-  foreach ($way in 1..3) {
+  foreach ($way in 0..3) {
     try {
       $handle = [IntPtr]$window.element.Current.NativeWindowHandle
       if ([Xroga.Mouse]::IsIconic($handle)) { $null = [Xroga.Mouse]::ShowWindow($handle, 9) }
-      $null = [Xroga.Mouse]::SetForegroundWindow($handle)
+      $null = [Xroga.Mouse]::Front($handle)
       if ($way -eq 1) { [Microsoft.VisualBasic.Interaction]::AppActivate($window.title) }
       elseif ($way -eq 2) { $shown = $window.element.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern); $shown.SetWindowVisualState('Minimized'); $shown.SetWindowVisualState('Normal') }
       $window.element.SetFocus()
     } catch {}
-    Start-Sleep -Milliseconds 300
+    Start-Sleep -Milliseconds $(if ($way) { 300 } else { 80 })
     if (Test-Inside ([Windows.Automation.AutomationElement]::FocusedElement) $window) { return }
   }
   if (-not (Test-Inside ([Windows.Automation.AutomationElement]::FocusedElement) $window)) { throw 'The window could not be brought to the front, so nothing was typed.' }
@@ -1661,10 +1982,23 @@ function Invoke-Tool([string]$op, $a) {
     $state.covers = @($state.covers) + (Start-Cover $x $y $width $height $seconds)
     return @{ covered = @($x, $y, $width, $height); seconds = $seconds; note = 'A click on it removes it.' }
   }
-  if ($op -in 'see', 'ocr', 'screen', 'look' -and $state.acted -and ((Get-Date) - $state.acted).TotalSeconds -lt 4) { Wait-Quiet; $state.acted = $null }
+  if ($op -in 'see', 'ocr' -and -not $a.window -and $state.acted -and ((Get-Date) - $state.acted).TotalSeconds -lt 4) { Wait-Quiet; $state.acted = $null }
   if ($op -notin 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip', 'delete') {
-    $result = Invoke-Work $op $a
+    $person = [Xroga.Mouse]::GetForegroundWindow()
+    if ($op -in 'click', 'type', 'mouse', 'table', 'open', 'window' -and -not $a.show -and -not $a.front -and -not $state.back -and ($op -ne 'window' -or [string]$a.action -eq 'close')) {
+      $target = [IntPtr]::Zero
+      try { if ($op -ne 'open') { $target = [IntPtr](Get-Handle $(if ($a.window) { Find-Window $a.window } else { $state.window })) } } catch {}
+      [Xroga.Mouse]::Guard($person, $target, ($op -eq 'open'))
+    }
+    # It stays on a moment longer: some programs come forward only after the press has returned.
+    try { $result = Invoke-Work $op $a } finally { [Xroga.Mouse]::GuardFor(400) }
     if ($op -in 'mouse', 'keys', 'input', 'click', 'type', 'open') { $state.acted = Get-Date }
+    # A press can make its program come forward by itself: the person's own window gets the front back.
+    if ($op -in 'click', 'type', 'mouse', 'table' -and -not $a.show -and -not $state.back -and $state.window -and $person -ne [IntPtr]::Zero) {
+      $now = [Xroga.Mouse]::GetForegroundWindow()
+      $person = [Xroga.Mouse]::Here
+      if ($now -ne $person -and [Xroga.Mouse]::Owner($now) -eq [uint32]$state.window.processId -and [Xroga.Mouse]::Owner($person) -ne [uint32]$state.window.processId) { Set-Behind $now $person }
+    }
     return $result
   }
   $path = Resolve-Safe $a.path
@@ -1684,7 +2018,6 @@ function Invoke-Tool([string]$op, $a) {
 
 function Invoke-Work([string]$op, $a) {
   $state.used = Get-Date
-  if ($op -in 'mouse', 'keys', 'click', 'type') { Wait-ForPerson }
   # Nothing on a locked screen can be seen or pressed; files and commands still work.
   if ($op -in 'mouse', 'keys', 'input', 'click', 'type', 'see', 'look', 'ocr', 'screen' -and (Get-Process -Name LogonUI -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq [Diagnostics.Process]::GetCurrentProcess().SessionId })) {
     throw 'The screen is locked, so nothing on it can be seen or pressed. Ask the person to unlock the computer, or finish the parts that only need files and commands.'
@@ -1952,7 +2285,7 @@ function Invoke-Work([string]$op, $a) {
       $window = Find-Window $a.window
       $handle = [IntPtr]$window.element.Current.NativeWindowHandle
       switch ([string]$a.action) {
-        'focus' { Set-WindowFocus $window }
+        'focus' { $state.back = $null; if (-not [Xroga.Mouse]::Front($handle)) { Set-WindowFocus $window } }
         'minimize' { $null = [Xroga.Mouse]::ShowWindow($handle, 6) }
         'maximize' { $null = [Xroga.Mouse]::ShowWindow($handle, 3) }
         'restore' { $null = [Xroga.Mouse]::ShowWindow($handle, 9) }
@@ -2203,6 +2536,22 @@ function Invoke-Work([string]$op, $a) {
         Invoke-Menu $state.window ([string]$a.menu)
         return Add-Outcome @{ menu = [string]$a.menu } $before $null
       }
+      if ($a.names) {
+        # Several controls one after another, as a person keys in a number.
+        $state.window = Find-Window $a.window
+        $before = Get-Witness $null
+        $pressed = @()
+        foreach ($name in $a.names) {
+          try {
+            $control = Find-Control $state.window ([string]$name) ([string]$a.type)
+            if (-not $control.Current.IsEnabled) { throw "'$name' is disabled." }
+            if (-not (Invoke-Press $control)) { throw "'$name' has no direct action; press it by itself." }
+          } catch { throw "Pressed so far: $(if ($pressed.Count) { $pressed -join ', ' } else { 'nothing' }). Then: $($_.Exception.Message)" }
+          $pressed += [string]$name
+          Start-Sleep -Milliseconds 40
+        }
+        return Add-Outcome @{ clicked = $pressed } $before $null
+      }
       if ($null -eq $a.id) {
         $state.window = Find-Window $a.window
         $control = Find-Control $state.window ([string]$a.name) ([string]$a.type)
@@ -2221,29 +2570,17 @@ function Invoke-Work([string]$op, $a) {
       $name = $called
       try { $box = $control.Current.BoundingRectangle; if (-not $box.IsEmpty) { Show-Frame $box.X $box.Y $box.Width $box.Height } } catch {}
       # Only showing the person where it is: the frame stays a while and nothing is pressed.
-      if ($a.show) { Set-WindowFocus $state.window; $box = $control.Current.BoundingRectangle; Show-Frame $box.X $box.Y $box.Width $box.Height; $state.frameUntil = (Get-Date).AddSeconds(8); return @{ shown = $name; note = 'A blue frame marks it for a few seconds. Nothing was pressed.' } }
+      if ($a.show) { $state.back = $null; $null = [Xroga.Mouse]::Front([IntPtr](Get-Handle $state.window)); $state.front = $true; $box = $control.Current.BoundingRectangle; Show-Frame $box.X $box.Y $box.Width $box.Height; $state.frameUntil = (Get-Date).AddSeconds(8); $state.front = $false; return @{ shown = $name; note = 'A blue frame marks it for a few seconds. Nothing was pressed.' } }
       $before = Get-Witness $control
       if ($a.state) {
         if (Set-ControlState $control ([string]$a.state)) { return Add-Outcome @{ clicked = $name; state = [string]$a.state } $before $control }
         return @{ clicked = $name; state = [string]$a.state; already = $true }
       }
-      if ($control.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) { $pattern.Invoke() }
-      elseif ($control.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { $pattern.Toggle() }
-      elseif ($control.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$pattern)) { $pattern.Select() }
-      elseif ($control.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) { $pattern.Expand() }
-      elseif ($control.Current.ClassName -match '(?i)(^|\.)Button(\.|$)' -and $control.Current.NativeWindowHandle) {
-        # A classic button is sent its own click message (BM_CLICK). It needs no focus, and posting it
-        # returns at once even when the button opens a dialog.
-        $null = [Xroga.Mouse]::PostMessage([IntPtr]$control.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
-        Start-Sleep -Milliseconds 150
+      if (-not (Invoke-Press $control)) {
+        # No action of its own: it is pressed where it stands, as a person would.
+        $state.controls[-1] = $control
+        return Invoke-Mouse ([pscustomobject]@{ window = "$($state.window.title -replace '\s*\(window \d+\)$', '') (window $(Get-Handle $state.window))"; id = -1; front = $a.front })
       }
-      elseif ($control.Current.ClassName -match '(?i)(^|\.)Button(\.|$)') {
-        # A button with no window of its own is pressed with the space bar, only once it really has the focus.
-        Set-WindowFocus $state.window
-        Set-ControlFocus $control $state.window
-        [Windows.Forms.SendKeys]::SendWait(' ')
-      }
-      else { $control.SetFocus(); throw 'This control has no direct action. It now has the focus; use keys, for example {ENTER} or a space.' }
       return Add-Outcome @{ clicked = $name } $before $control
     }
     'type' {
@@ -2295,11 +2632,9 @@ function Invoke-Work([string]$op, $a) {
           }
         }
       }
-      Set-WindowFocus $window
-      if ($null -ne $a.id) { Set-ControlFocus (Get-Control $a) $window }
       # Characters that mean something to SendKeys are sent as themselves.
       $plain = [regex]::Replace(([string]$a.text).Replace("`r`n", "`n"), '[+^%~(){}\[\]]', '{$0}').Replace("`n", '{ENTER}')
-      [Windows.Forms.SendKeys]::SendWait($plain)
+      Use-Front $window { Set-WindowFocus $window; if ($null -ne $a.id) { Set-ControlFocus (Get-Control $a) $window }; Send-Keys $plain }
       $done = @{ typed = ([string]$a.text).Length }
       Start-Sleep -Milliseconds 200
       $first = (([string]$a.text).Replace("`r`n", "`n").Split("`n") | Select-Object -First 1)
@@ -2336,24 +2671,44 @@ function Invoke-Work([string]$op, $a) {
         return @{ sent = [string]$a.keys }
       }
       $state.window = Find-Window $a.window
-      Set-WindowFocus $state.window
       $before = Get-Witness $null
-      [Windows.Forms.SendKeys]::SendWait([string]$a.keys)
+      Use-Front $state.window { Set-WindowFocus $state.window; Send-Keys ([string]$a.keys) }
       return Add-Outcome @{ sent = [string]$a.keys } $before $null
     }
     'open' {
-      $target = [string]$a.target
-      if (-not $target.Trim()) { throw 'Name what to open: a program, file, folder or web address.' }
-      if ($target -match '^~') { $target = $env:USERPROFILE + $target.Substring(1) }
-      $before = @(Get-Windows | ForEach-Object { $_.title })
+      $target = Format-Target $a.target
+      if (-not $target) { throw 'Name what to open: a program, file, folder or web address.' }
+      $person = [Xroga.Mouse]::GetForegroundWindow()
+      $before = @(Get-Windows | ForEach-Object { Get-Handle $_ })
+      $began = Get-Date
       if ($a.args) { Start-Process -FilePath $target -ArgumentList ([string]$a.args) } else { Start-Process -FilePath $target }
-      $until = (Get-Date).AddSeconds(4)
-      do {
-        Start-Sleep -Milliseconds 250
-        $new = @(Get-Windows | ForEach-Object { $_.title } | Where-Object { $before -cnotcontains $_ })
-      } while (-not $new.Count -and (Get-Date) -lt $until)
-      if ($new.Count) { return @{ opened = $target; window = $new[0] } }
-      return @{ opened = $target; note = 'Started, but no new window has appeared yet. Check with windows before saying it is open.' }
+      $new = $null; $was = $false
+      while (-not $new -and ((Get-Date) - $began).TotalSeconds -lt 6) {
+        Start-Sleep -Milliseconds 100
+        $now = [Xroga.Mouse]::GetForegroundWindow()
+        $all = @(Get-Windows)
+        $new = @($all | Where-Object { $before -notcontains (Get-Handle $_) })[0]
+        # A program that was already open comes forward instead of opening again.
+        if (-not $new -and $now -ne $person -and ((Get-Date) - $began).TotalMilliseconds -gt 1200) { $new = @($all | Where-Object { [IntPtr](Get-Handle $_) -eq $now })[0]; $was = [bool]$new }
+      }
+      if (-not $new) { return @{ opened = $target; note = 'Started, but no new window has appeared yet. Check with windows before saying it is open.' } }
+      $handle = Get-Handle $new
+      if (-not $was) {
+        $state.own[$handle] = $true
+        try { $program = Get-Process -Id $new.processId; if ($program.StartTime -ge $began.AddMilliseconds(-200) -and $program.ProcessName -ne 'ApplicationFrameHost') { $state.ownProcess += $new.processId } } catch {}
+      }
+      if ($a.show) { $state.back = $null; $null = [Xroga.Mouse]::Front([IntPtr]$handle) } else { Set-Behind ([IntPtr]$handle) $(if ($was) { $person } else { [Xroga.Mouse]::Here }) }
+      $done = @{ opened = $target; window = $new.title; number = $handle; wasOpen = $was }
+      # What is in it comes back at once, when it has finished drawing itself, so it can be used in the very next action.
+      try {
+        $last = -1; $until = (Get-Date).AddSeconds(3)
+        while ((Get-Date) -lt $until) { $count = $new.element.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition).Count; if ($count -gt 8 -and $count -eq $last) { break }; $last = $count; Start-Sleep -Milliseconds 200 }
+        $inside = Invoke-Work 'screen' ([pscustomobject]@{ window = "$($new.title) (window $handle)" })
+        $done.window = $inside.window -replace '\s*\(window \d+\)$', ''
+        $done.controls = @($inside.controls | Select-Object -First 120)
+        if ($inside.total -gt 120) { $done.more = 'Read the rest with screen.' }
+      } catch {}
+      return $done
     }
     default { throw "Unknown tool: $op" }
   }
@@ -2430,14 +2785,23 @@ function Receive-Request($client) {
       if ($null -eq $a) { $a = New-Object PSObject }
       # "approved" is set by the website only after the person presses Allow; the model cannot send it.
       if ((Test-NeedsApproval $op $a) -and $request.approved -ne $true) { Send-Response $stream 200 $origin @{ ok = $false; needsApproval = $true }; return }
+      # Allowed once in "Approve for me", a window stays allowed until the connection closes. A step that sends, pays or deletes asks again.
+      if ($request.approved -eq $true -and $state.mode -eq 'auto' -and $a.final -ne $true) {
+        if ($a.window -and $op -in 'click', 'type', 'keys', 'mouse', 'table') { try { $state.allowed[(Get-Handle (Get-Target $op $a))] = $true } catch {} }
+        if ($op -eq 'open' -and (Format-Target $a.target) -match '^https?://') { try { $state.hosts[([Uri](Format-Target $a.target)).IdnHost.ToLowerInvariant()] = $true } catch {} }
+      }
       $shown = [string]$a.path
       if ($a.window) { $shown = [string]$a.window }
       if ($a.command) { $shown = [string]$a.command } elseif ($a.target) { $shown = ([string]$a.target + ' ' + [string]$a.args).Trim() }
       Write-Host "$(Get-Date -Format HH:mm:ss)  $op  $(Hide-Secrets $shown)"
-      try { $result = Invoke-Tool $op $a } finally { if ($op -in 'mouse', 'keys', 'click', 'type') { $state.sent = [Xroga.Mouse]::Now() } }
+      try { $result = Invoke-Tool $op $a } finally { if ($op -in 'mouse', 'keys', 'click', 'type', 'open', 'window', 'table', 'see', 'ocr') { $state.sent = [Xroga.Mouse]::Now() } }
       Send-Response $stream 200 $origin @{ ok = $true; result = $result }
     } else { Send-Response $stream 404 $origin @{ error = 'Not found.' } }
-  } catch { Send-Response $stream 200 $origin @{ ok = $false; error = $_.Exception.Message } }
+  } catch {
+    $why = [string]$_.Exception.Message
+    if ($why -like '*NEEDS_SCREEN: *') { Send-Response $stream 200 $origin @{ ok = $false; needsScreen = $true; error = ($why -replace '(?s)^.*?NEEDS_SCREEN: ', '') } }
+    else { Send-Response $stream 200 $origin @{ ok = $false; error = $why } }
+  }
 }
 
 try { $listener = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $port); $listener.ExclusiveAddressUse = $true; $listener.Start() }
@@ -2466,6 +2830,7 @@ try {
     $awake = $state.used -and ((Get-Date) - $state.used).TotalMinutes -lt 10
     if ($awake -ne $state.awake) { $null = [Xroga.Mouse]::SetThreadExecutionState($(if ($awake) { [uint32]'0x80000003' } else { [uint32]'0x80000000' })); $state.awake = $awake }
     Hide-Frame
+    Return-Front
     while ($listener.Pending()) { $null = $waiting.Add(@{ client = $listener.AcceptTcpClient(); since = Get-Date }) }
     foreach ($entry in @($waiting)) {
       # Browsers open spare connections that stay silent; only one with data is read.
