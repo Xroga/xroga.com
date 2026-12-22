@@ -9,11 +9,13 @@ export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
 export type BuildFiles = Record<string, string>;
 /** What a step wrote; `unapplied` names the changes that could not be put into the files. */
-export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; partial?: boolean; report?: string } | { need: Need } | { question: string };
+export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; partial?: boolean; report?: string } | { need: Need } | { question: string } | Turn;
+/** The request is about another project of this chat, or a new one; "use" asks to see that project's files as well. */
+export interface Turn { project: number | 'new'; use?: boolean }
 /** What the model asked to see before writing. */
 export interface Need { read: string[]; search: string[]; web: string[]; app?: string[]; docs?: string[]; open?: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
-export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share }
+export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share; projects?: string[] }
 /** One share of a large build, written at the same time as the others. */
 export interface Share { files: string[]; others: string[]; agreement: string; first: boolean }
 /** Files the person attached and the chat before the request. Kept in memory only. */
@@ -77,6 +79,10 @@ export interface BuildSession {
   healed?: string[];
   /** Files the person locked (as bolt.diy locks them): no reply may change them. */
   locked?: string[];
+  /** The first build of the product this belongs to. One chat may hold several, and a change stays with its own. */
+  project?: string;
+  /** Set once nothing more can be answered about which project is meant, so it is not asked again. */
+  routed?: boolean;
 }
 
 export interface BuilderDeps {
@@ -84,6 +90,11 @@ export interface BuilderDeps {
   write(request: string, plan: readonly string[], effort: Effort, signal?: AbortSignal, base?: BuildFiles, more?: More): Promise<Written>;
   /** Returns only the files it changes. */
   repair(request: string, files: BuildFiles, failures: readonly string[], effort: Effort, signal?: AbortSignal, more?: More): Promise<Written>;
+  /** The chat's other projects, when the request may be about one of them; undefined when that is already settled. */
+  projects?(): string[] | undefined;
+  /** What the session becomes when the request is about another project, a new one, or needs another one's files.
+   *  Undefined when that was already done or there is no such project, which ends the asking. */
+  turnTo?(turn: Turn): Partial<BuildSession> | undefined;
   look?(need: Need, repo: BuildSession['repo'], signal?: AbortSignal): Promise<{ files: BuildFiles; notes: string }>;
   check(files: BuildFiles, signal?: AbortSignal): Promise<CheckResult>;
   save(session: BuildSession): Promise<void>;
@@ -107,9 +118,10 @@ const sorted = (files: BuildFiles) => Object.keys(files).sort().map((path) => [p
 
 const CHECK_STEP = 'check';
 
-const read = (written: Written): { files: BuildFiles; unapplied: string[]; partial: boolean; need?: Need; question?: string; report?: string } => {
-  const reply = written as { files?: unknown; unapplied?: string[]; partial?: boolean; need?: Need; question?: unknown; report?: string };
+const read = (written: Written): { files: BuildFiles; unapplied: string[]; partial: boolean; need?: Need; question?: string; report?: string; turn?: Turn } => {
+  const reply = written as { files?: unknown; unapplied?: string[]; partial?: boolean; need?: Need; question?: unknown; report?: string; project?: unknown; use?: unknown };
   if (typeof reply.question === 'string' && !reply.files) return { files: {}, unapplied: [], partial: false, question: reply.question };
+  if ((reply.project === 'new' || typeof reply.project === 'number') && !reply.files) return { files: {}, unapplied: [], partial: false, turn: { project: reply.project, use: reply.use === true } };
   if (reply.need && typeof reply.need === 'object') return { files: {}, unapplied: [], partial: false, need: reply.need };
   return reply.files && typeof reply.files === 'object'
     ? { files: reply.files as BuildFiles, unapplied: reply.unapplied ?? [], partial: Boolean(reply.partial), report: reply.report }
@@ -254,7 +266,10 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         await keep({ ...done, status: 'checking', plan, notes: undefined });
       } else if (session.status === 'writing') {
         const base = session.written?.length ? session.files : session.base;
-        const { files: written, unapplied, partial, need, question, report } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, more(session)));
+        const others = session.base && !session.repo && !session.routed && !session.written?.length ? deps.projects?.() : undefined;
+        const { files: written, unapplied, partial, need, question, report, turn } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, { ...more(session), ...(others ? { projects: others } : {}) }));
+        // Nothing was written: the same request goes on with the right files, and the project first shown is untouched.
+        if (turn) { await keep(deps.turnTo?.(turn) ?? { routed: true }); continue; }
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         // A change returns only what it touched; everything else stays as it was.

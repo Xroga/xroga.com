@@ -125,3 +125,19 @@ test('a plan with shares and no steps is read, one step for each share', () => {
 test('a build can ask to read the person’s own connected app', () => {
   assert.deepEqual(readBuilderStep('write', '```need\napp: list my products from Google Sheets\n```'), { need: { read: [], search: [], web: [], app: ['list my products from Google Sheets'] } });
 });
+
+test('a change may answer that the request is for another project, and only a writing step may', () => {
+  const block = (body: string) => '```project\n' + body + '\n```';
+  assert.deepEqual(readBuilderStep('write', block('new')), { project: 'new' });
+  assert.deepEqual(readBuilderStep('write', block('2')), { project: 2 });
+  assert.deepEqual(readBuilderStep('write', 'It is the game.\n' + block('use 1')), { project: 1, use: true });
+  assert.deepEqual(readBuilderStep('write', block('new') + '\n```js path=a.js\n1\n```'), { files: { 'a.js': '1' } }, 'files that were written are kept');
+  assert.equal(readBuilderStep('repair', block('new')), undefined);
+});
+
+test('which project is asked only for a change that may be about another one', () => {
+  const ask = (more: object) => builderStepMessages(builderStepSchema.parse({ step: 'write', attempt, request: 'x', plan: [], ...more }))[1]!.content as string;
+  assert.match(ask({ files: { 'a.html': '1' }, projects: ['A game (files: game.js)'] }), /1\. A game \(files: game\.js\)/);
+  assert.match(ask({ files: { 'a.html': '1' }, projects: [] }), /language is project/);
+  for (const more of [{ files: { 'a.html': '1' } }, { projects: [] }, { files: { 'a.html': '1' }, projects: [], repository: true }]) assert.doesNotMatch(ask(more), /language is project/);
+});

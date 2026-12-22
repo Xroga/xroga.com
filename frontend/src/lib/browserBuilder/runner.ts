@@ -10,7 +10,11 @@ import { projectKind } from './programs';
 import { runPlan, runWords } from './runPlan';
 import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
-import { recall } from './recall';
+import { changeOf, chatProjects, describeProject, likelyProject, lockRule } from './projects';
+
+/** Every build named in a chat, oldest first. */
+export const buildIds = (messages: ReadonlyArray<{ role: string; content: string }>): string[] =>
+  messages.flatMap((message) => { const id = lastBuildId([message]); return id ? [id] : []; });
 
 /** The newest build named in a chat, if there is one. */
 export function lastBuildId(messages: ReadonlyArray<{ role: string; content: string }>): string | undefined {
@@ -34,6 +38,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
   let picked: string | undefined;
   let note: string | undefined;
   const given = new Map<string, Given>();
+  /** For a request that may be about another project of its chat: those projects, and how to go over to one. */
+  const routes = new Map<string, Pick<BuilderDeps, 'projects' | 'turnTo'>>();
   const put = (id: string, view: BuildView) => { views.set(owner + '/' + id, view); listeners.forEach((tell) => tell()); };
   const view = (id: string): BuildView => {
     const known = views.get(owner + '/' + id);
@@ -77,6 +83,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       const steps = await deps(Boolean(start.repo), given.get(start.id));
       const finished = await runBuild(start, {
         ...steps,
+        ...routes.get(start.id),
         // A repository that is not a plain web page is not claimed to have been run.
         check: async (files, signal) => {
           // Only what this build touched is read, so mistakes that were already there are not its failures.
@@ -131,25 +138,52 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       listeners.forEach((tell) => tell());
       carryOn();
     },
-    /** `earlier` names the build this request changes; its files are the starting point. */
-    start: (id: string, request: string, earlier?: string, repo?: Repo, with_?: Given) => {
-      const chosen = picked ?? earlier;
-      const locked = (chosen ? view(chosen).session?.locked : undefined) ?? [];
-      const rule = locked.length ? `The person locked these files. Do not change them: ${locked.join(', ')}` : '';
-      const told = note || rule ? { ...with_, material: [note, rule, with_?.material].filter(Boolean).join('\n\n') } : with_;
-      if (told) given.set(id, told);
-      picked = note = undefined;
-      const from = chosen ? view(chosen).session : undefined;
-      const base = from && Object.keys(from.files).length ? from.files : undefined;
+    /** `earlier` names the build this request changes, or every build of the chat, oldest first, to choose from. */
+    start: (id: string, request: string, earlier?: string | readonly string[], repo?: Repo, with_?: Given) => {
+      const ids = typeof earlier === 'string' ? [earlier] : earlier ?? [];
+      const projects = chatProjects(ids.map((one) => view(one).session));
+      // A build the person picked, or a chosen repository, settles what the request is about.
+      const open = !picked && !repo ? projects.filter((one) => !one.latest.repo) : [];
+      const guess = likelyProject(request, open);
+      const from = picked ? view(picked).session : guess?.latest ?? view(ids.at(-1) ?? '').session;
       const same = from && from.repo?.name === repo?.name;
-      const session = { ...newBuildSession(id, request, same ? base : undefined), ...(same && locked.length ? { locked } : {}) };
+      const root = projects.find((one) => one.latest.id === from?.id)?.project ?? from?.project ?? from?.id;
+      const about = note;
+      const material = (locked?: readonly string[]) => [about, lockRule(locked), with_?.material].filter(Boolean).join('\n\n') || undefined;
+      picked = note = undefined;
+      const told: Given = { ...with_, material: material(same ? from.locked : undefined) };
+      given.set(id, told);
+      if (guess) {
+        let current: typeof guess | undefined = guess;
+        let moved = false;
+        const used: string[] = [];
+        const others = () => open.filter((one) => one !== current);
+        routes.set(id, {
+          projects: () => others().map(describeProject),
+          // One move to the right project, and each other project's files once, so this always comes to an end.
+          turnTo: ({ project, use }) => {
+            const other = project === 'new' ? undefined : others()[project - 1];
+            if (project !== 'new' && !other) return undefined;
+            if (use && other) {
+              const files = `The files of ${describeProject(other)}, to put into this project as the person asked:\n${Object.entries(other.latest.files).map(([name, body]) => `### ${name}\n\`\`\`\n${body}\n\`\`\``).join('\n\n')}`;
+              if (used.includes(files)) return undefined;
+              used.push(files);
+              return { notes: used.join('\n\n') };
+            }
+            if (moved) return undefined;
+            moved = true;
+            current = other;
+            // The steps hold this same object, so the rule about locked files follows the project.
+            told.material = material(other?.latest.locked);
+            return other ? { ...changeOf(other.latest, other.project, request), ...(Object.keys(other.latest.files).length ? {} : { status: 'planning' as const, plan: [] }) }
+              : { status: 'planning', plan: [], base: undefined, history: undefined, all: undefined, locked: undefined, project: id };
+          },
+        });
+      }
+      const change = same ? changeOf(from, root!, request) : {};
+      const session: BuildSession = { ...newBuildSession(id, request), project: id, ...Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined)) };
       // Files carried over keep the map of the files that were never read.
-      // Every earlier request is kept with the build; what is sent is the first, the most recent and any older one that
-      // bears on this request, so a requirement given long ago is not lost by position alone.
-      const asked = from && same !== false ? [...(from.all ?? from.history ?? []), from.request + (from.question ? ` (you asked: ${from.question})` : '')].map((item) => item.slice(0, 2_000)) : [];
-      const history = recall(asked, (item) => item, request, 11);
-      const next = history.length ? { ...session, history, ...(asked.length > history.length ? { all: asked } : {}) } : session;
-      return run(repo ? { ...next, repo: same && base ? { ...repo, outline: from.repo?.outline } : repo } : next);
+      return run(repo ? { ...session, repo: same && session.base ? { ...repo, outline: from.repo?.outline } : repo } : session);
     },
     resume: (id: string) => { const { session, running } = view(id); return session && !running ? run(session) : Promise.resolve(); },
     stop: (id: string) => stops.get(id)?.abort(),

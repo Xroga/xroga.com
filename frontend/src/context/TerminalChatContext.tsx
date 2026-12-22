@@ -108,7 +108,7 @@ import {
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
 import { needsTeam, onlyBuild, onlyWords, requiresSoftwareExecution } from '@/lib/semanticExecution';
 import { browserOperatorReady } from '@/lib/computer/handoff';
-import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
+import { buildIds, builds, lastBuildId } from '@/lib/browserBuilder/runner';
 import { registerBuildNote, FINISHED_BUILD } from '@/lib/browserBuilder/buildNotes';
 import { buildSummary } from '@/lib/browserBuilder/summary';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
@@ -3029,6 +3029,7 @@ const stopRequestedRunIdRef =
             else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
           }, {
             buildId: lastBuildId(buildChatRef.current),
+            chat: buildIds(buildChatRef.current),
             repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,
             given: givenWithBuild(history, undefined, describeBuild, displayPrompt),
             onBuild: buildId => {
@@ -3216,8 +3217,8 @@ const startBrowserBuild = () => {
   fullReply = '```xroga-build\n' + buildId + '\n```';
   builds.setOwner(session.user.id);
   try { localStorage.setItem('xroga-build-time:' + buildId, JSON.stringify({ start: turnStartedAt })); } catch { /* the timer then starts with the build */ }
-  // A later request in the same chat changes the build before it rather than starting over.
-  void builds.start(buildId, displayPrompt, lastBuildId(buildChatRef.current),
+  // A later request in the same chat changes the product it is about; one for something separate starts on its own.
+  void builds.start(buildId, displayPrompt, buildIds(buildChatRef.current),
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
     givenWithBuild(history, attachments, describeBuild, displayPrompt));
   setMessages((current) => current.map((message) =>
