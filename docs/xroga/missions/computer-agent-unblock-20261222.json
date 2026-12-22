@@ -23,10 +23,14 @@
     "frontend/public/connect/windows.ps1",
     "frontend/src/lib/computer/agent.test.ts",
     "frontend/src/lib/computer/agent.ts",
+    "frontend/src/lib/computer/attached.test.ts",
+    "frontend/src/lib/computer/attached.ts",
     "frontend/src/lib/computer/checkpoint.test.ts",
     "frontend/src/lib/computer/checkpoint.ts",
     "frontend/src/lib/computer/controls.test.ts",
+    "frontend/src/lib/computer/loop.test.ts",
     "frontend/src/lib/computer/resume.test.ts",
+    "frontend/src/lib/computer/sketch.ts",
     "frontend/src/lib/computer/store.ts",
     "frontend/src/lib/computer/usbcache.test.ts"
   ],
@@ -121,11 +125,11 @@
   "release": {
     "state": "BLOCKED",
     "blockers": [
-      "407a3d991 was released to production on 2026-12-22 with the owner's approval. Still to prove live: a step that borrows the screen, Chromium and Office windows, macOS, and the USB stick."
+      "1299aca76 was released to production on 2026-12-22 with the owner's approval. The later speed and picture fixes need a new approval. Still to prove live: a step that borrows the screen, Chromium and Office windows, macOS, and the USB stick."
     ],
     "authenticatedE2e": "BLOCKED",
     "stagedSecurity": "NOT_APPLICABLE",
     "liveUrl": null,
-    "deployedSha": null
+    "deployedSha": "1299aca765b1ae15637931ae1207b9d00231880f"
   }
 }

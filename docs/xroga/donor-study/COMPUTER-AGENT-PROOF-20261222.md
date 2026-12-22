@@ -114,3 +114,22 @@ Measured on this computer (Intel Iris Xe): preview render 800x450, Cycles 16 sam
 finish in 45 s and was stopped. Reading the preview for the model 0.16 s. `map` for Blender 3.3 s the first time, then 0.04 s.
 Tests: the store-to-helper path with a picture (`runAttached.test.ts`), the real PowerShell picture reader (`seeFile.test.ts`).
 Not verified: the new prompts with the real model and a signed-in run; Mac `sips` path; video files put on the computer.
+
+## Speed and quality against DeepSeek's own Blender clip (2026-12-22/23, not released)
+
+`1299aca76` is live on API and web. Correction to the record above: its "attachments reach the agent" fix did not work in a
+real browser. The site policy refuses `fetch` of `data:` and `blob:`, so no picture ever reached the model; Node tests could
+not show it. Fixed after it, with a test that refuses those requests.
+
+| Limit or waste found | Change |
+|---|---|
+| Attached pictures never read | Decoded in the page itself |
+| Helper re-read unchanging computer facts every 10 s (1.7 to 1.9 s each) | Read once per connection (Windows) |
+| Write, run, wait and look were four replies, about 43 s a round | One `write` with `command`, `edits` and `see` |
+| A look queued behind a render ran before the render ended | It waits while the command keeps speaking |
+| A step still thinking was cut at 310 s and started again | Ended by 75 s of silence only |
+| A correction that changed nothing was not noticed | An unchanged picture counts as a failure |
+| Undecodable text closed a job as its final message | Asked again, without the noise |
+| The near wall hid the room after four corrections | Hidden by calculation in the scene script |
+
+Live runs used the released site with the new instructions added in the test tab only.
