@@ -124,6 +124,10 @@ const describeBuild = (id: string): string | undefined => {
   const names = Object.keys(session.files);
   return `Xroga built this earlier in this chat for the request “${session.request.slice(0, 300)}”${names.length ? `, as the files ${names.slice(0, 12).join(', ')}` : ''}`;
 };
+/** The builds of this chat other than the one being changed, numbered as the planner sees them, with their files. */
+const otherBuildsOfChat = (ids: readonly string[], changing: string | undefined) =>
+  ids.map((id, at) => ({ id, name: `chat-build-${at + 1}`, files: builds.view(id).session?.files ?? {} }))
+    .filter((other) => other.id !== changing).map(({ name, files }) => ({ name, files }));
 import { useBackgroundBuildJobs } from '@/hooks/useBackgroundBuildJobs';
 import { requestBuildNotificationPermission } from '@/lib/buildBrowserNotify';
 import { deriveLandingOutcome } from '@/lib/landingOutcome';
@@ -3279,7 +3283,7 @@ const startBrowserBuild = () => {
   const continuesEarlier = chooseEarlierBuild(buildIdsIn(buildChatRef.current), semanticPlan.goalContract.buildTarget, semanticPlan.goalContract.buildRef, displayPrompt);
   void builds.start(buildId, displayPrompt, continuesEarlier,
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
-    givenWithBuild(history, attachments, describeBuild), builderSkillNames);
+    givenWithBuild(history, attachments, describeBuild, otherBuildsOfChat(buildIdsIn(buildChatRef.current), continuesEarlier)), builderSkillNames);
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));

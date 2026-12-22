@@ -262,7 +262,13 @@ export const builds = createRunner(
       }, undefined, repository, undefined, given),
       watch,
       report: (session, final) => recorder.record(session, final),
-      look: (need, repo, signal) => apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...need, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal }),
+      look: async (need, repo, signal) => {
+        // Files of another build of this chat are read here, from the reader's own browser.
+        const { readFromOtherBuilds } = await import('./given');
+        const { rest, notes } = readFromOtherBuilds(need, given?.others);
+        const found = rest ? await apiFetch<{ files: Record<string, string>; notes: string }>('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...rest, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal }) : { files: {}, notes: '' };
+        return { files: found.files, notes: [notes, found.notes].filter(Boolean).join('\n\n') };
+      },
       check: checkInBrowser,
       syntax: checkSyntax,
       database: checkDatabase,

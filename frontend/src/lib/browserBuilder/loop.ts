@@ -18,7 +18,9 @@ export interface More { skills?: string[]; history?: string[]; notes?: string; w
 /** One share of a large build, written at the same time as the others. */
 export interface Share { files: string[]; others: string[]; agreement: string; first: boolean }
 /** Files the person attached and the chat before the request. Kept in memory only. */
-export interface Given { attachments?: Array<{ url: string; name?: string; mimeType?: string }>; material?: string }
+export interface Given { attachments?: Array<{ url: string; name?: string; mimeType?: string }>; material?: string; others?: OtherBuild[] }
+/** Another build made in the same chat, which this one may read from (to combine them) but never writes over. */
+export interface OtherBuild { name: string; files: BuildFiles }
 export type Planned = string[] | { plan: string[]; skills?: string[]; question?: string; parts?: string[][]; agreement?: string };
 
 export interface CheckResult {
