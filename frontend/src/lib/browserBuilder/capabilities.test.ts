@@ -127,3 +127,11 @@ test('a change that leaves every file as it was is repaired, never called done',
   assert.equal(done.files['index.html'], '<h1 style="color:red">Hi</h1>');
   assert.equal(done.status, 'done');
 });
+
+test('every look-up and what it found is kept for the build card', async () => {
+  const replies: Written[] = [{ need: { read: ['lib/a.ts'], search: [], web: ['vite config'] } }, { 'index.html': 'x' }];
+  const done = await runBuild(newBuildSession('8', 'x'), { ...base, write: async () => replies.shift()!, look: async () => ({ files: { 'lib/a.ts': 'a' }, notes: 'Vite docs say...' }) });
+  assert.deepEqual(done.lookups![0]!.asked, ['read: lib/a.ts', 'web: vite config']);
+  assert.match(done.lookups![0]!.found, /Vite docs/);
+  assert.deepEqual(done.lookups![0]!.files, ['lib/a.ts']);
+});

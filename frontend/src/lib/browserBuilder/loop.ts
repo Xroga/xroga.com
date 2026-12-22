@@ -12,6 +12,8 @@ export type BuildFiles = Record<string, string>;
 /** What a step wrote; `unapplied` names the changes that could not be put into the files. */
 export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; partial?: boolean; report?: string; buildPlan?: string[] } | { need: Need } | { question: string };
 /** What the model asked to see before writing. */
+/** One look-up as the person sees it: what was asked, in the builder's own request lines, and what came back. */
+export interface Lookup { asked: string[]; found: string; files: string[] }
 export interface Need { read: string[]; search: string[]; web: string[]; app?: string[]; docs?: string[]; open?: string[]; skill?: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
 export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share; shell?: boolean }
@@ -68,6 +70,8 @@ export interface BuildSession {
   notes?: string;
   /** The look-ups already answered in this step, so asking for the same one again is seen as going round. */
   looked?: string[];
+  /** Every look-up of the whole build and what it found, so the build card can show what was read (kept short). */
+  lookups?: Lookup[];
   /** Files completed by replies that were cut off. */
   written?: string[];
   /** The shares of a large new build that are still to be written, and what they agreed on. */
@@ -336,7 +340,9 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     const found = await deps.look(need, session.repo, signal);
     const names = Object.keys(found.files);
     const notes = [found.notes, names.length ? 'Files now shown: ' + names.join(', ') : ''].filter(Boolean).join('\n\n') || 'Nothing was found.';
+    const asked = Object.entries(need).flatMap(([kind, value]) => (Array.isArray(value) ? value.map((item) => `${kind}: ${String(item).slice(0, 200)}`) : []));
     await keep({
+      lookups: [...(session.lookups ?? []), { asked, found: notes.slice(0, 4_000), files: names }].slice(-40),
       looked: [...looked, key],
       notes: (session.notes ? session.notes + '\n\n' : '') + notes,
       ...(names.length ? {
