@@ -1,6 +1,7 @@
 import {verifyGoogleServiceToken} from '../lib/googleServiceToken.js';
 import { Router, type Request, type Response } from 'express';
 import { processDueBusinessAutomations } from '../services/integrations/businessAutomations.js';
+import { processDueScheduledTasks } from '../services/integrations/scheduledPrompts.js';
 import {googleBackgroundSelected} from '../workers/googleSwarmQueue.js';
 import {maintainGoogleDeliveries} from '../workers/googleDeliveryMaintenance.js';
 

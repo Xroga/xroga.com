@@ -259,6 +259,9 @@ deploymentRequirement:
     // A written answer whose work splits into several independent parts that are faster done at the same time by
     // separate agents (each researching or writing its own part), then combined. Stated by the model; never inferred from words.
     parallelParts: z.boolean().optional(),
+    // The message sets up, lists, changes or removes something to run later or repeatedly (a scheduled task, reminder or alert).
+    // Stated by the model in the planning turn; nothing is inferred from words.
+    scheduledTask: z.boolean().optional(),
 
     contextComplexity:
       z
@@ -338,6 +341,7 @@ const GOAL_KEYS =
     'buildTarget',
     'buildRef',
     'parallelParts',
+    'scheduledTask',
     'contextComplexity',
   ]);
 
@@ -842,6 +846,7 @@ deploymentRequirement:
 
     ...(decision.buildTarget === 'new' || decision.buildTarget === 'earlier' ? { buildTarget: decision.buildTarget } : {}),
     ...(decision.parallelParts === true ? { parallelParts: true } : {}),
+    ...(decision.scheduledTask === true ? { scheduledTask: true } : {}),
     ...(decision.buildTarget === 'earlier' && typeof decision.buildRef === 'number' && Number.isInteger(decision.buildRef) && decision.buildRef >= 1 && decision.buildRef <= 500 ? { buildRef: decision.buildRef } : {}),
 
     contextComplexity:

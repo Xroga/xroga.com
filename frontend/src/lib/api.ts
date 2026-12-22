@@ -6338,6 +6338,7 @@ export interface SemanticRequestPlan {
     buildRef?: number;
     /** Set by the planner when a written answer divides into independent parts done by separate agents at once. */
     parallelParts?: boolean;
+    scheduledTask?: boolean;
   };
 
   dispatch:

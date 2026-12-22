@@ -24,10 +24,12 @@ function videoMeta(n: Notification) {
     streamingUrl: m.streamingUrl as string | undefined,
     title: m.title as string | undefined,
     prompt: m.prompt as string | undefined,
+    answer: typeof m.answer === 'string' ? m.answer : undefined,
   };
 }
 
 export function NotificationBell({ className, variant = 'header' }: NotificationBellProps) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -93,6 +95,8 @@ export function NotificationBell({ className, variant = 'header' }: Notification
   async function handleOpen(n: Notification) {
     await handleMarkRead(n);
     const meta = videoMeta(n);
+    // A scheduled task's result opens right here, in full.
+    if (meta.kind === 'scheduled_task' && meta.answer) { setExpandedId((current) => current === n.id ? null : n.id); return; }
     if (meta.assistantMessageId && (meta.kind === 'video_ready' || meta.kind === 'video_failed')) {
       jumpToVideo(meta.assistantMessageId);
       return;
@@ -224,7 +228,9 @@ export function NotificationBell({ className, variant = 'header' }: Notification
                         <p className="text-sm font-medium">{n.title}</p>
                         {!n.read && <span className="w-2 h-2 rounded-full bg-red-500 shrink-0 mt-1.5" />}
                       </div>
-                      <p className="text-xs text-[var(--muted)] mt-0.5 line-clamp-2">{n.message}</p>
+                      {expandedId === n.id && meta.answer
+                        ? <p className="text-xs text-[var(--text)] mt-1 whitespace-pre-wrap break-words">{meta.answer}</p>
+                        : <p className="text-xs text-[var(--muted)] mt-0.5 line-clamp-2">{n.message}</p>}
                       <p className="text-[10px] text-[var(--muted)] mt-1 flex items-center gap-1">
                         <ExternalLink className="h-3 w-3" />
                         {formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}
