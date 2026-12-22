@@ -552,6 +552,9 @@ export async function chatCompletionStream(
 
       if (chunk.usage) usage = chunk.usage;
     }
+    // The SDK ends an aborted stream quietly instead of throwing, so a stopped reply looked like a finished one without its
+    // receipt and its whole hold was kept. It is a cancelled call and is settled as one.
+    if (opts.signal?.aborted && !finishReason && !usage) throw Object.assign(new Error('Build cancelled'), { code: 'BUILD_CANCELLED' });
     } catch (error) {
       console.warn('[model-stream-interrupted]', { modelId, ...diagnostics.receipt(), aborted: opts.signal?.aborted === true });
       // About four characters a token, for what was sent and what arrived.
@@ -560,6 +563,9 @@ export async function chatCompletionStream(
         inputTokens: Math.ceil(JSON.stringify(messages).length / 4),
         outputTokens: Math.ceil((diagnostics.answerCharacters + diagnostics.reasoningCharacters) / 4),
         requestId: diagnostics.providerRequestId } });
+      // Headers came and then nothing at all (seen 2026-12-22: silent for 55 s until we stopped it). It is the same case as no
+      // answer at all, but fell between the two and held the longest possible answer for good. A refusal keeps its own handling.
+      else if (!diagnostics.chunks) withSentEstimate(error, requestSent, modelId, messages);
       throw error;
     }
 

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { CROSSWALK, METHOD, pickComputerSkills, skillCatalogue } from './computerSkills.js';
 /**
  * One model step of a task on the reader's computer (RFC-002). The server only asks the model what to do next;
@@ -356,6 +357,17 @@ export function computerStepCorrection(finishReason: string | null | undefined, 
   if (finishReason === 'length') return { content: 'Your reply was cut off at the length limit, so nothing happened. Reply with one smaller JSON object. Write a long file in parts: the first with write, each next part with write and "append": true.' };
   if (finishReason === 'stop' && text.trim()) return { content: 'That was not an action or an answer, so nothing happened. Reply with exactly one JSON object now: either the next action {"tool": ..., "args": ...} or the finished answer {"done": ..., "status": ...}. Do not write result tags or any other text.' };
   return undefined;
+}
+
+/**
+ * The ledger key of a further call for the same step: its own, always the same for the same step, and a real UUID. The
+ * ledger's column is a UUID, so `<attempt>:retry` was refused by the database and every correction failed before it was
+ * sent, reported as "capacity could not be reserved" (found 2026-12-22).
+ */
+export function stepCallKey(attempt: string, call: '' | 'second' | 'retry' | 'retry:second'): string {
+  if (!call) return attempt;
+  const hex = createHash('sha256').update(`computer-step:${attempt}:${call}`).digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
 type StepResult = { text: string; finishReason?: string | null };

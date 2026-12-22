@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, stepFailureReceipt, takeComputerStep } from './computerStep.js';
+import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, stepCallKey, stepFailureReceipt, takeComputerStep } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -383,4 +383,14 @@ test('stuckNote names three failures or three near-identical steps and stays qui
   const same = [1, 2, 3].map(n => turn('run', { command: `Get-Volume -DriveLetter D | Select SizeRemaining; Get-Process robocopy # ${n}` }, 'SizeRemaining : 1'));
   assert.match(stuckNote(same)!, /nearly the same/);
   assert.equal(stuckNote([turn('run', { command: 'Get-Disk' }, 'ok'), turn('read', { path: 'C:\\a.txt' }, 'text'), turn('run', { command: 'Get-Volume' }, 'ok')]), undefined);
+});
+
+test('every further call for a step has its own ledger key, and it is a UUID the database accepts', () => {
+  const attempt = '3f2b8c1e-0000-4000-8000-000000000000';
+  const keys = (['', 'second', 'retry', 'retry:second'] as const).map(call => stepCallKey(attempt, call));
+  assert.equal(keys[0], attempt);
+  assert.equal(new Set(keys).size, 4);
+  for (const key of keys) assert.match(key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(stepCallKey(attempt, 'retry'), keys[2]);
+  assert.notEqual(stepCallKey('3f2b8c1e-0000-4000-8000-000000000001', 'retry'), keys[2]);
 });

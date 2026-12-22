@@ -79,3 +79,18 @@ test('saved steps come back for the same request or "continue", and only their o
   dropTask('tidy my downloads');
   assert.equal(savedTask('continue'), undefined);
 });
+
+test('a brand-new task is never handed over as if it were already finished', () => {
+  clearCheckpoint();
+  beginGoal('make a folder and cut a video in it');
+  assert.deepEqual(renderCheckpoint(), []);
+  // Files from other work stay known, but say plainly that this goal has not begun.
+  addArtifact('C:\\Users\\me\\old.pdf');
+  const [text] = renderCheckpoint();
+  assert.match(text!, /old\.pdf/);
+  assert.match(text!, /Next: Nothing has been done for this goal yet/);
+  assert.doesNotMatch(text!, /Nothing is left/);
+  markDone('made the folder');
+  assert.match(renderCheckpoint()[0]!, /Done:\n- made the folder[\s\S]*Next: Nothing is left unless/);
+  clearCheckpoint();
+});
