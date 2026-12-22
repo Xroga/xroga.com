@@ -48,10 +48,17 @@ describe('plan in a run', () => {
     const r = results.filter(x => x.toolName === 'plan');
     expect(r[1]!.text).toContain('[x] edit');
     const l2 = new FakeLayer({ snapshot: snap, wait: () => ({ ok: false, text: 'timeout', error: { code: 'TIMEOUT', message: 'no' } } as never) });
+    // Nothing on a page was changed (research, an answer): the step is marked done as reported, never verified, and never refused.
     const r2 = await run([set, { toolCalls: [{ name: 'plan', id: 'p2', input: { action: 'update', id: 'edit', status: 'done' } }] }, done], l2);
     const u = r2.results.filter(x => x.toolName === 'plan')[1]!;
-    expect(u.isError).toBe(true);
-    expect(u.text).toContain('NOT verified');
+    expect(u.isError).toBe(false);
+    expect(u.text).toContain('[?] edit');
+    // After a change to a page, the check has to be seen there.
+    const l3 = new FakeLayer({ snapshot: snap, click: () => ok('click · dispatched', { receipt: { action: 'click', target: 'x', mechanism: 'pointer', dispatched: true, effect: { verdict: 'changed', signals: [] } } }), wait: () => ({ ok: false, text: 'timeout', error: { code: 'TIMEOUT', message: 'no' } } as never) });
+    const r3 = await run([set, { toolCalls: [{ name: 'click', id: 'c1', input: { target: { role: 'button', name: 'Save' } } }] }, { toolCalls: [{ name: 'plan', id: 'p2', input: { action: 'update', id: 'edit', status: 'done' } }] }, done], l3);
+    const v = r3.results.filter(x => x.toolName === 'plan')[1]!;
+    expect(v.isError).toBe(true);
+    expect(v.text).toContain('NOT verified');
   });
   it('a milestone without a check is only reported, never verified', async () => {
     const l = new FakeLayer({ snapshot: snap });

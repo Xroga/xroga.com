@@ -2461,7 +2461,15 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       if (args.status !== 'done') { this.#plan.apply(id, args.status as 'pending' | 'working' | 'blocked' | 'waiting', note); return done(); }
       const m = this.#plan.get(id)!;
       if (m.check) {
-        if (!(await this.#milestoneSeen(m.check, true))) return fail(`milestone ${id} is NOT verified: its check (${m.check.text ? `text "${m.check.text}"` : ''}${m.check.url ? ` url containing "${m.check.url}"` : ''}) is not on the page now. It stays unfinished. Observe the page, fix what is missing, or revise the plan.`);
+        const seen = await this.#milestoneSeen(m.check, true);
+        // Research and answers change no page: their deliverable is the reply, so a check that is not on any page shows the step as reported (as the tool says),
+        // instead of refusing it and costing turns (live run 2026-12-22: three refusals for "table of 5 leads delivered"). Work that changed a page still has to show it.
+        if (!seen && !this.#changedPages) {
+          this.#plan.apply(id, 'reported', note);
+          this.#coach.progress();
+          return done('Marked done as reported: no page was changed, so its check is for your answer. Make sure the answer delivers it.');
+        }
+        if (!seen) return fail(`milestone ${id} is NOT verified: its check (${m.check.text ? `text "${m.check.text}"` : ''}${m.check.url ? ` url containing "${m.check.url}"` : ''}) is not on the page now. It stays unfinished. Observe the page, fix what is missing, or revise the plan.`);
         this.#plan.apply(id, 'verified', note);
         this.#coach.progress();
         return done();
