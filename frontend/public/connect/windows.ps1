@@ -469,7 +469,7 @@ function Read-ScreenText([string]$title) {
     $decoder = & $wait ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
     $soft = & $wait ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
     $result = & $wait ($engine.RecognizeAsync($soft)) ([Windows.Media.Ocr.OcrResult])
-    $lines = @($result.Lines | Select-Object -First 300 | ForEach-Object {
+    $lines = @($result.Lines | ForEach-Object {
       $r = $null; foreach ($w in $_.Words) { $b = $w.BoundingRect; if (-not $r) { $r = @($b.X, $b.Y, ($b.X + $b.Width), ($b.Y + $b.Height)) } else { $r[0] = [Math]::Min($r[0], $b.X); $r[1] = [Math]::Min($r[1], $b.Y); $r[2] = [Math]::Max($r[2], $b.X + $b.Width); $r[3] = [Math]::Max($r[3], $b.Y + $b.Height) } }
       @{ text = $_.Text; at = @([int]$r[0], [int]$r[1], [int]($r[2] - $r[0]), [int]($r[3] - $r[1])) } })
     return @{ width = [int]$shot.width; height = [int]$shot.height; lines = $lines }
@@ -512,8 +512,8 @@ function Get-Displays {
 function Read-RegistryKey([string]$path) {
   if ($path -notmatch '^(HKCU|HKLM|HKCR|HKU):[\\]') { throw 'Give a path that starts with HKCU:\, HKLM:\, HKCR:\ or HKU:\.' }
   $key = Get-Item -LiteralPath $path
-  $values = @($key.GetValueNames() | Select-Object -First 200 | ForEach-Object { if ($_ -match '(?i)pass|secret|token|credential|key$') { @{ name = $_; value = '(hidden)' } } else { @{ name = $(if ($_) { $_ } else { '(default)' }); value = [string]$key.GetValue($_) } } })
-  return @{ path = $path; subkeys = @($key.GetSubKeyNames() | Select-Object -First 200); values = $values }
+  $values = @($key.GetValueNames() | ForEach-Object { if ($_ -match '(?i)pass|secret|token|credential|key$') { @{ name = $_; value = '(hidden)' } } else { @{ name = $(if ($_) { $_ } else { '(default)' }); value = [string]$key.GetValue($_) } } })
+  return @{ path = $path; subkeys = @($key.GetSubKeyNames()); values = $values }
 }
 
 # x,y mean a place in whatever was looked at last: the picture from see, or the positions screen lists.
@@ -1715,7 +1715,7 @@ function Read-Job($job) {
   if ($done -and $job.video) { foreach ($extra in '.events.jsonl', '.metadata.json') { Remove-Item -LiteralPath ($job.video + $extra) -Force -ErrorAction SilentlyContinue } }
   if ($done) { $code = $job.process.ExitCode }
   $answer = @{ id = $job.id; running = -not $done; exitCode = $code; output = (Hide-Secrets $text) }
-  if (-not $done) { $answer.working = Test-Working $job }
+  if (-not $done) { $answer.working = Test-Working $job; $stands = Get-Standing $job; if ($stands) { $answer.stands = $stands } }
   if ($job.sandbox) { $why = Get-SandboxWhy $text $job.network; if ($why) { $answer.note = $why } }
   return $answer
 }
@@ -1733,6 +1733,22 @@ function Test-Working($job) {
   if ($job.workAt) { $job.working = ($work[0] - $job.work[0]) / 1e7 -gt 0.01 * $seconds -or ($work[1] - $job.work[1]) -gt 65536 * $seconds }
   $job.work = $work; $job.workAt = $now
   return [bool]$job.working
+}
+
+# A program that has started and now waits to be used: a server listening for visitors, or a window waiting for the person.
+# Such a command never ends by itself. One that waits for something else (a database, an upload, another computer) is
+# just as quiet, does neither, and will end.
+function Get-Standing($job) {
+  if (-not $job.group -or $job.working -or -not $job.workAt) { $job.stands = $null; return }
+  if ($job.standsAt -and ((Get-Date) - $job.standsAt).TotalSeconds -lt 3) { return $job.stands }
+  $job.standsAt = Get-Date; $job.stands = $null
+  $ids = @([Xroga.Mouse]::JobPrograms($job.group))
+  $window = @(Get-Process -Id $ids -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { $_.ProcessName } | Select-Object -Unique)
+  if ($window.Count) { $job.stands = 'has a window open: ' + ($window -join ', '); return $job.stands }
+  # The state's name is translated on other languages of Windows; an address of nobody means listening on all of them.
+  $ports = @(& "$env:SystemRoot\System32\netstat.exe" -ano | ForEach-Object { if ($_ -match '^\s*TCP\s+\S*:(\d+)\s+(0\.0\.0\.0|\[::\]):0\s+\S+\s+(\d+)\s*$' -and $ids -contains [int]$Matches[3]) { $Matches[1] } } | Select-Object -Unique)
+  if ($ports.Count) { $job.stands = 'is listening on port ' + ($ports -join ', ') }
+  return $job.stands
 }
 
 # A script that opens a program and ends leaves its shell waiting for as long as that program stays open, because the
@@ -1880,8 +1896,6 @@ function Start-Job-Here([string]$file, [string]$arguments, [string]$cwd, $job) {
   $start.RedirectStandardOutput = $true
   $start.RedirectStandardError = $true
   $job.process = [Diagnostics.Process]::Start($start)
-  # A render or a build uses every core. It is as fast on an idle computer, and gives way to the person and their browser.
-  try { $job.process.PriorityClass = 'BelowNormal' } catch {}
   # Kept together, so that a program it leaves open can be told from the command itself (Get-LeftOpen).
   try { $group = [Xroga.Mouse]::CreateJobObject([IntPtr]::Zero, $null); if ([Xroga.Mouse]::AssignProcessToJobObject($group, $job.process.Handle)) { $job.group = $group } } catch {}
   $job.sinks = @(foreach ($name in $job.out, $job.err) { New-Object IO.FileStream($name, 'Create', 'Write', 'ReadWrite', 1) })
@@ -2393,7 +2407,7 @@ function Invoke-Work([string]$op, $a) {
     'clipboard' {
       if ($null -ne $a.text) { Set-Clipboard -Value ([string]$a.text); return @{ copied = ([string]$a.text).Length } }
       $text = [string](Get-Clipboard -Raw)
-      return @{ text = (Hide-Secrets $text.Substring(0, [Math]::Min(60000, $text.Length))) }
+      return @{ text = (Hide-Secrets $text) }
     }
     'window' {
       $window = Find-Window $a.window

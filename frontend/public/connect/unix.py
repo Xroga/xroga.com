@@ -489,6 +489,22 @@ def working(job):
     return now - job.get('worked', 0) < 10
 
 
+def standing(job):
+    """A server that has started and waits for visitors (see Get-Standing in windows.ps1)."""
+    now = time.time()
+    if now - job.get('stands_at', 0) >= 3 and shutil.which('lsof' if sys.platform == 'darwin' else 'ss'):
+        job['stands_at'], group = now, str(job['process'].pid)
+        ids = {line.split()[0] for line in subprocess.run(['ps', '-axo', 'pid=,pgid='], capture_output=True, text=True, timeout=20).stdout.splitlines() if line.split()[1:] == [group]}
+        if sys.platform == 'darwin':
+            out = subprocess.run(['lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-a', '-p', ','.join(sorted(ids))], capture_output=True, text=True, timeout=20).stdout
+            ports = set(re.findall(r':(\d+) \(LISTEN\)', out))
+        else:
+            out = subprocess.run(['ss', '-Hltnp'], capture_output=True, text=True, timeout=20).stdout
+            ports = {line.split()[3].rpartition(':')[2] for line in out.splitlines() if ids & set(re.findall(r'pid=(\d+)', line))}
+        job['stands'] = 'is listening on port ' + ', '.join(sorted(ports)) if ports else None
+    return job.get('stands')
+
+
 def left_open(job):
     """The programs a finished command left open. Its shell waits as long as they hold the output it reads (see Get-LeftOpen
     in windows.ps1): nothing the shell started itself is alive, a program further down is, and nothing was said for 5 seconds."""
@@ -530,6 +546,9 @@ def read_job(job):
     answer = {'id': job['id'], 'running': code is None, 'exitCode': code, 'output': hide(said)}
     if code is None:
         answer['working'] = working(job)
+        stands = not answer['working'] and standing(job)
+        if stands:
+            answer['stands'] = stands
     why = job.get('boxed') and sandbox_why(said, job.get('network'))
     if why:
         answer['note'] = why
@@ -643,7 +662,7 @@ def clipboard(text):
                 subprocess.run(put, input=text.encode(), check=True, timeout=10)
                 return {'copied': len(text)}
             got = subprocess.run(get, capture_output=True, timeout=10).stdout.decode('utf-8', 'replace')
-            return {'text': hide(got[:60000])}
+            return {'text': hide(got)}
     raise ValueError('This computer has no clipboard tool installed.')
 
 
@@ -1946,10 +1965,6 @@ def work(op, a):
         with open(job['out'], 'wb') as out, open(job['err'], 'wb') as err:
             job['process'] = subprocess.Popen(line, cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True,
                                               env={'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': box, 'TMPDIR': box, 'LANG': 'C.UTF-8'} if box else None)
-        try:  # a render uses every core: it gives way to the person and their browser
-            os.setpriority(os.PRIO_PROCESS, job['process'].pid, 5)
-        except OSError:
-            pass
         STATE['jobs'][number] = job
         wait_job(job, 15000 if a.get('waitMs') is None else a['waitMs'])
         return dict(read_job(job), **({'sandbox': box} if box else {}))

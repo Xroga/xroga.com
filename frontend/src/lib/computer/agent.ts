@@ -60,8 +60,10 @@ const LOOKS = /^(info|list|read|search|largest|duplicates|processes|displays)$/;
 /** How long a running command is waited on before the model is asked again: 1 minute, then twice as long, up to 10. */
 const FIRST_WAIT_MS = 60_000;
 const LONGEST_WAIT_MS = 600_000;
-type Job = { id?: number; running?: boolean; output?: string; /** Uses the processor or moves data, whether it speaks or not. */ working?: boolean };
+type Job = { id?: number; running?: boolean; output?: string; /** Uses the processor or moves data, whether it speaks or not. */ working?: boolean; /** It has started and waits to be used: a server or a window. It does not end by itself. */ stands?: string };
 const QUICK_MS = 25_000;
+/** A server or window that is up and has been quiet this long is ready. */
+const STANDS_MS = 2_000;
 /** The computer connection answers one call at a time, so it is never asked to wait: it answers at once and the
  *  waiting is done here, which lets Stop and other conversations through. */
 const unheld = (name: string, args: Record<string, unknown>) => name === 'run' ? { ...args, waitMs: 500 }
@@ -288,15 +290,18 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     // Steps already sent to follow this command need it finished (render, then look at the picture): it is waited out for as
     // long as it keeps talking or working, or the look runs too early, fails, and the model is asked for all of it again. A server that
     // has started and gone quiet is not waited for.
-    // When what follows is a look at a file, only the command's end says the file is ready, so its silence counts for less.
+    // Waiting for a database, an upload or another computer is as silent and idle as a server. The computer tells them apart.
     const following = queue[0] && 'tool' in queue[0] ? queue[0] : undefined;
-    const quiet = following?.tool === 'see' && following.args?.path ? LONGEST_WAIT_MS : FIRST_WAIT_MS;
-    const needed = () => queue.length > 0 && following?.tool !== 'output' && now() - Math.max(seen.spoke, seen.worked) < quiet;
+    const quiet = () => job.stands ? STANDS_MS : seen.tail && following?.tool !== 'see' ? FIRST_WAIT_MS : LONGEST_WAIT_MS;
+    const needed = () => queue.length > 0 && following?.tool !== 'output' && now() - Math.max(seen.spoke, seen.worked) < quiet();
+    // A server or a window that is up is told at once: there is nothing more to wait for.
+    const up = () => name === 'run' && !again && Boolean(job.stands) && now() - seen.spoke >= STANDS_MS;
     // Waiting is done here, with the computer alone: nothing is asked of the model while there is nothing to decide.
-    for (let slice = 0; job.running && !ASKS.test(seen.tail) && (now() - began < window && slice < window / 1_000 || needed()); slice += 1) {
+    for (let slice = 0; job.running && !ASKS.test(seen.tail) && (now() - began < window && slice < window / 150 && !up() || needed()); slice += 1) {
       signal.throwIfAborted();
       // The connection answers one call at a time, so it is never held open here: other conversations and Stop get through.
-      await (deps.pause ?? sleep)(now() - began < FIRST_WAIT_MS ? 1_000 : 5_000, signal);
+      // Looked at often at first, so that a quick command costs no more than it takes.
+      await (deps.pause ?? sleep)(Math.min(2_000, 150 + 50 * slice), signal);
       const next = await deps.tool('output', { id, ...there }, true, signal);
       if (!next.ok) return next;
       answer = next;
@@ -306,7 +311,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     if (!job.running) { jobs.delete(id); return answer; }
     if (again) seen.wait = Math.min(seen.wait * 2, LONGEST_WAIT_MS);
     const minutes = (from: number) => Math.round((now() - from) / 60_000);
-    return { ok: true, result: { ...job, runningForMinutes: minutes(seen.since), nothingNewForMinutes: minutes(seen.spoke), note: job.working ? 'Still running and busy: it is using the processor or moving data, so silence is normal. Ask output again to go on waiting; do not start it a second time.' : 'Still running. Xroga waits for it without your help: ask output again only to go on waiting. If it has said nothing for far longer than this job should take, stop it with kill and do it another way, or tell the person.' } };
+    return { ok: true, result: { ...job, runningForMinutes: minutes(seen.since), nothingNewForMinutes: minutes(seen.spoke), note: job.stands ? `Started: it ${job.stands} and keeps running until it is stopped. That is not unfinished work: go on and use it.` : job.working ? 'Still running and busy: it is using the processor or moving data, so silence is normal. Ask output again to go on waiting; do not start it a second time.' : 'Still running. Xroga waits for it without your help: ask output again only to go on waiting. If it has said nothing for far longer than this job should take, stop it with kill and do it another way, or tell the person.' } };
   };
   /** How long each thing was last waited for. */
   const waits = new Map<string, number>();
@@ -488,7 +493,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       if (answer.ok && as) named[as] = typeof answer.result === 'string' ? answer.result : rest;
       if (answer.ok && into) (named[into] as unknown[]).push(typeof answer.result === 'string' ? answer.result : rest);
       let result = answer.ok ? JSON.stringify(typeof answer.result === 'string' ? answer.result : rest) : `Failed: ${answer.error ?? 'unknown reason'}`;
-      if (result.length > RESULT_CHARS) result = `${result.slice(0, RESULT_CHARS)}\n[cut]`;
+      if (result.length > RESULT_CHARS) result = `${result.slice(0, RESULT_CHARS)}\n[cut here, there is more: ask for a smaller part of it]`;
       if (name === 'see' && typeof image === 'string') {
         const what = JSON.stringify(args), before = looked.get(what);
         const sketch = await deps.sketch?.(image).catch(() => undefined);

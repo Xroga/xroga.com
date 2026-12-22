@@ -13,15 +13,20 @@ export type Line = Call | Each;
 
 const NAME = /\{\{\s*([\p{L}\p{N}_$.-]+)\s*\}\}/gu;
 
+const printed = (value: unknown): value is { output: string } => value !== null && typeof value === 'object' && 'exitCode' in value && typeof (value as { output?: unknown }).output === 'string';
+/** Without the line end that would spoil a path. */
+const text = (result: { output: string }) => result.output.replace(/[\r\n]+$/, '');
+
 function look(path: string, known: Record<string, unknown>): unknown {
   let value: unknown = known;
   for (const part of path.split('.')) {
-    // A command's output is text; one that prints JSON can be looked into like any other result.
+    // A command's result stands for what it printed; what prints JSON can be looked into like any other result.
+    if (printed(value)) { if (part === 'output') { value = text(value); continue; } if (!Object.hasOwn(value, part)) value = text(value); }
     if (typeof value === 'string') try { value = JSON.parse(value); } catch { /* said below */ }
     if (value === null || typeof value !== 'object' || !Object.hasOwn(value, part)) throw new Error(`"${path}" is not in the earlier results`);
     value = (value as Record<string, unknown>)[part];
   }
-  return value;
+  return printed(value) ? text(value) : value;
 }
 
 /** Puts earlier results in the places that name them. A value alone in its place keeps its kind (a number, a list). */
@@ -92,8 +97,11 @@ function listed(value: unknown): unknown[] {
   if (typeof value === 'string') {
     try { value = JSON.parse(value); } catch { value = (value as string).split(/\r?\n/).map(line => line.trim()).filter(Boolean); }
   }
-  if (!Array.isArray(value)) throw new Error('"each" needs a list');
-  return value;
+  if (Array.isArray(value)) return value;
+  // A result that holds one list means that list; anything else is a list of one (PowerShell writes one thing without brackets).
+  const lists = value !== null && typeof value === 'object' ? Object.values(value).filter(Array.isArray) : [];
+  if (lists.length > 1) throw new Error('"each" was given a result with several lists: name the one to use, as in {{name.entries}}');
+  return lists[0] ?? (value === undefined || value === null ? [] : [value]);
 }
 
 /** Turns the first line into ordinary calls, one round at a time. Gives the call to make now and what is left after it. */

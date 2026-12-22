@@ -55,3 +55,20 @@ that this computer does not have.
 
 Not proved: any of this with the live model (the new instructions reach it only with a release); Photoshop, Illustrator and
 InDesign (not installed); sending to a real phone; writing to a USB device; macOS; two tasks side by side on real programs.
+
+## For every program, not for Blender (later on 2026-12-23)
+
+The loop and the helpers hold no rule for Blender or any other program. Founder direction: work as fast as the person's
+computer can, for any kind of user. Four weaknesses were general and are removed:
+
+| Weakness | Now |
+|---|---|
+| Programs were started at a lower priority | Normal priority, like any program the person starts |
+| A command that waits for a database, an upload or another computer is silent and idle; the next step ran too early after 60 s | It is waited for. Only a program that is up and waiting to be used (it listens on a port, or has a window) is not |
+| A server or window that was up kept the agent waiting 25 s | Told at once, 4 to 9 s with seven jobs side by side |
+| Text on the screen, registry values and the clipboard were cut without a word | Whole; anything too long for one step says that there is more |
+
+Seven tasks at the same time on the real Windows helper (prepared replies in place of the model): one quick command 0.5 s; a web server and a
+request to it 6.3 s; a Node server 4.7 s; a video made, cut, faded and scaled 7.1 s; a window 8.6 s; 40 files renamed one by one
+40.6 s; a silent 70 s wait for another program, then its result read, 73.4 s. The file loop first failed because a loop did not accept a
+command's result as it is; it now takes any shape.

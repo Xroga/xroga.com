@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { runTask, type AgentDeps, type Reply, type ToolAnswer } from './agent';
-import { fill, fillCall } from './program';
+import { advance, fill, fillCall } from './program';
 
 function run(replies: Reply[], tool: (name: string, args: Record<string, unknown>) => ToolAnswer, approve: AgentDeps['approve'] = async () => true) {
   const calls: Array<[string, Record<string, unknown>]> = [], shown: string[] = [];
@@ -100,4 +100,22 @@ test('PowerShell and bash read such a value as one plain argument', () => {
   }
   const bash = process.platform === 'win32' ? undefined : spawnSync('bash', ['-c', String(fillCall('run', { command: 'printf %s {{item}}' }, { item }, true).command)], { encoding: 'utf8' });
   if (bash) assert.equal(bash.stdout, item);
+});
+
+test('a loop takes any shape a result comes in', () => {
+  const run = (output: string) => ({ id: 1, running: false, exitCode: 0, output });
+  const rounds = (each: unknown, f: unknown) => {
+    const done: unknown[] = [];
+    for (let { call, rest } = advance([{ each, do: [{ tool: 'read', args: { path: '{{item}}' } }] }], { f }); call; { call, rest } = advance(rest, { f })) done.push(call.args!.path);
+    return done;
+  };
+  assert.deepEqual(rounds('{{f}}', run('a.txt\r\nb.txt\r\n')), ['a.txt', 'b.txt']);
+  assert.deepEqual(rounds('{{f.output}}', run('["a","b"]')), ['a', 'b']);
+  assert.deepEqual(rounds('{{f}}', run('{"n":1}')), [{ n: 1 }]);
+  assert.deepEqual(rounds('{{f}}', run('')), []);
+  assert.deepEqual(rounds('{{f}}', { path: 'C:\\', total: 2, entries: ['a', 'b'] }), ['a', 'b']);
+  assert.throws(() => rounds('{{f}}', { a: [1], b: [2] }), /several lists/);
+  // The end of a line is no part of a path, and stays where it is in a file's own text.
+  assert.equal(fillCall('run', { command: 'type {{f}}' }, { f: run('a b.txt\r\n') }).command, "type 'a b.txt'");
+  assert.equal(fillCall('write', { text: '{{f.text}}' }, { f: { text: 'x\n' } }).text, 'x\n');
 });
