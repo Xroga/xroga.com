@@ -33,6 +33,8 @@ export const SUB_AGENT_MAX_DEPTH = 32;
 
 export interface SubAgentSpec extends TaskSpec {
   prompt: string;
+  /** Live web searches the part runs first, when it needs current facts. */
+  search?: readonly string[];
 }
 
 export interface SubAgentContext {
@@ -93,6 +95,7 @@ export function addChildren(
       id: spec.id, title: spec.title, prompt: spec.prompt, parentId,
       dependsOn: [...(spec.dependsOn ?? [])], state: 'pending', attempts: 0, maxAttempts: spec.maxAttempts ?? 2, evidence: [],
       ...(spec.touches ? { touches: [...spec.touches] } : {}),
+      ...(spec.search?.length ? { search: [...spec.search] } : {}),
     });
   }
   if (join) {
