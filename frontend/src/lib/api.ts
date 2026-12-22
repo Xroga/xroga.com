@@ -1663,6 +1663,37 @@ export async function phase1ChatWithProgress(
 ): Promise<Phase1ChatResult> {
   const turn = options.turnId ?? globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
   const waits = options.waits ?? TURN_RECONNECT_WAITS_MS;
+  // Closing the stream is not Stop to the server (a dropped connection keeps the turn going to be rejoined), so
+  // Stop is said out loud: the model call in flight ends, and the rest of the answer is not written or charged.
+  let finished = false;
+  const stop = () => { if (!finished) void stopChatTurn(turn); };
+  options.signal?.addEventListener('abort', stop, { once: true });
+  try {
+    return await phase1ChatAttempts(body, options, turn, waits);
+  } finally {
+    finished = true;
+    options.signal?.removeEventListener('abort', stop);
+  }
+}
+
+/** Tells the server to end this turn's model work. Best effort: if it does not arrive, the turn ends as before. */
+export async function stopChatTurn(turn: string): Promise<void> {
+  try {
+    const token = await getAccessToken();
+    await fetchApiResponse(`${API_URL}/api/phase1/chat/stop`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'X-Xroga-Turn': turn, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+  } catch { /* Best effort. */ }
+}
+
+async function phase1ChatAttempts(
+  body: Record<string, unknown>,
+  options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void },
+  turn: string,
+  waits: readonly number[],
+): Promise<Phase1ChatResult> {
   for (let attempt = 0; ; attempt += 1) {
     try {
       return await phase1ChatTurn(body, options, turn);

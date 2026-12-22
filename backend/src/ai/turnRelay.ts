@@ -17,6 +17,8 @@ interface Turn {
   result?: TurnEvent;
   listeners: Set<Listener>;
   forget?: ReturnType<typeof setTimeout>;
+  /** The person's Stop. A dropped connection does not trigger it: that turn keeps going so it can be rejoined. */
+  stop: AbortController;
 }
 
 /** A finished reply is kept this long for a reconnect. */
@@ -52,10 +54,21 @@ export function createTurnRelay(timing: { later?: (run: () => void, ms: number) 
       };
     },
 
+    /**
+     * The person pressed Stop on their own turn: its model work ends now. True when a running turn was stopped.
+     * Only the turn's owner can reach it, by the same key as everything else here.
+     */
+    stop(owner: string, id: string): boolean {
+      const turn = turns.get(key(owner, id));
+      if (!turn || turn.result || turn.stop.signal.aborted) return false;
+      turn.stop.abort();
+      return true;
+    },
+
     /** A new turn: everything the handler sends goes through `send`, and the reply through `finish`. */
     start(owner: string, id: string) {
       const name = key(owner, id);
-      const turn: Turn = { progress: new Map(), listeners: new Set() };
+      const turn: Turn = { progress: new Map(), listeners: new Set(), stop: new AbortController() };
       turns.set(name, turn);
       const giveUp = () => forgetIn(name, turn, GIVE_UP_SILENT_MS, () => {
         if (turn.result) return;
@@ -63,6 +76,7 @@ export function createTurnRelay(timing: { later?: (run: () => void, ms: number) 
       });
       giveUp();
       return {
+        signal: turn.stop.signal,
         send(event: TurnEvent, fromHandler = true) {
           if (turn.result) return;
           if (event.event === 'partial') turn.partial = event;

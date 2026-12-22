@@ -16,12 +16,15 @@ const breaking = (text: string) => new Response(new ReadableStream<Uint8Array>({
 
 function withFetch(replies: Array<() => Response>) {
   const turns: string[] = [];
+  const stops: string[] = [];
   const original = globalThis.fetch;
-  globalThis.fetch = (async (_url: string, init: RequestInit) => {
-    turns.push(String((init.headers as Record<string, string>)['X-Xroga-Turn']));
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    const turn = String((init.headers as Record<string, string>)['X-Xroga-Turn']);
+    if (String(url).endsWith('/api/phase1/chat/stop')) { stops.push(turn); return Response.json({ stopped: true }); }
+    turns.push(turn);
     return replies.shift()!();
   }) as typeof fetch;
-  return { turns, restore: () => { globalThis.fetch = original; } };
+  return { turns, stops, restore: () => { globalThis.fetch = original; } };
 }
 
 test('a stream that breaks mid-answer rejoins the same turn and returns the one finished reply', async () => {
@@ -48,12 +51,36 @@ test('a refusal or server error is not repeated', async () => {
   } finally { mock.restore(); }
 });
 
-test('Stop ends it: no reconnect after the reader cancels', async () => {
+test('Stop ends it: no reconnect, and the server is told to stop that same turn', async () => {
   const controller = new AbortController();
   const mock = withFetch([() => { controller.abort(); return breaking(''); }]);
   try {
     await assert.rejects(phase1ChatWithProgress({ message: 'x' }, { signal: controller.signal, waits: [0, 0] }));
+    await new Promise((resolve) => setTimeout(resolve, 10));
     assert.equal(mock.turns.length, 1);
+    assert.deepEqual(mock.stops, mock.turns, 'Stop names the turn that was running');
+  } finally { mock.restore(); }
+});
+
+test('a broken connection is not Stop: nothing is stopped, the turn is rejoined', async () => {
+  const mock = withFetch([
+    () => breaking(''),
+    () => new Response(sse(['result', { status: 200, body: { response: 'done' } }]), { headers: { 'content-type': 'text/event-stream' } }),
+  ]);
+  try {
+    await phase1ChatWithProgress({ message: 'x' }, { waits: [0] });
+    assert.deepEqual(mock.stops, []);
+  } finally { mock.restore(); }
+});
+
+test('Stop after the answer has arrived sends nothing', async () => {
+  const controller = new AbortController();
+  const mock = withFetch([() => new Response(sse(['result', { status: 200, body: { response: 'done' } }]), { headers: { 'content-type': 'text/event-stream' } })]);
+  try {
+    await phase1ChatWithProgress({ message: 'x' }, { signal: controller.signal });
+    controller.abort();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(mock.stops, []);
   } finally { mock.restore(); }
 });
 

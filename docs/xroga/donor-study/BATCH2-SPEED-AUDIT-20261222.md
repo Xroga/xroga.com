@@ -147,8 +147,13 @@ step counts, small `recursionLimit`, `useSmooth`.
   repository; their upstream source has not been read line by line.
 - Chat turn rejoin is per server instance. Making it survive across instances needs a shared store (for example
   the existing database) and is not done.
-- Pressing Stop in the chat still lets the server finish the answer it was writing (only web search stops), so
-  it is still charged. Not changed here.
+- Stop now reaches the server (`POST /api/phase1/chat/stop`, owner-scoped by the same turn key). The model call in
+  flight is cancelled and no further call is admitted, all through the one model transport. A streamed reply is
+  settled on what had actually streamed, as any cut reply already was. Limits: a buffered (non-streaming) call
+  that was already sent may still be billed by the provider for the whole reply; non-model work already running
+  (a web read, an app action) finishes; and like rejoin, Stop is per server instance. Not proven live.
+- Found and fixed while doing that: the earlier rejoin commit sent an `X-Xroga-Turn` header that the API's CORS
+  list did not allow, so a cross-origin browser would have had its streamed chat request refused at preflight.
 - Runtime items that need real infrastructure to prove: read-only Supabase project inspector (30), preview
   database branches (31), durable queue fence (32), webhook crash-after-receipt test on the live billing path (28).
 - The single-conversation multi-project acceptance test is not built.

@@ -1,4 +1,5 @@
 import { partialReporter } from './progressChannel.js';
+import { currentStopSignal } from './stopSignal.js';
 import OpenAI, {type ClientOptions} from 'openai';
 import { isDeepStrictEqual } from 'node:util';
 import { getSecret } from '../config/envSecrets.js';
@@ -229,6 +230,10 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       // before an operator disabled the provider. Never send those bytes first.
       try { assertModelProviderDestination(endpoint.provider,endpoint.baseUrl); }
       catch { return deniedResponse('MODEL_DESTINATION_DENIED'); }
+      // The person pressed Stop: no new call leaves (answered as a local refusal, so nothing is counted as sent),
+      // and one already on the wire is ended below.
+      const stopped=currentStopSignal();
+      if(stopped?.aborted)return deniedResponse('MODEL_DISPATCH_BINDING_DENIED');
       let lease:Awaited<ReturnType<typeof acquireModelRequestLease>>|undefined;
       let cooldown=0;
       const release=async()=>{try{await lease?.release(cooldown);}catch{console.warn('[model-pacing] release unavailable; bounded lease remains conservative');}};
@@ -247,6 +252,7 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
         if (!beforeDispatch) modelAdmissionDenied();
         validateZurelayRequest(JSON.parse(init.body), endpoint.apiModel);
         await beforeDispatch(init.body);
+        if(stopped?.aborted)throw Error('Stopped before dispatch');
       }
       catch {
         await release();
@@ -270,7 +276,7 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       const disarm=()=>{if(silence)clearTimeout(silence);silence=undefined;};
       arm();
       try{
-        const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),watchdog.signal]);
+        const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),watchdog.signal,...(stopped?[stopped]:[])]);
         response=await globalThis.fetch(url,{method:'POST',body:init.body,headers,signal,redirect:'manual'});
       }catch(error){disarm();await release();throw error;}
       response=watchSilence(response,arm,disarm);

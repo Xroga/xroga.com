@@ -7,6 +7,7 @@ import { publicAiText } from '../lib/publicAiIdentity.js';
 import { redactSecrets } from '../lib/truthfulExecution.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import { chatTurns, turnId } from '../ai/turnRelay.js';
+import { withStopSignal } from '../ai/stopSignal.js';
 
 /**
  * Optional live progress for the Workspace chat answer lane.
@@ -51,6 +52,19 @@ function stillWorking(sourceCount: number): readonly string[] {
 function wantsStream(accept: unknown): boolean {
   return typeof accept === 'string' && accept.toLowerCase().includes('text/event-stream');
 }
+
+/**
+ * Stop for one chat turn. Closing the stream alone cannot mean Stop, because a dropped connection must keep the
+ * turn going so it can be rejoined. The browser says so here, and the model call in flight ends at once, so a
+ * stopped answer is not written (or charged) to the end. Only the signed-in owner of the turn can stop it.
+ */
+router.post('/chat/stop', (req: AuthRequest, res) => {
+  const owner = typeof req.userId === 'string' && req.userId ? req.userId : undefined;
+  const id = turnId(req.headers['x-xroga-turn']);
+  if (!owner) return res.status(401).json({ error: 'Sign in to stop an answer.', code: 'UNAUTHENTICATED' });
+  if (!id) return res.status(400).json({ error: 'Which answer to stop is missing.', code: 'TURN_ID_INVALID' });
+  return res.json({ stopped: chatTurns.stop(owner, id) });
+});
 
 router.post('/chat', (req: AuthRequest, res, next) => {
   if (!wantsStream(req.headers.accept)) return next();
@@ -158,10 +172,11 @@ router.post('/chat', (req: AuthRequest, res, next) => {
     write('partial', { text, ...(written ? { written: true } : {}) });
   };
 
-  return withPartialSink(partial, () => withProgressSink((frame) => {
+  const handle = () => withPartialSink(partial, () => withProgressSink((frame) => {
     for (const source of frame.sources ?? []) sourceUrls.add(source.url);
     write('progress', publicAiPayload({ ...frame }));
   }, () => next()));
+  return turn ? withStopSignal(turn.signal, handle) : handle();
 });
 
 export default router;

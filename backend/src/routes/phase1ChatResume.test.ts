@@ -5,11 +5,16 @@ import express from 'express';
 import router from './phase1ChatProgress.js';
 import { partialReporter } from '../ai/progressChannel.js';
 import { createTurnRelay, GIVE_UP_SILENT_MS, type TurnEvent } from '../ai/turnRelay.js';
+import { currentStopSignal } from '../ai/stopSignal.js';
+
+const stopTurn = (base: string, user: string, turn: string) => fetch(`${base}/api/phase1/chat/stop`, {
+  method: 'POST', headers: { 'x-test-user': user, 'x-xroga-turn': turn },
+}).then(async (res) => ({ status: res.status, body: await res.json() as Record<string, unknown> }));
 
 /** A chat handler that counts model calls and finishes only when told to. */
-async function serve<T>(run: (base: string, state: { calls: number; release: () => void; fail: boolean }) => Promise<T>): Promise<T> {
+async function serve<T>(run: (base: string, state: { calls: number; release: () => void; fail: boolean; stops: Array<AbortSignal | undefined> }) => Promise<T>): Promise<T> {
   const waiting: Array<() => void> = [];
-  const state = { calls: 0, release: () => { waiting.splice(0).forEach((finish) => finish()); }, fail: false };
+  const state = { calls: 0, release: () => { waiting.splice(0).forEach((finish) => finish()); }, fail: false, stops: [] as Array<AbortSignal | undefined> };
   const app = express();
   app.use(express.json());
   // Stands in for phase1AuthMiddleware: the verified user.
@@ -17,6 +22,7 @@ async function serve<T>(run: (base: string, state: { calls: number; release: () 
   app.use('/api/phase1', router);
   app.post('/api/phase1/chat', (_req, res) => {
     state.calls += 1;
+    state.stops.push(currentStopSignal());
     partialReporter()?.('The answer so far');
     const call = state.calls;
     waiting.push(() => (state.fail ? res.status(503).json({ error: 'busy' }) : res.json({ response: `answer ${call}` })));
@@ -104,6 +110,41 @@ test('a server failure is not replayed: asking again runs again', async () => {
     state.release();
     assert.deepEqual(frames(await (await retry).text()).at(-1)?.data, { status: 200, body: { response: 'answer 2' } });
   });
+});
+
+test('a dropped connection does not stop the answer, Stop does, and only its owner can press it', async () => {
+  await serve(async (base, state) => {
+    const first = new AbortController();
+    await dropAfterFirstPartial(await ask(base, 'user-a', 'turn-ffffffff', first.signal), first);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const signal = state.stops[0];
+    assert.ok(signal, 'the handler runs with a stop signal');
+    assert.equal(signal.aborted, false, 'losing the connection keeps the answer going, to be rejoined');
+
+    assert.deepEqual(await stopTurn(base, 'user-b', 'turn-ffffffff'), { status: 200, body: { stopped: false } });
+    assert.equal(signal.aborted, false, 'another person cannot stop it');
+
+    assert.deepEqual(await stopTurn(base, 'user-a', 'turn-ffffffff'), { status: 200, body: { stopped: true } });
+    assert.equal(signal.aborted, true);
+    assert.deepEqual(await stopTurn(base, 'user-a', 'turn-ffffffff'), { status: 200, body: { stopped: false } });
+    state.release();
+  });
+});
+
+test('Stop needs a signed-in person and a valid turn id', async () => {
+  await serve(async (base) => {
+    assert.equal((await stopTurn(base, '', 'turn-gggggggg')).status, 401);
+    assert.equal((await stopTurn(base, 'user-a', 'bad')).status, 400);
+    assert.deepEqual((await stopTurn(base, 'user-a', 'turn-unknown1')).body, { stopped: false });
+  });
+});
+
+test('a finished answer cannot be stopped', () => {
+  const relay = createTurnRelay({ later: () => 0 as unknown as ReturnType<typeof setTimeout> });
+  const turn = relay.start('user-a', 'turn-hhhhhhhh');
+  turn.finish({ event: 'result', data: { status: 200, body: {} } });
+  assert.equal(relay.stop('user-a', 'turn-hhhhhhhh'), false);
+  assert.equal(turn.signal.aborted, false);
 });
 
 test('a turn whose handler goes silent is given up and anyone waiting is told to send again', () => {
