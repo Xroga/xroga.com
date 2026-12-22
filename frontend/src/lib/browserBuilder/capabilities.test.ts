@@ -116,3 +116,14 @@ test('the same look-up again gets a reminder, a third time asks the person', asy
   assert.equal(stopped.status, 'needs_reader');
   void same;
 });
+
+test('a change that leaves every file as it was is repaired, never called done', async () => {
+  const start = newBuildSession('7', 'make the title red', { 'index.html': '<h1>Hi</h1>' });
+  const failures: string[][] = [];
+  const done = await runBuild(start, { ...base,
+    write: async () => ({ 'index.html': '<h1>Hi</h1>' }),
+    repair: async (_r, _f, problems) => { failures.push([...problems]); return { 'index.html': '<h1 style="color:red">Hi</h1>' }; } });
+  assert.match(failures[0]!.join(' '), /changed no file/);
+  assert.equal(done.files['index.html'], '<h1 style="color:red">Hi</h1>');
+  assert.equal(done.status, 'done');
+});

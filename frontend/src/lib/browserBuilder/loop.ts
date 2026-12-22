@@ -406,7 +406,13 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
           continue;
         }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
-        await keep({ status: 'checking', files, plan, unapplied, notes: undefined, looked: undefined, written: undefined });
+        // A change that leaves every file as it was has not been made (the OpenHands empty-patch critic): it is a failure to
+        // repair, never a finished build.
+        const before = session.base ?? {};
+        const nothingChanged = !fresh && Object.keys(before).length > 0 && Object.keys(files).length === Object.keys(before).length
+          && Object.entries(files).every(([path, text]) => before[path] === text);
+        const missed = nothingChanged && !unapplied.length ? [...unapplied, 'The reply changed no file, so the change that was asked for has not been made. Make it in the files.'] : unapplied;
+        await keep({ status: 'checking', files, plan, unapplied: missed, notes: undefined, looked: undefined, written: undefined });
       } else if (session.status === 'checking') {
         const { picture: _picture, ...ran } = await deps.check(session.files, signal);
         if (stopped()) continue;
