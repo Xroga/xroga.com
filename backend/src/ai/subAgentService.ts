@@ -81,7 +81,7 @@ export class DbCheckpointStore implements CheckpointStore {
 
 // A part is written in full however long it needs; the reservation is settled from what was really used.
 const MAX_OUT = 32_000;
-async function ask(scope: TenantModelScope, system: string, user: string, json: boolean, signal?: AbortSignal): Promise<string> {
+export async function ask(scope: TenantModelScope, system: string, user: string, json: boolean, signal?: AbortSignal): Promise<string> {
   const messages: ChatMessage[] = [{ role: 'system', content: system }, { role: 'user', content: user }];
   const execute = (dispatch: BoundModelDispatch) => chatCompletion('deepseek_v4_1_flash_1017', dispatch.payload.messages as ChatMessage[], {
     maxTokens: MAX_OUT, temperature: 0.3, json, signal, credentialOverride: dispatch.credentialOverride, beforeDispatch: dispatch.beforeDispatch,

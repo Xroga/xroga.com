@@ -93,6 +93,7 @@ export async function listBusinessAutomationRules(userId: string): Promise<Busin
   const { data, error } = await getSupabaseAdmin()
     .from('business_automation_rules')
     .select('*')
+    .eq('run_kind', 'workflow')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(100);
@@ -117,6 +118,7 @@ export async function setBusinessAutomationEnabled(userId: string, ruleId: strin
   const { data: existing, error: readError } = await getSupabaseAdmin()
     .from('business_automation_rules')
     .select('*')
+    .eq('run_kind', 'workflow')
     .eq('id', ruleId)
     .eq('user_id', userId)
     .maybeSingle();
@@ -129,6 +131,7 @@ export async function setBusinessAutomationEnabled(userId: string, ruleId: strin
   const { data, error } = await getSupabaseAdmin()
     .from('business_automation_rules')
     .update({ enabled, next_run_at: nextRunAt, updated_at: new Date(now).toISOString() })
+    .eq('run_kind', 'workflow')
     .eq('id', ruleId)
     .eq('user_id', userId)
     .select('*')
@@ -172,6 +175,7 @@ export async function processDueBusinessAutomations(): Promise<void> {
   const { data, error } = await getSupabaseAdmin()
     .from('business_automation_rules')
     .select('*')
+    .eq('run_kind', 'workflow')
     .eq('enabled', true)
     .eq('schedule_kind', 'interval')
     .lte('next_run_at', now)
@@ -205,6 +209,7 @@ export async function handleBusinessAutomationTrigger(input: {
   const { data, error } = await getSupabaseAdmin()
     .from('business_automation_rules')
     .select('*')
+    .eq('run_kind', 'workflow')
     .eq('trigger_id', input.triggerId)
     .eq('user_id', input.userId)
     .eq('enabled', true)
@@ -221,7 +226,7 @@ export function startBusinessAutomationScheduler(): () => void {
   const timer = setInterval(() => {
     if (polling) return;
     polling = true;
-    void processDueBusinessAutomations()
+    void Promise.all([processDueBusinessAutomations(), import('./scheduledPrompts.js').then((m) => m.processDueScheduledTasks())])
       .catch((error) => console.warn('[businessAutomations] Scheduler cycle failed:', error instanceof Error ? error.message : 'unknown'))
       .finally(() => { polling = false; });
   }, 60_000);

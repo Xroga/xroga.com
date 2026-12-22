@@ -1250,9 +1250,10 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         rt.runs.load(ctx.userId, row.runId).then(record => active(localRecord(record, ctx.userId))),
       ]);
     };
-    // The timer below re-checks every second for as long as the turn lasts, so the turn's own back-to-back checks reuse a pass
-    // that finished less than 1.5 s ago instead of each waiting on the far database again (measured: 2-10 s per turn).
-    // A failed check is never reused.
+    // The timer below re-checks every second for as long as the turn lasts and aborts the turn the moment a check fails, so the
+    // turn's own back-to-back checks reuse a pass that finished less than 1.5 s ago instead of each waiting on the far database
+    // again. The closing check after the answer runs beside the save of the settled spend, which waits on the same database
+    // anyway, so it no longer adds its own 2 s. A failed check is never reused.
     const checks = { count: 0, ms: 0 };
     let running: Promise<void> | undefined;
     let passedAt = -Infinity;
@@ -1300,10 +1301,10 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         cachedInputTokens: result.usage.prompt_tokens_details?.cached_tokens,
         reasoningTokens: result.usage.completion_tokens_details?.reasoning_tokens,
       });
-      await revalidate();
+      // The settled spend is saved whatever the check finds (it only lowers the charge); the answer is sent only if both pass.
       row.state.productManifest.localBrowserSpendMicros = priorSpend + settled;
       const saveStarted = performance.now();
-      await rt.runs.stateStore(ctx.userId, () => lease).save(row.state);
+      await Promise.all([revalidate(), rt.runs.stateStore(ctx.userId, () => lease).save(row.state)]);
       timings.save = Math.round(performance.now() - saveStarted);
       console.info('[browser-turn]', { runId: row.runId, turn, model: MODEL, providerModel: result.model, providerRequestId, toolCalls: choice.message.tool_calls?.length ?? 0,
         finishReason: choice.finish_reason, timings, checks, requestBytes,

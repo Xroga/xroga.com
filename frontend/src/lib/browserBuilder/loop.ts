@@ -439,6 +439,13 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
           await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
           return session;
         }
+        // Repairs that swap between two problems (fixing A brings back B, fixing B brings back A) are going round, as the OpenHands
+        // stuck detector finds by an alternating pattern: after three such swings the build is shown with both problems noted.
+        const problems = [...session.seen, met].map((earlier) => earlier.slice(0, earlier.indexOf('|') + 1)).slice(-6);
+        if (problems.length === 6 && problems[0] !== problems[1] && problems.every((one, index) => one === problems[index % 2])) {
+          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
+          return session;
+        }
         if (session.seen.filter((earlier) => earlier === met).length >= 2 * METHODS.length) {
           await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
           return session;

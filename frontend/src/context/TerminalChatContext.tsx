@@ -3283,7 +3283,7 @@ const usePhase1Engine =
 const runSwarmBuild: boolean = false;
 
 // The plan can arrive before the first words. They are waited for, since they may only say that more is needed.
-const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && semanticPlan.goalContract.parallelParts !== true && plannedAsPlainAnswer(semanticPlan) && await earlyAnswer!.words;
+const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && semanticPlan.goalContract.parallelParts !== true && semanticPlan.goalContract.scheduledTask !== true && plannedAsPlainAnswer(semanticPlan) && await earlyAnswer!.words;
 // An action Xroga cannot run yet still gets the written help, such as the draft of a message.
 const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' && earlyAnswer && await earlyAnswer.words ? earlyAnswer : null;
 if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
@@ -3433,7 +3433,12 @@ if (
             // Work the planner found to divide into independent parts is done by separate agents at the same time and combined.
             // Anything that goes wrong there falls back to the ordinary answer.
             const byParts = semanticPlan.goalContract.parallelParts === true && !incognito && !sentAttachments?.length;
-            const askForAnswer = () => !byParts ? askOnce() : import('@/lib/partsAnswer').then(({ answerWithParts }) =>
+            // A message that sets up, lists or removes a scheduled task is carried out by the server, which answers it.
+            const bySchedule = semanticPlan.goalContract.scheduledTask === true && !incognito;
+            const askForAnswer = () => bySchedule ? import('@/lib/scheduledTaskAnswer').then(({ answerScheduledTask }) =>
+              answerScheduledTask(displayPrompt, history.slice(-6).map((turn) => `${turn.role === 'user' ? 'Person' : 'Xroga'}: ${turn.content.slice(0, 1_500)}`), (path, init) => apiFetch(path, init), controller.signal))
+              .catch((scheduleError: unknown) => { if (controller.signal.aborted) throw scheduleError; return askOnce(); })
+              : !byParts ? askOnce() : import('@/lib/partsAnswer').then(({ answerWithParts }) =>
               answerWithParts(history.length ? `${displayPrompt}\n\nEarlier in this chat:\n${history.slice(-6).map((turn) => `${turn.role === 'user' ? 'Person' : 'Xroga'}: ${turn.content.slice(0, 1_500)}`).join('\n')}` : displayPrompt,
                 (path, init) => apiFetch(path, init), { signal: controller.signal, onPartial: (text) => handlers.onPartial(text) }))
               .catch((partsError: unknown) => { if (controller.signal.aborted) throw partsError; return askOnce(); });
