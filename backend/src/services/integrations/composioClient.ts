@@ -219,6 +219,8 @@ interface ComposioCatalogToolkitResponse {
   name?: string;
   type?: string;
   auth_schemes?: string[];
+  // A single toolkit's detail lists its sign-in methods here instead of in auth_schemes.
+  auth_config_details?: Array<{ mode?: unknown }>;
   composio_managed_auth_schemes?: string[];
   is_local_toolkit?: boolean;
   no_auth?: boolean;
@@ -1327,7 +1329,9 @@ function mapCatalogToolkit(
     type: item.type,
     authSchemes: Array.isArray(item.auth_schemes)
       ? item.auth_schemes.filter((value): value is string => typeof value === 'string')
-      : [],
+      : Array.isArray(item.auth_config_details)
+        ? [...new Set(item.auth_config_details.map((detail) => detail?.mode).filter((mode): mode is string => typeof mode === 'string' && mode.length > 0))]
+        : [],
     managedAuthSchemes: Array.isArray(item.composio_managed_auth_schemes)
       ? item.composio_managed_auth_schemes.filter((value): value is string => typeof value === 'string')
       : [],
@@ -2383,6 +2387,8 @@ export async function listComposioCatalogCategories(): Promise<
           typeof item.name === 'string' &&
           item.name.length > 0,
       )
+      // The provider repeats categories (about 68,000 rows for some 800 ids); show each once.
+      .filter(function firstOfId(this: Set<string>, item) { if (this.has(item.id)) return false; this.add(item.id); return true; }, new Set<string>())
       .map((item) => ({
         id: item.id,
         name: item.name,
