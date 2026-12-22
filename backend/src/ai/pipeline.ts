@@ -440,6 +440,9 @@ export interface ChatPipelineResult {
   route: RouteDecision;
 }
 
+/** Said to the model when a requested web search returned nothing usable this turn. */
+export const NO_LIVE_SOURCES_NOTE = 'Note from Xroga, not from the person: the live web search for this request returned nothing usable just now. Still answer the request fully and helpfully from what you know. Say in one short line that you could not check current sources this time, and for anything that changes over time (prices, rates, scores, news, availability) give what you know with when it was last true instead of a figure stated as current. Never invent sources, links or current figures.';
+
 export function shouldStopForMissingResearch(
   route: RouteDecision,
   providerFailed: boolean,
@@ -1242,24 +1245,12 @@ export async function runChatPipeline(opts: {
     }
   }
 
-  if (
-    shouldStopForMissingResearch(
-      route,
-      researchProviderFailed,
-      research?.sources.length ?? 0,
-    )
-  ) {
-    const unavailableMessage = publicQueryUnverified
-      ? 'Yes, Xroga can search the web. Which public topic should it look up? Name the subject, product, place or official website.'
-      : researchProviderFailed
-        ? 'Current public-web evidence is temporarily unavailable. No unsourced current answer was generated.'
-        : 'No qualifying current sources were returned. No unsourced current answer was generated.';
-    if (opts.goalContract?.freshnessRequirement === 'CURRENT_REQUIRED' && !publicQueryUnverified) {
-      throw new RuntimeFailure(
-        researchProviderFailed ? 'PROVIDER_UNAVAILABLE' : 'TOOL_UNAVAILABLE',
-        unavailableMessage,
-      );
-    }
+  // A search that found nothing, or failed, does not end the turn: the person still gets the best answer the model can give,
+  // told plainly that live sources could not be checked this time. Nothing current is invented (see the note below).
+  const searchCameBackEmpty = shouldStopForMissingResearch(route, researchProviderFailed, research?.sources.length ?? 0);
+  const liveSourcesMissing = searchCameBackEmpty && !publicQueryUnverified;
+  if (searchCameBackEmpty && publicQueryUnverified) {
+    const unavailableMessage = 'Yes, Xroga can search the web. Which public topic should it look up? Name the subject, product, place or official website.';
     return {
       response: unavailableMessage,
       intent: 'research_unavailable',
@@ -1298,7 +1289,7 @@ export async function runChatPipeline(opts: {
       ? researchSynthesisPrompt(promptWithProjectEvidence, withoutCredentialLines(researchBlock), directPublicLookup)
       : researchBlock
         ? `${promptWithProjectEvidence}\n\n${withoutCredentialLines(researchBlock)}`
-        : promptWithProjectEvidence) + attachedFiles;
+        : promptWithProjectEvidence) + (liveSourcesMissing ? `\n\n${NO_LIVE_SOURCES_NOTE}` : '') + attachedFiles;
 
   // Public search is the Workspace's own ability: it needs no account, so it is never described as locked.
   const truthAuthorities = new Set<string>(['model:execute', 'sandbox:execute', 'network:public-read']);
