@@ -67,6 +67,16 @@ export function mcpPublisher(name: string, url: string): { publisher: string; ow
   return { publisher: domain, own: host === domain || host.endsWith(`.${domain}`) };
 }
 
+/**
+ * The name in a domain that belongs to whoever proved it: "notion" of notion.com or notion.co.uk. A longer name gives none,
+ * because notion.evil.com and someone.github.io were proved by somebody other than the service in their name.
+ */
+const ownedName = (domain: string): string | undefined => {
+  const labels = domain.toLowerCase().split('.');
+  if (labels.length === 2) return labels[0];
+  return labels.length === 3 && /^(?:co|com|org|net|ac|gov|edu)$/.test(labels[1]!) && /^[a-z]{2}$/.test(labels[2]!) ? labels[0] : undefined;
+};
+
 /** A server called only "mcp" is shown by the name of whoever published it. */
 const titleOf = (title: string, publisher: string): string => {
   if (!/^(?:mcp|server|mcp[- _]?server|remote)$/i.test(title)) return title;
@@ -93,7 +103,7 @@ export async function findMcpServers(query: string, get: typeof fetch = fetch, m
       .map((header) => ({ name: String(header.name), prefix: /^([A-Za-z]{1,20} )/.exec(String(header.value ?? ''))?.[1] ?? '', required: header.isRequired === true }));
     const { publisher, own } = mcpPublisher(server.name, url);
     // The company's own server is the one whose proven domain is the name the person asked for.
-    const official = own && words.some((word) => publisher.split('.').slice(0, -1).includes(word) || publisher === word);
+    const official = own && words.some((word) => word === ownedName(publisher) || word === publisher);
     if (!found.has(url)) found.set(url, { publisher, official, name: line(server.name, 120), title: titleOf(line(server.title, 80) || line(server.name, 120).split('/').at(-1)!, publisher), about: line(server.description, 220), url, headers, ...(typeof server.websiteUrl === 'string' && /^https:\/\//.test(server.websiteUrl) ? { website: server.websiteUrl.slice(0, 300) } : {}) });
   }
   const all = [...found.values()];
@@ -102,7 +112,7 @@ export async function findMcpServers(query: string, get: typeof fetch = fetch, m
 
 export async function mcpNotes(query: string, get: typeof fetch = fetch): Promise<string> {
   const found = await findMcpServers(query, get);
-  return found.length ? `Remote MCP servers in the official registry (the person connects one in Connect Apps, by its name):\n${found.map((item) => `- ${item.title} (${item.name}, ${item.official ? `the service’s own, published by ${item.publisher}` : `made by someone else: ${item.publisher}`}): ${item.about} Address ${item.url}${item.headers.some((header) => header.required) ? `, needs the header ${item.headers.filter((header) => header.required).map((header) => header.name).join(', ')}` : ''}`).join('\n')}` : '';
+  return found.length ? `Remote MCP servers in the official registry (the person connects one in Connect Apps, by its name):\n${found.map((item) => `- ${item.title} (${item.name}, ${item.official ? `published by the owner of ${item.publisher}` : `published by ${item.publisher}, not confirmed as the service’s own`}): ${item.about} Address ${item.url}${item.headers.some((header) => header.required) ? `, needs the header ${item.headers.filter((header) => header.required).map((header) => header.name).join(', ')}` : ''}`).join('\n')}` : '';
 }
 
 export interface SkillListing { repo: string; name: string; installs: number }

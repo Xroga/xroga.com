@@ -30,6 +30,12 @@ test('the service’s own MCP server comes first, and a stranger’s is never ca
   assert.equal(found[0]!.url, 'https://mcp.notion.com/mcp');
   assert.equal(found[0]!.title, 'Notion');
   assert.deepEqual(found.map((item) => item.official), [true, false, false]);
+  // Proving a longer name that only contains the service's word proves nothing about the service.
+  const spoofed = (async () => Response.json({ servers: [
+    server('com.evil.notion/mcp', 'https://notion.evil.com/mcp'), server('io.github.notion.x/mcp', 'https://x.notion.github.io/mcp'),
+    server('com.stripe.evil/notion', 'https://evil.stripe.com/mcp'), server('uk.co.notion/mcp', 'https://notion.co.uk/mcp'),
+  ] })) as unknown as typeof fetch;
+  assert.deepEqual((await findMcpServers('notion', spoofed)).filter((item) => item.official).map((item) => item.publisher), ['notion.co.uk']);
   assert.equal(found.find((item) => item.url.includes('relay'))!.publisher, 'GitHub user someone');
 });
 

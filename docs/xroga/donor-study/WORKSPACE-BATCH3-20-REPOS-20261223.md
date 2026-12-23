@@ -46,7 +46,7 @@ every file; that index is a map, not a reading. No donor code was copied: every 
 - `ai/textRank.ts`: one ranking for code, APIs, servers, types and repositories.
 - `ai/packageDocs.ts`, `ai/directories.ts`, `ai/openSource.ts`: documentation, APIs, MCP servers, skills, repositories. When GitHub's sixty anonymous requests an hour are used up, the file list is read from jsDelivr.
 - `services/integrations/toolArguments.ts`: used by connected-app reads and actions, in chat and in the Builder. A name, recipient or amount is never guessed. The model is asked again once; after that the app answers, as before.
-- Connect Apps: "Find a service by name" fills in a server's address and its way of signing in. The service's own server comes first, decided by the domain its publisher proved to the registry; anyone else's is marked as not made by the service. The exact review before anything is registered is unchanged.
+- Connect Apps: "Find a service by name" fills in a server's address and its way of signing in. A server whose publisher proved the domain with that name comes first, and every result names its publisher. A lookalike domain can still match, so the person is asked to check it. The exact review before anything is registered is unchanged.
 
 ## Not done, and why
 

@@ -308,7 +308,7 @@ export function CustomMcpCreateForm({
                     <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">{server.title}</span>
                     <span className="block text-[11px] leading-4 text-[var(--text-secondary)]">{server.about}</span>
                     <span className={`block text-[11px] leading-4 ${server.official ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'}`}>
-                      {server.official ? `Published by ${server.publisher}` : `Not made by the service. Published by ${server.publisher}, who can see what passes through it`}
+                      {server.official ? `Published by the owner of ${server.publisher}. Check that this is the service’s own site.` : `Published by ${server.publisher}, not confirmed as the service’s own. They can see what passes through it.`}
                     </span>
                   </span>
                   <button

@@ -132,7 +132,7 @@ export type XrogaCustomMcpAuthMode =
   | 'api_key'
   | 'dcr_oauth';
 
-/** A server found in the official registry. `official` means the publisher proved it owns the service's own domain. */
+/** A server found in the official registry. `official` means the publisher proved it owns the domain with the searched name; a lookalike domain can still match, so the domain is always shown. */
 export interface XrogaMcpListing {
   name: string;
   title: string;
