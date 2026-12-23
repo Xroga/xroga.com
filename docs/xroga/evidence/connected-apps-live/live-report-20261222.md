@@ -28,11 +28,13 @@ other user's account was read. Nothing pushed or deployed. Content of the owner'
 | Canva MCP read | FAIL: account expired at the provider although listed ACTIVE (`ActionExecute_ConnectedAccountExpired`, 410). Xroga said "dispatch outcome uncertain". Message fixed to "connection has expired, reconnect" (this commit). The durable "uncertain" classification is the database's conservative rule and is unchanged. |
 | Google Calendar: reconnected from Xroga's Connect button (Google sign-in by the owner) | PASS (account ACTIVE) |
 | Google Calendar read "next 7 days": planned `GOOGLECALENDAR_EVENTS_LIST`, executed after confirm | Read PASS, answer WRONG: no date range was sent, so it returned events from November 2025. The selectors never received the current time. Fixed (this commit): read and action selectors get `currentTime` and a rule to turn relative dates into exact ones. |
-| Observation | Clicking Connect on the Calendar page changed its permission badge from "Full access" to "Always ask". Not investigated. |
+| Permission badge showed "Full access" then the real "Always ask" | Display bug: default shown while loading. Fixed (d8aabcb92). |
+| Google Drive: connected (by the Batch 2 session's browser, owner's approval), ACTIVE in Composio | PASS |
+| Google Drive read "5 most recently modified files": `GOOGLEDRIVE_FIND_FILE` after confirm | Read PASS (newest first). Minor: no limit sent, 38 files returned instead of 5. |
 | Observation | Google's consent screen names backend.composio.dev (provider-hosted, dashboard setting). |
 
 ## Not tested (needs the owner)
 
-- Owner has no Slack account. Apps expired at the provider: Google Drive, Notion, Vercel, Stripe, YouTube, Sentry and others; Canva MCP too. Reconnect in Plugins.
+- Owner has no Slack account. Apps expired at the provider: Notion, Vercel, Stripe, YouTube, Sentry and others; Canva MCP too. Reconnect in Plugins.
 - Not connected: Linear, HubSpot, Jira (catalog only).
 - Parallel independent reads and long requests in the chat run on the new code only after deployment.
