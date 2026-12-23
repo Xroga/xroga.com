@@ -111,3 +111,17 @@ test('real SSE parser preserves Unicode and terminal usage, rejects drops and wr
     await assert.rejects(response.text());
   }
 });
+
+test('a swapped reply passes the real transport only for a reader that orders it, and that mark never leaves the server', async () => {
+  const original=globalThis.fetch,sent:Headers[]=[];
+  const frame=(body:object)=>'data: '+JSON.stringify({id:'synthetic-request-1',model,...body})+'\n\n';
+  const wire=frame({choices:[{index:0,delta:{content:'end'}}]})+frame({choices:[{index:0,delta:{},finish_reason:'stop'}]})+frame({choices:[{index:0,delta:{content:'start '}}]})+frame({choices:[],usage})+'data: [DONE]\n\n';
+  try {
+    globalThis.fetch=async(_input,init)=>{sent.push(new Headers(init?.headers));return new Response(wire,{headers});};
+    const client=createModelProviderClient(endpoint,async()=>{});
+    const words=async(options?:object)=>{let text='';for await(const chunk of await client.chat.completions.create({...request,stream:true,stream_options:{include_usage:true}} as any,options) as any)text+=chunk.choices[0]?.delta?.content??'';return text;};
+    assert.equal(await words({headers:{'x-xroga-puts-in-order':'1'}}),'endstart ');
+    await assert.rejects(words());
+    assert.equal(sent.length,2);assert.ok(sent.every(one=>!one.has('x-xroga-puts-in-order')&&one.get('x-zurelay-fallback')==='off'));
+  } finally {globalThis.fetch=original;}
+});

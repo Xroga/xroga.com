@@ -10,12 +10,34 @@ $curl = "$env:SystemRoot\System32\curl.exe"
 if (-not (Test-Path $curl)) { throw 'This Windows has no curl. Use the share tool instead: it needs nothing on the other device but its browser.' }
 $body = Join-Path $env:TEMP ('xroga-ls-' + [Guid]::NewGuid().ToString('N') + '.json')
 
-# LocalSend devices make their own certificate, so it cannot be checked against an authority (-k).
+# LocalSend devices make their own certificate, so no authority vouches for it (-k). Its key is read once and every later call
+# insists on that key, so nobody can step in between; the certificate must also be the one the device names as its own.
+function Get-Key([string]$at) {
+  $name, $port = $at -split ':'
+  $tcp = New-Object Net.Sockets.TcpClient
+  try {
+    if (-not $tcp.ConnectAsync($name, [int]$port).Wait(4000)) { return }
+    $tcp.ReceiveTimeout = 4000; $tcp.SendTimeout = 4000
+    $tls = New-Object Net.Security.SslStream($tcp.GetStream(), $false, [Net.Security.RemoteCertificateValidationCallback] { $true })
+    $tls.AuthenticateAsClient($name, $null, [Security.Authentication.SslProtocols]::Tls12, $false)
+    $made = New-Object Security.Cryptography.X509Certificates.X509Certificate2($tls.RemoteCertificate)
+  } catch { return } finally { $tcp.Close() }
+  $part = { param([int]$tag, [byte[]]$of) $n = $of.Length; $size = if ($n -lt 128) { , $n } elseif ($n -lt 256) { 0x81, $n } else { 0x82, ($n -shr 8), ($n -band 255) }; [byte[]](@($tag) + @($size) + $of) }
+  $kind = & $part 0x30 ([byte[]]([Security.Cryptography.CryptoConfig]::EncodeOID($made.PublicKey.Oid.Value) + $made.PublicKey.EncodedParameters.RawData))
+  $key = & $part 0x30 ([byte[]]($kind + (& $part 0x03 ([byte[]](@(0) + $made.PublicKey.EncodedKeyValue.RawData)))))
+  $sha = [Security.Cryptography.SHA256]::Create()
+  @{ pin = 'sha256//' + [Convert]::ToBase64String($sha.ComputeHash($key)); fingerprint = ([BitConverter]::ToString($sha.ComputeHash($made.RawData)) -replace '-', '') }
+}
+
 function Get-Info([string]$at, [string]$protocol) {
-  $text = & $curl -sk --max-time 4 "${protocol}://$at/api/localsend/v2/info"
+  $key = if ($protocol -eq 'https') { Get-Key $at }
+  if ($protocol -eq 'https' -and -not $key) { return }
+  $only = @(if ($key) { '-k', '--pinnedpubkey', $key.pin })
+  $text = & $curl -s @only --max-time 4 "${protocol}://$at/api/localsend/v2/info"
   if ($LASTEXITCODE -or -not $text) { return }
   try { $i = $text | ConvertFrom-Json } catch { return }
-  if ($i.alias) { [pscustomobject]@{ name = $i.alias; model = $i.deviceModel; type = $i.deviceType; address = $at; protocol = $protocol } }
+  if ($key -and $i.fingerprint -and $i.fingerprint -ne $key.fingerprint) { [Console]::Error.WriteLine("The device at $at names another certificate as its own than the one it uses, so it is left out: it may be posing as someone else."); return }
+  if ($i.alias) { [pscustomobject]@{ name = $i.alias; model = $i.deviceModel; type = $i.deviceType; address = $at; protocol = $protocol; only = $only } }
 }
 
 # Every address of the home network is knocked on at once; a device with LocalSend open answers on 53317.
@@ -34,7 +56,7 @@ function Find-Devices {
 if ($Mode -eq 'List') {
   $all = @(Find-Devices)
   if (-not $all.Count) { 'No device with LocalSend open was found on this network. It has to be open on the other device, on the same Wi-Fi, with no guest network or VPN between them. Without the app: the share tool gives a web address any phone can open.'; return }
-  $all | ForEach-Object { "$($_.name) | $($_.model) | $($_.type) | $($_.address)" }
+  $all | ForEach-Object { "$($_.name) | $($_.model) | $($_.type) | $($_.address)$(if ($_.protocol -eq 'http') { ' | encryption is off on it: send with -Protocol http only if the person agrees' })" }
   return
 }
 
@@ -45,7 +67,9 @@ $device = if ($To -match '^[\d.]+(:\d+)?$') { $at = if ($To -match ':') { $To } 
   if ($hits.Count -gt 1) { throw "More than one device matches: $(@($hits | ForEach-Object { "$($_.name) ($($_.address))" }) -join ', '). Name one address." }
   $hits
 }
+if ($device -and $device.protocol -eq 'http' -and $Protocol -ne 'http') { throw "$($device.name) has encryption switched off, so anyone on this network could read the files. Ask the person to switch Encryption on in LocalSend's settings, or, if they agree to send without it, add -Protocol http." }
 if (-not $device) { throw "$To did not answer. LocalSend has to be open there, on the same network." }
+$only = @($device.only)
 $base = "$($device.protocol)://$($device.address)/api/localsend/v2"
 $list = [ordered]@{}; $n = 0
 foreach ($f in $files) { $n++; $list["f$n"] = [ordered]@{ id = "f$n"; fileName = $f.Name; size = $f.Length; fileType = 'application/octet-stream' } }
@@ -54,7 +78,7 @@ try {
   [IO.File]::WriteAllText($body, $ask, (New-Object Text.UTF8Encoding($false)))
   $query = if ($Pin) { '?pin=' + [Uri]::EscapeDataString($Pin) } else { '' }
   "Asking $($device.name) to accept $($files.Count) file(s). They accept it on that device."
-  $reply = @(& $curl -sk --max-time 300 -w "`n%{http_code}" -H 'Content-Type: application/json' --data-binary "@$body" "$base/prepare-upload$query")
+  $reply = @(& $curl -s @only --max-time 300 -w "`n%{http_code}" -H 'Content-Type: application/json' --data-binary "@$body" "$base/prepare-upload$query")
   $code = $reply[-1]
   switch ($code) {
     '200' { }
@@ -70,7 +94,7 @@ try {
     $n++; $token = $session.files."f$n"
     if (-not $token) { "Not wanted by them: $($f.Name)"; continue }
     # Read from the disk as it is sent, so a file of any size goes.
-    $code = & $curl -sk -X POST -T $f.FullName -H 'Content-Type: application/octet-stream' -o NUL -w '%{http_code}' "$base/upload?sessionId=$([Uri]::EscapeDataString($session.sessionId))&fileId=f$n&token=$([Uri]::EscapeDataString($token))"
+    $code = & $curl -s @only -X POST -T $f.FullName -H 'Content-Type: application/octet-stream' -o NUL -w '%{http_code}' "$base/upload?sessionId=$([Uri]::EscapeDataString($session.sessionId))&fileId=f$n&token=$([Uri]::EscapeDataString($token))"
     if ($LASTEXITCODE -or $code -ne '200') { throw "$($f.Name) did not arrive (answer $code). Sent before it: $sent." }
     $sent++; "Sent: $($f.Name) ($($f.Length) bytes)"
   }

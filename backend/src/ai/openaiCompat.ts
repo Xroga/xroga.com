@@ -23,6 +23,9 @@ import { PostCompletionAccountingError } from './postCompletionAccounting.js';
 import type { PresentationResponseFormat } from './responsePresentation.js';
 import { validateZurelayRequest, verifyZurelayResponse, zurelayStreamUsageVerified } from './zurelayWire.js';
 
+/** Our own mark between this file's reader and its transport: late words are put in order here. It never leaves the server. */
+const PUTS_IN_ORDER = 'x-xroga-puts-in-order';
+
 // No compatibility retry can replay a possibly charged request.
 const withProviderTemperature = <T>(temperature: number | undefined, execute: (value: number | undefined) => Promise<T>) => execute(temperature);
 
@@ -269,6 +272,8 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       }
       const headers = new Headers(init.headers as Record<string, string>);
       headers.set('x-zurelay-fallback', 'off');
+      const putsInOrder = headers.has(PUTS_IN_ORDER);
+      headers.delete(PUTS_IN_ORDER);
       let response:Response;
       const providerStarted = performance.now();
       // totalTimeoutMs 0 means the caller owns the lifetime (its own signal plus a stall watchdog); a long build must not be cut by the clock.
@@ -293,7 +298,7 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       // this Node22 interoperability cast at the transport boundary and test
       // both actual SDK parsers, rather than invent those methods or metadata.
       try {
-        const verified = await verifyZurelayResponse(response, endpoint.apiModel, JSON.parse(init.body).stream === true);
+        const verified = await verifyZurelayResponse(response, endpoint.apiModel, JSON.parse(init.body).stream === true, putsInOrder);
         if (verified.ok) {
           const requestId=verified.headers.get('x-request-id')!;
           if (containsCredentialSecretText(requestId) || (endpoint.apiKey.length >= 8 && requestId.includes(endpoint.apiKey))) throw Error('Invalid trace');
@@ -531,7 +536,7 @@ export async function chatCompletionStream(
           ...(responseFormat ? { response_format: responseFormat } : {}),
           stream: true,
         } as OpenAI.Chat.ChatCompletionCreateParamsStreaming,
-        opts.signal ? { signal: opts.signal } : undefined,
+        { headers: { [PUTS_IN_ORDER]: '1' }, ...(opts.signal ? { signal: opts.signal } : {}) },
       ),
     );
     } catch (error) { throw withSentEstimate(error, requestSent, modelId, messages); }
