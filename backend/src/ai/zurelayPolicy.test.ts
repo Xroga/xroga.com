@@ -53,9 +53,10 @@ test('stream continuation after finish, duplicate usage and extra choices retain
   const stop={model,choices:[{index:0,delta:{},finish_reason:'stop'}]};
   const terminal={model,choices:[],usage};
   const done='data: [DONE]\n\n';
+  // Words after "finished" are taken only when a count that follows covers them (zurelayRepeatUsage.test.ts).
   // An identical repeat is one receipt (Zurelay sends it, 2026-12-16); two different counts are not.
   const conflicting={model,choices:[],usage:{prompt_tokens:25,completion_tokens:1,total_tokens:26}};
-  for(const frames of [[terminal,stop],[start,stop,start,terminal],[start,stop,terminal,conflicting],
+  for(const frames of [[terminal,stop],[start,stop,terminal,start],[start,stop,terminal,conflicting],
     [{...start,choices:[...start.choices,...start.choices]},stop,terminal],
     [{...start,choices:[{...start.choices[0],index:1}]},stop,terminal]]){
     const response=await verifyZurelayResponse(new Response(frames.map(frame).join('')+done,{headers}),model,true);

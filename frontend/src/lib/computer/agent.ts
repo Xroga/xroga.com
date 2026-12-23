@@ -418,7 +418,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       if (reply.tool) turns.push({ tool: 'info', args: {}, result: `${RECEIVES}${JSON.stringify(reply.needs)}` });
     }
     if (reply.done) {
-      if (reply.status === 'complete' && results.missing().length) {
+      // Without a status it is checked like one that says it is finished.
+      const ended = reply.status === 'complete' || (!reply.status && turns.length > 0);
+      if (ended && results.missing().length) {
         await lookFor();
         const gone = results.notThere();
         if (gone.length && !challenged) {
@@ -429,7 +431,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         if (gone.length) reply.status = 'partial';
       }
       const claimed = reply.status === 'question' ? [] : unproven(reply.done, turns);
-      if (reply.status === 'complete' && !challenged && unread(turns)) {
+      if (ended && !challenged && unread(turns)) {
         challenged = true;
         turns.push({ tool: 'info', args: {}, result: 'Failed: Xroga’s record shows something was typed in and never read back. Read it again from the program (screen, table, look, or reopen the record), then answer.' });
         continue;
@@ -440,10 +442,11 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         continue;
       }
       // Still claimed after being asked: it is not shown as finished.
-      if (claimed.length && reply.status === 'complete') reply.status = 'partial';
+      if (claimed.length && ended) reply.status = 'partial';
       // No forced extra round trip: the model is told to put its check inside the same batch as the change,
       // and the answer is never shown as finished unless it says "complete".
-      // Work that comes back without a status is never shown as finished.
+      // Work that comes back without a status is shown without a label: neither finished nor "partly done", which nobody said
+      // (live run 2026-12-23: a finished, correct job was labelled partly done).
       // What Xroga opened only to work in is closed again. A window shown to the person, or one they already had, stays.
       if (reply.status === 'complete' || reply.status === 'partial') {
         for (const turn of turns) {
@@ -455,7 +458,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       deps.onProgress?.({ phase: 'planEnd', complete: reply.status === 'complete' });
       deps.finish?.(reply);
       if (reply.status === 'complete') deps.learn?.(turns);
-      const badge = BADGES[reply.status ?? (turns.length ? 'partial' : 'question')];
+      const badge = reply.status && BADGES[reply.status];
       const record = reply.status !== 'question' && unchanged(turns.filter(turn => turn.tool !== 'info'), reply.done) ? `\n\n${NOTHING_CHANGED}` : '';
       return `${badge ? `${badge}\n\n` : ''}${reply.done}${record}`;
     }
