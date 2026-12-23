@@ -38,3 +38,18 @@ Rows given back keep `not_sent` or `superseded` in `error_category`, so what Xro
 - Ordinary answers since 2026-12-22 22:00 UTC: first words after 4.3 to 6.8 s in 9 of 10 samples, one at 12.8 s. Xroga's own work
   before the model call is 0.3 to 1.0 s; the rest is the provider.
 - Answers with a web search took a median of 35 s over 4 days (18 samples), of which searching was about 5.5 s and the rest mostly the model.
+- The balance is now read while pictures and links are added to a finished answer, not before them (`pipeline.ts`). Expected saving
+  about 0.1 to 0.2 s; not measured live.
+
+## Checks
+
+Type check clean. All 812 backend test files were run. After one of the planned changes was taken back (it settled provider 5xx
+errors, which a test forbids), the 128 tests of the billing files passed. Every other failing test also fails on the version that
+was live before (`86bcab592`), run side by side; those failures are not from this change and are still open.
+
+## Release
+
+API `e4876610a` (this change merged with the computer agent's `0218f803e`) took all traffic on 2026-12-23 at about 11:41 UTC. Health,
+the voice route, the script hash and the minute scheduler were checked. No model call had been made on it when this was written, so
+the give-backs are proven by tests and not yet by a live ledger row. Rollback: `xroga-api-build-0218f803` with fence
+`0218f803e3f8d0db42c9f8c3291c6839e0c5089a`.
