@@ -33,6 +33,8 @@ other user's account was read. Nothing pushed or deployed. Content of the owner'
 | Google Drive: connected (by the Batch 2 session's browser, owner's approval), ACTIVE in Composio | PASS |
 | Google Drive read "5 most recently modified files": `GOOGLEDRIVE_FIND_FILE` after confirm | Read PASS (newest first). Minor: no limit sent, 38 files returned instead of 5. Fixed: the read selector now sets limit and sort when the request names a count or order. |
 | Observation | Google's consent screen names backend.composio.dev (provider-hosted, dashboard setting). |
+| Google Docs reconnected to the owner's Gmail account (2026-12-23, owner-approved) | PASS. Xroga has no reconnect for a connected app (button disabled), so a Composio link was made for the same auth config; owner's Google account chosen and allowed. Checked: the new connection (ca__ENHq8T5dxzg) cannot see the stray test doc, and its docs are visible to the owner's Drive connection. Old connection ca_D6NTEm6Q4F91 set INACTIVE (reversible, not deleted). |
+| Google Docs read on the new connection: `GOOGLEDOCS_SEARCH_DOCUMENTS` {order_by modifiedTime desc, max_results 3} | PASS: 3 docs, the stray test doc not among them. |
 
 ## Not tested (needs the owner)
 
@@ -49,6 +51,6 @@ other user's account was read. Nothing pushed or deployed. Content of the owner'
 ## Still needs the owner
 
 - Canva MCP, Notion and the other expired apps: reconnect in Plugins to test them.
-- Reconnect Google Docs (and check Sheets) with the owner's Gmail account; the test doc sits in the other account and was left there.
-- Product follow-up: show which account each connection is signed in to.
+- Check Google Sheets the same way (may share the old account). The empty test doc stays in the other Google account.
+- Product follow-ups: show which account each connection is signed in to; offer Reconnect / switch account for a connected app (and retire the old one, since two active accounts make actions refuse as ambiguous).
 - Push and deploy: not done. Live xroga.com still runs the old code.
