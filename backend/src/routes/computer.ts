@@ -42,6 +42,8 @@ router.post('/step', (_req, res, next) => {
   res.once('close', cancel);
   const quiet = stallGuard(controller.signal);
   const began = Date.now();
+  // When the call left Xroga and when the first piece of the reply came: the difference is the provider's own wait.
+  let sent: number | undefined, firstWord: number | undefined;
   try {
     const context = requireTenantContext(req.tenantContext);
     await assertCanUseModel(context.userId, modelId);
@@ -71,8 +73,8 @@ router.post('/step', (_req, res, next) => {
         // Silence means a hung call only when the reply arrives in pieces. A reply that arrives whole is silent while
         // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
-        beforeDispatch: dispatch.beforeDispatch, onDispatch: () => { if (first) quiet.alive(); },
-        onActivity: () => { if (claim()) quiet.alive(); }, signal,
+        beforeDispatch: dispatch.beforeDispatch, onDispatch: () => { sent ??= Date.now() - began; if (first) quiet.alive(); },
+        onActivity: () => { firstWord ??= Date.now() - began; if (claim()) quiet.alive(); }, signal,
         credentialOverride: dispatch.credentialOverride,
       }),
     });
@@ -85,7 +87,7 @@ router.post('/step', (_req, res, next) => {
     const read = await takeComputerStep(messages, async (turn, again) => { const result = await ask(turn, again); answers.push(result); return result; });
     // One line a step: which model answered, how hard it thought, and where the time of the whole task went. Nothing of the person's.
     const receipt = answers.at(-1);
-    console.info('[computer-step]', JSON.stringify({ ms: Date.now() - began, calls: answers.length, asked: modelId, model: receipt?.apiModel, requestId: receipt?.providerRequestId, effort, pictures: pictures.count,
+    console.info('[computer-step]', JSON.stringify({ ms: Date.now() - began, sent, firstWord, calls: answers.length, asked: modelId, model: receipt?.apiModel, requestId: receipt?.providerRequestId, effort, pictures: pictures.count,
       inputTokens: receipt?.inputTokens, cachedTokens: receipt?.cachedInputTokens, outputTokens: receipt?.outputTokens, reasoningTokens: receipt?.reasoningTokens,
       turns: body.data.turns.length, did: !read ? 'unusable' : 'tool' in read ? read.tool : 'done' in read ? read.status ?? 'done' : 'workspace', task: body.data.clock }));
     if (!read) return res.status(502).json({ error: 'The step returned nothing usable. Try it again.' });
