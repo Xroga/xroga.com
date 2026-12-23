@@ -5,7 +5,7 @@ import { assertNoPrivilegedEnv } from '../data/env.js';
 import { markerFor, OperationRunner, type OperationDeps } from '../operations.js';
 import { routesFromFiles } from '../readiness.js';
 import { BuilderError, type BuilderProject, type BuilderRevision, type ExternalOperation } from '../types.js';
-import { pollUntil } from '../../lib/pollUntil.js';
+import { pollTiming, pollUntil } from '../../lib/pollUntil.js';
 import { OPERATION_MARK, VERCEL_PROJECT_NAME, VercelPortError, type VercelDeployment, type VercelPort, type VercelProject, type VercelScope, type VercelViewer } from './port.js';
 
 /**
@@ -91,6 +91,8 @@ const COST_NOTE = 'Deployments run in your Vercel account and are billed (if at 
 const PROJECT_NAME_SLUG = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'xroga-app';
 const DEFAULT_POLL_MS = 3_000;
 const DEFAULT_MAX_POLLS = 200;
+/** The longest one build is waited for, however slowly Vercel answers. */
+const MAX_POLL_MS = 10 * 60_000;
 const FIND_LOST_MS = 10_000;
 
 const frameworkOf = (files: readonly ProjectFile[]): string | null => {
@@ -213,8 +215,9 @@ export class HostingService {
     const sleep = this.deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
     const interval = this.deps.pollIntervalMs ?? DEFAULT_POLL_MS;
     const limit = this.deps.maxPolls ?? DEFAULT_MAX_POLLS;
+    const until = pollTiming.now() + MAX_POLL_MS;
     let deployment = created;
-    for (let attempt = 0; attempt === 0 || attempt <= limit && !['READY', 'ERROR', 'CANCELED', 'DELETED'].includes(deployment.readyState); attempt++) {
+    for (let attempt = 0; attempt === 0 || attempt <= limit && pollTiming.now() < until && !['READY', 'ERROR', 'CANCELED', 'DELETED'].includes(deployment.readyState); attempt++) {
       // Checks start 250 ms apart and slow down, so a quick build is not reported seconds late.
       if (attempt) await sleep(Math.min(250 * 2 ** (attempt - 1), interval));
       try {

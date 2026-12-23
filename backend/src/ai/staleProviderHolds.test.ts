@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { actualProviderCostMicroUsd } from './providerBudget.js';
-import { STALE_HOLD_MS, recoverStaleProviderHolds, staleHoldPolicy } from './staleProviderHolds.js';
+import { HOLD_STEP_MS, STALE_HOLD_MS, recoverStaleProviderHolds, staleHoldPolicy } from './staleProviderHolds.js';
 
 const NOW = Date.parse('2026-12-22T12:00:00Z');
 const model = 'deepseek_v4_1_flash_1017' as const;
@@ -100,4 +100,16 @@ test('more than a thousand holds the database refuses still do not hide the ones
   const refused = Array.from({ length: 1_200 }, (_, index) => row(`bad-${index}`));
   const { db } = client([...refused, row('model')], new Set(refused.map((one) => one.id)));
   assert.equal((await recoverStaleProviderHolds('estimate', db, NOW)).ended, 1);
+});
+
+test('one step stops after its time and leaves the rest for the next', async (t) => {
+  let clock = 0;
+  t.mock.method(performance, 'now', () => clock);
+  const rows = ['a', 'b', 'c'].map((id) => row(id));
+  const { db } = client(rows);
+  const rpc = db.rpc.bind(db);
+  (db as unknown as { rpc: unknown }).rpc = async (name: string, args: Record<string, unknown>) => { clock += HOLD_STEP_MS; return rpc(name as never, args as never); };
+  assert.equal((await recoverStaleProviderHolds('estimate', db, NOW)).ended, 1);
+  assert.equal((await recoverStaleProviderHolds('estimate', db, NOW)).ended, 1);
+  assert.deepEqual(rows.map((one) => one.status), ['settled', 'settled', 'reserved']);
 });

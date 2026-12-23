@@ -174,3 +174,54 @@ test('a server failure that is already over is tried again, not repeated; a refu
     assert.equal(seen.length, followed ? 1 : 0);
   }
 });
+
+test('a short database fault does not end sharing: Stop still works and the finished answer is kept', async () => {
+  const db = database();
+  const store = createTurnStore('user-a', db.call);
+  const turn = createTurnRelay().start('user-a', 'turn-shared-9');
+  db.state.down = true;
+  const shared = shareTurn(store, 'turn-shared-9', turn.state, turn.stop);
+  turn.send(draft('half'));
+  await wait(40);
+  assert.equal(db.rows.size, 0);
+  db.state.down = false;
+  await wait(40);
+  assert.deepEqual((await store.read('turn-shared-9'))?.events, [draft('half')], 'the next report says everything again');
+  assert.equal(await store.stop('turn-shared-9'), true);
+  await wait(40);
+  assert.equal(turn.signal.aborted, true);
+
+  // Away exactly when the answer ends.
+  db.state.down = true;
+  turn.finish(reply('whole'));
+  shared.finish();
+  await wait(15);
+  db.state.down = false;
+  await wait(40);
+  assert.equal((await store.read('turn-shared-9'))?.finished, true);
+});
+
+test('a database that never comes back is not asked for ever, and one that hangs is only a missed report', async () => {
+  const db = database();
+  db.state.down = true;
+  const turn = createTurnRelay().start('user-a', 'turn-shared-10');
+  const shared = shareTurn(createTurnStore('user-a', db.call), 'turn-shared-10', turn.state, turn.stop);
+  turn.finish(reply('x'));
+  shared.finish();
+  await wait(150);
+  const asked = db.calls.length;
+  await wait(60);
+  assert.equal(db.calls.length, asked);
+
+  sharingTiming.hungMs = 15;
+  try {
+    let beats = 0;
+    const slow = createTurnRelay().start('user-a', 'turn-shared-11');
+    const store = { read: async () => undefined, stop: async () => false, beat: () => (++beats === 1 ? new Promise<boolean>(() => {}) : Promise.resolve(false)) };
+    const other = shareTurn(store, 'turn-shared-11', slow.state, slow.stop);
+    await wait(80);
+    assert.ok(beats > 1);
+    slow.finish(reply('x'));
+    other.finish();
+  } finally { sharingTiming.hungMs = 10_000; }
+});

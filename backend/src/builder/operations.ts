@@ -12,8 +12,8 @@ import { BuilderError, type ExternalAction, type ExternalOperation, type Externa
  */
 
 export const APPROVAL_TTL_MS = 15 * 60 * 1000;
-/** Longer than any single provider operation (a deployment poll is bounded at about ten minutes). */
-export const STALE_EXECUTING_MS = 20 * 60 * 1000;
+/** Longer than any single operation: a build is waited for ten minutes at most, and its remote tests may take ten more. */
+export const STALE_EXECUTING_MS = 30 * 60 * 1000;
 
 const stable = (value: unknown): string => {
   if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;

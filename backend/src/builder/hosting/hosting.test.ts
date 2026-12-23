@@ -230,6 +230,17 @@ describe('Vercel preview: execution', () => {
     assert.equal(none.vercel.deployments.size, 1);
   });
 
+  it('a build is waited for ten minutes at most, however slowly Vercel answers', async (t) => {
+    let now = 0;
+    t.mock.method(pollTiming, 'now', () => now);
+    h.vercel.failures = { deployment: 'never_ready' };
+    const read = h.vercel.getDeployment.bind(h.vercel);
+    let reads = 0;
+    h.vercel.getDeployment = async (...args) => { reads++; now += 4 * 60_000; return read(...args); };
+    await assert.rejects(preview(h), (error) => error instanceof BuilderError && /still building/.test(error.message));
+    assert.equal(reads, 3, 'ten minutes, not ten checks');
+  });
+
   it('a retry continues a preview that was still building, and builds again after a failed one', async () => {
     for (const [mode, expected] of [['never_ready', 1], ['error', 2]] as const) {
       const fresh = await harness();

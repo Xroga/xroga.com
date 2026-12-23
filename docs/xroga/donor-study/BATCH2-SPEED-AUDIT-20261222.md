@@ -80,9 +80,9 @@ cost reservation, output-token caps, tenant checks, approval boundaries, secret-
 - Backend and frontend `tsc --noEmit`: clean.
 - Targeted tests for every changed file pass (computer step and builder routes 80/80, builder attempt 41/41,
   model transport 39/39 and 23/23, browser builder 111/111, write-while-planning 12/12, registry 123/123).
-- Full backend suite in test mode: 6110 tests, 6094 pass, 1 fail, 15 skipped. The failure is the private-storage rule named
+- Full backend suite in test mode: 6,119 tests, 6,103 pass, 1 fail, 15 skipped. The failure is the private-storage rule named
   below.
-- Full frontend suite: 2267 tests, 2266 pass, 1 fail. The table test needs its maintenance runner and passes through it.
+- Full frontend suite: 2,267 tests, 2,266 pass, 1 fail. The table test needs its maintenance runner and passes through it.
 - No source file was changed during those runs, and both type checks pass on the same code.
 - `browserReadOnlyTransport.security.test.ts` failed about one run in three: its proxy did not handle a reset on a
   connection it had refused. Fixed in the test; 12 of 12 runs pass. No check was removed.
@@ -251,6 +251,31 @@ line printed the turn id, and the text of a shared answer is sealed with a key m
 logs and the database could have read an answer for up to ten minutes. The log now holds a short hash instead.
 Seen and not changed, because it is a business rule that was there before: a refund or dispute event is only logged, and
 does not end the plan by itself. This was the author's own reading, not an independent review.
+
+## A second reader's security review, and what it changed
+
+A separate AI session that had not written the code reviewed `c2b3566e8..94e82495a` without changing anything. It found no
+release-blocking security problem, two medium faults and seven low ones. It is not a human sign-off. The author checked
+each against the code:
+
+- **Fixed (medium).** A dropped connection still ended a web-researched answer, and the reconnect ran and charged it again.
+  An answer that can be rejoined now ends only on Stop. As with every other answer, one left behind is written to its end.
+- **Fixed (medium).** One failed database write ended the sharing of that answer for good. A failed or hanging report is now
+  only a missed one, and the finished answer is offered up to five times.
+- **Fixed.** The check against buying the plan twice let people through when the membership could not be read, and looked at
+  one membership only. It now refuses with "try again" and reads them all.
+- **Fixed.** A model call had no overall end, only a silence limit. It now ends after 60 minutes in all, half the age at which
+  a hold counts as abandoned.
+- **Fixed.** Ending abandoned holds ran before waiting deliveries. It now runs last, for at most 20 seconds a step.
+- **Fixed.** Expired chat rows were removed only with Google deliveries on. They now go on every cloud scheduler tick.
+- **Fixed.** A turn given up after five silent minutes left its model call running. The call now ends with it, and a turn is
+  not given up while its own connection is open.
+- **Fixed.** The wait for a Vercel build was counted in checks, not time. It is ten minutes at most, and an interrupted
+  operation is taken over after 30 minutes instead of 20, which covers the remote tests as well.
+- **Not fixed.** A membership event that first arrives after a newer one can still show an older status. It gives no money or
+  access. It was so before this work, and putting it right needs the event's own time from Whop and a new column.
+
+The changes made after that review were tested, but not reviewed again by anyone else.
 
 ## Not done, stated plainly
 

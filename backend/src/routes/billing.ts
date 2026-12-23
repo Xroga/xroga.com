@@ -64,7 +64,6 @@ router.post('/pacing', async (req: AuthRequest, res) => {
  * A second checkout opens a second subscription, and both would charge every month. A plan that is paid, running and
  * will renew is managed, not bought again. One that ended, was cancelled or is about to end can be bought.
  */
-const RENEWING_STATUSES = new Set(['active', 'activated', 'trialing', 'past_due', 'payment_failed']);
 class AlreadySubscribed extends Error {}
 const refusedAsSubscribed = (error: unknown, res: Response): boolean => {
   if (!(error instanceof AlreadySubscribed)) return false;
@@ -72,11 +71,7 @@ const refusedAsSubscribed = (error: unknown, res: Response): boolean => {
   return true;
 };
 async function refuseSecondSubscription(userId: string): Promise<void> {
-  const status = await BillingService.getUserBillingStatus(userId);
-  if (status.isPaid && !status.cancelAtPeriodEnd && RENEWING_STATUSES.has(String(status.billingStatus))
-    && Date.parse(String(status.renewalPeriodEnd)) > Date.now()) {
-    throw new AlreadySubscribed();
-  }
+  if (await BillingService.hasRenewingPlan(userId)) throw new AlreadySubscribed();
 }
 
 async function createCheckout(req: AuthRequest, res: Response) {

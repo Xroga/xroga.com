@@ -23,7 +23,10 @@ interface Turn {
 
 /** A finished reply is kept this long for a reconnect. */
 export const KEEP_FINISHED_MS = 10 * 60_000;
-/** A turn that has heard nothing from its handler for this long is given up, and anyone waiting is told. */
+/**
+ * A turn that has heard nothing from its handler for this long is given up: its model call ends, so sending the turn
+ * again cannot start a second one beside it, and anyone waiting is told. Not while its own connection is still open.
+ */
 export const GIVE_UP_SILENT_MS = 5 * 60_000;
 const TURN_ID = /^[A-Za-z0-9_-]{8,80}$/;
 
@@ -33,9 +36,13 @@ export function createTurnRelay(timing: { later?: (run: () => void, ms: number) 
   const turns = new Map<string, Turn>();
   const later = timing.later ?? ((run, ms) => { const timer = setTimeout(run, ms); timer.unref?.(); return timer; });
   const key = (owner: string, id: string) => `${owner}\u0000${id}`;
-  const forgetIn = (name: string, turn: Turn, ms: number, onForget?: () => void) => {
+  const forgetIn = (name: string, turn: Turn, ms: number, onForget?: () => void, keep?: () => boolean) => {
     if (turn.forget) clearTimeout(turn.forget);
-    turn.forget = later(() => { if (turns.get(name) === turn) turns.delete(name); onForget?.(); }, ms);
+    turn.forget = later(() => {
+      if (keep?.()) return forgetIn(name, turn, ms, onForget, keep);
+      if (turns.get(name) === turn) turns.delete(name);
+      onForget?.();
+    }, ms);
   };
   const lost: TurnEvent = { event: 'result', data: { status: 504, body: { error: 'The answer stopped before it finished. Please send it again.', code: 'TURN_LOST' } } };
 
@@ -66,14 +73,15 @@ export function createTurnRelay(timing: { later?: (run: () => void, ms: number) 
     },
 
     /** A new turn: everything the handler sends goes through `send`, and the reply through `finish`. */
-    start(owner: string, id: string) {
+    start(owner: string, id: string, watched: () => boolean = () => false) {
       const name = key(owner, id);
       const turn: Turn = { progress: new Map(), listeners: new Set(), stop: new AbortController() };
       turns.set(name, turn);
       const giveUp = () => forgetIn(name, turn, GIVE_UP_SILENT_MS, () => {
         if (turn.result) return;
+        turn.stop.abort();
         for (const listener of [...turn.listeners]) listener(lost);
-      });
+      }, watched);
       giveUp();
       return {
         signal: turn.stop.signal,

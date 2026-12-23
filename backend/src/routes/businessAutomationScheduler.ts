@@ -2,7 +2,7 @@ import {verifyGoogleServiceToken} from '../lib/googleServiceToken.js';
 import { Router, type Request, type Response } from 'express';
 import { processDueBusinessAutomations } from '../services/integrations/businessAutomations.js';
 import {googleBackgroundSelected} from '../workers/googleSwarmQueue.js';
-import {maintainGoogleDeliveries} from '../workers/googleDeliveryMaintenance.js';
+import {maintainGoogleDeliveries,tidyAfterTick} from '../workers/googleDeliveryMaintenance.js';
 
 const router = Router();
 export const verifyBusinessAutomationSchedulerToken=verifyGoogleServiceToken;
@@ -17,8 +17,10 @@ router.post('/tick', async (req: Request, res: Response) => {
   });
   if (!authorized) return res.status(401).json({ error: 'Unauthorized.' });
   try {
-    if(googleBackgroundSelected())await maintainGoogleDeliveries();
-    await processDueBusinessAutomations();
+    try {
+      if(googleBackgroundSelected())await maintainGoogleDeliveries();
+      await processDueBusinessAutomations();
+    } finally { await tidyAfterTick(); }
     return res.status(204).end();
   } catch (error) {
     console.warn('[businessAutomations] Cloud scheduler cycle failed:', error instanceof Error ? error.message : 'unknown');

@@ -147,6 +147,9 @@ export interface BillingStatus {
 }
 
 
+/** Whop states in which the next period will be charged. */
+const RENEWING_STATUSES = new Set(['active', 'activated', 'trialing', 'past_due', 'payment_failed']);
+
 export class BillingServiceError
   extends Error {
 
@@ -1265,6 +1268,21 @@ export class BillingService {
     };
   }
 
+
+  /**
+   * Whether this person already pays for a plan that will renew. Every membership counts, not only the one that changed
+   * last, and one that cannot be read is an error: guessing "no" could sell the same plan twice.
+   */
+  static async hasRenewingPlan(userId: string): Promise<boolean> {
+    const entitlement = await getProviderEntitlementStatus(userId);
+    if (entitlement.state !== 'paid_active') return false;
+    const { data, error } = await getSupabaseAdmin().from('whop_memberships')
+      .select('status,renewal_period_end,cancel_at_period_end').eq('user_id', userId)
+      .order('last_synced_at', { ascending: false }).limit(100);
+    if (error) throw new BillingServiceError('storage_unavailable', 'Your current plan could not be checked. Please try again.', 503);
+    return (data ?? []).some((membership) => !membership.cancel_at_period_end && RENEWING_STATUSES.has(String(membership.status))
+      && Date.parse(String(membership.renewal_period_end ?? entitlement.endsAt)) > Date.now());
+  }
 
   static async getUserBillingStatus(
     userId:

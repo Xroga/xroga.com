@@ -35,6 +35,7 @@ import {
 } from '../ai/providerBudget.js';
 
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
+import { endOfInterest } from '../ai/stopSignal.js';
 import {
   enforceExplicitBusinessWorkflowControls,
   enforceExplicitExecutionControls,
@@ -1588,10 +1589,7 @@ router.post(
             )
           : message.trim();
 
-      const automaticSearch = new AbortController();
-      const onClientClose = () => automaticSearch.abort();
-      if (res.destroyed) onClientClose();
-      else res.once('close', onClientClose);
+      const interest = endOfInterest(res);
       let readFiles: Array<{ name: string; text: string }> = [];
       const result =
         await runChatPipeline(
@@ -1623,10 +1621,10 @@ router.post(
               : {}),
             workspaceSearch: {
               prompt: businessEvidence || businessToolkit ? undefined : message.trim(),
-              signal: automaticSearch.signal,
+              signal: interest.signal,
             },
           },
-        ).finally(() => res.off('close', onClientClose));
+        ).finally(() => interest.done());
 
       if (result.publicWebRetrieved || result.intent === 'research_unavailable') {
         return res.json({ ...publicWorkspaceResearchAnswer(result), ...(readFiles.length ? { readFiles } : {}) });

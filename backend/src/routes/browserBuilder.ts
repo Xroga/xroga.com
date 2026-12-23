@@ -106,8 +106,8 @@ router.post('/step', (req, res, next) => {
       maximumOutputTokens: limits.maxTokens,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
         maxTokens: limits.maxTokens, temperature: 0.3, reasoningMode: limits.reasoningMode,
-        // A large repair is still being written after the ordinary five minutes. A silent call is stopped by the quiet
-        // limit below, so the total only has to bound a reply that never ends.
+        // A reply that arrives whole is silent while it is written, and a large repair takes longer than the ordinary
+        // five minutes. This is how long that silence may last; the transport also bounds the whole call.
         totalTimeoutMs: LONGEST_STEP_MS,
         // A plan is one JSON object. Without this the model sometimes writes the whole build instead, or broken JSON.
         ...(body.data.step === 'plan' ? { json: true } : {}),

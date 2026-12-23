@@ -5,16 +5,16 @@ import express from 'express';
 import router from './phase1ChatProgress.js';
 import { partialReporter } from '../ai/progressChannel.js';
 import { createTurnRelay, GIVE_UP_SILENT_MS, type TurnEvent } from '../ai/turnRelay.js';
-import { currentStopSignal } from '../ai/stopSignal.js';
+import { currentStopSignal, endOfInterest } from '../ai/stopSignal.js';
 
 const stopTurn = (base: string, user: string, turn: string) => fetch(`${base}/api/phase1/chat/stop`, {
   method: 'POST', headers: { 'x-test-user': user, 'x-xroga-turn': turn },
 }).then(async (res) => ({ status: res.status, body: await res.json() as Record<string, unknown> }));
 
 /** A chat handler that counts model calls and finishes only when told to. */
-async function serve<T>(run: (base: string, state: { calls: number; release: () => void; fail: boolean; stops: Array<AbortSignal | undefined> }) => Promise<T>): Promise<T> {
+async function serve<T>(run: (base: string, state: { calls: number; release: () => void; fail: boolean; stops: Array<AbortSignal | undefined>; searches: AbortSignal[] }) => Promise<T>): Promise<T> {
   const waiting: Array<() => void> = [];
-  const state = { calls: 0, release: () => { waiting.splice(0).forEach((finish) => finish()); }, fail: false, stops: [] as Array<AbortSignal | undefined> };
+  const state = { calls: 0, release: () => { waiting.splice(0).forEach((finish) => finish()); }, fail: false, stops: [] as Array<AbortSignal | undefined>, searches: [] as AbortSignal[] };
   const app = express();
   app.use(express.json());
   // Stands in for phase1AuthMiddleware: the verified user.
@@ -23,6 +23,7 @@ async function serve<T>(run: (base: string, state: { calls: number; release: () 
   app.post('/api/phase1/chat', (_req, res) => {
     state.calls += 1;
     state.stops.push(currentStopSignal());
+    state.searches.push(endOfInterest(res).signal);
     partialReporter()?.('The answer so far');
     const call = state.calls;
     waiting.push(() => (state.fail ? res.status(503).json({ error: 'busy' }) : res.json({ response: `answer ${call}` })));
@@ -158,4 +159,41 @@ test('a turn whose handler goes silent is given up and anyone waiting is told to
   last.run();
   assert.equal((heard.at(-1)?.data as { status: number }).status, 504);
   assert.equal(relay.rejoin('user-a', 'turn-eeeeeeee'), undefined);
+});
+
+test('a web search behind a rejoinable answer survives a dropped connection and ends on Stop', async () => {
+  await serve(async (base, state) => {
+    const first = new AbortController();
+    await dropAfterFirstPartial(await ask(base, 'user-a', 'turn-iiiiiiii', first.signal), first);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.equal(state.searches[0]!.aborted, false, 'ending it would run and charge the same question twice');
+    await stopTurn(base, 'user-a', 'turn-iiiiiiii');
+    assert.equal(state.searches[0]!.aborted, true);
+
+    // A client that cannot rejoin: its search ends with its connection.
+    const plain = new AbortController();
+    const gone = fetch(`${base}/api/phase1/chat`, { method: 'POST', signal: plain.signal, headers: { 'Content-Type': 'application/json', 'x-test-user': 'user-a' }, body: '{}' }).catch(() => undefined);
+    while (state.searches.length < 2) await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(state.searches[1]!.aborted, false);
+    plain.abort();
+    await gone;
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.equal(state.searches[1]!.aborted, true);
+  });
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('./phase1.ts', import.meta.url), 'utf8'), /const interest = endOfInterest\(res\);[\s\S]*signal: interest\.signal/, 'the real answer route uses it');
+});
+
+test('giving a silent turn up ends its model call, but never while its own connection is open', () => {
+  const timers: Array<() => void> = [];
+  const relay = createTurnRelay({ later: (run) => { timers.push(run); return 0 as unknown as ReturnType<typeof setTimeout>; } });
+  let open = true;
+  const turn = relay.start('user-a', 'turn-jjjjjjjj', () => open);
+  timers.at(-1)!();
+  assert.equal(turn.signal.aborted, false);
+  assert.ok(relay.rejoin('user-a', 'turn-jjjjjjjj'), 'still known, so sending it again rejoins it');
+  open = false;
+  timers.at(-1)!();
+  assert.equal(turn.signal.aborted, true);
+  assert.equal(relay.rejoin('user-a', 'turn-jjjjjjjj'), undefined);
 });

@@ -209,6 +209,33 @@ export function watchSilence(response: Response, alive: () => void, done: () => 
   return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
+/**
+ * The longest any one model call may run. No real reply comes near it (the longest task limit is 55 minutes); it ends a
+ * connection that only sends keep-alives, and keeps every live call well inside STALE_HOLD_MS.
+ */
+export const LONGEST_MODEL_CALL_MS = 60 * 60_000;
+
+/**
+ * Ends a call after `silentMs` without a byte, or after `longestMs` in all. The silence limit restarts with every
+ * `arm`, so a reply still being written is not cut off part way; the overall one never restarts.
+ */
+export function callWatchdog(silentMs: number, longestMs = LONGEST_MODEL_CALL_MS): { signal: AbortSignal; arm(): void; disarm(): void } {
+  const control = new AbortController();
+  const end = (message: string) => control.abort(new DOMException(message, 'TimeoutError'));
+  let silence: ReturnType<typeof setTimeout> | undefined;
+  const longest = setTimeout(() => end(`Model provider was still sending after ${Math.round(longestMs / 60_000)} minutes`), longestMs);
+  longest.unref?.();
+  return {
+    signal: control.signal,
+    arm() {
+      clearTimeout(silence);
+      silence = setTimeout(() => end(`Model provider sent nothing for ${Math.round(silentMs / 1000)}s`), silentMs);
+      silence.unref?.();
+    },
+    disarm() { clearTimeout(silence); clearTimeout(longest); },
+  };
+}
+
 export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispatch?:(wireBody:string)=>Promise<void>,reservationGuard=beforeDispatch,
   onTiming?: (phase: 'queue' | 'provider_headers', elapsedMs: number) => void, totalTimeoutMs = MODEL_PROVIDER_TIMEOUT_MS): OpenAI {
   publicHttpsUrl(endpoint.baseUrl);
@@ -267,19 +294,11 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       let response:Response;
       const providerStarted = performance.now();
       traceMark('model_sent');
-      // The limit counts silence, not total time: it restarts whenever the provider sends a byte. A reply that is still
-      // being written is never cut off part way, however long it is; a call that goes quiet for the whole limit ends.
-      const watchdog=new AbortController();
-      let silence:ReturnType<typeof setTimeout>|undefined;
-      const arm=()=>{
-        if(silence)clearTimeout(silence);
-        silence=setTimeout(()=>watchdog.abort(new DOMException(`Model provider sent nothing for ${Math.round(totalTimeoutMs/1000)}s`,'TimeoutError')),totalTimeoutMs);
-        silence.unref?.();
-      };
-      const disarm=()=>{if(silence)clearTimeout(silence);silence=undefined;};
+      // The limit counts silence, not total time: it restarts whenever the provider sends a byte.
+      const {signal:watchdog,arm,disarm}=callWatchdog(totalTimeoutMs);
       arm();
       try{
-        const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),watchdog.signal,...(stopped?[stopped]:[])]);
+        const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),watchdog,...(stopped?[stopped]:[])]);
         response=await globalThis.fetch(url,{method:'POST',body:init.body,headers,signal,redirect:'manual'});
       }catch(error){disarm();await release();throw error;}
       response=watchSilence(response,arm,disarm);

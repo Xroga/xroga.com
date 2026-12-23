@@ -48,6 +48,7 @@
     "backend/src/builder/hosting/restPort.test.ts",
     "backend/src/builder/hosting/restPort.ts",
     "backend/src/builder/hosting/service.ts",
+    "backend/src/builder/operations.ts",
     "backend/src/builder/providerBoundary.security.test.ts",
     "backend/src/builder/providerTransports.ts",
     "backend/src/capabilities/modules/conversationRespond.ts",
@@ -67,11 +68,14 @@
     "backend/src/routes/billingWebhook.ts",
     "backend/src/routes/billingWebhookClaim.test.ts",
     "backend/src/routes/browserBuilder.ts",
+    "backend/src/routes/businessAutomationScheduler.test.ts",
+    "backend/src/routes/businessAutomationScheduler.ts",
     "backend/src/routes/phase1.ts",
     "backend/src/routes/phase1ChatProgress.test.ts",
     "backend/src/routes/phase1ChatProgress.ts",
     "backend/src/routes/phase1ChatResume.test.ts",
     "backend/src/security/serviceRoleGuard.ts",
+    "backend/src/services/BillingService.ts",
     "backend/src/services/integrations/githubDeploy.ts",
     "backend/src/services/integrations/githubSourceRead.test.ts",
     "backend/src/synthesis/delivery/projectDeliveryService.ts",
@@ -155,11 +159,11 @@
     },
     "cost": {
       "changed": true,
-      "description": "A rejoined answer is no longer paid for twice, on any server, and Stop ends the model call. Builder may use one more model call when a request moves to another project or asks for a lookup. A plain question reuses the quota check already under way for the same request; the reservation still decides. A model call hold older than two hours is charged for what was sent, never more, and the rest is returned (owner decision 2026-12-22)."
+      "description": "A rejoined answer, researched or not, is not run again while the server writing it is alive and reachable through the database, and Stop ends the model call. One model call runs for 60 minutes at most. Builder may use one more model call when a request moves to another project or asks for a lookup. A plain question reuses the quota check already under way for the same request; the reservation still decides. A model call hold older than two hours is charged for what was sent, never more, and the rest is returned (owner decision 2026-12-22)."
     },
     "billing": {
       "changed": true,
-      "description": "A Whop receipt left in processing for five minutes, or failed, is taken over by one later delivery with a growing claim number. A membership event is skipped when a newer one for the same membership was already applied. Payments are never skipped. A checkout is refused while a paid plan is running and will renew, so one person cannot end up with two subscriptions."
+      "description": "A Whop receipt left in processing for five minutes, or failed, is taken over by one later delivery with a growing claim number. A membership event is skipped when a newer one for the same membership was already applied. Payments are never skipped. A checkout is refused while a paid plan is running and will renew, or when that cannot be read. Two checkouts opened before either is paid can still both be paid."
     }
   },
   "tests": [
@@ -226,6 +230,8 @@
     "Stale holds of web and voice calls stay locked until the billing cycle ends.",
     "The database report was run on a real Postgres engine and on fixtures, not on a live Supabase project.",
     "The caller review records for billingWebhook.ts and providerTransports.ts describe earlier versions and need a fresh security review.",
+    "A membership event that first arrives after a newer one can still show an older status; it grants nothing.",
+    "The fixes made after the second reader's review were tested but not reviewed again.",
     "Finding a release by its mark was tried against a stand-in, not the live Vercel API.",
     "The reviewed record of publishingProviderRequest.ts describes the version before the release lookup and needs a fresh independent security review.",
     "The review records covering builder/hosting/authority.ts describe the version before the preview lookup and need the same review."

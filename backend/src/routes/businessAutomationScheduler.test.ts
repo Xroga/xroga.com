@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { verifyBusinessAutomationSchedulerToken } from './businessAutomationScheduler.js';
 
@@ -35,4 +36,11 @@ test('scheduler token check requires verified exact service identity and issuer'
     assert.equal(await verifyBusinessAutomationSchedulerToken(bearer, config, async () => payload), false);
   }
   assert.equal(await verifyBusinessAutomationSchedulerToken(bearer, config, async () => { throw new Error('bad signature'); }), false);
+});
+
+test('tidying follows the work people wait for on every tick, also when that work fails or Google deliveries are off', () => {
+  const source = readFileSync(new URL('./businessAutomationScheduler.ts', import.meta.url), 'utf8');
+  assert.match(source, /await processDueBusinessAutomations\(\);\s*\} finally \{ await tidyAfterTick\(\); \}/);
+  const maintenance = readFileSync(new URL('../workers/googleDeliveryMaintenance.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(maintenance.slice(maintenance.indexOf('export async function maintainGoogleDeliveries')), /recoverStaleProviderHolds|sweepChatTurns/);
 });

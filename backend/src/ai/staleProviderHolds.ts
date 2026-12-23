@@ -22,7 +22,7 @@ export function staleHoldPolicy(env: NodeJS.ProcessEnv = process.env): StaleHold
   return value;
 }
 
-/** Longer than any call can run (the longest task limit is 55 minutes), so a live call's hold is never touched. */
+/** Twice the longest any model call may run (LONGEST_MODEL_CALL_MS), so a live call's hold is never touched. */
 export const STALE_HOLD_MS = 2 * 60 * 60_000;
 /**
  * Some calls reserve for their input in bytes, a deliberate ceiling (Builder, the computer agent, web research), others
@@ -34,6 +34,8 @@ const PAGE = 100;
 /** The most one step ends, and the most it steps over because the database refused them. */
 const MOST_ENDED = 1_000;
 const MOST_REFUSED = 5_000;
+/** The longest one step works. What is left waits for the next one, a minute or so later. */
+export const HOLD_STEP_MS = 20_000;
 /** Routes with a price. Other holds are not read for an estimate, so any number of them cannot crowd these out. */
 const PRICED = (Object.keys(MODELS) as ModelId[]).filter((modelId) => {
   try { return actualProviderCostMicroUsd({ modelId, inputTokens: 1, outputTokens: 0 }) >= 0; } catch { return false; }
@@ -46,9 +48,11 @@ export async function recoverStaleProviderHolds(policy = staleHoldPolicy(), clie
   const result = { ended: 0, returnedMicroUsd: 0 };
   if (policy === 'hold') return result;
   const db = client ?? getGlobalSupabaseAdmin('stale_provider_hold_recovery');
+  const started = performance.now();
+  const inTime = () => performance.now() - started < HOLD_STEP_MS;
   // Holds left as they are stay at the front of the list, so each page starts after them.
   let kept = 0;
-  while (result.ended < MOST_ENDED && kept < MOST_REFUSED) {
+  while (result.ended < MOST_ENDED && kept < MOST_REFUSED && inTime()) {
     const open = db.from('xroga_provider_reservations')
       .select('id,user_id,internal_route,estimated_input_tokens,reserved_micro_usd')
       .in('status', ['reserved', 'pending_reconciliation']);
@@ -57,7 +61,10 @@ export async function recoverStaleProviderHolds(policy = staleHoldPolicy(), clie
       .order('updated_at', { ascending: true }).order('id', { ascending: true }).range(kept, kept + PAGE - 1);
     if (error) throw new Error('Stale provider holds could not be read.');
     const holds = (data ?? []) as Hold[];
-    for (const hold of holds) if (!await end(hold)) kept += 1;
+    for (const hold of holds) {
+      if (!inTime()) break;
+      if (!await end(hold)) kept += 1;
+    }
     if (holds.length < PAGE) break;
   }
   if (result.ended) console.info('[provider-budget] stale holds ended', { policy, ...result });

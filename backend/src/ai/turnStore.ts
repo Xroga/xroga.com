@@ -76,18 +76,29 @@ export async function sweepChatTurns(call: TurnCall = (name, args) => getGlobalS
 }
 
 /** How often a running turn reports itself, and how often a server carrying it on looks again. Tests replace these. */
-export const sharingTiming = { beatMs: 2_000, followMs: 600, lookMs: 3_000 };
+export const sharingTiming = { beatMs: 2_000, followMs: 600, lookMs: 3_000, hungMs: 10_000 };
+/** How many times the finished answer is offered to the store before it is left to its own server. */
+const FINISH_TRIES = 5;
 
 const pause = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms).unref?.(); });
 
 /**
  * Reports a running turn until it ends, always behind the answer and never in its way. `state` gives what a person
  * joining now should see. Returns the call that reports the finished answer.
+ *
+ * A report that fails or hangs is only a missed one: the next says everything again, so a short database fault does
+ * not make the other servers think the answer is dead (and run, and charge, it again).
  */
 export function shareTurn(store: TurnStore, turn: string, state: () => TurnEvent[] | undefined, onStop: () => void): { finish(): void } {
   let sent = '';
   let over = false;
   let last: Promise<void> = Promise.resolve();
+  const beat = async (events: TurnEvent[] | undefined, finished: boolean) => {
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const hung = new Promise<never>((_, fail) => { timeout = setTimeout(() => fail(new Error('The shared chat turn did not answer.')), sharingTiming.hungMs); timeout.unref?.(); });
+    try { return await Promise.race([store.beat(turn, events, finished), hung]); }
+    finally { clearTimeout(timeout); }
+  };
   const report = (finished: boolean) => {
     last = last.then(async () => {
       if (over) return;
@@ -95,11 +106,18 @@ export function shareTurn(store: TurnStore, turn: string, state: () => TurnEvent
       const events = state();
       // Given up by its own server: it goes quiet here too, and a reconnect elsewhere runs the request again.
       if (!events) { over = true; clearInterval(timer); return; }
+      if (finished) {
+        for (let tries = 1; ; tries++) {
+          try { await beat(events, true); return; }
+          catch (error) { if (tries >= FINISH_TRIES) throw error; }
+          await pause(sharingTiming.beatMs);
+        }
+      }
       const now = JSON.stringify(events);
-      const stop = await store.beat(turn, finished || now !== sent ? events : undefined, finished);
+      const stop = await beat(now !== sent ? events : undefined, false);
       sent = now;
-      if (stop && !finished) onStop();
-    }).catch(() => { over = true; clearInterval(timer); });
+      if (stop) onStop();
+    }).catch(() => undefined);
   };
   let waiting = false;
   const timer = setInterval(() => {
