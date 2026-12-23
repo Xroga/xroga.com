@@ -65,6 +65,11 @@ test('a file that was promised and is not on the computer is made, not reported 
   assert.match(c.shown[2]!, /it is not on the computer\. Make it now, yourself/);
   const never = computer([{ tool: 'open', args: { target: 'gimp' }, needs }, { done: 'Saved.', status: 'complete' }, { done: 'Saved.', status: 'complete' }], {});
   assert.match((await runTask(never.deps, signal()))!, /Partly done/);
+  // An answer that does not say how it ended is checked the same way, and carries no label of its own.
+  const silent = computer([{ tool: 'open', args: { target: 'gimp' }, needs }, { done: 'Saved.' }, { done: 'Saved.' }], {});
+  assert.match((await runTask(silent.deps, signal()))!, /Partly done/);
+  const plain = computer([{ tool: 'open', args: { target: 'gimp' } }, { done: 'The window is open.' }], {});
+  assert.doesNotMatch((await runTask(plain.deps, signal()))!, /Partly done|Completed/);
 });
 
 test('a file from before the task proves nothing about it, and finding an old file is still a finished task', async () => {

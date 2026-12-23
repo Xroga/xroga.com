@@ -30,6 +30,9 @@ test('a second "finished", or last words after the first one, does not throw the
   const count = chunk({ choices: [], usage: usage(10, 6) });
   assert.match(await read(text, finish, again, done), /Hello/);
   assert.match(await read(text, bare, words, count, done), / world/);
+  const called = chunk({ choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }] });
+  assert.match(await read(text, called, finish, done), /Hello/);
+  assert.match(await read(text, finish, called, done), /Hello/);
   assert.match(await read(text, finish, words, count, done), / world/);
 });
 

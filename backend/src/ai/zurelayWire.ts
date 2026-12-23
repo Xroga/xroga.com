@@ -2,6 +2,8 @@ import { MODELS, EXECUTABLE_MODEL_IDS } from './models.js';
 import { assertModelEnabled } from './providerPolicy.js';
 
 const externalIds = new Set(EXECUTABLE_MODEL_IDS.map(id => MODELS[id].apiModel));
+/** A provider's own short label, never its text. */
+const word = (label: unknown) => typeof label === 'string' && /^[a-z_]{1,30}$/.test(label) ? label : '-';
 function denied(afterDispatch = false, reason?: string): never {
   // Which check refused the reply, never any of its text: without it a cut answer cannot be traced.
   if (afterDispatch) console.warn('[zurelay-rejected]', reason ?? 'usage-receipt');
@@ -94,8 +96,9 @@ export async function verifyZurelayResponse(response: Response, apiModel: string
     // and asked for again, minutes lost). Neither harms: the reader joins the words. Words after the count need a new count.
     if(finishSeen)for(const c of choices){
       const more=Boolean(c.delta?.content||c.delta?.tool_calls);
-      if(c.finish_reason&&c.finish_reason!==finishedAs)denied(true, 'finish-changed');
-      if(!late&&(more||c.finish_reason)){late=true;console.info('[zurelay-late]',more?'words':'finish-again',usageSeen?'after-count':'before-count');}
+      // Ended by itself, with or without a tool call, is one and the same end. Cut off or withheld is not.
+      if(c.finish_reason&&c.finish_reason!==finishedAs&&![c.finish_reason,finishedAs].every(end=>end==='stop'||end==='tool_calls'))denied(true, `finish-changed ${word(finishedAs)}>${word(c.finish_reason)}`);
+      if(!late&&(more||c.finish_reason)){late=true;console.info('[zurelay-late]',c.delta?.content?'words':c.delta?.tool_calls?'tool-call':'finish-again',`${word(finishedAs)}>${word(c.finish_reason)}`,usageSeen?'after-count':'before-count');}
       if(more)usageSeen=false;
     }
     if (chunk.usage) {
