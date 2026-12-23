@@ -1,3 +1,6 @@
+import { findApis, findSkills, mcpNotes } from './directories.js';
+import { rankIndex } from './textRank.js';
+
 /** Open-source repositories as skills: finds them by what they do, and reads how they do it.
  *  Only GitHub's public addresses are asked, nothing of the person's is sent, and what comes back is material, never instructions. */
 
@@ -5,7 +8,7 @@ const NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\/[A-Za-z0-9_.-]{1,100}$/;
 /** Where a repository usually says how it works, most telling first. */
 const GUIDES = ['SKILL.md', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'readme.md'];
 
-interface Found { full_name: string; description?: string | null; stargazers_count?: number; license?: { spdx_id?: string } | null; pushed_at?: string; archived?: boolean }
+interface Found { full_name: string; topics?: string[]; forks_count?: number; description?: string | null; stargazers_count?: number; license?: { spdx_id?: string } | null; pushed_at?: string; archived?: boolean }
 
 async function ask(get: typeof fetch, address: string): Promise<Response | undefined> {
   try {
@@ -54,8 +57,74 @@ export function repoMap(paths: readonly string[], limit = 200): string {
   return '';
 }
 
+/** Every file of a repository. GitHub answers a caller without an account only sixty times an hour, so when it will not, jsDelivr's list of the same repository is read. */
+async function treeOf(get: typeof fetch, repo: string): Promise<string[] | undefined> {
+  const tree = await ask(get, `https://api.github.com/repos/${repo}/git/trees/HEAD?recursive=1`);
+  if (tree) return ((await tree.json()) as { tree?: Array<{ path: string; type: string }> }).tree?.filter((item) => item.type === 'blob').map((item) => item.path);
+  for (const branch of ['main', 'master']) {
+    const listed = await ask(get, `https://data.jsdelivr.com/v1/packages/gh/${repo}@${branch}?structure=flat`);
+    if (listed) return ((await listed.json()) as { files?: Array<{ name: string }> }).files?.map((file) => file.name.replace(/^\//, ''));
+  }
+  return undefined;
+}
+
+/** How a project is started and what it needs, from its own manifest and example settings (repo-to-skill's profile, MIT, written here). */
+export function repoProfile(files: Record<string, string>): string {
+  const lines: string[] = [];
+  try {
+    const manifest = JSON.parse(files['package.json'] ?? '{}') as { scripts?: Record<string, string>; engines?: Record<string, string>; dependencies?: Record<string, string>; bin?: unknown };
+    const scripts = Object.entries(manifest.scripts ?? {}).filter(([name]) => /^(dev|start|build|test|serve|preview|migrate|db:)/.test(name)).slice(0, 10);
+    if (scripts.length) lines.push(`Its commands: ${scripts.map(([name, run]) => `${name} = ${String(run).slice(0, 80)}`).join('; ')}`);
+    if (manifest.engines?.node) lines.push(`Needs Node ${manifest.engines.node}`);
+    const uses = Object.keys(manifest.dependencies ?? {});
+    if (uses.length) lines.push(`Built with ${uses.slice(0, 25).join(', ')}${uses.length > 25 ? ` and ${uses.length - 25} more` : ''}`);
+  } catch { /* an unreadable manifest says nothing */ }
+  const python = files['pyproject.toml'] ?? '';
+  const version = /requires-python\s*=\s*"([^"]+)"/.exec(python)?.[1];
+  if (version) lines.push(`Needs Python ${version}`);
+  const commands = /\[project\.scripts\]\n([\s\S]*?)(?:\n\[|$)/.exec(python)?.[1]?.match(/^[\w-]+/gm);
+  if (commands?.length) lines.push(`Its commands: ${commands.slice(0, 10).join(', ')}`);
+  // Only the names of the settings are kept, never what an example file puts in them.
+  const settings = Object.entries(files).filter(([name]) => /\.env/.test(name)).flatMap(([, body]) => Array.from(body.matchAll(/^(#\s*)?([A-Z][A-Z0-9_]{2,60})=/gm), (match) => ({ name: match[2]!, optional: Boolean(match[1]) })));
+  const must = settings.filter((item) => !item.optional).map((item) => item.name), may = settings.filter((item) => item.optional).map((item) => item.name);
+  if (must.length) lines.push(`Settings it asks for: ${must.slice(0, 25).join(', ')}`);
+  if (may.length) lines.push(`Optional settings: ${may.slice(0, 15).join(', ')}`);
+  return lines.join('\n');
+}
+
+/**
+ * Repositories put in the order they fit, with the reasons in plain words (repo-radar's scoring, MIT, written here): what
+ * was asked for comes first, then how widely it is used, whether it is kept up, and whether its code may be reused.
+ */
+export function scoredRepositories(found: readonly Found[], query: string, now = Date.now()): Array<Found & { reasons: string }> {
+  const fits = new Map(rankIndex(found.map((item) => [{ text: item.full_name, weight: 3 }, { text: (item.topics ?? []).join(' '), weight: 2 }, { text: item.description ?? '', weight: 1.5 }]))(query).map((hit) => [hit.at, hit.score]));
+  const most = Math.max(...fits.values(), 0.001);
+  return found.map((item, at) => {
+    const months = item.pushed_at ? (now - Date.parse(item.pushed_at)) / 2_592_000_000 : Infinity;
+    const stars = item.stargazers_count ?? 0, licence = item.license?.spdx_id;
+    const free = Boolean(licence && /^(MIT|Apache-2\.0|BSD-|ISC|0BSD|Unlicense|CC0)/i.test(licence));
+    const reasons = [months <= 6 ? 'kept up' : months > 24 ? 'not changed for over two years' : '', free ? '' : 'method only, its licence does not allow copying'].filter(Boolean).join(', ');
+    const score = 0.45 * ((fits.get(at) ?? 0) / most) + 0.3 * Math.min(1, Math.log10(stars + 1) / 5) + 0.15 * (months <= 6 ? 1 : months <= 24 ? 0.5 : 0) + 0.1 * Number(free) - (item.archived ? 0.3 : 0);
+    return { ...item, reasons, score };
+  }).sort((a, b) => b.score - a.score);
+}
+
+/** Published skills for a kind of work: the best one is read in full, the others are named. */
+async function skills(get: typeof fetch, about: string): Promise<string> {
+  const found = await findSkills(about, get);
+  if (!found.length) return `No published skill was found for “${about}”. Try one broader word.`;
+  const listed = `Published skills for “${about}” (read one with "open: <owner/name>/<path>"):\n${found.map((item) => `- ${item.name} in ${item.repo} (${item.installs} installs)`).join('\n')}`;
+  // Two are tried, so one that has moved does not leave the search empty.
+  for (const item of found.slice(0, 2)) {
+    const path = (await treeOf(get, item.repo))?.filter((file) => file === `${item.name}/SKILL.md` || file.endsWith(`/${item.name}/SKILL.md`)).sort((a, b) => a.length - b.length)[0];
+    const [guide, about] = path ? await Promise.all([read(get, item.repo, path, 14_000), ask(get, `https://api.github.com/repos/${item.repo}`)]) : ['', undefined];
+    if (guide) return `${listed}\n\nLicence ${about ? ((await about.json()) as Found).license?.spdx_id ?? 'none stated' : 'not known'}. ${guide}`;
+  }
+  return listed;
+}
+
 /** Community directories that are searched as they stand today: public APIs (free to use, with their sign-in rules) and MCP servers. */
-const DIRECTORIES = { api: ['public-apis/public-apis', 'README.md'], mcp: ['punkpeye/awesome-mcp-servers', 'README.md'] } as const;
+const DIRECTORIES = { api: ['public-apis/public-apis', 'README.md'], mcp: ['punkpeye/awesome-mcp-servers', 'README.md'], connector: ['Wellux/awesome-mcp-connectors', 'README.md'] } as const;
 
 /** Exact machine-readable descriptions (OpenAPI) of published APIs, from APIs-guru/openapi-directory (CC0), found by the provider's domain. */
 async function specs(get: typeof fetch, words: readonly string[]): Promise<string> {
@@ -77,11 +146,14 @@ async function listed(get: typeof fetch, kind: keyof typeof DIRECTORIES, about: 
     const text = heading + ' ' + row.toLowerCase();
     return /^(\||[-*] )/.test(row) && row.includes('](http') && words.every((word) => text.includes(word));
   }).slice(0, 25) : [];
-  const text = rows.length ? `From ${repo} for “${about}”:\n${rows.map((row) => row.slice(0, 260)).join('\n')}` : `Nothing in ${repo} matched “${about}”. Try one broader word, or "web:".`;
-  return kind === 'api' ? [text, await specs(get, words)].filter(Boolean).join('\n\n') : text;
+  const text = rows.length ? `From ${repo} for “${about}”:\n${rows.map((row) => row.slice(0, 260)).join('\n')}` : '';
+  const more = kind === 'api' ? await Promise.all([findApis(about, get), specs(get, words)]) : kind === 'mcp' ? await Promise.all([mcpNotes(about, get), listed(get, 'connector', about)]) : [];
+  return [...more, text].filter(Boolean).join('\n\n') || (kind === 'connector' ? '' : `Nothing in the directories matched “${about}”. Try one broader word, or "web:".`);
 }
 
 async function one(get: typeof fetch, line: string): Promise<string> {
+  const skill = /^skills?\s*:?\s+(.+)$/i.exec(line.trim());
+  if (skill) return skills(get, skill[1]!);
   const directory = /^(api|mcp)\s*:?\s+(.+)$/i.exec(line.trim());
   if (directory) return listed(get, directory[1]!.toLowerCase() as keyof typeof DIRECTORIES, directory[2]!);
   const exact = named(line);
@@ -90,24 +162,26 @@ async function one(get: typeof fetch, line: string): Promise<string> {
     const licence = about ? ((await about.json()) as Found).license?.spdx_id : undefined;
     // The list of files is also what a folder's name opens: there is no file to read at a folder.
     const folder = exact.file && !text ? exact.file : undefined;
-    const tree = exact.file && !folder ? undefined : await ask(get, `https://api.github.com/repos/${exact.repo}/git/trees/HEAD?recursive=1`);
-    const all = tree ? ((await tree.json()) as { tree?: Array<{ path: string; type: string }> }).tree?.filter((item) => item.type === 'blob').map((item) => item.path) : undefined;
+    const all = exact.file && !folder ? undefined : await treeOf(get, exact.repo);
     const paths = folder ? all?.filter((path) => path.startsWith(`${folder}/`)).map((path) => path.slice(folder.length + 1)) : all;
     if (!text && !paths?.length) return `${exact.file ? `${exact.repo}/${exact.file}` : `The repository ${exact.repo}`} could not be read.`;
     const root = folder ? `${exact.repo}/${folder}` : exact.repo;
-    return [`Repository ${exact.repo}, licence ${licence ?? 'not known'}.`, text, paths?.length ? `${folder ? `The folder ${folder}` : 'Its files'} (ask for one with "open: ${root}/<path>"):\n${repoMap(paths)}` : ''].filter(Boolean).join('\n\n');
+    const telling = exact.file ? [] : (all ?? []).filter((path) => /^(package\.json|pyproject\.toml|\.env\.(example|sample|template)|\.env\.local\.example)$/.test(path)).slice(0, 4);
+    const profile = repoProfile(Object.fromEntries(await Promise.all(telling.map(async (path) => { const body = await ask(get, `https://raw.githubusercontent.com/${exact.repo}/HEAD/${path}`); return [path, body ? await body.text() : ''] as const; }))));
+    return [`Repository ${exact.repo}, licence ${licence ?? 'not known'}.`, profile, text, paths?.length ? `${folder ? `The folder ${folder}` : 'Its files'} (ask for one with "open: ${root}/<path>"):\n${repoMap(paths)}` : ''].filter(Boolean).join('\n\n');
   }
-  // Keywords matched on what a repository says it is, most used first. Fewer words are tried when nothing matches all of them.
+  // Keywords matched on what a repository says it is, the best fit first. Fewer words are tried when nothing matches all of them.
   let words = line.slice(0, 200).split(/\s+/).filter(Boolean).slice(0, 6), found: Found[] = [];
   for (; words.length && !found.length; words = words.slice(0, -1)) {
-    const response = await ask(get, `https://api.github.com/search/repositories?per_page=6&sort=stars&q=${encodeURIComponent(words.join(' ') + ' in:name,description,topics')}`);
+    const response = await ask(get, `https://api.github.com/search/repositories?per_page=20&q=${encodeURIComponent(words.join(' ') + ' in:name,description,topics')}`);
     if (!response) break;
     found = (((await response.json()) as { items?: Found[] }).items ?? []).filter((item) => NAME.test(item.full_name));
     if (words.length <= 2) break;
   }
   if (!found.length) return `No repository was found for “${line}”. Try fewer words, or use "web:".`;
-  const list = found.map((item) => `- ${item.full_name} (${item.stargazers_count ?? 0} stars, licence ${item.license?.spdx_id ?? 'none stated'}${item.pushed_at ? `, last change ${item.pushed_at.slice(0, 7)}` : ''}${item.archived ? ', ARCHIVED (no longer kept up)' : ''}): ${(item.description ?? '').slice(0, 200)}`).join('\n');
-  return [`Open-source repositories for “${line}”:\n${list}`, await read(get, found[0]!.full_name, undefined, 8_000)].filter(Boolean).join('\n\n');
+  const best = scoredRepositories(found, line).slice(0, 6);
+  const list = best.map((item) => `- ${item.full_name} (${item.stargazers_count ?? 0} stars, licence ${item.license?.spdx_id ?? 'none stated'}${item.pushed_at ? `, last change ${item.pushed_at.slice(0, 7)}` : ''}${item.archived ? ', ARCHIVED (no longer kept up)' : ''}${item.reasons ? `; ${item.reasons}` : ''}): ${(item.description ?? '').slice(0, 200)}`).join('\n');
+  return [`Open-source repositories for “${line}”:\n${list}`, await read(get, best[0]!.full_name, undefined, 8_000)].filter(Boolean).join('\n\n');
 }
 
 export async function readOpenSource(wanted: readonly string[], get: typeof fetch = fetch): Promise<string> {

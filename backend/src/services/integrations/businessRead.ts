@@ -1,3 +1,4 @@
+import { argumentGate, compactSchema } from './toolArguments.js';
 import { connectedAppLabel, trackProgress } from '../../ai/progressChannel.js';
 import {
   chatCompletion,
@@ -377,40 +378,9 @@ function validateArguments(
   }
 }
 
-function schemaForModel(
-  schema:
-    | Record<
-        string,
-        unknown
-      >
-    | undefined,
-): unknown {
-  if (!schema) {
-    return {};
-  }
-
+function schemaForModel(schema: Record<string, unknown> | undefined): unknown {
   try {
-    const raw =
-      JSON.stringify(
-        schema,
-      );
-
-    if (
-      raw.length <=
-      MAX_SCHEMA_CHARS
-    ) {
-      return schema;
-    }
-
-    return {
-      truncated: true,
-
-      schemaPreview:
-        raw.slice(
-          0,
-          MAX_SCHEMA_CHARS,
-        ),
-    };
+    return compactSchema(schema ?? {}, MAX_SCHEMA_CHARS);
   } catch {
     return {};
   }
@@ -533,6 +503,8 @@ async function selectToolAndArguments(
   for (
     const modelId of routes
   ) {
+    // Each model reply is checked against the chosen tool's own fields.
+    const gate = argumentGate(input.tools);
     try {
       const structured =
         await generateStructured<ToolChoice>(
@@ -588,6 +560,9 @@ async function selectToolAndArguments(
                   };
                 }
 
+                const checked = gate(toolSlug, args as Record<string, unknown>);
+                if (checked.error) return { valid: false, error: checked.error };
+
                 return {
                   valid: true,
 
@@ -595,7 +570,7 @@ async function selectToolAndArguments(
                     toolSlug,
 
                     arguments:
-                      args,
+                      checked.arguments,
                   },
                 };
               },

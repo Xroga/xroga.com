@@ -1938,6 +1938,27 @@ router.post(
   },
 );
 
+/** Finds a server by the name of the service, so nobody has to know its address. Only the typed words are sent, to the official registry. */
+router.get('/xroga-connect/custom-mcp-directory', async (req: AuthRequest, res) => {
+  const query = z.string().trim().min(2).max(100).safeParse(req.query.q);
+  if (!query.success) { res.status(400).json({ ok: false, error: 'Type the name of a service.' }); return; }
+  const { findMcpServers } = await import('../ai/directories.js');
+  res.json({ ok: true, servers: await findMcpServers(query.data, fetch, 8) });
+});
+
+/** How the chosen server lets people in, asked of its public addresses with no account and nothing about the person. */
+router.post('/xroga-connect/custom-mcp-directory/access', async (req: AuthRequest, res) => {
+  const chosen = z.object({
+    url: z.string().url().max(1000),
+    headers: z.array(z.object({ name: z.string().regex(/^[A-Za-z0-9-]{1,80}$/), prefix: z.string().max(80), required: z.boolean() })).max(10).optional(),
+  }).strict().safeParse(req.body);
+  if (!chosen.success) { res.status(400).json({ ok: false, error: 'This server address is not valid.' }); return; }
+  try {
+    const [{ mcpAccess }, { boundedPublicGet }] = await Promise.all([import('../ai/directories.js'), import('../security/egress/urlPolicy.js')]);
+    res.json({ ok: true, access: await mcpAccess(chosen.data, async (address) => JSON.parse((await boundedPublicGet(address, { maxBytes: 200_000, timeoutMs: 6_000, maxRedirects: 2 })).bytes.toString('utf8')) as unknown) });
+  } catch { res.status(400).json({ ok: false, error: 'This server address is not valid.' }); }
+});
+
 /** Custom MCP tool pins (RFC-CUSTOM-MCP-EXECUTION, stage 1). Pinning only prepares the exact review; the pin is written after the owner confirms it. */
 router.post('/xroga-connect/custom-mcp/:toolkit/pin', async (req: AuthRequest, res) => {
   const parsed = z.object({

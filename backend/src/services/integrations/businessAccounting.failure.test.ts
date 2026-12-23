@@ -7,6 +7,7 @@ import { recordCompletedProviderUsage } from '../../ai/postCompletionAccounting.
 import { isTerminalModelFailure } from '../../ai/providerRuntime.js';
 import type { BoundModelDispatch, ModelPayload } from '../../ai/tenantModelDispatch.js';
 import { createTenantContext } from '../../security/tenantContext.js';
+import { argumentGate } from './toolArguments.js';
 
 // Execute the actual private selector source with synthetic boundary adapters.
 // This avoids adding production injection hooks or calling a paid provider.
@@ -22,7 +23,8 @@ for (const [file, name] of [['businessRead.ts', 'selectToolAndArguments'], ['bus
     assert.match(selector.getText(ast), /withTenantModelReservation\(/);
     assert.doesNotMatch(selector.getText(ast), /\brecordUsage\(/,'The canonical issuer owns accounting, selectors must not charge twice');
     const code = ts.transpileModule(selector.getText(ast), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-    let providerCalls = 0, accountingCalls = 0, failAccounting = true, malformed = false;
+    let providerCalls = 0, accountingCalls = 0, failAccounting = true, malformed = false, replies: string[] | undefined;
+    const asked: string[] = [];
     const valid = JSON.stringify({ toolSlug: 'FIXTURE_TOOL', arguments: {}, summary: 'Synthetic action' });
     const adapters = {
       buildCandidatePayload: () => [{ toolSlug: 'FIXTURE_TOOL' }], selectPlannerRoutes: () => ['kimi_k3', 'glm_5_3'],
@@ -34,8 +36,8 @@ for (const [file, name] of [['businessRead.ts', 'selectToolAndArguments'], ['bus
         if(failAccounting)await recordCompletedProviderUsage(input.scope.userId,input.modelId,result.inputTokens,result.outputTokens);
         return result;
       },
-      chatCompletion: async (modelId: string) => { providerCalls++; return { modelId, inputTokens: 2, outputTokens: 1, text: malformed && providerCalls === 1 ? 'invalid JSON' : valid }; },
-      isTerminalModelFailure, ComposioClientError: Error,
+      chatCompletion: async (modelId: string, ...rest: unknown[]) => { providerCalls++; asked.push(JSON.stringify(rest)); if (replies) return { modelId, inputTokens: 2, outputTokens: 1, text: replies[providerCalls - 1]! }; return { modelId, inputTokens: 2, outputTokens: 1, text: malformed && providerCalls === 1 ? 'invalid JSON' : valid }; },
+      isTerminalModelFailure, ComposioClientError: Error, argumentGate,
     };
     const run = new Function(...Object.keys(adapters), `${code}; return ${name};`)(...Object.values(adapters));
     const userId='11111111-1111-4111-8111-111111111111';
@@ -50,5 +52,15 @@ for (const [file, name] of [['businessRead.ts', 'selectToolAndArguments'], ['bus
     failAccounting = false; malformed = true; providerCalls = 0; accountingCalls = 0;
     const result = await run({ userId, tenantContext, useCase: 'Synthetic selection', tools: [] });
     assert.equal(result.toolSlug, 'FIXTURE_TOOL'); assert.equal(providerCalls, 2); assert.equal(accountingCalls, 2, 'malformed completed attempt still accounted');
+
+    // A field the tool does not have is told to the model by name, once, and the corrected arguments are what goes on.
+    malformed = false; providerCalls = 0; accountingCalls = 0; asked.length = 0;
+    const reply = (args: object) => JSON.stringify({ toolSlug: 'FIXTURE_TOOL', arguments: args, summary: 'Synthetic action' });
+    replies = [reply({ page_titel: 'Plan' }), reply({ page_title: 'Plan', count: '3' })];
+    const tools = [{ slug: 'FIXTURE_TOOL', inputSchema: { type: 'object', required: ['page_title'], properties: { page_title: { type: 'string' }, count: { type: 'integer' } }, additionalProperties: false } }];
+    const checked = await run({ userId, tenantContext, useCase: 'Synthetic selection', tools });
+    assert.deepEqual(checked.arguments, { page_title: 'Plan', count: 3 });
+    assert.equal(providerCalls, 2); assert.equal(accountingCalls, 2, 'the corrected attempt is accounted like any other');
+    assert.match(asked[1]!, /page_title/);
   });
 }

@@ -132,6 +132,25 @@ export type XrogaCustomMcpAuthMode =
   | 'api_key'
   | 'dcr_oauth';
 
+/** A server found in the official registry. `official` means the publisher proved it owns the domain with the searched name; a lookalike domain can still match, so the domain is always shown. */
+export interface XrogaMcpListing {
+  name: string;
+  title: string;
+  about: string;
+  url: string;
+  publisher: string;
+  official: boolean;
+  headers: Array<{ name: string; prefix: string; required: boolean }>;
+  website?: string;
+}
+
+export interface XrogaMcpAccess {
+  authMode: XrogaCustomMcpAuthMode;
+  headerName?: string;
+  headerPrefix?: string;
+  discoveryUrl?: string;
+}
+
 export interface XrogaCustomMcpCreateInput {
   name: string;
   serverUrl: string;
@@ -437,6 +456,17 @@ export const xrogaConnect = {
     }),
 
   customMcp: {
+    find: (query: string) =>
+      apiFetch<{ ok: boolean; servers: XrogaMcpListing[] }>(
+        `/api/integrations/xroga-connect/custom-mcp-directory?${new URLSearchParams({ q: query })}`,
+      ),
+
+    access: (server: Pick<XrogaMcpListing, 'url' | 'headers'>) =>
+      apiFetch<{ ok: boolean; access: XrogaMcpAccess }>(
+        '/api/integrations/xroga-connect/custom-mcp-directory/access',
+        { method: 'POST', body: JSON.stringify({ url: server.url, headers: server.headers.slice(0, 10) }) },
+      ),
+
     list: () =>
       apiFetch<{
         ok: boolean;

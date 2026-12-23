@@ -218,3 +218,7 @@ Taken: at-least-once and out-of-order delivery, resumable stable paging, heartbe
 ## Batch 4 close-out (2026-12-15)
 
 First real signed-in builds on https://xroga.com/workspace found and fixed three faults that unit tests had missed (engine pages blocked by the preview policy, SQL result shape, checks blind to an error the page printed), added GraphQL remote-schema fields, and re-tested a real SQL build end to end (all checks passed; 5 rows and a chart shown). Details, proof and the remaining honest gaps: `WORKSPACE-STUDY-BATCH-4-CLOSEOUT-20261215.md`.
+
+## Batch 3 of the owner's kit, repositories 41 to 60 (2026-12-23)
+
+All twenty compared with Xroga's code; core source files read, not every file. Seven faults found and fixed, and what was missing built. Per-repository record: `WORKSPACE-BATCH3-20-REPOS-20261223.md`.

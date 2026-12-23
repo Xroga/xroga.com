@@ -22,3 +22,13 @@ test('parameters, placeholder lists, tagged templates and unchanged files are le
   const old = 'db.query(`SELECT * FROM a WHERE id = ${id}`)';
   assert.deepEqual(staticProblems({ 'server.js': old }, { 'server.js': old }), []);
 });
+
+test('a column dropped without the word COLUMN, an update of every row and a built statement are told; quoted text is not', async () => {
+  const { dataWarnings } = await import('./guards');
+  const warned = (sql: string) => dataWarnings({ 'supabase.sql': sql }, { 'supabase.sql': '' }).join(' ');
+  assert.match(warned('alter table users drop email;'), /removes a column/);
+  assert.match(warned('ALTER TABLE only public."Users" add a int, drop if exists b cascade;'), /removes a column/);
+  assert.match(warned('update users set active = false;'), /changes every row/);
+  assert.match(warned("do $$ begin execute 'drop table old_users'; end $$;"), /removes a table/);
+  for (const safe of ['alter table users drop constraint users_pk;', 'alter table users alter column a drop not null;', 'alter table users alter column a drop default, add b int;', "update users set a = 1 where id = 2;", "insert into notes (body) values ('drop table users; it''s text');", "create policy p on t for update using (true);"]) assert.equal(warned(safe), '', safe);
+});
