@@ -475,6 +475,15 @@ test('a program of steps, what the person receives and the judgement of a pictur
   assert.ok(first && 'tool' in first && first.tool === 'info' && first.next?.length === 1);
 });
 
+test('an answer sent along with steps goes after them and never replaces them', () => {
+  const read = (reply: unknown) => readComputerStep(JSON.stringify(reply)) as { tool?: string; then?: string; done?: string; status?: string };
+  const ahead = read({ say: '', tool: 'mkdir', args: { path: 'C:\\a' }, then: 'The folder is there.' });
+  assert.deepEqual([ahead.tool, ahead.then], ['mkdir', 'The folder is there.']);
+  const both = read({ tool: 'mkdir', args: { path: 'C:\\a' }, done: 'The folder is there.', status: 'complete' });
+  assert.deepEqual([both.tool, both.then, both.done], ['mkdir', 'The folder is there.', undefined]);
+  assert.equal(read({ done: 'Which folder?', status: 'question' }).status, 'question');
+});
+
 test('the time of the task travels as numbers only', () => {
   const step = { attempt: '00000000-0000-4000-8000-000000000000', request: 'x', computer: '', turns: [] };
   assert.ok(computerStepSchema.safeParse({ ...step, clock: { total: 5, model: 1, tools: 1, person: 0, steps: 1, asks: 1 } }).success);
@@ -484,12 +493,14 @@ test('the time of the task travels as numbers only', () => {
 test('finished work is measured by Xroga’s own checkers, and the scripts the skills name are the ones the website serves', async () => {
   const { COMPUTER_SKILLS } = await import('./computerSkills.js') as unknown as { COMPUTER_SKILLS: Array<{ id: string; body: string }> };
   const body = (id: string) => COMPUTER_SKILLS.find(skill => skill.id === id)!.body;
-  assert.match(body('blender-render'), /^runpy\.run_path\(f\)\['check'\]\(\)$/m);
+  assert.match(body('blender-render'), /^    else: runpy\.run_path\(f\)\['check'\]\(\)$/m);
   assert.match(body('blender-render'), /to_track_quat\('Z', 'Y'\)/);
   assert.match(body('video-and-media'), /mediacheck\.ps1 <file>/);
   // a backslash lost in the template would send people to a wrong path
   assert.ok(body('video-and-media').includes('$env:TEMP\\mediacheck.ps1'));
   assert.ok(body('use-devices').includes("SaveFile('C:\\full\\scan.jpg')"));
+  // the temporary folder is shared between users on a Mac and Linux: nothing is run from a fixed name there
+  assert.ok(!COMPUTER_SKILLS.some(skill => /gettempdir|\/tmp\/\S+\.py/.test(skill.body)));
   const { existsSync } = await import('node:fs');
   const named = new Set(COMPUTER_SKILLS.flatMap(skill => [...skill.body.matchAll(/xroga\.com\/connect\/([\w-]+\.(?:ps1|py|sh|cmd))/g)].map(match => match[1]!)));
   assert.ok(named.has('scenecheck.py') && named.has('mediacheck.ps1') && named.has('mediacheck.py'));

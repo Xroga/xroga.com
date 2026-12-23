@@ -154,3 +154,50 @@ test('what is meant to hang free does not hold the answer for ever', async () =>
   assert.match((await runTask(deps, signal()))!, /Completed[\s\S]*as you asked/);
   assert.equal(asked, 3);
 });
+
+/** Runs replies against a computer whose tools answer with `results`. Tells what was answered and how often the model was asked. */
+async function ahead(reply: Reply, results: Record<string, unknown>, disk: Made = {}, fails = '') {
+  let asked = 0;
+  const deps: AgentDeps = {
+    step: async () => (asked += 1) === 1 ? reply : { done: 'The model looked and answered.', status: 'complete' },
+    tool: async (name, args): Promise<ToolAnswer> => {
+      if (name === 'wait') { const file = disk[String(args.path)]; return { ok: true, result: file ? { done: true, ...file } : { done: false } }; }
+      return name === fails ? { ok: false, error: 'no' } : { ok: true, result: results[name] ?? { ok: true } };
+    },
+    approve: async () => true, onStep: () => undefined, now: () => 1_000_000,
+  };
+  const answer = (await runTask(deps, signal()))!;
+  return { answer, asked };
+}
+
+test('an answer given with the steps is shown at once when they prove it, with the values they returned', async () => {
+  const folder = await ahead({ tool: 'mkdir', args: { path: 'C:\\out\\Bills' }, then: 'The folder C:\\out\\Bills is there.' }, {});
+  assert.equal(folder.asked, 1);
+  assert.match(folder.answer, /Completed[\s\S]*Bills is there/);
+  const file = 'C:\\out\\poster.png';
+  const made = await ahead({ tool: 'run', args: { command: 'python make.py' }, as: 'r', needs, then: 'Your poster is ready: {{r.size}}.' }, { run: { exitCode: 0, output: '{"size":"A4"}' } }, { [file]: { size: 9, changed: 1_000_000 } });
+  assert.equal(made.asked, 1);
+  assert.match(made.answer, /ready: A4\./);
+});
+
+test('an answer given ahead is dropped, and the model asked, whenever the record does not prove it', async () => {
+  const run = { tool: 'run', args: { command: 'python make.py' }, then: 'Your poster is ready.' };
+  const there: Made = { 'C:\\out\\poster.png': { size: 9, changed: 1_000_000 } };
+  const cases: Array<[string, Reply, Record<string, unknown>, Made, string?]> = [
+    ['a command without a file to prove it', run, { run: { exitCode: 0, output: 'ok' } }, {}],
+    ['the file is not there', { ...run, needs }, { run: { exitCode: 0, output: 'ok' } }, {}],
+    ['the command failed', { ...run, needs }, { run: { exitCode: 1, output: '' } }, there],
+    ['an error was printed', { ...run, needs }, { run: { exitCode: 0, output: '+ FullyQualifiedErrorId : PathNotFound' } }, there],
+    ['a measurement names faults', { ...run, needs }, { run: { exitCode: 0, output: 'CHECK RESULT a.blend: 2 open' } }, there],
+    ['a step after it failed', { ...run, needs, next: [{ tool: 'copy', args: { from: 'a', to: 'b' } }] }, { run: { exitCode: 0, output: 'ok' } }, there, 'copy'],
+    ['a click has to be looked at', { tool: 'click', args: { name: 'Save' }, then: 'Saved.' }, {}, {}],
+    ['only looking', { tool: 'list', args: { path: 'C:\\out' }, then: 'It is empty.' }, { list: { entries: [] } }, {}],
+    ['a place the steps never reached', { tool: 'mkdir', args: { path: 'C:\\out' }, then: 'It is in C:\\elsewhere\\file.txt.' }, {}, {}],
+    ['a value that is not there', { tool: 'mkdir', args: { path: 'C:\\out' }, as: 'm', then: 'Made {{m.nothing}} and {{other}}.' }, {}, {}],
+  ];
+  for (const [why, reply, results, disk, fails] of cases) {
+    const outcome = await ahead(reply, results, disk, fails);
+    assert.ok(outcome.asked >= 2, why);
+    assert.match(outcome.answer, /The model looked/, why);
+  }
+});

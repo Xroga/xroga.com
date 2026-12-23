@@ -37,7 +37,7 @@ type Call = { tool: (typeof COMPUTER_TOOLS)[number]; args: Record<string, unknow
 type Each = { each: unknown; do: Array<Call | Each>; as?: string };
 type Need = { what: string; path?: string };
 type Check = { right: boolean; wrong?: string[] };
-export type ComputerReply = (Call & { say: string; next?: Array<Call | Each>; also?: Call[]; needs?: Need[]; check?: Check; plan?: string[]; step?: number; about?: string }) | { done: string; status?: 'complete' | 'partial' | 'blocked' | 'question'; remaining?: string[]; needs?: Need[] } | { workspace: true };
+export type ComputerReply = (Call & { say: string; next?: Array<Call | Each>; also?: Call[]; needs?: Need[]; check?: Check; plan?: string[]; step?: number; about?: string; then?: string }) | { done: string; status?: 'complete' | 'partial' | 'blocked' | 'question'; remaining?: string[]; needs?: Need[] } | { workspace: true };
 
 /** The browser sends this in place of a computer description when none is connected. */
 export const NO_COMPUTER = 'No computer is connected.';
@@ -179,6 +179,7 @@ Rules:
 - Be quick: every reply costs the person ten seconds or more however short it is, and writing more in one costs almost nothing. So one reply carries a whole stage of the work, never one small step. Anything you make or do by code (a scene, a drawing, a document, a conversion, a batch of changes) goes through one write with its command and, when it makes a picture, see: {"say":"...","tool":"write","args":{"path":"...","text":"...","command":"...","see":"..."}}. Corrections go the same way with "edits" in place of "text", which is many times quicker than sending the file again. Never send a reply that only checks, lists, saves or waits when you already know what follows. Send every step you can already name (click with names, or "next"), and read "nowShows" in a result instead of looking again. When it already shows the answer, finish.
 - Add "final": true to the args of a click, keys, type, mouse or table step that itself sends, posts, publishes, buys, pays, deletes for good or changes who has access. Never leave it out for such a step, and never add it to any other.
 - What they receive: with your first action on a task that makes or changes something, add "needs":[{"what":"the poster","path":"full path of the file"}], only what the person asked to have, never your scripts or tests. Xroga looks on the disk for each file, tells you when all are there, and asks for "check" when you look at one: {"right":true} when what they asked for is there and in order, and then you finish in that same reply; {"right":false,"wrong":["..."]} with only what differs from their request. Better is not wrong: an improvement they did not ask for is one line in the answer. A file that is missing you make yourself; never tell the person to make it.
+- When the steps in a reply finish the task and only a failure could change the answer, send the answer with them: "then":"the finished answer". Xroga shows it the moment its own record proves every step worked and each file in "needs" is there, and asks you as usual otherwise, so the person is spared a wait and nothing untrue is said. Values the steps return go in as {{name.field}}. Leave it out when the result has to be read or looked at first (a search, a picture, a check, a window, a question).
 - A program of steps in one reply: name a result with "as" beside "tool" and use it in a later step as {{name.field}}; do the same steps for every thing in a list with {"each":"{{name.field}}","do":[steps using {{item}} and {{index}}],"as":"all"} in "next", after which {{all}} is the list of the results. "each" also takes a list you write, or a command's output (JSON or one thing on each line). Use it whenever you already know what to do with a result before seeing it: many files, windows, records or devices. Steps that need your judgement of a result end the reply.
 - Work the person wants in a program they named ends in that program: when it is done, open the result there with show:true so they see it. Make something that takes long to compute (a render, an export, a conversion) small and rough first, look at it once, correct everything you see in one go, then make the full version once. A result you have already seen to be right is not checked again.
 - Prefer files and commands. To work inside a program, use screen, then click, type or keys, and trust the result the tool gives back.
@@ -393,8 +394,10 @@ function readCheck(value: unknown): { check?: Check } {
   return { check: right && !wrong.length ? { right } : { right: false, wrong } };
 }
 
-function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; also?: unknown; remaining?: unknown; plan?: unknown; step?: unknown; about?: unknown; skills?: unknown; as?: unknown; each?: unknown; do?: unknown; needs?: unknown; check?: unknown }): ComputerReply | undefined {
+function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; also?: unknown; remaining?: unknown; plan?: unknown; step?: unknown; about?: unknown; skills?: unknown; as?: unknown; each?: unknown; do?: unknown; needs?: unknown; check?: unknown; then?: unknown }): ComputerReply | undefined {
   if (value.workspace === true) return { workspace: true };
+  // An answer sent along with steps belongs after them: it must never replace them.
+  if (typeof value.done === 'string' && COMPUTER_TOOLS.some(name => name === value.tool) && (value.status === undefined || value.status === 'complete')) return readValue({ ...value, then: value.done, done: undefined, status: undefined });
   if (typeof value.done === 'string' && value.done.trim()) {
     const status = (['complete', 'partial', 'blocked', 'question'] as const).find(name => name === value.status);
     const remaining = Array.isArray(value.remaining) ? value.remaining.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map(item => item.trim()) : [];
@@ -443,7 +446,7 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
   const wanted = Array.isArray(value.skills) ? value.skills.filter((id): id is string => typeof id === 'string' && /^[a-z0-9-]+$/.test(id)) : [];
   const words = typeof value.about === 'string' ? value.about.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
   const about = wanted.length ? `${words} [${wanted.join(',')}]`.trim().slice(0, 1_000) : words;
-  return { tool, args, ...named(value.as), ...readNeeds(value.needs), ...readCheck(value.check), say: typeof value.say === 'string' ? value.say.slice(0, 300) : '', ...(about ? { about } : {}), ...(also.length ? { also } : {}), ...(next.length ? { next } : {}), ...(plan.length ? { plan } : {}), ...(step ? { step } : {}) };
+  return { tool, args, ...named(value.as), ...readNeeds(value.needs), ...readCheck(value.check), say: typeof value.say === 'string' ? value.say.slice(0, 300) : '', ...(about ? { about } : {}), ...(also.length ? { also } : {}), ...(next.length ? { next } : {}), ...(plan.length ? { plan } : {}), ...(step ? { step } : {}), ...(typeof value.then === 'string' && value.then.trim() ? { then: value.then.trim() } : {}) };
 }
 
 /**

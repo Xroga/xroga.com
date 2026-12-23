@@ -3,14 +3,14 @@
  * local helper decides whether it may run, and only the reader's own click marks a call as approved.
  */
 export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
-export type Reply = { about?: string; tool?: string; args?: Record<string, unknown>; say?: string; as?: string; next?: Line[]; also?: Call[]; needs?: Need[]; check?: Check; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
+export type Reply = { about?: string; tool?: string; args?: Record<string, unknown>; say?: string; as?: string; next?: Line[]; also?: Call[]; needs?: Need[]; check?: Check; plan?: string[]; step?: number; done?: string; /** The finished answer, written before the steps ran. Shown only when they prove it. */ then?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean; /** Nothing was done: this step needs the screen and the person is using it. */ needsScreen?: boolean };
 import { Results, type Check, type Clock, type Need } from './finish';
-import { advance, fillCall, type Call, type Line } from './program';
+import { advance, fill, fillCall, type Call, type Line } from './program';
 import { looksSame } from './sketch';
 import { changedPaths, whileHolding } from './fileLock';
 import { stepEvidence, stepLabel, type Progress, type StepLabel } from './narration';
-import { NOTHING_CHANGED, unchanged, unproven, unread, unsettled } from './proof';
+import { NOTHING_CHANGED, provenAhead, unchanged, unproven, unread, unsettled } from './proof';
 
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
@@ -258,6 +258,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let challenged = false;
   /** A measurement that still names faults is brought back once before the answer. */
   let measured = false;
+  /** The answer the model gave along with its steps, where those steps begin, and that answer once they have proved it. */
+  let ahead: { text: string; from: number } | undefined, proven: Reply | undefined;
   // Calls may run side by side, but the person is asked about one thing at a time.
   let asking: Promise<unknown> = Promise.resolve();
   /** The changes to one file that a single reply holds are one question: the card says how many, and the answer is for exactly those. */
@@ -419,10 +421,12 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         turns.push({ tool: 'info', args: {}, result: `Failed: the next step could not be prepared, so it and those after it were not done: ${error instanceof Error ? error.message : 'unknown reason'}. The steps before it are done.` });
       }
     }
-    if (!queued) deps.onProgress?.({ phase: 'thinking' });
+    const early = queued ? undefined : proven;
+    proven = undefined;
+    if (!queued && !early) deps.onProgress?.({ phase: 'thinking' });
     const asked = now();
-    const reply: Reply = queued ?? await askStep(deps, turns, signal, picture, undefined, { ...clock, total: asked - began });
-    if (!queued) { clock.asks += 1; clock.model += now() - asked; }
+    const reply: Reply = queued ?? early ?? await askStep(deps, turns, signal, picture, undefined, { ...clock, total: asked - began });
+    if (!queued && !early) { clock.asks += 1; clock.model += now() - asked; }
     signal.throwIfAborted();
     if (reply.workspace && !turns.length) return null;
     if (reply.needs?.length && !queued) {
@@ -481,7 +485,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       return `${badge ? `${badge}\n\n` : ''}${reply.done}${record}`;
     }
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');
-    if (!queued) { queue = [...reply.next ?? []]; answered = undefined; }
+    if (!queued) { queue = [...reply.next ?? []]; answered = undefined; ahead = reply.then && !replaying ? { text: reply.then, from: turns.length } : undefined; }
     if (reply.check && !queued) {
       if (reply.check.right && results.missing().length) await lookFor();
       const note = results.judge(reply.check, [reply, ...reply.also ?? [], ...queue].flatMap(function tools(line): string[] { return 'each' in line ? line.do.flatMap(tools) : [String((line as Call).tool)]; }));
@@ -581,6 +585,13 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       if (results.missing().length) await lookFor();
       const note = picture ? results.ask() : results.arrived();
       if (note) turns.at(-1)!.result += note;
+      if (ahead && !picture && !jobs.size && !results.missing().length) {
+        try {
+          const text = String(fill(ahead.text, named));
+          if (provenAhead(text, turns.slice(ahead.from), results.ready()) && !unsettled(turns).length && !unread(turns) && !unproven(text, turns).length) proven = { done: text, status: 'complete' };
+        } catch { /* it names something the steps did not give: the model answers */ }
+      }
+      ahead = undefined;
     }
     deps.keep?.(turns);
   } };
