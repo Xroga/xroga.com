@@ -97,3 +97,9 @@ Not yet tested live: the other popular apps (Notion, GitHub, Todoist, Trello, As
 - When a message names one of the person's connected apps, the chat shows "Using <App>" at once while the answer is prepared (display only, in parallel; one provider call remembered for a minute).
 - Not built: connecting an arbitrary custom API with the person's own key. Custom MCP works but stays off live until XROGA_CUSTOM_MCP_EXECUTION=on is set in production.
 - Checks: backend and frontend type-check pass; full backend suite 5,952 of 6,003 pass, the 26 failures and 11 cancellations are the missing production encryption key on this computer, Python not installed, test-only billing setup and heavy browser tests over the time limit; the chat route files that timed out pass alone (22/22). Frontend connected-app tests 64/64.
+
+## Notion, GitHub, Todoist (2026-12-23)
+
+- Notion connected on the owner's account (ca_DeU1VO_mMEva). Read PASS: search works. Write not testable: the only item the owner shared with the connection is a row in Notion's people-profile database. Notion refuses new pages inside it and new rows in it (400 validation_error), so the create step failed before anything was written. Needs the owner to share an ordinary page with the connection.
+- GitHub and Todoist: sign-in links opened but the app sign-ins were never finished (INITIALIZING), so they were not tested.
+- Connect on xroga.com Plugins works: it creates the link and opens the app's sign-in window (or the same tab if a window is blocked).
