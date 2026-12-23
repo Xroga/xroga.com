@@ -126,6 +126,11 @@ export type BusinessReadOutcome =
       toolSlug: string;
 
       evidenceText: string;
+
+      /** What was asked, and the answer before it was shortened to text: for a task that reads the same thing again and again. */
+      arguments: Record<string, unknown>;
+
+      data: unknown;
     }
   | {
       status:
@@ -895,12 +900,18 @@ export async function readBusinessData(
     signal?: AbortSignal;
 
     referenceEvidence?: Array<{ sourceRequest: string; toolkit: string; toolSlug: string; data: string }>;
+    /**
+     * The read chosen for the same request before, so that it is not chosen again. Only the model call is left out: the tool must
+     * still be a connected, read-only one found by discovery, or the request is worked out from the start.
+     */
+    fixedSelection?: { toolSlug: string; arguments: Record<string, unknown> };
   },
 ): Promise<BusinessReadOutcome> {
   const tenantContext=requireTenantContext(input.tenantContext),userId=input.userId;
   requireResourceOwner(tenantContext,userId);
   input={userId,tenantContext,useCase:input.useCase,signal:input.signal,
-    referenceEvidence:input.referenceEvidence && structuredClone(input.referenceEvidence)};
+    referenceEvidence:input.referenceEvidence && structuredClone(input.referenceEvidence),
+    fixedSelection:input.fixedSelection && structuredClone(input.fixedSelection)};
   const useCase =
     input.useCase.trim();
 
@@ -1041,7 +1052,9 @@ export async function readBusinessData(
   const orderedTools = rankToolsBySkill(connectedTools, discovery.skill);
   const skillGuidance = boundedComposioGuidance(discovery, orderedTools.slice(0, MAX_TOOL_CANDIDATES));
 
+  const fixed = input.fixedSelection;
   const selection =
+    fixed && connectedTools.some((tool) => tool.slug === fixed.toolSlug) && validateArguments(fixed.arguments) ? fixed :
     await selectToolAndArguments(
       {
         tenantContext,
@@ -1122,7 +1135,7 @@ export async function readBusinessData(
       const confirmed=await confirmBusinessAction(input.tenantContext,execution.confirmation.id);
       let data:unknown=confirmed.execution.resultText;
       try{data=JSON.parse(confirmed.execution.resultText);}catch{/* plain text stays as it is */}
-      return{status:'success',toolkit:selectedTool.toolkit,toolSlug:selectedTool.slug,evidenceText:boundedEvidence(data??{})};
+      return{status:'success',toolkit:selectedTool.toolkit,toolSlug:selectedTool.slug,evidenceText:boundedEvidence(data??{}),arguments:selection.arguments,data};
     }
     return{status:'confirmation_required',confirmation:execution.confirmation,reviewUrl:execution.reviewUrl};
   }
@@ -1156,5 +1169,9 @@ export async function readBusinessData(
         execution.data ??
         {},
       ),
+
+    arguments: selection.arguments,
+
+    data: execution.data,
   };
 }

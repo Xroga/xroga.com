@@ -44,6 +44,7 @@ import phase1BusinessPreflightRouter from './routes/phase1BusinessPreflight.js';
 import phase1ChatProgressRouter from './routes/phase1ChatProgress.js';
 import phase1HiddenKeysRouter from './routes/phase1HiddenKeys.js';
 import businessAutomationsRouter from './routes/businessAutomations.js';
+import scheduledTasksRouter from './routes/scheduledTasks.js';
 import businessAutomationWebhookRouter from './routes/businessAutomationWebhook.js';
 import businessAutomationSchedulerRouter from './routes/businessAutomationScheduler.js';
 import storageReconcileRouter from './routes/storageReconcileScheduler.js';
@@ -260,6 +261,7 @@ app.use(
   phase1ChatProgressRouter,
   phase1BusinessPreflightRouter,
   businessAutomationsRouter,
+  scheduledTasksRouter,
   phase1Router,
 );
 app.use('/api/native-openui', nativeOpenUiEvaluationRouter);
