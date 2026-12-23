@@ -90,7 +90,7 @@ export function isLegacyPublicSearchReview(markdown: string): boolean {
 export function readableActionResult(response: string): string {
   return previewConnectedAppResult(response).summary.replace(
     /^The provider reported completion: ([^\r\n]*?)\. Receipt [\da-f-]{36}\./i,
-    'The provider reported completion: $1.',
+    'Done: $1.',
   );
 }
 

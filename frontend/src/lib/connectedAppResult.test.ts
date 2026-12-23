@@ -56,7 +56,7 @@ test('compact action details show precise user units and omit the provider recei
     assert.equal(workspaceReviewId(href), null);
   }
   assert.equal(readableActionResult(`The provider reported completion: Saved the record. Receipt ${id}.\n\nNext step summary.`),
-    'The provider reported completion: Saved the record.\n\nNext step summary.');
+    'Done: Saved the record.\n\nNext step summary.');
 });
 
 test('a read confirmed on its review page reaches the chat card once, in the same tab only', () => {

@@ -224,6 +224,7 @@ export function BusinessActionConfirmationInline({
 
   const [researchReviewOpen, setResearchReviewOpen] = useState(false);
   const [readDetails, setReadDetails] = useState<string | null>(null);
+  const [requestOpen, setRequestOpen] = useState(false);
 
   useEffect(
     () => {
@@ -461,12 +462,11 @@ export function BusinessActionConfirmationInline({
   const savedSearch = confirmation?.toolkit === 'xroga-native-research';
   const privateRead = confirmation?.risk === 'read' || savedSearch;
   const maximumSpend = !savedSearch && approval && readableActionSpend(approval.spendMaximumMicroUsd, approval.currency);
-  const reviewHref = `/dashboard/actions/confirm/${encodeURIComponent(confirmationId)}`;
   const statusMessage = {
     executing: savedSearch ? 'Searching the web…' : 'Action in progress…',
-    consumed: savedSearch ? 'Loading the saved research answer…' : 'The provider reported completion.',
+    consumed: savedSearch ? 'Loading the saved research answer…' : 'Done.',
     cancelled: 'Cancelled.',
-    failed: 'The request could not be completed.',
+    failed: 'This did not work. Nothing else was changed.',
     expired: 'This request expired.',
   };
 
@@ -507,9 +507,19 @@ export function BusinessActionConfirmationInline({
           )}
         </>
       ) : status === 'pending' && !savedSearch && approval ? (
-        <span className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--foreground)]/70">
-          <a href={reviewHref} className="font-medium underline underline-offset-2">{privateRead ? 'Review and confirm' : 'Review details'}</a>
-          {maximumSpend ? <span>Up to {maximumSpend}</span> : null}
+        <span className="flex flex-col gap-1 text-[12px] text-[var(--foreground)]/70">
+          <span className="flex flex-wrap items-center gap-2">
+            {confirmation?.request ? (
+              <button type="button" aria-expanded={requestOpen} onClick={() => setRequestOpen(open => !open)}
+                className="font-medium underline underline-offset-2">
+                {requestOpen ? 'Hide details' : 'Details'}
+              </button>
+            ) : null}
+            {maximumSpend ? <span>Up to {maximumSpend}</span> : null}
+          </span>
+          {requestOpen && confirmation?.request ? (
+            <span className="whitespace-pre-wrap break-words rounded-lg bg-[var(--foreground)]/[0.04] p-2">{confirmation.request}</span>
+          ) : null}
         </span>
       ) : status === 'pending' ? (
         <span className="text-[12px] text-[var(--foreground)]/70">This older action needs to be prepared again.</span>
@@ -518,7 +528,7 @@ export function BusinessActionConfirmationInline({
       {status ===
       'pending' ? (
         <span className="flex flex-wrap items-center gap-2 pt-1">
-          {!privateRead && <button
+          {!savedSearch && <button
             type="button"
             onClick={
               confirm
@@ -528,7 +538,7 @@ export function BusinessActionConfirmationInline({
             }
             className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {busy === 'confirm' ? 'Confirming…' : 'Confirm action'}
+            {busy === 'confirm' ? (privateRead ? 'Reading…' : 'Working…') : privateRead ? 'Allow and read' : 'Allow'}
           </button>}
 
           <button
@@ -1346,27 +1356,29 @@ function XrogaConnectionCard({
             className="min-w-0 flex-1 bg-transparent text-[11px] text-[var(--foreground)] outline-none placeholder:text-[var(--foreground)]/40"
           />
         </label>
-        {pluginSearchBusy ? <span className="text-[10px] text-[var(--foreground)]/50">Searching live catalog…</span> : null}
-        {pluginSearchError ? <span className="text-[10px] text-[var(--foreground)]/50">Plugin search is temporarily unavailable.</span> : null}
+        {pluginSearchBusy ? <span className="text-[10px] text-[var(--foreground)]/50">Searching…</span> : null}
+        {pluginSearchError ? <span className="text-[10px] text-[var(--foreground)]/50">Search isn’t working right now. Try again.</span> : null}
         {pluginSearch.trim().length >= 2 && !pluginSearchBusy && !pluginSearchError && pluginMatches.length === 0 ? (
-          <span className="text-[10px] text-[var(--foreground)]/50">No matching supported plugin found.</span>
+          <span className="text-[10px] text-[var(--foreground)]/50">No app found with that name.</span>
         ) : null}
         {pluginMatches.map((item) => (
-          <a
+          <button
             key={item.slug}
-            href={`/dashboard/integrations/${encodeURIComponent(item.slug)}`}
-            className="rounded-md px-2 py-1 text-[11px] text-[var(--foreground)]/75 hover:bg-[var(--foreground)]/[0.05]"
+            type="button"
+            disabled={Boolean(connectingToolkit) || continuing}
+            onClick={() => void connect({ toolkit: item.slug, name: item.name, recommended: false })}
+            className="rounded-md px-2 py-1 text-left text-[11px] text-[var(--foreground)]/75 hover:bg-[var(--foreground)]/[0.05] disabled:opacity-50"
           >
-            {item.name} - view plugin
-          </a>
+            {connectingToolkit === item.slug ? `Connecting ${item.name}…` : `Connect ${item.name}`}
+          </button>
         ))}
       </span>
 
       <span className="rounded-lg bg-[var(--foreground)]/[0.025] px-2.5 py-2 text-[10px] leading-relaxed text-[var(--foreground)]/50">
         {descriptor.mode ===
         'read'
-          ? 'Xroga will use this connection only to retrieve data needed for the request.'
-          : 'Xroga may perform the exact action you requested. Destructive, financial, and permission-changing actions still require a separate confirmation.'}
+          ? 'Xroga only reads what this request needs.'
+          : 'Xroga does only what you asked. Deleting, paying, sending to others and sharing still ask you first.'}
       </span>
 
       {notice ? (

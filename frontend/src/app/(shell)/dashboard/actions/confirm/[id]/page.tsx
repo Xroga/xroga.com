@@ -538,11 +538,11 @@ export default function BusinessActionConfirmationPage() {
 
             {!research && confirmation.receipt ? (
               <p className="break-all text-xs text-[var(--text-secondary)]">
-                Receipt {confirmation.receipt.id}: {confirmation.receipt.outcome === 'provider_reported_success'
-                  ? 'The provider reported success. This receipt is not independent verification of its external state.'
+                {confirmation.receipt.outcome === 'provider_reported_success'
+                  ? 'Done.'
                   : confirmation.receipt.outcome === 'dispatch_uncertain'
-                    ? 'The dispatch outcome is uncertain. Check the provider before preparing another action.'
-                    : 'The action was not dispatched.'}
+                    ? 'Xroga could not tell whether this finished. Check the app before trying again.'
+                    : 'Nothing was done.'}
               </p>
             ) : null}
 
