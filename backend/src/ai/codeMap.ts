@@ -74,8 +74,26 @@ export function dependents(snapshot: Snapshot, targets: readonly string[], depth
   });
 }
 
+const TEST = /(^|\/)(tests?|__tests?__|spec|specs|e2e)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)test_[^/]+\.py$|_(test|spec)\.(py|go|rb|exs)$|(Tests?|IT)\.(java|kt|cs|php)$/;
+/** What a test is named after: cart for cart.test.ts, test_cart.py, cart_test.go and CartTest.java. */
+const subject = (path: string) => path.split('/').at(-1)!.replace(/\.[^.]+$/, '').replace(/\.(test|spec)$|^test_|_(test|spec)$|(Tests?|IT)$/g, '');
+
+/** The tests of each file: those that import it, and those named after it when the name is only its own (Ix's tests map, MIT; written here). */
+export function testsFor(snapshot: Snapshot, targets: readonly string[]): Array<{ target: string; files: string[] }> {
+  const tests = snapshot.map((file) => file.path).filter((path) => TEST.test(path));
+  if (!tests.length) return [];
+  const direct = new Map(dependents(snapshot, targets, 1).map((one) => [one.target, one.files]));
+  return targets.filter((target) => !TEST.test(target)).flatMap((target) => {
+    const only = snapshot.filter((file) => !TEST.test(file.path) && subject(file.path) === subject(target)).length === 1;
+    const files = [...new Set([...(direct.get(target) ?? []).filter((path) => TEST.test(path)), ...(only ? tests.filter((path) => subject(path) === subject(target)) : [])])];
+    return files.length ? [{ target, files }] : [];
+  });
+}
+
 export function dependentNotes(snapshot: Snapshot, targets: readonly string[]): string {
   const lines = dependents(snapshot, targets).map(({ target, files }) =>
     `- ${target} is used by ${files.slice(0, 15).join(', ')}${files.length > 15 ? ` and ${files.length - 15} more` : ''}`);
-  return lines.length ? `Files that depend on what you asked about. Check them before changing a name, a signature or behaviour:\n${lines.join('\n')}` : '';
+  const tests = testsFor(snapshot, targets).map(({ target, files }) => `- ${target}: ${files.slice(0, 8).join(', ')}`);
+  const covered = tests.length ? `\n\nTests that cover it. Keep them passing, and change one only when the wanted behaviour changes:\n${tests.join('\n')}` : '';
+  return !lines.length ? covered.trim() : `Files that depend on what you asked about. Check them before changing a name, a signature or behaviour:\n${lines.join('\n')}${covered}`;
 }

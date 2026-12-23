@@ -214,6 +214,9 @@ const terminalSupabaseDenial = (error: unknown) => error instanceof SupabaseMana
 
 /** Fixed management operations only. A bounded authenticated transport does not
  * grant project ownership, schema authority or consent to create resources. */
+/** What the Builder may look at in a project: its shape and Supabase's own advice, never its rows. */
+const READ_ONLY_LOOK = /^\/projects\/[a-z0-9]{1,63}\/(?:types\/typescript\?included_schemas=public|advisors\/(?:security|performance))$/;
+
 async function mgmtFetch<T>(
   path: string,
   accessToken: string,
@@ -229,7 +232,7 @@ async function mgmtFetch<T>(
   if (storageOrigin && !storageRef) throw managementDenied();
   if (typeof accessToken !== 'string' || !accessToken || accessToken.length > 16384 || /[\x00-\x20\x7f]/.test(accessToken)
     || !(storageRef && path === '/storage/v1/bucket' && (method === 'GET' || method === 'POST')
-      || !storageRef && method === 'GET' && (path === '/projects' || /^\/projects\/[a-z0-9]{1,63}\/api-keys\?reveal=true$/.test(path))
+      || !storageRef && method === 'GET' && (path === '/projects' || /^\/projects\/[a-z0-9]{1,63}\/api-keys\?reveal=true$/.test(path) || READ_ONLY_LOOK.test(path))
       || !storageRef && method === 'POST' && /^\/projects\/[a-z0-9]{1,63}\/database\/query$/.test(path))) throw managementDenied();
   if (method === 'POST') {
     if (typeof init.body !== 'string' || Buffer.byteLength(init.body) > 512 * 1024) throw managementDenied();
@@ -292,6 +295,20 @@ export async function listSupabaseProjects(accessToken: string, context?: Tenant
   if (new Set(projects.map(p => p.ref)).size !== projects.length) throw managementDenied();
   return projects;
   } finally { if (!source) access.close(); }
+}
+
+/** Read-only looks at the one project this person connected, each through the same checked address list and access. */
+export function supabaseProjectReads(accessToken: string, projectUrl: string, context: TenantContext) {
+  const actor = requireTenantContext(context), ref = projectRefFromUrl(projectUrl);
+  if (!ref || !validProjectRef(ref)) throw managementDenied();
+  const read = async <T>(path: string): Promise<T> => {
+    const access = await captureSupabaseAccess(actor);
+    try { return await mgmtFetch<T>(`/projects/${ref}/${path}`, accessToken, undefined, actor, access); } finally { access.close(); }
+  };
+  return {
+    types: async () => String((await read<{ types?: unknown }>('types/typescript?included_schemas=public')).types ?? ''),
+    advice: async (kind: 'security' | 'performance') => (await read<{ lints?: unknown }>(`advisors/${kind}`)).lints ?? [],
+  };
 }
 
 export async function fetchProjectApiKeys(
