@@ -86,3 +86,19 @@ slow to click), 468 s model with its retries and standstills, 53 s on the comput
 | "Partly done" on a finished job | The model gave no status; Xroga assumed partial | Fixed in `c77970070`, not released |
 
 Not run: the video, 3D and other tasks. 20% of the free plan was left and this task used about 22%.
+
+## Live tasks 2 and 3 (2026-12-23, `86bcab592` live)
+
+**Video: PASS.** Clips and music to a titled, crossfaded 19 s 1080p film in 4 min 7 s, 10 model replies, checked independently.
+
+**3D chair: FAIL.** First run stopped by the tester after 24 min 8 s with no finished file: 53 model replies (548 s), 27 of them one small edit each,
+510 s waiting for approval clicks. Told that the back was floating, a second run of 18 min 34 s saved chair.blend and chair.png and
+reported "Completed" and "nothing floats". The back still floats: the same wrong angle is in scene.py three times.
+
+| Fault | State |
+|---|---|
+| Loose parts not seen in the picture, and a false "Completed" | A joined-parts check (names 11 loose pieces on this chair, "all parts joined" once the angle is right) and "measure a named fault before and after" are in the guidance. Not released, not tried live |
+| One small edit per reply | Edits not run yet are shown to the model as one action. Not released |
+| One approval per edit, one reply per picture | Fixed in `22fc34dc4` and `6653c7b13`, not released |
+| After Stop, the next message searched for Blender and the files again | The stopped task's steps go with the next message. Not released |
+| The page stood still for up to 148 s during and after a full render | OPEN. Reproduced: gaps up to 46 s in the page while Blender rendered and other work kept the computer busy; a normal process had none over 0.2 s. Lower priority for the program is not the answer: Blender fell from 4.61 to 0.16 cores |
