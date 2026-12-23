@@ -10,6 +10,8 @@ import { createTenantContext } from '../../security/tenantContext.js';
 import { argumentGate } from './toolArguments.js';
 import { actingNotes, playbooksFor } from './appPlaybooks.js';
 import { schemaWithFiles } from './appFiles.js';
+import { readsBeside } from './businessRead.js';
+import { SHORT_CALL_STALL_MS, stallRace } from '../../workers/stallRace.js';
 
 // Execute the actual private selector source with synthetic boundary adapters.
 // This avoids adding production injection hooks or calling a paid provider.
@@ -39,7 +41,7 @@ for (const [file, name] of [['businessRead.ts', 'selectToolAndArguments'], ['bus
         return result;
       },
       chatCompletion: async (modelId: string, ...rest: unknown[]) => { providerCalls++; asked.push(JSON.stringify(rest)); if (replies) return { modelId, inputTokens: 2, outputTokens: 1, text: replies[providerCalls - 1]! }; return { modelId, inputTokens: 2, outputTokens: 1, text: malformed && providerCalls === 1 ? 'invalid JSON' : valid }; },
-      isTerminalModelFailure, ComposioClientError: Error, argumentGate, playbooksFor, actingNotes, describeFiles: async () => [], schemaWithFiles,
+      isTerminalModelFailure, ComposioClientError: Error, argumentGate, playbooksFor, actingNotes, describeFiles: async () => [], schemaWithFiles, stallRace, SHORT_CALL_STALL_MS, readsBeside,
     };
     const run = new Function(...Object.keys(adapters), `${code}; return ${name};`)(...Object.values(adapters));
     const userId='11111111-1111-4111-8111-111111111111';

@@ -109,7 +109,33 @@ export function unusedFiles(snapshot: Snapshot): string[] {
   });
 }
 
+/** Names the language, a framework or a runner calls by itself. */
+const CALLED = /^(?:default|main|setup|loader|action|middleware|proxy|config|metadata|viewport|revalidate|dynamic|runtime|handler|GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|generate\w+|getServerSideProps|getStatic\w+|__\w+__|test_\w+|Test\w+|[A-Z]\w*(?:Page|Layout))$/;
+
+/**
+ * Functions and classes that no other line of the project names, inside files that are in use (the question of codeindex's
+ * unused-code report, MIT; written here). A name written anywhere else, even in a string or a test, counts as use.
+ */
+export function unusedNames(snapshot: Snapshot): Array<{ path: string; line: number; name: string }> {
+  const skip = new Set(unusedFiles(snapshot)), uses = new Map<string, number>();
+  const code = snapshot.filter((file) => /\.(tsx?|jsx?|mjs|cjs|vue|svelte|py|html|json|ya?ml|md|mdx)$/.test(file.path));
+  for (const file of code) for (const [word] of file.content.matchAll(/[A-Za-z_$][\w$]*/g)) uses.set(word, (uses.get(word) ?? 0) + 1);
+  return code.flatMap((file) => {
+    // What a package or a started file offers may be used from outside, so its names are not judged.
+    if (!/\.(tsx?|jsx?|mjs|cjs|py)$/.test(file.path) || skip.has(file.path) || TEST.test(file.path) || STARTED.test(file.path)) return [];
+    const made = file.path.endsWith('.py') ? /^(?:async )?(?:def|class) ([A-Za-z_]\w*)/gm
+      : /^(?:export )?(?:async )?(?:function\*? |class |const (?=[\w$]+(?::[^=\n]+)? = (?:async )?(?:function\b|\([^\n]*=>|[\w$]+ =>)))([A-Za-z_$][\w$]*)/gm;
+    return [...file.content.matchAll(made)].filter(([, name]) => uses.get(name!) === 1 && !CALLED.test(name!))
+      .map((match) => ({ path: file.path, name: match[1]!, line: file.content.slice(0, match.index).split('\n').length }));
+  });
+}
+
 export function unusedNotes(snapshot: Snapshot): string {
+  const names = unusedNames(snapshot);
+  return unusedFileNotes(snapshot) + (names.length ? `\n\nFunctions and classes that nothing else in the project names. Read each before removing it:\n${names.slice(0, 80).map((one) => `- ${one.name} in ${one.path}, line ${one.line}`).join('\n')}${names.length > 80 ? `\n- and ${names.length - 80} more` : ''}` : '');
+}
+
+function unusedFileNotes(snapshot: Snapshot): string {
   const files = unusedFiles(snapshot);
   return files.length
     ? `Files that nothing in the project imports or names. They are likely left over; read one before removing it, since something outside the project may use it:\n${files.map((path) => `- ${path}`).join('\n')}`

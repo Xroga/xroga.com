@@ -44,3 +44,14 @@ test('files nothing imports or names are listed, and started or named ones are n
     { path: 'src/loaded-by-path.ts', content: '' }, { path: 'app/shop/page.tsx', content: '' }, { path: 'vite.config.ts', content: '' },
   ]), ['src/old-cart.ts']);
 });
+
+test('functions nobody names are listed, and one that is named anywhere is not', async () => {
+  const { unusedNames, unusedNotes } = await import('./codeMap.js');
+  const project = [
+    { path: 'src/main.ts', content: "import { total } from './cart';\ntotal();" },
+    { path: 'src/cart.ts', content: 'export function total() { return round(1); }\nfunction round(n: number) { return n; }\nexport const oldTotal = (n: number) => n;\nexport class Coupon {}\nexport const RATE = 2;' },
+    { path: 'src/plugins.json', content: '{"use":"Coupon"}' }, { path: 'lib/tax.py', content: 'def rate():\n    return 1\n\ndef _old():\n    return rate()\n' }, { path: 'lib/run.py', content: 'from lib.tax import rate\nrate()' },
+  ];
+  assert.deepEqual(unusedNames(project), [{ path: 'src/cart.ts', name: 'oldTotal', line: 3 }, { path: 'lib/tax.py', name: '_old', line: 4 }]);
+  assert.match(unusedNotes(project), /oldTotal in src\/cart\.ts, line 3/);
+});

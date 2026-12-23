@@ -1199,7 +1199,9 @@ export async function prepareBusinessAction(
       ),
     ];
 
-  const toolkitMetadata =
+  // The search was made with the session's own list of connected apps, read moments ago; it is asked for again only when none of them fits.
+  const alreadyListed = (discovery.connected ?? []).filter((item) => item.connected && candidateToolkits.includes(normalizeToolkit(item.toolkit)));
+  const toolkitMetadata = alreadyListed.length ? alreadyListed :
     await listComposioToolkits(
       input.userId,
       {

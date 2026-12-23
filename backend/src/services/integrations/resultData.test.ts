@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { figures, joinPages, nextPage, queryProblem, readable, runQuery, shapeOf, tableFigures } from './resultData.js';
+import { decoded, figures, joinPages, nextPage, queryProblem, readable, runQuery, shapeOf, tableFigures } from './resultData.js';
 
 const schema = (...names: string[]) => ({ type: 'object', properties: Object.fromEntries(names.map((name) => [name, { type: 'string' }])) });
 const rows = (count: number, from = 0) => Array.from({ length: count }, (_, index) => ({ id: `i${from + index}`, status: index % 2 ? 'paid' : 'open', amount: '10.10', customer: { name: `Name ${index}, Ltd` } }));
@@ -60,4 +60,13 @@ test('a query filters, groups, measures, sorts and takes', () => {
   assert.match(queryProblem({ where: [{ field: 'nome', is: '=' }] }, fields)!, /no field nome[\s\S]*who\.name/);
   assert.match(queryProblem({ where: [{ field: 'amount', is: 'like' }] }, fields)!, /not a condition/);
   assert.equal(queryProblem({ where: [{ field: 'amount', is: '>', value: 1 }] }, fields), undefined);
+});
+
+test('an encoded mail body is read as its words, and the bytes of a file are named instead of shown', () => {
+  const words = 'Dear Anna,\r\nthe invoice for October is attached. Grüße, Tom. '.repeat(12), picture = Buffer.from(Array.from({ length: 2048 }, (_, at) => (at * 73 + 11) % 256)).toString('base64');
+  const got = decoded({ payload: { parts: [{ body: { data: Buffer.from(words).toString('base64url') } }, { body: { data: `data:image/png;base64,${picture}` } }] }, id: 'aGVsbG8', note: 'x '.repeat(400) }) as { payload: { parts: Array<{ body: { data: string } }> }; id: string; note: string };
+  assert.equal(got.payload.parts[0]!.body.data, words);
+  assert.equal(got.payload.parts[1]!.body.data, '[file contents, 2 KB, not shown]');
+  assert.equal(got.id, 'aGVsbG8');
+  assert.equal(got.note, 'x '.repeat(400));
 });

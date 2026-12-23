@@ -1,5 +1,5 @@
 import { playbookNamed, playbooksFor } from './appPlaybooks.js';
-import { type DataQuery, figures, joinPages, nextPage, QUERY_FORM, queryProblem, readable, runQuery, shapeOf, table } from './resultData.js';
+import { type DataQuery, decoded, figures, joinPages, nextPage, QUERY_FORM, queryProblem, readable, runQuery, shapeOf, table } from './resultData.js';
 import { itemsIn } from './newItems.js';
 import { withoutHiddenText } from '../../ai/hiddenText.js';
 import { appFileAddress, type ReceivedFile } from './appFiles.js';
@@ -105,7 +105,7 @@ const WRITE_TOKENS =
 type SingleRead = { toolSlug: string; arguments: Record<string, unknown> };
 
 /** The further reads of one choice: named ones, and the same read once for every value of one argument. */
-function readsBeside(value: Record<string, unknown>, first: SingleRead, check: (toolSlug: string, args: unknown) => { error: string } | SingleRead): { error: string } | SingleRead[] {
+export function readsBeside(value: Record<string, unknown>, first: SingleRead, check: (toolSlug: string, args: unknown) => { error: string } | SingleRead): { error: string } | SingleRead[] {
   const each = isPlainRecord(value.each) ? value.each : undefined, wanted: Array<{ toolSlug: unknown; arguments: unknown }> = [];
   if (each && typeof each.argument === 'string' && Array.isArray(each.values)) wanted.push(...each.values.map((one) => ({ toolSlug: first.toolSlug, arguments: { ...first.arguments, [each.argument as string]: one } })));
   if (Array.isArray(value.also)) wanted.push(...value.also.filter(isPlainRecord).map((one) => ({ toolSlug: one.toolSlug, arguments: one.arguments ?? {} })));
@@ -1163,7 +1163,9 @@ async function readOnce(
       ),
     ];
 
-  const toolkitMetadata =
+  // The search was made with the session's own list of connected apps, read moments ago; it is asked for again only when none of them fits.
+  const alreadyListed = (discovery.connected ?? []).filter((item) => item.connected && candidateToolkits.includes(normalizeToolkit(item.toolkit)));
+  const toolkitMetadata = alreadyListed.length ? alreadyListed :
     await listComposioToolkits(
       input.userId,
       {
@@ -1322,7 +1324,7 @@ async function readOnce(
         const confirmed=await confirmBusinessAction(input.tenantContext,execution.confirmation.id).catch((error: unknown) => { throw refusedRead(error, one); });
         let data:unknown=confirmed.execution.resultText;
         try{data=JSON.parse(confirmed.execution.resultText);}catch{/* plain text stays as it is */}
-        return{status:'page',toolkit:selectedTool.toolkit,toolSlug:selectedTool.slug,data,...(confirmed.execution.files?{files:confirmed.execution.files}:{})};
+        return{status:'page',toolkit:selectedTool.toolkit,toolSlug:selectedTool.slug,data:decoded(data),...(confirmed.execution.files?{files:confirmed.execution.files}:{})};
       }
       return{status:'confirmation_required',confirmation:execution.confirmation,reviewUrl:execution.reviewUrl};
     }
@@ -1341,7 +1343,7 @@ async function readOnce(
       ), { providerMessage: execution.error }), one);
     }
 
-    return { status: 'page', toolkit: selectedTool.toolkit, toolSlug: selectedTool.slug, data: execution.data };
+    return { status: 'page', toolkit: selectedTool.toolkit, toolSlug: selectedTool.slug, data: decoded(execution.data) };
   };
   const run = async (one: SingleRead): Promise<BusinessReadOutcome> => {
     const first = await page(one);
