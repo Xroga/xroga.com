@@ -5,9 +5,10 @@ import { verifyZurelayResponse } from './zurelayWire.js';
 const model = 'deepseek-v4.1-flash-1214';
 const chunk = (body: object) => `data: ${JSON.stringify({ model, ...body })}\n\n`;
 const usage = (prompt: number, completion: number) => ({ prompt_tokens: prompt, completion_tokens: completion, total_tokens: prompt + completion });
-const read = async (...parts: string[]) => (await verifyZurelayResponse(new Response(parts.join(''), {
+const read = async (...parts: string[]) => receive(true, parts);
+const receive = async (putsInOrder: boolean, parts: string[]) => (await verifyZurelayResponse(new Response(parts.join(''), {
   headers: { 'x-request-id': 'req_1', 'x-zurelay-model': model },
-}), model, true)).text();
+}), model, true, putsInOrder)).text();
 
 const text = chunk({ choices: [{ index: 0, delta: { content: 'Hello' } }] });
 const finish = chunk({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: usage(10, 5) });
@@ -40,4 +41,12 @@ test('words that no count covers, and a finish that changes, are still refused',
   const words = chunk({ choices: [{ index: 0, delta: { content: ' world' } }] });
   await assert.rejects(read(text, finish, words, done), /could not be verified/);
   await assert.rejects(read(text, finish, chunk({ choices: [{ index: 0, delta: {}, finish_reason: 'length' }] }), done), /could not be verified/);
+});
+
+test('late words are refused for a reader that does not put them in order, and a late tool call for every reader', async () => {
+  const words = chunk({ choices: [{ index: 0, delta: { content: ' world' } }] });
+  const call = chunk({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, function: { arguments: '{}' } }] } }] });
+  const count = chunk({ choices: [], usage: usage(10, 6) });
+  await assert.rejects(receive(false, [text, finish, words, count, done]), /could not be verified/);
+  await assert.rejects(receive(true, [text, finish, call, count, done]), /could not be verified/);
 });

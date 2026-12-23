@@ -61,7 +61,7 @@ export function validateZurelayUsage(usage: unknown): void {
 
 /** Inspect before the SDK can publish text or tools. A failure follows provider
  * bytes and therefore retains an unknown-cost reservation, never a free retry. */
-export async function verifyZurelayResponse(response: Response, apiModel: string, streaming: boolean): Promise<Response> {
+export async function verifyZurelayResponse(response: Response, apiModel: string, streaming: boolean, putsInOrder = false): Promise<Response> {
   if (!response.ok) return response;
   const trace = response.headers.get('x-request-id');
   if (!trace || !/^[A-Za-z0-9_.:/-]{1,200}$/.test(trace)
@@ -92,13 +92,16 @@ export async function verifyZurelayResponse(response: Response, apiModel: string
     if (chunk.model !== apiModel) denied(true, chunk.model === undefined ? 'chunk-without-model' : 'other-model');
     const choices=chunk.choices??[];
     if(!Array.isArray(choices)||choices.length>1||choices.some(c=>c.index!==undefined&&c.index!==0))denied(true, 'choices');
-    // Zurelay may say "finished" twice, or send the last words after it (seen 2026-12-23: every such reply was thrown away
-    // and asked for again, minutes lost). Neither harms: the reader joins the words. Words after the count need a new count.
+    // Zurelay may say "finished" twice, or send a short reply with its end first: last words, "finished", then the beginning
+    // (seen 2026-12-23: every such reply was thrown away and asked for again, minutes lost). Words after "finished" are taken only
+    // for a reader that puts them in front (orderedReply); any other would join the halves the wrong way round, so it asks again.
+    // A late tool call is never taken: nothing puts its pieces in order. Words after the count need a new count.
     if(finishSeen)for(const c of choices){
       const more=Boolean(c.delta?.content||c.delta?.tool_calls);
       // Ended by itself, with or without a tool call, is one and the same end. Cut off or withheld is not.
       if(c.finish_reason&&c.finish_reason!==finishedAs&&![c.finish_reason,finishedAs].every(end=>end==='stop'||end==='tool_calls'))denied(true, `finish-changed ${word(finishedAs)}>${word(c.finish_reason)}`);
       if(!late&&(more||c.finish_reason)){late=true;console.info('[zurelay-late]',c.delta?.content?'words':c.delta?.tool_calls?'tool-call':'finish-again',`${word(finishedAs)}>${word(c.finish_reason)}`,usageSeen?'after-count':'before-count');}
+      if(more&&(!putsInOrder||c.delta?.tool_calls))denied(true, 'data-after-finish');
       if(more)usageSeen=false;
     }
     if (chunk.usage) {

@@ -10,7 +10,7 @@ test('a reply whose end came first passes the check and reads in its right order
   const words = (content: string) => line({ choices: [{ index: 0, delta: { content } }] });
   const wire = words('"complete"}') + line({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }) + words('{"done":"Ready","status":')
     + line({ choices: [], usage: { prompt_tokens: 10, completion_tokens: 9, total_tokens: 19 } }) + 'data: [DONE]\n\n';
-  const passed = await (await verifyZurelayResponse(new Response(wire, { headers: { 'x-request-id': 'req_1', 'x-zurelay-model': model } }), model, true)).text();
+  const passed = await (await verifyZurelayResponse(new Response(wire, { headers: { 'x-request-id': 'req_1', 'x-zurelay-model': model } }), model, true, true)).text();
   const reply = orderedReply();
   for (const row of passed.split('\n').filter(row => row.startsWith('data: {'))) {
     const choice = JSON.parse(row.slice(6)).choices[0];
