@@ -15,14 +15,16 @@ export function requiresSoftwareExecution(plan: SemanticRequestPlan): boolean {
     || plan.goalContract.requiredCapabilities.includes('software.implement');
 }
 
-/** Something to build and nothing else: no connected app and nothing on the person's computer, so the builder takes it. */
-export function onlyBuild(plan: SemanticRequestPlan): boolean {
-  return requiresSoftwareExecution(plan) && !needsTeam(plan) && !plan.goalContract.requiredCapabilities.includes('computer.use');
-}
-
-/** An answer in words alone, asked for while a computer is connected: no worker has to look first. */
-export function onlyWords(plan: SemanticRequestPlan): boolean {
-  return plan.dispatch === 'chat' && plan.goalContract.requiredCapabilities.every(capability => capability !== 'computer.use' && capability !== 'software.implement' && !capability.startsWith('business.'));
+/**
+ * With a computer connected the lead reads each message at the same time as the first call. It is let go when somebody else does
+ * the whole job: only work on the computer or in the browser, and jobs of several steps in their apps, stay with it.
+ */
+export function leadIsFree(plan: SemanticRequestPlan, hasAttachments = false): boolean {
+  const needed = plan.goalContract.requiredCapabilities;
+  if (needed.includes('computer.use')) return false;
+  if (hasAttachments && needed.some(capability => capability.startsWith('business.'))) return false;
+  // Public facts are found first, and then the lead starts again with them.
+  return searchesThenActs(plan) || !needsTeam(plan);
 }
 
 /**

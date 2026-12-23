@@ -12,7 +12,6 @@ import {
   selectPlannerRoutes,
   semanticPlannerCompletionOptions,
   SEMANTIC_PLANNER_DEFAULT_TOTAL_TIMEOUT_MS,
-  SEMANTIC_PLANNER_HEDGE_DELAY_MS,
   SEMANTIC_PLANNER_MAX_TOTAL_TIMEOUT_MS,
   SEMANTIC_PLANNER_ROUTE_TIMEOUT_MS,
   unresolvedGoalBlockers,

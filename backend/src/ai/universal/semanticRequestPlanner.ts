@@ -137,11 +137,6 @@ const PLANNER_SPEED_RULES = 'Answer quickly, with the shortest valid JSON. Never
 
 export const SEMANTIC_PLANNER_ROUTE_TIMEOUT_MS = MODEL_PROVIDER_TIMEOUT_MS;
 
-// A plan normally returns in 3-5 s; live, one in several was held for 10-28 s (2026-12-19 to 12-22) while an identical
-// request answered in 3-5. Past this, an identical second request is sent and the first plan back is used.
-export const SEMANTIC_PLANNER_HEDGE_DELAY_MS =
-  6_000;
-
 // Allow room for the semantic decision and its answer obligations in one
 // dispatch. A clipped JSON decision cannot safely authorize a route.
 const SEMANTIC_PLANNER_MAX_OUTPUT_TOKENS = 393_216; // the model's own output capacity: the plan is never cut to fit
@@ -1050,9 +1045,6 @@ export async function planSemanticRequest(
           signal:
             totalController
               .signal,
-
-          hedgeDelayMs:
-            SEMANTIC_PLANNER_HEDGE_DELAY_MS,
 
           execute:
             async (

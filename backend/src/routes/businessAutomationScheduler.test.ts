@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { verifyBusinessAutomationSchedulerToken } from './businessAutomationScheduler.js';
+import { DUE_WORK, runEverythingDue, verifyBusinessAutomationSchedulerToken } from './businessAutomationScheduler.js';
+import { processDueScheduledTasks } from '../services/integrations/scheduledPrompts.js';
 
 const config = {
   audience: 'https://xroga-api.example.run.app',
@@ -35,4 +36,11 @@ test('scheduler token check requires verified exact service identity and issuer'
     assert.equal(await verifyBusinessAutomationSchedulerToken(bearer, config, async () => payload), false);
   }
   assert.equal(await verifyBusinessAutomationSchedulerToken(bearer, config, async () => { throw new Error('bad signature'); }), false);
+});
+
+test('one tick runs the tasks people set in chat too, even when the other kind fails', async () => {
+  assert.ok(DUE_WORK.includes(processDueScheduledTasks));
+  let ran = false;
+  await assert.rejects(runEverythingDue([async () => { throw new Error('down'); }, async () => { ran = true; }]), /down/);
+  assert.equal(ran, true);
 });

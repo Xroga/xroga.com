@@ -436,6 +436,30 @@ export function completionResponseMode(modelId: ModelId): 'stream' | 'buffered' 
   return MODELS[modelId].provider === 'zurelay' && !zurelayStreamUsageVerified() ? 'buffered' : 'stream';
 }
 
+/**
+ * The words of one streamed reply, in their right order. A short reply that the provider sends in one burst sometimes comes with its
+ * end first: the last words, the stop mark, then the beginning (measured 2026-12-23: 9 of 254 short replies, none of the long ones).
+ * Words after the stop mark were always the beginning, so they go in front. The first words are shown once the burst is through, a
+ * moment later, so nobody sees the end of a sentence before its start.
+ */
+export function orderedReply(show?: (piece: string) => void) {
+  let written = '', beginning = '', stopped = false, opened = false;
+  let opening: ReturnType<typeof setImmediate> | undefined;
+  const text = () => beginning + written;
+  const open = () => { if (opened) return; opened = true; if (opening) clearImmediate(opening); if (text()) show?.(text()); };
+  return {
+    text,
+    add(piece: string) {
+      if (stopped) beginning += piece; else written += piece;
+      if (!opened) opening ??= setImmediate(open);
+      else if (!stopped) show?.(piece);
+    },
+    stop() { stopped = true; },
+    /** No more words come: what is still waiting is shown. */
+    end: open,
+  };
+}
+
 export async function chatCompletionStream(
   modelId: ModelId,
   messages: ChatMessage[],
@@ -515,6 +539,10 @@ export async function chatCompletionStream(
     let text = '';
     // Readable answers only: a JSON-constrained reply is not something a person reads while it arrives.
     const showPartial = responseFormat ? undefined : partialReporter();
+    const reply = orderedReply((piece) => {
+      showPartial?.(piece);
+      try { opts.onProviderDelta?.(piece); } catch { /* Display only. */ }
+    });
     const diagnostics = new CompletionDiagnostics();
     let finishReason: string | null = null;
     let usage: OpenAI.Chat.Completions.ChatCompletionChunk['usage'];
@@ -542,16 +570,16 @@ export async function chatCompletionStream(
         opts.onActivity?.(delta.length||undefined, typeof reasoningDelta === 'string' ? reasoningDelta.length || undefined : undefined);
         checkCancellation();
       }
-      finishReason = choice?.finish_reason ?? finishReason;
       if (delta) {
-        if(text.length+delta.length>DEFAULT_BUILDER_BUDGET.maxOutputChars)throw Object.assign(Error('Provider exceeded the bounded output buffer'),{code:'BUILDER_OUTPUT_LIMIT'});
-        text += delta;
-        showPartial?.(delta);
-        try { opts.onProviderDelta?.(delta); } catch { /* Display only. */ }
+        if(reply.text().length+delta.length>DEFAULT_BUILDER_BUDGET.maxOutputChars)throw Object.assign(Error('Provider exceeded the bounded output buffer'),{code:'BUILDER_OUTPUT_LIMIT'});
+        reply.add(delta);
       }
 
+      if (choice?.finish_reason) { finishReason = choice.finish_reason; reply.stop(); }
       if (chunk.usage) usage = chunk.usage;
     }
+    reply.end();
+    text = reply.text();
     // The SDK ends an aborted stream quietly instead of throwing, so a stopped reply looked like a finished one without its
     // receipt and its whole hold was kept. It is a cancelled call and is settled as one.
     if (opts.signal?.aborted && !finishReason && !usage) throw Object.assign(new Error('Build cancelled'), { code: 'BUILD_CANCELLED' });

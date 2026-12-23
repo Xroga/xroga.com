@@ -1967,9 +1967,10 @@ export async function searchComposioTools(
   const query = input.query.trim();
   if(classifyOutboundData({query},'USER_PRIVATE').classification==='CREDENTIAL_SECRET')throw new EgressDenied('SECRET_EGRESS_DENIED');
 
-  if (query.length < 2 || query.length > 500) {
+  // Only words from a fixed list and app names leave the server, so a request of any length is fine here.
+  if (query.length < 2) {
     throw new ComposioClientError(
-      'Search query must be between 2 and 500 characters.',
+      'Search query needs at least 2 characters.',
       {
         status: 400,
         code: 'INVALID_COMPOSIO_QUERY',
