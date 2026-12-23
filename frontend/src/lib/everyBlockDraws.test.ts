@@ -58,6 +58,7 @@ test('every drawn block kind has a sample', () => {
   written['xroga-build'] ??= '123e4567-e89b-12d3-a456-426614174000';
   written.progress ??= 'Done: 40% | note';
   written.checklist ??= 'CNIC | original and copy';
+  written.choices ??= '- Dubai | the city\n- Abu Dhabi';
   assert.deepEqual([...DRAWN_BLOCKS].sort(), Object.keys(written).sort());
 });
 
