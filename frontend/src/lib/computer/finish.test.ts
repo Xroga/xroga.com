@@ -124,3 +124,33 @@ test('the time of a task is split into the model, the computer and the person, a
   await assert.rejects(runTask(stopped.deps, stop.signal));
   assert.ok(stopped.clock());
 });
+
+test('a measurement that still names faults comes back once before the answer, and a later good one ends it', async () => {
+  const answers = ['CHECK LOOSE: Back\nCHECK RESULT chair.blend: 7 open (0.3 s)', 'CHECK RESULT chair.blend: nothing open (0.3 s)'];
+  const seen: string[][] = [];
+  const replies: Reply[] = [
+    { tool: 'run', args: { command: 'blender -b' } },
+    { done: 'The chair is finished.', status: 'complete' },
+    { tool: 'run', args: { command: 'blender -b --fixed' } },
+    { done: 'The chair is finished.', status: 'complete' },
+  ];
+  const deps: AgentDeps = {
+    step: async turns => { seen.push(turns.map(turn => turn.result)); return replies.shift()!; },
+    tool: async () => ({ ok: true, result: { exitCode: 0, output: answers.shift() } }),
+    approve: async () => true, onStep: () => undefined,
+  };
+  assert.match((await runTask(deps, signal()))!, /Completed/);
+  assert.match(seen[2]!.at(-1)!, /still names places to put right in chair\.blend \(7\)/);
+  assert.equal(replies.length, 0);
+});
+
+test('what is meant to hang free does not hold the answer for ever', async () => {
+  let asked = 0;
+  const deps: AgentDeps = {
+    step: async () => (asked += 1) === 1 ? { tool: 'run', args: { command: 'x' } } : { done: 'Done. The lamp hangs free, as you asked.', status: 'complete' },
+    tool: async () => ({ ok: true, result: { output: 'CHECK RESULT room.blend: 1 open' } }),
+    approve: async () => true, onStep: () => undefined,
+  };
+  assert.match((await runTask(deps, signal()))!, /Completed[\s\S]*as you asked/);
+  assert.equal(asked, 3);
+});

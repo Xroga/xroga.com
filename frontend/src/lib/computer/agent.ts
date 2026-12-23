@@ -10,7 +10,7 @@ import { advance, fillCall, type Call, type Line } from './program';
 import { looksSame } from './sketch';
 import { changedPaths, whileHolding } from './fileLock';
 import { stepEvidence, stepLabel, type Progress, type StepLabel } from './narration';
-import { NOTHING_CHANGED, unchanged, unproven, unread } from './proof';
+import { NOTHING_CHANGED, unchanged, unproven, unread, unsettled } from './proof';
 
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
@@ -256,6 +256,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   const known = new Set<string>();
   let stale = 0;
   let challenged = false;
+  /** A measurement that still names faults is brought back once before the answer. */
+  let measured = false;
   // Calls may run side by side, but the person is asked about one thing at a time.
   let asking: Promise<unknown> = Promise.resolve();
   /** The changes to one file that a single reply holds are one question: the card says how many, and the answer is for exactly those. */
@@ -440,6 +442,12 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         }
         if (gone.length) reply.status = 'partial';
       }
+      const open = ended && !measured ? unsettled(turns) : [];
+      if (open.length) {
+        measured = true;
+        turns.push({ tool: 'info', args: {}, result: `Failed: the last measurement still names places to put right in ${open.join(', ')}. Correct the cause of each CHECK line and measure again in the same command. One that is meant to be so (a lamp that hangs free) stays: say it in the answer.` });
+        continue;
+      }
       const claimed = reply.status === 'question' ? [] : unproven(reply.done, turns);
       if (ended && !challenged && unread(turns)) {
         challenged = true;
@@ -477,7 +485,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     if (reply.check && !queued) {
       if (reply.check.right && results.missing().length) await lookFor();
       const note = results.judge(reply.check, [reply, ...reply.also ?? [], ...queue].flatMap(function tools(line): string[] { return 'each' in line ? line.do.flatMap(tools) : [String((line as Call).tool)]; }));
-      if (note) turns.push({ tool: 'info', args: {}, result: note });
+      // A result that measures as wrong is not hurried to its end.
+      if (note && (measured || !unsettled(turns).length)) turns.push({ tool: 'info', args: {}, result: note });
       if (note && reply.check.right) { queue = []; continue; }
     }
     const replayed = replaying && Boolean(queued);

@@ -38,4 +38,15 @@ export function unread(turns: Turn[]): boolean {
   return entry >= 0 && !ran.slice(entry + 1).some(turn => ['screen', 'look', 'see', 'ocr', 'read', 'search', 'document', 'browser', 'app'].includes(turn.tool) || (turn.tool === 'table' && turn.args.row === undefined));
 }
 
+/** What the last measurement of each thing still names. Xroga's checkers close with "CHECK RESULT chair.blend: 3 open"; a later
+ *  measurement of the same thing replaces the earlier one. On 2026-12-23 a chair whose back hung in the air was called complete. */
+export function unsettled(turns: Turn[]): string[] {
+  const last = new Map<string, number>();
+  for (const turn of turns) {
+    if (turn.tool === 'info') continue;
+    for (const [, name, count] of turn.result.matchAll(/CHECK RESULT ([^\n\r"]{1,200}?): (\d+|nothing) open/g)) last.set(name, Number(count) || 0);
+  }
+  return [...last].filter(([, count]) => count > 0).map(([name, count]) => `${name} (${count})`);
+}
+
 export const NOTHING_CHANGED = '{shield} Xroga’s own record: No file was saved or changed on your computer in this task.';

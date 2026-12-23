@@ -88,8 +88,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 71);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 71);
+  assert.equal(COMPUTER_SKILLS.length, 73);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 73);
 });
 
 test('creative requests reach the creative playbooks', () => {
@@ -481,12 +481,26 @@ test('the time of the task travels as numbers only', () => {
   assert.ok(!computerStepSchema.safeParse({ ...step, clock: { total: 5, model: 1, tools: 1, person: 0, steps: 1, asks: 1, note: 'text' } }).success);
 });
 
-test('the joined-parts check for 3D work reaches the model exactly as it runs in Blender', async () => {
+test('finished work is measured by Xroga’s own checkers, and the scripts the skills name are the ones the website serves', async () => {
   const { COMPUTER_SKILLS } = await import('./computerSkills.js') as unknown as { COMPUTER_SKILLS: Array<{ id: string; body: string }> };
-  const body = COMPUTER_SKILLS.find(skill => skill.id === 'blender-render')!.body;
-  assert.match(body, /^def apart\(parts, gap=0\.002\):\r?\n    dg = bpy/m);
-  assert.match(body, /f'CHECK NOT JOINED, \{len\(groups\)\} separate pieces: \{groups\[1:\]\}'/);
-  assert.match(body, /to_track_quat\('Z', 'Y'\)/);
+  const body = (id: string) => COMPUTER_SKILLS.find(skill => skill.id === id)!.body;
+  assert.match(body('blender-render'), /^runpy\.run_path\(f\)\['check'\]\(\)$/m);
+  assert.match(body('blender-render'), /to_track_quat\('Z', 'Y'\)/);
+  assert.match(body('video-and-media'), /mediacheck\.ps1 <file>/);
+  // a backslash lost in the template would send people to a wrong path
+  assert.ok(body('video-and-media').includes('$env:TEMP\\mediacheck.ps1'));
+  assert.ok(body('use-devices').includes("SaveFile('C:\\full\\scan.jpg')"));
+  const { existsSync } = await import('node:fs');
+  const named = new Set(COMPUTER_SKILLS.flatMap(skill => [...skill.body.matchAll(/xroga\.com\/connect\/([\w-]+\.(?:ps1|py|sh|cmd))/g)].map(match => match[1]!)));
+  assert.ok(named.has('scenecheck.py') && named.has('mediacheck.ps1') && named.has('mediacheck.py'));
+  for (const name of named) assert.ok(existsSync(new URL(`../../../frontend/public/connect/${name}`, import.meta.url)), name);
+});
+
+test('devices are used, not only repaired: the right notes come for a photo, a recording, a scan and a print', () => {
+  for (const request of ['take a photo with my webcam', 'record my voice with the microphone', 'scan this paper', 'print this document on my printer']) {
+    assert.ok(pickComputerSkills(request).some(skill => skill.id === 'use-devices'), request);
+  }
+  assert.ok(pickComputerSkills('make a bracket as a step file for 3d print').some(skill => skill.id === 'exact-3d-and-people'));
 });
 
 test('changes not run yet, and a long run that had to be waited for, are shown to the model as one action', () => {
