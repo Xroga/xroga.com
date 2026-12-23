@@ -300,19 +300,24 @@ test('steps that teach nothing new are pointed out ever more firmly, and only th
   assert.match(long!, /made/);
 });
 
-test('a command that worked twice with the same output is not run a third time, but one whose output changes keeps running', async () => {
-  let ran = 0; const seenResults: string[] = [];
-  const same = await runTask({ ...still,
-    step: async turns => { if (turns.length) seenResults.push(turns.at(-1)!.result); return seenResults.length >= 4 ? { done: 'stopped repeating', status: 'blocked' as const } : { tool: 'run', args: { command: 'pnputil /add-driver D:\\x\\*.inf /install' } }; },
-    tool: async () => { ran += 1; return { ok: true, result: { exitCode: 0, output: 'added 12 of 12' } }; } }, new AbortController().signal);
-  assert.equal(ran, 2);
-  assert.ok(seenResults.some(result => /NOT run a third time/.test(result)));
-  assert.match(same!, /Blocked/);
-  let changing = 0;
+test('a command is always run when it is sent: after a change to its script the same line and the same output are a new result', async () => {
+  // Live, 2026-12-23: a render prints "Saved" every time. The third one was refused, and the corrected chair was never rendered.
+  let ran = 0, version = 0; const shown: string[] = [];
   await runTask({ ...still,
-    step: async () => changing >= 5 ? { done: 'ok' } : { tool: 'run', args: { command: 'Get-Volume' } },
-    tool: async () => { changing += 1; return { ok: true, result: { exitCode: 0, output: `free ${'x'.repeat(changing)}` } }; } }, new AbortController().signal);
-  assert.equal(changing, 5);
+    step: async turns => { if (turns.length) shown.push(turns.at(-1)!.result); if (version >= 6) return { done: 'ok' }; version += 1; return { tool: 'write', args: { path: 'C:\\a\\make.py', text: `v${version}` }, next: [{ tool: 'run', args: { command: 'blender -b -P make.py' } }] }; },
+    tool: async name => { if (name === 'run') ran += 1; return { ok: true, result: name === 'run' ? { exitCode: 0, output: 'Saved chair.png' } : { path: 'C:\\a\\make.py' } }; } }, new AbortController().signal);
+  assert.equal(ran, 6);
+  assert.ok(shown.every(result => !/same result|NOT run/.test(result)), shown.join('\n'));
+});
+
+test('the same text written again is named as no change, and nothing is held back for it', async () => {
+  let ran = 0, sent = 0; const asked: string[] = [];
+  await runTask({ ...still,
+    step: async turns => { asked.push(turns.map(turn => turn.result).join('\n')); if (sent >= 2) return { done: 'ok' }; sent += 1; return { tool: 'write', args: { path: 'C:\\a\\make.py', text: 'v1' }, next: [{ tool: 'run', args: { command: 'python make.py' } }] }; },
+    tool: async name => { if (name === 'run') ran += 1; return { ok: true, result: { exitCode: 0, output: 'done' } }; } }, new AbortController().signal);
+  assert.equal(ran, 2);
+  assert.doesNotMatch(asked[1]!, /letter for letter/);
+  assert.match(asked[2]!, /letter for letter/);
 });
 
 test('a resumed task is told what is done and how to find its running commands, and does not run a finished specialist job again', async () => {

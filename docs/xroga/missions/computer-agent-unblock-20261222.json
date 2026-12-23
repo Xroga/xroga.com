@@ -150,11 +150,11 @@
   "release": {
     "state": "BLOCKED",
     "blockers": [
-      "0218f803e was released to production on 2026-12-23 with the owner's approval. The checkers, the answer ahead and the steady description after it need a new approval and have not run with the live model. Still to prove live: a step that borrows the screen, Chromium and Office windows, macOS, and the USB stick."
+      "e2b8af20b was released to production on 2026-12-23 with the owner's approval and FAILED the live chair test the same evening. The automatic measurement and the tab priority after it need a new approval and have not run with the live model. Still to prove live: the chair, video, animation, several-program, parallel, reconnection and cancellation tasks, a step that borrows the screen, Chromium and Office windows, macOS, and the USB stick."
     ],
     "authenticatedE2e": "BLOCKED",
     "stagedSecurity": "NOT_APPLICABLE",
     "liveUrl": null,
-    "deployedSha": "0218f803e3f8d0db42c9f8c3291c6839e0c5089a"
+    "deployedSha": "e2b8af20bbec98572abe4a5f6fa676ab80670af8"
   }
 }

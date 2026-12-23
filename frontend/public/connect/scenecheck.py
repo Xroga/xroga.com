@@ -205,6 +205,12 @@ def turned_other_way(part, others, sight):
     return best
 
 
+def swung(part, tol):
+    world = part.obj.matrix_world
+    away = max(max(part.lo[i], -part.hi[i], 0) for i in range(3))
+    return world.translation.length < 1e-6 and away > tol and world.to_quaternion().angle > math.radians(.5)
+
+
 def structure(parts, sight, say, facts):
     tol = sight.tol
     touch, near, groups = joined(parts, sight)
@@ -228,6 +234,11 @@ def structure(parts, sight, say, facts):
         axis, lean, then, now, _ = leans[n]
         say(f'CHECK LEANS THE WRONG WAY: {n} is turned {lean:.1f} degrees about {axis} and meets {now} other parts; at {-lean:.1f} degrees it would meet {then}')
         facts.setdefault('leans', []).append({'part': n, 'axis': axis, 'degrees': round(lean, 2), 'meets': now, 'would_meet': then})
+    # an origin left behind at (0, 0, 0) makes every later turn swing the part away: one cause behind many loose parts
+    astray = [n for n in sorted(parts) if swung(parts[n], tol)] if loose or leaning else []
+    if astray:
+        say(f'CHECK LIKELY CAUSE: {names(astray)} turned around the world origin (0, 0, 0) instead of their own middle, because their origin was left there. In a script this comes from transform_apply without location=False, rotation=False before the turn. Correct that first and measure again')
+        facts['swung'] = astray
     told = []
     for g in loose:
         if g <= leaning:
@@ -337,7 +348,11 @@ def framing(parts, say, facts):
     scene = bpy.context.scene
     cam = scene.camera
     if cam is None:
-        say('CHECK no camera is set, so nothing can be rendered')
+        # A file with neither is a model that somebody saved to use elsewhere, or a scene that is not finished yet.
+        if any(o.type in {'CAMERA', 'LIGHT'} for o in scene.objects):
+            say('CHECK no camera is set, so nothing can be rendered')
+        else:
+            say('CHECK a model without camera or lights: ready to use elsewhere, not to render')
         return
     dg = bpy.context.evaluated_depsgraph_get()
     eye = cam.matrix_world.translation

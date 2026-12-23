@@ -337,6 +337,7 @@ export const computer = {
           const covers = state.mode === 'auto' && args.window && args.final !== true && ['click', 'type', 'keys', 'mouse'].includes(name);
           change({ pending: { text: `${describeCall(name, args)}${args.final === true ? ' (this sends, pays, publishes or deletes for good)' : covers ? ' (and go on working in this window)' : ''}`, answer } });
         }),
+        measure: state.connected && !inFolder ? (args, measureSignal) => helper('/tool', { tool: 'measure', args, approved: false }, measureSignal) : undefined,
         posix: state.connected && !/"system":"Windows"/.test(state.computer),
         timed: clock => console.info('[computer-run]', JSON.stringify(clock)),
         onStep: text => { steps.push(text); onStep(text); },

@@ -185,3 +185,33 @@ Most server failures need the production key vault or test credentials, which th
 is corrected: the file transfer route made its own storage client. Not corrected, in other owners' files: safe logging is no
 longer the first import of the server (`bootGuard.test.ts`, `hopTrace.js` comes before it), `productionBridge.test.ts` and
 `answerThinking.test.ts`. On the website two passed when run alone; the other two need a test browser or its script.
+
+### The live run on e2b8af20b, and what it changed (2026-12-23, evening)
+
+**The chair test failed.** Stopped by hand after about 15.5 minutes: three versions of the script, full renders of 4 to 5 minutes,
+and a chair whose back, slats and stretchers never met. The checker was live and the model never used it.
+
+| Cause | Correction | Measured |
+|---|---|---|
+| Measuring was left to the model | Xroga measures every 3D, video and sound file a command saves, by itself, even while the command goes on, and tells the model at once (`measure.ts`, `measure` in both helpers) | The agent's own `make_chair.py`, with the real helper and Blender: 11 faults named after 26 s, the render still running |
+| Two results in a row that measure as wrong did not count as failed attempts | They do now, so the effort rises by the existing policy | Test |
+| The page stood still for up to 148 s during renders: a tab out of sight has the lowest priority on the computer | A tone too quiet and low to hear plays while a task runs out of sight; a tab with sound keeps normal priority. The browser shows its loudspeaker sign | Beside a program on all 12 threads: longest standstill 14.3 s before, 0.36 s after |
+
+An open call (WebRTC) does not lift the priority; that was measured too. The tone was measured in Chrome on Windows only.
+Whether the model builds a correct chair with these measurements is not known until a live run.
+Seen and left: the first step was refused once with 402 while the ordinary answer held the balance, and the retry went
+through; the chat stream says "Finished the answer" while the computer task goes on.
+
+### Why the new chair was worse than the old one (2026-12-23, night)
+
+The owner compared the chair of the afternoon with the ones of the evening. Same model; the difference was ours.
+
+| Found | Proof | Correction |
+|---|---|---|
+| A command that had printed the same output twice was refused the third time, even after its script had changed | The script was corrected at 20:17:02 and `chair.png` is from 20:15:21. The model was shown the old picture, told its change had no effect, and wrote the same file three times (same md5) | Every command sent is run. The same text sent again is named as no change |
+| `transform_apply(scale=True)` leaves the origin at the world origin, and every later turn swings the part away | Only that call changed in the last script: 11 faults became 4 | The checker names it as LIKELY CAUSE; the playbook names the trap. Our own advice about turning parts had left it out |
+| Full renders of 4 to 5 minutes for every look | A 16 sample preview of the same scene: 14.6 s | The playbook puts previews first |
+| Rules that told the model to stop: finish, no further polishing, only offer it; work sent after "right" was thrown away | Texts and tests | Removed. Work is judged by itself, up to a professional standard, and the model's own knowledge comes before any playbook |
+
+Open: with effort high the last reply was unusable twice (6,982 thinking tokens, 176 s); its text was not kept, so the cause is not known.
+None of this has run with the live model yet.
