@@ -46,12 +46,12 @@ export const HIRING_TOOL: AgentTool = {
   group: 'working',
   description:
     'Check what many companies are hiring for right now, from their own public job boards, in one call: number of open roles, and the titles, places and links. ' +
-    'Use it to qualify leads (a company hiring for a skill needs it), for buying signals and for job hunting. Give company names or board names. ' +
+    'Use it to qualify leads (a company hiring for a skill needs it), for buying signals and for job hunting. Give company names, board names or a Workday site address. ' +
     'A company with no board found may still be hiring elsewhere. A board is found by name, so check it is the same company.',
   parameters: {
     type: 'object',
     properties: {
-      companies: { type: 'array', minItems: 1, items: { type: 'string', minLength: 1, maxLength: 120 } },
+      companies: { type: 'array', minItems: 1, items: { type: 'string', minLength: 1, maxLength: 300 } },
       role: { type: 'string', maxLength: 200, description: 'Words a role title should have, for example designer or sales' },
     },
     required: ['companies'],
@@ -292,7 +292,7 @@ export interface Role {
 
 const list = (v: unknown) => (Array.isArray(v) ? (v as Json[]) : []);
 
-const BOARDS: { name: string; url: (slug: string) => string; read: (data: Json) => Role[] }[] = [
+const BOARDS: { name: string; url: (slug: string) => string; read: (data: Json) => Role[]; init?: RequestInit }[] = [
   {
     name: 'Greenhouse',
     url: s => `https://boards-api.greenhouse.io/v1/boards/${s}/jobs`,
@@ -309,6 +309,16 @@ const BOARDS: { name: string; url: (slug: string) => string; read: (data: Json) 
     read: d => list(d.jobs).map(j => ({ title: str(j.title), place: str(j.location), url: str(j.jobUrl) })),
   },
   {
+    // SmartRecruiters' public postings list (the endpoint the MIT-licensed ats-jobs-scraper reads), written here.
+    name: 'SmartRecruiters',
+    url: s => `https://api.smartrecruiters.com/v1/companies/${s}/postings?limit=100`,
+    read: d =>
+      list(d.content).map(j => {
+        const loc = (j.location ?? {}) as Json;
+        return { title: str(j.name), place: [loc.city, loc.region, loc.country].map(str).filter(Boolean).join(', '), url: `https://jobs.smartrecruiters.com/${encodeURIComponent(str((j.company as Json | undefined)?.identifier) || '')}/${str(j.id)}` };
+      }),
+  },
+  {
     name: 'Workable',
     url: s => `https://apply.workable.com/api/v1/widget/accounts/${s}`,
     read: d => list(d.jobs).map(j => ({ title: str(j.title), place: str([j.city, j.country].filter(Boolean).join(', ')), url: str(j.url) })),
@@ -319,6 +329,9 @@ const BOARDS: { name: string; url: (slug: string) => string; read: (data: Json) 
     read: d => list(d.offers).map(j => ({ title: str(j.title), place: str(j.location), url: str(j.careers_url) })),
   },
 ];
+
+/** A Workday career site: tenant, data centre and site name all vary per company, so the address is needed, not a name. */
+const WORKDAY = /https?:\/\/([^.\/]+)\.(wd\d+)\.myworkdayjobs\.com\/(?:[a-z]{2}-[A-Z]{2}\/)?([^/?#]+)/;
 
 /** The names a company's board may go by: "Acme Labs, Inc." is acmelabs or acme-labs. */
 export function boardNames(company: string): string[] {
@@ -341,6 +354,17 @@ export async function findHiring(input: unknown, deps: ProspectDeps): Promise<Re
   let next = 0;
 
   const check = async (company: string): Promise<string> => {
+    const wd = WORKDAY.exec(company);
+    if (wd) {
+      const [, tenant, dc, site] = wd;
+      try {
+        const data = (await getJson(`https://${tenant}.${dc}.myworkdayjobs.com/wday/cxs/${tenant}/${site}/jobs`, deps, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appliedFacets: {}, limit: 20, offset: 0, searchText: words.join(' ') }) })) as Json;
+        const roles = list(data.jobPostings).map(j => ({ title: str(j.title), place: str(j.locationsText), url: `https://${tenant}.${dc}.myworkdayjobs.com/en-US/${site}${str(j.externalPath)}` })).filter(r => r.title);
+        return [`${company}: ${Number(data.total) || roles.length} open on Workday${words.length ? ` matching "${words.join(' ')}"` : ''}`, ...roles.slice(0, ROLES_SHOWN).map(r => `  - ${[r.title, r.place, r.url].filter(Boolean).join(' · ')}`)].join('\n');
+      } catch {
+        return `${company}: the Workday site did not answer`;
+      }
+    }
     for (const slug of boardNames(company)) {
       const answers = await Promise.all(
         BOARDS.map(async board => {

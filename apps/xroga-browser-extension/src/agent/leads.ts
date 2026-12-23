@@ -558,7 +558,9 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
   }
   await store.set(all);
   return ok(
-    `leads · ${added.length} added, ${changed.length} updated; ${all.length} in the book.` +
+    `leads · ${added.length} added, ${changed.length} updated; ${all.length} in the book` +
+      // By kind of need, so a hunt for people who asked can count its explicit asks apart from inferred prospects.
+      `${((n = all.filter(l => l.intent === 'explicit').length) => ` (${n} explicit asks, ${all.length - n} prospects or unmarked)`)()}.` +
       (missed ? ` ${missed} not ${action === 'update' ? 'found: list them first and pass the id' : 'saved: each needs a name, company, e-mail, phone or link'}.` : '') +
       (stopped.length ? ` ${stopped.join(', ')} asked not to be contacted: do not write to them.` : '') +
       (rows.length <= 20 ? fit([...added, ...changed].map(line)) : ''),

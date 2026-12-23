@@ -60,6 +60,8 @@ import { toolsForRun } from '@src/agent/tools';
 import { skillFetch } from '@src/xroga/skill-fetch';
 import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
 import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
+import type { SourceStats } from '@src/agent/opportunities';
+import { judgeIntent } from '@src/agent/intent-judge';
 import { isStartOrResults } from '@src/browser-control/core/tools/web-search';
 import { AdaptiveCapacity } from './capacity';
 import { localContent } from '../local';
@@ -2220,6 +2222,7 @@ export class RunManager {
         // What this run already fetched; a new run starts empty, so every client hunt brings fresh results.
         const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
         const opportunityAnswers = new Map<string, unknown>();
+        const sourcesRefused = new Map<string, string>();
         const loop = new AgentLoop({
           effort,
           timings,
@@ -2330,8 +2333,14 @@ export class RunManager {
             if (call.toolName === 'find_opportunities') {
               return findOpportunities(call.input, {
                 signal,
+                judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
                 shown: opportunitiesShown,
                 kept: opportunityAnswers,
+                refused: sourcesRefused,
+                stats: {
+                  read: async () => ((await chrome.storage.local.get('xroga.sourceStats'))['xroga.sourceStats'] ?? {}) as SourceStats,
+                  write: async next => chrome.storage.local.set({ 'xroga.sourceStats': next }),
+                },
                 allowed: url => !isBlockedSite(url, this.permissions.blockedSites()),
                 wrap: text => session.wrap(text, { site: 'public posts and job boards' }),
               });

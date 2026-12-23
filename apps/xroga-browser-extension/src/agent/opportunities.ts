@@ -5,6 +5,8 @@
 import type { AgentTool } from './tools';
 import { buyingSignals, signalLine } from './intent';
 
+import type { Judged, PostForJudge } from './intent-judge';
+
 export interface Opportunity {
   source: string;
   title: string;
@@ -30,7 +32,8 @@ interface Source {
 }
 
 /** One public address; with a body it is a POST of that JSON (the few sources that only take a search that way). */
-type Ask = (url: string, post?: unknown) => Promise<unknown>;
+/** session: sent with the person's own cookies for that site, so a site that refuses signed-out readers answers as it does in their own tab. */
+type Ask = (url: string, post?: unknown, session?: boolean) => Promise<unknown>;
 
 const TIMEOUT_MS = 12_000;
 const TEXT_CHARS = 320;
@@ -121,6 +124,20 @@ export const SOURCES: Record<string, Source> = {
   hn_hiring: {
     about: 'this month’s Hacker News "Who is hiring?" thread',
     read: (q, ask, _since, limit) => hnThread('hn_hiring', /who is hiring/i, q, ask, limit),
+  },
+  reddit: {
+    // All of Reddit, newest first, read with the person's own Reddit session the way their tab reads it (Reddit refuses signed-out readers from many networks;
+    // Mochiscout reads Reddit through the person's browser for the same reason). Read only: nothing is posted or voted.
+    about: "Reddit posts across all communities, newest, read with the person's own Reddit session",
+    read: async (q, ask, since, limit) => {
+      const days = (Date.now() - since.getTime()) / 86_400_000;
+      const t = days <= 1 ? 'day' : days <= 7 ? 'week' : days <= 31 ? 'month' : 'year';
+      const found = await ask(`https://www.reddit.com/search.json?q=${enc(q)}&sort=new&t=${t}&limit=${Math.min(limit, 100)}&raw_json=1`, undefined, true);
+      return rows(obj(obj(found).data).children).map(c => {
+        const p = obj(obj(c).data);
+        return item('reddit', p.title, `${str(p.subreddit_name_prefixed)} · ${str(p.selftext)}`, `https://www.reddit.com${str(p.permalink)}`, p.author, Number(p.created_utc));
+      });
+    },
   },
   bluesky: {
     about: 'Bluesky posts',
@@ -249,7 +266,7 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
     '. One quick source among many for client hunting, job or freelance hunting and finding demand: never the whole hunt. Follow the route the person wants (direct businesses with emails, platforms, communities, niche boards). Marketplace listings are not direct clients, and a run whose leads nearly all come from one site is sent back. Then go on to the places in the person\'s own tabs (Reddit, LinkedIn posts, groups, forums, niche boards). ' +
     'Give several short queries in the words the other side would write ("need a web designer", "react contract", "looking for bookkeeper"); more queries find more. ' +
     'Results start with the closest matches of each source, and a later search leaves out what you already saw. Each has their address, author and any email in the post; judge each one (someone selling the same service is not a client). ' +
-    'For Reddit, LinkedIn, Facebook, Upwork and other sites not listed, also use web_search with site: (for example site:reddit.com) or open them in the person’s own tabs.',
+    'For LinkedIn, Facebook, X and other sites not listed, and Reddit when its source is refused, also use web_search with site: (for example site:reddit.com) or open them in the person’s own tabs.',
   parameters: {
     type: 'object',
     properties: {
@@ -259,6 +276,8 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
       perSource: { type: 'integer', minimum: 1, maximum: 100, description: 'Results asked of each source per query (default 25)' },
       withEmail: { type: 'boolean', description: 'Only posts that hold an email' },
       brief: { type: 'boolean', description: 'One line per post, no excerpt: many more per call' },
+      offer: { type: 'string', maxLength: 800, description: 'What the person sells: posts are judged for buyer intent' },
+      showAll: { type: 'boolean' },
     },
     required: ['queries'],
     additionalProperties: false,
@@ -300,6 +319,9 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}
 /** For tests: nothing is kept between runs any more (each run passes its own `kept`), so there is nothing to forget. */
 export function resetOpportunityCache(): void {}
 
+/** Per source, over past hunts on this device: searches, posts found, buyers (intent 60+ when judged), refusals and when last refused. */
+export type SourceStats = Record<string, { searches: number; found: number; buyers: number; refused: number; lastRefused?: string; why?: string }>;
+
 export interface OpportunityDeps {
   signal: AbortSignal;
   fetch?: typeof fetch;
@@ -307,6 +329,12 @@ export interface OpportunityDeps {
   allowed?: (url: string) => boolean;
   wrap(text: string): string;
   now?: () => number;
+  /** Sources that refused in this run (blocked, asked to slow down): not asked again in this run unless named. */
+  refused?: Map<string, string>;
+  /** What each source has given over past hunts on this device, read before and added to after each search (see SourceStats). */
+  stats?: { read(): Promise<SourceStats>; write(next: SourceStats): Promise<void> };
+  /** Buyer intent for many posts at once against what the person sells (see intent-judge.ts); without it posts are only ranked by their words. */
+  judge?: (offer: string, posts: PostForJudge[]) => Promise<Array<Judged | null>>;
   /** Addresses already shown in this run. A later search leaves them out, so it only brings new ones. */
   shown?: Set<string>;
   /**
@@ -321,7 +349,8 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const queries = [...new Set((Array.isArray(args.queries) ? args.queries : []).map(q => str(q).trim()).filter(q => q.length >= 2))];
   if (!queries.length) return { text: 'error INVALID_ARGUMENT: give at least one query', isError: true };
   const asked = (Array.isArray(args.sources) ? args.sources.map(str) : []).filter(id => id in SOURCES);
-  const ids = asked.length ? asked : Object.keys(SOURCES).filter(id => !SOURCES[id]!.marketplace);
+  const skipped = asked.length ? [] : [...(deps.refused ?? new Map<string, string>())].filter(([id]) => id in SOURCES);
+  const ids = asked.length ? asked : Object.keys(SOURCES).filter(id => !SOURCES[id]!.marketplace && !deps.refused?.has(id));
   const now = deps.now?.() ?? Date.now();
   const sinceDays = Number(args.sinceDays) >= 1 ? Math.floor(Number(args.sinceDays)) : 45;
   const since = new Date(now - sinceDays * 86_400_000);
@@ -329,7 +358,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const get = deps.fetch ?? fetch;
 
   const pending = new Map<string, Promise<unknown>>();
-  const ask: Ask = (url, post) => {
+  const ask: Ask = (url, post, session) => {
     const key = post === undefined ? url : `${url} ${JSON.stringify(post)}`;
     if (deps.kept?.has(key)) return Promise.resolve(deps.kept.get(key));
     const going = pending.get(key);
@@ -337,7 +366,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     const read = (async () => {
       if (deps.allowed && !deps.allowed(url)) throw new Error('blocked in Settings');
       const response = await get(url, {
-        credentials: 'omit',
+        credentials: session ? 'include' : 'omit',
         signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]),
         ...(post === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(post) }),
       });
@@ -362,7 +391,9 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
             .filter(o => /^https?:\/\//.test(o.url) && (!o.posted || o.posted >= since.toISOString().slice(0, 10) || id.startsWith('hn_')))
             .map(o => ({ ...o, query }));
         } catch (error) {
-          failed.set(id, deps.signal.aborted ? 'stopped' : error instanceof Error && error.name !== 'TimeoutError' ? error.message : 'no answer in time');
+          const why = deps.signal.aborted ? 'stopped' : error instanceof Error && error.name !== 'TimeoutError' ? error.message : 'no answer in time';
+          failed.set(id, why);
+          if (!deps.signal.aborted) deps.refused?.set(id, why);
           return [];
         }
       }),
@@ -394,7 +425,20 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     });
   // withEmail keeps only posts that carry an address, so a hunt that needs emails sees all of those at once instead of a page of mostly addressless posts.
   const reachable = args.withEmail === true ? unique.filter(o => (o.text.match(EMAIL)?.length ?? 0) > 0) : unique;
-  const fresh = deps.shown ? reachable.filter(o => !deps.shown!.has(o.url)) : reachable;
+  let fresh: Array<(typeof reachable)[number] & { judged?: Judged | null }> = deps.shown ? reachable.filter(o => !deps.shown!.has(o.url)) : reachable;
+  // offer: every new post is judged for buyer intent against what the person sells. Buyers come first, by intent; sellers, closed and unrelated posts are set
+  // aside and counted by kind, so a hunt that read 800 posts knows why each was kept or dropped.
+  const offer = str(args.offer).trim();
+  const setAside = new Map<string, number>();
+  let judgedCount = 0;
+  if (offer && deps.judge && fresh.length) {
+    const verdicts = await deps.judge(offer, fresh.map(o => ({ source: o.source, title: o.title, text: o.text, ...(o.posted ? { posted: o.posted } : {}) })));
+    fresh = fresh.map((o, i) => ({ ...o, judged: verdicts[i] ?? null }));
+    judgedCount = verdicts.filter(Boolean).length;
+    const keep = fresh.filter(o => !o.judged || o.judged.intent >= 30 || args.showAll === true);
+    for (const o of fresh) if (o.judged && o.judged.intent < 30 && args.showAll !== true) setAside.set(o.judged.kind, (setAside.get(o.judged.kind) ?? 0) + 1);
+    fresh = keep.sort((a, b) => (b.judged?.intent ?? 25) - (a.judged?.intent ?? 25) || b.score - a.score);
+  }
   const earlier = reachable.length - fresh.length;
   // brief: one line each (source, day, title, address, emails), so a single call shows well over a hundred posts instead of about fifty (a 200-client hunt saw
   // 47 of 853 per call and delivered 4 in 21 minutes, 2026-12-23).
@@ -406,7 +450,8 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   for (const o of fresh) bySource.set(o.source, [...(bySource.get(o.source) ?? []), o]);
   const order = [...bySource.keys()].sort((a, b) => Number(!!SOURCES[b].clients) - Number(!!SOURCES[a].clients) || (bySource.get(b)![0]!.score - bySource.get(a)![0]!.score));
   const all: typeof fresh = [];
-  for (let round = 0; all.length < fresh.length; round++) for (const id of order) { const o = bySource.get(id)![round]; if (o) all.push(o); }
+  if (judgedCount) all.push(...fresh);
+  else for (let round = 0; all.length < fresh.length; round++) for (const id of order) { const o = bySource.get(id)![round]; if (o) all.push(o); }
 
   const lines: string[] = [];
   let size = 0;
@@ -416,6 +461,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     const emails = [...new Set(o.text.match(EMAIL) ?? [])].slice(0, 5);
     const block = [
       `${shown + 1}. [${o.source}${o.posted ? ` · ${o.posted}` : ''}${o.author ? ` · ${o.author}` : ''}] ${o.title}`.trim(),
+      ...(o.judged ? [`   intent ${o.judged.intent} · ${o.judged.kind.replace(/_/g, ' ')}: ${o.judged.reason}`] : []),
       `   ${o.url}`,
       ...(emails.length ? [`   emails: ${emails.join(', ')}`] : SOURCES[o.source].reach ? [`   contact: ${SOURCES[o.source].reach}`] : []),
       ...(!brief && signalLine(buyingSignals(`${o.title} ${o.text}`, o.posted, new Date(now))) ? [`   ${signalLine(buyingSignals(`${o.title} ${o.text}`, o.posted, new Date(now)))}`] : []),
@@ -431,12 +477,35 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
 
   const count = new Map<string, number>();
   for (const o of all) count.set(o.source, (count.get(o.source) ?? 0) + 1);
+  let memory = '';
+  if (deps.stats) {
+    try {
+      const past = await deps.stats.read();
+      const next: SourceStats = { ...past };
+      const buyersBy = new Map<string, number>();
+      for (const o of all) if ((o.judged?.intent ?? 0) >= 60) buyersBy.set(o.source, (buyersBy.get(o.source) ?? 0) + 1);
+      for (const id of ids) {
+        const was = next[id] ?? { searches: 0, found: 0, buyers: 0, refused: 0 };
+        const why = failed.get(id);
+        next[id] = { ...was, searches: was.searches + 1, found: was.found + (count.get(id) ?? 0), buyers: was.buyers + (buyersBy.get(id) ?? 0), ...(why && why !== 'stopped' ? { refused: was.refused + 1, lastRefused: new Date(now).toISOString().slice(0, 10), why } : {}) };
+      }
+      await deps.stats.write(next);
+      // The sources that gave buyers before, best first, so the next searches lean on them; one line, past hunts only.
+      const best = Object.entries(past).filter(([, v]) => v.buyers > 0 || v.found > 0).sort((a, b) => b[1].buyers - a[1].buyers || b[1].found / b[1].searches - a[1].found / a[1].searches).slice(0, 8);
+      if (best.length) memory = `past hunts on this device: ${best.map(([id, v]) => `${id} ${v.buyers} buyers/${v.found} posts in ${v.searches} searches${v.lastRefused ? ` (refused ${v.lastRefused})` : ''}`).join(', ')}`;
+    } catch {
+      /* the memory is a help, never a reason to fail a search */
+    }
+  }
   const head = [
     `find_opportunities · ${all.length} found${shown < all.length ? `, the ${shown} closest shown (the rest match less well)` : ''} · last ${sinceDays} days`,
     ...(earlier ? [`${earlier} already shown earlier, left out`] : []),
+    ...(judgedCount ? [`judged for buyer intent: ${judgedCount}; set aside: ${[...setAside].map(([k, n]) => `${n} ${k.replace(/_/g, ' ')}`).join(', ') || 'none'} (showAll lists them)`] : []),
     ...(count.size ? [`by source: ${[...count].map(([id, n]) => `${id} ${n}`).join(', ')}`] : []),
     'Each entry is the post itself, with every e-mail address it holds: list it from here without opening its page. Sites that hide a buyer’s address hide it on the page too.',
     ...(failed.size ? [`not read: ${[...failed].map(([id, why]) => `${id} (${why})`).join(', ')}`] : []),
+    ...(skipped.length ? [`not asked again (refused earlier in this task; name it in sources to retry): ${skipped.map(([id]) => id).join(', ')}`] : []),
+    ...(memory ? [memory] : []),
   ];
   if (!all.length) return { text: [...head, earlier ? 'Nothing new. Try other words for more.' : 'Nothing matched. Try shorter or different words, or a longer sinceDays.'].join('\n'), isError: failed.size === ids.length };
   // Said last, where it is read just before the next step.
