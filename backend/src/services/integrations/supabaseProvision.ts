@@ -227,7 +227,7 @@ function readsErrorLogs(path: string): boolean {
   const asked = new URLSearchParams(query);
   return [...asked.keys()].join() === 'sql,iso_timestamp_start,iso_timestamp_end' && (Object.values(ERROR_LOGS) as string[]).includes(asked.get('sql')!);
 }
-const READ_ONLY_LOOK = /^\/projects\/[a-z0-9]{1,63}\/(?:types\/typescript\?included_schemas=public|advisors\/(?:security|performance))$/;
+const READ_ONLY_LOOK = /^\/projects\/[a-z0-9]{1,63}\/(?:types\/typescript\?included_schemas=public|advisors\/(?:security|performance)|functions)$/;
 
 async function mgmtFetch<T>(
   path: string,
@@ -320,6 +320,7 @@ export function supabaseProjectReads(accessToken: string, projectUrl: string, co
   return {
     types: async () => String((await read<{ types?: unknown }>('types/typescript?included_schemas=public')).types ?? ''),
     advice: async (kind: 'security' | 'performance') => (await read<{ lints?: unknown }>(`advisors/${kind}`)).lints ?? [],
+    functions: () => read<unknown>('functions'),
     errors: async (from: keyof typeof ERROR_LOGS) => {
       const now = Date.now();
       const query = new URLSearchParams({ sql: ERROR_LOGS[from], iso_timestamp_start: new Date(now - 86_400_000).toISOString(), iso_timestamp_end: new Date(now).toISOString() });

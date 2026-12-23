@@ -12,8 +12,9 @@ test('one advice about many tables is told once, the worst first', () => {
 });
 
 test('what could not be read is never told as fine', async () => {
-  const said = await describeDatabase({ errors: async () => [], types: async () => 'export type Database = { orders: 1 }\ntype DefaultSchema = helper', advice: async (kind) => { if (kind === 'security') throw new Error('403'); return []; } });
+  const said = await describeDatabase({ functions: async () => [{ slug: 'send-mail', status: 'ACTIVE', verify_jwt: false }], types: async () => 'export type Database = { orders: 1 }\ntype DefaultSchema = helper', advice: async (kind) => { if (kind === 'security') throw new Error('403'); return []; } });
   assert.match(said, /orders: 1/);
+  assert.match(said, /- send-mail \(anyone may call it/);
   assert.doesNotMatch(said, /helper/);
   assert.match(said, /Security advice could not be read/);
   assert.match(said, /no speed advice/);
