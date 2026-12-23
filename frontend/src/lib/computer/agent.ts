@@ -578,14 +578,20 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   try { return await work(); } finally { deps.timed?.({ ...clock, total: now() - began }); }
 }
 
-/** The one picture file a command that has ended well names by its full path. With several, the model says which it wants to see. */
+/** The one picture file a command that has ended well names, by its full path. With several, the model says which it wants to see. */
 export function pictureMade({ name, args, answer }: { name: string; args: Record<string, unknown>; answer: ToolAnswer }, started?: string): string | undefined {
   const result = (answer.result ?? {}) as { exitCode?: unknown; running?: unknown };
   if (!answer.ok || (name !== 'run' && name !== 'output') || result.exitCode !== 0 || result.running) return undefined;
   const command = String(name === 'run' ? args.command ?? '' : started ?? '');
   const named = [...command.matchAll(/(['"])([^'"\r\n]+?\.(?:png|jpe?g|webp|bmp))\1|([^\s'"]+\.(?:png|jpe?g|webp|bmp))(?=[\s;,)]|$)/gi)].map(match => match[2] ?? match[3]!);
-  const full = [...new Set(named)].filter(path => /^(?:[a-z]:[\\/]|\/)/i.test(path) && !/[*?$]/.test(path));
-  return full.length === 1 && named.every(path => path === full[0]) ? full[0] : undefined;
+  const path = named[0];
+  if (!path || named.some(other => other !== path) || /[*?$%]/.test(path)) return undefined;
+  const whole = /^(?:[a-z]:[\\/]|\/)/i;
+  if (whole.test(path)) return path;
+  // Named from the folder the command works in.
+  const folder = command.match(/^\s*(?:cd|Set-Location)\s+(?:-LiteralPath\s+)?(?:'([^']+)'|"([^"$]+)"|([^\s;&'"$]+))\s*(?:;|&&)/i);
+  const at = folder?.[1] ?? folder?.[2] ?? folder?.[3] ?? (name === 'run' && typeof args.cwd === 'string' ? args.cwd : '');
+  return whole.test(at) ? `${at.replace(/[\\/]+$/, '')}${at.includes('\\') ? '\\' : '/'}${path.replace(/^\.[\\/]/, '')}` : undefined;
 }
 
 /** The computer stopped answering (asleep, restarting, the helper closed). Nothing is asked of the model meanwhile:

@@ -434,4 +434,6 @@ test('only one picture with a full path counts as the one a command made', () =>
   assert.equal(made('python draw.py --out chart.png'), undefined);
   assert.equal(made('ffmpeg -i C:\\v.mp4 C:\\v\\f_%03d.mp4'), undefined);
   assert.equal(made('Remove-Item "$d\\x.png"'), undefined);
+  assert.equal(made("cd 'C:\\my chair'; blender -b --python scene.py -- --out p8.png --quick"), 'C:\\my chair\\p8.png');
+  assert.equal(made('cd /home/me && python draw.py ./out/chart.png'), '/home/me/out/chart.png');
 });

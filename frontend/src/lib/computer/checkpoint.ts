@@ -94,3 +94,19 @@ export function savedTask(request: string): SavedTask | undefined {
     return task?.turns?.length && (same(task.request) === same(request) || /^(continue|resume|carry on|go on)\b.{0,20}$/i.test(request.trim())) ? task : undefined;
   } catch { return undefined; }
 }
+
+/** What a task of this conversation that was stopped had already done, for the message that follows it: without it, the next
+ *  worker looks again for the same programs and files (live run, 2026-12-23). Its own steps only, each once, the latest kept. */
+export function stoppedTask(request: string, earlier: string[], describe: (tool: string, args: Record<string, unknown>) => string): string[] {
+  const task = readTask();
+  if (!task?.turns?.length || task.request === request || !earlier.some(line => line.includes(`Person: ${task.request.trim()}`))) return [];
+  const steps = new Map<string, string>();
+  for (const turn of task.turns) {
+    if (turn.tool === 'info' && !Object.keys(turn.args).length) continue;
+    const what = describe(turn.tool, turn.args).replace(/\s+/g, ' ').slice(0, 400);
+    steps.delete(what);
+    steps.set(what, turn.result.startsWith('Failed:') ? 'failed' : 'worked');
+  }
+  if (!steps.size) return [];
+  return [`Fact: an earlier task of this chat was stopped before it ended: "${task.request.slice(0, 500)}". Its files are still there. What it did, so that nothing is looked for or made again (each once, latest last):\n${[...steps].slice(-20).map(([what, how]) => `- ${what} (${how})`).join('\n')}`];
+}

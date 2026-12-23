@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addArtifact, beginGoal, checkpoint, clearCheckpoint, markBlocked, markDone, renderCheckpoint, dropTask, keepTask, savedTask, setCheckpointOwner, setRemaining } from './checkpoint';
+import { addArtifact, beginGoal, checkpoint, clearCheckpoint, markBlocked, markDone, renderCheckpoint, dropTask, keepTask, savedTask, setCheckpointOwner, stoppedTask, setRemaining } from './checkpoint';
 import { runBrowserTask } from './handoff';
 import { saveBuild } from './saveBuild';
 
@@ -93,4 +93,18 @@ test('a brand-new task is never handed over as if it were already finished', () 
   markDone('made the folder');
   assert.match(renderCheckpoint()[0]!, /Done:\n- made the folder[\s\S]*Next: Nothing is left unless/);
   clearCheckpoint();
+});
+
+test('a message after Stop is told what the stopped task of the same chat did, and nothing of another chat', () => {
+  const data = new Map<string, string>();
+  setCheckpointOwner('stopped-owner', { getItem: k => data.get(k) ?? null, setItem: (k, v) => { data.set(k, v); }, removeItem: k => { data.delete(k); } });
+  const run = { tool: 'run', args: { command: 'blender scene.py' }, result: '{"exitCode":0}' };
+  keepTask({ request: 'make a chair', turns: [run, { tool: 'edit', args: { path: 's.py' }, result: 'Failed: not found' }, run, { tool: 'info', args: {}, result: 'note' }] });
+  const say = (tool: string, args: Record<string, unknown>) => `${tool} ${String(args.command ?? args.path ?? '')}`;
+  const [note] = stoppedTask('the back is floating', ['Person: make a chair\nYou: You stopped this reply.'], say);
+  assert.match(note!, /stopped before it ended: "make a chair"/);
+  assert.match(note!, /- edit s\.py \(failed\)\n- run blender scene\.py \(worked\)$/);
+  assert.deepEqual(stoppedTask('the back is floating', ['Person: hello'], say), []);
+  assert.deepEqual(stoppedTask('make a chair', ['Person: make a chair'], say), []);
+  dropTask();
 });
