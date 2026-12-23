@@ -480,3 +480,11 @@ test('the time of the task travels as numbers only', () => {
   assert.ok(computerStepSchema.safeParse({ ...step, clock: { total: 5, model: 1, tools: 1, person: 0, steps: 1, asks: 1 } }).success);
   assert.ok(!computerStepSchema.safeParse({ ...step, clock: { total: 5, model: 1, tools: 1, person: 0, steps: 1, asks: 1, note: 'text' } }).success);
 });
+
+test('the joined-parts check for 3D work reaches the model exactly as it runs in Blender', async () => {
+  const { COMPUTER_SKILLS } = await import('./computerSkills.js') as unknown as { COMPUTER_SKILLS: Array<{ id: string; body: string }> };
+  const body = COMPUTER_SKILLS.find(skill => skill.id === 'blender-render')!.body;
+  assert.match(body, /^def apart\(parts, gap=0\.002\):\r?\n    dg = bpy/m);
+  assert.match(body, /f'CHECK NOT JOINED, \{len\(groups\)\} separate pieces: \{groups\[1:\]\}'/);
+  assert.match(body, /to_track_quat\('Z', 'Y'\)/);
+});
