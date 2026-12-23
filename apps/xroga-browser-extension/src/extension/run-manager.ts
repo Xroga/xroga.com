@@ -2331,7 +2331,11 @@ export class RunManager {
               });
             }
             if (call.toolName === 'find_opportunities') {
+              // The person's latest request: the yardstick for buyer intent when the call names no offer.
+              const said = (await activeBranch(conversationId).catch(() => [])).findLast(e => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
+              const request = said?.type === 'message' ? said.message.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('\n') : '';
               return findOpportunities(call.input, {
+                request,
                 signal,
                 judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
                 shown: opportunitiesShown,

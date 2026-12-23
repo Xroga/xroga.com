@@ -269,7 +269,8 @@ function matching(all: Lead[], args: Row, today: string): Lead[] {
   return all.filter(lead => {
     if (stage && lead.stage !== stage) return false;
     if (args.due && !(lead.nextFollowUp && lead.nextFollowUp <= today)) return false;
-    if (text(args.intent) && lead.intent !== text(args.intent)) return false;
+    // Only a real intent value filters: a sentence put in the field ("show ranked leads") is not a filter, and must not empty the list.
+    if (['explicit', 'strong_inferred', 'weak_inferred'].includes(text(args.intent)) && lead.intent !== text(args.intent)) return false;
     if (text(args.buyer) && lead.buyer !== text(args.buyer)) return false;
     if (typeof args.has_email === 'boolean' && !!lead.email !== args.has_email) return false;
     if (!words.length) return true;
@@ -522,6 +523,7 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
     const found = matching(all, args, today);
     const hit = (l: Lead) => avoid.find(w => low([l.name, l.company, l.fit, l.evidence, l.source, l.buyer, ...(l.tags ?? [])].join(' ')).includes(w));
     const flagged = found.filter(hit);
+    if (!found.length && all.length) return ok(`leads · none of the ${all.length} saved leads match that filter; call rank with no filter to rank them all.`);
     return ok(rankLeads(found.filter(l => !hit(l)), today) + (flagged.length ? `\nleft out because the profile says to avoid them: ${flagged.map(l => `${l.id} (${hit(l)})`).join(', ')}` : ''));
   }
   if (action === 'csv') {

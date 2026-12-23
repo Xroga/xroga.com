@@ -35,3 +35,15 @@ describe('leads enrich', () => {
     expect(out.text).toContain('names no website of its own');
   });
 });
+
+describe('leads rank filter', () => {
+  it('ignores a sentence put in the intent filter instead of ranking nothing', async () => {
+    const { manageLeads } = await import('../leads');
+    let book: Lead[] = [];
+    const store = { get: async () => book, set: async (next: Lead[]) => { book = next; } };
+    await manageLeads({ action: 'save', leads: [{ company: 'Acme', website: 'https://acme.example' }] }, store as never);
+    const out = await manageLeads({ action: 'rank', intent: 'Show ranked leads with reasons' }, store as never);
+    expect(out.text).not.toContain('nothing to rank');
+    expect(out.text).toContain('Acme');
+  });
+});

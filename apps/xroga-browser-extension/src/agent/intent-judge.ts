@@ -64,16 +64,31 @@ export function intentPrompt(posts: PostForJudge[]): string {
     .join('\n');
 }
 
-/** Reads the reply's lines; a post without a readable line is left unjudged (null), never guessed. */
+/** A score for a kind when the reply leaves the number out. */
+const KIND_INTENT: Record<IntentKind, number> = {
+  asks_for_service: 85, asks_recommendation: 75, asks_quote: 75, replacing_vendor: 70, urgent_problem: 75, outsourcing: 70,
+  hiring_staff: 45, business_change: 35, seller: 5, closed: 5, unrelated: 5,
+};
+
+/**
+ * Reads the reply's lines in whatever order the fields come ("3|seller|5|…", "3|92|asks_for_service|…", "3. asks_quote | …"): the post number first,
+ * a known kind anywhere, a 0-100 number if given (else the kind's usual score), and the longest other field as the reason. A post without a readable line
+ * is left unjudged (null), never guessed.
+ */
 export function parseJudged(reply: string, count: number): Array<Judged | null> {
   const out: Array<Judged | null> = new Array(count).fill(null);
-  for (const line of reply.split(/\r?\n/)) {
-    const m = /^\s*(\d+)\s*\|\s*(\d{1,3})\s*\|\s*([a-z_]+)\s*\|\s*(.*)$/.exec(line);
+  for (const raw of reply.split(/\r?\n/)) {
+    const line = raw.replace(/^[\s*#>-]+/, '');
+    const m = /^(\d{1,4})\s*[|.):]\s*(.*)$/.exec(line);
     if (!m) continue;
     const n = Number(m[1]) - 1;
-    const kind = m[3] as IntentKind;
-    if (n < 0 || n >= count || out[n] || !INTENT_KINDS.includes(kind)) continue;
-    out[n] = { intent: Math.max(0, Math.min(100, Number(m[2]))), kind, reason: m[4]!.trim().slice(0, 160) };
+    if (n < 0 || n >= count || out[n]) continue;
+    const fields = m[2]!.split('|').map(f => f.trim()).filter(Boolean);
+    const kind = fields.map(f => f.toLowerCase().replace(/[\s-]+/g, '_')).find((f): f is IntentKind => (INTENT_KINDS as readonly string[]).includes(f));
+    if (!kind) continue;
+    const num = fields.find(f => /^\d{1,3}$/.test(f));
+    const reason = fields.filter(f => f !== num && f.toLowerCase().replace(/[\s-]+/g, '_') !== kind).sort((a, b) => b.length - a.length)[0] ?? '';
+    out[n] = { intent: num === undefined ? KIND_INTENT[kind] : Math.max(0, Math.min(100, Number(num))), kind, reason: reason.slice(0, 160) };
   }
   return out;
 }

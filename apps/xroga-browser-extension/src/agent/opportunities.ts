@@ -329,6 +329,8 @@ export interface OpportunityDeps {
   allowed?: (url: string) => boolean;
   wrap(text: string): string;
   now?: () => number;
+  /** The person's request for this task, used to judge buyer intent when a call gives no offer. */
+  request?: string;
   /** Sources that refused in this run (blocked, asked to slow down): not asked again in this run unless named. */
   refused?: Map<string, string>;
   /** What each source has given over past hunts on this device, read before and added to after each search (see SourceStats). */
@@ -428,7 +430,8 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   let fresh: Array<(typeof reachable)[number] & { judged?: Judged | null }> = deps.shown ? reachable.filter(o => !deps.shown!.has(o.url)) : reachable;
   // offer: every new post is judged for buyer intent against what the person sells. Buyers come first, by intent; sellers, closed and unrelated posts are set
   // aside and counted by kind, so a hunt that read 800 posts knows why each was kept or dropped.
-  const offer = str(args.offer).trim();
+  // Without an offer the person's own request is the yardstick: every search is judged for buyers, not only those where the model remembered to say it.
+  const offer = str(args.offer).trim() || (deps.request ?? '').trim();
   const setAside = new Map<string, number>();
   let judgedCount = 0;
   if (offer && deps.judge && fresh.length) {

@@ -8,6 +8,9 @@ describe('buyer intent', () => {
     expect(out[0]).toEqual({ intent: 92, kind: 'asks_for_service', reason: 'wants a new shop site' });
     expect(out[1]).toBeNull();
     expect(out[2]?.kind).toBe('seller');
+    const loose = parseJudged('1|wants to buy a website for their bakery|asks_for_service|Requests a bakery site\n2. seller | 7 | advertising', 2);
+    expect(loose[0]).toEqual({ intent: 85, kind: 'asks_for_service', reason: 'wants to buy a website for their bakery' });
+    expect(loose[1]).toEqual({ intent: 7, kind: 'seller', reason: 'advertising' });
     expect(intentPrompt([{ source: 'reddit', title: 'T', text: 'x'.repeat(2000) }]).length).toBeLessThan(900);
   });
 
@@ -50,5 +53,17 @@ describe('source memory', () => {
     const second = await findOpportunities({ queries: ['web developer'] }, deps);
     expect(fetch.mock.calls.some(([u]) => String(u).includes('bsky'))).toBe(false);
     expect(second.text).toContain('not asked again');
+  });
+});
+
+describe('judging without an offer', () => {
+  const now = () => Date.parse('2026-12-17T00:00:00Z');
+  beforeEach(() => resetOpportunityCache());
+  it("uses the person's request when the call names no offer", async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ hits: [{ objectID: '1', title: 'Need a web designer', story_text: '', author: 'a', created_at: '2026-12-15T00:00:00Z' }] }), { status: 200 }));
+    const judge = vi.fn(async (_o: string, posts: unknown[]) => posts.map(() => ({ intent: 88, kind: 'asks_for_service' as const, reason: 'asks' })));
+    const out = await findOpportunities({ queries: ['web designer'], sources: ['hackernews'] }, { signal: new AbortController().signal, fetch: fetch as never, wrap: t => t, now, judge, request: 'find me 50 clients who need a website' });
+    expect(judge.mock.calls[0]?.[0]).toBe('find me 50 clients who need a website');
+    expect(out.text).toContain('intent 88');
   });
 });

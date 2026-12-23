@@ -41,6 +41,9 @@ import { LEADS_TOOL, manageLeads } from '@src/agent/leads';
 import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
 import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/agent/prospects';
 import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
+import type { SourceStats } from '@src/agent/opportunities';
+import { judgeIntent } from '@src/agent/intent-judge';
+import type { ResolvedModel } from '@src/agent/run';
 import { PARALLEL_TOOLS } from '@src/extension/parallel-workers';
 import { FIND_SKILL_TOOL, READ_SKILL_TOOL } from '@src/agent/skill-catalog';
 import { MENU_PATH_TOOL } from '@src/agent/menu-path';
@@ -237,8 +240,17 @@ async function runOne(
     : toolsForRun({ disabled: args.tools === 'short' ? SHORT_TOOLS_OFF : [], vision: profile.vision, pointAt: true, agentTools: args.batch === false ? [PLAN_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] : [PLAN_TOOL, BATCH_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] });
   const { tools, full } = args.deferTools === false ? { tools: all, full: undefined } : startingTools(all, task.task);
   const opportunitiesShown = new Set<string>();
+  let evalSourceStats: SourceStats = {};
   const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
   const opportunityAnswers = new Map<string, unknown>();
+  const sourcesRefused = new Map<string, string>();
+  const evalModel: ResolvedModel = {
+    ref: { providerId: args.kind, model: args.model },
+    chat,
+    profile,
+    reasoning: args.reasoning ?? 'none',
+    ...(args.reasoning ? {} : { reasoningDropped: true }),
+  } as ResolvedModel;
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), (args.runMinutes ?? 5) * 60_000);
   const timings = new RunTimings();
@@ -247,13 +259,7 @@ async function runOne(
     timings,
     conversationId: conversation.id,
     runId: 'eval',
-    model: {
-      ref: { providerId: args.kind, model: args.model },
-      chat,
-      profile,
-      reasoning: args.reasoning ?? 'none',
-      ...(args.reasoning ? {} : { reasoningDropped: true }),
-    },
+    model: evalModel,
     system: args.guidance === 'lean' ? LEAN_PROMPT : agentSystemPrompt({ tools: tools.map(t => t.name) }),
     tools,
     fullTools: full,
@@ -265,7 +271,18 @@ async function runOne(
       if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session), signal, fetchHtml });
       if (call.toolName === 'find_businesses') return findBusinesses(call.input, { signal, kept: businessLists, wrap: text => session.wrap(text, { site: 'OpenStreetMap' }) });
       if (call.toolName === 'find_hiring') return findHiring(call.input, { signal, wrap: text => session.wrap(text, { site: 'public job boards' }) });
-      if (call.toolName === 'find_opportunities') return findOpportunities(call.input, { signal, shown: opportunitiesShown, kept: opportunityAnswers, wrap: text => session.wrap(text, { site: 'public posts and job boards' }) });
+      if (call.toolName === 'find_opportunities')
+        return findOpportunities(call.input, {
+          signal,
+          shown: opportunitiesShown,
+          kept: opportunityAnswers,
+          refused: sourcesRefused,
+          request: task.task,
+          judge: (offer, posts) => judgeIntent(evalModel, offer, posts, signal),
+          // Each eval run starts from an empty memory, as a fresh install would, and keeps it for the run.
+          stats: { read: async () => evalSourceStats, write: async next => void (evalSourceStats = next) },
+          wrap: text => session.wrap(text, { site: 'public posts and job boards' }),
+        });
       if (call.toolName !== 'delegate') return { text: `${call.toolName} is not available in this test`, isError: true };
       const { jobs, problems } = parseJobs(call.input);
       return jobs.length ? runSubagents({ layer: layerPort(session), signal }, jobs, problems) : { text: problems.join(' '), isError: true };
