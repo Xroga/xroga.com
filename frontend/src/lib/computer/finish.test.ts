@@ -201,3 +201,22 @@ test('an answer given ahead is dropped, and the model asked, whenever the record
     assert.match(outcome.answer, /The model looked/, why);
   }
 });
+
+test('while a long reply is being written the person is told so, and not after it came', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const heard: boolean[] = [];
+  let reply!: (value: Reply) => void;
+  const run = runTask({
+    step: () => new Promise<Reply>(resolve => { reply = resolve; }), tool: async () => ({ ok: true }), approve: async () => true, onStep: () => undefined,
+    onProgress: event => { if (event.phase === 'thinking') heard.push(Boolean(event.writing)); },
+  }, signal());
+  await Promise.resolve();
+  t.mock.timers.tick(14_000);
+  assert.deepEqual(heard, [false]);
+  t.mock.timers.tick(1_000);
+  assert.deepEqual(heard, [false, true]);
+  reply({ done: 'Here it is.', status: 'question' });
+  await run;
+  t.mock.timers.tick(60_000);
+  assert.deepEqual(heard, [false, true]);
+});

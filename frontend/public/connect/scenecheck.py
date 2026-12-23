@@ -488,7 +488,7 @@ def motion(only, sight, count, still, say, facts):
                     say(f'CHECK bone changes length: {rig.name} {b} between {mm(a)} and {mm(c)}')
 
 
-def check(only=None, tol=None, frames=24, out=None):
+def check(only=None, tol=None, frames=24, out=None, name=None):
     began = time.time()
     lines, facts = [], {}
 
@@ -514,11 +514,12 @@ def check(only=None, tol=None, frames=24, out=None):
     structure(parts, sight, say, facts)
     surfaces(parts, say, facts)
     looks(parts, say, facts)
-    if not only:
+    # A model file has no camera or lights of its own: those belong to the program that shows it.
+    if not only and not name:
         framing(parts, say, facts)
     motion(only, sight, frames, parts, say, facts)
     facts['open'] = sum(line.startswith(OPEN) for line in lines)
-    name = os.path.basename(bpy.data.filepath) or 'scene'
+    name = name or os.path.basename(bpy.data.filepath) or 'scene'
     say(f'CHECK RESULT {name}: ' + (f"{facts['open']} open" if facts['open'] else 'nothing open') + f' ({time.time() - began:.1f} s)')
     facts['lines'] = lines
     if out:
@@ -536,7 +537,18 @@ def load(path):
            'usdc': bpy.ops.wm.usd_import, 'usdz': bpy.ops.wm.usd_import}.get(kind)
     if how is None:
         sys.exit(f'CHECK cannot read a .{kind} file')
-    how(filepath=os.path.abspath(path))
+    try:
+        how(filepath=os.path.abspath(path))
+    except RuntimeError as problem:
+        sys.exit(f'CHECK the file cannot be opened: {str(problem).strip()}\nCHECK RESULT {os.path.basename(path)}: 1 open')
+
+    # Some files (STL most of all) hold everything as one mesh: its separate pieces are what can hang free.
+    meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+    if len(meshes) == 1 and len(meshes[0].data.polygons) <= MOST_POLYGONS:
+        bpy.ops.object.select_all(action='DESELECT')
+        meshes[0].select_set(True)
+        bpy.context.view_layer.objects.active = meshes[0]
+        bpy.ops.mesh.separate(type='LOOSE')
 
 
 if __name__ == '__main__':
@@ -544,8 +556,9 @@ if __name__ == '__main__':
 
     def option(name, default=None):
         return args[args.index(name) + 1] if name in args else default
-    if args and not args[0].startswith('--'):
-        load(args[0])
+    model = args[0] if args and not args[0].startswith('--') else None
+    if model:
+        load(model)
     which = option('--only')
     check(only=[w.strip() for w in which.split(',')] if which else None, tol=float(option('--tol') or 0) or None,
-          frames=int(option('--frames', 24)), out=option('--json'))
+          frames=int(option('--frames', 24)), out=option('--json'), name=os.path.basename(model) if model else None)

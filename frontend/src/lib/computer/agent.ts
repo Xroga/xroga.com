@@ -425,7 +425,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     proven = undefined;
     if (!queued && !early) deps.onProgress?.({ phase: 'thinking' });
     const asked = now();
-    const reply: Reply = queued ?? early ?? await askStep(deps, turns, signal, picture, undefined, { ...clock, total: asked - began });
+    // A whole scene or document takes a minute or more to write: the person is told that it is being written.
+    const writing = queued || early ? undefined : setTimeout(() => deps.onProgress?.({ phase: 'thinking', writing: true }), 15_000);
+    const reply: Reply = queued ?? early ?? await askStep(deps, turns, signal, picture, undefined, { ...clock, total: asked - began }).finally(() => clearTimeout(writing));
     if (!queued && !early) { clock.asks += 1; clock.model += now() - asked; }
     signal.throwIfAborted();
     if (reply.workspace && !turns.length) return null;

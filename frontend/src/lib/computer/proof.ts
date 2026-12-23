@@ -44,7 +44,11 @@ export function unsettled(turns: Turn[]): string[] {
   const last = new Map<string, number>();
   for (const turn of turns) {
     if (turn.tool === 'info') continue;
-    for (const [, name, count] of turn.result.matchAll(/CHECK RESULT ([^\n\r"]{1,200}?): (\d+|nothing) open/g)) last.set(name, Number(count) || 0);
+    for (const [, name, count] of turn.result.matchAll(/CHECK RESULT ([^\n\r"]{1,200}?): (\d+|nothing) open/g)) {
+      // Measured inside the script before it was saved, a scene has no name yet; the saved file is the same scene.
+      if (/\.blend$/i.test(name)) last.delete('scene');
+      last.set(name, Number(count) || 0);
+    }
   }
   return [...last].filter(([, count]) => count > 0).map(([name, count]) => `${name} (${count})`);
 }

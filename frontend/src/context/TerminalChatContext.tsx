@@ -3062,7 +3062,7 @@ const stopRequestedRunIdRef =
             else if (event.phase === 'planEnd') { if (plan.length) showPlan(event.complete ? plan.length + 1 : planAt, event.complete ? undefined : 'failed'); }
             else if (event.phase === 'say') pushTerminalEvent('progress', { agent: 'session', status: 'reasoning_summary', activityId: `computer-say-${steps}`, message: event.text, swarmActivity: event.text });
             else if (event.phase === 'waiting') workOnThought(event.what === 'computer' ? 'Waiting for your computer to answer' : steps ? 'Working out the next step' : 'Understanding your request');
-            else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Understanding your request');
+            else if (event.phase === 'thinking') workOnThought(event.writing ? 'Writing the next piece of work. A large one takes a minute or two' : steps ? 'Working out the next step' : 'Understanding your request');
             else if (event.phase === 'doing') { steps += 1; leadActed = true; workOnThought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
             else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
           }, {
