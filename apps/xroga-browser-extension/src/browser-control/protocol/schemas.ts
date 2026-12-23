@@ -243,11 +243,12 @@ export const DemoArgsSchema = z.strictObject({
 
 export const ExtractRowsArgsSchema = z.strictObject({
   ...readCommon,
-  scope: z.string().max(120).optional().describe('Only the region, table or section with this name; default: the whole page'),
+  scope: z.string().max(120).optional().describe('Only the region, table or section with this name'),
   table: z.number().int().min(1).optional().describe('Only the Nth table found'),
   maxRows: z.number().int().min(1).max(50_000).optional(),
   cards: z.string().max(200).optional().describe('CSS selector of repeated cards'),
   fields: z.record(z.string().max(60), z.string().max(200)).optional().describe('column to selector in a card; sel@attr reads an attribute'),
+  thread: z.boolean().optional(),
 });
 
 export const WebSearchArgsSchema = z.strictObject({

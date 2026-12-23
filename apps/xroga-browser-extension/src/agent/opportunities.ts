@@ -207,6 +207,48 @@ export const SOURCES: Record<string, Source> = {
       }).filter((o): o is Opportunity => o !== null);
     },
   },
+  findtender: {
+    about: 'Larger UK tenders (Find a Tender, buyer e-mail)',
+    clients: true,
+    read: async (_q, ask, since) => {
+      const out: Opportunity[] = [];
+      // Every page of the window: the date range bounds it, and the next page is the API's own cursor.
+      let url: string | undefined = `https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages?updatedFrom=${since.toISOString().slice(0, 19)}&stages=tender&limit=100`;
+      const seen = new Set<string>();
+      // One tender is published again at each change (a new release under the same ocid): only its newest release is kept, as OCDS Kit compiles records (BSD, idea only).
+      const newest = new Map<string, Record<string, unknown>>();
+      while (url && !seen.has(url)) {
+        seen.add(url);
+        const page = obj(await ask(url));
+        for (const r of rows(page.releases)) {
+          const key = str(r.ocid) || str(r.id);
+          const had = newest.get(key);
+          if (!had || str(r.date) > str(had.date)) newest.set(key, r);
+        }
+        url = str(obj(page.links).next) || undefined;
+      }
+      {
+        for (const r of newest.values()) {
+          const tender = obj(r.tender);
+          const ends = str(obj(tender.tenderPeriod).endDate);
+          if ((ends && Date.parse(ends) < Date.now()) || (str(tender.status) && str(tender.status) !== 'active')) continue;
+          const buyer = obj(rows(r.parties).find(p => Array.isArray(obj(p).roles) && (obj(p).roles as unknown[]).includes('buyer')));
+          const contact = obj(buyer.contactPoint);
+          const value = obj(tender.value);
+          const id = str(r.id);
+          out.push(item(
+            'findtender',
+            `${str(tender.title)} (${str(buyer.name)})`,
+            `${str(tender.description)} ${value.amount ? `Value ${str(value.amount)} ${str(value.currency)}.` : ''} ${ends ? `Bids close ${ends.slice(0, 10)}.` : ''} ${str(contact.email) ? `Contact ${str(contact.email)}.` : ''}`,
+            `https://www.find-tender.service.gov.uk/Notice/${id.replace(/^ocds-[^-]+-/, '')}`,
+            buyer.name,
+            r.date,
+          ));
+        }
+      }
+      return out;
+    },
+  },
   eutenders: {
     about: 'EU public bodies asking for a supplier (TED tender notices, all member states); name the service, e.g. "software development", "graphic design"',
     clients: true,
@@ -323,7 +365,33 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}
 export function resetOpportunityCache(): void {}
 
 /** Per source, over past hunts on this device: searches, posts found, buyers (intent 60+ when judged), refusals and when last refused. */
-export type SourceStats = Record<string, { searches: number; found: number; buyers: number; refused: number; lastRefused?: string; why?: string }>;
+/**
+ * What each place has given over past hunts on this device (chrome.storage.local, this browser profile only; never shared). Built-in sources and every forum or
+ * feed the agent found are kept the same way, so a place that gave buyers is tried again and one that gave nothing is not leaned on; unknown places stay open.
+ */
+export type SourceStats = Record<string, {
+  searches: number; found: number; buyers: number; refused: number; lastRefused?: string; why?: string;
+  /** The address to search again (forums and feeds the agent found). */
+  address?: string;
+  /** Day of the last search, and the newest post date it has given. */
+  lastExploredAt?: string; newestPost?: string;
+  /** Posts that carried an e-mail, and posts judged suspicious. */
+  withEmail?: number; suspicious?: number;
+  /** Writing systems seen in its posts (Latin, Arabic, Devanagari, ...): which languages it serves, read from the text, not from a list of words. */
+  scripts?: string[];
+}>;
+
+/** The writing system of a text, by the Unicode script of most of its letters. */
+export function scriptOf(text: string): string | null {
+  const counts = new Map<string, number>();
+  for (const [name, re] of [['Latin', /\p{Script=Latin}/u], ['Arabic', /\p{Script=Arabic}/u], ['Devanagari', /\p{Script=Devanagari}/u], ['Cyrillic', /\p{Script=Cyrillic}/u], ['Han', /\p{Script=Han}/u],
+    ['Hiragana/Katakana', /[\p{Script=Hiragana}\p{Script=Katakana}]/u], ['Hangul', /\p{Script=Hangul}/u], ['Greek', /\p{Script=Greek}/u], ['Hebrew', /\p{Script=Hebrew}/u], ['Thai', /\p{Script=Thai}/u], ['Bengali', /\p{Script=Bengali}/u]] as const) {
+    let n = 0;
+    for (const ch of text.slice(0, 600)) if (re.test(ch)) n++;
+    if (n) counts.set(name, n);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
 
 export interface OpportunityDeps {
   signal: AbortSignal;
@@ -567,15 +635,25 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
       const next: SourceStats = { ...past };
       const buyersBy = new Map<string, number>();
       for (const o of all) if ((o.judged?.intent ?? 0) >= 60) buyersBy.set(o.source, (buyersBy.get(o.source) ?? 0) + 1);
-      for (const id of ids) {
+      // Forums and feeds the agent found are places too: kept under their own name with the address to search again.
+      const found = [...forums.map(f => [`forum ${new URL(f).host}`, f] as const), ...feeds.map(f => [`feed ${originOf(f) ? new URL(originOf(f)!).host : f}`, f] as const)];
+      const day = new Date(now).toISOString().slice(0, 10);
+      for (const [id, address] of [...ids.map(i => [i, undefined] as const), ...found]) {
+        const mine = all.filter(o => o.source === id);
         const was = next[id] ?? { searches: 0, found: 0, buyers: 0, refused: 0 };
         const why = failed.get(id);
-        next[id] = { ...was, searches: was.searches + 1, found: was.found + (count.get(id) ?? 0), buyers: was.buyers + (buyersBy.get(id) ?? 0), ...(why && why !== 'stopped' ? { refused: was.refused + 1, lastRefused: new Date(now).toISOString().slice(0, 10), why } : {}) };
+        const newest = mine.map(o => o.posted ?? '').filter(Boolean).sort().at(-1);
+        const scripts = [...new Set([...(was.scripts ?? []), ...mine.map(o => scriptOf(`${o.title} ${o.text}`)).filter((x): x is string => !!x)])].slice(0, 8);
+        next[id] = { ...was, ...(address ? { address } : {}), lastExploredAt: day, ...(newest && newest > (was.newestPost ?? '') ? { newestPost: newest } : {}),
+          withEmail: (was.withEmail ?? 0) + mine.filter(o => /[\w.+-]+@[\w-]+\.[\w.-]+/.test(o.text)).length,
+          suspicious: (was.suspicious ?? 0) + mine.filter(o => o.judged?.kind === 'suspicious').length,
+          ...(scripts.length ? { scripts } : {}),
+          searches: was.searches + 1, found: was.found + (count.get(id) ?? 0), buyers: was.buyers + (buyersBy.get(id) ?? 0), ...(why && why !== 'stopped' ? { refused: was.refused + 1, lastRefused: new Date(now).toISOString().slice(0, 10), why } : {}) };
       }
       await deps.stats.write(next);
       // The sources that gave buyers before, best first, so the next searches lean on them; one line, past hunts only.
       const best = Object.entries(past).filter(([, v]) => v.buyers > 0 || v.found > 0).sort((a, b) => b[1].buyers - a[1].buyers || b[1].found / b[1].searches - a[1].found / a[1].searches).slice(0, 8);
-      if (best.length) memory = `past hunts on this device: ${best.map(([id, v]) => `${id} ${v.buyers} buyers/${v.found} posts in ${v.searches} searches${v.lastRefused ? ` (refused ${v.lastRefused})` : ''}`).join(', ')}`;
+      if (best.length) memory = `past hunts on this device: ${best.map(([id, v]) => `${id}${v.address ? ` <${v.address}>` : ''} ${v.buyers} buyers/${v.found} posts in ${v.searches} searches${v.withEmail ? `, ${v.withEmail} with an e-mail` : ''}${v.suspicious ? `, ${v.suspicious} suspicious` : ''}${v.newestPost ? `, newest ${v.newestPost}` : ''}${v.scripts?.length ? `, ${v.scripts.join('/')}` : ''}${v.lastRefused ? ` (refused ${v.lastRefused})` : ''}`).join(', ')}. Places found before can be passed again as forums or feeds; new places are always worth trying too.`;
     } catch {
       /* the memory is a help, never a reason to fail a search */
     }
@@ -589,6 +667,8 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     ...(failed.size ? [`not read: ${[...failed].map(([id, why]) => `${id} (${why})`).join(', ')}`] : []),
     ...(skipped.length ? [`not asked again (refused earlier in this task; name it in sources to retry): ${skipped.map(([id]) => id).join(', ')}`] : []),
     ...(memory ? [memory] : []),
+    // A live hunt searched only these built-in places eleven times and never looked for the buyers' own (2026-12-23): said where it is read.
+    ...(!forums.length && !feeds.length ? ['Only the built-in places were searched. Buyers mostly ask where their own trade talks: find those forums, communities, groups and blogs (web_search in the buyers\' language and region, e.g. "<their trade> forum", "<their problem> community"), then call again with their addresses as forums and feeds.'] : []),
   ];
   if (!all.length) return { text: [...head, earlier ? 'Nothing new. Try other words for more.' : 'Nothing matched. Try shorter or different words, or a longer sinceDays.'].join('\n'), isError: failed.size === ids.length };
   // Said last, where it is read just before the next step.

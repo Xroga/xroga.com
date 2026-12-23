@@ -453,7 +453,7 @@ function RunView({
           </Fragment>
         );
       })}
-      {plan ? <PlanChecklist plan={plan} /> : null}
+      {plan ? <PlanChecklist plan={plan} live={!!live} /> : null}
       {/* Model, tokens and cost stay in the conversation's record and are not shown for now. */}
       {settled && streaming?.id !== last.id ? (
         <div className="-ml-1 flex items-center gap-0.5">

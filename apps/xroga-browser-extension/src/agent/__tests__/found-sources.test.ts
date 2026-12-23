@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { findOpportunities, readFeed, resetOpportunityCache } from '../opportunities';
+import { findOpportunities, readFeed, resetOpportunityCache, scriptOf, type SourceStats } from '../opportunities';
 import { parseJudged } from '../intent-judge';
 
 const now = () => Date.parse('2026-12-17T00:00:00Z');
@@ -35,6 +35,34 @@ describe('places found for the business', () => {
     const out = await findOpportunities({ queries: ['website'], sources: ['uktenders'] }, base(fetch));
     expect(out.text).toContain('Website redesign open');
     expect(out.text).not.toContain('Website redesign closed');
+  });
+
+  it('reads every Find a Tender page by its cursor, with the buyer contact, and skips closed ones', async () => {
+    const rel = (id: string, end: string, title: string) => ({ id, date: '2026-12-15T00:00:00Z', tender: { title, description: `A new website for ${title}`, status: 'active', tenderPeriod: { endDate: end } },
+      parties: [{ name: 'Dundee Council', roles: ['buyer'], contactPoint: { email: 'buy@dundee.gov.uk' } }] });
+    const fetch = vi.fn(async (url: string) => url.includes('cursor=2')
+      ? new Response(JSON.stringify({ releases: [rel('2-2026', '2099-01-01T00:00:00Z', 'Library booking portal')], links: {} }), { status: 200 })
+      : new Response(JSON.stringify({ releases: [rel('1-2026', '2099-01-01T00:00:00Z', 'Council website rebuild'), rel('9-2026', '2020-01-01T00:00:00Z', 'Harbour signage refresh')], links: { next: 'https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages?cursor=2' } }), { status: 200 }));
+    const out = await findOpportunities({ queries: ['website'], sources: ['findtender'] }, base(fetch));
+    expect(out.text).toContain('Council website rebuild');
+    expect(out.text).toContain('Library booking portal');
+    expect(out.text).not.toContain('Harbour signage');
+    expect(out.text).toContain('buy@dundee.gov.uk');
+  });
+
+  it('remembers a forum it found, with its address, e-mails and writing system, and offers it next time', async () => {
+    let kept: SourceStats = {};
+    const stats = { read: async () => kept, write: async (n: SourceStats) => { kept = n; } };
+    const fetch = vi.fn(async (url: string) =>
+      url.startsWith('https://forum.example.de/search.json')
+        ? new Response(JSON.stringify({ posts: [{ id: 1, username: 'jan', blurb: 'Wir suchen eine Agentur für unseren Shop. Kontakt: jan@laden.de', created_at: '2026-12-15T00:00:00Z', post_number: 1, topic_id: 3 }], topics: [{ id: 3, title: 'Agentur gesucht' }] }), { status: 200 })
+        : new Response('{}', { status: 200 }));
+    await findOpportunities({ queries: ['agentur'], sources: ['hackernews'], forums: ['https://forum.example.de'] }, { ...base(fetch), stats });
+    expect(kept['forum forum.example.de']).toMatchObject({ address: 'https://forum.example.de', found: 1, withEmail: 1, scripts: ['Latin'], newestPost: '2026-12-15', lastExploredAt: '2026-12-17' });
+    resetOpportunityCache();
+    const again = await findOpportunities({ queries: ['shop'], sources: ['hackernews'] }, { ...base(fetch), stats });
+    expect(again.text).toContain('forum forum.example.de <https://forum.example.de>');
+    expect(scriptOf('हमें एक वेबसाइट चाहिए')).toBe('Devanagari');
   });
 
   it('reads the suspicious kind', () => {

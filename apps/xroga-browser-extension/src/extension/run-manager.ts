@@ -2226,6 +2226,7 @@ export class RunManager {
         const opportunityAnswers = new Map<string, unknown>();
         const sourcesRefused = new Map<string, string>();
         const loop = new AgentLoop({
+          selfCheck: true,
           pickPlaybooks: (task, signal) => neededPlaybooks(model, task, playbookCatalog(), signal),
           effort,
           timings,

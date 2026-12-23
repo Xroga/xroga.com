@@ -120,3 +120,22 @@ Built in Xroga's own code:
 - The lead book's save line counts explicit asks apart from prospects; the client-hunt guide separates "people who posted a need" from inferred prospects and says done's delivered counts only the asked kind.
 Finding: `api.bsky.app` answers from this PC where `public.api.bsky.app` returns 403 (our source already uses the former).
 Not yet studied in this pass (listed by the founder): Huginn, SearXNG (AGPL, ideas only), Bluesky Jetstream, PRAW, Miniflux, Trafilatura, Readability, Extruct, TLDTS, python email-validator, Transformers.js, Splink, Dedupe, Schema.org beyond the JSON-LD organization walk already in `contacts.ts`. Not read in Mochiscout: `leads/{alerts,reply-watch,attribution,finder,assess}.ts`, `subreddits/*`, `research/*`, `packages/rules`, `eval/`.
+
+### Second pass (12-23 evening): README, licence and approach read through the GitHub API; no code copied
+
+| Repo | Licence | What it does | What Xroga took | Not done |
+|---|---|---|---|---|
+| Find a Tender (UK FTS OCDS API) | Open Government Licence data | Above-threshold UK tenders with buyer contact | `findtender` source: every cursor page of the window, closed and inactive tenders left out, buyer's published e-mail shown, newest release per ocid | Notice pages answer 403 to plain fetches (a real tab opens them) |
+| OCDS Kit | BSD-3 | Compile releases into records, merge, upgrade | Idea only: one tender per ocid, newest release kept | Version upgrade not needed |
+| Kingfisher Collect | BSD-3 | Spiders for 100+ OCDS publishers worldwide | Confirms the UK endpoints in use | Other countries' OCDS APIs not added; the agent can still read them with http_get |
+| Extruct | BSD-3 | JSON-LD, microdata, RDFa, OpenGraph, microformats from HTML | Idea: `extract_rows thread` reads JSON-LD posts first | RDFa, Dublin Core not read |
+| microformats-parser | MIT | Full mf2 parsing with implied properties | Idea: h-entry/h-cite with author, published date, content, nested replies | Implied-property rules and v1 back-compat not implemented |
+| Trafilatura | Apache-2.0 | Main text, metadata, comments, feed and sitemap discovery, language | Ideas: feed discovery (link rel + common paths) in `readFeed`; comments as their own part in the thread reader; writing system per source | Sitemap discovery, JSON Feed |
+| Huginn | MIT | Event-driven agents that watch feeds and sites on a schedule | Not built: a saved hunt re-run on a schedule that reports only new buyers needs a scheduler decision (INV-02) | Whole idea pending |
+| Bluesky Jetstream | MIT/Apache-2.0 | JSON firehose of every atproto post over WebSocket | Not built: a live listener for buyer posts; the extension reads Bluesky through search today | Live stream pending |
+| Kagi Small Web | MIT (list) | English-only list of personal-blog feeds, plus one RSS of recent posts | Not added as a source: personal blogs are mostly writers, rarely buyers; the agent can pass its feed as `feeds` | — |
+| Zeeschuimer | MPL-2.0 | Firefox extension that keeps the social-media items the browser already received | Idea only (MPL file-level copyleft, MV2/webRequest bodies): Xroga reads the posts on the page the person has open (`extract_rows thread`) | Network-response capture not built |
+| Splink | MIT | Probabilistic record linkage (Fellegi-Sunter, blocking, term frequency) | Not built | Cross-source lead linking (same buyer on two sites) pending |
+| Dedupe | MIT | Learned fuzzy matching and clustering | Not built | As above |
+
+Built in the extension this pass: `extract_rows` `thread` (posts with author, date, reply-to and own words, quotes left out; JSON-LD, then microformats, then repeated dated blocks; tested in real Chromium), `ocr` `image` (an image brief read by its address on the device), the per-source memory with address, newest post, e-mail rate, suspicious rate and writing systems, and a hint after each search that used only built-in places.

@@ -254,6 +254,8 @@ export interface ProbeApi {
   extractRows(scope?: string, maxRows?: number): ExtractedTable[];
   /** Repeated cards picked by CSS selector, each field read by its own selector (text, or an attribute with `selector@attr`): the model names where, the page does the reading. */
   extractCards(cards: string, fields: Record<string, string>, maxRows?: number): ExtractedTable;
+  /** The posts of a discussion page (forum thread, comments, Q&A, replies) with author, date, the post each replies to, and text without quoted parts. */
+  readThread(maxRows?: number): ExtractedTable;
   startDemo(): boolean;
   stopDemo(): Array<{ t: number; kind: 'mouse' | 'key'; x?: number; y?: number; step: 'click' | 'set' | 'press'; role: string; name: string; value?: string; row?: string }>;
   /** What the element reads: a form control's value, otherwise its visible text (at most 400 characters). */
@@ -807,6 +809,71 @@ export function probeMain(): void {
         }
       }
       return { hits: hits.slice(0, cap) };
+    },
+
+    readThread(maxRows?: number) {
+      // Three readings, best first: the page's own structured data (schema.org posts and comments in JSON-LD), microformats (h-entry), then repeated post blocks
+      // (article, or elements whose class or itemtype says post or comment) that carry a time. Quoted text (blockquote) is left out, so a quoted post is not counted
+      // as the replier's words; a post inside another post replies to it. Universal: no site list, no words of any language.
+      const cap = Math.max(1, Math.min(maxRows ?? 2000, 20000));
+      const clip = (t: string, n = 1500) => t.replace(/\s+/g, ' ').trim().slice(0, n);
+      type Post = { id: string; parent: string; author: string; date: string; text: string; url: string };
+      const posts: Post[] = [];
+      const seen = new Set<string>();
+      const add = (p: Post) => { const key = `${p.author}|${p.text.slice(0, 120)}`; if (!p.text || seen.has(key) || posts.length >= cap) return; seen.add(key); posts.push(p); };
+      const nameOf = (v: any): string => (typeof v === 'string' ? v : Array.isArray(v) ? nameOf(v[0]) : v && typeof v === 'object' ? String(v.name ?? v.alternateName ?? '') : '');
+      const walk = (node: any, parent: string) => {
+        if (!node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { for (const n of node) walk(n, parent); return; }
+        if (node['@graph']) walk(node['@graph'], parent);
+        const type = ([] as string[]).concat(node['@type'] ?? []).join(' ');
+        let me = parent;
+        if (/DiscussionForumPosting|SocialMediaPosting|Comment|Answer|Question|BlogPosting/.test(type)) {
+          me = String(node.url ?? node['@id'] ?? `ld${posts.length + 1}`);
+          add({ id: me, parent, author: nameOf(node.author), date: String(node.datePublished ?? node.dateCreated ?? ''), text: clip(String(node.text ?? node.articleBody ?? node.description ?? node.headline ?? node.name ?? '')), url: String(node.url ?? '') });
+        }
+        for (const k of ['comment', 'suggestedAnswer', 'acceptedAnswer', 'hasPart', 'mainEntity']) if (node[k]) walk(node[k], me);
+      };
+      for (const s of document.querySelectorAll('script[type="application/ld+json"]')) { try { walk(JSON.parse(s.textContent ?? ''), ''); } catch { /* not JSON */ } }
+      // A post's own words: its text nodes, leaving out quotes, scripts and the posts nested in it (their replies). The page is only read, never changed.
+      const textOf = (el: Element, nested: Element[]) => {
+        const out: string[] = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const at = n.parentElement;
+          if (!at || at.closest('blockquote,script,style,noscript,nav,button') || nested.some(x => x.contains(at))) continue;
+          out.push(n.textContent ?? '');
+        }
+        return clip(out.join(' '));
+      };
+      const linkOf = (el: Element) => (el.querySelector('.u-url,.u-uid') as HTMLAnchorElement | null)?.href || (el.querySelector('time')?.closest('a[href]') as HTMLAnchorElement | null)?.href || '';
+      const read = (list: Element[], authorSel: string, contentSel: string) => {
+        list.forEach((el, i) => {
+          const nested = list.filter(o => o !== el && el.contains(o));
+          const up = list.filter(o => o !== el && o.contains(el)).sort((a, b) => (a.contains(b) ? 1 : -1))[0];
+          const time = el.querySelector('.dt-published,time');
+          const content = (contentSel && el.querySelector(contentSel)) || el;
+          const url = linkOf(el);
+          add({ id: url || el.id || `post${i + 1}`, parent: up ? linkOf(up) || up.id || `post${list.indexOf(up) + 1}` : '',
+            author: clip((el.querySelector(authorSel) as HTMLElement | null)?.innerText ?? '', 120),
+            date: time?.getAttribute('datetime') ?? clip(time?.textContent ?? '', 40),
+            text: textOf(content, nested), url });
+        });
+      };
+      if (!posts.length) read([...document.querySelectorAll('.h-entry,.h-cite')], '.p-author .p-name,.p-author,.h-card .p-name', '.e-content,.p-content,.p-summary');
+      if (!posts.length) {
+        const candidates = [...document.querySelectorAll('article,[itemtype*="Comment"],[itemtype*="Posting"],[class*="comment" i],[class*="post" i],[class*="reply" i],[id^="post" i],[id^="comment" i]')];
+        // A block is a post when it holds a date that no smaller candidate inside it holds: wrappers around many posts are left out.
+        const own = candidates.filter(el => [...el.querySelectorAll('time')].some(t => !candidates.some(o => o !== el && el.contains(o) && o.contains(t))));
+        read(own, '[itemprop="author"],[rel="author"],[class*="author" i],[class*="username" i]', '');
+      }
+      const number = new Map(posts.map((p, i) => [p.id, i + 1]));
+      return {
+        name: document.title ? `thread "${document.title.slice(0, 80)}"` : 'thread',
+        kind: 'list' as const,
+        columns: ['post', 'replies to', 'author', 'date', 'text', 'link'],
+        rows: posts.map((p, i) => [String(i + 1), p.parent && number.has(p.parent) ? String(number.get(p.parent)) : '', p.author, p.date, p.text, p.url]),
+      };
     },
 
     extractCards(cards: string, fields: Record<string, string>, maxRows?: number) {

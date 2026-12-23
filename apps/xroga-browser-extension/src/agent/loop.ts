@@ -85,7 +85,7 @@ import { checkUserSkill, describeUserSkill, listUserSkills, matchUserSkills, ren
 import { describeImageHits, FIND_IMAGE_TOOL, findTemplate } from './template-match';
 import { decodeImage, describeHits, diffPictures, FIND_COLOR_TOOL, scanColor, viewOfChange } from './pixels';
 import { learnFrom, turnEffort } from './run';
-import { askedCount } from './task-judge';
+import { askedCount, judgeTask } from './task-judge';
 import { PaintedInputDeliveryGuard } from './painted-input-delivery';
 import { ProgressTracker } from './progress-tracker';
 import { DeadSpots } from './dead-spots';
@@ -226,6 +226,8 @@ export interface Request {
 export const NO_PROGRESS_STALLS = 4;
 
 export interface LoopOptions {
+  /** The run checks itself: an independent end check of the request against the trace, and a coach look at the first change (product and eval runs set it; scripted tests have no reply for those calls). */
+  selfCheck?: boolean;
   /** The playbooks a request needs, read by the model from the request (product and eval runs pass neededPlaybooks); without it none are assumed. */
   pickPlaybooks?: (task: string, signal: AbortSignal) => Promise<Set<string> | null>;
   /** Where the run's named tables are kept (the table tool); without it they live only for the run. */
@@ -1463,6 +1465,24 @@ ${ledger}` : ''),
       }
       summary = `${summary}\n\n${this.#plan.ledgerSummary()}`;
     }
+    // An independent reader checks the newest request against what this run did and saw, so the agent learns what it missed instead of the person finding out.
+    // It looks again only after new work: a finish with nothing new since the last look ends the run as partial, with the missing parts named in the answer.
+    if (outcomeArg === 'success' && this.#askedText && !this.#recoveryReadOnly && this.options.selfCheck) {
+      if (this.#judgedAt === undefined || this.#workCalls > this.#judgedAt) {
+        this.#judgedAt = this.#workCalls;
+        const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
+        const from = branch.findLastIndex(e => e.message.role === 'user' && !e.appOwned && userText(e) === this.#askedText);
+        const verdict = await this.#time('tool.judge' as never, () => judgeTask(this.options.model, this.#askedText, summary, from >= 0 ? branch.slice(from) : branch, this.options.signal)).catch(() => null);
+        if (verdict && !verdict.complete) {
+          this.#lastVerdict = verdict.missing;
+          return { call, kind, isError: true, text: `Not done yet: a check of the request against what this run did and saw found parts with no evidence:\n${verdict.missing.map(m => `- ${m}`).join('\n')}\nDo those parts now. If one truly cannot be done, call done with outcome partial and say why.` };
+        }
+        this.#lastVerdict = undefined;
+      } else if (this.#lastVerdict?.length) {
+        outcomeArg = 'partial';
+        summary = `${summary}\n\nNot shown done yet: ${this.#lastVerdict.join('; ')}.`;
+      }
+    }
     // An empty or placeholder summary on a success is sent back once (never a stop): the person is owed the actual result.
     const empty = outcomeArg === 'success' ? emptyAnswer(summary) : undefined;
     if (empty && !this.#emptyRefused && !this.#recoveryReadOnly) {
@@ -1725,7 +1745,8 @@ ${ledger}` : ''),
     // One model call at a time per run: the server numbers a run's turns in order and takes only the next number, so the coach is asked between turns (and only when the run is in trouble), never beside the run.
     try {
       const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
-      const task = branch.find(e => e.message.role === 'user' && !e.appOwned)?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join(String.fromCharCode(10)) ?? '';
+      // The request being worked on now is the newest one the person wrote, not the conversation's first (a follow-up such as "add the next 300 to the same sheet" was judged against the old task).
+      const task = this.#askedText || ([...branch].reverse().find(e => e.message.role === 'user' && !e.appOwned)?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join(String.fromCharCode(10)) ?? '');
       if (!task) return;
       const note = await this.#coach.look(this.options.model, task, branch, why, this.options.signal);
       if (note) await this.writer.appNote(`Coach: ${why} ${note.advice} This is advice, not an order; use it if it fits.`);
@@ -1853,6 +1874,14 @@ ${ledger}` : ''),
       const entry = await this.writer.userMessage(text);
       this.options.emit({ type: 'message_end', entry: { kind: 'user', id: entry.id, text, at: entry.at } });
     }
+    if (!texts.length) return;
+    // The newest message is what the person wants now: what was read from the old request (how many, which playbooks) is read again,
+    // and the plan on screen is from before it, so the model is told to redo it if the task changed.
+    this.#requestText = this.#askedText = texts.join('\n');
+    this.#targetCount = undefined;
+    this.#intent = undefined;
+    if (this.#plan.snapshot().milestones.length)
+      await this.writer.appNote('The plan shown was made before this message. If the message changes or replaces the task, call plan again with the steps for what is asked now; otherwise continue it.');
   }
 
   /** One model call; the reply is written when its stream ends, partial text kept on Stop. */
@@ -1992,12 +2021,17 @@ ${ledger}` : ''),
 
   async #record(outcome: CallOutcome): Promise<void> {
     if (!outcome.skipped) {
+      if (outcome.call.toolName !== 'done') this.#workCalls++;
       this.#coach.note(outcome.isError);
       if (!outcome.isError && ['audit_page', 'site_scan', 'lighthouse', 'extract_rows', 'data_ops', 'python_repl', 'save_file'].includes(outcome.call.toolName)) this.#coach.progress();
     }
     if (!outcome.isError && !outcome.skipped) {
       const tool = outcome.call.toolName;
-      if (['click', 'set', 'type', 'press', 'fill_form', 'drag', 'canvas', 'upload', 'handle_dialog', 'batch', 'write_grid', 'macro', 'site_action', 'menu_path', 'run_script_console'].includes(tool)) this.#changedPages = true;
+      if (['click', 'set', 'type', 'press', 'fill_form', 'drag', 'canvas', 'upload', 'handle_dialog', 'batch', 'write_grid', 'macro', 'site_action', 'menu_path', 'run_script_console'].includes(tool)) {
+        // The run's first change is where a wrong direction costs most (a new sheet instead of the person's, the wrong page): the coach checks it against the request next.
+        if (!this.#changedPages && this.options.selfCheck) this.#coach.check('The run just made its first change. Check that the place and the kind of change are what the newest request asks for (the same sheet, file or page it names or used before; not a new one), and that nothing else is being changed.');
+        this.#changedPages = true;
+      }
       else if (typeof outcome.text === 'string') this.#readText = `${this.#readText}
 ${outcome.text.toLowerCase()}`.slice(-600_000);
     }
@@ -2220,10 +2254,17 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
   #loadSeq = 0;
   #ledgerRefusals = 0;
   #factRefused = false;
+  /** Calls other than done, so the end check runs again only when there is new work to judge. */
+  #workCalls = 0;
+  #judgedAt: number | undefined;
+  #lastVerdict: string[] | undefined;
 
   /** The plan shown to the user: restored from the last plan result stored in this conversation, so a restarted worker or a reopened panel continues the same list. */
-  #restorePlan(branch: Array<{ type: string; message?: { role?: string; parts?: Array<{ type: string; toolName?: string; result?: unknown }> } }>): void {
+  #restorePlan(branch: Array<{ type: string; appOwned?: boolean; message?: { role?: string; parts?: Array<{ type: string; toolName?: string; result?: unknown }> } }>): void {
     for (const e of [...branch].reverse()) {
+      // Only this request's own plan carries over (a run resumed after a restart or a pause). A new message is a new task: an older
+      // task's plan shown under it was stale and looked like work that was not happening (founder, 2026-12-23).
+      if (e.type === 'message' && e.message?.role === 'user' && !e.appOwned) return;
       if (e.type !== 'message' || e.message?.role !== 'tool') continue;
       for (const p of [...(e.message.parts ?? [])].reverse()) {
         const snap = p.type === 'tool-result' && p.toolName === 'plan' ? ((p.result as { data?: { plan?: PlanSnapshot } } | undefined)?.data?.plan) : undefined;
@@ -2301,7 +2342,7 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
   async #intents(): Promise<{ audit: boolean; rows: boolean; cookies: boolean }> {
     if (this.#intent) return this.#intent;
     const branch = await activeBranch(this.options.conversationId);
-    const first = branch.find((e): e is EntryOf<'message'> => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
+    const first = [...branch].reverse().find((e): e is EntryOf<'message'> => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
     const task = first?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join('\n') ?? '';
     // Every playbook that fits the words, not only the few put into the prompt: the prompt keeps four, this decides what the extension does for the model.
     // At the start of a run the page outline is captured before the person's message is stored: nothing is decided, and nothing is remembered, until the task text exists.
@@ -3596,6 +3637,26 @@ If the file was not found, tell the person you could not find it: they did not a
         } catch (error) {
           outcome = { call, kind, text: 'error: the file could not be read (' + (error instanceof Error ? error.message : String(error)).slice(0, 200) + '). If it needs a sign-in the person has not done in this browser, read the page another way.', isError: true };
         }
+      }
+    } else if (call.toolName === 'ocr' && typeof args.image === 'string' && /^https?:\/\//i.test(args.image)) {
+      // A picture by its address (an image brief, a flyer, a screenshot someone posted): fetched without the person's cookies and read on the device.
+      try {
+        const res = await fetch(args.image, { credentials: 'omit', signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]) });
+        const type = res.headers.get('content-type') ?? '';
+        if (!res.ok || !type.startsWith('image/')) throw new Error(res.ok ? `not a picture (${type || 'no type'})` : `answered ${res.status}`);
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        const recognize = this.options.recognize ?? (async (b: string, m: string, l: string) => (await import('@src/extension/ocr')).recognizeImage(b, m, l));
+        const result = await recognize(btoa(bin), type.split(';')[0]!, OCR_LANGUAGES[String(args.language ?? 'english')] ?? 'eng');
+        // Positions are left out: they are places in that picture, not on the page, so canvas at cannot use them.
+        const lines = result.lines.filter(l => l.text.trim() && l.confidence >= 30).map(l => l.text.trim());
+        const want = typeof args.find === 'string' ? args.find.toLowerCase() : '';
+        const kept = want ? lines.filter(l => l.toLowerCase().includes(want)) : lines;
+        const text = kept.length ? `ocr · ${kept.length} line${kept.length === 1 ? '' : 's'} read from the picture:\n${kept.join('\n')}` : 'ocr: no text was recognised in the picture.';
+        outcome = { call, kind, text: this.options.layer.wrap(text, { site: new URL(args.image).host }), isError: false };
+      } catch (error) {
+        outcome = { call, kind, text: `error: could not read the picture at ${args.image.slice(0, 200)} (${(error instanceof Error ? error.message : String(error)).slice(0, 200)}). Open it in a tab and use ocr on the page instead.`, isError: true };
       }
     } else if (call.toolName === 'ocr') {
       const tabId = typeof args.tabId === 'number' ? args.tabId : this.#activeTab;

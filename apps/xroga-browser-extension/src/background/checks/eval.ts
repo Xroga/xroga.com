@@ -258,6 +258,7 @@ async function runOne(
   const timings = new RunTimings();
   const stepsFrom = Date.now();
   const loop = new MeasuredLoop({
+          selfCheck: true,
           pickPlaybooks: (task, signal) => neededPlaybooks(evalModel, task, playbookCatalog(), signal),
     timings,
     conversationId: conversation.id,

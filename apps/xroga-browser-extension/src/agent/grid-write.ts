@@ -81,15 +81,42 @@ export async function occupiedCells(rows: unknown[][], col: number, row: number,
 export function validateGrid(a: Partial<GridArgs>): string | null {
   if (!Array.isArray(a.rows) || !a.rows.length || a.rows.some(r => !Array.isArray(r))) return 'rows must be a list of rows, each a list of cell values';
   if (a.rows.every(r => !(r as unknown[]).length)) return 'rows have no cells';
-  if (a.cell !== undefined && !/^[A-Za-z]{1,3}\d{1,7}$/.test(String(a.cell))) return 'cell is an address such as A1';
+  if (a.cell !== undefined && !/^[A-Za-z]{1,3}\d{1,7}$/.test(String(a.cell)) && !/^end(:[A-Za-z]{1,3})?$/i.test(String(a.cell))) return 'cell is an address such as A1, or "end" to add below the last filled row';
   return null;
 }
 
 const column = (s: string) => [...s.toUpperCase()].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
 const cellText = (v: unknown) => (v === null || v === undefined ? '' : String(v).replace(/[\t\r\n]+/g, ' '));
 
+/**
+ * The first empty row below a sheet's data, read from the document (every row number the read shows with a value counts), so a list that already has 150 rows
+ * goes on at row 151 instead of the model guessing a row or starting a new sheet (tester, 2026-12-23). Null when the tab cannot be read this way.
+ */
+export async function nextEmptyRow(readBack: ReadBack, first = 'A', width = 8, chunk = 5000): Promise<number | null> {
+  const start = column(first);
+  let last = 0;
+  for (let from = 1; from < 2_000_000; from += chunk) {
+    const text = await readBack(`${columnName(start)}${from}:${columnName(start + width - 1)}${from + chunk - 1}`);
+    if (text === null) return from === 1 ? null : last + 1;
+    // read_sheet trims the blank rows under the data and says how many lines remain: that count is where the data ends in this part.
+    const lines = Number(/ (\d+) lines?, CSV/.exec(text)?.[1] ?? NaN);
+    if (!Number.isFinite(lines)) return from === 1 ? null : last + 1;
+    const firstRow = /^1\| (.*)$/m.exec(text)?.[1] ?? '';
+    const empty = lines <= 1 && firstRow.replace(/[",\s]/g, '') === '';
+    if (!empty) last = from - 1 + lines;
+    if (empty || lines < chunk) break;
+  }
+  return last + 1;
+}
+
 export async function runWriteGrid(args: GridArgs, call: GridCall, readBack?: ReadBack): Promise<{ ok: boolean; text: string }> {
   const tab = typeof args.tabId === 'number' ? { tabId: args.tabId } : {};
+  const end = args.cell ? /^end(?::([A-Za-z]{1,3}))?$/i.exec(args.cell) : null;
+  if (end) {
+    const row = readBack ? await nextEmptyRow(readBack, end[1] ?? 'A').catch(() => null) : null;
+    if (row === null) return { ok: false, text: 'write_grid · nothing written: this tab cannot be read to find the last filled row. Read the sheet (read_sheet) to see where its data ends, then give that row as cell.' };
+    args = { ...args, cell: `${(end[1] ?? 'A').toUpperCase()}${row}` };
+  }
   const intent = 'Fill the spreadsheet';
   const at = args.cell ? /^([A-Za-z]+)(\d+)$/.exec(args.cell)! : null;
   if (at && readBack && !args.overwrite) {
@@ -162,7 +189,7 @@ export const WRITE_GRID_TOOL: AgentTool = {
   source: 'agent',
   group: 'acting',
   description:
-    'Fill a spreadsheet-like grid on the page (Excel Online, Google Sheets, any table editor) with a whole table in ONE call: rows: [[cell, …], …]; strings starting = are formulas; cell: "A1" is where to start (via the Name Box). Use this instead of typing cells one by one, and never paste. Existing data is kept: replacing it needs overwrite true. Look once afterwards to verify.',
+    'Fill a spreadsheet-like grid on the page (Excel Online, Google Sheets, any table editor) with a whole table in ONE call: rows: [[cell, …], …]; strings starting = are formulas; cell: "A1" is where to start (via the Name Box), or "end" (below the last row). Use this instead of typing cells one by one, and never paste. Existing data is kept: replacing it needs overwrite true. Look once afterwards to verify.',
   parameters: {
     type: 'object',
     properties: { rows: { type: 'array', items: { type: 'array' } }, cell: { type: 'string' }, tabId: { type: 'number' }, overwrite: { type: 'boolean' } },
