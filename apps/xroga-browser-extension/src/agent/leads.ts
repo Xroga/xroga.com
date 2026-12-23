@@ -576,7 +576,8 @@ export type FindContactsFor = (entries: string[]) => Promise<Array<{ entry: stri
 export async function enrichLeads(input: unknown, find: FindContactsFor, store: LeadStore = browserLeadStore, clock: () => Date = () => new Date()): Promise<{ text: string; isError: boolean }> {
   const args = (input ?? {}) as Row;
   const today = dayOf(clock());
-  const picked = matching(await store.get(), { ...args, has_email: false }, today).filter(l => !l.emailBad && l.stage !== STOP && (l.website || l.url));
+  const only = Array.isArray(args.only) ? new Set((args.only as unknown[]).map(String)) : null;
+  const picked = matching(await store.get(), { ...args, has_email: false }, today).filter(l => !l.emailBad && l.stage !== STOP && (l.website || l.url) && (!only || only.has((l.website || l.url)!)));
   if (!picked.length) return { text: 'leads enrich · no saved lead without an e-mail has a website or link to look at.', isError: false };
   const entries = picked.map(l => (l.website || l.url)!);
   const found = await find(entries);

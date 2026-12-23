@@ -337,3 +337,18 @@ describe('emptyAnswer', () => {
     expect(emptyAnswer('Saved the page as an A4 PDF.')).toBeUndefined();
   });
 });
+
+describe('a short finish that hides the count', () => {
+  it('sends back once a partial finish with items delivered and 0 asked, then takes the stated count', async () => {
+    const d = (asked: number, delivered: number, id: string) => ({ toolCalls: [call('done', { outcome: 'partial', summary: `${delivered} clients`, asked, delivered }, id)] });
+    const { end, texts } = await run([d(0, 51, 'd1'), d(200, 51, 'd2'), d(200, 51, 'd3')], new FakeLayer());
+    expect(texts.d1).toContain('says 0 were asked');
+    expect(texts.d2).toContain('Not finished: 51 of the 200');
+    expect(end.outcome).toBe('partial');
+  });
+
+  it('lets a finish with no number asked end as success', async () => {
+    const { end } = await run([{ toolCalls: [call('done', { outcome: 'success', summary: 'Found 30 clients.', asked: 0, delivered: 30 }, 'd1')] }], new FakeLayer());
+    expect(end.outcome).toBe('success');
+  });
+});

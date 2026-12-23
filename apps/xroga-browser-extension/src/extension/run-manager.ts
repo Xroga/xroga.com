@@ -2297,13 +2297,24 @@ export class RunManager {
             if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session, this.border), signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml, allowed: url => !isBlockedSite(url, this.permissions.blockedSites()) });
             if (call.toolName === 'outreach') return manageOutreach(call.input);
             if (call.toolName === 'job_alerts') return jobAlerts(call.input);
+            const contactDeps = () => ({ layer: layerPort(session, this.border), signal, sitemapPages: (home: URL) => this.#sitemapContactPages(home, signal), fetchHtml, allowed: (url: string) => !isBlockedSite(url, this.permissions.blockedSites()) });
             if (call.toolName === 'leads' && (call.input as { action?: unknown } | null)?.action === 'enrich') {
               // Contacts for every saved lead at once, read on this device from each lead's own site.
-              const deps = { layer: layerPort(session, this.border), signal, sitemapPages: (home: URL) => this.#sitemapContactPages(home, signal), fetchHtml, allowed: (url: string) => !isBlockedSite(url, this.permissions.blockedSites()) };
+              const deps = contactDeps();
               return enrichLeads(call.input, entries => contactsFor(entries, deps));
             }
             if (call.toolName === 'leads') {
               const done = await manageLeads(call.input);
+              // Leads saved without an e-mail get the address their own site publishes in the same call, so a hunt never has to remember a second step.
+              const input = (call.input ?? {}) as { action?: unknown; leads?: Array<Record<string, unknown>> };
+              if (input.action === 'save' && !done.isError) {
+                const only = (input.leads ?? []).filter(l => !l.email && (l.website || l.url)).map(l => String(l.website || l.url).trim());
+                if (only.length) {
+                  const deps = contactDeps();
+                  const more = await enrichLeads({ action: 'enrich', only }, entries => contactsFor(entries, deps)).catch(() => null);
+                  if (more) return { ...done, text: `${done.text}\n\n${more.text}` };
+                }
+              }
               // The export is saved from here, so the model never retypes the book into save_file.
               const file = csvSave(call.input, done);
               return file ? this.#agentTool(conversationId, { ...call, toolName: 'save_file', input: file }, signal) : done;

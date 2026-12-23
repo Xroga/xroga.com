@@ -1439,6 +1439,8 @@ ${ledger}` : ''),
   #groundRefused = false;
   /** The count delivered when an early finish was last sent back (asked/delivered on done). */
   #countRefusedAt: number | undefined;
+  /** A partial finish with items delivered and 0 asked was already sent back once. */
+  #zeroAskedRefused = false;
   async #judgeDone(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const requested = (['success', 'partial', 'failed'] as const).find(o => o === args.outcome) ?? 'partial';
     let outcomeArg: 'success' | 'partial' | 'failed' = this.#recoveryReadOnly && requested === 'success' ? 'partial' : requested;
@@ -1449,6 +1451,12 @@ ${ledger}` : ''),
     // count, for as long as each round adds to it. When a round adds nothing, the run ends there as partial with the real count. No ceiling and no word list: the
     // model states both numbers (a tester asked for 1,000 fresh clients and got about 20 in a "success", 2026-12-23).
     const asked = Number(args.asked), delivered = Number(args.delivered);
+    // Short of a target with no target stated is a contradiction: a partial or failed finish that delivered items but says 0 were asked is sent back once to
+    // state the count the person asked for (a live hunt reported "51 clients, not 200" with asked 0, which skipped the count rule, 2026-12-23).
+    if (asked === 0 && delivered > 0 && requested !== 'success' && !this.#zeroAskedRefused) {
+      this.#zeroAskedRefused = true;
+      return { call, kind, isError: true, text: `Not finished: this finish is ${requested} with ${delivered} delivered but says 0 were asked. If the person asked for a number, set asked to it and keep going until it is reached or no source gives more; if they asked for none, finish with outcome success.` };
+    }
     // "failed" is held to it too: a live run ended "failed, 0 of 200" after two minutes while its finding tools had returned 1,900 recent posts (2026-12-23).
     if (Number.isFinite(asked) && Number.isFinite(delivered) && asked > 0 && delivered < asked) {
       if (this.#countRefusedAt === undefined || delivered > this.#countRefusedAt) {
