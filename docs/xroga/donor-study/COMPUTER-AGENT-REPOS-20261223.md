@@ -171,3 +171,17 @@ What was built from this study, in Xroga's own code:
 None of this has run with the live model: its instructions reach it only with a release. Not run at all: the video, animation,
 several-program, parallel, reconnection and cancellation acceptance tests on this revision. A page that stays silent for
 up to 148 s during a full render was seen; its cause is not known.
+
+### Full suites on this revision (2026-12-23, this computer)
+
+| Suite | Tests | Passed | Skipped | Failed |
+|---|---|---|---|---|
+| Computer agent, website | 208 | 208 | 0 | 0 |
+| Computer agent, server | 58 | 58 | 0 | 0 |
+| Whole server | 6208 | 6153 | 25 | 30, now 29 |
+| Whole website | 2391 | 2387 | 0 | 4, now 2 |
+
+Most server failures need the production key vault or test credentials, which this computer does not have. One was real and
+is corrected: the file transfer route made its own storage client. Not corrected, in other owners' files: safe logging is no
+longer the first import of the server (`bootGuard.test.ts`, `hopTrace.js` comes before it), `productionBridge.test.ts` and
+`answerThinking.test.ts`. On the website two passed when run alone; the other two need a test browser or its script.
