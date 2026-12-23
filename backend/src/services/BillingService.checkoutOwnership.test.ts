@@ -210,3 +210,30 @@ test('a failed payment without a membership is not saved as one',async t=>{
   await event('payment.failed',{id:'pay_race',status:'open',checkout_configuration_id:'ch_race'});
   assert.deepEqual([table.row,table.writes,table.reads],[null,0,0]);
 });
+
+test('a membership event that names no payment keeps the stored payment id',async t=>{
+  const {table,event}=membershipTable(t,()=>({status:'active'}),{status:'active',whop_payment_id:'pay_kept'});
+  await event('membership.activated',{id:'mem_race',status:'active'});
+  assert.equal(table.writes,1);
+  assert.equal(table.row?.whop_payment_id,'pay_kept');
+  await event('membership.activated',{id:'mem_race',status:'active',payment_id:'pay_newer'});
+  assert.equal(table.row?.whop_payment_id,'pay_newer');
+});
+
+test('an old failed payment row is never shown or managed as the plan',async t=>{
+  const before={...process.env};
+  Object.assign(process.env,{SUPABASE_URL:'http://127.0.0.1:49199',SUPABASE_SERVICE_ROLE_KEY:'synthetic-service'});
+  t.after(()=>{for(const key of Object.keys(process.env))if(!(key in before))delete process.env[key];Object.assign(process.env,before);});
+  const real={status:'active',renewal_period_end:'2027-03-01T00:00:00.000Z',cancel_at_period_end:false,manage_url:'https://whop.com/manage/real'};
+  const stray={status:'payment_failed',renewal_period_end:null,cancel_at_period_end:false,manage_url:null};
+  t.mock.method(globalThis,'fetch',async(input:Parameters<typeof fetch>[0])=>{
+    const url=new URL(String(input));
+    if(url.pathname.endsWith('/whop_memberships'))return Response.json(url.searchParams.get('whop_membership_id')==='not.like.pay\\_%'?real:stray);
+    if(url.pathname.endsWith('/xroga_billing_cycles'))return Response.json({cycle_kind:'paid',status:'active',starts_at:new Date(Date.now()-1000).toISOString(),ends_at:new Date(Date.now()+86400000).toISOString(),entitlement_micro_usd:1,pacing:'balanced_month',settled_micro_usd:0,reserved_micro_usd:0,accounting_safety_hold_micro_usd:0,accelerated_unlock_micro_usd:0});
+    return Response.json(null);
+  });
+  const owner='11111111-1111-4111-8111-111111111111';
+  const status=await BillingService.getUserBillingStatus(owner);
+  assert.deepEqual([status.billingStatus,status.manageAvailable],['active',true]);
+  assert.equal((await BillingService.createCustomerPortal(owner)).manageUrl,'https://whop.com/manage/real');
+});

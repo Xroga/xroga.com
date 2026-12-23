@@ -9,6 +9,10 @@ import { createTurnStore, followTurn, openTurn, sealTurn, shareTurn, sharingTimi
 
 Object.assign(sharingTiming, { beatMs: 10, followMs: 5, lookMs: 200 });
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+/** Waits for the thing itself, not for a guessed time: a busy computer takes longer. */
+const until = async (ready: () => boolean) => {
+  for (const end = Date.now() + 20_000; !ready(); await wait(2)) assert.ok(Date.now() < end, `never happened: ${ready}`);
+};
 const reply = (text: string): TurnEvent => ({ event: 'result', data: { status: 200, body: { response: text } } });
 const draft = (text: string): TurnEvent => ({ event: 'partial', data: { text } });
 
@@ -66,12 +70,17 @@ test('a reconnect that reaches another server gets the draft, the rest and the o
   const other = createTurnRelay().start('user-a', 'turn-shared-1');
   other.send(draft('Compound interest is'));
   const shared = shareTurn(createTurnStore('user-a', db.call), 'turn-shared-1', other.state, other.stop);
-  await wait(5);
+  const row = () => [...db.rows.values()][0];
+  const reads = () => db.calls.filter((name) => name === 'xroga_read_chat_turn').length;
+  await until(() => Boolean(row()?.sealed));
   await serve(db, async (url, state) => {
     const answer = ask(`${url}?rejoin=1`, 'user-a', 'turn-shared-1');
-    await wait(30);
+    await until(() => reads() > 0);
+    const first = row()!.sealed;
     other.send(draft('Compound interest is interest on interest.'));
-    await wait(30);
+    await until(() => row()!.sealed !== first);
+    const seen = reads();
+    await until(() => reads() > seen);
     other.finish(reply('done'));
     shared.finish();
     const text = await answer;
@@ -85,15 +94,15 @@ test('Stop that reaches another server ends the answer there, and only its owner
   const db = database();
   const other = createTurnRelay().start('user-a', 'turn-shared-2');
   shareTurn(createTurnStore('user-a', db.call), 'turn-shared-2', other.state, other.stop);
-  await wait(5);
+  await until(() => db.rows.size === 1);
   await serve(db, async (url) => {
     const stop = (user: string) => fetch(`${url}/stop`, { method: 'POST', headers: { 'x-test-user': user, 'x-xroga-turn': 'turn-shared-2' } }).then((res) => res.json());
     assert.deepEqual(await stop('user-b'), { stopped: false });
-    await wait(30);
+    const beats = db.calls.length;
+    await until(() => db.calls.length > beats + 1);
     assert.equal(other.signal.aborted, false);
     assert.deepEqual(await stop('user-a'), { stopped: true });
-    await wait(40);
-    assert.equal(other.signal.aborted, true);
+    await until(() => other.signal.aborted);
   });
   other.finish(reply('x'));
 });
@@ -121,11 +130,11 @@ test('a server that died mid-answer is not waited for: the request runs here', a
 
 test('zero added wait: a first request never reads the database, and a slow or missing one holds nothing up', async () => {
   const db = database();
-  db.state.slowMs = 400;
+  db.state.slowMs = 3_000;
   await serve(db, async (url, state) => {
     const started = performance.now();
     assert.match(await ask(url, 'user-a', 'turn-shared-5'), /written here/);
-    assert.ok(performance.now() - started < 300, 'the answer did not wait for the store');
+    assert.ok(performance.now() - started < 2_500, 'the answer did not wait for the store');
     assert.ok(!db.calls.includes('xroga_read_chat_turn'));
     db.state.slowMs = 0;
     db.state.down = true;
@@ -182,22 +191,22 @@ test('a short database fault does not end sharing: Stop still works and the fini
   db.state.down = true;
   const shared = shareTurn(store, 'turn-shared-9', turn.state, turn.stop);
   turn.send(draft('half'));
-  await wait(40);
+  await until(() => db.calls.length > 1);
   assert.equal(db.rows.size, 0);
   db.state.down = false;
-  await wait(40);
+  await until(() => db.rows.size === 1);
   assert.deepEqual((await store.read('turn-shared-9'))?.events, [draft('half')], 'the next report says everything again');
   assert.equal(await store.stop('turn-shared-9'), true);
-  await wait(40);
-  assert.equal(turn.signal.aborted, true);
+  await until(() => turn.signal.aborted);
 
   // Away exactly when the answer ends.
   db.state.down = true;
   turn.finish(reply('whole'));
+  const before = db.calls.length;
   shared.finish();
-  await wait(15);
+  await until(() => db.calls.length > before);
   db.state.down = false;
-  await wait(40);
+  await until(() => [...db.rows.values()][0]!.finished);
   assert.equal((await store.read('turn-shared-9'))?.finished, true);
 });
 
@@ -208,10 +217,10 @@ test('a database that never comes back is not asked for ever, and one that hangs
   const shared = shareTurn(createTurnStore('user-a', db.call), 'turn-shared-10', turn.state, turn.stop);
   turn.finish(reply('x'));
   shared.finish();
-  await wait(150);
-  const asked = db.calls.length;
+  // The first report, then the five tries for the finished answer.
+  await until(() => db.calls.length === 6);
   await wait(60);
-  assert.equal(db.calls.length, asked);
+  assert.equal(db.calls.length, 6);
 
   sharingTiming.hungMs = 15;
   try {
@@ -219,8 +228,7 @@ test('a database that never comes back is not asked for ever, and one that hangs
     const slow = createTurnRelay().start('user-a', 'turn-shared-11');
     const store = { read: async () => undefined, stop: async () => false, beat: () => (++beats === 1 ? new Promise<boolean>(() => {}) : Promise.resolve(false)) };
     const other = shareTurn(store, 'turn-shared-11', slow.state, slow.stop);
-    await wait(80);
-    assert.ok(beats > 1);
+    await until(() => beats > 1);
     slow.finish(reply('x'));
     other.finish();
   } finally { sharingTiming.hungMs = 10_000; }

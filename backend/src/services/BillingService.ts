@@ -151,6 +151,9 @@ export interface BillingStatus {
 /** Whop states in which the next period will be charged. */
 const RENEWING_STATUSES = new Set(['active', 'activated', 'trialing', 'past_due', 'payment_failed']);
 
+/** Earlier versions could save a failed payment, under its own id, as if it were a membership. Such a row is no plan. */
+const FAILED_PAYMENT_ROWS = 'pay\\_%';
+
 export class BillingServiceError
   extends Error {
 
@@ -1227,6 +1230,7 @@ export class BillingService {
           'user_id',
           userId,
         )
+        .not('whop_membership_id', 'like', FAILED_PAYMENT_ROWS)
         .order(
           'last_synced_at',
           {
@@ -1311,6 +1315,7 @@ export class BillingService {
             'user_id',
             userId,
           )
+          .not('whop_membership_id', 'like', FAILED_PAYMENT_ROWS)
           .order(
             'last_synced_at',
             {
@@ -2038,7 +2043,7 @@ export class BillingService {
         user_id: userId,
         whop_membership_id: membershipId,
         whop_member_id: text(said('member_id')) || pickString(membership, 'member_id') || undefined,
-        whop_payment_id: pickString(data, 'payment_id') || null,
+        whop_payment_id: pickString(data, 'payment_id') || undefined,
         whop_checkout_configuration_id: checkoutId || persistedIdentifiers.whop_checkout_configuration_id || null,
         whop_plan_id: pickString(membership, 'plan_id', 'variant_id') || pickString(data, 'plan_id')
           || persistedIdentifiers.whop_plan_id || process.env.WHOP_PLAN_ID || null,
