@@ -111,3 +111,11 @@ Not yet tested live: the other popular apps (Notion, GitHub, Todoist, Trello, As
 - GitHub is connected through Xroga's own GitHub connection (encrypted, 2026-08-01), not Composio; it is tested only through the live Workspace.
 - Slack: sign-in started, not finished (INITIATED); the sign-in window was still open.
 - Notion: still shares only one people-profile row, so writing remains untestable.
+
+## Slack, Todoist, ClickUp, Asana (2026-12-23 night)
+
+- Slack connected on the owner's own workspace (ca_UoCXd_cSuKFt). List channels, create channel, post, edit, read back, delete message, archive channel: 8 of 8 PASS (under 1.3 s each). The first edit attempt failed on the test's own input (Slack wants markdown_text).
+- Fixed locally (ce83bf3e2): SLACK_UPDATES_A_SLACK_MESSAGE and SLACK_DELETES_A_MESSAGE_FROM_A_CHAT were "unknown"; every action word now also counts in its base form (UPDATES -> UPDATE, DELETES -> DELETE), for every app.
+- Todoist: Google sign-in reached Todoist, which refused it ("Captcha verification failed"). Bot checks are not bypassed; the owner must sign in.
+- ClickUp: "Continue with Google" opens a separate window, which the browser pane opens only from the owner's own click.
+- Asana: Google sign-in reached "Create a new account"; creating the account and accepting Asana's terms waits for the owner's explicit OK.
