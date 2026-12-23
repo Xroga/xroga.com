@@ -22,3 +22,19 @@ test('a count that goes down or is for other input is still refused', async () =
     await assert.rejects(read(text, finish, chunk({ choices: [], usage: second }), done), /could not be verified/);
   }
 });
+
+test('a second "finished", or last words after the first one, does not throw the answer away', async () => {
+  const again = chunk({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] });
+  const bare = chunk({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] });
+  const words = chunk({ choices: [{ index: 0, delta: { content: ' world' } }] });
+  const count = chunk({ choices: [], usage: usage(10, 6) });
+  assert.match(await read(text, finish, again, done), /Hello/);
+  assert.match(await read(text, bare, words, count, done), / world/);
+  assert.match(await read(text, finish, words, count, done), / world/);
+});
+
+test('words that no count covers, and a finish that changes, are still refused', async () => {
+  const words = chunk({ choices: [{ index: 0, delta: { content: ' world' } }] });
+  await assert.rejects(read(text, finish, words, done), /could not be verified/);
+  await assert.rejects(read(text, finish, chunk({ choices: [{ index: 0, delta: {}, finish_reason: 'length' }] }), done), /could not be verified/);
+});

@@ -6,6 +6,7 @@ import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect
 import { runTask, trimHistory, describeCall, type Reply, type ToolAnswer } from './agent';
 import { rememberRun } from './learned';
 import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
+import { stayAwake } from './awake';
 import { beginGoal, dropTask, interruptedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
 import { sketchPicture } from './sketch';
@@ -285,6 +286,7 @@ export const computer = {
     if (state.connected && !inFolder) await switching;
     let release = () => {};
     void globalThis.navigator?.locks?.request(TASK_LOCK, { mode: 'shared' }, () => new Promise<void>(done => { release = done; }));
+    const awake = stayAwake();
     // While a task runs, the helper is asked every 10 seconds which mode it holds, and told again if it restarted and fell back to "ask".
     const keepMode = state.connected ? setInterval(() => void computer.check(), 10_000) : undefined;
     try {
@@ -359,6 +361,7 @@ export const computer = {
     } finally {
       if (keepMode) clearInterval(keepMode);
       release();
+      void awake.then(rest => rest());
       installed = undefined;   // a task may have installed something
       if (state.connected && !inFolder) setTimeout(updateHelper, 1_000);
       over();

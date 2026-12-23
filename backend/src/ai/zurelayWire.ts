@@ -75,6 +75,7 @@ export async function verifyZurelayResponse(response: Response, apiModel: string
   }
   if (!response.body) denied(true);
   let buffer = '', usageSeen = false, done = false, finishSeen = false;
+  let finishedAs = '', late = false;
   let counted: { prompt_tokens: number; completion_tokens: number } | undefined;
   const decoder = new TextDecoder();
   const consume = (line: string) => {
@@ -89,7 +90,14 @@ export async function verifyZurelayResponse(response: Response, apiModel: string
     if (chunk.model !== apiModel) denied(true, chunk.model === undefined ? 'chunk-without-model' : 'other-model');
     const choices=chunk.choices??[];
     if(!Array.isArray(choices)||choices.length>1||choices.some(c=>c.index!==undefined&&c.index!==0))denied(true, 'choices');
-    if(finishSeen&&choices.some(c=>c.finish_reason||c.delta?.content||c.delta?.tool_calls))denied(true, 'data-after-finish');
+    // Zurelay may say "finished" twice, or send the last words after it (seen 2026-12-23: every such reply was thrown away
+    // and asked for again, minutes lost). Neither harms: the reader joins the words. Words after the count need a new count.
+    if(finishSeen)for(const c of choices){
+      const more=Boolean(c.delta?.content||c.delta?.tool_calls);
+      if(c.finish_reason&&c.finish_reason!==finishedAs)denied(true, 'finish-changed');
+      if(!late&&(more||c.finish_reason)){late=true;console.info('[zurelay-late]',more?'words':'finish-again',usageSeen?'after-count':'before-count');}
+      if(more)usageSeen=false;
+    }
     if (chunk.usage) {
       if(!finishSeen&&!choices.some(c=>c.finish_reason))denied(true, 'usage-before-finish');
       validateZurelayUsage(chunk.usage);
@@ -100,7 +108,7 @@ export async function verifyZurelayResponse(response: Response, apiModel: string
       counted = count; usageSeen = true;
     }
     for (const choice of chunk.choices ?? []) if (choice.finish_reason) {
-      finishSeen = true;
+      finishSeen = true; finishedAs = choice.finish_reason;
       if (stopped && stopped !== 'false' && choice.finish_reason === 'stop') denied(true, 'provider-stopped-header');
     }
   };
