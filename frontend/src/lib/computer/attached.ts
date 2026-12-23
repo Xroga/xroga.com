@@ -14,7 +14,13 @@ export interface Attached { files: readonly ChatAttachment[]; originals?: readon
 const PICTURES_CHARS = 3_000_000;
 const TEXT_CHARS = 200_000;
 
-const toBlob = async (file: ChatAttachment) => (await fetch(file.url)).blob();
+/** The site's security policy lets the page fetch neither data: nor blob: addresses, so an attachment (always a data: address) is decoded here. */
+const toBlob = async (file: ChatAttachment): Promise<Blob> => {
+  const parts = /^data:([^,]*?)(;base64)?,([\s\S]*)$/i.exec(file.url);
+  if (!parts) return (await fetch(file.url)).blob();
+  const [, type, base64, body] = parts;
+  return new Blob([base64 ? Uint8Array.from(atob(body!), letter => letter.charCodeAt(0)) : decodeURIComponent(body!)], { type });
+};
 const isText = (type: string) => /^text\/|json|csv|xml|svg/i.test(type);
 const nameOf = (file: ChatAttachment, at: number) => (file.name?.trim() || `attachment-${at + 1}.${(file.mimeType ?? '').split('/')[1]?.replace(/\W.*$/, '') || 'bin'}`).slice(0, 200);
 const typeOf = (file: ChatAttachment) => file.mimeType || /^data:([^;,]+)/.exec(file.url)?.[1] || '';
@@ -31,16 +37,22 @@ export async function describeAttached(attached: Attached | undefined, shrink: S
   const described: AttachedFile[] = [];
   for (const [at, file] of attached.files.entries()) {
     const name = nameOf(file, at), type = typeOf(file);
-    if (/^image\/(?!svg)/i.test(type)) {
-      const blob = await toBlob(file);
-      const small = await shrink(new File([blob], name, { type }), Math.min(350_000, Math.floor(share * 0.74))).catch(() => undefined);
-      const url = small && `data:${small.type};base64,${await toBase64(small)}`;
-      described.push(url && url.length <= share ? { name, picture: url } : { name });
-    } else if (isText(type) && letters > 0) {
-      const text = (await (await toBlob(file)).text()).slice(0, letters);
-      letters -= text.length;
-      described.push({ name, ...(text ? { text } : {}) });
-    } else described.push({ name });
+    // One file that cannot be opened never hides the others.
+    try {
+      if (/^image\/(?!svg)/i.test(type)) {
+        const blob = await toBlob(file);
+        const small = await shrink(new File([blob], name, { type }), Math.min(350_000, Math.floor(share * 0.74))).catch(() => undefined);
+        const url = small && `data:${small.type};base64,${await toBase64(small)}`;
+        described.push(url && url.length <= share ? { name, picture: url } : { name });
+      } else if (isText(type) && letters > 0) {
+        const text = (await (await toBlob(file)).text()).slice(0, letters);
+        letters -= text.length;
+        described.push({ name, ...(text ? { text } : {}) });
+      } else described.push({ name });
+    } catch (error) {
+      console.warn('[attached] could not be read', type, error instanceof Error ? error.message : '');
+      described.push({ name });
+    }
   }
   for (const file of attached.originals ?? []) described.push({ name: file.name.slice(0, 200) });
   return described.slice(0, 25);

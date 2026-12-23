@@ -486,14 +486,10 @@ test('the composer, the skin picker and the repo area take their icons', () => {
   assert.match(PROJECTS, /icon=\{FolderOpenIcon\}/, 'the projects heading lost its folder');
   assert.match(PROJECTS, /icon=\{TerminalIcon\}/, 'New Terminal lost the chevron');
 
-  const BUBBLE = read('../../terminal/MessageBubbleActions.tsx');
-  for (const icon of ['UpvoteIcon', 'DownvoteIcon', 'CopyIcon', 'ShareIcon']) {
-    assert.match(BUBBLE, new RegExp(`icon=\\{${icon}\\}`), `the message actions lost ${icon}`);
-  }
-  assert.ok(!/ThumbsUp|ThumbsDown/.test(BUBBLE), 'the static thumbs are back');
-  assert.ok(!/<Share2\b|<Trash2\b/.test(BUBBLE), 'static share/delete glyphs are back');
-  assert.match(BUBBLE, /<MessageShareModal/, 'share fell back to clipboard-only output');
-  assert.doesNotMatch(BUBBLE, /aria-label="Delete"|onDelete/, 'message actions must not restore the retired delete control');
+  // The actions under an answer live in its one view.
+  const TURN = read('../../response-experience-v2/ConversationTurnV2.tsx');
+  assert.match(TURN, /<MessageShareModal/, 'share fell back to clipboard-only output');
+  assert.doesNotMatch(TURN, /aria-label="Delete"|onDelete/, 'message actions must not restore the retired delete control');
 });
 
 /**

@@ -36,6 +36,8 @@ test('actions sent together are read, unknown ones dropped, and two failures in 
   const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'x', computer: '{}', earlier: [] };
   assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":0}'), turn('Failed: no')] }), 'none');
   assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":1}'), turn('Failed: no')] }), 'high');
+  const same = turn('{}\n[This picture looks the same as the last time: what was changed since then had no visible effect.]');
+  assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":0}'), same, turn('Failed: no')] }), 'high');
 });
 
 test('imitated results are never shown as an answer', () => {
@@ -86,13 +88,15 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 69);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 69);
+  assert.equal(COMPUTER_SKILLS.length, 71);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 71);
 });
 
 test('creative requests reach the creative playbooks', () => {
   const top = (request: string) => pickComputerSkills(request, 3).map(skill => skill.id);
   assert.ok(top('rebuild this room in blender from the photo and render it').includes('blender-render'));
+  assert.ok(top('send this photo to my iphone').includes('send-to-devices'));
+  assert.ok(top('read my foot pedal over hid and light its led').includes('usb-hid-direct'));
   assert.ok(top('extract frames from this mp4 with ffmpeg').includes('video-and-media'));
   assert.ok(top('design a poster as layered svg and export png').includes('image-and-design-tools'));
 });
@@ -145,7 +149,7 @@ test('every PC Doctor mode and repair step a skill names exists in the script', 
   const usb = COMPUTER_SKILLS.find(skill => skill.id === 'windows-usb')!.body;
   for (const [, mode] of usb.matchAll(/-Mode ([A-Z][A-Za-z]+)/g)) assert.ok(helper('winusb.ps1').includes(`'${mode}'`), mode);
   const bad: string[] = [];
-  for (const [, mode] of body.matchAll(/Mode ([A-Z][A-Za-z]+)/g)) if (![doctor, helper('winusb.ps1'), helper('remote.ps1'), helper('netboot.ps1')].some(script => script.includes(`'${mode}'`))) bad.push(`mode ${mode}`);
+  for (const [, mode] of body.matchAll(/Mode ([A-Z][A-Za-z]+)/g)) if (![doctor, helper('winusb.ps1'), helper('remote.ps1'), helper('netboot.ps1'), helper('localsend.ps1')].some(script => script.includes(`'${mode}'`))) bad.push(`mode ${mode}`);
   for (const [, step] of body.matchAll(/-Step ([a-z0-9-]+)/g)) if (!doctor.includes(`'${step}'`)) bad.push(`step ${step}`);
   for (const [, list] of body.matchAll(/Repair -Step ([a-z0-9-]+(?:, [a-z0-9-]+)*)/g)) for (const step of list!.split(', ')) if (!doctor.includes(`'${step}'`)) bad.push(`step ${step}`);
   assert.deepEqual(bad, []);
@@ -242,7 +246,7 @@ test('the lead hands parts to workers at the same time, but never two builds, an
   const read = readComputerStep(JSON.stringify({ tool: 'build', args: { task: 'x' }, also: [{ tool: 'app', args: { task: 'mail' } }, { tool: 'build', args: { task: 'y' } }, { tool: 'run', args: { command: 'dir' } }], next: [{ tool: 'save_build', args: { to: 'a' } }] }));
   assert.ok(read && 'tool' in read);
   assert.deepEqual(read.also?.map(call => call.tool), ['app']);
-  assert.deepEqual(read.next?.map(call => call.tool), ['build', 'run', 'save_build']);
+  assert.deepEqual(read.next?.map(call => 'tool' in call && call.tool), ['build', 'run', 'save_build']);
   const system = String(computerStepMessages(computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'x', computer: '', turns: [] }))[0]!.content);
   assert.match(system, /Hand over, do not supervise/);
 });
@@ -260,7 +264,7 @@ test('a following step written inside the first call\'s details still runs, so i
   const read = readComputerStep(JSON.stringify({ tool: 'build', args: { task: 'x', next: [{ tool: 'app', args: { task: 'mail' } }], also: [{ tool: 'app', args: { task: 'calendar' } }] } }));
   assert.ok(read && 'tool' in read);
   assert.deepEqual(read.args, { task: 'x' });
-  assert.deepEqual(read.next?.map(call => call.tool), ['app']);
+  assert.deepEqual(read.next?.map(call => 'tool' in call && call.tool), ['app']);
   assert.deepEqual(read.also?.map(call => call.tool), ['app']);
 });
 
@@ -415,4 +419,64 @@ test('attached pictures are shown to the model with the task on every step, and 
   assert.equal(parts[1]!.image_url!.url, picture);
   assert.deepEqual(pictureBytes(step), { count: 2, length: picture.length + 27 });
   assert.equal(computerStepSchema.safeParse({ ...step, attached: [{ name: 'x', picture: 'https://example.com/a.png' }] }).success, false);
+});
+
+test('a write with its command and picture becomes write, run and look; edits change only the named pieces; a file is never written empty by a wrong name', () => {
+  const read = (value: unknown) => readComputerStep(JSON.stringify(value));
+  assert.deepEqual(read({ say: 'Building', tool: 'write', args: { path: 'C:\\a\\s.py', text: 'x', command: 'blender', see: 'C:\\a\\r.png' }, next: [{ tool: 'open', args: { target: 'z' } }] }),
+    { tool: 'write', args: { path: 'C:\\a\\s.py', text: 'x' }, say: 'Building', next: [{ tool: 'run', args: { command: 'blender', cwd: 'C:\\a' } }, { tool: 'see', args: { path: 'C:\\a\\r.png' } }, { tool: 'open', args: { target: 'z' } }] });
+  assert.deepEqual(read({ tool: 'write', args: { path: '/a/s.py', edits: [{ old: '1', new: '2' }, { old: '3', new: '4' }], command: 'go' } }),
+    { tool: 'edit', args: { path: '/a/s.py', old: '1', new: '2' }, say: '', next: [{ tool: 'edit', args: { path: '/a/s.py', old: '3', new: '4' } }, { tool: 'run', args: { command: 'go', cwd: '/a' } }] });
+  assert.deepEqual(read({ tool: 'mkdir', args: { path: 'a' }, next: [{ tool: 'write', args: { path: 's.py', text: 'x', command: 'go' } }] }),
+    { tool: 'mkdir', args: { path: 'a' }, say: '', next: [{ tool: 'write', args: { path: 's.py', text: 'x' } }, { tool: 'run', args: { command: 'go' } }] });
+  assert.deepEqual(read({ tool: 'write', args: { path: 'a', content: 'hello' } }), { tool: 'write', args: { path: 'a', text: 'hello' }, say: '' });
+});
+
+test('a reply of undecodable characters is never the final answer: the model is asked again without it', async () => {
+  const noise = '\uFFFD'.repeat(133) + '\u59FC... [truncated]';
+  assert.equal(readComputerStep(noise), undefined);
+  assert.equal(readComputerStep(JSON.stringify({ done: noise })), undefined);
+  assert.deepEqual(readComputerStep('The file caf\uFFFD.txt is saved.'), { done: 'The file caf\uFFFD.txt is saved.' });
+  const asked: string[] = [];
+  const reply = await takeComputerStep([], async (messages, again) => {
+    asked.push(JSON.stringify(messages));
+    return { text: again ? '{"done":"The room is ready.","status":"complete"}' : noise, finishReason: 'stop' };
+  });
+  assert.deepEqual(reply, { done: 'The room is ready.', status: 'complete' });
+  assert.equal(asked.length, 2);
+  assert.doesNotMatch(asked[1]!, /\uFFFD/);
+});
+
+test('a program written, run and looked at is shown to the model as the one action it can be sent as', () => {
+  const turn = (tool: string, args: Record<string, unknown>, result = 'ok') => ({ tool, args, result });
+  const shown = (turns: unknown[]) => computerStepMessages(computerStepSchema.parse({ request: 'a scene', computer: 'Windows', attempt: '3b241101-e2bb-4255-8caf-4136c566a962', turns })).filter(message => message.role === 'assistant').map(message => JSON.parse(String(message.content)));
+  const run = turn('run', { command: 'go', cwd: 'C:/a' }), see = turn('see', { path: 'C:/a/r.png' });
+  assert.deepEqual(shown([turn('write', { path: 'C:/a/s.py', text: 'x' }), run, see]), [{ tool: 'write', args: { path: 'C:/a/s.py', text: 'x', command: 'go', cwd: 'C:/a', see: 'C:/a/r.png' } }]);
+  assert.deepEqual(shown([turn('edit', { path: 's', old: '1', new: '2' }), turn('edit', { path: 's', old: '3', new: '4' }), run]), [{ tool: 'write', args: { path: 's', edits: [{ old: '1', new: '2' }, { old: '3', new: '4' }], command: 'go', cwd: 'C:/a' } }]);
+  assert.deepEqual(shown([turn('write', { path: 'a', text: 'x' }), see, run]).map(call => call.tool), ['write', 'see', 'run']);
+  const both = computerStepMessages(computerStepSchema.parse({ request: 'a', computer: 'Windows', attempt: '3b241101-e2bb-4255-8caf-4136c566a962', turns: [turn('write', { path: 'a', text: 'x' }, 'saved'), turn('run', { command: 'go' }, 'Failed: no such thing')] })).at(-1)!;
+  assert.match(String(both.content), /Result of write[\s\S]*saved[\s\S]*Result of run[\s\S]*Failed: no such thing/);
+});
+
+test('a program of steps, what the person receives and the judgement of a picture are read as written, and no call is dropped', () => {
+  const many = Array.from({ length: 45 }, (_, i) => ({ tool: 'write', args: { path: `${i}`, text: 'x' } }));
+  const read = readComputerStep(JSON.stringify({ tool: 'list', args: { path: 'in' }, as: 'files', needs: [{ what: 'the table', path: 'C:\\out\\t.xlsx' }, 5, {}], check: { right: true, wrong: ['cut off'] },
+    next: [{ tool: 'read', args: { path: '{{files.0}}' } }, { each: '{{files.entries}}', as: 'all', do: [{ tool: 'write', args: { path: 'a.py', text: '1', command: 'python a.py' }, as: 'made' }, { tool: 'nonsense' }] }, ...many] }));
+  assert.ok(read && 'tool' in read);
+  assert.equal(read.as, 'files');
+  assert.deepEqual(read.needs, [{ what: 'the table', path: 'C:\\out\\t.xlsx' }]);
+  assert.deepEqual(read.check, { right: false, wrong: ['cut off'] });
+  assert.equal(read.also, undefined, 'a read that needs the list is not started beside it');
+  assert.equal(read.next?.length, 47);
+  assert.deepEqual(read.next?.[1], { each: '{{files.entries}}', do: [{ tool: 'write', args: { path: 'a.py', text: '1' } }, { tool: 'run', args: { command: 'python a.py' }, as: 'made' }], as: 'all' });
+  const loop = readComputerStep(JSON.stringify({ say: 's', each: ['a', 'b'], do: [{ tool: 'read', args: { path: '{{item}}' } }] }));
+  assert.ok(loop && 'tool' in loop && loop.tool === 'info' && loop.next?.length === 1);
+  const first = readComputerStep(JSON.stringify({ next: [{ each: ['a'], do: [{ tool: 'read', args: { path: '{{item}}' } }] }] }));
+  assert.ok(first && 'tool' in first && first.tool === 'info' && first.next?.length === 1);
+});
+
+test('the time of the task travels as numbers only', () => {
+  const step = { attempt: '00000000-0000-4000-8000-000000000000', request: 'x', computer: '', turns: [] };
+  assert.ok(computerStepSchema.safeParse({ ...step, clock: { total: 5, model: 1, tools: 1, person: 0, steps: 1, asks: 1 } }).success);
+  assert.ok(!computerStepSchema.safeParse({ ...step, clock: { total: 5, model: 1, tools: 1, person: 0, steps: 1, asks: 1, note: 'text' } }).success);
 });

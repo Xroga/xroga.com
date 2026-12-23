@@ -2,7 +2,7 @@ import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from '../ai/responsePresentation.j
 import { Router } from 'express';
 import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
-import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
+import { chatCompletionStream, type ChatMessage, type ChatResult } from '../ai/openaiCompat.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
@@ -41,6 +41,7 @@ router.post('/step', (_req, res, next) => {
   const cancel = () => { if (!res.writableEnded) controller.abort(); };
   res.once('close', cancel);
   const quiet = stallGuard(controller.signal);
+  const began = Date.now();
   try {
     const context = requireTenantContext(req.tenantContext);
     await assertCanUseModel(context.userId, modelId);
@@ -64,6 +65,9 @@ router.post('/step', (_req, res, next) => {
       maximumOutputTokens: maxTokens,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
         maxTokens, temperature: 0.2, reasoningMode: effort,
+        // A step that is still thinking or writing is never cut by the clock: 310 s threw away a whole scene on 2026-12-22 and
+        // began it again. Silence is what ends it (`quiet`), and the person's Stop.
+        totalTimeoutMs: 0,
         // Silence means a hung call only when the reply arrives in pieces. A reply that arrives whole is silent while
         // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
@@ -77,7 +81,13 @@ router.post('/step', (_req, res, next) => {
       quiet.signal, HEDGE_AFTER_MS, endsRace).finally(() => quiet.done());
     // One path: a reply that is not an action or an answer is corrected here, at once, with the model's own words shown
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
-    const read = await takeComputerStep(messages, ask);
+    const answers: ChatResult[] = [];
+    const read = await takeComputerStep(messages, async (turn, again) => { const result = await ask(turn, again); answers.push(result); return result; });
+    // One line a step: which model answered, how hard it thought, and where the time of the whole task went. Nothing of the person's.
+    const receipt = answers.at(-1);
+    console.info('[computer-step]', JSON.stringify({ ms: Date.now() - began, calls: answers.length, asked: modelId, model: receipt?.apiModel, requestId: receipt?.providerRequestId, effort, pictures: pictures.count,
+      inputTokens: receipt?.inputTokens, cachedTokens: receipt?.cachedInputTokens, outputTokens: receipt?.outputTokens, reasoningTokens: receipt?.reasoningTokens,
+      turns: body.data.turns.length, did: !read ? 'unusable' : 'tool' in read ? read.tool : 'done' in read ? read.status ?? 'done' : 'workspace', task: body.data.clock }));
     if (!read) return res.status(502).json({ error: 'The step returned nothing usable. Try it again.' });
     return res.json(handBack(body.data, read));
   } catch (error) {

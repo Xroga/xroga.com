@@ -1,9 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import { usePrivacyStore } from '@/store/usePrivacyStore';
-import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/Switch';
 import { Badge } from '@/components/ui/Badge';
 import { SettingsPanelHeader, SettingsRow, SettingsStack } from '@/components/settings/SettingsPrimitives';
@@ -69,32 +66,5 @@ export function PrivacySettingsPanel() {
         </SettingsRow>
       </div>
     </SettingsStack>
-  );
-}
-
-export function UserPromptBubble({ content }: { content: string }) {
-  const safe = typeof content === 'string' ? content : '';
-  const [expanded, setExpanded] = useState(false);
-  const long = safe.length > 120;
-
-  return (
-    <div className="inline-block max-w-full text-left">
-      <span className={cn('xv-user-bubble', expanded && 'is-expanded')}>
-        <span className="opacity-60 mr-2">&gt;</span>
-        <span className={cn(!expanded && long && 'line-clamp-3')}>{safe}</span>
-      </span>
-      {long && (
-        <button
-          type="button"
-          onClick={() => setExpanded(!expanded)}
-          aria-expanded={expanded}
-          aria-label={expanded ? 'Collapse full prompt' : 'Expand full prompt'}
-          className="flex items-center gap-0.5 text-[9px] text-[#006aff] mt-1 font-semibold px-3"
-        >
-          <ChevronDown className={cn('w-3 h-3', expanded && 'rotate-180')} />
-          {expanded ? 'Show less' : 'Full prompt'}
-        </button>
-      )}
-    </div>
   );
 }

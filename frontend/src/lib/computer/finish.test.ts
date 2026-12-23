@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { runTask, type AgentDeps, type Reply, type ToolAnswer, type Turn } from './agent';
+import type { Clock } from './finish';
+
+const signal = () => new AbortController().signal;
+type Made = Record<string, { size: number; changed: number }>;
+/** A computer that keeps files: `make` says what an action leaves behind. */
+function computer(replies: Reply[] | ((turns: Turn[]) => Reply), disk: Made, make: (name: string, args: Record<string, unknown>, at: number) => void = () => undefined) {
+  let at = 1_000_000;
+  const did: string[] = [], shown: string[] = [];
+  let asked = 0, clock: Clock | undefined;
+  const deps: AgentDeps = {
+    step: async turns => { asked += 1; at += 10_000; shown.push(turns.map(turn => turn.result).join('\n')); return typeof replies === 'function' ? replies(turns) : replies.shift()!; },
+    tool: async (name, args): Promise<ToolAnswer> => {
+      if (name === 'wait' && args.now) { const file = disk[String(args.path)]; return { ok: true, result: file ? { done: true, ...file } : { done: false } }; }
+      did.push(name); at += 1_000; make(name, args, at);
+      return { ok: true, result: name === 'see' ? { image: 'data:image/jpeg;base64,AA', n: at } : { output: `ok ${did.length}`, n: at } };
+    },
+    approve: async () => true, onStep: () => undefined, pause: async ms => { at += ms; }, now: () => at, timed: value => { clock = value; },
+  };
+  return { deps, did, shown, asked: () => asked, clock: () => clock };
+}
+const needs = [{ what: 'the poster', path: 'C:\\out\\poster.png' }];
+const makes = (disk: Made) => (name: string, _args: unknown, at: number) => { if (name === 'run') disk['C:\\out\\poster.png'] = { size: 5_000, changed: at }; };
+
+test('a result that is there and right is finished: further polishing is not carried out', async () => {
+  const disk: Made = {};
+  const c = computer([
+    { tool: 'run', args: { command: 'python make.py' }, needs, next: [{ tool: 'see', args: { path: 'C:\\out\\poster.png' } }] },
+    { tool: 'run', args: { command: 'python polish.py' }, check: { right: true } },
+    { done: 'Your poster is ready.', status: 'complete' },
+  ], disk, makes(disk));
+  assert.match((await runTask(c.deps, signal()))!, /Completed[\s\S]*ready/);
+  assert.deepEqual(c.did, ['run', 'see']);
+  assert.match(c.shown[1]!, /Everything the person receives is on the computer: C:\\out\\poster\.png/);
+  assert.match(c.shown[2]!, /Not done, and nothing was changed: you said the result is right/);
+});
+
+test('named faults are corrected, shown again with the next picture, and a fault that stays is pointed out', async () => {
+  const disk: Made = {};
+  const look = { tool: 'see', args: { path: 'C:\\out\\poster.png' } };
+  const c = computer([
+    { tool: 'run', args: { command: '1' }, needs, next: [look] },
+    { tool: 'run', args: { command: '2' }, check: { right: false, wrong: ['the headline is cut off'] }, next: [look] },
+    { tool: 'run', args: { command: '3' }, check: { right: false, wrong: ['the headline is still cut off'] }, next: [look] },
+    { done: 'Ready.', status: 'complete', check: { right: true } },
+  ], disk, makes(disk));
+  await runTask(c.deps, signal());
+  assert.deepEqual(c.did, ['run', 'see', 'run', 'see', 'run', 'see']);
+  assert.match(c.shown[2]!, /Last time you named as wrong: "the headline is cut off"/);
+  assert.match(c.shown[3]!, /Still wrong after a correction: the headline is still cut off/);
+  assert.match(c.shown[3]!, /corrected several times already/);
+});
+
+test('a file that was promised and is not on the computer is made, not reported as done', async () => {
+  const disk: Made = {};
+  const c = computer([
+    { tool: 'open', args: { target: 'gimp' }, needs },
+    { done: 'Your poster is saved.', status: 'complete' },
+    { tool: 'run', args: { command: 'python make.py' } },
+    { done: 'Your poster is saved.', status: 'complete' },
+  ], disk, makes(disk));
+  assert.match((await runTask(c.deps, signal()))!, /Completed/);
+  assert.match(c.shown[2]!, /it is not on the computer\. Make it now, yourself/);
+  const never = computer([{ tool: 'open', args: { target: 'gimp' }, needs }, { done: 'Saved.', status: 'complete' }, { done: 'Saved.', status: 'complete' }], {});
+  assert.match((await runTask(never.deps, signal()))!, /Partly done/);
+});
+
+test('a file from before the task proves nothing about it, and finding an old file is still a finished task', async () => {
+  const c = computer([{ tool: 'open', args: { target: 'x' }, needs }, { done: 'Here it is.', status: 'complete' }], { 'C:\\out\\poster.png': { size: 9, changed: 5 } });
+  assert.match((await runTask(c.deps, signal()))!, /Completed/);
+  assert.doesNotMatch(c.shown.join(), /Everything the person receives/);
+});
+
+test('without needs or check nothing changes, and the same needs sent again do not reopen a finished result', async () => {
+  const plain = computer([{ tool: 'run', args: { command: 'a' } }, { tool: 'run', args: { command: 'b' } }, { done: 'ok', status: 'complete' }], {});
+  await runTask(plain.deps, signal());
+  assert.deepEqual(plain.did, ['run', 'run']);
+  const disk: Made = {};
+  let n = 0;
+  const c = computer(() => ++n === 1 ? { tool: 'run', args: { command: '1' }, needs } : n < 4 ? { tool: 'run', args: { command: String(n) }, needs, check: { right: true } } : { done: 'ok', status: 'complete' }, disk, makes(disk));
+  await runTask(c.deps, signal());
+  // Held once; a model that still has a reason to go on is not locked out.
+  assert.deepEqual(c.did, ['run', 'run']);
+});
+
+test('a task taken up again still knows what the person will receive', async () => {
+  const disk: Made = { 'C:\\out\\poster.png': { size: 5, changed: 900 } };
+  const c = computer([{ tool: 'see', args: { path: 'C:\\out\\poster.png' } }, { done: 'ok', status: 'complete' }], disk);
+  c.deps.resume = [{ tool: 'info', args: {}, result: `What the person will receive: ${JSON.stringify(needs)}` }, { tool: 'run', args: { command: 'x' }, result: 'ok' }];
+  await runTask(c.deps, signal());
+  assert.match(c.shown[1]!, /Everything the person receives is on the computer/);
+});
+
+test('two ways taken in turns are noticed, though no call repeats the one before it', async () => {
+  let n = 0;
+  let last = '';
+  const deps: AgentDeps = {
+    step: async turns => { last = turns.at(-1)?.result ?? last; return n < 12 ? { tool: 'run', args: { command: n % 2 ? 'way b' : 'way a' } } : { done: 'ok', status: 'partial' }; },
+    tool: async () => { n += 1; return { ok: true, result: { exitCode: 1, output: `error from way ${n % 2 ? 'a' : 'b'}` } }; },
+    approve: async () => true, onStep: () => undefined, pause: async () => undefined,
+  };
+  await runTask(deps, signal());
+  assert.match(last, /nothing new|completely different method/);
+});
+
+test('the time of a task is split into the model, the computer and the person, and Stop still reports it', async () => {
+  const disk: Made = {};
+  const c = computer([{ tool: 'run', args: { command: '1' }, needs }, { done: 'ok', status: 'complete' }], disk, makes(disk));
+  await runTask(c.deps, signal());
+  const clock = c.clock()!;
+  assert.equal(clock.model, 20_000);
+  assert.equal(clock.asks, 2);
+  assert.equal(clock.steps, 1);
+  assert.ok(clock.tools >= 1_000 && clock.total >= clock.model + clock.tools && clock.ready! < clock.total);
+  const stop = new AbortController();
+  const stopped = computer(() => { stop.abort(new Error('stopped')); return { done: 'x' }; }, {});
+  await assert.rejects(runTask(stopped.deps, stop.signal));
+  assert.ok(stopped.clock());
+});

@@ -472,6 +472,64 @@ def sandboxed(command, box, network):
     return line + (['--share-net'] if network else []) + ['bash', '-c', command]
 
 
+def working(job):
+    """Whether a command that says nothing is using the processor (see Test-Working in windows.ps1)."""
+    now = time.time()
+    if now - job.get('work_at', 0) >= 2:
+        used = 0.0
+        for line in subprocess.run(['ps', '-axo', 'pgid=,time='], capture_output=True, text=True, timeout=20).stdout.splitlines():
+            group, _, spent = line.strip().partition(' ')
+            if group == str(job['process'].pid):
+                days, _, clock = spent.strip().rpartition('-')
+                used += int(days or 0) * 86400 + sum(float(part) * 60 ** at for at, part in enumerate(reversed(clock.split(':'))))
+        # Whole seconds on Linux, so a change stands for the 10 seconds after it.
+        if 'work' in job and used > job['work']:
+            job['worked'] = now
+        job['work'], job['work_at'] = used, now
+    return now - job.get('worked', 0) < 10
+
+
+def standing(job):
+    """A server that has started and waits for visitors (see Get-Standing in windows.ps1)."""
+    now = time.time()
+    if now - job.get('stands_at', 0) >= 3 and shutil.which('lsof' if sys.platform == 'darwin' else 'ss'):
+        job['stands_at'], group = now, str(job['process'].pid)
+        ids = {line.split()[0] for line in subprocess.run(['ps', '-axo', 'pid=,pgid='], capture_output=True, text=True, timeout=20).stdout.splitlines() if line.split()[1:] == [group]}
+        if sys.platform == 'darwin':
+            out = subprocess.run(['lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-a', '-p', ','.join(sorted(ids))], capture_output=True, text=True, timeout=20).stdout
+            ports = set(re.findall(r':(\d+) \(LISTEN\)', out))
+        else:
+            out = subprocess.run(['ss', '-Hltnp'], capture_output=True, text=True, timeout=20).stdout
+            ports = {line.split()[3].rpartition(':')[2] for line in out.splitlines() if ids & set(re.findall(r'pid=(\d+)', line))}
+        job['stands'] = 'is listening on port ' + ', '.join(sorted(ports)) if ports else None
+    return job.get('stands')
+
+
+def left_open(job):
+    """The programs a finished command left open. Its shell waits as long as they hold the output it reads (see Get-LeftOpen
+    in windows.ps1): nothing the shell started itself is alive, a program further down is, and nothing was said for 5 seconds."""
+    now, said = time.time(), os.path.getsize(job['out']) + os.path.getsize(job['err'])
+    if job.get('said') != said:
+        job['said'], job['quiet'] = said, now
+        return None
+    if now - job['quiet'] < 5:
+        return None
+    job['quiet'] = now
+    shell, rows = job['process'].pid, []
+    for line in subprocess.run(['ps', '-axo', 'pid=,ppid=,pgid=,time=,comm='], capture_output=True, text=True, timeout=20).stdout.splitlines():
+        part = line.split(None, 4)
+        if len(part) == 5 and part[2] == str(shell):
+            rows.append((int(part[0]), int(part[1]), part[3], os.path.basename(part[4])))
+    busy = [row[2] for row in rows if row[0] == shell]
+    if job.get('busy') != busy:
+        job['busy'] = busy
+        return None
+    if any(parent == shell and name not in ('tail', 'head', 'grep', 'tee', 'cat', 'sort', 'sed', 'awk') for _, parent, _, name in rows):
+        return None
+    alive = {row[0] for row in rows}
+    return sorted({name for pid, parent, _, name in rows if pid != shell and parent not in alive}) or None
+
+
 def read_job(job):
     text = b''
     for name in (job['out'], job['err']):
@@ -480,7 +538,17 @@ def read_job(job):
             text += stream.read()
     code = job['process'].poll()
     said = text.decode('utf-8', 'replace')
+    if code is None and not job.get('boxed'):
+        job['left'] = job.get('left') or left_open(job)
+        if job['left']:
+            return {'id': job['id'], 'running': False, 'exitCode': None, 'leftOpen': job['left'], 'output': hide(said),
+                    'note': 'The command itself has finished. %s, which it opened, is still open and keeps its last output back: check the result itself (the file it made). An open program is not unfinished work; if it is an installer still working, wait {process, gone:true}.' % ', '.join(job['left'])}
     answer = {'id': job['id'], 'running': code is None, 'exitCode': code, 'output': hide(said)}
+    if code is None:
+        answer['working'] = working(job)
+        stands = not answer['working'] and standing(job)
+        if stands:
+            answer['stands'] = stands
     why = job.get('boxed') and sandbox_why(said, job.get('network'))
     if why:
         answer['note'] = why
@@ -594,7 +662,7 @@ def clipboard(text):
                 subprocess.run(put, input=text.encode(), check=True, timeout=10)
                 return {'copied': len(text)}
             got = subprocess.run(get, capture_output=True, timeout=10).stdout.decode('utf-8', 'replace')
-            return {'text': hide(got[:60000])}
+            return {'text': hide(got)}
     raise ValueError('This computer has no clipboard tool installed.')
 
 
@@ -1771,6 +1839,8 @@ def work(op, a):
             same += [{'bytes': size, 'paths': p} for p in hashes.values() if len(p) > 1]
         return {'path': root, 'groups': same}
     if op == 'write':
+        if a.get('text') is None and a.get('base64') is None:
+            raise ValueError('Nothing was written: the text of the file is missing. Send it as "text".')
         path = safe(a.get('path'))
         os.makedirs(os.path.dirname(path), exist_ok=True)
         previous = None if a.get('append') is True else keep_previous(path)
@@ -1877,7 +1947,7 @@ def work(op, a):
         key = (command, cwd, a.get('admin') is True)
         if a.get('again') is not True and a.get('sandbox') is not True:
             for other in STATE['jobs'].values():
-                if other.get('key') == key and other['process'].poll() is None:
+                if other.get('key') == key and not other.get('left') and other['process'].poll() is None:
                     return dict(read_job(other), alreadyRunning=True, note='This exact command is already running, so it was not started again. Follow it with output, stop it with kill, or send again:true to run a second copy.')
         line = elevated(command, cwd) if a.get('admin') is True else ['bash', '-c', command]
         box = None
@@ -1908,7 +1978,7 @@ def work(op, a):
         return read_job(job)
     if op == 'output':
         if a.get('id') is None:
-            return {'commands': [{'id': n, 'command': str(j.get('command', ''))[:200], 'running': j['process'].poll() is None} for n, j in sorted(STATE['jobs'].items())]}
+            return {'commands': [{'id': n, 'command': str(j.get('command', ''))[:200], 'running': not j.get('left') and j['process'].poll() is None} for n, j in sorted(STATE['jobs'].items())]}
         job = job_of(a)
         if a.get('waitMs'):
             wait_job(job, a['waitMs'])
@@ -1953,8 +2023,8 @@ def work(op, a):
         while True:
             found = os.path.exists(file) if file else any(str(a['process']).lower() in p['name'].lower() for p in processes())
             if found != bool(a.get('gone')):
-                return {'done': True}
-            if time.time() >= until:
+                return {'done': True, 'size': -1 if os.path.isdir(file) else os.path.getsize(file), 'changed': int(os.path.getmtime(file) * 1000)} if file and found else {'done': True}
+            if a.get('now') or time.time() >= until:
                 return {'done': False, 'note': 'Not yet. Wait again.'}
             time.sleep(0.5)
     if op == 'wait':
@@ -2041,7 +2111,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, origin, {'ok': True, 'result': {'mode': STATE['mode']}})
             if self.path == '/update':
                 # Asked by the website before a new task, never during one. Nothing running is cut off for it.
-                busy = any(job['process'].poll() is None for job in STATE['jobs'].values())
+                busy = any(not job.get('left') and job['process'].poll() is None for job in STATE['jobs'].values())
                 fresh = '' if busy or not STATE.get('source') else served()
                 updating = bool(fresh) and fresh != STATE['source']
                 if updating:
