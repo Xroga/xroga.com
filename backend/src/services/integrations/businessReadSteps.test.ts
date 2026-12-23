@@ -60,8 +60,21 @@ test('app reads', async (t) => {
     assert.equal(read.length, 1);
   });
   await t.test('a later read that fails keeps what is known and says what is not', async () => {
-    const got = await run('Why did my build fail?', [{ toolSlug: tools[0]!.slug, arguments: { repo: 'me/app' }, then: 'the failed jobs on GitHub' }, { toolSlug: tools[1]!.slug, arguments: { run: 'r9' } }], tools[1]!.slug);
+    const got = await run('Why did my build fail?', [{ toolSlug: tools[0]!.slug, arguments: { repo: 'me/app' }, then: 'the failed jobs on GitHub' }, { toolSlug: tools[1]!.slug, arguments: { run: 'r9' } }, { done: true }], tools[1]!.slug);
     assert.ok(got.status === 'success');
     assert.match(got.evidenceText, /r9[\s\S]*it did not succeed\. Say what is therefore not known/);
+  });
+  await t.test('a read the app refuses is corrected with the reason it gave', async () => {
+    const got = await run('Show the jobs of my run', [{ toolSlug: tools[1]!.slug, arguments: { run: 'latest' } }, { toolSlug: tools[0]!.slug, arguments: { repo: 'me/app' } }], tools[1]!.slug);
+    assert.ok(got.status === 'success');
+    assert.match(JSON.stringify(asked[1]), /The app refused this read: refused/);
+    assert.deepEqual(read, [tools[1]!.slug, tools[0]!.slug]);
+  });
+  await t.test('the same tool refused twice, or nothing left to correct, ends with the refusal', async () => {
+    const once = { toolSlug: tools[1]!.slug, arguments: { run: 'a' } };
+    await assert.rejects(run('Jobs', [once, { ...once, arguments: { run: 'b' } }], tools[1]!.slug), /could not complete the read/);
+    assert.equal(read.length, 2);
+    await assert.rejects(run('Jobs', [once, { done: true }], tools[1]!.slug), /could not complete the read/);
+    assert.equal(read.length, 1);
   });
 });

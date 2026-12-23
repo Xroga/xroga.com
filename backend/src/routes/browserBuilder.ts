@@ -10,7 +10,7 @@ import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
 import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepositoryWithNotes, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
-import { dependentNotes } from '../ai/codeMap.js';
+import { dependentNotes, unusedNotes } from '../ai/codeMap.js';
 import { prepareAttachments } from '../ai/attachments.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { readPageLooks } from '../ai/pageLook.js';
@@ -354,9 +354,9 @@ const look = z.object({
   search: z.array(z.string().max(300)).max(5).default([]),
   web: z.array(z.string().max(300)).max(3).default([]),
   app: z.array(z.string().min(2).max(300)).max(2).default([]),
-  docs: z.array(z.string().max(220)).max(4).default([]),
+  docs: z.array(z.string().max(300)).max(4).default([]),
   open: z.array(z.string().max(300)).max(3).default([]),
-  skill: z.array(z.string().max(60)).max(6).default([]),
+  skill: z.array(z.string().max(300)).max(6).default([]),
 }).strict();
 
 /** What the model asked to see: files of the account's own repository, and public web results. */
@@ -376,7 +376,7 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       files = looked.files;
       // Secret files were never given to the model, so they are not searched for names either.
       const open = snapshot.filter((file) => !SECRET_FILE.test(file.path));
-      symbols = [looked.notes, symbolNotes(open, search), dependentNotes(open, Object.keys(files))].filter(Boolean).join('\n\n');
+      symbols = [looked.notes, symbolNotes(open, search), dependentNotes(open, Object.keys(files)), search.some((one) => /^unused files$/i.test(one.trim())) ? unusedNotes(open) : ''].filter(Boolean).join('\n\n');
     }
     // Search, documentation and connected apps are asked at the same time and kept in this order.
     const searchWeb = async (list: readonly string[] = web) => {

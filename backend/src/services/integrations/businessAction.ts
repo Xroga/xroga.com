@@ -1665,7 +1665,8 @@ export async function executePreparedBusinessAction(
 
   const resultDigest = execution.resultDigest;
   if (execution.error || typeof resultDigest !== 'string' || !/^[a-f0-9]{64}$/.test(resultDigest)) {
-    throw new ComposioClientError(
+    // What the app said is kept for whoever corrects the request; it is never part of the public message.
+    throw Object.assign(new ComposioClientError(
       'The connected application could not complete the requested action.',
       {
         status: 502,
@@ -1673,7 +1674,7 @@ export async function executePreparedBusinessAction(
         code:
           'BUSINESS_ACTION_EXECUTION_FAILED',
       },
-    );
+    ), execution.error ? { providerMessage: execution.error } : {});
   }
 
   return {

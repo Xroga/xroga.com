@@ -59,7 +59,7 @@ const NEED = 'Look things up whenever current facts, documentation or real examp
 const NEED_APP = 'Only if the request asks to use the person’s own data from an app they connected, reply with just one fenced block whose language is need, holding "app: <what to read, naming the app>", and write nothing else.';
 /** A write with no planned skills sees every kind of work Xroga has full rules for, and reads any that fit, instead of only those its words happen to match. */
 const SKILL_NEED = `, or "skill: <name>" to read the full working rules for a kind of work before writing, from this list:\n${skillCatalog()}\n`;
-const NEED_FILES = ', "read: <path>" for a listed file, or "search: <text>" to find the files that contain it (for a function, class, component or style name you also get where it is defined and where it is used)';
+const NEED_FILES = ', "read: <path>" for a listed file, or "search: <text>" to find the files that contain it (for a function, class, component or style name you also get where it is defined and where it is used; "search: unused files" lists the files nothing in the project imports)';
 // A change to something already built is answered in proportion: a one-word edit gets a sentence, not a full report, which
 // the model would otherwise write out in full before the files and the person would wait for.
 const REPORT_CHANGE = 'Before the files, say in plain words what you changed, in as many sentences as the change deserves (one for a small edit, more for a large one). It is run and checked after you reply, so do not say it was tested. If the change would cause trouble later, say so and name the better way.';
