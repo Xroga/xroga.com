@@ -5,6 +5,7 @@ import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
 import { stallGuard } from '../ai/stall.js';
+import { createTurnTrace, finishedTrace } from '../ai/turnTrace.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
@@ -64,6 +65,8 @@ router.post('/step', (req, res, next) => {
   const body = builderStepSchema.safeParse(req.body);
   if (!body.success) return res.status(400).json({ error: 'This builder step is not valid.' });
 
+  // The step's own attempt id joins these times to the browser's request; the log holds only a short hash of it.
+  const trace = createTurnTrace(body.data.attempt);
   const controller = new AbortController();
   const cancel = () => { if (!res.writableEnded) controller.abort(); };
   res.once('close', cancel);
@@ -73,8 +76,10 @@ router.post('/step', (req, res, next) => {
   // again is quick (a failed request is not charged); waiting out the full minute and a quarter made a one-line edit take
   // a minute and a half when the first call stalled and the second answered in twelve seconds.
   const quiet = stallGuard(controller.signal, live ? 25_000 : undefined);
+  let shown = false;
   const said = (writing: string) => {
     if (res.destroyed) return;
+    if (!shown) { shown = true; trace.mark('first_shown'); }
     if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
     res.write(JSON.stringify({ writing }) + '\n');
   };
@@ -82,9 +87,12 @@ router.post('/step', (req, res, next) => {
   // The early-text channel hands over the whole text so far while it is written, so a file is named as it is started.
   const early = liveFilesFromWhole(said);
   const whileWriting = <T,>(run: () => Promise<T>): Promise<T> => (live ? withPartialSink(early, run) : run());
-  const answer = (status: number, reply: object) => (res.headersSent
-    ? res.end(JSON.stringify(status === 200 ? { result: reply } : { ...reply, status }) + '\n')
-    : res.status(status).json(reply));
+  const answer = (status: number, reply: object) => {
+    console.info('[builder-step-timing]', JSON.stringify({ step: body.data.step, status, ...finishedTrace(trace) }));
+    return res.headersSent
+      ? res.end(JSON.stringify(status === 200 ? { result: reply } : { ...reply, status }) + '\n')
+      : res.status(status).json(reply);
+  };
   try {
     const context = requireTenantContext(req.tenantContext);
     // Budget is checked first, so nothing is fetched for an account that may not use the model.
@@ -94,7 +102,8 @@ router.post('/step', (req, res, next) => {
     const messages: ChatMessage[] = builderStepMessages(body.data, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
     const limits = builderStepLimits(body.data);
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
-    const result = await whileWriting(async () => await withTenantModelReservation({
+    trace.mark('handler');
+    const result = await trace.run(() => whileWriting(async () => await withTenantModelReservation({
       scope: {
         context, userId: context.userId, connectedAccountId: 'platform',
         revalidateBeforeDispatch: async () => {
@@ -119,7 +128,7 @@ router.post('/step', (req, res, next) => {
         credentialOverride: dispatch.credentialOverride,
         ...(live ? { onDelta: tell } : {}),
       }).finally(() => quiet.done()),
-    }));
+    })));
     const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined);
     if (!read) {
       // How the reply ended and how long it was say which fault this is; its text is not written.

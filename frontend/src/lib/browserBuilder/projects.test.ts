@@ -153,3 +153,26 @@ test('the website can go live before the server: one that refuses the list of pr
   const refused = modelSteps(async () => { throw Object.assign(new Error('not valid'), { status: 400 }); }, () => 'attempt', false, async () => {});
   await assert.rejects(refused.write('change it', ['a'], 'none', undefined, undefined, {}), /not valid/, 'any other refusal is still shown');
 });
+
+test('a change that fails keeps the last working version one step away, and each build is timed from plan to check', async () => {
+  const store = memory();
+  let broken = false;
+  const runner = createRunner(() => store, async () => ({
+    plan: async () => ['Write it'],
+    write: async () => (broken ? { 'index.html': 'broken' } : { 'index.html': 'works' }),
+    repair: async () => ({}),
+    check: async (files) => ({ failures: files['index.html'] === 'broken' ? ['The page does not open'] : [], checked: ['Opened'], unchecked: [] }),
+  }));
+  runner.setOwner('one');
+  await runner.start('good', 'A page');
+  broken = true;
+  await runner.start('bad', 'Change it', ['good']);
+  const bad = runner.view('bad').session!;
+  assert.equal(bad.status, 'needs_reader');
+  assert.match(bad.question!, /The page does not open/, 'the real fault is shown');
+  assert.deepEqual(runner.view('good').session!.files, { 'index.html': 'works' });
+  runner.undo('bad');
+  assert.deepEqual(runner.view('bad').session!.files, { 'index.html': 'works' });
+  const moments = performance.getEntriesByType('measure').filter((one) => one.name.startsWith('xroga:turn:build-good:')).map((one) => one.name.split(':').at(-1));
+  assert.deepEqual(moments.sort(), ['checked', 'finished', 'first_file', 'planned', 'written']);
+});

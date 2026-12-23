@@ -454,7 +454,13 @@ export class HostingService {
       }
       const failing = results.filter((result) => !result.ok);
       if (failing.length > 0) {
-        return await fail('failed', `Production was promoted but ${failing.length} page(s) did not respond correctly (${failing.map((entry) => `${entry.route}: ${entry.status ?? 'no response'}`).join(', ')}). It is not marked verified.`, { promoted: true, deploymentId: plan.deploymentId, productionUrl: plan.productionUrl, routes: results });
+        // The last version that was verified live on this same project. Publishing its preview again goes back to it.
+        const last = (await this.ops.succeeded(userId, projectId, 'vercel')).filter((entry) => {
+          const earlier = entry.action === 'promote_production' ? entry.plan as PromotionPlan : null;
+          return earlier?.vercelProjectId === plan.vercelProjectId && earlier.deploymentId !== plan.deploymentId;
+        }).pop()?.plan as PromotionPlan | undefined;
+        const lastWorking = last ? { previewOperationId: last.previewOperationId, deploymentId: last.deploymentId, revisionNumber: last.revision.number } : null;
+        return await fail('failed', `Production was promoted but ${failing.length} page(s) did not respond correctly (${failing.map((entry) => `${entry.route}: ${entry.status ?? 'no response'}`).join(', ')}). It is not marked verified.${lastWorking ? ` Version ${lastWorking.revisionNumber} was the last one verified live: publish it again to go back.` : ''}`, { promoted: true, deploymentId: plan.deploymentId, productionUrl: plan.productionUrl, routes: results, lastWorking });
       }
       return await this.ops.succeed(userId, projectId, operationId, {
         production: { url: plan.productionUrl, deploymentId: plan.deploymentId, projectId: plan.vercelProjectId, projectName: plan.projectName },

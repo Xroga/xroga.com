@@ -1653,6 +1653,21 @@ function browserReader(): { language?: string; timeZone?: string; devices?: stri
 /** How long to wait before each reconnect to a turn whose stream broke. */
 export const TURN_RECONNECT_WAITS_MS = [300, 1_000, 3_000];
 
+const newTurnId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+
+/** Which planning call each goal came from, so the answer to it can say so and the two are read as one wait. */
+const plannedIn = new WeakMap<object, string>();
+
+/** Planning is a wait of its own before the answer, so it is timed like one. */
+async function timedPlan(ask: (turn: string) => Promise<SemanticRequestPlan>): Promise<SemanticRequestPlan> {
+  const turn = newTurnId();
+  const mark = turnTiming(turn);
+  const plan = await ask(turn);
+  mark('planned');
+  if (plan?.goalContract && typeof plan.goalContract === 'object') plannedIn.set(plan.goalContract, turn);
+  return plan;
+}
+
 /**
  * The answer for one chat turn. The turn has an id, so when the connection breaks (a phone losing signal, a
  * sleeping laptop) the same turn is joined again: the server shows the draft so far and then the rest, or the
@@ -1662,7 +1677,7 @@ export async function phase1ChatWithProgress(
   body: Record<string, unknown>,
   options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void; turnId?: string; waits?: readonly number[] } = {},
 ): Promise<Phase1ChatResult> {
-  const turn = options.turnId ?? globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  const turn = options.turnId ?? newTurnId();
   const waits = options.waits ?? TURN_RECONNECT_WAITS_MS;
   // Closing the stream is not Stop to the server (a dropped connection keeps the turn going to be rejoined), so
   // Stop is said out loud: the model call in flight ends, and the rest of the answer is not written or charged.
@@ -1730,7 +1745,7 @@ async function phase1ChatTurn(
       'X-Xroga-Turn': turn,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify({ ...body, reader: browserReader() }),
+    body: JSON.stringify({ ...body, reader: browserReader(), planTurn: body.goalContract && typeof body.goalContract === 'object' ? plannedIn.get(body.goalContract) : undefined }),
   });
   options.mark?.('connected');
   const contentType = res.headers.get('content-type') ?? '';
@@ -5155,13 +5170,14 @@ concurrency:
         signal?: AbortSignal,
         computerConnected?: boolean,
       ) =>
-        apiFetch<
+        timedPlan((turn) => apiFetch<
           SemanticRequestPlan
         >(
           '/api/phase1/plan',
 
           {
             signal,
+            headers: { 'X-Xroga-Turn': turn },
             method:
               'POST',
 
@@ -5176,7 +5192,7 @@ concurrency:
                 computerConnected,
               }),
           },
-        ),
+        )),
 
     chat:
       (

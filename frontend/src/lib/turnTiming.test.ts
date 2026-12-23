@@ -40,3 +40,22 @@ test('old turns are cleared, and a browser without timing still answers', async 
   assert.equal(measures('old-39-end').length, 1);
   assert.doesNotThrow(() => turnTiming('none', {} as Performance)('finished'));
 });
+
+test('the planning call is timed too, and the answer says which plan it came from', async () => {
+  const { api, phase1ChatWithProgress } = await import('./api');
+  const sent: Array<{ turn?: string; body: Record<string, unknown> }> = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    sent.push({ turn: new Headers(init.headers).get('x-xroga-turn') ?? undefined, body: JSON.parse(String(init.body)) });
+    return Response.json(sent.length === 1 ? { dispatch: 'chat', goalContract: { goal: 'x' } } : { response: 'done' });
+  }) as typeof fetch;
+  try {
+    const plan = await api.phase1.plan('x');
+    assert.deepEqual(measures(sent[0]!.turn!).map((one) => one.name.split(':').at(-1)), ['planned']);
+    await phase1ChatWithProgress({ message: 'x', goalContract: plan.goalContract });
+    assert.equal(sent[1]!.body.planTurn, sent[0]!.turn);
+    assert.notEqual(sent[1]!.turn, sent[0]!.turn, 'the answer keeps an id of its own');
+    await phase1ChatWithProgress({ message: 'y' });
+    assert.equal('planTurn' in sent[2]!.body, false);
+  } finally { globalThis.fetch = original; }
+});

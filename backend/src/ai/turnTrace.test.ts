@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createTurnTrace, traceMark } from './turnTrace.js';
+import { createTurnTrace, finishedTrace, traceMark } from './turnTrace.js';
 
 test('two turns at once each keep their own marks, and a mark outside a turn is ignored', async () => {
   let clock = 0;
@@ -29,4 +29,15 @@ test('a very long turn keeps a bounded trace and still records its end', () => {
   trace.mark('result');
   assert.equal(trace.receipt().spans.length, 61);
   assert.equal(trace.receipt().spans.at(-1)!.name, 'result');
+});
+
+test('a finished trace gives its whole time, and an answer names the plan it came from without either id', () => {
+  let clock = 0;
+  const trace = createTurnTrace('answer-turn-id', () => clock, 'plan-turn-id');
+  clock = 41.6;
+  const line = finishedTrace(trace);
+  assert.equal(line.ms, 42);
+  assert.deepEqual(line.spans, [{ name: 'result', at: 42 }]);
+  assert.equal(line.plan, createTurnTrace('plan-turn-id').logged().turn, 'the two lines share one short name');
+  assert.doesNotMatch(JSON.stringify(line), /answer-turn-id|plan-turn-id/);
 });

@@ -450,3 +450,39 @@ describe('Vercel production promotion', () => {
     void (null as unknown as PreviewPlan);
   });
 });
+
+describe('Going back to an earlier version', () => {
+  const publish = async (h: Harness, previewOperationId: string, operationKey: string) => {
+    const prepared = await h.service.preparePromotion(OWNER, h.projectId, { operationKey, previewOperationId });
+    await h.service.approvePromotion(OWNER, h.projectId, prepared.operation.id, { digest: prepared.operation.planDigest, confirmation: prepared.plan.confirmationPhrase });
+    return h.service.executePromotion(OWNER, h.projectId, prepared.operation.id);
+  };
+
+  it('a broken release names the last one that worked, which can be published again without touching the database', async () => {
+    const h = await harness();
+    const first = await preview(h);
+    await publish(h, first.id, 'prod-key-first1');
+    const second = await preview(h, { operationKey: 'prev-key-second' });
+    assert.notEqual(receiptOf(second).deployment.id, receiptOf(first).deployment.id);
+    h.state.probes['https://acme-tasks.vercel.app'] = { status: 500, bytes: 10, protectedBySso: false, errorMarker: null };
+    await assert.rejects(publish(h, second.id, 'prod-key-second'), (error) => error instanceof BuilderError && /last one verified live: publish it again to go back/.test(error.message));
+    const failed = (await h.phase2.listOperations(OWNER, h.projectId)).find((entry) => entry.operationKey === 'prod-key-second')!;
+    const lastWorking = (failed.receipt as { lastWorking: { previewOperationId: string; deploymentId: string } }).lastWorking;
+    assert.deepEqual([lastWorking.previewOperationId, lastWorking.deploymentId], [first.id, receiptOf(first).deployment.id]);
+
+    delete h.state.probes['https://acme-tasks.vercel.app'];
+    const built = h.vercel.calls.filter((call) => call === 'createPreviewDeployment').length;
+    const back = await publish(h, lastWorking.previewOperationId, 'prod-key-back01');
+    assert.equal(back.status, 'succeeded');
+    assert.equal(h.vercel.promoted.at(-1)!.deploymentId, receiptOf(first).deployment.id, 'the same files that were verified before');
+    assert.equal(h.vercel.calls.filter((call) => call === 'createPreviewDeployment').length, built, 'nothing is built again');
+    assert.ok((await h.phase2.listOperations(OWNER, h.projectId)).every((entry) => entry.provider === 'vercel'), 'no database operation is part of going back');
+  });
+
+  it('a first release that breaks has nothing earlier to name', async () => {
+    const h = await harness();
+    const only = await preview(h);
+    h.state.probes['https://acme-tasks.vercel.app'] = { status: 500, bytes: 10, protectedBySso: false, errorMarker: null };
+    await assert.rejects(publish(h, only.id, 'prod-key-only01'), (error) => error instanceof BuilderError && !/publish it again/.test(error.message));
+  });
+});

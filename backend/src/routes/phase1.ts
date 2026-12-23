@@ -36,6 +36,8 @@ import {
 
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { endOfInterest } from '../ai/stopSignal.js';
+import { turnId } from '../ai/turnRelay.js';
+import { createTurnTrace, finishedTrace } from '../ai/turnTrace.js';
 import {
   enforceExplicitBusinessWorkflowControls,
   enforceExplicitExecutionControls,
@@ -518,7 +520,7 @@ router.post(
         );
       }
 
-      const planStarted = Date.now();
+      const trace = createTurnTrace(turnId(req.get('x-xroga-turn')));
       // A client that has stopped waiting (it asks again after a stall) must not leave this call running and paid for.
       const gone = new AbortController();
       const onGone = () => { if (!res.writableEnded) gone.abort(); };
@@ -526,8 +528,9 @@ router.post(
       const tenant = requireTenantContext(req.tenantContext);
       // The person's saved notes are read while the plan is prepared; a failure simply leaves them out.
       const savedNotes = await loadMemoryBlock(tenant, 'chat', message);
+      trace.mark('handler');
       const plan =
-        await planSemanticRequest(
+        await trace.run(() => planSemanticRequest(
           {
             userId,
             signal: gone.signal,
@@ -590,10 +593,10 @@ router.post(
                     .projectState
                 : undefined,
           },
-        );
+        ));
 
       // Numbers only: how long a reader waits before the answer can be shown.
-      console.info('[plan-timing]', JSON.stringify({ ms: Date.now() - planStarted }));
+      console.info('[plan-timing]', JSON.stringify(finishedTrace(trace)));
 
       return res.json(
         enforceExplicitPublicResearchControls(

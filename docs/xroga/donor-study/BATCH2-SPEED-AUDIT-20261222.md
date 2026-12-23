@@ -80,10 +80,10 @@ cost reservation, output-token caps, tenant checks, approval boundaries, secret-
 - Backend and frontend `tsc --noEmit`: clean.
 - Targeted tests for every changed file pass (computer step and builder routes 80/80, builder attempt 41/41,
   model transport 39/39 and 23/23, browser builder 111/111, write-while-planning 12/12, registry 123/123).
-- Full backend suite in test mode: 6,119 tests, 6,103 pass, 1 fail, 15 skipped. The failure is the private-storage rule named
+- Full backend suite in test mode: 6,132 tests, 6,117 pass, 1 fail, 14 skipped. The failure is the private-storage rule named
   below.
-- Full frontend suite: 2,267 tests, 2,266 pass, 1 fail. The table test needs its maintenance runner and passes through it.
-- No source file was changed during those runs, and both type checks pass on the same code.
+- Full frontend suite: 2,269 tests, 2,268 pass, 1 fail. The table test needs its maintenance runner and passes through it.
+- No source file was changed during those runs, and both type checks pass on the same code. One more test, which pinned the old planning log line, failed in that run; it was updated afterwards and run again on its own, and is counted as a pass above.
 - `browserReadOnlyTransport.security.test.ts` failed about one run in three: its proxy did not handle a reset on a
   connection it had refused. Fixed in the test; 12 of 12 runs pass. No check was removed.
 - `scripts/security`: five files fail, in the same way on the original commit `c2b3566e8`: `audit-tenant-policies` and
@@ -99,25 +99,25 @@ it makes for people (`backend/src/ai/builderSkills.ts`, read only when the plann
 | # | Source | In Xroga itself | In the builder's skills |
 |---|--------|-----------------|-------------------------|
 | 21 | webhook claim and cleanup | **Defect found and fixed:** a server that died after saving a Whop receipt left every retry answered 503 forever, so a paid plan might never be applied. The receipt is now taken over after five minutes, by one delivery only, with a growing claim number; a handler that lost its claim cannot change the outcome (`routes/billingWebhook.ts`, `billingWebhookClaim.test.ts`). | Done (`payments-and-billing`). |
-| 22 | media artifacts and jobs | No provider webhook for media exists in Xroga, so there is nothing to make idempotent. Builder revisions already carry a content hash and revision number, and delivery checks them. A membership event applied late no longer undoes a newer one. | Done (`files-and-background-work`, `payments-and-billing`). |
+| 22 | media artifacts and jobs | No provider webhook for media exists in Xroga, so there is nothing to make idempotent. Builder revisions already carry a content hash and revision number, and delivery checks them. **Correction:** this table said that a late membership event no longer undid a newer one; it still could. It is fixed now, see 26. | Done (`files-and-background-work`, `payments-and-billing`). |
 | 23 | accounting events | Already met: one reservation per user and idempotency key, exact settlement evidence checked. A reused key whose stored details differ is refused by the caller, not by the database function. | Already covered (append-only ledger). |
 | 24 | billing sweeps | Done (owner decision 2026-12-22): a model call's budget hold left by a dead server, or by a call with no evidence of cost, is charged for what was sent after two hours and the rest is returned. Web and voice holds still wait for the cycle to end. **Defect found and fixed:** 1,000 web or voice holds in front would have kept every model hold behind them locked. | Already covered (check pending payments on a schedule, stable pages). |
 | 25 | usage and price | Already met: a model without a price is refused, and a cut reply is settled with a figure marked `estimate:`. | Done: unknown cost shown as unknown (`ai-features`). |
-| 26 | refunds and ownership | Xroga issues no refunds itself; refund events from Whop go through the same claimed webhook as payments. | Done: refund once per job (`payments-and-billing`). |
+| 26 | refunds and ownership | Xroga issues no refunds itself; refund events from Whop go through the same claimed webhook as payments. **Gap closed:** a membership event now makes Xroga read the membership from Whop itself, so events in any order end at what Whop holds. If that read fails, the event is used as before. **Two faults found and fixed on the way:** a failed payment's own status was saved as the membership's, and Whop's newer names for the billing period were not read (`services/whopCheckoutOwnership.ts`). | Done: refund once per job (`payments-and-billing`). |
 | 27 | NexusAI (replaced as reference) | Done: no 20-message window. `frontend/src/lib/browserBuilder/recall.ts` keeps the first, the latest and any older message or request that shares the new request's distinctive words (`recall.test.ts`: a requirement 30 turns back is recalled). No duration rule; no fake streaming (`latencyGuard.test.ts`). | n/a |
 | 28 | buildproven | Done in the Whop path: see 21. | Done: receipt vs applied states, outbox, retry applies a receipt saved before a crash (`payments-and-billing`). |
 | 29 | saasaloy | Capability registry with neutral contract and lazy load (first pass). | Already covered (`payments-and-billing` adapters with stand-ins). |
 | 30 | supabase | Done: Builder can ask what the connected database holds (tables, columns, keys, access rules, functions, storage, migration history). Missing, unreadable and empty are said apart, and open tables or bypassing views are pointed out (`builder/data/databaseReport.ts`). Run on a real Postgres engine, not yet on a live Supabase project. | Already covered (`accounts-and-database`: RLS, two-account proof, migrations). |
-| 31 | neon | Not changed. Applying a schema already reads the live catalogue after a lost reply. Xroga does not make a database branch per preview. | Already covered (preview gets its own branch or copy of data). |
-| 32 | redis | Not changed. | Done: save result before acknowledging, claim generation number, reclaimed job checks receipts (`files-and-background-work`). |
+| 31 | neon | Already met for Builder in the chat: a build's database changes run on a throwaway Postgres or SQLite with a row in each table before the reader sees them (`browserBuilder/sqlBranch.ts`). No paid provider branch is made per preview. | Already covered (preview gets its own branch or copy of data). |
+| 32 | redis | Already met, now proven: the existing queue saves the result behind a generation fence, and a repeated delivery is acknowledged, not run again. Its migration was run twice on a throwaway PostgreSQL 17.5 and 22 of 22 checks passed. One connection was used, so true simultaneous claims were not tried. The age of waiting deliveries and the number of repeats are not measured. | Done: save result before acknowledging, claim generation number, reclaimed job checks receipts (`files-and-background-work`). |
 | 33 | hasura | Already met: `GET /api/swarm/runs/:id` returns current status and output on every poll plus events after the cursor, and says when older events were dropped; sign-in and owner are checked. Browser builds are read from local storage at once by a new view. | Done: snapshot on (re)connect, no repeated completion, re-check on role change (`live-updates-and-chat`). |
 | 34 | duckdb | n/a | Done: DuckDB-WASM for large CSV/Parquet, first rows early, cancel, totals checked (`charts-and-reports`, `files-and-background-work`). |
-| 35 | clickhouse | Process-local P50/P90/P95 in the capability registry; no analytics store added (not justified by volume yet). | n/a |
+| 35 | clickhouse | **Gap closed:** the planning call and every Builder step are timed as well as the answer. Process-local P50/P90/P95 in the capability registry; no analytics store added (not justified by volume yet). | n/a |
 | 36 | airbyte | n/a | Done: shared position only after every stream writes; reset only the changed stream (`files-and-background-work`). |
-| 37 | dbt | Builder lookups already add dependent files (`dependentNotes`). **Gap closed:** the dependent files Builder is told about now include apps that import a shared package by its name, and the whole chain, not two steps (`ai/codeMap.ts`). | Done: new `monorepo-and-incremental-builds`. |
+| 37 | dbt | Builder lookups already add dependent files (`dependentNotes`). **Gap closed:** the dependent files Builder is told about now include apps that import a shared package by its name, and the whole chain, not two steps (`ai/codeMap.ts`). Whether unchanged work is reused is left to the person's own build tool; Builder keeps no artifact cache. | Done: new `monorepo-and-incremental-builds`. |
 | 38 | infisical | Existing vault and secret-file filtering kept. A credential is bound to its owner and revision and read again before use; a rotated or revoked one is refused (`oauthPkceStore.ts`). | Done: new `secrets-and-config`. |
-| 39 | docker compose | Deploy check waits for a real HTML answer with backoff (`deployVerify.ts`). **Fixed:** a live preview is first checked again after 100 ms, not 500 ms; a server slow to start listening gets 30 s instead of about 12 s, and one that is up but compiling 135 s. The cost: a preview that crashes at start is reported after 30 s, not 12 s, because the runtime does not say that it exited. | Already covered (`server-and-api` compose with health-ordered start). |
-| 40 | workers-sdk | **Four defects found and fixed** in publishing to Vercel; see "One release, and the real reason". | Done: new `deploy-and-hosting` (dry run never publishes, release id, verify the live version, reconcile a lost reply, rollback separate from migrations). |
+| 39 | docker compose | Deploy check waits for a real HTML answer with backoff (`deployVerify.ts`). **Fixed:** a live preview is first checked again after 100 ms, not 500 ms; a server slow to start listening gets 30 s instead of about 12 s, and one that is up but compiling 135 s. The cost: a preview that crashes at start is reported after 30 s, not 12 s, because the runtime does not say that it exited. A change that fails shows its real fault, and the version before it is one Undo away (tested). | Already covered (`server-and-api` compose with health-ordered start). |
+| 40 | workers-sdk | **Four defects found and fixed** in publishing to Vercel; see "One release, and the real reason". **Gap closed:** when a release goes live but its pages do not answer, Builder's hosting names the last version verified live. Publishing that one again builds nothing and does not touch the database (tested against a stand-in). | Done: new `deploy-and-hosting` (dry run never publishes, release id, verify the live version, reconcile a lost reply, rollback separate from migrations). |
 
 Limits reviewed and kept, with the reason:
 - `SOFTWARE_AGENT_MAX_ITERATIONS = 60` is a cost guard with its own protection test, in the older engine that is not on the chat path.
@@ -272,8 +272,8 @@ each against the code:
   not given up while its own connection is open.
 - **Fixed.** The wait for a Vercel build was counted in checks, not time. It is ten minutes at most, and an interrupted
   operation is taken over after 30 minutes instead of 20, which covers the remote tests as well.
-- **Not fixed.** A membership event that first arrives after a newer one can still show an older status. It gives no money or
-  access. It was so before this work, and putting it right needs the event's own time from Whop and a new column.
+- **Fixed afterwards.** A membership event that arrived after a newer one could show an older status. The membership is now
+  read from Whop itself, see 26. Two events handled in the same instant can still save in the wrong order.
 
 The changes made after that review were tested, but not reviewed again by anyone else.
 
@@ -281,7 +281,7 @@ The changes made after that review were tested, but not reviewed again by anyone
 
 - No live P50/P90/P95 before/after numbers: they need the running API with real model credentials. Nothing
   here claims a measured production speedup.
-- Trace: one turn id now joins the browser's marks (`lib/turnTiming.ts`) and the server's (`ai/turnTrace.ts`) for the answer request. The planning call before it and Builder steps are not in the trace. Before this: none across UI → API → model → first delta.
+- Trace: one turn id now joins the browser's marks (`lib/turnTiming.ts`) and the server's (`ai/turnTrace.ts`) for the answer request. The planning call has an id of its own, and the answer's log line names it by the same short hash. A Builder step is logged under its attempt id, and the browser marks each build's plan, first file, files written and check. A build's own browser marks and its server lines do not share one id, and file storage and publishing are not traced.
 - The parts of each upstream repository that the review names were read at a pinned commit for entries 21–40, not every file. The last five files the review names were read on this pass: 22 `billing.py`, 24 `ai-chat/tools.ts` and `billing-settlement.ts`, 25 `resolver.py` and `pricing.py`.
 - Stop now reaches the server (`POST /api/phase1/chat/stop`, owner-scoped by the same turn key). The model call in
   flight is cancelled and no further call is admitted, all through the one model transport. A streamed reply is
@@ -290,8 +290,8 @@ The changes made after that review were tested, but not reviewed again by anyone
   (a web read, an app action) finishes. Not proven live.
 - Found and fixed while doing that: the earlier rejoin commit sent an `X-Xroga-Turn` header that the API's CORS
   list did not allow, so a cross-origin browser would have had its streamed chat request refused at preflight.
-- Runtime items that need real infrastructure to prove: the database report on a live Supabase project (30), preview
-  database branches (31), durable queue fence (32), webhook crash-after-receipt test on the live billing path (28).
+- Runtime items that need real infrastructure to prove: the database report on a live Supabase project (30), webhook crash-after-receipt test on the live billing path (28).
+- Reading a membership needs the Whop key to have `member:basic:read`. Whether the live key has it was not checked; without it Xroga works from the event, as before, and logs a warning.
 - The multi-project acceptance test covers the Builder steps (`projects.test.ts`). Its research step and its computer-agent step with a real device receipt are not covered.
 - Deploy order no longer matters for Builder: when an older API refuses the `projects` list, the website asks again without it.
 - `mission-check.mjs` passes. Two older missions named `frontend/src/lib/onboarding.test.ts`, which commit `adf7ca21b` had deleted on purpose; that reference was removed from both.

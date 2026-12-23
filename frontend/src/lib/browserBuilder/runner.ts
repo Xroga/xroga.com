@@ -4,6 +4,7 @@
  */
 import { announce } from '../work/leases';
 import { pullMerge, switchMerge } from './gitSync';
+import { turnTiming } from '../turnTiming';
 import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
 import { dataWarnings, staticProblems } from './guards';
 import { projectKind } from './programs';
@@ -72,6 +73,13 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     if (!release) { over(); stops.delete(start.id); show(start, false, 'This build is already running in another tab.'); return; }
     mark(liveKey(mine, start.id), '1');
     let cut = false;
+    const time = turnTiming('build-' + start.id);
+    const timed = (next: BuildSession) => {
+      if (next.status !== 'planning') time('planned');
+      if (next.writing?.length || Object.keys(next.files).some((name) => next.files[name] !== next.base?.[name])) time('first_file');
+      if (next.status === 'checking') time('written');
+      if (next.check) time('checked');
+    };
     try {
       if (start.repo && !start.base) {
         if (!readRepository) throw new Error('The repository could not be read.');
@@ -101,7 +109,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           return found.length ? { ...ran, failures: [...found, ...ran.failures] } : ran;
         },
         save: async (next) => saveSession(storage(), mine, next),
-        onChange: (next) => { latest = next; show(next, true); },
+        onChange: (next) => { latest = next; show(next, true); timed(next); },
       }, controller.signal);
       show(finished, false);
     } catch (error) {
@@ -109,6 +117,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       cut = !controller.signal.aborted && (error instanceof TypeError || globalThis.navigator?.onLine === false);
       show(latest, false, error instanceof Error ? error.message : 'The build stopped.');
     } finally {
+      time('finished');
       if (!cut) mark(liveKey(mine, start.id), '');
       release();
       over();

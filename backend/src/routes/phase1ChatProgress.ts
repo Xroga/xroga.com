@@ -126,7 +126,7 @@ function answerTurn(req: AuthRequest, res: Response, next: NextFunction, stream:
   show: (event: string, data: unknown) => void; close: () => void; owner?: string; id?: string; store?: TurnStore;
 }) {
   const { show, close, owner, id, store } = stream;
-  const trace = createTurnTrace(id);
+  const trace = createTurnTrace(id, undefined, turnId(req.body?.planTurn));
   const turn = owner && id ? chatTurns.start(owner, id, () => !res.destroyed && !res.writableEnded) : undefined;
   const shared = turn && store ? shareTurn(store, id!, turn.state, turn.stop) : undefined;
   const write = (event: string, data: unknown, fromHandler = true) => {

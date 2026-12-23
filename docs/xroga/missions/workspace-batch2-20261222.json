@@ -11,6 +11,7 @@
   "risk": "high",
   "scope": "Workspace Batch 2 (sources 21-40): remove artificial waits from chat and Builder, rejoin a dropped answer and stop one from any server, return plan budget a dead server left locked, recover a payment webhook whose server died, keep several products apart in one Builder chat, read the structure of a connected Supabase database, and trace one chat turn from the browser to the model.",
   "changedFiles": [
+    "backend/src/ai/answerTiming.test.ts",
     "backend/src/ai/browserBuilderStep.test.ts",
     "backend/src/ai/browserBuilderStep.ts",
     "backend/src/ai/builderAttempt.test.ts",
@@ -75,13 +76,17 @@
     "backend/src/routes/phase1ChatProgress.ts",
     "backend/src/routes/phase1ChatResume.test.ts",
     "backend/src/security/serviceRoleGuard.ts",
+    "backend/src/services/BillingService.checkoutOwnership.test.ts",
     "backend/src/services/BillingService.ts",
     "backend/src/services/integrations/githubDeploy.ts",
     "backend/src/services/integrations/githubSourceRead.test.ts",
+    "backend/src/services/whopCheckoutOwnership.test.ts",
+    "backend/src/services/whopCheckoutOwnership.ts",
     "backend/src/synthesis/delivery/projectDeliveryService.ts",
     "backend/src/synthesis/livePreview/coordinator.ts",
     "backend/src/workers/browserReadOnlyTransport.security.test.ts",
     "backend/src/workers/googleDeliveryMaintenance.ts",
+    "docs/WHOP_SETUP.md",
     "docs/xroga/donor-study/BATCH2-SPEED-AUDIT-20261222.md",
     "docs/xroga/missions/account-recovery-google-contact-20261028.json",
     "docs/xroga/missions/response-experience-v2-906.json",
@@ -220,6 +225,12 @@
       "scope": "One approved operation makes one preview, also after a lost reply or a retry; the lookup lists nothing outside a running operation.",
       "negative": true,
       "reference": "backend/src/builder/providerBoundary.security.test.ts"
+    },
+    {
+      "command": "tsx --test src/services/whopCheckoutOwnership.test.ts src/services/BillingService.checkoutOwnership.test.ts",
+      "scope": "Membership events out of order end at what Whop holds; another account, another plan or an unreadable record is not believed.",
+      "negative": true,
+      "reference": "backend/src/services/BillingService.checkoutOwnership.test.ts"
     }
   ],
   "rollout": "Any order for the API and the website. Owner approval is required before any push, merge or deploy.",
@@ -230,7 +241,7 @@
     "Stale holds of web and voice calls stay locked until the billing cycle ends.",
     "The database report was run on a real Postgres engine and on fixtures, not on a live Supabase project.",
     "The caller review records for billingWebhook.ts and providerTransports.ts describe earlier versions and need a fresh security review.",
-    "A membership event that first arrives after a newer one can still show an older status; it grants nothing.",
+    "Reading the current membership from Whop needs member:basic:read on the live key, which was not checked; without it the event is used as before.",
     "The fixes made after the second reader's review were tested but not reviewed again.",
     "Finding a release by its mark was tried against a stand-in, not the live Vercel API.",
     "The reviewed record of publishingProviderRequest.ts describes the version before the release lookup and needs a fresh independent security review.",

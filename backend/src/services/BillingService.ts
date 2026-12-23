@@ -14,7 +14,7 @@ import {
 import {
   getProviderEntitlementStatus,
 } from '../ai/providerBudget.js';
-import {readWhopCheckoutOwner,whopCheckoutOwnerFromResponse} from './whopCheckoutOwnership.js';
+import {readWhopCheckoutOwner,readWhopMembership,whopCheckoutOwnerFromResponse} from './whopCheckoutOwnership.js';
 import {requireTenantContext,requireResourceOwner,type TenantContext} from '../security/tenantContext.js';
 import {authorityContextForPermit,consumeAuthorityPermit,AuthorityError} from '../security/authority/enforce.js';
 import type {AuthorityPermit} from '../security/authority/types.js';
@@ -2000,7 +2000,23 @@ export class BillingService {
     }
 
 
+    // Whop may deliver events late or out of order, so what the membership is now is read from Whop itself. Who owns it
+    // and which account and plan it belongs to are still decided above and below, never by this read.
+    const identity = {
+      accountId: persistedIdentifiers.whop_account_id || process.env.WHOP_COMPANY_ID?.trim() || APPROVED_ACCOUNT_ID,
+      planId: persistedIdentifiers.whop_plan_id || process.env.WHOP_PLAN_ID?.trim() || APPROVED_PLAN_ID,
+    };
+    const current = await readWhopMembership({ membershipId, ...identity, apiKey: process.env.WHOP_API_KEY ?? '', apiVersion: WHOP_API_VERSION_DATE });
+    if (!current) console.warn('[whop-membership] current record unavailable, using the event');
+    // A failed payment's event carries the payment's own status, which says nothing about the membership.
+    const state: Record<string, unknown> = current ?? (fallbackStatus === 'payment_failed' && membership === data ? { ...data, status: undefined } : membership);
+
+
     const manageUrl =
+      pickString(
+        state,
+        'manage_url',
+      ) ||
       pickString(
         membership,
         'manage_url',
@@ -2016,7 +2032,7 @@ export class BillingService {
 
       whop_member_id:
         pickString(
-          membership,
+          state,
           'member_id',
         ) ||
         null,
@@ -2036,6 +2052,7 @@ export class BillingService {
         pickString(
           membership,
           'plan_id',
+          'variant_id',
         ) ||
         pickString(
           data,
@@ -2062,15 +2079,17 @@ export class BillingService {
 
       status:
         pickString(
-          membership,
+          state,
           'status',
         ) ||
         fallbackStatus,
 
       renewal_period_start:
         parseDate(
-          membership
-            .renewal_period_start,
+          state
+            .renewal_period_start ??
+          state
+            .current_period_start,
         )
           ?.toISOString() ??
         null,
@@ -2078,11 +2097,13 @@ export class BillingService {
       renewal_period_end:
         (
           parseDate(
-            membership
-              .renewal_period_end,
+            state
+              .renewal_period_end ??
+            state
+              .current_period_end,
           ) ??
           parseDate(
-            membership
+            state
               .expires_at,
           )
         )
@@ -2091,7 +2112,7 @@ export class BillingService {
 
       cancel_at_period_end:
         Boolean(
-          membership
+          state
             .cancel_at_period_end,
         ),
 

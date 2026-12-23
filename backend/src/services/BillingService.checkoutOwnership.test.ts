@@ -94,3 +94,40 @@ test('billing first claims, stored parents, replay and unavailable owner evidenc
   receipt={user_id:owner,whop_payment_id:'pay_bound_fixture'};rpcResult={fulfilled:true};
   await assert.rejects(BillingService.handleWebhookEvent(event('payment.succeeded'),'fixture'),/payment_fulfillment_failed/);
 });
+
+test('membership events delivered out of order leave the state Whop holds now, and an unreadable record falls back to the event',async t=>{
+  const account='biz_order_fixture',plan='plan_order_fixture',owner='11111111-1111-4111-8111-111111111111';
+  const before={...process.env};
+  Object.assign(process.env,{SUPABASE_URL:'http://127.0.0.1:49198',SUPABASE_SERVICE_ROLE_KEY:'synthetic-service',WHOP_API_KEY:'synthetic',WHOP_COMPANY_ID:account,WHOP_PLAN_ID:plan});
+  t.after(()=>{for(const key of Object.keys(process.env))if(!(key in before))delete process.env[key];Object.assign(process.env,before);});
+  const {BillingService}=await import('./BillingService.js');
+  let current:Record<string,unknown>|null=null,saved:Record<string,unknown>={};
+  t.mock.method(globalThis,'fetch',async(input:Parameters<typeof fetch>[0],init?:RequestInit)=>{
+    const url=new URL(String(input)),method=init?.method??'GET';
+    if(url.origin==='https://api.whop.com'){assert.equal(url.pathname,'/api/v1/memberships/mem_order');return current?Response.json(current):new Response(null,{status:503});}
+    if(!url.pathname.endsWith('/whop_memberships'))return Response.json(null);
+    if(method==='GET')return Response.json({user_id:owner,whop_membership_id:'mem_order',whop_plan_id:plan,whop_account_id:account,whop_checkout_configuration_id:null});
+    if(method==='PATCH')saved=JSON.parse(String(init?.body));
+    return Response.json(method==='PATCH'?{whop_membership_id:'mem_order'}:null);
+  });
+  const event=(type:'membership.cancel_at_period_end_changed'|'membership.activated'|'payment.failed',data:Record<string,unknown>)=>BillingService.handleWebhookEvent({type,account_id:account,data:{metadata:{},...data}} as never,'fixture');
+  const now={id:'mem_order',status:'active',account:{id:account},variant_id:plan,cancel_at_period_end:true,current_period_start:'2026-12-01T00:00:00.000Z',current_period_end:'2027-01-01T00:00:00.000Z',member_id:'mber_order'};
+  // The person turned renewal off; the older "activated" event, which says it renews, arrives last.
+  current=now;
+  await event('membership.cancel_at_period_end_changed',{id:'mem_order',status:'active',plan_id:plan,cancel_at_period_end:true});
+  await event('membership.activated',{id:'mem_order',status:'active',plan_id:plan,cancel_at_period_end:false});
+  assert.equal(saved.cancel_at_period_end,true,'the late event does not turn renewal back on');
+  assert.deepEqual([saved.status,saved.renewal_period_start,saved.renewal_period_end,saved.whop_member_id,saved.user_id,saved.whop_plan_id],['active','2026-12-01T00:00:00.000Z','2027-01-01T00:00:00.000Z','mber_order',owner,plan]);
+  // A payment's own status is never taken for the membership's.
+  await event('payment.failed',{id:'pay_order',membership_id:'mem_order',status:'open',plan_id:plan});
+  assert.equal(saved.status,'active');
+  current=null;
+  await event('payment.failed',{id:'pay_order',membership_id:'mem_order',status:'open',plan_id:plan});
+  assert.equal(saved.status,'payment_failed');
+  await event('membership.activated',{id:'mem_order',status:'active',plan_id:plan,cancel_at_period_end:false,current_period_end:'2027-02-01T00:00:00.000Z'});
+  assert.deepEqual([saved.status,saved.cancel_at_period_end,saved.renewal_period_end],['active',false,'2027-02-01T00:00:00.000Z']);
+  // A record of another account is not believed.
+  current={...now,status:'canceled',account:{id:'biz_other'}};
+  await event('membership.activated',{id:'mem_order',status:'active',plan_id:plan});
+  assert.equal(saved.status,'active');
+});
