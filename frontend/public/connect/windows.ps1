@@ -29,7 +29,7 @@ if ($PSVersionTable.PSVersion.Major -lt 5) {
 }
 Add-Type -AssemblyName Microsoft.VisualBasic, UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-$state = @{ hosts = @{}; own = @{}; ownProcess = @(); allowed = @{}; mode = 'ask'; jobs = @{}; controls = @{}; next = 0; stop = $false; remote = @{} }
+$state = @{ hosts = @{}; own = @{}; ownProcess = @(); allowed = @{}; mode = 'ask'; jobs = @{}; measured = @{}; controls = @{}; next = 0; stop = $false; remote = @{} }
 # An updated helper takes over the same connection and keeps the permission mode the person chose.
 if ($env:XROGA_MODE -in 'ask', 'auto', 'full') { $state.mode = $env:XROGA_MODE }
 $env:XROGA_MODE = $null
@@ -1913,6 +1913,70 @@ function Format-Elevated([string]$shell, [string]$inner, [string]$cwd, [string]$
   return "try { `$p = Start-Process -FilePath $(& $quote $shell) -ArgumentList $(& $quote $arguments) $elevate -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop } catch { [Console]::Error.WriteLine('Administrator approval was not given: ' + `$_.Exception.Message); exit 1 }`nif (Test-Path -LiteralPath $(& $quote $file)) { Get-Content -LiteralPath $(& $quote $file); Remove-Item -LiteralPath $(& $quote $file) -Force }`nexit `$p.ExitCode"
 }
 
+# --- Measuring what a command saved --------------------------------------------------------------------------
+# A 3D scene, video or sound file that a command has just saved is measured with Xroga's own checkers. They only read.
+$measurable = '.blend', '.glb', '.gltf', '.obj', '.stl', '.fbx', '.ply', '.usd', '.usda', '.usdc', '.usdz', '.mp4', '.mov', '.mkv', '.webm', '.avi', '.wav', '.mp3', '.m4a', '.flac', '.aac', '.ogg'
+$soundOrFilm = '.mp4', '.mov', '.mkv', '.webm', '.avi', '.wav', '.mp3', '.m4a', '.flac', '.aac', '.ogg'
+
+function Get-NewResults($job, $folders) {
+  $since = $job.since.ToUniversalTime().AddSeconds(-1); $now = [datetime]::UtcNow; $all = @{}
+  foreach ($folder in $folders) {
+    try { $top = Resolve-Safe ([string]$folder); $places = @($top); if ($top.Length -gt 3 -and $top.TrimEnd('\') -ne $env:USERPROFILE) { $places += @([IO.Directory]::GetDirectories($top) | Select-Object -First 40) } } catch { continue }
+    foreach ($place in $places) {
+      try { $files = ([IO.DirectoryInfo]$place).GetFiles() } catch { continue }
+      foreach ($file in $files) {
+        if ($measurable -notcontains $file.Extension -or -not $file.Length -or $file.LastWriteTimeUtc -lt $since) { continue }
+        if ($state.measured[$file.FullName] -eq $file.LastWriteTimeUtc.Ticks -or ($now - $file.LastWriteTimeUtc).TotalMilliseconds -lt 500) { continue }
+        # A file that a program still writes is held by it.
+        try { ([IO.File]::Open($file.FullName, 'Open', 'Read', 'Read')).Dispose() } catch { continue }
+        $all[$file.FullName] = $file
+      }
+    }
+  }
+  # The same model saved in other forms as well is measured once, in its own.
+  return @($all.Values | Where-Object { $_.Extension -eq '.blend' -or [IO.File]::GetLastWriteTimeUtc([IO.Path]::ChangeExtension($_.FullName, '.blend')) -lt $since } | Sort-Object LastWriteTimeUtc -Descending)
+}
+
+function Find-Blender($job) {
+  if ([string]$job.command -match '([A-Za-z]:\\[^''"\r\n]*?\\blender\.exe)' -and (Test-Path -LiteralPath $Matches[1])) { return $Matches[1] }
+  $path = @(Get-Process blender -ErrorAction SilentlyContinue | ForEach-Object { $_.Path } | Where-Object { $_ })[0]
+  if (-not $path) { $path = @(Get-ChildItem -Path "$env:ProgramFiles\Blender Foundation\*\blender.exe", "$env:LOCALAPPDATA\Programs\Blender*\blender.exe", "$env:LOCALAPPDATA\Programs\Blender*\*\blender.exe", "${env:ProgramFiles(x86)}\Steam\steamapps\common\Blender\blender.exe" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | ForEach-Object { $_.FullName })[0] }
+  if (-not $path) { $path = (Get-Command blender.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source }
+  return $path
+}
+
+function Get-Checker([string]$name) {
+  $file = Join-Path $work $name
+  if (-not (Test-Path -LiteralPath $file)) { Invoke-WebRequest -UseBasicParsing -TimeoutSec 8 -OutFile $file -Uri "$($origins[0])/connect/$name" }
+  return $file
+}
+
+function Start-Measure($job, $folders) {
+  foreach ($file in (Get-NewResults $job $folders)) {
+    $state.measured[$file.FullName] = $file.LastWriteTimeUtc.Ticks
+    try {
+      if ($soundOrFilm -contains $file.Extension) {
+        if (-not (Get-Command ffprobe.exe -CommandType Application -ErrorAction SilentlyContinue)) { continue }
+        $exe = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$(Get-Checker 'mediacheck.ps1')`" `"$($file.FullName)`""
+      } else {
+        $exe = Find-Blender $job
+        if (-not $exe) { continue }
+        # A scene file may carry scripts of its own: they are never run here.
+        $scene = if ($file.Extension -eq '.blend') { "`"$($file.FullName)`" --python `"$(Get-Checker 'scenecheck.py')`"" } else { "--python `"$(Get-Checker 'scenecheck.py')`" -- `"$($file.FullName)`"" }
+        $arguments = "--background --factory-startup --disable-autoexec $scene"
+      }
+    } catch { continue }
+    $state.next++
+    $id = $state.next
+    $check = @{ id = $id; command = "measure $($file.Name)"; cwd = $work; out = (Join-Path $work "$id.out"); err = (Join-Path $work "$id.err") }
+    Start-Job-Here $exe $arguments $work $check
+    $state.jobs[$id] = $check
+    return @{ id = $id; path = $file.FullName; running = $true; output = '' }
+  }
+  return @{ none = $true }
+}
+
 # --- Administrator session ---------------------------------------------------------------------------------
 # Windows asks the person once. After they say yes, administrator commands in this connection run without asking
 # again, through one worker. The worker is handed to Windows as text (no script file, no secret on disk), listens on a
@@ -2560,6 +2624,11 @@ function Invoke-Work([string]$op, $a) {
       if ($a.waitMs -ne $null) { $wait = [Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs)) }
       $null = $job.process.WaitForExit($wait)
       return Read-Job $job
+    }
+    'measure' {
+      $job = $state.jobs[[int]$a.id]
+      if (-not $job -or -not $job.since) { return @{ none = $true } }
+      return Start-Measure $job $a.folders
     }
     'input' {
       $job = $state.jobs[[int]$a.id]

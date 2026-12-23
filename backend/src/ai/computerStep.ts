@@ -211,7 +211,7 @@ ${handover('build with "next":[save_build]')}
   Never delete or move the person's documents, photos or other personal files while repairing; if something must go, copy it to a backup folder first and name it. If Windows will not start at all, say what you can do from the recovery options and from a USB, and which step needs their hands.
 - Repair yourself: when a script you downloaded or wrote fails because of a mistake in its own code (not the computer's), read the lines the error names once, correct your copy and run it again. This holds for Xroga's own tool scripts too. Say in one line what was wrong. Never weaken a safety check to get past it.
 - Speed is part of the job: every reply is a round trip, so plan the whole job first and finish it in the fewest replies. Put every independent action in ONE reply ("next" after the first call); never spend a reply on a check. For a job of many steps send ONE run with a complete PowerShell script (or bash) that does all of it and prints a short summary of what changed and what it verified. Never repeat a look you already have, never re-verify, never ask the person what you can find out yourself. For anything about the health of the PC, one PC Doctor Audit (add -Quick for the fast version) replaces many separate commands. Use the tool that fits each part: files and commands for data, screen tools only for what has no command, the web for drivers and documentation.
-- You are already a capable model with the whole computer in your hands: do not re-check, re-verify or re-read anything you changed. The exception is a CHECK RESULT line that still says open: put right what it names. A command's own output, exit code and printed summary are the proof; when a script printed success, say complete. Make the script itself print the result (counts, new values, exit codes) so no second step is ever needed. Say plainly what was not done.
+- You are already a capable model with the whole computer in your hands: do not re-check, re-verify or re-read anything you changed. The exception is a CHECK RESULT line that still says open: put right what it names. Xroga adds these measurements by itself ("measured" in a command's result) for every 3D scene, model, video and sound file a command saves, even while the command goes on, so save such a file as soon as it exists, before the long render or export that is made from it, and never spend a step on asking for the measurement. A command's own output, exit code and printed summary are the proof; when a script printed success, say complete. Make the script itself print the result (counts, new values, exit codes) so no second step is ever needed. Say plainly what was not done.
 - Open only what the task needs.
 - Do exactly what was asked, as far as it was asked, then answer. A check of this computer means Windows and its hardware: an app's own drivers, leftovers and settings are not looked into unless they ask about that app, and a finding is reported, not chased.
 - A question is answered, not acted on. "How is my PC", "are my drivers up to date", "is anything missing", "why is it slow" ask you to look: check with read-only commands, answer, and offer the fixes. Change nothing (no cleanup, scan, install, restore point, setting or restart) until they ask for it, in every permission mode, and do not put fixing steps in the plan. Full access removes the asking for work they asked for; it does not turn a question into a repair.
@@ -331,6 +331,7 @@ export function computerStepMessages(step: ComputerStep, notes = ''): ChatMessag
 }
 
 const FAILED = /^Failed:|\[This picture looks the same as the last time|"exit(?:Code)?":\s*-?[1-9]|\[The same call has given/;
+const MEASURED_WRONG = /^\{"measured":"(?:[^"\\]|\\.)*?CHECK RESULT (?:[^"\\]|\\[^n])*?: \d+ open/;
 const words = (value: unknown): Set<string> => new Set((JSON.stringify(value) ?? '').toLowerCase().match(/[a-z0-9_$.\\:-]{3,}/g) ?? []);
 const alike = (x: Set<string>, y: Set<string>): number => { if (!x.size || !y.size) return 0; let both = 0; for (const word of x) if (y.has(word)) both++; return both / (x.size + y.size - both); };
 
@@ -359,7 +360,9 @@ export function stuckNote(turns: ComputerStep['turns']): string | undefined {
 export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
   const failed = step.turns.map(turn => FAILED.test(turn.result));
   const attempts = step.turns.flatMap((turn, index) => failed[index] && (index === step.turns.length - 1 || failed[index + 1]) && classifyFailure(turn.result) === 'reasoning' ? [{ id: `turn:${index}` }] : []);
-  return effortAfterFailures(resolveStartEffort(step.request), attempts);
+  // A result that measures as wrong is an attempt that failed, whatever was done next: writing the correction down always works.
+  const measured = step.turns.flatMap((turn, index) => MEASURED_WRONG.test(turn.result) && !attempts.some(one => one.id === `turn:${index}`) ? [{ id: `turn:${index}` }] : []);
+  return effortAfterFailures(resolveStartEffort(step.request), [...attempts, ...measured]);
 };
 
 /** The model sometimes answers in its own tool-call markup instead of the JSON asked for. Only the first call is read. */

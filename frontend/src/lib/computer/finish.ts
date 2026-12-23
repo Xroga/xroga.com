@@ -37,6 +37,9 @@ export class Results {
     this.held = this.told = false;
   }
 
+  /** Every file the person will receive. */
+  paths(): string[] { return this.needs.flatMap(need => need.path ?? []); }
+
   /** Files still to be looked for on the disk. */
   missing(): string[] {
     return this.needs.flatMap(need => need.path && !this.there.has(need.path) ? [need.path] : []);

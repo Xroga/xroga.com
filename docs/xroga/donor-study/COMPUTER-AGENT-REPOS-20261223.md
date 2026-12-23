@@ -185,3 +185,19 @@ Most server failures need the production key vault or test credentials, which th
 is corrected: the file transfer route made its own storage client. Not corrected, in other owners' files: safe logging is no
 longer the first import of the server (`bootGuard.test.ts`, `hopTrace.js` comes before it), `productionBridge.test.ts` and
 `answerThinking.test.ts`. On the website two passed when run alone; the other two need a test browser or its script.
+
+### The live run on e2b8af20b, and what it changed (2026-12-23, evening)
+
+**The chair test failed.** Stopped by hand after about 15.5 minutes: three versions of the script, full renders of 4 to 5 minutes,
+and a chair whose back, slats and stretchers never met. The checker was live and the model never used it.
+
+| Cause | Correction | Measured |
+|---|---|---|
+| Measuring was left to the model | Xroga measures every 3D, video and sound file a command saves, by itself, even while the command goes on, and tells the model at once (`measure.ts`, `measure` in both helpers) | The agent's own `make_chair.py`, with the real helper and Blender: 11 faults named after 26 s, the render still running |
+| Two results in a row that measure as wrong did not count as failed attempts | They do now, so the effort rises by the existing policy | Test |
+| The page stood still for up to 148 s during renders: a tab out of sight has the lowest priority on the computer | A tone too quiet and low to hear plays while a task runs out of sight; a tab with sound keeps normal priority. The browser shows its loudspeaker sign | Beside a program on all 12 threads: longest standstill 14.3 s before, 0.36 s after |
+
+An open call (WebRTC) does not lift the priority; that was measured too. The tone was measured in Chrome on Windows only.
+Whether the model builds a correct chair with these measurements is not known until a live run.
+Seen and left: the first step was refused once with 402 while the ordinary answer held the balance, and the retry went
+through; the chat stream says "Finished the answer" while the computer task goes on.

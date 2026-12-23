@@ -10,6 +10,7 @@ import { advance, fill, fillCall, type Call, type Line } from './program';
 import { looksSame } from './sketch';
 import { changedPaths, whileHolding } from './fileLock';
 import { stepEvidence, stepLabel, type Progress, type StepLabel } from './narration';
+import { faultsIn, linesOf, placesOf } from './measure';
 import { NOTHING_CHANGED, provenAhead, unchanged, unproven, unread, unsettled } from './proof';
 
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
@@ -18,6 +19,8 @@ export interface AgentDeps {
   step(turns: Turn[], signal: AbortSignal, picture?: string, clock?: Clock): Promise<Reply>;
   tool(name: string, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer>;
   approve(name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<boolean>;
+  /** Starts Xroga's own measurement of a 3D, video or sound file a command has just saved. It only reads. */
+  measure?(args: { id: number; folders: string[] }, signal: AbortSignal): Promise<ToolAnswer>;
   onStep(text: string): void;
   /** Short live narration for the thinking view: working out, doing, did. */
   onProgress?(event: Progress): void;
@@ -60,7 +63,7 @@ const LOOKS = /^(info|list|read|search|largest|duplicates|processes|displays)$/;
 /** How long a running command is waited on before the model is asked again: 1 minute, then twice as long, up to 10. */
 const FIRST_WAIT_MS = 60_000;
 const LONGEST_WAIT_MS = 600_000;
-type Job = { id?: number; running?: boolean; output?: string; /** Uses the processor or moves data, whether it speaks or not. */ working?: boolean; /** It has started and waits to be used: a server or a window. It does not end by itself. */ stands?: string };
+type Job = { exitCode?: number | null; id?: number; running?: boolean; output?: string; /** Uses the processor or moves data, whether it speaks or not. */ working?: boolean; /** It has started and waits to be used: a server or a window. It does not end by itself. */ stands?: string };
 const QUICK_MS = 25_000;
 /** A server or window that is up and has been quiet this long is ready. */
 const STANDS_MS = 2_000;
@@ -282,7 +285,40 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let said = '';
   /** Commands still running on the computer: when each was first seen, last spoke, and how long to wait next. */
   const jobs = new Map<number, { since: number; spoke: number; worked: number; tail: string; wait: number; on?: unknown }>();
+  /** The measurement under way. One at a time: it runs on the computer beside the command that made the file. */
+  let measuring: number | undefined, cannotMeasure = !deps.measure;
+  const measure = async (command: number, folders: string[]): Promise<string | undefined> => {
+    if (cannotMeasure || !folders.length) return undefined;
+    const got = await (measuring === undefined ? deps.measure!({ id: command, folders }, signal) : deps.tool('output', { id: measuring }, true, signal)).catch(() => undefined);
+    signal.throwIfAborted();
+    const job = (got?.result ?? {}) as Job & { none?: boolean };
+    // A connection from before this existed cannot do it: it is not asked again in this task.
+    if (!got?.ok) cannotMeasure = measuring === undefined;
+    measuring = got?.ok && job.running ? Number(job.id) : undefined;
+    return got?.ok && !job.none && !job.running ? linesOf(String(job.output ?? '')) : undefined;
+  };
+  /** What a command says, with the measurement of what it saved. A picture hides a gap of 40 mm and a render of it takes
+   *  minutes (live run 2026-12-23: three full renders of a chair that measured 11 faults in 0.2 s), so nobody has to ask for it. */
   const follow = async (name: string, args: Record<string, unknown>, first: ToolAnswer): Promise<ToolAnswer> => {
+    const told: string[] = [];
+    const id = Number((first.result as Job | undefined)?.id ?? args.id);
+    const theirs = !args.on && !args.sandbox && !args.find && (name === 'run' || name === 'output') && Number.isFinite(id);
+    const folders = theirs ? placesOf([args.command ?? commands.get(id)?.command, args.cwd, ...results.paths(), ...turns.slice(-12).reverse().map(turn => turn.args.path)]) : [];
+    const answer = await wait(name, args, first, folders, told);
+    const job = (answer.result ?? {}) as Job;
+    if (answer.ok && theirs && typeof job.output === 'string' && !job.running && !job.exitCode) {
+      for (const until = now() + QUICK_MS; now() < until;) {
+        const found = await measure(id, folders);
+        if (found) told.push(found);
+        else if (measuring === undefined) break;
+        else await (deps.pause ?? sleep)(500, signal);
+      }
+    }
+    if (!answer.ok || !told.length) return answer;
+    const measured = told.join('\n');
+    return { ok: true, result: { measured, ...job, ...(job.running && faultsIn(measured) ? { note: 'Xroga measured the file as soon as it was saved; the command still runs. What is open is in the file, so whatever the command goes on to make from it (a render, an export) shows it too. If it needs correcting, kill this command now, correct the cause and run it again.' } : {}) } };
+  };
+  const wait = async (name: string, args: Record<string, unknown>, first: ToolAnswer, folders: string[], told: string[]): Promise<ToolAnswer> => {
     let answer = first;
     let job = (answer.result ?? {}) as Job;
     const id = Number(job.id ?? args.id);
@@ -310,8 +346,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     const needed = () => queue.length > 0 && following?.tool !== 'output' && now() - Math.max(seen.spoke, seen.worked) < quiet();
     // A server or a window that is up is told at once: there is nothing more to wait for.
     const up = () => name === 'run' && !again && Boolean(job.stands) && now() - seen.spoke >= STANDS_MS;
+    let lookAt = now() + 2_000;
     // Waiting is done here, with the computer alone: nothing is asked of the model while there is nothing to decide.
-    for (let slice = 0; job.running && !ASKS.test(seen.tail) && (now() - began < window && slice < window / 150 && !up() || needed()); slice += 1) {
+    for (let slice = 0; job.running && !ASKS.test(seen.tail) && (now() - began < window && slice < window / 150 && !up() || needed() || measuring !== undefined && now() - began < window + FIRST_WAIT_MS); slice += 1) {
       signal.throwIfAborted();
       // The connection answers one call at a time, so it is never held open here: other conversations and Stop get through.
       // Looked at often at first, so that a quick command costs no more than it takes.
@@ -321,6 +358,12 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       answer = next;
       job = (next.result ?? {}) as Job;
       hear();
+      if (now() < lookAt) continue;
+      const found = await measure(id, folders);
+      lookAt = now() + (measuring === undefined ? 4_000 : 1_000);
+      if (found) told.push(found);
+      // The rest of the command would be made from a faulty file: that is told now, and the model decides.
+      if (found && faultsIn(found)) break;
     }
     if (!job.running) { jobs.delete(id); return answer; }
     if (again) seen.wait = Math.min(seen.wait * 2, LONGEST_WAIT_MS);
@@ -540,7 +583,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         if (sketch) looked.set(what, { sketch, at: turns.length + 1 });
       }
       // What follows a failure, or needs a look at a picture first, is decided again.
-      if (typeof image === 'string') queue = [];
+      if (typeof image === 'string' || faultsIn(String((answer.result as { measured?: unknown } | undefined)?.measured ?? ''))) queue = [];
       // One thing in a list that fails does not end the others: only the rest of its own round is left out.
       else if (!answer.ok || /"exit(?:Code)?":\s*-?[1-9]/.test(result)) queue = keep ? queue.filter(line => line.keep !== keep) : [];
       // Clock times and ids differ on every run; a result that differs only by them is the same result (loopstop, Pathlayer).

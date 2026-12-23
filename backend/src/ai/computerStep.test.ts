@@ -493,7 +493,7 @@ test('the time of the task travels as numbers only', () => {
 test('finished work is measured by Xroga’s own checkers, and the scripts the skills name are the ones the website serves', async () => {
   const { COMPUTER_SKILLS } = await import('./computerSkills.js') as unknown as { COMPUTER_SKILLS: Array<{ id: string; body: string }> };
   const body = (id: string) => COMPUTER_SKILLS.find(skill => skill.id === id)!.body;
-  assert.match(body('blender-render'), /^    else: runpy\.run_path\(f\)\['check'\]\(\)$/m);
+  assert.match(body('blender-render'), /Save the \.blend in scene\.py before the render line/);
   assert.match(body('blender-render'), /to_track_quat\('Z', 'Y'\)/);
   assert.match(body('video-and-media'), /mediacheck\.ps1 <file>/);
   // a backslash lost in the template would send people to a wrong path
@@ -523,4 +523,13 @@ test('changes not run yet, and a long run that had to be waited for, are shown t
   assert.equal(whole.length, 2);
   assert.deepEqual([whole[0].tool, whole[0].args.command, whole[0].args.see], ['write', 'python s.py', 'C:\\x\\a.png']);
   assert.equal(whole[1].args.edits.length, 1);
+});
+
+test('two results that measure as wrong raise the effort, and a sound one does not', () => {
+  const turn = (result: string) => ({ tool: 'run' as const, args: {}, result });
+  const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'make a chair', computer: '{}', earlier: [] };
+  const step = (...results: string[]) => ({ ...base, turns: results.flatMap(result => [turn(result), turn('{"path":"make.py"}')]) });
+  const wrong = JSON.stringify({ measured: 'CHECK LOOSE: "Back" hangs\nCHECK RESULT chair.blend: 7 open (0.2 s)', output: '' }), right = JSON.stringify({ measured: 'CHECK RESULT chair.blend: nothing open', output: 'CHECK RESULT x: 3 open' });
+  assert.equal(computerStepEffort(step(wrong, right)), 'none');
+  assert.equal(computerStepEffort(step(wrong, wrong)), 'high');
 });

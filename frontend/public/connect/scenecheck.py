@@ -337,7 +337,11 @@ def framing(parts, say, facts):
     scene = bpy.context.scene
     cam = scene.camera
     if cam is None:
-        say('CHECK no camera is set, so nothing can be rendered')
+        # A file with neither is a model that somebody saved to use elsewhere, or a scene that is not finished yet.
+        if any(o.type in {'CAMERA', 'LIGHT'} for o in scene.objects):
+            say('CHECK no camera is set, so nothing can be rendered')
+        else:
+            say('CHECK a model without camera or lights: ready to use elsewhere, not to render')
         return
     dg = bpy.context.evaluated_depsgraph_get()
     eye = cam.matrix_world.translation

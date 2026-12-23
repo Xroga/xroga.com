@@ -12,7 +12,7 @@ PORT = int(os.environ.get('XROGA_PORT') or 47820)
 ORIGINS = ([os.environ['XROGA_ORIGIN']] if os.environ.get('XROGA_ORIGIN') else []) + ['https://xroga.com', 'https://www.xroga.com', 'https://xrogaai.com', 'https://www.xrogaai.com']
 HOME = os.path.realpath(os.path.expanduser('~'))
 MAC = sys.platform == 'darwin'
-STATE = {'mode': 'ask', 'jobs': {}, 'next': 0, 'stop': False}
+STATE = {'mode': 'ask', 'jobs': {}, 'measured': {}, 'next': 0, 'stop': False}
 WORK = ''
 REMEMBER = os.environ.pop('XROGA_REMEMBER', '') == '1'
 ONE_AT_A_TIME = threading.Lock()   # silent spare connections must not block, but tools run one by one
@@ -564,6 +564,76 @@ def sandbox_why(text, network):
     if re.search(r'(?i)command not found|: not found$', text, re.M):
         return 'Programs installed only for this person are not visible in the sandbox. Pass the program in files, or run without the sandbox if you trust the command.'
     return None
+
+
+FILM = ('.mp4', '.mov', '.mkv', '.webm', '.avi', '.wav', '.mp3', '.m4a', '.flac', '.aac', '.ogg')
+MODEL = ('.blend', '.glb', '.gltf', '.obj', '.stl', '.fbx', '.ply', '.usd', '.usda', '.usdc', '.usdz')
+
+
+def new_results(job, folders):
+    """The 3D, video and sound files a command has saved and that were not measured yet, newest first (see Get-NewResults in windows.ps1)."""
+    found, now = {}, time.time()
+    for folder in folders or []:
+        try:
+            top = safe(str(folder))
+            places = [top] + ([] if top in (HOME, '/') else [e.path for e in os.scandir(top) if e.is_dir()][:40])
+        except (OSError, ValueError):
+            continue
+        for place in places:
+            try:
+                for e in os.scandir(place):
+                    if e.name.lower().endswith(FILM + MODEL) and e.is_file():
+                        at = e.stat()
+                        # Nothing here says whether a program still writes to it, so it has to have been left alone for a moment.
+                        if at.st_size and at.st_mtime >= job['since'] - 1 and now - at.st_mtime >= 1.5 and STATE['measured'].get(e.path) != at.st_mtime:
+                            found[e.path] = at.st_mtime
+            except OSError:
+                continue
+
+    def twin(path):   # the same model saved in other forms as well is measured once, in its own
+        scene = os.path.splitext(path)[0] + '.blend'
+        return scene != path and os.path.exists(scene) and os.path.getmtime(scene) >= job['since'] - 1
+    return sorted(((p, at) for p, at in found.items() if not twin(p)), key=lambda x: -x[1])
+
+
+def checker(name):
+    import urllib.request
+    path = os.path.join(WORK, name)
+    if not os.path.exists(path):
+        with urllib.request.urlopen(ORIGINS[0] + '/connect/' + name, timeout=8) as reply:
+            body = reply.read()
+        with open(path, 'wb') as out:
+            out.write(body)
+    return path
+
+
+def measure(job, folders):
+    """Measures what a command saved, with Xroga's own checkers. They only read."""
+    for path, at in new_results(job, folders):
+        STATE['measured'][path] = at
+        try:
+            if path.lower().endswith(FILM):
+                if not shutil.which('ffprobe'):
+                    continue
+                line = [sys.executable, checker('mediacheck.py'), path]
+            else:
+                named = re.search(r'''(/[^'"\n]*?/[Bb]lender)(?=['"\s]|$)''', job.get('command') or '')
+                blender = next((b for b in (named and named.group(1), shutil.which('blender'), '/Applications/Blender.app/Contents/MacOS/Blender', '/snap/bin/blender') if b and os.path.isfile(b)), None)
+                if not blender:
+                    continue
+                # A scene file may carry scripts of its own: they are never run here.
+                line = [blender, '--background', '--factory-startup', '--disable-autoexec']
+                line += [path, '--python', checker('scenecheck.py')] if path.lower().endswith('.blend') else ['--python', checker('scenecheck.py'), '--', path]
+        except OSError:
+            continue
+        STATE['next'] += 1
+        number = STATE['next']
+        check = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number), 'command': 'measure ' + os.path.basename(path)}
+        with open(check['out'], 'wb') as out, open(check['err'], 'wb') as err:
+            check['process'] = subprocess.Popen(line, cwd=WORK, stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True)
+        STATE['jobs'][number] = check
+        return {'id': number, 'path': path, 'running': True, 'output': ''}
+    return {'none': True}
 
 
 def find_in_output(job, words):
@@ -1961,13 +2031,16 @@ def work(op, a):
             line, cwd = sandboxed(command, box, a.get('network') is True), box
         STATE['next'] += 1
         number = STATE['next']
-        job = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number), 'boxed': bool(box), 'network': a.get('network') is True, 'key': None if box else key, 'command': command}
+        job = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number), 'boxed': bool(box), 'network': a.get('network') is True, 'key': None if box else key, 'command': command, 'since': None if box else time.time()}
         with open(job['out'], 'wb') as out, open(job['err'], 'wb') as err:
             job['process'] = subprocess.Popen(line, cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True,
                                               env={'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': box, 'TMPDIR': box, 'LANG': 'C.UTF-8'} if box else None)
         STATE['jobs'][number] = job
         wait_job(job, 15000 if a.get('waitMs') is None else a['waitMs'])
         return dict(read_job(job), **({'sandbox': box} if box else {}))
+    if op == 'measure':
+        job = STATE['jobs'].get(int(a.get('id', 0)))
+        return measure(job, a.get('folders')) if job and job.get('since') else {'none': True}
     if op == 'input':
         job = job_of(a)
         if job['process'].poll() is not None:

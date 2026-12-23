@@ -92,6 +92,12 @@ walker(False)
 expect('feet that step', check(frames=40), never=('foot slides', 'nothing moves', 'changes length'))
 fresh(); table(); bpy.data.objects['Top'].hide_render = True
 expect('a hidden part is not counted', check(), 'CHECK 5 parts', 'CHECK RESULT scene:')
+fresh()
+box('Seat', (0, 0, 0.5), (1, 1, 1))
+bpy.data.objects.remove(bpy.context.scene.camera)
+expect('lights without a camera cannot be rendered', check(), 'CHECK no camera is set')
+bpy.data.objects.remove(bpy.data.objects['Sun'])
+expect('a model alone is not faulty for having no camera', check(), 'CHECK a model without camera', never=('CHECK no camera',))
 fresh(); g = box('Ground', (0, 0, 0), (4, 4, .1)); t = box('Tuft', (0, 0, 5), (.1, .1, .1)); t.parent = g; g.instance_type = 'VERTS'
 expect('copies made by an instancer', check(), 'parts')
 print('SELFTEST ' + ('FAILED: ' + '; '.join(failed) if failed else 'all passed'))
