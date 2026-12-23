@@ -54,3 +54,12 @@ other user's account was read. Nothing pushed or deployed. Content of the owner'
 - Google Sheets checked (read only): it opens 3 of 3 spreadsheets the owner owns, so it is on the owner's account. The empty test doc stays in the other Google account.
 - Product follow-ups: show which account each connection is signed in to; Reconnect for a connected app is now built (72add291b, local, not deployed): new sign-in with the same setup, then the replaced account is switched off. Tested with a fake provider only; the live run used the same steps by hand.
 - Push and deploy: not done. Live xroga.com still runs the old code.
+
+## Workspace simplification (2026-12-23, local, not deployed)
+
+- 2989b4eb7: reads are approved inside the chat card ("Allow and read"), other actions with "Allow"; no move to the review page. App search in the chat connects in place. Plain wording ("Done.", "This did not work", "Read from your <app> to answer your request"); receipt ids and "not independent verification" no longer shown.
+- Automatic runs already exist: under any permission except "Always ask", reads run at once and Full access runs everyday create/edit without asking; delete, pay, send to others, publish and sharing changes still ask (INV-06). The owner's apps are set to "Always ask", which is why every live test asked.
+- The permission dropdown already shows on every pending chat card and on each plugin page.
+- All catalog apps are open to every user; only the provider's own meta tools and other users' private custom servers are refused (tenant isolation).
+- Custom MCP: servers can be added; running their tools needs `XROGA_CUSTOM_MCP_EXECUTION=on` in production configuration (owner decision, not changed here).
+- Checks: backend/frontend tsc pass; 98 backend + 98 frontend related tests pass. Not checked live: needs deployment.
