@@ -24,7 +24,7 @@ import type { PresentationResponseFormat } from './responsePresentation.js';
 import { validateZurelayRequest, verifyZurelayResponse, zurelayStreamUsageVerified } from './zurelayWire.js';
 
 /** Our own mark between this file's reader and its transport: late words are put in order here. It never leaves the server. */
-const PUTS_IN_ORDER = 'x-xroga-puts-in-order';
+export const PUTS_IN_ORDER = 'x-xroga-puts-in-order';
 
 // No compatibility retry can replay a possibly charged request.
 const withProviderTemperature = <T>(temperature: number | undefined, execute: (value: number | undefined) => Promise<T>) => execute(temperature);
