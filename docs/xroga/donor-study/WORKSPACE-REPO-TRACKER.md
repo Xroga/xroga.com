@@ -225,4 +225,4 @@ All twenty compared with Xroga's code; core source files read, not every file. S
 
 ## Batch 3, second pass (2026-12-23)
 
-The first pass read core files only and was rejected by the owner. The second pass read further, built the missing capabilities (files and follow-on reads for connected apps, tasks for new items, open public services, answers as buttons, the person’s own database, upgrade notes, unused files and more) and repaired chat scheduling. Committed, not released. What was read and not read, per repository: `WORKSPACE-BATCH3-SECOND-PASS-20261223.md`.
+The first pass read core files only and was rejected by the owner. The second pass read further, built the missing capabilities (files and follow-on reads for connected apps, tasks for new items, open public services, answers as buttons, the person’s own database, upgrade notes, unused files and more) and repaired chat scheduling. Live at a9789c1ee. What was read and not read, per repository: `WORKSPACE-BATCH3-SECOND-PASS-20261223.md`.

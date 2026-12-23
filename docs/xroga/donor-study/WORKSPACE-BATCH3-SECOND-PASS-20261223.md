@@ -4,7 +4,7 @@
 each capability with Xroga and built what was missing. **It is still not every line of every file.** What was read and what was not is
 stated for each repository. The first record stays valid: `WORKSPACE-BATCH3-20-REPOS-20261223.md` (live at 67020abf3).
 
-State: committed after 67020abf3, **not released**. Not tried with the real model or a signed-in account.
+State: **live at a9789c1ee since 2026-12-23** (API revision `xroga-api-build-a9789c1e`, web `xrogaai-254tce67t`), together with the computer agent’s a0d6106a5. Rollback: 67020abf3. Not tried with the real model or a signed-in account.
 
 No donor code was copied. 41 (commercial terms) and 43 (Elastic 2.0) gave ideas only.
 
