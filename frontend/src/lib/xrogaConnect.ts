@@ -436,6 +436,20 @@ export const xrogaConnect = {
       }),
     }),
 
+  /** Sign in again to an already connected app; returns the new connection id to finish with. */
+  reconnect: (toolkit: string) =>
+    apiFetch<{ ok: boolean; toolkit: string; redirectUrl: string; connectedAccountId: string }>(
+      '/api/integrations/xroga-connect/reconnect',
+      { method: 'POST', body: JSON.stringify({ toolkit }) },
+    ),
+
+  /** Switches off the replaced account(s) once the new sign-in is active. */
+  finishReconnect: (toolkit: string, connectedAccountId: string) =>
+    apiFetch<{ ok: boolean; toolkit: string; connectedAccountId: string; retired: number }>(
+      '/api/integrations/xroga-connect/reconnect/finish',
+      { method: 'POST', body: JSON.stringify({ toolkit, connectedAccountId }) },
+    ),
+
   customMcp: {
     list: () =>
       apiFetch<{

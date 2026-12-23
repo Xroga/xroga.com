@@ -14,6 +14,8 @@ import {
 import {
   publishOAuthResult,
 } from '@/lib/oauthPopupResult';
+import { xrogaConnect } from '@/lib/xrogaConnect';
+import { finishReconnectWithRetry, takeReconnect } from '@/lib/pluginReconnect';
 
 function CallbackHandler() {
   const router =
@@ -50,6 +52,7 @@ function CallbackHandler() {
       status === 'error';
 
     if (failed) {
+      takeReconnect(); // A failed sign-in leaves the current connection as it is.
       const text =
         error ||
         'App authorization failed.';
@@ -92,6 +95,29 @@ function CallbackHandler() {
         }
       }, 800);
 
+      return;
+    }
+
+    const pending = takeReconnect();
+    if (pending) {
+      // A reconnect: switch off the replaced account before reporting success.
+      setMessage('Finishing reconnect…');
+      void finishReconnectWithRetry(pending, xrogaConnect.finishReconnect)
+        .then(() => {
+          publishOAuthResult({ type: 'xroga-composio-connected', message: 'App reconnected to Xroga' });
+          setMessage('App reconnected to Xroga');
+        })
+        .catch((reconnectError: unknown) => {
+          const text = reconnectError instanceof Error ? reconnectError.message : 'Could not finish reconnecting.';
+          publishOAuthResult({ type: 'xroga-composio-error', message: text });
+          setMessage(text);
+        })
+        .finally(() => {
+          setTimeout(() => {
+            try { window.close(); } catch { /* Ignore. */ }
+            if (!window.opener || window.opener.closed) router.replace('/dashboard/integrations?plugin=connected');
+          }, 800);
+        });
       return;
     }
 

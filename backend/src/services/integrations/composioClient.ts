@@ -205,6 +205,7 @@ interface ComposioConnectedAccountsResponse {
     user_id?: string;
     toolkit?: { slug?: string };
     status?: string;
+    auth_config?: { id?: string };
   }>;
   next_cursor?: string | null;
 }
@@ -1507,7 +1508,8 @@ async function composioRequest<T>(
   const method=options.method??'GET',context=tenantContext===undefined?undefined:requireTenantContext(tenantContext);
   if(typeof path!=='string'||!path.startsWith('/')||path.startsWith('//')||/[\\\x00-\x20\x7f#]/.test(path)||/%(?:2e|2f|5c)/i.test(path.split('?')[0]))throw new EgressDenied('UNSAFE_DESTINATION');
   const url=new URL(COMPOSIO_API_BASE+path),relative=url.pathname.slice('/api/v3.1'.length);
-  if(url.origin!=='https://backend.composio.dev'||!url.pathname.startsWith('/api/v3.1/')||!['GET','POST','DELETE'].includes(method))throw new EgressDenied('UNSAFE_DESTINATION');
+  // PATCH is accepted only to switch one connected account on or off (Reconnect retires the replaced account).
+  if(url.origin!=='https://backend.composio.dev'||!url.pathname.startsWith('/api/v3.1/')||!(['GET','POST','DELETE'].includes(method)||method==='PATCH'&&/^\/connected_accounts\/ca_[A-Za-z0-9_-]+\/status$/.test(relative)))throw new EgressDenied('UNSAFE_DESTINATION');
   const publicMetadata=method==='GET'&&/^\/(?:toolkits(?:\/[A-Za-z0-9_-]+(?:\/tools)?)?|tools(?:\/[A-Za-z0-9_-]+)?|triggers_types(?:\/[A-Za-z0-9_-]+)?)$/.test(relative);
   if(!publicMetadata)requireTenantContext(context);
   const credential=currentComposioCredential(context),body=options.body===undefined?undefined:JSON.stringify(options.body),signal=options.signal,timeout=options.timeoutMs??DEFAULT_TIMEOUT_MS;
@@ -2735,6 +2737,53 @@ export async function createComposioConnectionLink(
         }
       : {}),
   };
+}
+
+const CONNECTED_ACCOUNT_ID=/^ca_[A-Za-z0-9_-]{4,80}$/;
+
+/** The user's own active accounts of one app, checked to belong to them. */
+async function activeOwnAccounts(userId:string,toolkit:string,context:TenantContext){
+  const params=new URLSearchParams({toolkit_slugs:toolkit,user_ids:composioUserId(userId),statuses:'ACTIVE',limit:'50'});
+  const response=await composioRequest<ComposioConnectedAccountsResponse>(`/connected_accounts?${params.toString()}`,{},context);
+  const items=response.items??[];
+  if(items.some(item=>item.user_id!==composioUserId(userId)||item.toolkit?.slug?.toLowerCase()!==toolkit))throw new AuthorityError('COMPOSIO_CONNECTED_ACCOUNT_OWNER_CHANGED');
+  return items.filter((item):item is typeof item&{id:string}=>typeof item.id==='string'&&CONNECTED_ACCOUNT_ID.test(item.id));
+}
+
+/**
+ * Starts signing in again to an app the user already connected (for example with a different account).
+ * The new connection uses the same sign-in setup as the current one; nothing changes until it is finished.
+ */
+export async function startComposioReconnect(userId:string,input:{toolkit:string;callbackUrl:string},tenantContext?:TenantContext):Promise<{toolkit:string;redirectUrl:string;connectedAccountId:string}>{
+  const actor=requireComposioActor(userId,tenantContext);
+  const toolkit=cleanToolkit(input.toolkit),callbackUrl=validateCallbackUrl(input.callbackUrl);
+  if(!canUserAccessComposioToolkit(userId,toolkit))throw new AuthorityError('COMPOSIO_TOOLKIT_FORBIDDEN');
+  const current=await activeOwnAccounts(userId,toolkit,actor);
+  const authConfigId=current.find(item=>typeof item.auth_config?.id==='string')?.auth_config?.id;
+  if(!authConfigId||!/^ac_[A-Za-z0-9_-]{4,80}$/.test(authConfigId))throw new ComposioClientError('This app is not connected yet. Use Connect instead.',{status:409,code:'COMPOSIO_RECONNECT_NOT_CONNECTED'});
+  const response=await composioRequest<{redirect_url?:string;connected_account_id?:string}>('/connected_accounts/link',{method:'POST',body:{auth_config_id:authConfigId,user_id:composioUserId(userId),callback_url:callbackUrl}},actor);
+  if(!response.redirect_url||!response.connected_account_id||!CONNECTED_ACCOUNT_ID.test(response.connected_account_id))throw new ComposioClientError('External authorization URL was not returned.',{status:502,code:'COMPOSIO_LINK_MISSING'});
+  return{toolkit,redirectUrl:response.redirect_url,connectedAccountId:response.connected_account_id};
+}
+
+/**
+ * Finishes a reconnect: once the new account is the user's own and active, every other active account of that app
+ * is switched off (not deleted), so actions never run on the replaced account or stop as ambiguous.
+ */
+export async function finishComposioReconnect(userId:string,input:{toolkit:string;connectedAccountId:string},tenantContext?:TenantContext):Promise<{toolkit:string;connectedAccountId:string;retired:number}>{
+  const actor=requireComposioActor(userId,tenantContext);
+  const toolkit=cleanToolkit(input.toolkit),fresh=String(input.connectedAccountId??'');
+  if(!CONNECTED_ACCOUNT_ID.test(fresh))throw new ComposioClientError('Invalid connection.',{status:400,code:'COMPOSIO_RECONNECT_INVALID'});
+  if(!canUserAccessComposioToolkit(userId,toolkit))throw new AuthorityError('COMPOSIO_TOOLKIT_FORBIDDEN');
+  const active=await activeOwnAccounts(userId,toolkit,actor);
+  if(!active.some(item=>item.id===fresh))throw new ComposioClientError('The new sign-in has not finished yet. Try again in a moment.',{status:409,code:'COMPOSIO_RECONNECT_PENDING'});
+  let retired=0;
+  for(const item of active){
+    if(item.id===fresh)continue;
+    await composioRequest(`/connected_accounts/${encodeURIComponent(item.id)}/status`,{method:'PATCH',body:{enabled:false}},actor);
+    retired++;
+  }
+  return{toolkit,connectedAccountId:fresh,retired};
 }
 
 async function executionAccountForSession(

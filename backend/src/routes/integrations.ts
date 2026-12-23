@@ -46,6 +46,8 @@ import {
   canUserAccessComposioToolSlug,
   canUserAccessComposioToolkit,
   createComposioConnectionLink,
+  startComposioReconnect,
+  finishComposioReconnect,
   createReadOnlyComposioSession,
   createUserCustomMcpToolkit,
   deleteUserCustomMcpToolkit,
@@ -2118,6 +2120,30 @@ router.post(
     }
   },
 );
+
+const reconnectToolkit=z.string().trim().min(2).max(80).regex(/^[A-Za-z0-9_-]+$/);
+
+/** Sign in again to an app that is already connected, for example with another account. */
+router.post('/xroga-connect/reconnect', async (req: AuthRequest, res) => {
+  const parsed=z.object({toolkit:reconnectToolkit}).safeParse(req.body);
+  if(!parsed.success){res.status(400).json({ok:false,error:parsed.error.flatten()});return;}
+  if(!canUserAccessComposioToolkit(req.userId!,parsed.data.toolkit)){res.status(404).json({ok:false,error:'Plugin not found.'});return;}
+  const frontendUrl=process.env.FRONTEND_URL?.trim()||'https://xroga.com';
+  try{
+    const result=await startComposioReconnect(req.userId!,{toolkit:parsed.data.toolkit,callbackUrl:`${frontendUrl.replace(/\/$/,'')}/dashboard/integrations/connect/callback`},requireTenantContext(req.tenantContext));
+    res.json({ok:true,...result});
+  }catch(error){sendComposioError(res,error);}
+});
+
+/** After the new sign-in, switch off the replaced account(s) of that app. */
+router.post('/xroga-connect/reconnect/finish', async (req: AuthRequest, res) => {
+  const parsed=z.object({toolkit:reconnectToolkit,connectedAccountId:z.string().trim().regex(/^ca_[A-Za-z0-9_-]{4,80}$/)}).safeParse(req.body);
+  if(!parsed.success){res.status(400).json({ok:false,error:parsed.error.flatten()});return;}
+  try{
+    const result=await finishComposioReconnect(req.userId!,parsed.data,requireTenantContext(req.tenantContext));
+    res.json({ok:true,...result});
+  }catch(error){sendComposioError(res,error);}
+});
 
 /**
  * Execute ONLY a tool that
