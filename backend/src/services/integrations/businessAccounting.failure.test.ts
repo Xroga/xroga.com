@@ -8,6 +8,8 @@ import { isTerminalModelFailure } from '../../ai/providerRuntime.js';
 import type { BoundModelDispatch, ModelPayload } from '../../ai/tenantModelDispatch.js';
 import { createTenantContext } from '../../security/tenantContext.js';
 import { argumentGate } from './toolArguments.js';
+import { actingNotes, playbooksFor } from './appPlaybooks.js';
+import { schemaWithFiles } from './appFiles.js';
 
 // Execute the actual private selector source with synthetic boundary adapters.
 // This avoids adding production injection hooks or calling a paid provider.
@@ -37,7 +39,7 @@ for (const [file, name] of [['businessRead.ts', 'selectToolAndArguments'], ['bus
         return result;
       },
       chatCompletion: async (modelId: string, ...rest: unknown[]) => { providerCalls++; asked.push(JSON.stringify(rest)); if (replies) return { modelId, inputTokens: 2, outputTokens: 1, text: replies[providerCalls - 1]! }; return { modelId, inputTokens: 2, outputTokens: 1, text: malformed && providerCalls === 1 ? 'invalid JSON' : valid }; },
-      isTerminalModelFailure, ComposioClientError: Error, argumentGate,
+      isTerminalModelFailure, ComposioClientError: Error, argumentGate, playbooksFor, actingNotes, describeFiles: async () => [], schemaWithFiles,
     };
     const run = new Function(...Object.keys(adapters), `${code}; return ${name};`)(...Object.values(adapters));
     const userId='11111111-1111-4111-8111-111111111111';
@@ -57,7 +59,7 @@ for (const [file, name] of [['businessRead.ts', 'selectToolAndArguments'], ['bus
     malformed = false; providerCalls = 0; accountingCalls = 0; asked.length = 0;
     const reply = (args: object) => JSON.stringify({ toolSlug: 'FIXTURE_TOOL', arguments: args, summary: 'Synthetic action' });
     replies = [reply({ page_titel: 'Plan' }), reply({ page_title: 'Plan', count: '3' })];
-    const tools = [{ slug: 'FIXTURE_TOOL', inputSchema: { type: 'object', required: ['page_title'], properties: { page_title: { type: 'string' }, count: { type: 'integer' } }, additionalProperties: false } }];
+    const tools = [{ slug: 'FIXTURE_TOOL', toolkit: 'fixture', inputSchema: { type: 'object', required: ['page_title'], properties: { page_title: { type: 'string' }, count: { type: 'integer' } }, additionalProperties: false } }];
     const checked = await run({ userId, tenantContext, useCase: 'Synthetic selection', tools });
     assert.deepEqual(checked.arguments, { page_title: 'Plan', count: 3 });
     assert.equal(providerCalls, 2); assert.equal(accountingCalls, 2, 'the corrected attempt is accounted like any other');

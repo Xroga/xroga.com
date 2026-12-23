@@ -73,6 +73,7 @@ import {
   executePreparedBusinessAction,
   prepareBusinessAction,
 } from '../services/integrations/businessAction.js';
+import { appFileAddress, type ReceivedFile } from '../services/integrations/appFiles.js';
 
 import {
 } from '../services/integrations/businessWorkflow.js';
@@ -279,6 +280,8 @@ function buildBusinessEvidence(
     toolkit: string;
 
     evidenceText: string;
+    /** What a good answer to this kind of job says: Xroga's own words, so outside the untrusted block. */
+    how?: string;
   },
 ): string {
   return [
@@ -315,10 +318,15 @@ function buildBusinessEvidence(
     '',
 
     'Answer the original user request using only the relevant portions of this evidence.',
+    ...(input.how ? [`For this kind of job, a useful answer does this: ${input.how}`] : []),
   ].join(
     '\n',
   );
 }
+
+/** Files a connected app gave back, for the person to download. */
+const downloadLines = (files: readonly ReceivedFile[] = []): string =>
+  files.map((file) => `\n\n[Download ${file.name}](${appFileAddress(file)}) (for the next 15 minutes)`).join('');
 
 function businessRuntimeFailure(
   error: unknown,
@@ -814,19 +822,18 @@ router.post(
        *
        * Do not let uploaded content silently
        * become instructions for a connected
-       * app read or state-changing action.
+       * app read. An action may take the files
+       * themselves: they are bound to its exact
+       * approval and are data to its planner.
        */
       if (
-        (
-          requiresBusinessRead ||
-          requiresBusinessAction
-        ) &&
+        requiresBusinessRead &&
         attachments?.length
       ) {
         throw new RuntimeFailure(
           'CAPABILITY_UNSUPPORTED',
 
-          'Xroga Connect cannot combine uploaded attachments with connected-app reads or actions in the same execution yet. Please complete the connected-app request and attachment analysis as separate steps.',
+          'Xroga Connect cannot combine uploaded attachments with a connected-app read in the same step yet. Please ask for the app data and the attachment separately.',
 
           {
             status:
@@ -890,6 +897,8 @@ router.post(
                 useCase:
                   message
                     .trim(),
+
+                ...(attachments?.length ? { files: await (await import('../services/integrations/appFiles.js')).attachedFiles(attachments) } : {}),
               },
             );
         } catch (error) {
@@ -921,7 +930,7 @@ router.post(
                       message.trim(),
 
                     message:
-                      `Xroga needs access to ${prepared.candidate.name} to perform this action.`,
+                      prepared.message,
 
                     candidates: [
                       prepared.candidate,
@@ -1184,7 +1193,8 @@ router.post(
           {
             response:
               `Done — ${prepared.plan.summary}\n\n` +
-              `${appName} confirmed the action completed.`,
+              `${appName} confirmed the action completed.` +
+              downloadLines(execution.files),
 
             intent:
               'business_action_completed',
@@ -1270,7 +1280,7 @@ router.post(
                       message.trim(),
 
                     message:
-                      `Xroga needs access to ${businessResult.candidate.name} to read the data required for this request.`,
+                      businessResult.message,
 
                     candidates: [
                       businessResult.candidate,
@@ -1380,6 +1390,7 @@ router.post(
               evidenceText:
                 businessResult
                   .evidenceText,
+              how: businessResult.how,
             },
           );
       }
@@ -2063,6 +2074,7 @@ router.post(
             (confirmation.toolkit === 'xroga-native-research'
               ? 'Open the saved research result.'
               : `The provider reported completion: ${confirmation.summary}. Receipt ${confirmation.id}.`) +
+            downloadLines(result.execution.files) +
             (confirmation.toolkit !== 'xroga-native-research' && confirmation.risk === 'read' && !continuation
               ? confirmedReadResultMarkdown(result.execution.resultText)
               : '') +

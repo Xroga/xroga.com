@@ -327,6 +327,8 @@ export interface ComposioExecuteResponse {
   data?: unknown;
   error?: string;
   log_id?: string;
+  /** Files the app gave back, already read. */
+  files?: import('./appFiles.js').ReceivedFile[];
   /** Internal hash of the complete provider data, computed before redaction. */
   resultDigest?: string;
 }
@@ -368,6 +370,14 @@ export interface XrogaConnectToolkit {
   statusMessage?: string;
   noAuth?: boolean;
 }
+
+/** The person did connect this app, and that connection stopped working: signing in again is what helps. */
+export const connectionLapsed = (app: Pick<XrogaConnectToolkit, 'connected' | 'connectedAccountId' | 'statusMessage'>): boolean =>
+  !app.connected && Boolean(app.connectedAccountId) && /^(EXPIRED|REVOKED|FAILED|INACTIVE)$/i.test(app.statusMessage ?? '');
+
+/** What the person is told when an app cannot be used, and why. */
+export const connectWords = (app: { name: string; reconnect?: boolean }, then: string): string =>
+  app.reconnect ? `Your ${app.name} connection has stopped working. Connect it again ${then}.` : `${app.name} is not connected to Xroga yet. Connect it ${then}.`;
 
 export interface XrogaConnectSkill {
   useCase?: string;
@@ -2214,6 +2224,23 @@ export async function listComposioToolkits(
   },actor);
 }
 
+/** Apps this person did connect whose connection stopped working, and which they have not connected again since. */
+export async function listLapsedComposioToolkits(connected: readonly XrogaConnectToolkit[], tenantContext: TenantContext): Promise<XrogaConnectToolkit[]> {
+  const context = requireTenantContext(tenantContext), owner = composioUserId(context.userId);
+  const params = new URLSearchParams({ user_ids: owner, limit: '100' });
+  for (const status of ['EXPIRED', 'REVOKED', 'FAILED', 'INACTIVE']) params.append('statuses', status);
+  const accounts = await composioRequest<ComposioConnectedAccountsResponse>(`/connected_accounts?${params.toString()}`, {}, context);
+  const seen = new Set(connected.filter((one) => one.connected).map((one) => one.toolkit.toLowerCase()));
+  return (accounts.items ?? []).flatMap((one): XrogaConnectToolkit[] => {
+    const toolkit = one.toolkit?.slug?.toLowerCase();
+    if (!toolkit || !one.id || one.user_id !== owner || seen.has(toolkit)) return [];
+    const app: XrogaConnectToolkit = { toolkit, connected: false, connectedAccountId: one.id, statusMessage: one.status };
+    if (!connectionLapsed(app)) return [];
+    seen.add(toolkit);
+    return [app];
+  });
+}
+
 export async function listConnectedComposioToolkits(
   userId: string,
   input: {
@@ -2783,6 +2810,21 @@ async function assertOnlyActiveAccount(userId: string, toolkit: string, approved
   }
 }
 
+/** The files a prepared action names, or undefined when it names none. Their words pass the same secret floor as its arguments. */
+async function filesOfPlan(userId: string, args: Record<string, unknown>) {
+  const { AppFileError, heldFiles, refsIn, sendFiles } = await import('./appFiles.js');
+  if (!refsIn(args).length) return undefined;
+  const plainly = <T>(error: T): never => { throw error instanceof AppFileError ? new ComposioClientError(error.message, { status: 409, code: error.code }) : error; };
+  let files: ReturnType<typeof heldFiles>;
+  try { files = heldFiles(userId, args); } catch (error) { return plainly(error); }
+  for (const file of files.values()) {
+    if (!file.bytes.includes(0) && classifyOutboundData({ file: file.bytes.toString('utf8') }).classification === 'CREDENTIAL_SECRET') {
+      throw new ComposioClientError(`The file ${file.name} contains a password or key, so it was not sent.`, { status: 422, code: 'SECRET_EGRESS_DENIED' });
+    }
+  }
+  return { send: (input: Parameters<typeof sendFiles>[2]) => sendFiles(args, files, input).catch(plainly) };
+}
+
 async function executeDiscoveredComposioTool(
   userId: string,
   input: {
@@ -2851,7 +2893,7 @@ async function executeDiscoveredComposioTool(
     );
   }
 
-  let account: string | undefined;
+  let account: string | undefined, attached: Awaited<ReturnType<typeof filesOfPlan>> | undefined;
   if(input.mode==='read'){
     const toolkit=allowedTool!.toolkit.trim().toLowerCase(),payload={sessionId,useCase:input.useCase,toolSlug,arguments:input.arguments},digest=preparedActionDigest(payload);
     // An owner-pinned read tool whose live definition still matches its pin goes on to the same per-call approval as any connected app.
@@ -2890,6 +2932,8 @@ async function executeDiscoveredComposioTool(
       });
     }
     account = current.noAuth ? undefined : accountId;
+    // Checked before the approval is used up: every file of the plan is still here, is the approved one, and holds no credential.
+    attached = await filesOfPlan(userId, input.arguments);
     // Existing exact permit and live account readback precede the egress gate.
     // Provider headers/credentials are attached only inside composioRequest.
     await enforceEgress({context,actionClass:businessActionClass(toolSlug),binding:actualBinding,
@@ -2914,6 +2958,10 @@ async function executeDiscoveredComposioTool(
     ? await executionAccountForSession(userId, sessionId, allowedTool!.toolkit, account, context)
     : undefined;
   signal?.throwIfAborted();
+  // Only now, with the approval used, do the files themselves leave Xroga: for this tool and this app alone.
+  const sentArguments = attached ? await attached.send({ toolkit: allowedTool!.toolkit, toolSlug, signal,
+    place: (request) => composioRequest('/files/upload/request', { method: 'POST', body: request, signal }, context) }) : input.arguments;
+  signal?.throwIfAborted();
   // A project can refuse the `account` field even when the session says multi-account selection is on ("Multi-account selection is
   // not enabled"), before anything runs. Only that refusal is answered: after proving the approved account is the sole active one,
   // the same call is made once without the field, and the project is remembered.
@@ -2923,7 +2971,7 @@ async function executeDiscoveredComposioTool(
       method: 'POST',
       body: {
         tool_slug: toolSlug,
-        arguments: input.arguments,
+        arguments: sentArguments,
         // Official session execute API selects the exact account using `account`.
         // https://docs.composio.dev/reference/api-reference/tool-router/postToolRouterSessionBySessionIdExecute
         ...(withAccount && dispatchAccount ? { account: dispatchAccount } : {}),
@@ -2973,12 +3021,15 @@ async function executeDiscoveredComposioTool(
       status: 409, code: 'COMPOSIO_EXECUTION_NOT_COMPLETED',
     });
   }
+  const { receiveFiles } = await import('./appFiles.js');
+  const files = response.error ? [] : await receiveFiles(response.data, signal);
   // Both read and write result paths can feed a user response or model prompt.
   // Whitelist the DTO and redact credential-bearing fields before either path.
   // The full response digest remains private receipt evidence, not raw content.
   return {
     data: redactOperationsValue(response.data ?? {}, 'tool_output'),
     resultDigest: createHash('sha256').update(JSON.stringify(response.data ?? {})).digest('hex'),
+    ...(files.length ? { files: files.map((file) => ({ ...file, text: String(redactOperationsValue(file.text, 'tool_output')) })) } : {}),
     ...(response.error ? { error: typeof response.error === 'string' ? String(redactOperationsValue(response.error, 'tool_output')) : 'Provider returned an error' } : {}),
     ...(typeof response.log_id === 'string' && /^[A-Za-z0-9_-]{1,160}$/.test(response.log_id)
       && redactOperationsValue(response.log_id, 'tool_output') === response.log_id ? { log_id: response.log_id } : {}),

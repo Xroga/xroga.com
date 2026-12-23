@@ -14,6 +14,7 @@ import { ask, searchesFor } from '../../ai/subAgentService.js';
 import { boundedPublicGet } from '../../security/boundedPublicGet.js';
 import { pushNotification } from '../notificationService.js';
 import { readBusinessData } from './businessRead.js';
+import { connectWords } from './composioClient.js';
 import { itemsIn, lookAtPage, namesAMoment, whatIsNew, type Look, type Seen } from './newItems.js';
 import { fieldsIn, parseAction, prepareScheduledAction, runScheduledAction, type ScheduledAction } from './scheduledActions.js';
 
@@ -227,9 +228,9 @@ async function readApp(context: TenantContext, request: string, fixed?: FixedRea
     if (got.status === 'success') {
       const items = itemsIn(got.data);
       return { text: `From their ${got.toolkit} (asked: ${request}): ${got.evidenceText}`, look: items ? { items } : { text: got.evidenceText },
-        ...(namesAMoment(got.arguments) ? {} : { read: { toolSlug: got.toolSlug, arguments: got.arguments } }) };
+        ...(namesAMoment(got.arguments) || (got.reads ?? 1) > 1 ? {} : { read: { toolSlug: got.toolSlug, arguments: got.arguments } }) };
     }
-    const failed = got.status === 'connection_required' ? `${got.candidate.name} is not connected to Xroga yet. Connect it and this task will work.`
+    const failed = got.status === 'connection_required' ? connectWords(got.candidate, 'and this task will work')
       : got.status === 'provider_choice' ? `Say which app to use: ${got.candidates.map((c) => c.name).join(', ')}.`
       : got.status === 'confirmation_required' ? 'Your settings ask before every read from this app, so it could not be read while you were away.'
       : 'The connected app could not be read.';
