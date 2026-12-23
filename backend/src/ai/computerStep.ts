@@ -286,17 +286,24 @@ function asOneAction(turns: ComputerStep['turns']): Array<{ call: { tool: string
     const first = turns[at]!;
     let end = at + 1;
     if (first.tool === 'edit') while (turns[end]?.tool === 'edit' && turns[end]!.args.path === first.args.path) end++;
-    const run = turns[end], look = turns[end + 1];
+    const run = turns[end];
+    // Waiting for a long command is part of running it.
+    let after = end + 1;
+    while (turns[after]?.tool === 'output') after++;
+    const look = turns[after];
     const plain = first.tool === 'write' ? typeof first.args.text === 'string' && !first.args.append : first.tool === 'edit' && turns.slice(at, end).every(turn => typeof turn.args.old === 'string' && typeof turn.args.new === 'string' && Object.keys(turn.args).length === 3);
-    if (!plain || run?.tool !== 'run' || typeof run.args.command !== 'string' || Object.keys(run.args).some(name => name !== 'command' && name !== 'cwd')) {
-      groups.push({ call: { tool: first.tool, args: first.args }, turns: [first] });
-      at++;
+    if (!plain || run?.tool !== 'run' || typeof run.args.command !== 'string' || Object.keys(run.args).some(name => name !== 'command' && name !== 'cwd' && name !== 'waitMs')) {
+      // Changes not run yet are one action too; shown one by one, the next ones came one by one (27 replies, live, 2026-12-23).
+      const changes = first.tool === 'edit' && plain;
+      const until = changes ? end : at + 1;
+      groups.push({ call: changes ? { tool: 'write', args: { path: first.args.path, edits: turns.slice(at, end).map(turn => ({ old: turn.args.old, new: turn.args.new })) } } : { tool: first.tool, args: first.args }, turns: turns.slice(at, until) });
+      at = until;
       continue;
     }
     const seen = look?.tool === 'see' && typeof look.args.path === 'string' && Object.keys(look.args).length === 1;
     const body = first.tool === 'write' ? first.args : { path: first.args.path, edits: turns.slice(at, end).map(turn => ({ old: turn.args.old, new: turn.args.new })) };
-    const last = end + (seen ? 2 : 1);
-    groups.push({ call: { tool: 'write', args: { ...body, ...run.args, ...(seen ? { see: look.args.path } : {}) } }, turns: turns.slice(at, last) });
+    const last = seen ? after + 1 : after;
+    groups.push({ call: { tool: 'write', args: { ...body, command: run.args.command, ...(run.args.cwd !== undefined ? { cwd: run.args.cwd } : {}), ...(seen ? { see: look.args.path } : {}) } }, turns: turns.slice(at, last) });
     at = last;
   }
   return groups;
