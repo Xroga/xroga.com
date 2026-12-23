@@ -99,3 +99,24 @@ export async function judgeTask(model: ResolvedModel, task: string, summary: str
     return null;
   }
 }
+
+export const COUNT_SYSTEM = 'You read one request a person gave a browser agent. Reply with only the number of items the person asked to be delivered (rows, leads, clients, products, posts and so on), as digits, or 0 if the request asks for no count. A number that is a date, an age limit, a price or a size is not a count of items.';
+
+/** The count of items the person's own request asks for, read by a separate call with no tools, so the agent cannot set its own target; null when the call fails. */
+export async function askedCount(model: ResolvedModel, task: string, signal?: AbortSignal): Promise<number | null> {
+  try {
+    const reply = await streamTurn({
+      chat: model.chat,
+      system: COUNT_SYSTEM,
+      messages: [{ role: 'user', content: [{ type: 'text', text: cut(task, 8_000) }] } as ModelMessage],
+      maxOutputTokens: 20,
+      ...turnEffort(model, 'none'),
+      signal,
+    });
+    learnFrom(model, reply);
+    const n = reply.error ? NaN : Number(/\d[\d,]*/.exec(reply.text)?.[0]?.replace(/,/g, ''));
+    return Number.isFinite(n) ? n : null;
+  } catch {
+    return null;
+  }
+}

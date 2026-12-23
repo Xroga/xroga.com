@@ -87,6 +87,7 @@ import { checkUserSkill, describeUserSkill, listUserSkills, matchUserSkills, ren
 import { describeImageHits, FIND_IMAGE_TOOL, findTemplate } from './template-match';
 import { decodeImage, describeHits, diffPictures, FIND_COLOR_TOOL, scanColor, viewOfChange } from './pixels';
 import { learnFrom, turnEffort } from './run';
+import { askedCount } from './task-judge';
 import { PaintedInputDeliveryGuard } from './painted-input-delivery';
 import { ProgressTracker } from './progress-tracker';
 import { DeadSpots } from './dead-spots';
@@ -1441,6 +1442,8 @@ ${ledger}` : ''),
   #countRefusedAt: number | undefined;
   /** A partial finish with items delivered and 0 asked was already sent back once. */
   #zeroAskedRefused = false;
+  /** The count the person's request asks for, read once by a separate call (0 when none or unreadable). */
+  #targetCount: number | undefined;
   async #judgeDone(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const requested = (['success', 'partial', 'failed'] as const).find(o => o === args.outcome) ?? 'partial';
     let outcomeArg: 'success' | 'partial' | 'failed' = this.#recoveryReadOnly && requested === 'success' ? 'partial' : requested;
@@ -1450,7 +1453,14 @@ ${ledger}` : ''),
     // A number the person asked for (1,000 leads, 50 products) is the task: finishing short of it while the work still finds more is sent back, each time with the
     // count, for as long as each round adds to it. When a round adds nothing, the run ends there as partial with the real count. No ceiling and no word list: the
     // model states both numbers (a tester asked for 1,000 fresh clients and got about 20 in a "success", 2026-12-23).
-    const asked = Number(args.asked), delivered = Number(args.delivered);
+    let asked = Number(args.asked);
+    const delivered = Number(args.delivered);
+    // The target is the person's, not the agent's: a short finish has the count read from the request by a separate call with no tools, once per run (live runs set
+    // asked to 0 and then to 1 to get past this rule, 2026-12-23). A higher count read there replaces the stated one.
+    if (requested !== 'success' && Number.isFinite(delivered) && delivered > 0 && this.#askedText) {
+      this.#targetCount ??= (await askedCount(this.options.model, this.#askedText, this.options.signal)) ?? 0;
+      if (this.#targetCount > (Number.isFinite(asked) ? asked : 0)) asked = this.#targetCount;
+    }
     // Short of a target with no target stated is a contradiction: a partial or failed finish that delivered items but says 0 were asked is sent back once to
     // state the count the person asked for (a live hunt reported "51 clients, not 200" with asked 0, which skipped the count rule, 2026-12-23).
     if (asked === 0 && delivered > 0 && requested !== 'success' && !this.#zeroAskedRefused) {
