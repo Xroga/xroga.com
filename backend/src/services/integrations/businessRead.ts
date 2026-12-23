@@ -940,7 +940,7 @@ export async function readBusinessData(
   }
 
   // The person's own custom APIs (RFC-004, flag XROGA_CUSTOM_API) join the candidates; the model picks from their specs.
-  const customTools = await customApiCandidates(tenantContext, 'read', [useCase, input.appSearch ?? ''].join(' ')).catch(() => []);
+  const customTools = await customApiCandidates(tenantContext, 'read', useCase).catch(() => []);
   const customOnly = async (): Promise<BusinessReadOutcome> => {
     const choice = await selectToolAndArguments({ tenantContext, userId: input.userId, useCase, tools: customTools, signal: input.signal });
     return readCustomApi(tenantContext, input.userId, useCase, choice);

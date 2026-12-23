@@ -1106,7 +1106,7 @@ export async function prepareBusinessAction(
 
   // The person's own custom APIs (RFC-004, flag XROGA_CUSTOM_API) join the candidates; the model picks from their specs.
   const customTools = input.fixedSelection ? [] :
-    await customApiCandidates(tenantContext, 'action', [useCase, input.appSearch ?? ''].join(' ')).catch(() => []);
+    await customApiCandidates(tenantContext, 'action', useCase).catch(() => []);
   const customOnly = async (): Promise<BusinessActionPreparationOutcome> => {
     const choice = await selectActionToolAndArguments({ tenantContext, userId: input.userId, useCase, tools: customTools, signal: input.signal,
       referenceEvidence: input.referenceEvidence?.slice(0, 3).map((item) => ({ sourceRequest: item.sourceRequest.slice(0, 500), toolkit: item.toolkit.slice(0, 100),
