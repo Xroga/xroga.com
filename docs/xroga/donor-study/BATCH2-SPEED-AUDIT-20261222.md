@@ -313,6 +313,8 @@ found that way and built in the Workspace's own chat and Builder. No donor code 
 | 25 saas-genai-starter (page kept with each piece of a document) | **Page numbers in PDFs.** Each page's text is named, so an answer can say where something stands. | `ai/attachments.ts` |
 | 24 velobase (support agent), 25 and 32 Redis (filtered search by meaning) | Builder knows how to make an assistant whose changes are saved proposals a person approves once, and how to keep and check search by meaning. | `ai-features` in `ai/builderSkills.ts` |
 | 23 agentflowing (funnel, visit collector) | Builder knows how to count visitors and conversion from real records, without keeping private values. | new skill `visitors-and-funnels` |
+| 36 Airbyte, 37 dbt | Builder knows how to load data from other systems and turn it into tested report tables. The dbt part follows what dbt is known for; its core source was not downloaded. | new skill `data-pipelines` |
+| 40 workers-sdk (configuration difference and secret checks before a deploy) | Builder reads the settings a host holds now before it replaces a release. The two files read only hand over to a helper package that was not downloaded. | `deploy-and-hosting` |
 
 Limits: 16 MB for a file and 60 MB unpacked, 2.5 million cells, because the API server has 1 GB of memory. The queries run in a
 separate process with an empty environment. The new query for links without an index has not run on a real Postgres.
@@ -321,7 +323,8 @@ No live model was used: how well a real model writes the queries and labels is n
 Read at source in this pass, in the parts named: 21 (outbound webhooks), 23 (funnel, collector), 24 (support agent and its
 tools), 25 (document search and chat agent), 29 (start of the benchmark scoring), 30, 31 (query insights), 32 (vector set guide), 33
 (event trigger guide), 34, 35, 36, 38 (address rules of its agent vault, which is under a commercial licence and gives ideas
-only). For 22, 26, 27, 28, 37, 39 and 40 only the structure was listed again, and their outcome in the table above stands.
+only). Also read: 22 (image jobs, file ownership), 26 (image provider, storage), 28 (path safety, retry), 39 (waiting for a dependency), 40 (deploy
+checks). Nothing there was missing in Xroga beyond the rows above. For 27 and 37 only file lists and one file's start were looked at.
 
 Not built, with the reason: a list of the slowest queries of a connected database (31). The statement store can hold raw
 text, passwords included, and there is no Supabase project here to prove that it is read safely.
