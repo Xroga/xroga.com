@@ -25,6 +25,7 @@ other user's account was read. Nothing pushed or deployed. Content of the owner'
 | Review page result display | FAIL on production: one run-together paragraph. Fixed (a82b6b85d). |
 | Two apps in one message (Sheets + Docs): 2-step durable workflow, each step confirmed | PASS (both provider-reported success) |
 | Create a Google Doc: stops at Confirm action / Cancel, nothing created | PASS (not confirmed) |
+| Create a Google Doc, owner-approved: `GOOGLEDOCS_CREATE_DOCUMENT` {title only}, confirmed | Write PASS (provider success; the Docs connection finds the doc by title). Finding: the doc is not in the owner's Drive. The Drive connection (owner's Google account, checked) gets "not found" for its id, and the owner's Drive/Docs web lists don't show it, so the Google Docs connection (ca_D6NTEm6Q4F91, older) is signed in to a different Google account. Xroga shows no account identity for a connection, so the user can't see this. |
 | Canva MCP read | FAIL: account expired at the provider although listed ACTIVE (`ActionExecute_ConnectedAccountExpired`, 410). Xroga said "dispatch outcome uncertain". Message fixed to "connection has expired, reconnect" (this commit). The durable "uncertain" classification is the database's conservative rule and is unchanged. |
 | Google Calendar: reconnected from Xroga's Connect button (Google sign-in by the owner) | PASS (account ACTIVE) |
 | Google Calendar read "next 7 days": planned `GOOGLECALENDAR_EVENTS_LIST`, executed after confirm | Read PASS, answer WRONG: no date range was sent, so it returned events from November 2025. The selectors never received the current time. Fixed (this commit): read and action selectors get `currentTime` and a rule to turn relative dates into exact ones. |
@@ -48,5 +49,6 @@ other user's account was read. Nothing pushed or deployed. Content of the owner'
 ## Still needs the owner
 
 - Canva MCP, Notion and the other expired apps: reconnect in Plugins to test them.
-- A real write test (for example, creating the test Google Doc) was stopped at Confirm and never approved.
+- Reconnect Google Docs (and check Sheets) with the owner's Gmail account; the test doc sits in the other account and was left there.
+- Product follow-up: show which account each connection is signed in to.
 - Push and deploy: not done. Live xroga.com still runs the old code.
