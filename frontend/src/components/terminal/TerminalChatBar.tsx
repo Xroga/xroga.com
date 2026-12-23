@@ -419,7 +419,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     const incoming = Array.from(list).filter(isChatAttachment);
     const videos = [...list].filter(isVideoFile);
     if (!incoming.length && !videos.length) {
-      toast.error('Supported: images, videos, PDF, TXT, MD, CSV, JSON, DOCX');
+      toast.error('Supported: images, videos, PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), CSV, JSON and text');
       return;
     }
     triggerComposerSignal(1800);
@@ -823,7 +823,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
             <input
               ref={fileRef}
               type="file"
-              accept="image/*,video/*,.mp4,.mov,.webm,.pdf,.txt,.md,.csv,.json,.docx,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept="image/*,video/*,.mp4,.mov,.webm,.pdf,.txt,.md,.csv,.tsv,.json,.jsonl,.docx,.xlsx,.pptx,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               multiple
               className="hidden"
               onChange={(e) => addFiles(e.target.files)}

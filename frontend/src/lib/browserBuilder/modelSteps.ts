@@ -12,6 +12,11 @@ const isFiles = (value: unknown): value is BuildFiles =>
 interface Reply { parts?: unknown; agreement?: unknown; plan?: unknown; skills?: unknown; question?: unknown; findings?: unknown; files?: unknown; unapplied?: unknown; partial?: boolean; project?: unknown; use?: unknown; need?: Partial<Need>; report?: unknown }
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
 
+/** An attached table that Xroga put into the app. Its rows are the person's own and stay here: the model sees what it holds. */
+export const TABLE_FILE = /(?:^|\/)xroga-table-[a-z0-9_-]+\.js$/;
+export const withoutRows = (files: BuildFiles): BuildFiles => (Object.keys(files).some((path) => TABLE_FILE.test(path))
+  ? Object.fromEntries(Object.entries(files).map(([path, body]) => [path, TABLE_FILE.test(path) ? body.slice(0, body.indexOf('\n') + 1) || body.slice(0, 2_000) : body])) : files);
+
 /** A long error keeps its start and its end, where the cause usually is, within what the server accepts. */
 const shorten = (text: string) => (text.length <= 1_000 ? text : text.slice(0, 480) + '\n…\n' + text.slice(-480));
 
@@ -46,7 +51,9 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       }
     }
   };
-  const files = (reply: Reply): Written => {
+  const files = (reply: Reply, held: BuildFiles = {}): Written => {
+    // The model saw one line of an attached table, so whatever it writes there would lose the rows.
+    if (isFiles(reply.files)) reply = { ...reply, files: Object.fromEntries(Object.entries(reply.files).filter(([path]) => !(TABLE_FILE.test(path) && held[path] !== undefined))) };
     if (typeof reply.question === 'string' && reply.question && !reply.files) return { question: reply.question };
     if ((reply.project === 'new' || typeof reply.project === 'number') && !reply.files) return { project: reply.project, ...(reply.use === true ? { use: true } : {}) };
     if (reply.need) return { need: { read: strings(reply.need.read), search: strings(reply.need.search), web: strings(reply.need.web), ...(strings(reply.need.app).length ? { app: strings(reply.need.app) } : {}), ...(strings(reply.need.docs).length ? { docs: strings(reply.need.docs) } : {}), ...(strings(reply.need.open).length ? { open: strings(reply.need.open) } : {}), ...(strings(reply.need.database).length ? { database: strings(reply.need.database) } : {}) } };
@@ -63,10 +70,10 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       const shares = Array.isArray(parts) && parts.length > 1 && typeof agreement === 'string' ? { parts: parts.map(strings), agreement } : undefined;
       return strings(skills).length || shares ? { plan: plan as string[], ...(strings(skills).length ? { skills: strings(skills) } : {}), ...shares } : plan as string[];
     },
-    write: async (request, plan, _effort, signal, base, more) => files(await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: base } : {}), ...more, ...given, ...kind }, signal)),
+    write: async (request, plan, _effort, signal, base, more) => files(await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: withoutRows(base) } : {}), ...more, ...given, ...kind }, signal), base),
     repair: async (request, current, failures, effort, signal, more) => {
       const rest = { ...more, written: undefined };
-      return files(await ask({ step: 'repair', request, files: current, failures: failures.slice(0, 40).map(shorten), effort, ...rest, ...kind }, signal));
+      return files(await ask({ step: 'repair', request, files: withoutRows(current), failures: failures.slice(0, 40).map(shorten), effort, ...rest, ...kind }, signal), current);
     },
   };
 }

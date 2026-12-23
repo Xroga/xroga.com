@@ -30,7 +30,7 @@ import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmat
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
 import { capacityUnavailableLine } from '@/lib/capacityMessage';
 import { buildCompletedChatHistory } from '@/lib/chatHistory';
-import { rememberFiles, withRememberedFiles } from '@/lib/fileMemory';
+import { CALCULATE_MARK, keptTables, rememberFiles, rememberTables, withoutKeptMark, withRememberedFiles } from '@/lib/fileMemory';
 import { isMathQueryPrompt } from '@/lib/mathDetect';
 import type { SwarmProgressEvent } from '@/lib/swarm';
 import { useAppStore } from '@/store/useAppStore';
@@ -3078,6 +3078,7 @@ const stopRequestedRunIdRef =
                 if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
                 if (text.trimStart().startsWith('{')) return;
                 if (devicesNow && '[[use-device]]'.startsWith(text.trim().slice(0, 14))) return;
+                if (CALCULATE_MARK.startsWith(text.trim().slice(0, CALCULATE_MARK.length))) return;
                 setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: text } : message)));
               },
               retract: () => {
@@ -3342,23 +3343,32 @@ if (
                 if (shown.trimStart().startsWith('{')) return;
                 // The hand-over mark is for Xroga, not for the reader.
                 if (devicesNow && '[[use-device]]'.startsWith(shown.trim().slice(0, 14))) return;
+                if (CALCULATE_MARK.startsWith(shown.trim().slice(0, CALCULATE_MARK.length))) return;
                 setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: shown } : message)));
                 // The whole answer is on screen: the waiting line goes now, not after photos and links.
                 if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
               } };
             let sentAttachments = attachments;
-            const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history, ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
+            let sentHistory = history;
+            const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history: sentHistory, ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
             const askForAnswer = () => sendAnswerRequest().catch((answerError: unknown) => {
               if (controller.signal.aborted || !worthAskingAgain(semanticPlan, answerError)) throw answerError;
               return sendAnswerRequest();
             });
-            const firstResult = await (showEarlyAnswer && earlyAnswer
+            const drafted = await (showEarlyAnswer && earlyAnswer
               ? earlyAnswer.adopt(handlers).catch((earlyError: unknown) => {
                   if (controller.signal.aborted) throw earlyError;
                   return askForAnswer();
                 })
               : askForAnswer())
               .finally(() => { if (!looksAtVideo) setPendingReply((current) => current?.messageId === assistantId ? null : current); });
+            // A question about an earlier table needs its rows: they are sent again only now that a calculation asks for them.
+            const earlierTables = drafted.response?.includes(CALCULATE_MARK) && !controller.signal.aborted ? keptTables(messages) : [];
+            if (earlierTables.length) {
+              sentAttachments = [...(attachments ?? []), ...earlierTables];
+              sentHistory = withoutKeptMark(history);
+            }
+            const firstResult = earlierTables.length ? await askForAnswer() : drafted;
             // Only the reply's own picture field, never its text, decides which picture addresses may load.
             rememberPictures((firstResult as { pictureUrls?: unknown }).pictureUrls);
             // An answer about a video may ask to look closer; the same request goes again with those pictures.
@@ -3376,9 +3386,13 @@ if (
               }))
               .finally(() => setPendingReply((current) => current?.messageId === assistantId ? null : current));
             if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
-            rememberFiles(userMessageId, (result as { readFiles?: unknown }).readFiles);
+            const readNow = (result as { readFiles?: Array<{ name: string; url?: string }> }).readFiles;
+            // A linked table is remembered by its address, an attached one by its rows.
+            const linked = (Array.isArray(readNow) ? readNow : []).flatMap(file => (typeof file.url === 'string' && file.url.startsWith('https://') ? [{ url: file.url, name: file.name }] : []));
+            if (!earlierTables.length) { rememberTables(userMessageId, [...(attachments ?? []), ...linked]); rememberFiles(userMessageId, readNow); }
+            else rememberTables(userMessageId, attachments);
             finishThinking(result.webSources);
-            const rawReply = (result.response || '').trim();
+            const rawReply = (result.response || '').split(CALCULATE_MARK).join('').trim();
             fullReply = rawReply;
             if (devicesNow && rawReply.includes('[[use-device]]')) {
               handedBack = true;

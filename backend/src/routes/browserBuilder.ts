@@ -12,6 +12,8 @@ import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
 import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
 import { dependentNotes } from '../ai/codeMap.js';
 import { prepareAttachments } from '../ai/attachments.js';
+import { dataLinks } from '../ai/dataFiles.js';
+import { builderTables, withTables, type BuilderTable } from '../ai/builderTables.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { readPageLooks } from '../ai/pageLook.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
@@ -42,16 +44,18 @@ export function replyWasCutOff(error: unknown): boolean {
 }
 
 /** Reads what the request points at: the attached files, and the pages whose addresses the person wrote. */
-async function seenBy(step: BuilderStep, signal: AbortSignal): Promise<BuilderSeen> {
+async function seenBy(step: BuilderStep, signal: AbortSignal): Promise<BuilderSeen & { tables?: BuilderTable[] }> {
   if (step.step === 'repair') return {};
   const screenshot = step.step === 'review' ? step.picture : undefined;
-  const prepared = step.attachments?.length ? await prepareAttachments(step.attachments, { maxImages: 4, maxDocs: 8, maxDocChars: 60_000 }) : undefined;
+  const links = step.step === 'review' ? [] : dataLinks(step.request).map(({ sheet, ...link }) => ({ ...link, linked: sheet ? 'sheet' as const : 'file' as const }));
+  const prepared = step.attachments?.length || links.length ? await prepareAttachments([...(step.attachments ?? []), ...links], { maxImages: 4, maxDocs: 8, maxDocChars: 60_000, keepData: true }) : undefined;
+  const tables = prepared?.data ? await builderTables(prepared.data, containsCredentialSecretText).finally(() => prepared.data!.close()) : [];
   const documents = (prepared?.documents ?? []).map((file) => `FILE ${file.name}\n${containsCredentialSecretText(file.text) ? '(left out: it holds secret keys)' : file.text}`);
   const read = sharedPageRead(signal);
   const linked = step.step !== 'review' && process.env.XROGA_PAGE_READING !== '0';
   const [words, looks] = linked ? await Promise.all([readPageNotes(step.request, [], read, signal).catch(() => ''), readPageLooks(step.request, read, signal)]) : ['', ''];
   const pages = [words, looks].filter(Boolean).join('\n\n');
-  return { text: [documents.join('\n\n').slice(0, 120_000), pages].filter(Boolean).join('\n\n'), images: prepared?.images.map((image) => image.url), ...(screenshot ? { screenshot } : {}) };
+  return { tables, text: [documents.join('\n\n').slice(0, 120_000), tables.map((table) => table.note).join('\n'), pages].filter(Boolean).join('\n\n'), images: prepared?.images.map((image) => image.url), ...(screenshot ? { screenshot } : {}) };
 }
 /** Open to every signed-in account, paid from its own plan balance. `XROGA_BROWSER_BUILDER=off` closes it. */
 const closed = () => process.env.XROGA_BROWSER_BUILDER?.trim().toLowerCase() === 'off';
@@ -135,7 +139,7 @@ router.post('/step', (req, res, next) => {
       console.warn('[builder-step-unusable]', { step: body.data.step, finishReason: String(result.finishReason), characters: result.text.length });
       return answer(502, { error: 'The builder step returned nothing usable. Try it again.' });
     }
-    return answer(200, read);
+    return answer(200, 'files' in read && seen.tables?.length ? { ...read, files: withTables(read.files, seen.tables, 'files' in body.data ? body.data.files : undefined) } : read);
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
     if (quiet.stalled) return answer(504, { error: 'The model stopped answering. Asking again.' });

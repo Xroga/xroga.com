@@ -297,6 +297,35 @@ medium and six low findings. Each was checked in the code, and all eight led to 
 One limit stays: a person who rejoined through **another** server is not seen by the server that writes the answer, so
 five silent minutes still end it there. These latest changes were tested, but not reviewed again.
 
+## Second study of the source, 2026-12-23: what the review had not named
+
+The owner asked for the repositories themselves to be studied, not only the parts the review names. The gaps below were
+found that way and built in the Workspace's own chat and Builder. No donor code was copied and nothing was installed.
+
+| From | What the Workspace can do now | Where |
+|------|-------------------------------|-------|
+| 34 DuckDB (header and delimiter detection), 35 ClickHouse (AI agent tools, one reading statement only) | **Exact answers over attached data.** Excel, CSV, TSV, JSON and JSON Lines are opened as tables and the model writes the query, sees the result and corrects a failed one. Totals come from every row, not from the part that fits in a prompt. **Fault fixed:** an attached Excel file was dropped without a word. | `ai/dataEngine.ts`, `ai/dataFiles.ts`, `ai/attachments.ts` |
+| 35 ClickHouse (AI functions over rows, call limits, one shared budget) | **Meaning of every row.** "What do people complain about?" has each different text read and labelled in batches at the same time, then counted by query. Only offered labels are kept, a skipped text is asked again once, and a refused budget stops all of it. At most 2,000 different texts for one question, because each is paid from the reader's plan. | `ai/dataFiles.ts` (`labelTexts`) |
+| 36 Airbyte (sources by address) | **Data from a link.** A CSV, Excel or JSON address, a file on GitHub or a public Google Sheet in the message is read as a table, through the existing guarded fetch. A private sheet is said to be private. | `dataLinks` in `ai/dataFiles.ts` |
+| 34 DuckDB, 36 Airbyte | **Whole tables in built apps.** Builder adds every row of an attached table to the app as a ready file. The model sees its columns and never retypes or shortens the data. A table too large to ship leads to an app that opens the file instead. | `ai/builderTables.ts`, `lib/browserBuilder/modelSteps.ts` |
+| 30 Supabase (28 advisor rules) | **More of the advisor's checks** in the database report: write rules that are always true, rules that trust data a person can edit, private columns left open, links without an index, tables without a primary key, sign-in checks repeated per row. | `builder/data/databaseReport.ts` |
+
+| 25 saas-genai-starter (page kept with each piece of a document) | **Page numbers in PDFs.** Each page's text is named, so an answer can say where something stands. | `ai/attachments.ts` |
+| 24 velobase (support agent), 25 and 32 Redis (filtered search by meaning) | Builder knows how to make an assistant whose changes are saved proposals a person approves once, and how to keep and check search by meaning. | `ai-features` in `ai/builderSkills.ts` |
+| 23 agentflowing (funnel, visit collector) | Builder knows how to count visitors and conversion from real records, without keeping private values. | new skill `visitors-and-funnels` |
+
+Limits: 16 MB for a file and 60 MB unpacked, 2.5 million cells, because the API server has 1 GB of memory. The queries run in a
+separate process with an empty environment. The new query for links without an index has not run on a real Postgres.
+No live model was used: how well a real model writes the queries and labels is not measured.
+
+Read at source in this pass, in the parts named: 21 (outbound webhooks), 23 (funnel, collector), 24 (support agent and its
+tools), 25 (document search and chat agent), 29 (start of the benchmark scoring), 30, 31 (query insights), 32 (vector set guide), 33
+(event trigger guide), 34, 35, 36, 38 (address rules of its agent vault, which is under a commercial licence and gives ideas
+only). For 22, 26, 27, 28, 37, 39 and 40 only the structure was listed again, and their outcome in the table above stands.
+
+Not built, with the reason: a list of the slowest queries of a connected database (31). The statement store can hold raw
+text, passwords included, and there is no Supabase project here to prove that it is read safely.
+
 ## Not done, stated plainly
 
 - No live P50/P90/P95 before/after numbers: they need the running API with real model credentials. Nothing

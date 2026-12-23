@@ -9,8 +9,20 @@ export type DocumentKind = 'pdf' | 'docx' | 'text';
 export function documentKind(file: Pick<File, 'type' | 'name'>): DocumentKind | undefined {
   if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return 'pdf';
   if (file.type.includes('wordprocessingml') || /\.docx$/i.test(file.name)) return 'docx';
-  if (file.type.startsWith('text/') || /json|markdown|csv|xml/i.test(file.type) || /\.(txt|md|csv|json|log)$/i.test(file.name)) return 'text';
+  if (file.type.startsWith('text/') || /json|markdown|csv|xml/i.test(file.type) || /\.(txt|md|csv|tsv|json|jsonl|ndjson|log)$/i.test(file.name)) return 'text';
   return undefined;
+}
+
+/** A file of rows: answers about it are calculated, so all of it is needed and not only its start. */
+export const isTable = (name: string) => /\.(csv|tsv|jsonl|ndjson|json|xlsx)$/i.test(name.replace(/ \(text\)\.txt$/, ''));
+/** What the server can calculate from, before and after packing. */
+const TABLE_BYTES = 60 * 1024 * 1024;
+
+/** A large table packed whole, to about a fifth of its size. Undefined when it is too large, or this browser cannot pack. */
+export async function packedTable(file: File, room: number): Promise<File | undefined> {
+  if (!isTable(file.name) || /\.xlsx$/i.test(file.name) || file.size > TABLE_BYTES || typeof CompressionStream === 'undefined') return undefined;
+  const packed = await new Response(file.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+  return packed.size <= room ? new File([packed], file.name, { type: 'application/gzip' }) : undefined;
 }
 
 /** The words of a Word document's main part: one line per paragraph, tabs between cells. */

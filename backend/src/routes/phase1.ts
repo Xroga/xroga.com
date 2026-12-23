@@ -1593,7 +1593,7 @@ router.post(
           : message.trim();
 
       const interest = endOfInterest(res);
-      let readFiles: Array<{ name: string; text: string }> = [];
+      let readFiles: Array<{ name: string; text: string; url?: string }> = [];
       const result =
         await runChatPipeline(
           {

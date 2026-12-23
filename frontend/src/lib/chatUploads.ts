@@ -2,7 +2,7 @@
  * What can be attached to a message, and how a large picture or a video is made small enough to send.
  * Nothing is stored. Videos are read in the browser by lib/video.
  */
-import { documentKind, readDocument } from './documents';
+import { documentKind, packedTable, readDocument } from './documents';
 
 export const MAX_CHAT_ATTACHMENTS = 25;
 export const MAX_VIDEO_BYTES = 512 * 1024 * 1024;
@@ -25,7 +25,7 @@ export function isVideoFile(file: Pick<File, 'type' | 'name'>): boolean {
 
 export function isChatAttachment(file: Pick<File, 'type' | 'name'>): boolean {
   return file.type.startsWith('image/') || file.type === 'application/pdf' || file.type.startsWith('text/')
-    || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|docx)$/i.test(file.name);
+    || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|csv|tsv|json|jsonl|ndjson|docx|xlsx|pptx)$/i.test(file.name);
 }
 
 function fitted(width: number, height: number, longest: number) {
@@ -102,6 +102,8 @@ export async function readyToSend(files: readonly File[]): Promise<Array<{ url: 
   // One document at a time: each may be hundreds of megabytes while it is being read.
   for (const file of attached) {
     if (!large.includes(file)) { chosen.push(file); continue; }
+    const table = await packedTable(file, Math.floor(MAX_SEND_BYTES * 0.8 / large.length));
+    if (table) { chosen.push(table); continue; }
     const read = await readDocument(file, documentKind(file)!, Math.floor(DOCUMENT_CHARS / large.length), 1 + Math.floor(pageSlots / large.length));
     pageSlots -= read.length - 1;
     chosen.push(...read);
