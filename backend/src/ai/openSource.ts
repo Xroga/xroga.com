@@ -27,10 +27,15 @@ function named(line: string): { repo: string; file?: string } | undefined {
   return NAME.test(repo) && !file.split('/').includes('..') ? { repo, ...(file ? { file } : {}) } : undefined;
 }
 
+/** Pictures, fonts and other data written into a text file say nothing to a reader and fill the room for the rest (repomix's idea, MIT, written here). */
+export const withoutBlobs = (text: string): string => text
+  .replace(/data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]{100,}/g, 'data:(left out)')
+  .replace(/(?<![A-Za-z0-9+/=])(?=[A-Za-z0-9+/]*\d)(?=[A-Za-z0-9+/]*[A-Z])(?=[A-Za-z0-9+/]*[a-z])[A-Za-z0-9+/]{300,}={0,2}/g, '(data left out)');
+
 async function read(get: typeof fetch, repo: string, file: string | undefined, size: number): Promise<string> {
   for (const path of file ? [file] : GUIDES) {
     const response = await ask(get, `https://raw.githubusercontent.com/${repo}/HEAD/${path.split('/').map(encodeURIComponent).join('/')}`);
-    if (response) return `${repo}/${path}:\n${(await response.text()).slice(0, size)}`;
+    if (response) return `${repo}/${path}:\n${withoutBlobs(await response.text()).slice(0, size)}`;
   }
   return '';
 }
@@ -84,6 +89,29 @@ export function repoProfile(files: Record<string, string>): string {
   if (version) lines.push(`Needs Python ${version}`);
   const commands = /\[project\.scripts\]\n([\s\S]*?)(?:\n\[|$)/.exec(python)?.[1]?.match(/^[\w-]+/gm);
   if (commands?.length) lines.push(`Its commands: ${commands.slice(0, 10).join(', ')}`);
+  // Projects in other languages say the same things in their own manifests.
+  const text = (name: string) => files[name] ?? '';
+  const names = (body: string, form: RegExp) => [...new Set(Array.from(body.matchAll(form), (match) => match[1]!))];
+  const part = (body: string, head: RegExp) => (head.exec(body)?.[1] ?? '');
+  const others: Array<[language: string, needs: string | undefined, uses: string[]]> = [
+    ['Python', undefined, [...names(text('requirements.txt'), /^([A-Za-z0-9][\w.-]*)(?=\s*(?:$|[[=<>~!;#]))/gm), ...names(part(python, /^dependencies\s*=\s*\[([\s\S]*?)^\s*\]/m), /["']([A-Za-z0-9][\w.-]*)/g)]],
+    ['Go', /^go\s+([\d.]+)/m.exec(text('go.mod'))?.[1], names(text('go.mod'), /^\s*(?:require\s+)?([\w.-]+\.[a-z]+\/\S+)\s+v\d(?!.*\/\/ indirect)/gm)],
+    ['Rust', /^rust-version\s*=\s*"([^"]+)"/m.exec(text('Cargo.toml'))?.[1], names(part(`${text('Cargo.toml')}\n[`, /^\[(?:workspace\.)?dependencies\]\n([\s\S]*?)^\[/m), /^([\w-]+)\s*(?:=|\.)/gm)],
+    ['PHP', /"php"\s*:\s*"([^"]+)"/.exec(text('composer.json'))?.[1], names(part(text('composer.json'), /"require"\s*:\s*\{([\s\S]*?)\}/), /"([\w.-]+\/[\w.-]+)"/g)],
+    ['Ruby', /^\s*ruby\s+["']([^"']+)/m.exec(text('Gemfile'))?.[1], names(text('Gemfile'), /^\s*gem\s+["']([^"']+)/gm)],
+    ['Java', /<(?:java\.version|maven\.compiler\.(?:source|release))>([^<]+)</.exec(text('pom.xml'))?.[1], names(text('pom.xml'), /<dependency>[\s\S]*?<artifactId>([^<]+)</g)],
+    ['Java', /(?:JavaLanguageVersion\.of\(|sourceCompatibility\s*=\s*['"]?)([\w.]+)/.exec(text('build.gradle') + text('build.gradle.kts'))?.[1], names(text('build.gradle') + text('build.gradle.kts'), /^\s*(?:implementation|api|runtimeOnly|compileOnly)\s*[( ]\s*["']([^"':\s]+:[^"':\s]+)/gm)],
+  ];
+  for (const [language, needs, uses] of others) {
+    if (needs) lines.push(`Needs ${language} ${needs}`);
+    if (uses.length) lines.push(`${language} packages: ${uses.slice(0, 25).join(', ')}${uses.length > 25 ? ` and ${uses.length - 25} more` : ''}`);
+  }
+  const targets = names(text('Makefile'), /^([A-Za-z0-9][\w-]*)\s*:(?!=)/gm);
+  if (targets.length) lines.push(`Its make commands: ${targets.slice(0, 15).join(', ')}`);
+  const image = names(text('Dockerfile'), /^FROM\s+(\S+)/gim), port = names(text('Dockerfile'), /^EXPOSE\s+(\d+)/gim);
+  if (image.length) lines.push(`Runs in Docker from ${image.join(', ')}${port.length ? `, port ${port.join(', ')}` : ''}`);
+  const services = names(part(`${text('docker-compose.yml') || text('compose.yml') || text('docker-compose.yaml') || text('compose.yaml')}\nend`, /^services:\s*\n([\s\S]*?)^\S/m), /^ {2}([\w-]+):\s*$/gm);
+  if (services.length) lines.push(`Services it starts together: ${services.join(', ')}`);
   // Only the names of the settings are kept, never what an example file puts in them.
   const settings = Object.entries(files).filter(([name]) => /\.env/.test(name)).flatMap(([, body]) => Array.from(body.matchAll(/^(#\s*)?([A-Z][A-Z0-9_]{2,60})=/gm), (match) => ({ name: match[2]!, optional: Boolean(match[1]) })));
   const must = settings.filter((item) => !item.optional).map((item) => item.name), may = settings.filter((item) => item.optional).map((item) => item.name);
@@ -107,6 +135,19 @@ export function scoredRepositories(found: readonly Found[], query: string, now =
     const score = 0.45 * ((fits.get(at) ?? 0) / most) + 0.3 * Math.min(1, Math.log10(stars + 1) / 5) + 0.15 * (months <= 6 ? 1 : months <= 24 ? 0.5 : 0) + 0.1 * Number(free) - (item.archived ? 0.3 : 0);
     return { ...item, reasons, score };
   }).sort((a, b) => b.score - a.score);
+}
+
+/** Several repositories side by side: the same facts for each, best fit first (repo-radar's comparison, MIT, written here). */
+async function compared(get: typeof fetch, repositories: readonly string[], query: string): Promise<string> {
+  const got = await Promise.all(repositories.map(async (repo) => { const response = await ask(get, `https://api.github.com/repos/${repo}`); return response ? await response.json() as Found & { language?: string; open_issues_count?: number } : undefined; }));
+  const found = got.filter((item) => item !== undefined);
+  const missing = repositories.filter((_, at) => !got[at]);
+  const rows = scoredRepositories(found, query || found.map((item) => item.description ?? '').join(' ')).map((item) => {
+    const { language, open_issues_count: open } = item as typeof found[number];
+    return `| ${item.full_name} | ${item.stargazers_count ?? 0} | ${item.forks_count ?? 0} | ${open ?? 'not known'} | ${language ?? 'not known'} | ${item.license?.spdx_id ?? 'none stated'} | ${item.pushed_at?.slice(0, 10) ?? 'not known'}${item.archived ? ', ARCHIVED' : ''} | ${item.reasons || 'none'} | ${(item.description ?? '').replace(/\|/g, '/').slice(0, 200)} |`;
+  });
+  return [rows.length ? `Repositories side by side, from GitHub today:\n| Repository | Stars | Forks | Open issues and pull requests | Language | Licence | Last change | Notes | What it says it is |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n${rows.join('\n')}` : '',
+    missing.length ? `These could not be read, so nothing is known about them: ${missing.join(', ')}.` : ''].filter(Boolean).join('\n');
 }
 
 /** Published skills for a kind of work: the best one is read in full, the others are named. */
@@ -156,6 +197,9 @@ async function one(get: typeof fetch, line: string): Promise<string> {
   if (skill) return skills(get, skill[1]!);
   const directory = /^(api|mcp)\s*:?\s+(.+)$/i.exec(line.trim());
   if (directory) return listed(get, directory[1]!.toLowerCase() as keyof typeof DIRECTORIES, directory[2]!);
+  const several = /^compare\s*:?\s+(.+)$/i.exec(line.trim())?.[1]?.split(/[\s,]+/) ?? [];
+  const pairs = several.flatMap((word) => named(word)?.repo ?? []);
+  if (pairs.length > 1) return compared(get, [...new Set(pairs)].slice(0, 6), several.filter((word) => !named(word)).join(' '));
   const exact = named(line);
   if (exact) {
     const [text, about] = await Promise.all([read(get, exact.repo, exact.file, 14_000), ask(get, `https://api.github.com/repos/${exact.repo}`)]);
@@ -166,7 +210,7 @@ async function one(get: typeof fetch, line: string): Promise<string> {
     const paths = folder ? all?.filter((path) => path.startsWith(`${folder}/`)).map((path) => path.slice(folder.length + 1)) : all;
     if (!text && !paths?.length) return `${exact.file ? `${exact.repo}/${exact.file}` : `The repository ${exact.repo}`} could not be read.`;
     const root = folder ? `${exact.repo}/${folder}` : exact.repo;
-    const telling = exact.file ? [] : (all ?? []).filter((path) => /^(package\.json|pyproject\.toml|\.env\.(example|sample|template)|\.env\.local\.example)$/.test(path)).slice(0, 4);
+    const telling = exact.file ? [] : (all ?? []).filter((path) => /^(package\.json|pyproject\.toml|requirements\.txt|go\.mod|Cargo\.toml|composer\.json|Gemfile|pom\.xml|build\.gradle(\.kts)?|Makefile|Dockerfile|(docker-)?compose\.ya?ml|\.env\.(example|sample|template)|\.env\.local\.example)$/.test(path)).slice(0, 8);
     const profile = repoProfile(Object.fromEntries(await Promise.all(telling.map(async (path) => { const body = await ask(get, `https://raw.githubusercontent.com/${exact.repo}/HEAD/${path}`); return [path, body ? await body.text() : ''] as const; }))));
     return [`Repository ${exact.repo}, licence ${licence ?? 'not known'}.`, profile, text, paths?.length ? `${folder ? `The folder ${folder}` : 'Its files'} (ask for one with "open: ${root}/<path>"):\n${repoMap(paths)}` : ''].filter(Boolean).join('\n\n');
   }

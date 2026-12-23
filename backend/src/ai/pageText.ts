@@ -7,6 +7,7 @@
 import { createRequire } from 'node:module';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 import { fetchPage, type PageFetch } from './answerPictures.js';
+import { withoutHiddenText } from './hiddenText.js';
 import { relevantPassages } from './pagePassages.js';
 
 const LINKED = 3, RESULTS = 5, ENOUGH = 3, READ_MS = 4_000, GRACE_MS = 500, LINKED_MS = 8_500, PDF_PAGES = 60;
@@ -83,7 +84,7 @@ export async function readPageNotes(prompt: string, results: readonly string[], 
   const pages = await Promise.all([...linked.map(url => ({ url, own: true })), ...found.map(url => ({ url, own: false }))].map(async ({ url, own }) => {
     const limit = own ? linkedLimit : resultLimit;
     try {
-      const text = await within((async () => pageWords(await read(url, limit)))(), limit);
+      const text = withoutHiddenText(await within((async () => pageWords(await read(url, limit)))(), limit));
       if (text.length < 200) throw new Error('empty');
       // A long page gives its opening and the passages closest to the question.
       const passage = relevantPassages(text, prompt, own ? LINKED_CHARACTERS : RESULT_CHARACTERS);

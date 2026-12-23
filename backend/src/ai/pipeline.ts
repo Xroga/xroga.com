@@ -1051,7 +1051,7 @@ export const HAND_ON_RULE = `You are the first to read this message, and you dec
 - [[more:browser]] when someone must go to a website and act there for them: signed in as them, filling in, ordering, posting, booking, changing something in an account or dashboard.
 - [[more:app read]] when one look into one of their connected online apps (mail, calendar, drive, chat, sheets, shop, accounts and any other) answers it, and [[more:app do]] when one action in one such app finishes it, and this message alone says everything needed. [[more:apps]] when it takes more than that: several steps or apps, details from earlier in the conversation, or an app together with something to build. When public facts have to be found first, write the searches in it: [[more:apps, gold price Dubai today]].
 - [[more:schedule]] when it has to happen later, at a set time, again and again, or when something occurs, and does not need their own computer; also any message about a reminder, alert or regular task they already have, such as listing, changing or stopping it.
-If one message needs their computer and anything else, it is [[more:computer]]: that worker can reach all the others. If you cannot tell what they want, ask them in one short question.`;
+If one message needs their computer and anything else, it is [[more:computer]]: that worker can reach all the others. If you cannot tell what they want, ask them in one short question, and give its likely answers as a code block marked choices, one per line, which become buttons.`;
 
 export async function runChatPipeline(opts: {
   userId: string;
