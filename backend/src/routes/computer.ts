@@ -8,7 +8,7 @@ import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
 import { stallGuard } from '../ai/stall.js';
 import { isTerminalModelFailure } from '../ai/providerRuntime.js';
-import { firstWordRace, STALL_AFTER_MS } from '../workers/stallRace.js';
+import { firstWordRace, lost, STALL_AFTER_MS } from '../workers/stallRace.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, pictureBytes, stepCallKey, stepFailureReceipt, takeComputerStep } from '../ai/computerStep.js';
 
@@ -38,7 +38,9 @@ router.post('/step', (_req, res, next) => {
   const body = computerStepSchema.safeParse(req.body);
   if (!body.success) return res.status(400).json({ error: 'This step is not valid.' });
   const controller = new AbortController();
-  const cancel = () => { if (!res.writableEnded) controller.abort(); };
+  // With a computer connected the page starts the first step beside the ordinary answer, so a task loses no time, and drops it
+  // unread when the answer is all that was needed. That was charged on every such message. A first step nobody received is given back.
+  const cancel = () => { if (!res.writableEnded) controller.abort(body.data.turns.length ? undefined : lost()); };
   res.once('close', cancel);
   const quiet = stallGuard(controller.signal);
   const began = Date.now();
@@ -64,7 +66,7 @@ router.post('/step', (_req, res, next) => {
       modelId, payload: { messages: turn }, idempotencyKey: key,
       // A picture is billed as a few thousand tokens, not by the length of its encoded text.
       estimatedInputTokens: Buffer.byteLength(JSON.stringify(turn), 'utf8') - pictures.length + pictures.count * 4_000,
-      maximumOutputTokens: maxTokens,
+      maximumOutputTokens: maxTokens, raced: signal,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
         maxTokens, temperature: 0.2, reasoningMode: effort,
         // A step that is still thinking or writing is never cut by the clock: 310 s threw away a whole scene on 2026-12-22 and

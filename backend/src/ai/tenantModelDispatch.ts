@@ -15,6 +15,7 @@ import {persistUsageAccounting} from './usageAccounting.js';
 import {PostCompletionAccountingError} from './postCompletionAccounting.js';
 import {registerModelSdkAdmission} from './modelSdkAdmission.js';
 import {withProviderReservation,actualProviderCostMicroUsd,type ProviderUsageResult,type BudgetPurpose} from './providerBudget.js';
+import {wasSuperseded} from '../workers/stallRace.js';
 import {requireAdmittedRunAttempt,type AdmittedRunAttempt} from './runStore.js';
 import type {ResearchAnswerRequest} from './researchAnswer.js';
 
@@ -78,6 +79,8 @@ export async function withTenantModelReservation<T extends ProviderUsageResult>(
   purpose?:BudgetPurpose;
   idempotencyKey?:string;
   releaseUncertain?:boolean;
+  /** The signal of one raced copy (stallRace.ts). A copy that lost is given back: the person asked once and pays once. */
+  raced?:AbortSignal;
   validateResponse?:(result:T)=>void;
   execute:(dispatch:BoundModelDispatch)=>Promise<T>;
 }):Promise<T>{
@@ -155,12 +158,15 @@ export async function withTenantModelReservation<T extends ProviderUsageResult>(
   // The usage meter of a delivered answer is written while the reservation is settled: two far database calls side by side.
   // It never rejects (false means it failed), so a failed settlement cannot leave it unhandled.
   let usageWrite:Promise<boolean>|undefined;
+  // Set by the last check before the bytes leave. Until then a failure can have cost nothing.
+  let admittedToWire=false;
   const accounted = await withProviderReservation<ProviderUsageResult & (
     { accepted: true; value: T } | { accepted: false; error: unknown }
   )>({userId:context.userId,modelId,
     escalation: scope.escalation,
     estimatedInputTokens,maximumOutputTokens,purpose,idempotencyKey:input.idempotencyKey,
     ...(input.releaseUncertain?{releaseUncertain:true}:{}),
+    giveBack:()=>wasSuperseded(input.raced)?'superseded':admittedToWire?undefined:'not_sent',
     execute:async(reservation)=>{
       let active=true;
       try{
@@ -189,6 +195,7 @@ export async function withTenantModelReservation<T extends ProviderUsageResult>(
           assertModelSelection(modelId, reservationCeiling, scope.escalation);
           if (modelId === 'claude_sonnet_5_5') await consumeAuthorityPermit(scope.escalation!.permit, scope.escalation!.binding);
           if(!active)denied();
+          admittedToWire=true;
         };
         sdk=registerModelSdkAdmission(beforeDispatch,modelId,credential??undefined,{userId:context.userId,reservationId:reservation.id});
         const attempt = await execute({payload:structuredClone(payload),credentialOverride:credential??undefined,beforeDispatch}).then(

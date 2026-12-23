@@ -553,7 +553,7 @@ export async function settleProviderBudget(input: {
     throw new Error('Provider cost exceeded the conservative reservation');
   }
   if (hasDurableStore()) {
-    const { data, error } = await getSupabaseAdmin().rpc('settle_xroga_provider_budget', {
+    const settle = () => getSupabaseAdmin().rpc('settle_xroga_provider_budget', {
       p_user_id: input.userId,
       p_reservation_id: input.reservation.id,
       p_actual_micro_usd: actual,
@@ -565,6 +565,11 @@ export async function settleProviderBudget(input: {
       p_tool_calls: input.result.toolCalls ?? 0,
       p_search_calls: input.result.searchCalls ?? 0,
     });
+    // The usage is known and the write is safe to repeat (a settled row is returned as it is), so a dropped connection or a busy
+    // database is asked once more instead of holding the longest possible answer for good. A refusal is final.
+    let written = await settle();
+    if (written.error && (!written.status || written.status >= 500)) written = await settle();
+    const { data, error } = written;
     if (error) throw new Error('Provider reservation settlement failed');
     const row = data as Record<string, unknown> | null;
     const exactCount = exactAccountingCount;
@@ -624,12 +629,17 @@ async function chargedEstimate(input: { userId: string; reservation: ProviderRes
   }
 }
 
+/** Kept as the row's category, so what Xroga itself carries can still be counted. */
+export type GiveBack = 'not_sent' | 'superseded';
+
 export async function finishFailedProviderReservation(input: {
   userId: string;
   reservation: ProviderReservation;
   error: unknown;
   /** A caller that owns the decision (the browser operator, owner decision 2026-12-20) gives an uncertain outcome back instead of holding it. */
   releaseUncertain?: boolean;
+  /** The person owes nothing for this call: it never left, or it was Xroga's own extra copy. */
+  giveBack?: GiveBack;
 }): Promise<void> {
   const normalized = normalizeProviderError(input.error);
   // The SDK reports our own abort (a stall race's slower call, a Stop) as a plain Error, "Request was aborted.". That is a
@@ -641,15 +651,17 @@ export async function finishFailedProviderReservation(input: {
   // Only a call that was stopped or timed out is given back: nothing proves it was answered. An unknown or transient failure, or a reply
   // the guards refused, may already have cost money, so those stay held for reconciliation.
   const returnable = failure.kind === 'timeout' || failure.kind === 'cancelled';
-  const pending = uncertain && !(input.releaseUncertain && returnable);
+  const giveBack = input.giveBack ?? ((input.error as { xrogaUnsent?: unknown } | null)?.xrogaUnsent === true ? 'not_sent' as const : undefined);
+  const pending = !giveBack && uncertain && !(input.releaseUncertain && returnable);
   // A reply cut off part way has no receipt. Holding the whole reservation for it charged the plan many times what was
   // used, and nothing ever gave it back, so what was sent and what arrived are charged instead (owner decision 2026-12-15).
-  if (uncertain && await chargedEstimate(input)) return;
+  if (!giveBack && uncertain && await chargedEstimate(input)) return;
   if (hasDurableStore()) {
     const { error } = await getSupabaseAdmin().rpc('release_xroga_provider_budget', {
       p_user_id: input.userId,
       p_reservation_id: input.reservation.id,
-      p_error_category: failure.kind,
+      // A refusal of our own keeps its kind; only a row that would have been held or charged says why it was given back.
+      p_error_category: uncertain && giveBack ? giveBack : failure.kind,
       p_pending_reconciliation: pending,
     });
     if (error) console.error('[provider-budget] failed to record reservation outcome', { category: 'accounting_write_failure' });
@@ -676,6 +688,8 @@ export async function withProviderReservation<T extends ProviderUsageResult>(inp
   idempotencyKey?: string;
   /** Cancelled and timed-out calls are released, not held for reconciliation. A reply that was cut part way is still charged from what arrived. */
   releaseUncertain?: boolean;
+  /** Asked when the call failed; see finishFailedProviderReservation. A call that completed is always settled. */
+  giveBack?: () => GiveBack | undefined;
   execute: (reservation:ProviderReservation) => Promise<T>;
 }): Promise<T> {
   let reservation: ProviderReservation;
@@ -706,7 +720,8 @@ export async function withProviderReservation<T extends ProviderUsageResult>(inp
       }
       throw new PostCompletionAccountingError();
     }
-    try { await finishFailedProviderReservation({ userId: input.userId, reservation, error, ...(input.releaseUncertain ? { releaseUncertain: true } : {}) }); }
+    const giveBack = input.giveBack?.();
+    try { await finishFailedProviderReservation({ userId: input.userId, reservation, error, ...(input.releaseUncertain ? { releaseUncertain: true } : {}), ...(giveBack ? { giveBack } : {}) }); }
     catch {
       // An unverified release must not become permission to spend again.
       throw Object.assign(new Error('Provider budget release could not be verified.'),

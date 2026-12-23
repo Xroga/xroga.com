@@ -1,10 +1,26 @@
 /** The model relay now and then holds one request for 20-60 seconds while an identical one answers in 2-5. When the
  * first attempt has not answered after `afterMs`, a second identical one is sent and the first answer wins. Each attempt
- * is its own admitted and reserved call; the loser is cancelled and its hold stays for reconciliation. A failure is never
+ * is its own admitted and reserved call; the loser is cancelled and marked (`wasSuperseded`). A failure is never
  * retried: only silence starts the second attempt. */
 // Past an ordinary answer (5-10 s in direct probes, 2026-12-16, with one that took 157 s) without waiting long on a held request.
 // Below 10 s a second request was paid on about half of all production steps.
 export const STALL_AFTER_MS = 15_000;
+
+const superseded = new WeakSet<object>();
+/** Why a losing copy was stopped. An AbortError, so every client treats it as an ordinary cancellation. */
+export const lost = () => { const reason = new DOMException('Another request answered first.', 'AbortError'); superseded.add(reason); return reason; };
+/** True for a copy Xroga sent for its own speed and did not use. The person asked once and pays once, so its reservation is given back. */
+export const wasSuperseded = (signal: AbortSignal | undefined): boolean =>
+  Boolean(signal?.aborted && signal.reason && typeof signal.reason === 'object' && superseded.has(signal.reason as object));
+
+/** The signal of one copy. When the whole race is stopped before either copy won, the second is still the extra one. */
+function laneSignal(index: 0 | 1, parent: AbortSignal | undefined, own: AbortController, won: () => boolean): AbortSignal {
+  if (!parent) return own.signal;
+  if (index === 0) return AbortSignal.any([parent, own.signal]);
+  const stop = () => own.abort(won() ? parent.reason : lost());
+  if (parent.aborted) stop(); else parent.addEventListener('abort', stop, { once: true, signal: own.signal });
+  return own.signal;
+}
 
 /** `final`: a failure that ends the race at once, such as an outcome whose cost or authority is uncertain. The other attempt
  * is cancelled and that failure is the answer: another request's success must never stand in for it. */
@@ -16,13 +32,13 @@ export function stallRace<T>(attempt: (index: 0 | 1, signal: AbortSignal) => Pro
     const end = (winner?: number) => {
       settled = true;
       clearTimeout(timer);
-      attempts.forEach((other, index) => { if (index !== winner) other.abort(); });
+      attempts.forEach((other, index) => { if (index !== winner) other.abort(lost()); });
     };
     const start = (index: 0 | 1) => {
       const own = new AbortController();
       attempts[index] = own;
       running++;
-      attempt(index, AbortSignal.any([signal, own.signal])).then(value => {
+      attempt(index, laneSignal(index, signal, own, () => false)).then(value => {
         if (settled) return;
         end(index);
         resolve(value);
@@ -49,7 +65,7 @@ export function firstWordRace<T>(attempt: (index: 0 | 1, signal: AbortSignal, cl
   return new Promise<T>((resolve, reject) => {
     const attempts: AbortController[] = [];
     let running = 0, settled = false, winner: number | undefined, firstError: unknown;
-    const cancelOthers = (keep: number) => attempts.forEach((other, index) => { if (index !== keep) other.abort(); });
+    const cancelOthers = (keep: number) => attempts.forEach((other, index) => { if (index !== keep) other.abort(lost()); });
     const start = (index: 0 | 1) => {
       const own = new AbortController();
       attempts[index] = own;
@@ -58,7 +74,7 @@ export function firstWordRace<T>(attempt: (index: 0 | 1, signal: AbortSignal, cl
         if (winner === undefined && !settled) { winner = index; clearTimeout(timer); cancelOthers(index); }
         return winner === index;
       };
-      attempt(index, signal ? AbortSignal.any([signal, own.signal]) : own.signal, claim).then(value => {
+      attempt(index, laneSignal(index, signal, own, () => winner === index), claim).then(value => {
         running--;
         if (settled || (winner !== undefined && winner !== index)) return;
         settled = true; winner = index; clearTimeout(timer); cancelOthers(index);

@@ -180,6 +180,11 @@ export interface BuilderAttemptRecord {
   readonly outputChars: number;
 }
 
+function usageRecord(error: unknown): { xrogaStreamed?: unknown; xrogaUnsent?: true } {
+  const from = error as { xrogaStreamed?: unknown; xrogaUnsent?: unknown } | null;
+  return { ...(from?.xrogaStreamed ? { xrogaStreamed: from.xrogaStreamed } : {}), ...(from?.xrogaUnsent === true ? { xrogaUnsent: true as const } : {}) };
+}
+
 /**
  * Runs one builder attempt under the budget.
  *
@@ -291,7 +296,8 @@ export async function runBuilderAttempt<T>(
   } catch (error) {
     // Our own deadline is the real cause; the provider's own abort error is the
     // symptom, and reporting the symptom would classify a timeout as "cancelled".
-    if (failure) throw failure;
+    // What the call used, or that it never left, is on the provider's error and goes along: without it the whole reservation was held.
+    if (failure) throw Object.assign(failure as Error, usageRecord(error));
     throw error;
   } finally {
     clearTimeout(firstTokenTimer);

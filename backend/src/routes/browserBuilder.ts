@@ -204,7 +204,7 @@ router.post('/step', (req, res, next) => {
       },
       modelId, payload: { messages }, idempotencyKey: key,
       estimatedInputTokens: Buffer.byteLength(JSON.stringify(messages), 'utf8'),
-      maximumOutputTokens: limits.maxTokens,
+      maximumOutputTokens: limits.maxTokens, raced: laneSignal,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
         maxTokens: limits.maxTokens, temperature: 0.3, reasoningMode: mode,
         // No clock on the whole call: a large repair is still being written after any fixed time. A call that has gone
