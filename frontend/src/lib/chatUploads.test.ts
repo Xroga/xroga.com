@@ -7,7 +7,8 @@ test('videos, pictures and documents are recognised and other files are not', ()
   assert.equal(isVideoFile({ type: 'video/mp4', name: 'clip.mp4' }), true);
   assert.equal(isVideoFile({ type: '', name: 'clip.MOV' }), true);
   for (const name of ['a.png', 'a.pdf', 'a.docx', 'a.csv', 'a.md', 'a.xlsx', 'a.tsv', 'a.pptx', 'a.jsonl']) assert.equal(isChatAttachment({ type: '', name }), true, name);
-  for (const name of ['a.exe', 'a.zip']) assert.equal(isChatAttachment({ type: 'application/octet-stream', name }), false, name);
+  for (const name of ['a.zip', 'app.py', 'App.tsx', 'main.go', 'schema.sql']) assert.equal(isChatAttachment({ type: 'application/octet-stream', name }), true, name);
+  for (const name of ['a.exe', 'a.dll', 'a.iso']) assert.equal(isChatAttachment({ type: 'application/octet-stream', name }), false, name);
 });
 
 test('twenty five pictures share the room one request has', () => {

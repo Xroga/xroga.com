@@ -327,7 +327,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     if (uploadable.length > 0 || newVideos.length > 0 || earlierVideos.length > 0) {
       setUploading(true);
       try {
-        const own = uploadable.length ? await readyToSend(uploadable) : [];
+        const own = uploadable.length ? await readyToSend(uploadable, text) : [];
         const video = newVideos.length
           ? await videoAttachments(newVideos, own.length, text)
           : await followUpVideoAttachments(earlierVideos, text);
@@ -419,7 +419,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     const incoming = Array.from(list).filter(isChatAttachment);
     const videos = [...list].filter(isVideoFile);
     if (!incoming.length && !videos.length) {
-      toast.error('Supported: images, videos, PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), CSV, JSON and text');
+      toast.error('Supported: images, videos, PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), CSV, JSON, text, source code and ZIP');
       return;
     }
     triggerComposerSignal(1800);
@@ -823,7 +823,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
             <input
               ref={fileRef}
               type="file"
-              accept="image/*,video/*,.mp4,.mov,.webm,.pdf,.txt,.md,.csv,.tsv,.json,.jsonl,.docx,.xlsx,.pptx,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept="image/*,video/*,.mp4,.mov,.webm,.pdf,.txt,.md,.csv,.tsv,.json,.jsonl,.docx,.xlsx,.pptx,.zip,.log,.ts,.tsx,.js,.jsx,.mjs,.cjs,.vue,.svelte,.html,.css,.scss,.py,.ipynb,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.cc,.cpp,.h,.hpp,.cs,.dart,.lua,.r,.scala,.sql,.sh,.ps1,.yaml,.yml,.toml,.ini,.xml,.graphql,.proto,.tf,.sol,application/zip,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               multiple
               className="hidden"
               onChange={(e) => addFiles(e.target.files)}

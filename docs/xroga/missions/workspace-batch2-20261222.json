@@ -128,7 +128,15 @@
     "frontend/src/lib/writeWhilePlanning.test.ts",
     "frontend/src/lib/writeWhilePlanning.ts",
     "scripts/xroga/measure-chat-delay.mts",
-    "supabase/migrations/20261222120000_chat_turns.sql"
+    "supabase/migrations/20261222120000_chat_turns.sql",
+    "frontend/src/lib/uploadedProject.ts",
+    "frontend/src/lib/uploadedProject.test.ts",
+    "frontend/src/lib/projectZip.ts",
+    "frontend/src/lib/browserBuilder/runPlan.ts",
+    "frontend/src/lib/browserBuilder/runPlan.test.ts",
+    "frontend/src/components/terminal/DevWorkspacePanel.tsx",
+    "frontend/src/components/workspace/BrowserBuilder.tsx",
+    "frontend/src/components/workspace/BuildDelivery.tsx"
   ],
   "decisions": {
     "keep": [
@@ -252,6 +260,12 @@
       "scope": "Exact totals over whole files, an endless or writing query, a private sheet, labels never offered, a refused budget, a table with credentials, a table too large to ship.",
       "negative": true,
       "reference": "backend/src/ai/dataFiles.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/uploadedProject.test.ts frontend/src/lib/browserBuilder/runPlan.test.ts",
+      "scope": "A project ZIP read without packages and secrets, a file that unpacks too large, the download with only changed files, and Builder going on from an attached project.",
+      "negative": true,
+      "reference": "frontend/src/lib/uploadedProject.test.ts"
     }
   ],
   "rollout": "The API first, then the website: the website sends the X-Xroga-Turn header with chat and planning, and an API from before this work refuses it. Owner approval is required before any push, merge or deploy.",
@@ -269,7 +283,8 @@
     "The reviewed record of publishingProviderRequest.ts describes the version before the release lookup and needs a fresh independent security review.",
     "The review records covering builder/hosting/authority.ts describe the version before the preview lookup and need the same review.",
     "No live model was used for the data questions or labels; how well a real model writes them is not measured.",
-    "The database report query for links without an index has not run on a real Postgres."
+    "The database report query for links without an index has not run on a real Postgres.",
+    "The project ZIP upload is proven by tests, not in a signed-in browser or with a live model."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [

@@ -112,6 +112,7 @@ import { buildIds, builds, lastBuildId } from '@/lib/browserBuilder/runner';
 import { registerBuildNote, FINISHED_BUILD } from '@/lib/browserBuilder/buildNotes';
 import { buildSummary } from '@/lib/browserBuilder/summary';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
+import { attachedProject, isProject, projectSinceBuild, rememberProject } from '@/lib/uploadedProject';
 
 /** One line on an earlier build in this chat: what was asked for and which files it made. */
 const describeBuild = (id: string): string | undefined => {
@@ -2733,6 +2734,7 @@ const stopRequestedRunIdRef =
         userPrompt ||
         (attachments?.length ? defaultImageAttachmentPrompt('') : '');
       lastTurnRef.current = { userMessageId, assistantId, text: displayPrompt };
+      rememberProject(userMessageId, attachments);
       setMessages((m) => [
         ...m,
         {
@@ -3221,7 +3223,8 @@ const startBrowserBuild = () => {
   // A later request in the same chat changes the product it is about; one for something separate starts on its own.
   void builds.start(buildId, displayPrompt, buildIds(buildChatRef.current),
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
-    givenWithBuild(history, attachments, describeBuild, displayPrompt));
+    givenWithBuild(history, stickyTargetRepo?.includes('/') ? attachments : attachments?.filter(file => !isProject(file)), describeBuild, displayPrompt),
+    attachedProject(attachments) ?? projectSinceBuild(messages));
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));

@@ -2,7 +2,8 @@
  * What can be attached to a message, and how a large picture or a video is made small enough to send.
  * Nothing is stored. Videos are read in the browser by lib/video.
  */
-import { documentKind, packedTable, readDocument } from './documents';
+import { documentKind, packedTable, readDocument, textFile } from './documents';
+import { isZip, keepProject, openZip, projectText, SOURCE_FILE, type UploadedProject } from './uploadedProject';
 
 export const MAX_CHAT_ATTACHMENTS = 25;
 export const MAX_VIDEO_BYTES = 512 * 1024 * 1024;
@@ -25,7 +26,8 @@ export function isVideoFile(file: Pick<File, 'type' | 'name'>): boolean {
 
 export function isChatAttachment(file: Pick<File, 'type' | 'name'>): boolean {
   return file.type.startsWith('image/') || file.type === 'application/pdf' || file.type.startsWith('text/')
-    || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|csv|tsv|json|jsonl|ndjson|docx|xlsx|pptx)$/i.test(file.name);
+    || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|log|csv|tsv|json|jsonl|ndjson|docx|xlsx|pptx)$/i.test(file.name)
+    || isZip(file) || SOURCE_FILE.test(file.name);
 }
 
 function fitted(width: number, height: number, longest: number) {
@@ -89,25 +91,46 @@ const asDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
 });
 
 /** Files travel inside the message itself and are read for this answer only; nothing is stored. */
-export async function readyToSend(files: readonly File[]): Promise<Array<{ url: string; mimeType?: string; name: string }>> {
-  const attached = files.slice(0, MAX_CHAT_ATTACHMENTS);
-  const tooLarge = attached.find(file => file.size > MAX_FILE_BYTES);
+export async function readyToSend(files: readonly File[], request = ''): Promise<Array<{ url: string; mimeType?: string; name: string }>> {
+  const given = files.slice(0, MAX_CHAT_ATTACHMENTS);
+  const tooLarge = given.find(file => file.size > MAX_FILE_BYTES);
   if (tooLarge) throw new Error(`${tooLarge.name} is larger than 512 MB.`);
+  const attached: File[] = [];
+  const projects: Array<{ project: UploadedProject; text: Record<string, string> }> = [];
+  const notes: string[] = [];
+  let free = MAX_CHAT_ATTACHMENTS - given.length;
+  for (const file of given) {
+    if (!isZip(file)) {
+      // The server knows documents and text by their type; source code often comes without one.
+      attached.push(SOURCE_FILE.test(file.name) && !/^(text|image)\//.test(file.type) ? new File([file], file.name, { type: 'text/plain' }) : file);
+      continue;
+    }
+    // One place is kept for the note about what was not read.
+    const inside = await openZip(file, request, Math.max(1, free));
+    if ('project' in inside) { projects.push(inside); continue; }
+    attached.push(...inside.contents);
+    free -= inside.contents.length - 1;
+    if (inside.left.length) notes.push(`${file.name} also holds ${inside.left.length} files that were not read: ${inside.left.slice(0, 200).join(', ')}`);
+  }
   // Many middling documents together are read here too, so that they never crowd each other out of the message.
   const documents = attached.filter(documentKind);
   const own = Math.min(DOCUMENT_BYTES, Math.floor(6_000_000 / Math.max(1, documents.length)));
   const large = documents.filter(file => file.size > own);
+  const readers = large.length + projects.length;
   const chosen: File[] = [];
-  let pageSlots = MAX_CHAT_ATTACHMENTS - attached.length;
+  let pageSlots = Math.max(0, MAX_CHAT_ATTACHMENTS - attached.length - projects.length - (notes.length ? 1 : 0));
   // One document at a time: each may be hundreds of megabytes while it is being read.
   for (const file of attached) {
     if (!large.includes(file)) { chosen.push(file); continue; }
-    const table = await packedTable(file, Math.floor(MAX_SEND_BYTES * 0.8 / large.length));
+    const table = await packedTable(file, Math.floor(MAX_SEND_BYTES * 0.8 / readers));
     if (table) { chosen.push(table); continue; }
-    const read = await readDocument(file, documentKind(file)!, Math.floor(DOCUMENT_CHARS / large.length), 1 + Math.floor(pageSlots / large.length));
+    const read = await readDocument(file, documentKind(file)!, Math.floor(DOCUMENT_CHARS / readers), 1 + Math.floor(pageSlots / large.length));
     pageSlots -= read.length - 1;
     chosen.push(...read);
   }
+  if (notes.length) chosen.push(new File([notes.join('\n\n')], 'Not read from the ZIP.txt', { type: 'text/plain' }));
+  const projectFiles = projects.map(({ project, text }) => ({ project, file: textFile(project.name, projectText(project, text, Math.floor(DOCUMENT_CHARS / readers)), DOCUMENT_CHARS + 100_000) }));
+  chosen.push(...projectFiles.map(({ file }) => file));
   const share = pictureShare(chosen);
   const ready: File[] = [];
   // Prepared a few at a time: faster than one by one, without holding 25 large photos in memory at once.
@@ -115,5 +138,10 @@ export async function readyToSend(files: readonly File[]): Promise<Array<{ url: 
   if (ready.reduce((sum, file) => sum + file.size, 0) > MAX_SEND_BYTES) {
     throw new Error('These files are too large to send together. Send fewer or smaller files.');
   }
-  return Promise.all(ready.map(async file => ({ url: await asDataUrl(file), mimeType: file.type || undefined, name: file.name })));
+  return Promise.all(ready.map(async file => {
+    const attachment = { url: await asDataUrl(file), mimeType: file.type || undefined, name: file.name };
+    const project = projectFiles.find(item => item.file === file)?.project;
+    if (project) keepProject(attachment, project);
+    return attachment;
+  }));
 }

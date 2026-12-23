@@ -8,9 +8,10 @@ import { turnTiming } from '../turnTiming';
 import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
 import { dataWarnings, staticProblems } from './guards';
 import { projectKind } from './programs';
-import { runPlan, runWords } from './runPlan';
-import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given } from './loop';
+import { folderPlans, runPlan, runWords } from './runPlan';
+import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given, type Need } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
+import { lookInProject, openedProject, type UploadedProject } from '../uploadedProject';
 import { changeOf, chatProjects, describeProject, likelyProject, lockRule } from './projects';
 
 /** Every build named in a chat, oldest first. */
@@ -88,7 +89,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
         show(start, true);
       }
       saveSession(storage(), mine, start);
-      const steps = await deps(Boolean(start.repo), given.get(start.id));
+      const steps = await deps(Boolean(start.repo || start.upload), given.get(start.id));
       const finished = await runBuild(start, {
         ...steps,
         ...routes.get(start.id),
@@ -96,11 +97,12 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
         check: async (files, signal) => {
           // Only what this build touched is read, so mistakes that were already there are not its failures.
           const changed = () => Object.fromEntries(Object.entries(files).filter(([name, body]) => latest.base?.[name] !== body));
-          const ran = !(start.repo && projectKind(files) === 'other') ? await steps.check(files, signal)
+          const ran = !((start.repo || start.upload) && projectKind(files) === 'other') ? await steps.check(files, signal)
             : steps.syntax ? await steps.syntax(changed(), signal) : { failures: [], checked: [], unchecked: [NOT_RUN] };
           // What cannot run in a browser is said together with how to run it on a computer.
           const plan = projectKind(files) === 'other' ? runPlan(files) : undefined;
           if (plan) ran.unchecked = [...ran.unchecked, runWords(plan)];
+          else if (projectKind(files) === 'other') ran.unchecked = [...ran.unchecked, ...folderPlans(files).map((part) => runWords(part.plan, part.folder))];
           const branch = await steps.database?.(files, latest.base, signal);
           if (branch) { ran.failures = [...ran.failures, ...branch.failures]; ran.checked = [...ran.checked, ...branch.checked]; ran.unchecked = [...ran.unchecked, ...branch.unchecked]; }
           const warnings = dataWarnings(files, latest.base);
@@ -148,7 +150,14 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       carryOn();
     },
     /** `earlier` names the build this request changes, or every build of the chat, oldest first, to choose from. */
-    start: (id: string, request: string, earlier?: string | readonly string[], repo?: Repo, with_?: Given) => {
+    start: (id: string, request: string, earlier?: string | readonly string[], repo?: Repo, with_?: Given, upload?: UploadedProject) => {
+      // An attached project is what the request is about; with a repository chosen it is only material for that.
+      if (upload && !repo) {
+        const about = [note, with_?.material].filter(Boolean).join('\n\n') || undefined;
+        picked = note = undefined;
+        given.set(id, { ...with_, material: about });
+        return run({ ...newBuildSession(id, request, upload.files), project: id, upload: { id: upload.id, name: upload.name, outline: upload.outline || undefined } });
+      }
       const ids = typeof earlier === 'string' ? [earlier] : earlier ?? [];
       const projects = chatProjects(ids.map((one) => view(one).session));
       // A build the person picked, or a chosen repository, settles what the request is about.
@@ -185,7 +194,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
             // The steps hold this same object, so the rule about locked files follows the project.
             told.material = material(other?.latest.locked);
             return other ? { ...changeOf(other.latest, other.project, request), ...(Object.keys(other.latest.files).length ? {} : { status: 'planning' as const, plan: [] }) }
-              : { status: 'planning', plan: [], base: undefined, history: undefined, all: undefined, locked: undefined, project: id };
+              : { status: 'planning', plan: [], base: undefined, history: undefined, all: undefined, locked: undefined, upload: undefined, project: id };
           },
         });
       }
@@ -266,6 +275,17 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
   };
 }
 
+/** An attached project's files are in this page; only what is not in them is asked of the server. */
+export async function lookInUpload(id: string, need: Need, ask: (need: Need) => Promise<{ files: Record<string, string>; notes: string }>): Promise<{ files: Record<string, string>; notes: string }> {
+  const project = openedProject(id);
+  const own = need.read.length || need.search.length;
+  const files = project && own ? lookInProject({ ...project.files, ...project.rest }, need.read, need.search) : {};
+  const elsewhere = [need.web, need.app, need.docs, need.open, need.database].some((list) => list?.length);
+  const other = elsewhere ? await ask({ ...need, read: [], search: [] }) : { files: {}, notes: '' };
+  const gone = own && !project ? 'The attached ZIP is no longer open in this page, so its other files cannot be read. If one is needed, ask for the ZIP to be attached again.' : '';
+  return { files: { ...other.files, ...files }, notes: [gone, other.notes].filter(Boolean).join('\n\n') };
+}
+
 export const builds = createRunner(
   () => window.localStorage,
   async (repository, given) => {
@@ -275,7 +295,10 @@ export const builds = createRunner(
       ...modelSteps((body, signal) => apiFetchLines('/api/browser-builder/step', body, signal,
         (line) => { if (typeof line.writing === 'string') watch.file?.(line.writing); }), undefined, repository, undefined, given),
       watch,
-      look: (need, repo, signal) => apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...need, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal }),
+      look: async (need, repo, signal, upload) => {
+        const ask = (what: typeof need) => apiFetch<{ files: Record<string, string>; notes: string }>('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...what, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal });
+        return upload ? lookInUpload(upload, need, ask) : ask(need);
+      },
       check: checkInBrowser,
       syntax: checkSyntax,
       database: checkDatabase,

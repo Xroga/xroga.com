@@ -43,7 +43,7 @@ export function likelyProject(request: string, projects: readonly ChatProject[])
 }
 
 /** What a session takes from the build it changes. */
-export function changeOf(from: BuildSession, project: string, request: string): Pick<BuildSession, 'base' | 'history' | 'all' | 'locked' | 'project'> {
+export function changeOf(from: BuildSession, project: string, request: string): Pick<BuildSession, 'base' | 'history' | 'all' | 'locked' | 'project' | 'upload'> {
   // Every earlier request is kept with the build; what is sent is the first, the most recent and any older one that
   // bears on this request, so a requirement given long ago is not lost by position alone.
   const asked = [...askedBefore(from), from.request + (from.question ? ` (you asked: ${from.question})` : '')].map((item) => item.slice(0, 2_000));
@@ -51,7 +51,7 @@ export function changeOf(from: BuildSession, project: string, request: string): 
   return {
     base: Object.keys(from.files).length ? from.files : undefined, project,
     history: history.length ? history : undefined, all: asked.length > history.length ? asked : undefined,
-    locked: from.locked?.length ? from.locked : undefined,
+    locked: from.locked?.length ? from.locked : undefined, upload: from.upload,
   };
 }
 

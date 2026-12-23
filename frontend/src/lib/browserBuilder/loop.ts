@@ -47,6 +47,8 @@ export interface BuildSession {
   base?: BuildFiles;
   /** The repository the build changes, when the chat has one selected. */
   repo?: { name: string; branch: string; outline?: string };
+  /** The ZIP this project came in, and what it holds that the model was not shown. */
+  upload?: { id: string; name: string; outline?: string };
   check?: CheckResult;
   repairs: number;
   /** Why the reader is needed, in plain words. */
@@ -95,7 +97,7 @@ export interface BuilderDeps {
   /** What the session becomes when the request is about another project, a new one, or needs another one's files.
    *  Undefined when that was already done or there is no such project, which ends the asking. */
   turnTo?(turn: Turn): Partial<BuildSession> | undefined;
-  look?(need: Need, repo: BuildSession['repo'], signal?: AbortSignal): Promise<{ files: BuildFiles; notes: string }>;
+  look?(need: Need, repo: BuildSession['repo'], signal?: AbortSignal, upload?: string): Promise<{ files: BuildFiles; notes: string }>;
   check(files: BuildFiles, signal?: AbortSignal): Promise<CheckResult>;
   save(session: BuildSession): Promise<void>;
   onChange?(session: BuildSession): void;
@@ -129,7 +131,7 @@ const read = (written: Written): { files: BuildFiles; unapplied: string[]; parti
 };
 
 const more = (session: BuildSession): More => Object.fromEntries(Object.entries({
-  skills: session.skills, history: session.history, notes: session.notes, written: session.written, outline: session.repo?.outline,
+  skills: session.skills, history: session.history, notes: session.notes, written: session.written, outline: session.repo?.outline ?? session.upload?.outline,
 }).filter(([, value]) => value && value.length));
 
 /** Files that were looked up are no longer listed as unread. */
@@ -219,7 +221,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
       await keep({ status: 'needs_reader', question: 'The builder could not find what it needed to see. Name the files or give more detail.' });
       return false;
     }
-    const found = await deps.look(need, session.repo, signal);
+    const found = await deps.look(need, session.repo, signal, session.upload?.id);
     const known = (name: string) => session.files[name] !== undefined || session.base?.[name] !== undefined;
     const fresh = Object.keys(found.files).filter((name) => !known(name));
     const freshNotes = Boolean(found.notes?.trim()) && !(session.notes ?? '').includes(found.notes!.trim());
@@ -235,6 +237,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         base: { ...found.files, ...session.base },
         files: Object.keys(session.files).length ? { ...found.files, ...session.files } : session.files,
         repo: session.repo && { ...session.repo, outline: without(session.repo.outline, found.files) },
+        ...(session.upload ? { upload: { ...session.upload, outline: without(session.upload.outline, found.files) } } : {}),
       } : {}),
     });
     return true;

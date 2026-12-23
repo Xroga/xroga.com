@@ -71,10 +71,28 @@ export function runPlan(files: BuildFiles): RunPlan | undefined {
   }
 }
 
+/** A project whose parts live in folders of their own, such as a website beside its server: how each part is started. */
+export function folderPlans(files: BuildFiles, limit = 4): Array<{ folder: string; plan: RunPlan }> {
+  const found: Array<{ folder: string; plan: RunPlan }> = [];
+  const folders = [...new Set(Object.keys(files).flatMap((name) => { const parts = name.split('/').slice(0, -1); return parts.map((_, index) => parts.slice(0, index + 1).join('/')); }))]
+    .sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
+  for (const folder of folders) {
+    if (found.length >= limit) break;
+    // A part's own folders belong to it.
+    if (found.some((one) => folder.startsWith(one.folder + '/'))) continue;
+    const own = Object.fromEntries(Object.entries(files).filter(([name]) => name.startsWith(folder + '/')).map(([name, body]) => [name.slice(folder.length + 1), body]));
+    // Only a manifest says that a folder is a part of its own; a lone script in a folder does not.
+    if (!Object.keys(own).some((name) => /^(?:package\.json|deno\.jsonc?|requirements\.txt|pyproject\.toml|Pipfile|go\.mod|Cargo\.toml|composer\.json|Gemfile|pom\.xml|build\.gradle(?:\.kts)?|[^/]+\.(?:csproj|sln)|mix\.exs|pubspec\.yaml|Package\.swift)$/.test(name))) continue;
+    const plan = runPlan(own);
+    if (plan) found.push({ folder, plan });
+  }
+  return found;
+}
+
 /** The plan in one line a person can follow. */
-export function runWords(plan: RunPlan): string {
+export function runWords(plan: RunPlan, folder?: string): string {
   const steps = [plan.install, plan.build, plan.start].filter(Boolean).join(', then ');
-  return `To run it on your computer (${plan.language}${plan.version ? ' ' + plan.version : ''}): ${steps}`;
+  return `To run ${folder ? `the part in ${folder}` : 'it'} on your computer (${plan.language}${plan.version ? ' ' + plan.version : ''}): ${folder ? `cd ${folder}, then ` : ''}${steps}`;
 }
 
 const IMAGES: Record<string, (version?: string) => string> = { 'Node.js': (v) => `node:${v ?? '22'}-slim`, Python: (v) => `python:${v ?? '3.12'}-slim`, Go: (v) => `golang:${v ?? '1.23'}` };

@@ -284,7 +284,7 @@ async function readConnectedDatabase(context: ReturnType<typeof requireTenantCon
 
 const newRepository = z.object({
   name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{2,60}$/),
-  files: z.array(z.object({ path: z.string().min(1).max(200), content: z.string().max(400_000) })).min(1).max(40),
+  files: z.array(z.object({ path: z.string().min(1).max(200), content: z.string().max(400_000) })).min(1).max(400),
 }).strict();
 
 /** Prepares a new private repository for a build. Nothing is written until the account approves the exact action. */

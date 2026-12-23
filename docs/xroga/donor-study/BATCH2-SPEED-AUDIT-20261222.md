@@ -313,7 +313,7 @@ found that way and built in the Workspace's own chat and Builder. No donor code 
 | 25 saas-genai-starter (page kept with each piece of a document) | **Page numbers in PDFs.** Each page's text is named, so an answer can say where something stands. | `ai/attachments.ts` |
 | 24 velobase (support agent), 25 and 32 Redis (filtered search by meaning) | Builder knows how to make an assistant whose changes are saved proposals a person approves once, and how to keep and check search by meaning. | `ai-features` in `ai/builderSkills.ts` |
 | 23 agentflowing (funnel, visit collector) | Builder knows how to count visitors and conversion from real records, without keeping private values. | new skill `visitors-and-funnels` |
-| 36 Airbyte, 37 dbt | Builder knows how to load data from other systems and turn it into tested report tables. The dbt part follows what dbt is known for; its core source was not downloaded. | new skill `data-pipelines` |
+| 36 Airbyte, 37 dbt | Builder knows how to load data from other systems and turn it into tested report tables. Rewritten from the source in the third pass below. | new skill `data-pipelines` |
 | 40 workers-sdk (configuration difference and secret checks before a deploy) | Builder reads the settings a host holds now before it replaces a release. The two files read only hand over to a helper package that was not downloaded. | `deploy-and-hosting` |
 
 Limits: 16 MB for a file and 60 MB unpacked, 2.5 million cells, because the API server has 1 GB of memory. The queries run in a
@@ -324,10 +324,31 @@ Read at source in this pass, in the parts named: 21 (outbound webhooks), 23 (fun
 tools), 25 (document search and chat agent), 29 (start of the benchmark scoring), 30, 31 (query insights), 32 (vector set guide), 33
 (event trigger guide), 34, 35, 36, 38 (address rules of its agent vault, which is under a commercial licence and gives ideas
 only). Also read: 22 (image jobs, file ownership), 26 (image provider, storage), 28 (path safety, retry), 39 (waiting for a dependency), 40 (deploy
-checks). Nothing there was missing in Xroga beyond the rows above. For 27 and 37 only file lists and one file's start were looked at.
+checks). Nothing there was missing in Xroga beyond the rows above. 27 and 37 were read in the third pass below.
 
 Not built, with the reason: a list of the slowest queries of a connected database (31). The statement store can hold raw
 text, passwords included, and there is no Supabase project here to prove that it is read safely.
+
+## Third pass, 2026-12-23: the parts not downloaded before
+
+| From | What the Workspace can do now | Where |
+|------|-------------------------------|-------|
+| 27 NexusAI (project ZIP reading) | **A whole project from a ZIP.** The chat reads its source and names every file; Builder starts from it, asks for files it was not shown, and hands back the person's own ZIP with only the changed files replaced. A ZIP of documents becomes those documents. Packages, build output, lock files and secret files are left out on the person's own computer. What comes out is counted while it is unpacked, which the donor does only afterwards. Source files can also be attached one by one. | `frontend/src/lib/uploadedProject.ts`, `chatUploads.ts`, `browserBuilder/runner.ts`, `projectZip.ts` |
+| 40 workers-sdk (framework detection in workspaces) | A project whose website and server sit in separate folders says how to start each. | `browserBuilder/runPlan.ts` |
+| 36 Airbyte (resuming, GitHub source rules), 37 dbt (state reuse, grouped tests) | Builder's rules for data pipelines now come from the source: save the place after storing, write by id, tell a rate limit from a refusal, rebuild a table only when its query, settings or inputs changed, test a table in one query. | `data-pipelines` in `ai/builderSkills.ts` |
+| 30 Supabase (ready blocks) | Safe return address after sign-in, long lists that load on, live cursors, sending again only the failed files. | same file |
+| 38 Infisical (key rotation; ideas only, commercial licence) | Checks before a new key is issued, one worker at a time. | `secrets-and-config` |
+| 40 workers-sdk (workflow steps and their undo) | Steps that are not repeated after a restart, undone from last to first. | `files-and-background-work` |
+
+Read and rejected in this pass: 33 Hasura's security guide (its limits and allow lists are for a GraphQL server; Xroga's own rules
+for public addresses already hold limits per caller), 31 Neon's compute tools and 35 ClickHouse's storage engine (they run a database, not a workspace), 39 Compose's
+file list (starting containers belongs to the computer agent), 40's deploy helpers beyond the settings comparison (they publish to one provider with its own keys), 36's
+readers for Parquet, fixed-width and binary Excel files (each needs a new package; CSV, Excel, JSON and ZIP are covered).
+
+The large repositories (30, 33, 35, 36, 37, 38) are still not read file by file; what is named here and above was.
+
+Limits: 60 MB of source text or 300 MB of documents out of one ZIP. An opened project lives in the page: after a reload the ZIP must be attached again
+before a full download or a save to GitHub, and the app says so. How well a real model works on an uploaded project is not measured.
 
 ## Not done, stated plainly
 
