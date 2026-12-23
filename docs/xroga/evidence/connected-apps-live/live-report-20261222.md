@@ -103,3 +103,11 @@ Not yet tested live: the other popular apps (Notion, GitHub, Todoist, Trello, As
 - Notion connected on the owner's account (ca_DeU1VO_mMEva). Read PASS: search works. Write not testable: the only item the owner shared with the connection is a row in Notion's people-profile database. Notion refuses new pages inside it and new rows in it (400 validation_error), so the create step failed before anything was written. Needs the owner to share an ordinary page with the connection.
 - GitHub and Todoist: sign-in links opened but the app sign-ins were never finished (INITIALIZING), so they were not tested.
 - Connect on xroga.com Plugins works: it creates the link and opens the app's sign-in window (or the same tab if a window is blocked).
+
+## Re-run and wider check (2026-12-23 evening)
+
+- Gmail, Calendar, Docs, Sheets, Drive: create, read, edit and delete re-run, 19 of 19 steps PASS (about 1 s each), test items removed.
+- Apps needing no sign-in (2,604 apps in the catalogue, 41 need no sign-in), one real action each, run in parallel: Hacker News, DefiLlama, GLEIF, Microsoft Learn, DeepWiki PASS; OSV failed on the test's own wrong arguments (the product's model reads the action's inputs).
+- GitHub is connected through Xroga's own GitHub connection (encrypted, 2026-08-01), not Composio; it is tested only through the live Workspace.
+- Slack: sign-in started, not finished (INITIATED); the sign-in window was still open.
+- Notion: still shares only one people-profile row, so writing remains untestable.
