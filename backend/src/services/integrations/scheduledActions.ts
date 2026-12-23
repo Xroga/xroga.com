@@ -20,16 +20,22 @@ export const fieldsIn = (value: unknown): string[] => [...new Set([...JSON.strin
 const DESTINATION = /^(?:to|cc|bcc|recipients?|attendees?|guests?|members?|emails?|address(?:es)?|channels?|chat|phones?|users?|usernames?|accounts?|owner|repo|repository|ids?|urls?|webhook|database|folder|spreadsheet|table|permissions?|roles?|visibility)$/;
 const EXACT_DESTINATION = new Set(['phone_number', 'sheet_name', 'channel_name', 'table_name', 'file_name', 'user_name', 'list_name', 'path']);
 const wordsOf = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-const isDestination = (key: string) => { const words = wordsOf(key); return DESTINATION.test(words.at(-1) ?? '') || EXACT_DESTINATION.has(words.join('_')); };
+const isDestination = (key: string) => {
+  const words = wordsOf(key);
+  return DESTINATION.test(words.at(-1) ?? '') || EXACT_DESTINATION.has(words.join('_')) || (/^(?:to|cc|bcc|recipients?)$/.test(words[0] ?? '') && words[1] !== 'do');
+};
+/** Where words, rows and cells go: the only places a run may write its text into. Anything unknown is refused. */
+const CONTENT = /^(?:text|body|subject|title|content|contents|message|markdown|html|description|summary|notes?|comment|caption|values|rows?|cells?|fields|properties)$/;
 
-/** The first destination that would only be known at a run, or null when everything about where it goes is fixed. */
-export function openDestination(value: unknown, key = ''): string | null {
-  if (typeof value === 'string') return isDestination(key) && fieldsIn(value).length ? key : null;
-  if (Array.isArray(value)) { for (const item of value) { const open = openDestination(item, key); if (open) return open; } return null; }
+/** The first place outside plain content that would only be known at a run, or null when everything about where it goes is fixed. */
+export function openDestination(value: unknown, key = '', content = false, destination = false): string | null {
+  destination ||= isDestination(key);
+  content ||= CONTENT.test(wordsOf(key).at(-1) ?? '');
+  if (typeof value === 'string') return fieldsIn(value).length && (destination || !content) ? key || 'value' : null;
   if (!value || typeof value !== 'object') return null;
-  for (const [name, item] of Object.entries(value)) {
-    if (fieldsIn(name).length) return name;
-    const open = openDestination(item, isDestination(key) && item && typeof item !== 'object' ? key : name);
+  for (const [name, item] of Array.isArray(value) ? value.map((one) => [key, one] as const) : Object.entries(value)) {
+    if (!Array.isArray(value) && fieldsIn(name).length) return name;
+    const open = openDestination(item, name, content, destination);
     if (open) return open;
   }
   return null;
@@ -78,6 +84,7 @@ export async function prepareScheduledAction(context: TenantContext, request: st
 export async function runScheduledAction(context: TenantContext, action: ScheduledAction, fields: Record<string, string>): Promise<{ done: boolean; note: string }> {
   const missing = fieldsIn(action.arguments).filter((name) => !fields[name]?.trim());
   if (missing.length) return { done: false, note: `Not done: there was no text for ${missing.join(', ')}.` };
+  if (openDestination(action.arguments)) return { done: false, note: 'Not done: where it goes is not fixed. Set this task up again with the exact place.' };
   const filled = fillFields(action.arguments, fields, /sheet|excel|airtable/i.test(action.app)) as Record<string, unknown>;
   const summary = String(fillFields(action.summary, fields));
   const prepared = await prepareBusinessAction({ userId: context.userId, tenantContext: context, useCase: action.request, fixedSelection: { toolSlug: action.toolSlug, arguments: filled, summary } })

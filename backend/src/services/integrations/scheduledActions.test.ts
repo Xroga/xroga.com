@@ -16,10 +16,12 @@ test('only the text of a run is filled in, and a formula in a sheet stays text',
 });
 
 test('where it goes is never left for a run to decide', () => {
-  for (const open of [{ to: '{{person}}' }, { recipient_email: '{{x}}' }, { channelId: '{{x}}' }, { message: { recipients: ['a@b.co', '{{x}}'] } }, { to: { value: '{{x}}' } }, { webhook_url: 'https://{{x}}' }, { '{{x}}': 1 }]) {
+  for (const open of [{ to: '{{person}}' }, { recipient_email: '{{x}}' }, { channelId: '{{x}}' }, { message: { recipients: ['a@b.co', '{{x}}'] } }, { to: { value: '{{x}}' } }, { webhook_url: 'https://{{x}}' }, { '{{x}}': 1 },
+    { to_number: '{{x}}' }, { toAddressLine: '{{x}}' }, { headers: [{ name: 'To', value: '{{x}}' }] }, { message: { to: { name: '{{x}}' } } }, { path: '/{{x}}' }, { anything_new: '{{x}}' }]) {
     assert.ok(openDestination(open), JSON.stringify(open));
   }
-  for (const fixed of [{ to: 'a@b.co', body: '{{news}}', subject: 'Prices {{date}}' }, { spreadsheet_id: '1', values: [['{{price}}']] }, { channel: 'C1', markdown_text: '{{news}}' }]) {
+  for (const fixed of [{ to: 'a@b.co', body: '{{news}}', subject: 'Prices {{date}}' }, { spreadsheet_id: '1', values: [['{{price}}']] }, { channel: 'C1', markdown_text: '{{news}}' },
+    { page_id: 'p', children: [{ to_do: { rich_text: [{ text: { content: '{{task}}' } }] } }] }, { fields: { Price: '{{price}}' } }]) {
     assert.equal(openDestination(fixed), null, JSON.stringify(fixed));
   }
 });
