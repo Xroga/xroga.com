@@ -24,7 +24,7 @@ function computer(replies: Reply[] | ((turns: Turn[]) => Reply), disk: Made, mak
 const needs = [{ what: 'the poster', path: 'C:\\out\\poster.png' }];
 const makes = (disk: Made) => (name: string, _args: unknown, at: number) => { if (name === 'run') disk['C:\\out\\poster.png'] = { size: 5_000, changed: at }; };
 
-test('a result that is there and right is finished: further polishing is not carried out', async () => {
+test('a result that is there and right may still be made better: what the model sends is carried out, and it is told it may finish', async () => {
   const disk: Made = {};
   const c = computer([
     { tool: 'run', args: { command: 'python make.py' }, needs, next: [{ tool: 'see', args: { path: 'C:\\out\\poster.png' } }] },
@@ -32,9 +32,9 @@ test('a result that is there and right is finished: further polishing is not car
     { done: 'Your poster is ready.', status: 'complete' },
   ], disk, makes(disk));
   assert.match((await runTask(c.deps, signal()))!, /Completed[\s\S]*ready/);
-  assert.deepEqual(c.did, ['run', 'see']);
+  assert.deepEqual(c.did, ['run', 'see', 'run']);
   assert.match(c.shown[1]!, /Everything the person receives is on the computer: C:\\out\\poster\.png/);
-  assert.match(c.shown[2]!, /Not done, and nothing was changed: you said the result is right/);
+  assert.match(c.shown[2]!, /You said the result is right[\s\S]*otherwise give the answer/);
 });
 
 test('named faults are corrected, shown again with the next picture, and a fault that stays is pointed out', async () => {
@@ -50,7 +50,7 @@ test('named faults are corrected, shown again with the next picture, and a fault
   assert.deepEqual(c.did, ['run', 'see', 'run', 'see', 'run', 'see']);
   assert.match(c.shown[2]!, /Last time you named as wrong: "the headline is cut off"/);
   assert.match(c.shown[3]!, /Still wrong after a correction: the headline is still cut off/);
-  assert.match(c.shown[3]!, /corrected several times already/);
+  assert.doesNotMatch(c.shown[3]!, /only something the person asked for/);
 });
 
 test('a file that was promised and is not on the computer is made, not reported as done', async () => {
@@ -86,8 +86,8 @@ test('without needs or check nothing changes, and the same needs sent again do n
   let n = 0;
   const c = computer(() => ++n === 1 ? { tool: 'run', args: { command: '1' }, needs } : n < 4 ? { tool: 'run', args: { command: String(n) }, needs, check: { right: true } } : { done: 'ok', status: 'complete' }, disk, makes(disk));
   await runTask(c.deps, signal());
-  // Held once; a model that still has a reason to go on is not locked out.
-  assert.deepEqual(c.did, ['run', 'run']);
+  // Nothing the model sends is held back.
+  assert.deepEqual(c.did, ['run', 'run', 'run']);
 });
 
 test('a task taken up again still knows what the person will receive', async () => {

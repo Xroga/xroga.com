@@ -58,6 +58,8 @@ const MAY_REPEAT = ['output', 'wait'];
  *  long task is not limited by it. */
 const STUCK_WARN = 6, STUCK_REPORT = 10, STUCK_END = 16;  // only ever more firmly worded: no count ends a task
 /** The server counts a step with these words as an attempt that failed (computerStep.ts). */
+/** Tools that change a file, after which a command run before may give something new. */
+const FILE_CHANGES = ['write', 'edit', 'move', 'copy', 'delete', 'undo', 'unzip'];
 export const SAME_PICTURE = 'This picture looks the same as the last time';
 const LOOKS = /^(info|list|read|search|largest|duplicates|processes|displays)$/;
 /** How long a running command is waited on before the model is asked again: 1 minute, then twice as long, up to 10. */
@@ -244,8 +246,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   const seen = new Map<string, number>();
   /** What each specialist handed back, so an identical job is answered from it. A resumed task starts with what its finished steps already handed back. */
   const receipts = receiptsFrom(turns);
-  /** A command that worked twice with the same output is not run a third time: the first two already say what it does. */
-  const worked = new Map<string, { times: number; result: unknown }>();
+  /** The whole text each file was last given in this task, to say plainly when the same text is sent again. */
+  const written = new Map<string, string>();
   let queue: Line[] = [...deps.routine ?? []];
   let replaying = queue.length > 0;
   if (replaying) deps.onStep('Repeating the steps that worked last time');
@@ -406,12 +408,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     deps.onStep(say ? `${say} — ${describeCall(name, args)}` : describeCall(name, args));
     const job = SPECIALISTS.includes(name) ? JSON.stringify([name, args]) : '';
     let answer: ToolAnswer;
-    const commandKey = name === 'run' ? JSON.stringify(args) : '';
     if (job && receipts.has(job)) {
       answer = { ok: true, result: { alreadyDone: 'This was already done earlier in this task and was not run again. Use its result.', result: receipts.get(job) } };
-    } else if (commandKey && (worked.get(commandKey)?.times ?? 0) >= 2) {
-      // Running it again would spend minutes to learn what is already known, and may change the computer again.
-      answer = { ok: true, result: { alreadyDone: 'This exact command already ran twice and gave the same output both times, so it was NOT run a third time. Its output is below. Do not send it again: decide what the output means and take the next different step, or finish and say what is proven and what is not.', result: worked.get(commandKey)!.result } };
     } else {
       try {
         answer = await whileHolding(changedPaths(name, args), signal, () => deps.onProgress?.({ phase: 'say', text: 'Another conversation is changing this file. Waiting for it to finish first.' }), async () => {
@@ -441,11 +439,6 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         answer = { ok: false, error: `No answer from the computer (${error instanceof Error ? error.message : 'unknown reason'}). It may or may not have happened: check before doing it again.` };
       }
       if (job && answer.ok) receipts.set(job, answer.result);
-      if (commandKey && answer.ok && !/"exit(?:Code)?":\s*-?[1-9]|"running":\s*true/.test(JSON.stringify(answer.result ?? ''))) {
-        const before = worked.get(commandKey);
-        const sameAsBefore = before && JSON.stringify(before.result).replace(/\d+/g, '#') === JSON.stringify(answer.result ?? '').replace(/\d+/g, '#');
-        worked.set(commandKey, { times: sameAsBefore ? before.times + 1 : 1, result: answer.result });
-      }
     }
     signal.throwIfAborted();
     const seenNow = stepEvidence(name, args, answer.result, answer.ok ? undefined : answer.error ?? 'unknown reason');
@@ -536,7 +529,6 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       const note = results.judge(reply.check, [reply, ...reply.also ?? [], ...queue].flatMap(function tools(line): string[] { return 'each' in line ? line.do.flatMap(tools) : [String((line as Call).tool)]; }));
       // A result that measures as wrong is not hurried to its end.
       if (note && (measured || !unsettled(turns).length)) turns.push({ tool: 'info', args: {}, result: note });
-      if (note && reply.check.right) { queue = []; continue; }
     }
     const replayed = replaying && Boolean(queued);
     if (reply.plan?.length) deps.onProgress?.({ phase: 'plan', items: reply.plan });
@@ -571,10 +563,19 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       const { image, ...rest } = (answer.result ?? {}) as { image?: unknown };
       if (typeof image === 'string') picture = image;
       const { as, into, keep } = calls[at]!;
+      let same = false;
+      if (answer.ok && FILE_CHANGES.includes(name)) {
+        const path = String(args.path ?? ''), whole = name === 'write' && typeof args.text === 'string' && !args.append;
+        same = whole && written.get(path) === args.text;
+        if (whole) written.set(path, String(args.text)); else if (args.path !== undefined) written.delete(path);
+        // After a change the same command is a new try: a render says "Saved" every time, whatever it shows.
+        if (!same) seen.clear();
+      }
       if (answer.ok && as) named[as] = typeof answer.result === 'string' ? answer.result : rest;
       if (answer.ok && into) (named[into] as unknown[]).push(typeof answer.result === 'string' ? answer.result : rest);
       let result = answer.ok ? JSON.stringify(typeof answer.result === 'string' ? answer.result : rest) : `Failed: ${answer.error ?? 'unknown reason'}`;
       if (result.length > RESULT_CHARS) result = `${result.slice(0, RESULT_CHARS)}\n[cut here, there is more: ask for a smaller part of it]`;
+      if (same) result += '\n[This is letter for letter the text you gave this file last time: nothing you wrote changed, so whatever uses it will come out as before. Find what in it causes the fault, and send only that change as edits.]';
       if (name === 'see' && typeof image === 'string') {
         const what = JSON.stringify(args), before = looked.get(what);
         const sketch = await deps.sketch?.(image).catch(() => undefined);

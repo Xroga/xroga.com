@@ -58,7 +58,9 @@ test('the guidance points at the Xroga PC Doctor script and its modes', () => {
 
 test('the guidance asks for one-go work and never for a re-check round trip', () => {
   const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'fix my PC', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
-  assert.match(system, /do not re-check, re-verify or re-read/);
+  assert.match(system, /do not re-check, re-verify or re-read settings, files and commands/);
+  assert.match(system, /keep improving it until a professional would hand it over/);
+  assert.match(system, /Your own knowledge comes first/);
   for (const bad of ['check after', 'look again with screen to confirm', 'compare file counts', 'Read a switch again']) assert.ok(!system.includes(bad), bad);
 });
 
@@ -495,6 +497,8 @@ test('finished work is measured by Xroga’s own checkers, and the scripts the s
   const body = (id: string) => COMPUTER_SKILLS.find(skill => skill.id === id)!.body;
   assert.match(body('blender-render'), /Save the \.blend in scene\.py before the render line/);
   assert.match(body('blender-render'), /to_track_quat\('Z', 'Y'\)/);
+  // the good chair and the broken one of 2026-12-23 differ in this one call
+  assert.match(body('blender-render'), /transform_apply\(location=False, rotation=False, scale=True\)/);
   assert.match(body('video-and-media'), /mediacheck\.ps1 <file>/);
   // a backslash lost in the template would send people to a wrong path
   assert.ok(body('video-and-media').includes('$env:TEMP\\mediacheck.ps1'));

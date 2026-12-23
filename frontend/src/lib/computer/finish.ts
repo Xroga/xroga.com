@@ -60,7 +60,7 @@ export class Results {
   arrived(): string {
     if (this.told || !this.ready()) return '';
     this.told = true;
-    return `\n[Everything the person receives is now on the computer: ${this.names()}. If nothing they asked for is missing, finish in your next reply.]`;
+    return `\n[Everything the person receives is now on the computer: ${this.names()}. If it is all they asked for and as good as a professional would hand over, finish in your next reply.]`;
   }
 
   private names() { return this.needs.map(need => need.path ?? need.what).join(', '); }
@@ -75,8 +75,7 @@ export class Results {
     if (!this.ready()) return '';
     this.told = true;
     const named = this.wrong.length ? ` Last time you named as wrong: ${this.wrong.map(item => `"${item}"`).join('; ')}. Say whether each is gone.` : '';
-    const late = this.rounds >= 2 ? ' It has been corrected several times already: only something the person asked for and does not have is wrong now; everything else is an offer in the answer.' : '';
-    return `\n[Everything the person receives is on the computer: ${this.names()}.${named} Begin your reply with "check": {"right": true} when what they asked for is there and in order, and finish in that same reply; or {"right": false, "wrong": ["..."]} with only what differs from what they asked.${late}]`;
+    return `\n[Everything the person receives is on the computer: ${this.names()}.${named} Begin your reply with "check": {"right": true} when what they asked for is there, in order and as good as a professional would hand over, and finish in that same reply; or {"right": false, "wrong": ["..."]} with what is missing, faulty or below that standard, and go on.]`;
   }
 
   /** Takes in the model's judgement. Gives what to tell it when its next action does not follow from that judgement. */
@@ -93,7 +92,7 @@ export class Results {
     if (!this.ready() || this.held || tools.every(tool => DELIVERS.includes(tool))) return undefined;
     // Said once: a reason the model still has to go on is its own to act on.
     this.held = true;
-    return `Not done, and nothing was changed: you said the result is right, and ${this.names()} ${this.needs.length > 1 ? 'are' : 'is'} on the computer. Finish now: open it for the person if they want to see it, and give the answer. If something they asked for is still missing, name it in "check" and go on.`;
+    return `You said the result is right, and ${this.names()} ${this.needs.length > 1 ? 'are' : 'is'} on the computer. What you sent after that is being done. Go on only for something that makes the result better for the person; otherwise give the answer.`;
   }
 }
 

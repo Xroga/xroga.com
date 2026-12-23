@@ -56,6 +56,11 @@ for x in (-.2, .2):
 a = math.radians(14); mid = Vector((0, .23 + math.sin(a) * .25, .47 + math.cos(a) * .25))
 box('PostL', mid + Vector((-.2, 0, 0)), (.04, .04, .5), (a, 0, 0)); box('PostR', mid + Vector((.2, 0, 0)), (.04, .04, .5), (-a, 0, 0))
 expect('one back post leans the wrong way', check(), 'LEANS THE WRONG WAY: PostL is turned 14.0', never=('WRONG WAY: PostR', 'WRONG WAY: L'))
+fresh(); table()
+for i in range(4):
+    o = bpy.data.objects[f'Leg{i}']; bpy.context.view_layer.objects.active = o
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.transform_apply(); o.rotation_euler = (math.radians(20), 0, 0)
+expect('parts turned around the world origin', check(), 'LIKELY CAUSE: Leg0')
 fresh(); o = box('Broken', (0, 0, .5), (1, 1, 1)); o.data.flip_normals(); box('Floor', (0, 0, -.05), (8, 8, .1)); m = box('Mirror', (2, 0, .5), (-1, 1, 1))
 expect('inside out and mirrored', check(), 'Broken is inside out', 'Mirror is mirrored')
 fresh(); table(); far = box('Far', (3, -20, .05), (.1, .1, .1)); far.data.materials.clear()
