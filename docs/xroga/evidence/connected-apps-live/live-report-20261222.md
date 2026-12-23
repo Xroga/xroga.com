@@ -63,3 +63,8 @@ other user's account was read. Nothing pushed or deployed. Content of the owner'
 - All catalog apps are open to every user; only the provider's own meta tools and other users' private custom servers are refused (tenant isolation).
 - Custom MCP: servers can be added; running their tools needs `XROGA_CUSTOM_MCP_EXECUTION=on` in production configuration (owner decision, not changed here).
 - Checks: backend/frontend tsc pass; 98 backend + 98 frontend related tests pass. Not checked live: needs deployment.
+
+## Full access (2026-12-23, owner-approved)
+
+- Set Full access on Gmail, Google Sheets, Google Docs, Google Calendar, Google Drive and Canva MCP from each plugin page. The database confirms full_access for all six (plus account-wide since 2026-12-22).
+- Live check FAIL: a Calendar question still asked and showed "Always ask". Cause: permission rows are plain text on purpose, but were read through the legacy-credential reader, which production refuses, so every saved setting read as "Always ask" for every user. Fixed locally (see the commit "saved plugin permissions are honoured in production"); needs deployment to take effect.
