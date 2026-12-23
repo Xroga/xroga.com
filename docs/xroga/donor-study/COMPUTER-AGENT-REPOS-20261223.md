@@ -72,3 +72,17 @@ Seven tasks at the same time on the real Windows helper (prepared replies in pla
 request to it 6.3 s; a Node server 4.7 s; a video made, cut, faded and scaled 7.1 s; a window 8.6 s; 40 files renamed one by one
 40.6 s; a silent 70 s wait for another program, then its result read, 73.4 s. The file loop first failed because a loop did not accept a
 command's result as it is; it now takes any shape.
+
+## First live task with the real model (2026-12-23, `a5920f011` live)
+
+Six order files into one SQLite database, cleaned, without repeats, with an Excel report and chart. Result equal to the known answer:
+360 orders, 18 repeats left out, five product totals, 83,112.70. It took 1,797 s: 1,276 s waiting for approval clicks (the tester was
+slow to click), 468 s model with its retries and standstills, 53 s on the computer. Faults found:
+
+| Fault | Cause | State |
+|---|---|---|
+| 7 of 64 model replies in that hour thrown away and asked for again, up to three times for one step | The provider sent more data after "finished"; our check refused the reply | Fixed in `7c928dc59` and `c77970070`, not released. The exact shape is not known; the log will name it |
+| Page stood still 40 to 100 s between steps | Chrome gives a page out of sight idle priority, and other work kept this computer at 75% | `awake.ts` (17 turns against 1 in 40 s in a test page), not released |
+| "Partly done" on a finished job | The model gave no status; Xroga assumed partial | Fixed in `c77970070`, not released |
+
+Not run: the video, 3D and other tasks. 20% of the free plan was left and this task used about 22%.
