@@ -1958,11 +1958,15 @@ router.post('/custom-api', async (req: AuthRequest, res) => {
   const parsed = z.object({
     name: z.string().trim().min(1).max(60),
     baseUrl: z.string().trim().min(10).max(500),
-    specText: z.string().max(1024 * 1024).optional(),
+    specText: z.string().max(10 * 1024 * 1024).optional(),
     specUrl: z.string().trim().max(1000).optional(),
-    authStyle: z.enum(['bearer', 'header', 'query', 'basic', 'none']),
+    authStyle: z.enum(['bearer', 'header', 'query', 'basic', 'oauth2', 'none']),
     authName: z.string().trim().max(60).optional(),
-    apiKey: z.string().max(4000).optional(),
+    apiKey: z.string().max(8000).optional(),
+    tokenUrl: z.string().trim().max(1000).optional(),
+    clientId: z.string().trim().max(500).optional(),
+    scope: z.string().trim().max(1000).optional(),
+    dailyCallLimit: z.number().int().positive().optional(),
   }).strict().safeParse(req.body ?? {});
   // The parse error never echoes the submitted values (the key is one of them).
   if (!parsed.success) { res.status(400).json({ ok: false, error: 'Some details are missing or too long.', code: 'CUSTOM_API_INPUT_INVALID' }); return; }

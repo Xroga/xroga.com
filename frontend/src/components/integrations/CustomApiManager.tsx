@@ -33,6 +33,9 @@ export function CustomApiManager() {
   const [authStyle, setAuthStyle] = useState<CustomApiAuthStyle>('bearer');
   const [authName, setAuthName] = useState('');
   const [apiKey, setApiKey] = useState('');
+  const [tokenUrl, setTokenUrl] = useState('');
+  const [clientId, setClientId] = useState('');
+  const [scope, setScope] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -59,10 +62,11 @@ export function CustomApiManager() {
         authStyle,
         ...(choice.needsName ? { authName: authName.trim() } : {}),
         ...(authStyle !== 'none' ? { apiKey } : {}),
+        ...(authStyle === 'oauth2' ? { tokenUrl: tokenUrl.trim(), clientId: clientId.trim(), ...(scope.trim() ? { scope: scope.trim() } : {}) } : {}),
       });
       toast.success(`${result.api.name} is connected. Ask for it in the chat.`);
       setApiKey('');
-      setName(''); setBaseUrl(''); setSpecUrl(''); setSpecText(''); setAuthName('');
+      setName(''); setBaseUrl(''); setSpecUrl(''); setSpecText(''); setAuthName(''); setTokenUrl(''); setClientId(''); setScope('');
       setOpen(false);
       await load();
     } catch (error) {
@@ -103,7 +107,7 @@ export function CustomApiManager() {
           <h3 className="text-sm font-semibold text-[var(--text-primary)]">Your own API</h3>
           <p className="mt-1 max-w-xl text-xs leading-5 text-[var(--text-secondary)]">
             Connect any web API with your own key, then ask for it in the chat. Reading runs straight away. Changes follow your
-            plugin permission; deleting, sending to others and sharing always ask first. Payment actions are not offered.
+            plugin permission; deleting, sending to others and sharing always ask first. Payment actions are not offered yet.
           </p>
         </div>
         {!open ? (
@@ -129,7 +133,7 @@ export function CustomApiManager() {
             <label className={label} htmlFor="custom-api-spec-url">API description (optional)</label>
             <input id="custom-api-spec-url" className={field} value={specUrl} onChange={(e) => setSpecUrl(e.target.value)} inputMode="url" placeholder="Link to an OpenAPI or Swagger file" />
             <textarea aria-label="Or paste the API description" className={`${field} mt-2 h-24 font-mono text-[11px]`} value={specText}
-              onChange={(e) => setSpecText(e.target.value)} placeholder="…or paste it here (JSON)" />
+              onChange={(e) => setSpecText(e.target.value)} placeholder="…or paste it here (JSON or YAML)" />
             <p className={hint}>With a description Xroga knows each action of your API. Without one it can still read and change any path you name.</p>
           </div>
           <div>
@@ -145,9 +149,25 @@ export function CustomApiManager() {
                 placeholder={authStyle === 'header' ? 'X-API-Key' : 'api_key'} />
             </div>
           ) : null}
+          {authStyle === 'oauth2' ? (
+            <>
+              <div>
+                <label className={label} htmlFor="custom-api-token-url">Token address</label>
+                <input id="custom-api-token-url" className={field} value={tokenUrl} onChange={(e) => setTokenUrl(e.target.value)} required inputMode="url" placeholder="https://auth.example.com/oauth/token" />
+              </div>
+              <div>
+                <label className={label} htmlFor="custom-api-client-id">Client id</label>
+                <input id="custom-api-client-id" className={field} value={clientId} onChange={(e) => setClientId(e.target.value)} required autoComplete="off" />
+              </div>
+              <div>
+                <label className={label} htmlFor="custom-api-scope">Scope (optional)</label>
+                <input id="custom-api-scope" className={field} value={scope} onChange={(e) => setScope(e.target.value)} />
+              </div>
+            </>
+          ) : null}
           {authStyle !== 'none' ? (
             <div>
-              <label className={label} htmlFor="custom-api-key"><KeyRound className="mr-1 inline h-3 w-3" aria-hidden />Your key</label>
+              <label className={label} htmlFor="custom-api-key"><KeyRound className="mr-1 inline h-3 w-3" aria-hidden />{authStyle === 'oauth2' ? 'Client secret' : 'Your key'}</label>
               <input id="custom-api-key" type="password" autoComplete="off" className={field} value={apiKey} onChange={(e) => setApiKey(e.target.value)} required />
               <p className={hint}>Saved encrypted. Xroga never shows it again, and the AI never sees it.</p>
             </div>

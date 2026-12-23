@@ -7,6 +7,7 @@
 // The key is sealed by the CredentialVault at registration and opened only in executeCustomApiPlan, after the exact permit was
 // checked, the egress receipt written and the permit consumed. It never enters a plan, a card, a model prompt, a log or an error.
 import { createHash, randomInt, randomUUID } from 'node:crypto';
+import { parse as parseYaml } from 'yaml';
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
 import type { IncomingMessage } from 'node:http';
@@ -26,18 +27,20 @@ import { ASKS, MONEY } from './standingConsent.js';
 import type { BusinessActionPlan } from './businessAction.js';
 
 export const CUSTOM_API_TOOLKIT_PREFIX = 'customapi_';
-const MAX_OPERATIONS = 60;
-const MAX_SPEC_BYTES = 1024 * 1024;
-const MAX_BODY_BYTES = 32 * 1024;
-const MAX_RESPONSE_BYTES = 256 * 1024;
-const CALL_TIMEOUT_MS = 15_000;
+const MAX_OPERATIONS = 1000;
+const MAX_SPEC_BYTES = 10 * 1024 * 1024;
+const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
+const CALL_TIMEOUT_MS = 60_000;
+const MAX_REDIRECTS = 5;
 export const MAX_CUSTOM_API_CANDIDATES = 4;
 
-export type CustomApiAuthStyle = 'bearer' | 'header' | 'query' | 'basic' | 'none';
+export type CustomApiAuthStyle = 'bearer' | 'header' | 'query' | 'basic' | 'oauth2' | 'none';
 export type CustomApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 /** How an operation is treated in chat: see RFC-004. "money" operations are never offered in this stage. */
 export type CustomApiConsent = 'read' | 'everyday' | 'asks' | 'money';
-export interface CustomApiParameter { name: string; in: 'path' | 'query'; required: boolean; description?: string; schema?: unknown }
+export interface CustomApiParameter { name: string; in: 'path' | 'query' | 'header'; required: boolean; description?: string; schema?: unknown }
+export type CustomApiMediaType = 'application/json' | 'application/x-www-form-urlencoded' | 'text/plain';
 export interface CustomApiOperation {
   /** Upper-case words, unique within the API; the end of the tool slug. */
   key: string;
@@ -47,14 +50,17 @@ export interface CustomApiOperation {
   /** Plain words for the model and the card, from the spec, cleaned. */
   summary: string;
   parameters: CustomApiParameter[];
-  body?: { required: boolean; schema?: unknown };
+  body?: { required: boolean; schema?: unknown; mediaType?: CustomApiMediaType };
   consent: CustomApiConsent;
   actionClass: ActionClass;
 }
 export interface CustomApiRow {
   id: string; userId: string; name: string; baseUrl: string; authStyle: CustomApiAuthStyle; authName: string | null;
+  /** OAuth 2 client-credentials token address (authStyle oauth2 only). */
+  tokenUrl: string | null;
   operations: CustomApiOperation[]; specDigest: string; keyCiphertext: string | null; credentialRevision: number;
-  dailyCallLimit: number; callsDay: string | null; callsCount: number; revokedAt: string | null;
+  /** No limit unless the person set one. */
+  dailyCallLimit: number | null; callsDay: string | null; callsCount: number; revokedAt: string | null;
 }
 
 const fail = (message: string, code: string, status = 400) => new ComposioClientError(message, { status, code });
@@ -148,11 +154,14 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
   if (!text) {
     return { specDigest, operations: GENERIC.map(op => ({ ...op, ...classifyCustomOperation(op.method, wordsOf(op.key)) })) };
   }
-  if (Buffer.byteLength(text) > MAX_SPEC_BYTES) throw fail('The API description is too large (more than 1 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
+  if (Buffer.byteLength(text) > MAX_SPEC_BYTES) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
   let spec: unknown;
-  try { spec = JSON.parse(text); } catch { throw fail('The API description must be OpenAPI or Swagger in JSON form.', 'CUSTOM_API_SPEC_INVALID'); }
+  try { spec = JSON.parse(text); } catch {
+    // YAML through the yaml library; few aliases, so a crafted file cannot expand without bound.
+    try { spec = parseYaml(text, { maxAliasCount: 100, prettyErrors: false }); } catch { spec = undefined; }
+  }
   if (!isRecord(spec) || (typeof spec.openapi !== 'string' && spec.swagger !== '2.0') || !isRecord(spec.paths)) {
-    throw fail('The API description must be OpenAPI or Swagger in JSON form.', 'CUSTOM_API_SPEC_INVALID');
+    throw fail('The API description must be an OpenAPI or Swagger file (JSON or YAML).', 'CUSTOM_API_SPEC_INVALID');
   }
   const operations: CustomApiOperation[] = [];
   const used = new Set<string>();
@@ -166,9 +175,10 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
       let swaggerBody: Json | undefined;
       for (const raw of [...shared, ...(Array.isArray(op.parameters) ? op.parameters : [])].slice(0, 40)) {
         const param = resolveSchema(raw, spec) as Json;
-        if (!isRecord(param) || typeof param.name !== 'string' || !/^[A-Za-z0-9_.-]{1,60}$/.test(param.name)) continue;
+        if (!isRecord(param) || typeof param.name !== 'string' || !/^[A-Za-z0-9_.-]{1,100}$/.test(param.name)) continue;
         if (param.in === 'body') { swaggerBody = param; continue; }
-        if (param.in !== 'path' && param.in !== 'query') continue;
+        if (param.in !== 'path' && param.in !== 'query' && param.in !== 'header') continue;
+        if (param.in === 'header' && (FORBIDDEN_HEADERS.test(param.name) || /^authorization$/i.test(param.name))) continue;
         if (param.name === 'requestBody' || parameters.some(existing => existing.name === param.name)) continue;
         parameters.push({ name: param.name, in: param.in, required: param.in === 'path' || param.required === true,
           ...(plain(param.description, 200) ? { description: plain(param.description, 200) } : {}),
@@ -178,10 +188,16 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
       let body: CustomApiOperation['body'];
       const requestBody = resolveSchema(op.requestBody, spec);
       if (method !== 'GET' && isRecord(requestBody) && isRecord(requestBody.content)) {
-        const media = (requestBody.content as Json)['application/json'];
-        if (isRecord(media)) body = { required: requestBody.required === true, schema: media.schema ?? {} };
-        else continue; // Only JSON bodies are sent.
-      } else if (method !== 'GET' && swaggerBody) body = { required: swaggerBody.required === true, schema: swaggerBody.schema ?? {} };
+        const content = requestBody.content as Json;
+        const jsonType = Object.keys(content).find(type => /^application\/(?:[\w.+-]*\+)?json\b/i.test(type) || type === '*/*');
+        const mediaType: CustomApiMediaType | undefined = jsonType ? 'application/json'
+          : content['application/x-www-form-urlencoded'] ? 'application/x-www-form-urlencoded'
+          : content['multipart/form-data'] ? 'application/x-www-form-urlencoded'
+          : Object.keys(content).some(type => type.startsWith('text/')) ? 'text/plain' : undefined;
+        if (!mediaType) continue; // Files and other binary bodies are not sent from chat.
+        const media = content[jsonType ?? (mediaType === 'text/plain' ? Object.keys(content).find(type => type.startsWith('text/'))! : content['application/x-www-form-urlencoded'] ? 'application/x-www-form-urlencoded' : 'multipart/form-data')];
+        body = { required: requestBody.required === true, schema: isRecord(media) ? media.schema ?? {} : {}, mediaType };
+      } else if (method !== 'GET' && swaggerBody) body = { required: swaggerBody.required === true, schema: swaggerBody.schema ?? {}, mediaType: 'application/json' };
       const operationId = typeof op.operationId === 'string' ? op.operationId : '';
       let key = (wordsOf(operationId).join('_') || [method, ...wordsOf(path)].join('_')).slice(0, 56).replace(/_+$/, '') || method;
       for (let n = 2; used.has(key); n += 1) key = `${key.slice(0, 54)}_${n}`;
@@ -214,7 +230,7 @@ export function customOperationSchema(op: CustomApiOperation): Record<string, un
 // ---------------------------------------------------------------------------------------------------------------------------
 // Building and sending one request
 
-export interface CustomApiRequest { url: URL; method: CustomApiMethod; body?: Buffer }
+export interface CustomApiRequest { url: URL; method: CustomApiMethod; body?: Buffer; contentType?: string; headers: Record<string, string> }
 const scalar = (value: unknown): value is string | number | boolean =>
   (typeof value === 'string' && value.length <= 2000) || (typeof value === 'number' && Number.isFinite(value)) || typeof value === 'boolean';
 
@@ -228,6 +244,7 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
   for (const key of Object.keys(args)) if (!allowed.has(key)) throw fail('The request used an argument this API does not have.', 'CUSTOM_API_ARGUMENTS_INVALID');
   let path: string;
   const query: Array<[string, string]> = [];
+  const headers: Record<string, string> = {};
   if (op.path === '*') {
     if (typeof args.path !== 'string' || !/^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]{0,500}$/.test(args.path) || /\/\/|(?:^|\/)\.{1,2}(?:\/|$)/.test(args.path)) {
       throw fail('The request path is not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
@@ -236,7 +253,7 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
     if (args.query !== undefined) {
       if (!isRecord(args.query)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
       for (const [name, value] of Object.entries(args.query).slice(0, 30)) {
-        if (!/^[A-Za-z0-9_.\-[\]]{1,60}$/.test(name) || !scalar(value)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+        if (!/^[A-Za-z0-9_.\-[\]]{1,100}$/.test(name) || !scalar(value)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
         query.push([name, String(value)]);
       }
     }
@@ -249,6 +266,11 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
     for (const param of op.parameters) {
       const value = args[param.name];
       if (value === undefined || value === null) { if (param.required) throw fail('A required detail for this request is missing.', 'CUSTOM_API_ARGUMENTS_INVALID'); continue; }
+      if (param.in === 'header') {
+        if (!scalar(value) || /[\r\n]/.test(String(value))) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+        headers[param.name] = String(value);
+        continue;
+      }
       if (param.in !== 'query') continue;
       if (Array.isArray(value) && value.length <= 30 && value.every(scalar)) value.forEach(item => query.push([param.name, String(item)]));
       else if (scalar(value)) query.push([param.name, String(value)]);
@@ -261,27 +283,41 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
   }
   for (const [name, value] of query) url.searchParams.append(name, value);
   let body: Buffer | undefined;
+  let contentType: string | undefined;
   if (args.requestBody !== undefined) {
     if (op.method === 'GET' || !op.body) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
-    body = Buffer.from(JSON.stringify(args.requestBody));
-    if (body.length > MAX_BODY_BYTES) throw fail('The request is too large.', 'CUSTOM_API_BODY_TOO_LARGE');
+    const mediaType = op.body.mediaType ?? 'application/json';
+    if (mediaType === 'application/x-www-form-urlencoded') {
+      if (!isRecord(args.requestBody)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+      const form = new URLSearchParams();
+      for (const [name, value] of Object.entries(args.requestBody)) {
+        if (Array.isArray(value) && value.every(scalar)) value.forEach(item => form.append(name, String(item)));
+        else if (scalar(value)) form.append(name, String(value));
+        else if (value !== undefined && value !== null) form.append(name, JSON.stringify(value));
+      }
+      body = Buffer.from(form.toString());
+    } else if (mediaType === 'text/plain') {
+      body = Buffer.from(typeof args.requestBody === 'string' ? args.requestBody : JSON.stringify(args.requestBody));
+    } else body = Buffer.from(JSON.stringify(args.requestBody));
+    contentType = mediaType === 'text/plain' ? 'text/plain; charset=utf-8' : mediaType;
+    if (body.length > MAX_BODY_BYTES) throw fail('The request is too large (more than 1 MB).', 'CUSTOM_API_BODY_TOO_LARGE');
   } else if (op.body?.required) throw fail('A required detail for this request is missing.', 'CUSTOM_API_ARGUMENTS_INVALID');
-  return { url: publicHttpsUrl(url.href), method: op.method, ...(body ? { body } : {}) };
+  return { url: publicHttpsUrl(url.href), method: op.method, headers, ...(body ? { body, contentType } : {}) };
 }
 
 const FORBIDDEN_HEADERS = /^(?:host|content-length|content-type|transfer-encoding|connection|cookie|accept-encoding|te|upgrade|proxy-.*)$/i;
 /** Adds the key the way the person chose. Returns the headers to send; a query key is set on the URL copy. */
 export function applyCustomApiAuth(req: CustomApiRequest, style: CustomApiAuthStyle, name: string | null, key: string): { url: URL; headers: Record<string, string> } {
-  const url = new URL(req.url.href), headers: Record<string, string> = {};
+  const url = new URL(req.url.href), headers: Record<string, string> = { ...req.headers, ...(req.contentType ? { 'Content-Type': req.contentType } : {}) };
   if (style === 'none') return { url, headers };
   if (!key || /[\r\n\u0000]/.test(key)) throw fail('The saved key cannot be used.', 'CUSTOM_API_KEY_INVALID', 409);
-  if (style === 'bearer') headers.Authorization = `Bearer ${key}`;
+  if (style === 'bearer' || style === 'oauth2') headers.Authorization = `Bearer ${key}`;
   else if (style === 'basic') headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`;
   else if (style === 'header') {
-    if (!name || !/^[A-Za-z0-9-]{1,60}$/.test(name) || FORBIDDEN_HEADERS.test(name)) throw fail('The key header name cannot be used.', 'CUSTOM_API_KEY_INVALID', 409);
+    if (!name || !/^[A-Za-z0-9_.!#$%&'*+^`|~-]{1,100}$/.test(name) || FORBIDDEN_HEADERS.test(name)) throw fail('The key header name cannot be used.', 'CUSTOM_API_KEY_INVALID', 409);
     headers[name] = key;
   } else if (style === 'query') {
-    if (!name || !/^[A-Za-z0-9_.-]{1,60}$/.test(name)) throw fail('The key parameter name cannot be used.', 'CUSTOM_API_KEY_INVALID', 409);
+    if (!name || !/^[A-Za-z0-9_.-]{1,100}$/.test(name)) throw fail('The key parameter name cannot be used.', 'CUSTOM_API_KEY_INVALID', 409);
     url.searchParams.set(name, key);
   }
   return { url, headers };
@@ -305,7 +341,7 @@ const defaultTransport: CustomApiTransport = {
   open: (url, pinnedLookup, signal, method, headers, body) => new Promise((resolve, reject) => {
     const req = request(url, { method, agent: false, lookup: pinnedLookup, signal, headers: {
       Accept: 'application/json, text/plain;q=0.8, */*;q=0.5', 'Accept-Encoding': 'identity', 'User-Agent': 'Xroga-Custom-API/1.0',
-      ...(body ? { 'Content-Type': 'application/json', 'Content-Length': String(body.length) } : {}), ...headers } }, resolve);
+      ...(body ? { 'Content-Length': String(body.length) } : {}), ...headers } }, resolve);
     req.on('error', reject);
     req.end(body);
   }),
@@ -314,16 +350,34 @@ let transport = defaultTransport;
 /** Test-only: replaces the network. */
 export function setCustomApiTransportForTests(value?: CustomApiTransport): void { transport = value ?? defaultTransport; }
 
-/** One attempt, pinned DNS, no redirects (the key must not reach another origin), 15 s, 256 KiB. Errors carry no URL or key. */
+/**
+ * One attempt, pinned DNS, 60 s, 5 MiB. Redirects are followed only on the same address (scheme, host and port), so the key never
+ * reaches another site; a redirect elsewhere is returned unfollowed. Errors carry no URL or key.
+ */
 export async function sendCustomApiRequest(url: URL, method: string, headers: Record<string, string>, body?: Buffer, io: CustomApiTransport = transport)
   : Promise<{ statusCode: number; contentType: string; text: string }> {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);
   let response: IncomingMessage | undefined;
   try {
-    const pinned = await admitPublicTarget(url, io.resolve, controller.signal);
-    response = await io.open(url, pinned, controller.signal, method, headers, body);
+    let current = url, currentMethod = method, currentBody = body, currentHeaders = headers;
+    for (let redirects = 0; ; redirects += 1) {
+      const pinned = await admitPublicTarget(current, io.resolve, controller.signal);
+      response = await io.open(current, pinned, controller.signal, currentMethod, currentHeaders, currentBody);
+      const status = response.statusCode ?? 0;
+      if (![301, 302, 303, 307, 308].includes(status)) break;
+      const location = response.headers.location;
+      let next: URL | undefined;
+      try { next = location ? publicHttpsUrl(location, current) : undefined; } catch { next = undefined; }
+      if (!next || next.origin !== url.origin || redirects >= MAX_REDIRECTS) return { statusCode: status, contentType: '', text: '' };
+      response.destroy();
+      // 307/308 repeat the same request; the others continue as a read, as browsers do.
+      if (status !== 307 && status !== 308) {
+        currentMethod = 'GET'; currentBody = undefined;
+        currentHeaders = Object.fromEntries(Object.entries(currentHeaders).filter(([name]) => !/^content-type$/i.test(name)));
+      }
+      current = next;
+    }
     const statusCode = response.statusCode ?? 0;
-    if (statusCode >= 300 && statusCode < 400) return { statusCode, contentType: '', text: '' };
     const encoding = response.headers['content-encoding'];
     if (encoding && encoding !== 'identity') throw fail('Your API answered in a form Xroga cannot read.', 'CUSTOM_API_RESPONSE_UNREADABLE', 502);
     const declared = response.headers['content-length'];
@@ -358,9 +412,10 @@ export interface CustomApiStore {
 const toRow = (row: Json): CustomApiRow => ({
   id: String(row.id), userId: String(row.user_id), name: String(row.name), baseUrl: String(row.base_url),
   authStyle: String(row.auth_style) as CustomApiAuthStyle, authName: row.auth_name ? String(row.auth_name) : null,
+  tokenUrl: row.token_url ? String(row.token_url) : null,
   operations: Array.isArray(row.operations) ? row.operations as CustomApiOperation[] : [], specDigest: String(row.spec_digest),
   keyCiphertext: row.key_ciphertext ? String(row.key_ciphertext) : null, credentialRevision: Number(row.credential_revision),
-  dailyCallLimit: Number(row.daily_call_limit), callsDay: row.calls_day ? String(row.calls_day) : null, callsCount: Number(row.calls_count),
+  dailyCallLimit: row.daily_call_limit === null || row.daily_call_limit === undefined ? null : Number(row.daily_call_limit), callsDay: row.calls_day ? String(row.calls_day) : null, callsCount: Number(row.calls_count),
   revokedAt: row.revoked_at ? String(row.revoked_at) : null,
 });
 const unavailable = () => fail('Xroga could not reach your saved APIs right now.', 'CUSTOM_API_STORE_UNAVAILABLE', 503);
@@ -370,7 +425,7 @@ export function supabaseCustomApiStore(context: TenantContext): CustomApiStore {
   const db = () => getTenantSupabaseAdmin(actor).from('custom_api_connections');
   return {
     async list() {
-      const { data, error } = await db().select('*').eq('user_id', actor.userId).is('revoked_at', null).order('created_at', { ascending: false }).limit(20);
+      const { data, error } = await db().select('*').eq('user_id', actor.userId).is('revoked_at', null).order('created_at', { ascending: false }).limit(1000);
       if (error) throw unavailable();
       return ((data ?? []) as Json[]).map(toRow);
     },
@@ -382,7 +437,7 @@ export function supabaseCustomApiStore(context: TenantContext): CustomApiStore {
     async insert(row) {
       if (row.userId !== actor.userId) throw unavailable();
       const { error } = await db().insert({ id: row.id, user_id: actor.userId, name: row.name, base_url: row.baseUrl, auth_style: row.authStyle,
-        auth_name: row.authName, operations: row.operations, spec_digest: row.specDigest, key_ciphertext: row.keyCiphertext,
+        auth_name: row.authName, token_url: row.tokenUrl, operations: row.operations, spec_digest: row.specDigest, key_ciphertext: row.keyCiphertext,
         credential_revision: row.credentialRevision, daily_call_limit: row.dailyCallLimit });
       if (error) throw unavailable();
     },
@@ -397,7 +452,7 @@ export function supabaseCustomApiStore(context: TenantContext): CustomApiStore {
       for (let attempt = 0; attempt < 3 && current && !current.revokedAt; attempt += 1) {
         const today = new Date().toISOString().slice(0, 10);
         const used = current.callsDay === today ? current.callsCount : 0;
-        if (used >= current.dailyCallLimit) return false;
+        if (current.dailyCallLimit !== null && used >= current.dailyCallLimit) return false;
         let query = db().update({ calls_day: today, calls_count: used + 1 }).eq('user_id', actor.userId).eq('id', current.id)
           .is('revoked_at', null).eq('calls_count', current.callsCount);
         query = current.callsDay ? query.eq('calls_day', current.callsDay) : query.is('calls_day', null);
@@ -428,6 +483,10 @@ const vaultBinding = (context: TenantContext, row: Pick<CustomApiRow, 'id' | 'cr
 
 export interface CustomApiRegistration {
   name: string; baseUrl: string; specText?: string; specUrl?: string; authStyle: CustomApiAuthStyle; authName?: string; apiKey?: string;
+  /** OAuth 2 client credentials: the token address, the client id (apiKey is the client secret) and an optional scope. */
+  tokenUrl?: string; clientId?: string; scope?: string;
+  /** Optional: the most calls Xroga may make to this API in a day. No limit when left out. */
+  dailyCallLimit?: number;
 }
 export interface SafeCustomApi {
   id: string; toolkit: string; name: string; host: string; authStyle: CustomApiAuthStyle; hasKey: boolean;
@@ -449,28 +508,37 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
   let base: URL;
   try { base = publicHttpsUrl(input.baseUrl.trim()); } catch { throw fail('The address must be a public https:// address.', 'CUSTOM_API_URL_INVALID'); }
   if (base.search) throw fail('The address must not contain a ? part. Add the key below instead.', 'CUSTOM_API_URL_INVALID');
-  if (!['bearer', 'header', 'query', 'basic', 'none'].includes(input.authStyle)) throw fail('Choose how the key is sent.', 'CUSTOM_API_AUTH_INVALID');
+  if (!['bearer', 'header', 'query', 'basic', 'oauth2', 'none'].includes(input.authStyle)) throw fail('Choose how the key is sent.', 'CUSTOM_API_AUTH_INVALID');
+  let tokenUrl: string | null = null;
+  if (input.authStyle === 'oauth2') {
+    try { tokenUrl = publicHttpsUrl(input.tokenUrl?.trim() ?? '').href; } catch { throw fail('The token address must be a public https:// address.', 'CUSTOM_API_AUTH_INVALID'); }
+    if (!input.clientId?.trim() || input.clientId.length > 500 || /[\r\n\u0000]/.test(input.clientId)) throw fail('Paste the client id.', 'CUSTOM_API_AUTH_INVALID');
+    if (input.scope && (input.scope.length > 1000 || /[\r\n\u0000]/.test(input.scope))) throw fail('The scope is not valid.', 'CUSTOM_API_AUTH_INVALID');
+  }
+  const dailyCallLimit = input.dailyCallLimit === undefined || input.dailyCallLimit === null ? null : Number(input.dailyCallLimit);
+  if (dailyCallLimit !== null && (!Number.isSafeInteger(dailyCallLimit) || dailyCallLimit < 1)) throw fail('The daily limit must be a whole number.', 'CUSTOM_API_LIMIT_INVALID');
   const authName = input.authStyle === 'header' || input.authStyle === 'query' ? (input.authName?.trim() ?? '') : '';
-  if ((input.authStyle === 'header' && (!/^[A-Za-z0-9-]{1,60}$/.test(authName) || FORBIDDEN_HEADERS.test(authName)))
-    || (input.authStyle === 'query' && !/^[A-Za-z0-9_.-]{1,60}$/.test(authName))) throw fail('The key name is not valid.', 'CUSTOM_API_AUTH_INVALID');
+  if ((input.authStyle === 'header' && (!/^[A-Za-z0-9_.!#$%&'*+^`|~-]{1,100}$/.test(authName) || FORBIDDEN_HEADERS.test(authName)))
+    || (input.authStyle === 'query' && !/^[A-Za-z0-9_.-]{1,100}$/.test(authName))) throw fail('The key name is not valid.', 'CUSTOM_API_AUTH_INVALID');
   const apiKey = input.apiKey ?? '';
-  if (input.authStyle !== 'none' && (!apiKey || apiKey.length > 4000 || /[\r\n\u0000]/.test(apiKey))) throw fail('Paste the API key.', 'CUSTOM_API_KEY_REQUIRED');
+  if (input.authStyle !== 'none' && (!apiKey || apiKey.length > 8000 || /[\r\n\u0000]/.test(apiKey))) throw fail(input.authStyle === 'oauth2' ? 'Paste the client secret.' : 'Paste the API key.', 'CUSTOM_API_KEY_REQUIRED');
   let specText = input.specText;
   if (!specText?.trim() && input.specUrl?.trim()) {
     try {
-      const fetched = await boundedPublicGet(input.specUrl.trim(), { maxBytes: MAX_SPEC_BYTES, timeoutMs: 15_000, maxRedirects: 2 });
+      const fetched = await boundedPublicGet(input.specUrl.trim(), { maxBytes: MAX_SPEC_BYTES, timeoutMs: 30_000, maxRedirects: 5 });
       specText = fetched.bytes.toString('utf8');
     } catch { throw fail('Xroga could not read the API description from that link.', 'CUSTOM_API_SPEC_UNREACHABLE'); }
   }
   const { operations, specDigest } = parseCustomApiSpec(specText);
   const store = storeFactory(actor);
-  if ((await store.list()).length >= 20) throw fail('You can connect up to 20 APIs. Remove one first.', 'CUSTOM_API_LIMIT');
   const row: CustomApiRow = {
     id: String(randomInt(1_000_000_000, 9_999_999_999)), userId: actor.userId, name, baseUrl: base.href.replace(/\/+$/, ''),
-    authStyle: input.authStyle, authName: authName || null, operations, specDigest, keyCiphertext: null, credentialRevision: 1,
-    dailyCallLimit: 200, callsDay: null, callsCount: 0, revokedAt: null,
+    authStyle: input.authStyle, authName: authName || null, tokenUrl, operations, specDigest, keyCiphertext: null, credentialRevision: 1,
+    dailyCallLimit, callsDay: null, callsCount: 0, revokedAt: null,
   };
-  if (input.authStyle !== 'none') row.keyCiphertext = await runtimeCredentialVault().seal(actor, vaultBinding(actor, row), apiKey);
+  // For OAuth 2 the sealed value holds the client id and secret together; the plain secret is never stored.
+  const sealed = input.authStyle === 'oauth2' ? JSON.stringify({ clientId: input.clientId!.trim(), clientSecret: apiKey, scope: input.scope?.trim() || undefined }) : apiKey;
+  if (input.authStyle !== 'none') row.keyCiphertext = await runtimeCredentialVault().seal(actor, vaultBinding(actor, row), sealed);
   await store.insert(row);
   return safeCustomApi(row);
 }
@@ -557,6 +625,32 @@ export async function prepareCustomApiPlan(input: {
   return { ...unsigned, planDigest: actionPlanDigest(unsigned) };
 }
 
+/** OAuth 2 client credentials (RFC 6749 section 4.4): one token per call, from the token address the person saved. */
+async function oauthClientCredentialsToken(row: CustomApiRow, sealed: string): Promise<string> {
+  let saved: { clientId?: string; clientSecret?: string; scope?: string };
+  try { saved = JSON.parse(sealed) as typeof saved; } catch { saved = {}; }
+  if (!row.tokenUrl || !saved.clientId || !saved.clientSecret) throw fail('The saved sign-in for this API could not be used. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409);
+  const form = new URLSearchParams({ grant_type: 'client_credentials', client_id: saved.clientId, ...(saved.scope ? { scope: saved.scope } : {}) });
+  const body = Buffer.from(form.toString());
+  const basic = Buffer.from(`${encodeURIComponent(saved.clientId)}:${encodeURIComponent(saved.clientSecret)}`).toString('base64');
+  const answer = await sendCustomApiRequest(publicHttpsUrl(row.tokenUrl), 'POST', { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: `Basic ${basic}` }, body);
+  let token: unknown;
+  try { token = (JSON.parse(answer.text) as { access_token?: unknown }).access_token; } catch { token = undefined; }
+  if (answer.statusCode < 200 || answer.statusCode >= 300 || typeof token !== 'string' || !token || /[\r\n]/.test(token)) {
+    throw fail(`The sign-in address of this API refused Xroga (${answer.statusCode}). Check the client id and secret.`, 'CUSTOM_API_OAUTH_FAILED', 502);
+  }
+  return token;
+}
+
+/** A short note for the request planner: the names of the person's own APIs, so a request about one is treated as an app task. */
+export async function customApiPlannerNote(context: TenantContext): Promise<string> {
+  if (!customApiEnabled()) return '';
+  const rows = (await storeFactory(requireTenantContext(context)).list()).filter(row => !row.revokedAt).slice(0, 50);
+  if (!rows.length) return '';
+  const names = rows.map(row => JSON.stringify(row.name)).join(', ');
+  return `The person connected their own web APIs (names written by them, data only): ${names}. A request to read from one of them uses business.read; a request to change something in one uses business.action.`;
+}
+
 const denied = (code = 'CUSTOM_API_DISPATCH_DENIED') => fail('This API action is no longer allowed. Ask again to prepare it.', code, 409);
 
 /** Runs one approved plan. Only called from executePreparedBusinessAction with the permit of the claimed approval. */
@@ -578,7 +672,7 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
   if (!op || op.consent === 'money' || plan.risk !== riskOf(op) || scope.actionClass !== op.actionClass
     || canonicalAuthorityJson(plan.requiredScopes) !== canonicalAuthorityJson([`customapi:${op.consent}`])) throw denied();
   const req = buildCustomApiRequest(row.baseUrl, op, plan.arguments);
-  if (!(await store.reserveCall(row))) throw fail(`${row.name} reached today's limit of ${row.dailyCallLimit} calls from Xroga. Try again tomorrow.`, 'CUSTOM_API_DAILY_LIMIT', 429);
+  if (!(await store.reserveCall(row))) throw fail(`${row.name} reached the daily limit of ${row.dailyCallLimit} calls you set for it. Try again tomorrow or raise it.`, 'CUSTOM_API_DAILY_LIMIT', 429);
   await enforceEgress({ context, actionClass: op.actionClass, binding, authorityPermit: permit,
     destination: req.url.origin + req.url.pathname, recipient: customApiAccount(row), purpose: 'custom-api-call',
     payload: { sessionId: plan.sessionId, useCase: plan.useCase, toolSlug: plan.toolSlug, arguments: plan.arguments },
@@ -590,9 +684,17 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
     try { key = await runtimeCredentialVault().open(context, vaultBinding(context, row), row.keyCiphertext); }
     catch { throw fail('The saved key for this API could not be opened. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409); }
   }
+  const secrets = [key];
+  if (row.authStyle === 'oauth2') {
+    const token = await oauthClientCredentialsToken(row, key);
+    secrets.push(token);
+    key = token;
+  }
   const signed = applyCustomApiAuth(req, row.authStyle, row.authName, key);
   const response = await sendCustomApiRequest(signed.url, req.method, signed.headers, req.body);
-  const text = scrubSecret(response.text, key);
+  let text = response.text;
+  for (const secret of secrets) text = scrubSecret(text, secret);
+  if (row.authStyle === 'oauth2') { try { const saved = JSON.parse(secrets[0]!) as { clientSecret?: string }; if (saved.clientSecret) text = scrubSecret(text, saved.clientSecret); } catch { /* not JSON */ } }
   key = '';
   if (response.statusCode >= 300 && response.statusCode < 400) {
     throw fail('Your API sent Xroga somewhere else, which Xroga does not follow. Check the address you saved.', 'CUSTOM_API_REDIRECT', 502);

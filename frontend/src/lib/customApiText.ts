@@ -1,6 +1,6 @@
 // Pure types and wording for custom APIs (RFC-004); no browser or network imports, so tests can load it.
 /** A custom API the person connected (RFC-004). The server never sends the key, only whether one is saved. */
-export type CustomApiAuthStyle = 'bearer' | 'header' | 'query' | 'basic' | 'none';
+export type CustomApiAuthStyle = 'bearer' | 'header' | 'query' | 'basic' | 'oauth2' | 'none';
 export interface SafeCustomApi {
   id: string;
   toolkit: string;
@@ -18,6 +18,9 @@ export interface CustomApiInput {
   authStyle: CustomApiAuthStyle;
   authName?: string;
   apiKey?: string;
+  tokenUrl?: string;
+  clientId?: string;
+  scope?: string;
 }
 
 export const CUSTOM_API_AUTH_CHOICES: Array<{ value: CustomApiAuthStyle; label: string; needsName: boolean }> = [
@@ -25,6 +28,7 @@ export const CUSTOM_API_AUTH_CHOICES: Array<{ value: CustomApiAuthStyle; label: 
   { value: 'header', label: 'In a header I name', needsName: true },
   { value: 'query', label: 'In the address, as a parameter I name', needsName: true },
   { value: 'basic', label: 'As user:password (Basic)', needsName: false },
+  { value: 'oauth2', label: 'Sign in with a client id and secret (OAuth 2)', needsName: false },
   { value: 'none', label: 'No key needed', needsName: false },
 ];
 

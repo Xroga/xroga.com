@@ -1,4 +1,5 @@
 import { readerPlaceRule } from '../ai/readerContext.js';
+import { customApiPlannerNote } from '../services/integrations/customApi.js';
 import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
 import { publicWorkspaceResearchAnswer } from '../ai/researchAnswer.js';
 import {readModelResult} from '../services/integrations/modelResult.js';
@@ -528,7 +529,11 @@ router.post(
       res.once('close', onGone);
       const tenant = requireTenantContext(req.tenantContext);
       // The person's saved notes are read while the plan is prepared; a failure simply leaves them out.
-      const savedNotes = await loadMemoryBlock(tenant, 'chat', message);
+      // The names of the person's own connected APIs (RFC-004) are read at the same time, so the planner knows them; no added wait.
+      const [savedNotes, customApis] = await Promise.all([
+        loadMemoryBlock(tenant, 'chat', message),
+        customApiPlannerNote(tenant).catch(() => ''),
+      ]);
       const plan =
         await planSemanticRequest(
           {
@@ -536,6 +541,7 @@ router.post(
             signal: gone.signal,
             tenantContext: tenant,
             savedNotes,
+            customApis,
 
             message,
 

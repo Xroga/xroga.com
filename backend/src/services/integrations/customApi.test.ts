@@ -11,7 +11,7 @@ import { runsWithoutAsking } from './standingConsent.js';
 import { businessActionAuthorityScope } from './businessAction.js';
 import {
   applyCustomApiAuth, buildCustomApiRequest, classifyCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
-  parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, scrubSecret, sendCustomApiRequest, setCustomApiReceiptStoreForTests,
+  customApiPlannerNote, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, scrubSecret, sendCustomApiRequest, setCustomApiReceiptStoreForTests,
   setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
 
@@ -37,7 +37,7 @@ function memoryStore(context: TenantContext): CustomApiStore {
       const current = mine().find(item => item.id === row.id)!;
       const today = new Date().toISOString().slice(0, 10);
       const used = current.callsDay === today ? current.callsCount : 0;
-      if (used >= current.dailyCallLimit) return false;
+      if (current.dailyCallLimit !== null && used >= current.dailyCallLimit) return false;
       current.callsDay = today; current.callsCount = used + 1; return true;
     },
   };
@@ -115,7 +115,8 @@ test('a request uses declared parameters only and never leaves the base URL', ()
   assert.throws(() => buildCustomApiRequest(base, op('UPDATE_ITEM'), { id: '..' }), /missing/);
   assert.throws(() => buildCustomApiRequest(base, op('LIST_ORDERS'), { limit: 5, url: 'https://evil.example.net' }), /does not have/);
   assert.throws(() => buildCustomApiRequest(base, op('CREATE_ITEM'), {}), /missing/);
-  assert.throws(() => buildCustomApiRequest(base, op('CREATE_ITEM'), { requestBody: { title: 'x'.repeat(40_000) } }), /too large/);
+  assert.equal(buildCustomApiRequest(base, op('CREATE_ITEM'), { requestBody: { title: 'x'.repeat(40_000) } }).body!.length > 40_000, true);
+  assert.throws(() => buildCustomApiRequest(base, op('CREATE_ITEM'), { requestBody: { title: 'x'.repeat(1_100_000) } }), /too large/);
   const generic = parseCustomApiSpec(undefined).operations[0]!;
   assert.equal(buildCustomApiRequest(base, generic, { path: '/status', query: { full: true } }).url.href, 'https://api.example.com/v1/status?full=true');
   for (const path of ['/../admin', '//evil.example.net/x', 'status', '/a/./b', '/x?y=1']) {
@@ -124,7 +125,7 @@ test('a request uses declared parameters only and never leaves the base URL', ()
 });
 
 test('the key is attached only by the adapter, the chosen way, and echoes of it are hidden', () => {
-  const req = { url: new URL('https://api.example.com/v1/orders'), method: 'GET' as const };
+  const req = { url: new URL('https://api.example.com/v1/orders'), method: 'GET' as const, headers: {} };
   assert.equal(applyCustomApiAuth(req, 'bearer', null, KEY).headers.Authorization, `Bearer ${KEY}`);
   assert.equal(applyCustomApiAuth(req, 'header', 'X-Api-Key', KEY).headers['X-Api-Key'], KEY);
   assert.equal(applyCustomApiAuth(req, 'query', 'api_key', KEY).url.searchParams.get('api_key'), KEY);
@@ -152,12 +153,15 @@ test('Full access runs everyday API changes; delete, sending and sharing still a
   assert.equal(runsWithoutAsking({ ...plan('everyday'), forceConfirmation: true }, 'full_access'), false);
 });
 
-function stubTransport(reply: { status: number; body: string; headers?: Record<string, string> }, address = '93.184.216.34') {
+type Reply = { status: number; body: string; headers?: Record<string, string> };
+function stubTransport(first: Reply | Reply[], address = '93.184.216.34') {
+  const replies = Array.isArray(first) ? [...first] : [first];
   const seen: Array<{ url: string; method: string; headers: Record<string, string>; body?: string }> = [];
   const io: CustomApiTransport = {
     resolve: async () => [{ address, family: 4 }],
     open: async (url, _lookup, _signal, method, headers, body) => {
       seen.push({ url: url.href, method, headers, ...(body ? { body: body.toString() } : {}) });
+      const reply = replies.length > 1 ? replies.shift()! : replies[0]!;
       const message = Readable.from([Buffer.from(reply.body)]) as unknown as IncomingMessage;
       Object.assign(message, { statusCode: reply.status, headers: { 'content-type': 'application/json', ...reply.headers } });
       return message;
@@ -194,6 +198,7 @@ test('registration seals the key, returns only safe fields and needs the flag', 
   assert.ok(row.keyCiphertext?.startsWith('vault:v3:'));
   assert.ok(!JSON.stringify(row).includes(KEY), 'the stored row has no plain key');
   assert.equal(row.baseUrl, 'https://api.example.com/v1');
+  assert.equal(row.dailyCallLimit, null, 'no daily limit by default');
 });
 
 test('only the owner sees their API, and money operations are never offered', async () => {
@@ -228,6 +233,7 @@ test('an approved plan calls the API once with the key, and the result never con
   assert.equal(plan.risk, 'write');
   assert.ok(!JSON.stringify(plan).includes(KEY), 'the plan never holds the key');
   const { io, seen } = stubTransport({ status: 201, body: JSON.stringify({ id: 'it_1', echo: KEY }) });
+  assert.equal(row.callsCount, 0);
   setCustomApiTransportForTests(io);
   try {
     const result = await claimAndRun(context, plan);
@@ -256,10 +262,12 @@ test('an approved plan calls the API once with the key, and the result never con
     // Without a permit nothing runs.
     await assert.rejects(executeCustomApiPlan(owner, plan, undefined));
 
-    // The daily limit is durable and stops calls.
-    row.callsCount = row.dailyCallLimit;
+    // There is no daily limit unless the person sets one; a limit they set is durable and stops calls.
+    row.dailyCallLimit = 5;
+    row.callsCount = 5;
     const limited = await prepareCustomApiPlan({ context, slug, arguments: { requestBody: { title: 'Lamp' } }, useCase: 'create' });
-    await assert.rejects(claimAndRun(context, limited), /today's limit/);
+    await assert.rejects(claimAndRun(context, limited), /daily limit of 5 calls you set/);
+    row.dailyCallLimit = null;
   } finally {
     setCustomApiTransportForTests();
   }
@@ -276,4 +284,99 @@ test('a removed API fails its earlier approvals closed', async () => {
   setCustomApiTransportForTests(io);
   try { await assert.rejects(claimAndRun(context, plan), /no longer allowed/); } finally { setCustomApiTransportForTests(); }
   assert.equal(seen.length, 0);
+});
+
+test('YAML specs, header parameters and form bodies are read from the description', () => {
+  const yamlSpec = [
+    'openapi: 3.0.3',
+    'paths:',
+    '  /tickets:',
+    '    post:',
+    '      operationId: createTicket',
+    '      summary: Open a ticket',
+    '      parameters:',
+    '        - name: X-Workspace',
+    '          in: header',
+    '          required: true',
+    '          schema: { type: string }',
+    '        - name: Authorization',
+    '          in: header',
+    '      requestBody:',
+    '        content:',
+    '          application/x-www-form-urlencoded:',
+    '            schema: { type: object, properties: { title: { type: string } } }',
+  ].join('\n');
+  const { operations } = parseCustomApiSpec(yamlSpec);
+  const op = operations[0]!;
+  assert.equal(op.key, 'CREATE_TICKET');
+  assert.deepEqual(op.parameters.map(param => [param.name, param.in]), [['X-Workspace', 'header']], 'an Authorization parameter is never taken from a spec');
+  const req = buildCustomApiRequest('https://api.example.com', op, { 'X-Workspace': 'team-1', requestBody: { title: 'Broken lamp', tags: ['a', 'b'] } });
+  assert.equal(req.headers['X-Workspace'], 'team-1');
+  assert.equal(req.contentType, 'application/x-www-form-urlencoded');
+  assert.equal(req.body!.toString(), 'title=Broken+lamp&tags=a&tags=b');
+  assert.throws(() => buildCustomApiRequest('https://api.example.com', op, { 'X-Workspace': 'a\r\nHost: evil' }), /not valid/);
+  const signed = applyCustomApiAuth(req, 'bearer', null, KEY);
+  assert.equal(signed.headers['Content-Type'], 'application/x-www-form-urlencoded');
+  assert.equal(signed.headers.Authorization, `Bearer ${KEY}`);
+  assert.throws(() => parseCustomApiSpec('a: [unclosed'), /JSON or YAML/);
+});
+
+test('redirects are followed on the same address only, so the key never reaches another site', async () => {
+  const url = new URL('https://api.example.com/v1/items');
+  const same = stubTransport([{ status: 307, body: '', headers: { location: '/v1/items/new' } }, { status: 201, body: '{"ok":true}' }]);
+  const result = await sendCustomApiRequest(url, 'POST', { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, Buffer.from('{}'), same.io);
+  assert.equal(result.statusCode, 201);
+  assert.deepEqual(same.seen.map(item => [item.url, item.method, item.body]), [['https://api.example.com/v1/items', 'POST', '{}'], ['https://api.example.com/v1/items/new', 'POST', '{}']]);
+  const moved = stubTransport([{ status: 303, body: '', headers: { location: '/v1/items/1' } }, { status: 200, body: '{}' }]);
+  await sendCustomApiRequest(url, 'POST', { 'Content-Type': 'application/json' }, Buffer.from('{}'), moved.io);
+  assert.equal(moved.seen[1]!.method, 'GET');
+  assert.equal(moved.seen[1]!.body, undefined);
+  assert.equal(moved.seen[1]!.headers['Content-Type'], undefined);
+  const away = stubTransport({ status: 302, body: '', headers: { location: 'https://evil.example.net/steal' } });
+  assert.equal((await sendCustomApiRequest(url, 'GET', { Authorization: `Bearer ${KEY}` }, undefined, away.io)).statusCode, 302);
+  assert.equal(away.seen.length, 1);
+});
+
+test('OAuth 2 client credentials: the secret is sealed, a token is fetched per call and neither reaches the result', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(stranger);
+  const secret = 'oauth_client_secret_synthetic_987654';
+  await assert.rejects(registerCustomApi(context, { name: 'Tickets', baseUrl: 'https://tickets.example.com', authStyle: 'oauth2', tokenUrl: 'http://auth.example.com/token', clientId: 'c1', apiKey: secret }), /token address/);
+  const api = await registerCustomApi(context, { name: 'Tickets', baseUrl: 'https://tickets.example.com', authStyle: 'oauth2',
+    tokenUrl: 'https://auth.example.com/oauth/token', clientId: 'client-1', scope: 'tickets.read', apiKey: secret });
+  const row = table.find(item => item.id === api.id)!;
+  assert.ok(!JSON.stringify(row).includes(secret));
+  const plan = await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_GET_REQUEST`, arguments: { path: '/tickets' }, useCase: 'list tickets' });
+  const token = 'access_token_synthetic_abcdef123456';
+  const { io, seen } = stubTransport([
+    { status: 200, body: JSON.stringify({ access_token: token, token_type: 'Bearer', expires_in: 3600 }) },
+    { status: 200, body: JSON.stringify([{ id: 1, note: `token ${token} secret ${secret}` }]) },
+  ]);
+  setCustomApiTransportForTests(io);
+  try {
+    const result = await claimAndRun(context, plan);
+    assert.equal(seen[0]!.url, 'https://auth.example.com/oauth/token');
+    assert.equal(seen[0]!.body, 'grant_type=client_credentials&client_id=client-1&scope=tickets.read');
+    assert.equal(seen[0]!.headers.Authorization, `Basic ${Buffer.from(`client-1:${secret}`).toString('base64')}`);
+    assert.equal(seen[1]!.url, 'https://tickets.example.com/tickets');
+    assert.equal(seen[1]!.headers.Authorization, `Bearer ${token}`);
+    const text = JSON.stringify(result);
+    assert.ok(!text.includes(token) && !text.includes(secret));
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('there is no limit on how many APIs a person connects, and the planner learns their names', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(stranger);
+  for (let index = 0; index < 22; index += 1) {
+    await registerCustomApi(context, { name: `Service ${index}`, baseUrl: `https://s${index}.example.com`, authStyle: 'none' });
+  }
+  assert.ok((await memoryStore(context).list()).length >= 22);
+  const note = await customApiPlannerNote(context);
+  assert.match(note, /"Service 0"/);
+  assert.match(note, /business\.read/);
+  assert.equal(await customApiPlannerNote(ctx('33333333-3333-4333-8333-333333333333')), '');
+  delete process.env.XROGA_CUSTOM_API;
+  assert.equal(await customApiPlannerNote(context), '');
+  process.env.XROGA_CUSTOM_API = 'on';
 });

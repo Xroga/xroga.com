@@ -25,12 +25,16 @@ orchestrator, scheduler or agent loop (INV-01/INV-02):
 
 ### Registration (Plugins → Custom)
 
-The signed-in person submits: a name, a base URL, an optional OpenAPI 3 / Swagger 2 spec (JSON, pasted or a public
-`https` link), how the key is sent (Bearer, a named header, a query parameter, Basic, or none) and the key.
+The signed-in person submits: a name, a base URL, an optional OpenAPI 3 / Swagger 2 spec (JSON or YAML, pasted or a
+public `https` link), how the key is sent (Bearer, a named header, a query parameter, Basic, OAuth 2 client credentials,
+or none) and the key (for OAuth 2: token address, client id, client secret, optional scope). An optional daily call
+limit can be set; there is none by default.
 
 - The base URL must be a public `https` URL with no user, password or port (`publicHttpsUrl`).
-- A spec link is fetched credential-free through `boundedPublicGet` (1 MiB, 15 s).
-- At most 60 operations are kept. Without a spec, four generic operations are offered (read, create, change, delete
+- A spec link is fetched credential-free through `boundedPublicGet` (10 MiB, 30 s). YAML is read with the `yaml` library
+  (eemeli/yaml, ISC, already in the lock) with a small alias cap.
+- Up to 1000 operations are kept; there is no limit on how many APIs a person connects. JSON, form and text request
+  bodies and header parameters are supported (never an `Authorization` header from a spec). Without a spec, four generic operations are offered (read, create, change, delete
   a path under the base URL).
 - The key is sealed with the CredentialVault (`provider: custom-api`, `credentialType: api-key`, record and revision
   bound) before it is stored. The plain key is never returned, logged, put in a plan, a card, a model prompt or an error.
@@ -70,11 +74,13 @@ nothing because every lookup is owner-scoped. RLS is on and only `service_role` 
 2. The row is loaded for the owner; it must be active and at the same credential revision.
 3. The request is built only from declared parameters; path values are URL-encoded; the final URL must keep the base
    URL's origin and path prefix. Body at most 32 KiB.
-4. A durable daily call counter is reserved (default 200 per API per day, compare-and-set on the row).
+4. The call is counted on the row; a daily limit applies only if the person set one (compare-and-set).
 5. `enforceEgress` writes its receipt (`SERVER_REGISTERED`, the exact binding) and the permit is consumed.
 6. Only then is the key opened from the vault and attached by the adapter. DNS is resolved once and pinned
-   (`admitPublicTarget`); private, loopback and link-local addresses are refused; redirects are never followed (the key
-   must not reach another origin); 15 s deadline; 256 KiB response.
+   (`admitPublicTarget`); private, loopback and link-local addresses are refused; redirects are followed only on the same
+   scheme, host and port, at most 5 (the key must not reach another origin); 60 s deadline; 5 MiB response, 1 MiB body.
+   For OAuth 2 a token is fetched from the saved token address (client credentials) for each call; secret and token
+   are both scrubbed from the result.
 7. Any occurrence of the key in the response is replaced before the result reaches the model or the card. Errors say
    only the status code, never the URL, headers, key or body.
 
@@ -99,7 +105,7 @@ flag is off. No change to existing tables.
 - Auth/tenant: owner-scoped table and lookups; no new role.
 - Approval: existing confirmation records and card; no new grant type.
 - Credentials: new vault credential type `custom-api/api-key`.
-- Egress: new fixed-origin credentialed adapter, DNS-pinned, no redirects.
+- Egress: new fixed-origin credentialed adapter, DNS-pinned, same-origin redirects only.
 - Cost/billing: no new charges; existing model reservation; daily call cap.
 
 ## Rollout and rollback
@@ -110,6 +116,13 @@ flag is off. No change to existing tables.
 
 ## Known gaps (not PASS)
 
-- No live verification against a real third-party API yet; unit tests use a stub transport.
-- YAML specs are not read (JSON only); OAuth-protected APIs are not supported (static keys only).
-- Money operations are excluded rather than offered with a spend binding.
+- Live check (2026-12-23, `backend/scripts/custom-api-live-check.ts`) passed 20/20 against the real Swagger Petstore
+  (YAML spec by link, header key, read, create, delete) and httpbin (Bearer key received and hidden in the echo, query,
+  same-site redirect followed, off-site redirect refused, 404 text). Stand-ins: in-memory table and receipts, the
+  operation picked by the script instead of the selector model. Not yet run in the deployed app with a real database.
+- OAuth 2 is client credentials only (no browser sign-in flow); the token is fetched per call, not cached.
+- File uploads (binary bodies) are not sent from chat.
+- Money operations are excluded rather than offered with a spend binding. Kept on purpose: the authority layer requires a
+  spend binding for them (INV-07), and offering them without one would mislabel a payment as another action.
+- Kept on purpose (not limits but protections): the key stays sealed, each person sees only their own APIs, private and
+  local addresses are refused, delete/sending/sharing always ask, and redirects never carry the key to another site.
