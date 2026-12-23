@@ -35,11 +35,14 @@ export function openDestination(value: unknown, key = ''): string | null {
   return null;
 }
 
+/** A sheet would calculate this, also behind spaces or control characters. A plain signed number is only a number. */
+const startsLikeFormula = (text: string) => /^[\s\p{Cc}]*[=+@-]/u.test(text) && !/^\s*[+-]?\d+(?:[.,]\d+)*\s*%?\s*$/.test(text);
+
 /** Puts the written text in its places. In a table, text that starts like a formula stays text. */
 export function fillFields(value: unknown, fields: Record<string, string>, table = false): unknown {
   if (typeof value === 'string') {
     const filled = value.replace(FIELD, (_whole, name: string) => fields[name] ?? '');
-    return table && filled !== value && /^[=+@]/.test(filled) ? `'${filled}` : filled;
+    return table && filled !== value && startsLikeFormula(filled) ? `'${filled}` : filled;
   }
   if (Array.isArray(value)) return value.map((item) => fillFields(item, fields, table));
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, fillFields(item, fields, table)]));

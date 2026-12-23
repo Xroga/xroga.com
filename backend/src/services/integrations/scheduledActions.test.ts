@@ -8,6 +8,9 @@ test('only the text of a run is filled in, and a formula in a sheet stays text',
   assert.deepEqual(fieldsIn(row), ['date', 'price']);
   assert.deepEqual(fillFields(row, { date: '23 Dec', price: '=IMPORTXML("x")' }, true), { spreadsheet_id: 'abc', values: [['23 Dec', '\'=IMPORTXML("x")', 'fixed']] });
   assert.deepEqual(fillFields({ text: '{{news}}' }, { news: '@team hello' }), { text: '@team hello' });
+  const cell = (text: string) => fillFields('{{v}}', { v: text }, true);
+  for (const formula of ['=1+1', ' =1+1', '\t=1+1', '\u0000@SUM(A1)', '-1+cmd()', '+HYPERLINK("x")', '-A1']) assert.equal(cell(formula), `'${formula}`);
+  for (const plain of ['-5', '-1,250.50', '+3 %', '12', 'up - then down']) assert.equal(cell(plain), plain);
   // Text that itself looks like a place to fill in is not filled in again.
   assert.deepEqual(fillFields({ text: '{{a}}' }, { a: '{{b}}', b: 'secret' }), { text: '{{b}}' });
 });
