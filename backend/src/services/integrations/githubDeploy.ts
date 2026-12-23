@@ -1382,3 +1382,97 @@ export async function rollbackRepoToCommit(userId:string,repoName:string,commitS
  const {prepareGitHubRestore}=await import('./githubPublication.js');
  return prepareGitHubRestore(userId,repoName,commitSha,branch,tenantContext);
 }
+
+/** Files that are never source text, told by their name, so they take no place among the files that are read. */
+const NOT_TEXT = /\.(?:png|jpe?g|gif|webp|avif|ico|bmp|tiff?|psd|woff2?|ttf|otf|eot|mp[34]|m4[av]|mov|webm|wav|ogg|flac|zip|gz|tgz|bz2|xz|7z|rar|jar|war|class|exe|dll|so|dylib|wasm|bin|dat|pdf|docx?|xlsx?|pptx?|sqlite3?|db|map|lockb|pyc|parquet)$|(?:^|\/)(?:node_modules|dist|build|vendor|\.next|coverage)\/|(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|composer\.lock|Cargo\.lock|poetry\.lock)$|\.min\.(?:js|css)$/i;
+
+const HELD_BLOB_CHARACTERS = 48_000_000;
+/**
+ * File contents by their Git id, which changes whenever the content does, so what is held is never out of date. Each
+ * is held for one account and one repository, and is only used after GitHub has listed it for that account just now.
+ */
+const heldBlobs = new Map<string, string | null>();
+let heldCharacters = 0;
+function holdBlob(key: string, content: string | null) {
+  if (heldBlobs.has(key)) return;
+  heldBlobs.set(key, content);
+  heldCharacters += content?.length ?? 0;
+  for (const [oldest, body] of heldBlobs) {
+    if (heldCharacters <= HELD_BLOB_CHARACTERS || oldest === key) break;
+    heldBlobs.delete(oldest);
+    heldCharacters -= body?.length ?? 0;
+  }
+}
+
+export interface RepositorySnapshot {
+  files: ProjectFile[];
+  /** Source files of the branch that were not read, by path. Nothing is left out without being named here. */
+  unread: string[];
+  /** GitHub itself did not list every file. */
+  partial: boolean;
+}
+
+/**
+ * The source files of a branch, with the names of any that were not read. A file already read at the same content is not
+ * downloaded again, so a second lookup in the same repository costs two requests instead of eighty. `first` names files
+ * that must be read whatever the limits.
+ */
+export async function readRepositorySnapshot(
+  userId: string, repoName: string, branch: string, tenantContext: TenantContext | undefined,
+  wanted: { files: number; bytes: number; first?: readonly string[]; rank?: (path: string) => number },
+): Promise<RepositorySnapshot> {
+  requireResourceOwner(requireTenantContext(tenantContext), userId);
+  const integration = await getIntegration(userId);
+  if (!integration?.access_token) throw new Error('GitHub not connected');
+  const { owner, repo } = parseRepoName(repoName);
+  const token = integration.access_token;
+  const source = await createGitHubSourceReader(userId, token, `${owner}/${repo}`, tenantContext);
+  const branchRes = await source.request(token, `/repos/${owner}/${repo}/branches/${encodeURIComponent(branch)}`);
+  if (!branchRes.ok) throw new Error(`GitHub branch lookup failed: ${branchRes.status}`);
+  const treeSha = ((await branchRes.json()) as { commit?: { commit?: { tree?: { sha?: string } } } }).commit?.commit?.tree?.sha;
+  if (!treeSha) throw new Error('GitHub branch did not expose a source tree');
+  const treeRes = await source.request(token, `/repos/${owner}/${repo}/git/trees/${encodeURIComponent(treeSha)}?recursive=1`);
+  if (!treeRes.ok) throw new Error(`GitHub tree lookup failed: ${treeRes.status}`);
+  const tree = (await treeRes.json()) as { truncated?: boolean; tree?: Array<{ path?: string; type?: string; sha?: string; size?: number }> };
+
+  const first = new Set(wanted.first ?? []);
+  const rank = (path: string) => (first.has(path) ? -1 : wanted.rank?.(path) ?? 0);
+  const listed = (tree.tree ?? [])
+    .filter((entry): entry is { path: string; type: 'blob'; sha: string; size?: number } =>
+      entry.type === 'blob' && Boolean(entry.path) && Boolean(entry.sha) && (first.has(entry.path!) || !NOT_TEXT.test(entry.path!)))
+    .sort((a, b) => rank(a.path) - rank(b.path) || a.path.split('/').length - b.path.split('/').length || (a.size ?? 0) - (b.size ?? 0) || a.path.localeCompare(b.path));
+
+  const chosen: typeof listed = [], unread: string[] = [];
+  let bytes = 0;
+  for (const entry of listed) {
+    const size = entry.size ?? 0;
+    const fits = size <= UNIVERSAL_REPOSITORY_FILE_BYTES && (first.has(entry.path) || (chosen.length < wanted.files && bytes + size <= wanted.bytes));
+    if (!fits) { unread.push(entry.path); continue; }
+    chosen.push(entry);
+    bytes += size;
+  }
+  const contents = new Array<string | null | undefined>(chosen.length);
+  let next = 0;
+  // A steady number are read at once: the next starts when any one ends, so one slow file does not hold up a whole group.
+  await Promise.all(Array.from({ length: Math.min(12, chosen.length) }, async () => {
+    while (next < chosen.length) {
+      const index = next++, entry = chosen[index]!, key = `${userId}\n${owner}/${repo}\n${entry.sha}`.toLowerCase();
+      if (heldBlobs.has(key)) { contents[index] = heldBlobs.get(key)!; continue; }
+      const response = await source.request(token, `/repos/${owner}/${repo}/git/blobs/${encodeURIComponent(entry.sha)}`);
+      if (!response.ok) continue;
+      const blob = (await response.json()) as { content?: string; encoding?: string };
+      // An empty file is a real file; only content that is not text is left out.
+      const content = blob.content === '' ? '' : decodeRepositoryTextBlob(blob.content ?? '', blob.encoding);
+      holdBlob(key, content);
+      contents[index] = content;
+    }
+  }));
+  await source.assertCurrent();
+  const files: ProjectFile[] = [];
+  chosen.forEach((entry, index) => {
+    const content = contents[index];
+    if (typeof content === 'string') files.push({ path: entry.path, content });
+    else if (content === undefined) unread.push(entry.path);
+  });
+  return { files, unread, partial: tree.truncated === true };
+}

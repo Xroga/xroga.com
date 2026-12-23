@@ -597,7 +597,8 @@ router.post('/push-build', async (req: AuthRequest, res) => {
     projectName: z.string().max(200).optional(),
     files: z
       .array(z.object({ path: z.string().min(1).max(260), content: z.string() }))
-      .max(40)
+      // As many as one Builder change can hold: a rename across a repository is one change and one approval.
+      .max(300)
       .optional(),
     incremental: z.boolean().optional(),
     /** Paths created by the last Xroga turn that an inverse write must remove. */

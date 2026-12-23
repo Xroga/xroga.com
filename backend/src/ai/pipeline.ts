@@ -90,6 +90,7 @@ import {
   readFileTexts,
   type ChatAttachment,
 } from './attachments.js';
+import { honestQuotes } from './documentText.js';
 import {
   assertCanUseModel,
   assertHasQuota,
@@ -1040,7 +1041,7 @@ export async function runChatPipeline(opts: {
 
   // How long each real step took, in milliseconds. Numbers only; nothing about the request.
   const timing: Record<string, number> = {};
-  const prepared = await prepareAttachments(opts.attachments);
+  const prepared = await prepareAttachments(opts.attachments, { question: opts.prompt });
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
   if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared));
   const readerText = readerInstruction(opts.reader);
@@ -1120,8 +1121,11 @@ export async function runChatPipeline(opts: {
 
     const answer = native ? completeNativeWorkspaceAnswer(result.text, result.finishReason, undefined, opts.prompt, diagnostic =>
       console.warn('[native-openui-validation]', diagnostic), formats) : undefined;
-    // An attached file cannot make the reader's browser load a picture address.
-    const response = resolvePictureBlocks(answer?.response ?? result.text, []);
+    // An attached file cannot make the reader's browser load a picture address, and a quotation must be in the file.
+    const written = answer?.response ?? result.text;
+    const quoted = prepared.hasDocuments && !prepared.hasImages
+      ? honestQuotes(written, [...prepared.documents.map(document => document.text), opts.prompt, ...(opts.history ?? []).map(message => message.content)]).answer : written;
+    const response = resolvePictureBlocks(quoted, []);
     const delivery = answer && nativeDocumentDelivery(requestedDownload, missingDownloadSource, opts.prompt, response, answer.completion);
     if (native) opts.onDelta?.(response);
     return {

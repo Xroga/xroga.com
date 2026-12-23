@@ -29,9 +29,23 @@ export interface BuildView { session?: BuildSession; running: boolean; problem?:
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
-type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase };
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase };
 
-export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given) => Promise<Deps>, readRepository?: (repo: Repo) => Promise<{ files: Record<string, string>; outline?: string }>) {
+/** Reads files by name, asking again for those one answer had no room for. A name that never comes is not in the repository or cannot be shown. */
+export async function readNamed(names: string[], look: (names: string[]) => Promise<{ files: Record<string, string> }>): Promise<Record<string, string>> {
+  const files: Record<string, string> = {};
+  for (let left = names; left.length;) {
+    const asked = left.slice(0, 100), got = (await look(asked)).files;
+    const came = asked.filter((name) => got[name] !== undefined);
+    for (const name of came) files[name] = got[name]!;
+    // An answer that brought something may have been full, so the rest is asked for again; one that brought nothing is final.
+    const rest = came.length ? asked.filter((name) => got[name] === undefined) : [];
+    left = [...rest, ...left.slice(100)];
+  }
+  return files;
+}
+
+export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given) => Promise<Deps>, readRepository?: (repo: Repo, also?: string[]) => Promise<{ files: Record<string, string>; outline?: string }>) {
   const views = new Map<string, BuildView>();
   const stops = new Map<string, AbortController>();
   const listeners = new Set<() => void>();
@@ -212,7 +226,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       const { session, running } = view(id);
       if (running || !session?.repo || !readRepository) return undefined;
       const repo = branch ? { ...session.repo, branch } : session.repo;
-      const remote = await readRepository(repo);
+      // Every file changed here is read again, also one the first look leaves out, so another person's newer copy is never replaced unseen.
+      const remote = await readRepository(repo, Object.keys(session.files).filter((name) => session.files[name] !== session.base?.[name]));
       const got = (repo.branch === session.repo.branch ? pullMerge : switchMerge)(session.base ?? {}, session.files, remote.files);
       const next = { ...session, repo, base: got.base, files: got.files };
       saveSession(storage(), owner, next);
@@ -276,13 +291,16 @@ export const builds = createRunner(
         (line) => { if (typeof line.writing === 'string') watch.file?.(line.writing); }), undefined, repository, undefined, given),
       watch,
       look: (need, repo, signal) => apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...need, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal }),
+      across: (change, repo, shown, held, signal) => apiFetch('/api/browser-builder/across', { method: 'POST', body: JSON.stringify({ ...change, repo: repo.name, branch: repo.branch, shown, held }), signal }),
       check: checkInBrowser,
       syntax: checkSyntax,
       database: checkDatabase,
     };
   },
-  async (repo) => {
+  async (repo, also = []) => {
     const { apiFetch } = await import('@/lib/api');
-    return apiFetch<{ files: Record<string, string>; outline?: string }>('/api/browser-builder/repository?' + new URLSearchParams({ repo: repo.name, branch: repo.branch }));
+    const read = await apiFetch<{ files: Record<string, string>; outline?: string }>('/api/browser-builder/repository?' + new URLSearchParams({ repo: repo.name, branch: repo.branch }));
+    return { ...read, files: { ...await readNamed(also.filter((name) => read.files[name] === undefined), (names) =>
+      apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ repo: repo.name, branch: repo.branch, read: names }) })), ...read.files } };
   },
 );

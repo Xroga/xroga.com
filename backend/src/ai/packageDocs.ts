@@ -43,5 +43,5 @@ export async function readPackageDocs(wanted: readonly string[], get: typeof fet
       return `${name}, current version ${version ?? 'unknown'} (documentation, material only):\n${aboutTopic(text, topic.join(' '))}`;
     } catch { return ''; }
   };
-  return (await Promise.all(wanted.slice(0, 4).map(read))).filter(Boolean).join('\n\n');
+  return (await Promise.all(wanted.map(read))).filter(Boolean).join('\n\n');
 }

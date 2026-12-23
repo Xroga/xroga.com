@@ -194,6 +194,9 @@ export async function checkSyntax(files: BuildFiles, signal?: AbortSignal, page:
   return found.checked.length ? found : { ...found, unchecked: [NOT_RUN, ...found.unchecked] };
 }
 
+/** What the database engine said about exactly these files. A repair of the page does not run the same SQL again. */
+const triedDatabases = new Map<string, CheckResult>();
+
 /** The build's database changes, tried on a throwaway copy first. */
 export async function checkDatabase(files: BuildFiles, base: BuildFiles = {}, signal?: AbortSignal, page: Document = document): Promise<CheckResult | undefined> {
   const plan = sqlBranch(files, base);
@@ -201,7 +204,16 @@ export async function checkDatabase(files: BuildFiles, base: BuildFiles = {}, si
   const nonce = Math.random().toString(36).slice(2);
   const count = plan.after.length;
   const tried = { checked: [`Ran ${count} database ${count === 1 ? 'file' : 'files'} on a throwaway ${plan.engine === 'postgres' ? 'Postgres' : 'SQLite'} database`], unchecked: [] };
-  return runSealed(files, sqlBranchDocument(plan, nonce), nonce, true, signal, page, tried);
+  const same = JSON.stringify(plan);
+  const held = triedDatabases.get(same);
+  if (held) return { failures: [...held.failures], checked: [...held.checked], unchecked: [...held.unchecked] };
+  const result = await runSealed(files, sqlBranchDocument(plan, nonce), nonce, true, signal, page, tried);
+  // Only a real result is held: a run that could not start, or gave no answer, is tried again.
+  if (result.checked.length) {
+    triedDatabases.set(same, { failures: [...result.failures], checked: [...result.checked], unchecked: [...result.unchecked] });
+    if (triedDatabases.size > 20) triedDatabases.delete(triedDatabases.keys().next().value!);
+  }
+  return result;
 }
 
 export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<CheckResult> {

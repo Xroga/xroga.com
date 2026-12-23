@@ -9,9 +9,11 @@ import { createTurnTrace, finishedTrace } from '../ai/turnTrace.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { builderStepLimits, builderStepMessages, builderStepSchema, instructionRank, lookInRepository, LOOKUP_ROOM, lookupGaps, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { acrossRepository } from '../ai/acrossRepository.js';
 import { dependentNotes } from '../ai/codeMap.js';
 import { prepareAttachments } from '../ai/attachments.js';
+import { documentEvidence } from '../ai/documentText.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { readPageLooks } from '../ai/pageLook.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
@@ -41,12 +43,24 @@ export function replyWasCutOff(error: unknown): boolean {
     || [fault.code, fault.cause?.code].some((code) => code === 'ECONNRESET' || code === 'UND_ERR_SOCKET');
 }
 
+/** The wait a provider named, in seconds or as a date. A value that makes no sense is no wait. */
+export function retryAfterMs(error: unknown, now = Date.now()): number | undefined {
+  const headers = (error as { headers?: unknown } | null)?.headers;
+  const named = headers instanceof Headers ? headers.get('retry-after') : (headers as Record<string, unknown> | undefined)?.['retry-after'];
+  if (typeof named !== 'string' || !named.trim()) return;
+  const ms = /^\d+(?:\.\d+)?$/.test(named.trim()) ? Number(named) * 1_000 : Date.parse(named) - now;
+  return Number.isFinite(ms) && ms > 0 && ms <= 3_600_000 ? Math.ceil(ms) : undefined;
+}
+
 /** Reads what the request points at: the attached files, and the pages whose addresses the person wrote. */
 async function seenBy(step: BuilderStep, signal: AbortSignal): Promise<BuilderSeen> {
   if (step.step === 'repair') return {};
   const screenshot = step.step === 'review' ? step.picture : undefined;
-  const prepared = step.attachments?.length ? await prepareAttachments(step.attachments, { maxImages: 4, maxDocs: 8, maxDocChars: 60_000 }) : undefined;
-  const documents = (prepared?.documents ?? []).map((file) => `FILE ${file.name}\n${containsCredentialSecretText(file.text) ? '(left out: it holds secret keys)' : file.text}`);
+  const prepared = step.attachments?.length ? await prepareAttachments(step.attachments, { maxImages: 4, maxDocs: 8 }) : undefined;
+  // A long file gives the parts of it that bear on the request, from its whole length.
+  const files = prepared?.documents ?? [];
+  const evidence = documentEvidence(files.map((file) => ({ name: file.name, text: containsCredentialSecretText(file.text) ? '(left out: it holds secret keys)' : file.text })), step.request, 118_000);
+  const documents = files.map((file, index) => `FILE ${file.name}\n${evidence[index]}`);
   const read = sharedPageRead(signal);
   const linked = step.step !== 'review' && process.env.XROGA_PAGE_READING !== '0';
   const [words, looks] = linked ? await Promise.all([readPageNotes(step.request, [], read, signal).catch(() => ''), readPageLooks(step.request, read, signal)]) : ['', ''];
@@ -129,7 +143,7 @@ router.post('/step', (req, res, next) => {
         ...(live ? { onDelta: tell } : {}),
       }).finally(() => quiet.done()),
     })));
-    const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined);
+    const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined, 'repository' in body.data && body.data.repository === true);
     if (!read) {
       // How the reply ended and how long it was say which fault this is; its text is not written.
       console.warn('[builder-step-unusable]', { step: body.data.step, finishReason: String(result.finishReason), characters: result.text.length });
@@ -146,7 +160,9 @@ router.post('/step', (req, res, next) => {
       console.warn('[builder-step-failed]', { step: body.data.step, name: String(cause?.name), code: String(cause?.code ?? ''), message: String(cause?.message ?? '').slice(0, 200) });
     }
     if (replyWasCutOff(error)) return answer(502, { error: 'The model’s answer was cut off before it finished. Asking again.' });
-    return answer(failure.status, failure.body);
+    // How long the provider asked to be left alone, when it said so.
+    const after = failure.status === 429 || failure.status === 503 ? retryAfterMs(error) : undefined;
+    return answer(failure.status, after === undefined ? failure.body : { ...failure.body, retryAfterMs: after });
   } finally {
     quiet.done();
     res.removeListener('close', cancel);
@@ -163,8 +179,10 @@ router.get('/repository', (req, res, next) => {
   if (!/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(name) || !branch || branch.length > 100) return res.status(400).json({ error: 'Choose a repository and a branch.' });
   try {
     const context = requireTenantContext(req.tenantContext);
-    const { fetchRepositoryTextFilesFromGitHub } = await import('../services/integrations/githubDeploy.js');
-    return res.json(repositoryForBuilder(await fetchRepositoryTextFilesFromGitHub(context.userId, name, branch, context)));
+    const { readRepositorySnapshot } = await import('../services/integrations/githubDeploy.js');
+    // The first look reads what the model is shown at once; every other file of the branch is named, and read when asked for.
+    const snapshot = await readRepositorySnapshot(context.userId, name, branch, context, { files: 120, bytes: 1_500_000, rank: instructionRank });
+    return res.json(repositoryForBuilder(snapshot.files, undefined, snapshot.unread));
   } catch {
     return res.status(502).json({ error: 'The repository could not be read. Check the GitHub connection and the branch.' });
   }
@@ -205,45 +223,84 @@ const open = (req: AuthRequest, res: Parameters<Parameters<typeof router.get>[1]
 const look = z.object({
   repo: z.string().regex(/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/).optional(),
   branch: z.string().min(1).max(100).optional(),
-  read: z.array(z.string().max(300)).max(20).default([]),
-  search: z.array(z.string().max(300)).max(5).default([]),
-  web: z.array(z.string().max(300)).max(3).default([]),
-  app: z.array(z.string().min(2).max(300)).max(2).default([]),
-  docs: z.array(z.string().max(220)).max(4).default([]),
-  open: z.array(z.string().max(300)).max(3).default([]),
-  database: z.array(z.string().max(300)).max(1).default([]),
+  read: z.array(z.string().max(300)).max(LOOKUP_ROOM.read).default([]),
+  search: z.array(z.string().max(300)).max(LOOKUP_ROOM.search).default([]),
+  web: z.array(z.string().max(300)).max(LOOKUP_ROOM.web).default([]),
+  app: z.array(z.string().min(2).max(300)).max(LOOKUP_ROOM.app).default([]),
+  docs: z.array(z.string().max(300)).max(LOOKUP_ROOM.docs).default([]),
+  open: z.array(z.string().max(300)).max(LOOKUP_ROOM.open).default([]),
+  database: z.array(z.string().max(300)).max(LOOKUP_ROOM.database).default([]),
+  over: z.array(z.string().max(320)).max(100).default([]),
 }).strict();
 
 /** What the model asked to see: files of the account's own repository, and public web results. */
 router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
   const body = look.safeParse(req.body);
   if (!body.success) return res.status(400).json({ error: 'This lookup is not valid.' });
-  const { repo, branch, read, search, web, app, docs, open: repositories, database } = body.data;
+  const { repo, branch, read, search, web, app, docs, open: repositories, database, over } = body.data;
   try {
     const context = requireTenantContext(req.tenantContext);
     // The repository, search, documentation, connected apps and open source are independent: all start at once, and
     // the slowest one alone sets how long the lookup takes. Results are kept in this order.
     const readRepository = async (): Promise<{ files: Record<string, string>; symbols: string }> => {
       if (!repo || !(read.length || search.length)) return { files: {}, symbols: '' };
-      const { fetchRepositoryTextFilesFromGitHub } = await import('../services/integrations/githubDeploy.js');
-      const snapshot = await fetchRepositoryTextFilesFromGitHub(context.userId, repo, branch ?? 'main', context);
+      const { readRepositorySnapshot } = await import('../services/integrations/githubDeploy.js');
+      const { files: snapshot, unread, partial } = await readRepositorySnapshot(context.userId, repo, branch ?? 'main', context, { ...(search.length ? SEARCHED : { files: 120, bytes: 1_500_000 }), first: read, rank: instructionRank });
       const found = lookInRepository(snapshot, read, search);
       // Secret files were never given to the model, so they are not searched for names either.
       const open = snapshot.filter((file) => !SECRET_FILE.test(file.path));
-      return { files: found, symbols: [symbolNotes(open, search), dependentNotes(open, Object.keys(found))].filter(Boolean).join('\n\n') };
+      return { files: found, symbols: [symbolNotes(open, search), dependentNotes(open, Object.keys(found)), lookupGaps(snapshot, unread, found, read, search, partial)].filter(Boolean).join('\n\n') };
     };
     const searchWeb = async () => {
       if (!web.length) return '';
       const [{ executeWorkspacePublicSearch }, { presentResearchResult }] = await Promise.all([import('../ai/parallelApproval.js'), import('../services/integrations/researchResult.js')]);
-      const searched = await executeWorkspacePublicSearch({ context, userId: context.userId, connectedAccountId: 'platform' }, web[0]!, false, undefined, web[0], web.slice(1), false).catch(() => undefined);
-      return searched ? presentResearchResult({ ok: true, operation: 'search', result: searched.result }, undefined).sources.slice(0, 6)
-        .map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000) : '';
+      // Each search takes three questions at once, so more questions are more searches side by side.
+      const groups = Array.from({ length: Math.ceil(web.length / 3) }, (_, index) => web.slice(index * 3, index * 3 + 3));
+      const seen = new Set<string>();
+      const answers = await Promise.all(groups.map((group) => executeWorkspacePublicSearch({ context, userId: context.userId, connectedAccountId: 'platform' }, group[0]!, false, undefined, group[0], group.slice(1), false).catch(() => undefined)));
+      return answers.map((searched, index) => {
+        const asked = groups[index]!.map((item) => `“${item}”`).join(', ');
+        if (!searched) return `The web search for ${asked} did not work, so nothing is known from it.`;
+        // A page found by two searches is given once.
+        const sources = presentResearchResult({ ok: true, operation: 'search', result: searched.result }, undefined).sources.filter((source) => !seen.has(source.url) && seen.add(source.url)).slice(0, 6);
+        return sources.map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000);
+      }).filter(Boolean).join('\n\n');
     };
     const [{ files, symbols }, ...others] = await Promise.all([readRepository(), searchWeb(), docs.length ? readPackageDocs(docs) : '', app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories), database.length ? readConnectedDatabase(context) : '']);
-    const notes = [symbols, ...others].filter(Boolean).join('\n\n');
+    const later = over.length ? `Not looked up yet, because one lookup had no room for it. Ask again for what you still need:\n${over.map((item) => '- ' + item).join('\n')}` : '';
+    const notes = [symbols, ...others, later].filter(Boolean).join('\n\n');
     return res.json({ files, notes });
   } catch {
     return res.status(502).json({ error: 'The lookup could not be completed.' });
+  }
+});
+
+/** How much of a repository a search or a change everywhere reads. What is past it is always named. */
+const SEARCHED = { files: 600, bytes: 8_000_000 };
+
+const everywhere = z.object({
+  repo: z.string().regex(/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/),
+  branch: z.string().min(1).max(100),
+  shown: z.array(z.string().max(300)).max(1_000),
+  held: z.record(z.string().max(300), z.string().max(400_000)).refine((value) => Object.keys(value).length <= SEARCHED.files).default({}),
+  renames: z.array(z.tuple([z.string().regex(/^[A-Za-z_$][\w$-]{0,120}$/), z.string().regex(/^[A-Za-z_$][\w$-]{0,120}$/)])).max(50),
+  rewrites: z.array(z.object({ search: z.string().min(1).max(4_000), replace: z.string().max(8_000), found: z.number().int().min(0) }).strict()).max(30),
+}).strict();
+
+/** Takes a rename or a rewrite rule to the files of the repository that the model was not shown. Nothing is written to GitHub. */
+router.post('/across', open, authMiddleware, async (req: AuthRequest, res) => {
+  const body = everywhere.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: 'This change is not valid.' });
+  const { repo, branch, shown, held, renames, rewrites } = body.data;
+  try {
+    const context = requireTenantContext(req.tenantContext);
+    const { readRepositorySnapshot } = await import('../services/integrations/githubDeploy.js');
+    const { files, unread, partial } = await readRepositorySnapshot(context.userId, repo, branch, context, SEARCHED);
+    const done = acrossRepository(files, { renames, rewrites }, new Set(shown), held);
+    if (partial || unread.length) done.notes.push(partial ? 'the repository has more files than GitHub lists at once, so some were not checked for this change' : `${unread.length} files were not checked for this change: ${unread.slice(0, 10).join(', ')}${unread.length > 10 ? ' and others' : ''}`);
+    return res.json(done);
+  } catch {
+    return res.status(502).json({ error: 'The rest of the repository could not be read. Check the GitHub connection.' });
   }
 });
 

@@ -4,12 +4,12 @@
  * and not only on its summary. Page text is untrusted data, bounded, and never an instruction. A page that cannot be
  * read changes nothing; nothing is bypassed.
  */
-import { createRequire } from 'node:module';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 import { fetchPage, type PageFetch } from './answerPictures.js';
+import { pdfText, placesOf } from './documentText.js';
 import { relevantPassages } from './pagePassages.js';
 
-const LINKED = 3, RESULTS = 5, ENOUGH = 3, READ_MS = 4_000, GRACE_MS = 500, LINKED_MS = 8_500, PDF_PAGES = 60;
+const LINKED = 3, RESULTS = 5, ENOUGH = 3, READ_MS = 4_000, GRACE_MS = 500, LINKED_MS = 8_500, PDF_PAGES = 150;
 const LINKED_CHARACTERS = 16_000, RESULT_CHARACTERS = 4_000;
 const entities: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
 
@@ -52,11 +52,10 @@ export function linkedAddresses(prompt: string): string[] {
 }
 
 const PDF = /^application\/pdf\b/i;
-const pdfParse = createRequire(import.meta.url)('pdf-parse/lib/pdf-parse.js') as (data: Uint8Array, options: { max: number }) => Promise<{ text: string }>;
 
 /** The words of a web page, a text file or a PDF; '' when there is nothing to read. */
 async function pageWords(page: { bytes: Buffer; contentType: string }): Promise<string> {
-  if (PDF.test(page.contentType)) return (await pdfParse(Uint8Array.from(page.bytes), { max: PDF_PAGES })).text.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/[^\S\n]+/g, ' ').trim();
+  if (PDF.test(page.contentType)) return pdfText(page.bytes, PDF_PAGES);
   if (!/^text\/(?:html|plain)\b/i.test(page.contentType)) return '';
   const raw = page.bytes.toString('utf8');
   return /^text\/plain/i.test(page.contentType) ? raw.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim() : readableText(raw);
@@ -86,7 +85,7 @@ export async function readPageNotes(prompt: string, results: readonly string[], 
       const text = await within((async () => pageWords(await read(url, limit)))(), limit);
       if (text.length < 200) throw new Error('empty');
       // A long page gives its opening and the passages closest to the question.
-      const passage = relevantPassages(text, prompt, own ? LINKED_CHARACTERS : RESULT_CHARACTERS);
+      const passage = relevantPassages(text, prompt, own ? LINKED_CHARACTERS : RESULT_CHARACTERS, text.startsWith('[Page ') ? placesOf : undefined);
       if (!own && ++arrived === ENOUGH) grace = setTimeout(() => enough.abort(), GRACE_MS);
       return `PAGE ${url}${own ? ' (linked by the person)' : ''}\n${containsCredentialSecretText(passage) ? '' : passage}`;
     } catch {
