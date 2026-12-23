@@ -51,6 +51,6 @@ other user's account was read. Nothing pushed or deployed. Content of the owner'
 ## Still needs the owner
 
 - Canva MCP, Notion and the other expired apps: reconnect in Plugins to test them.
-- Check Google Sheets the same way (may share the old account). The empty test doc stays in the other Google account.
+- Google Sheets checked (read only): it opens 3 of 3 spreadsheets the owner owns, so it is on the owner's account. The empty test doc stays in the other Google account.
 - Product follow-ups: show which account each connection is signed in to; offer Reconnect / switch account for a connected app (and retire the old one, since two active accounts make actions refuse as ambiguous).
 - Push and deploy: not done. Live xroga.com still runs the old code.
