@@ -228,13 +228,13 @@
     },
     {
       "command": "tsx --test src/services/whopCheckoutOwnership.test.ts src/services/BillingService.checkoutOwnership.test.ts",
-      "scope": "Membership events out of order end at what Whop holds; another account, another plan or an unreadable record is not believed.",
+      "scope": "Membership events out of order or at the same moment end at what Whop holds; a record of another account or plan is refused.",
       "negative": true,
       "reference": "backend/src/services/BillingService.checkoutOwnership.test.ts"
     }
   ],
-  "rollout": "Any order for the API and the website. Owner approval is required before any push, merge or deploy.",
-  "rollback": "Return the website and the API to the previous release. No data to restore.",
+  "rollout": "The API first, then the website: the website sends the X-Xroga-Turn header with chat and planning, and an API from before this work refuses it. Owner approval is required before any push, merge or deploy.",
+  "rollback": "Return the website to the previous release first, then the API. No data to restore.",
   "knownGaps": [
     "No live before and after timing; the offline measurement covers Xroga's own delay only.",
     "The shared chat turn migration was run on a throwaway PostgreSQL 17.5, not on a Supabase project.",
@@ -242,7 +242,8 @@
     "The database report was run on a real Postgres engine and on fixtures, not on a live Supabase project.",
     "The caller review records for billingWebhook.ts and providerTransports.ts describe earlier versions and need a fresh security review.",
     "Reading the current membership from Whop needs member:basic:read on the live key, which was not checked; without it the event is used as before.",
-    "The fixes made after the second reader's review were tested but not reviewed again.",
+    "The fixes made after the second reader's second review were tested but not reviewed again.",
+    "A reader who rejoined through another server is not counted as waiting by the server that writes the answer.",
     "Finding a release by its mark was tried against a stand-in, not the live Vercel API.",
     "The reviewed record of publishingProviderRequest.ts describes the version before the release lookup and needs a fresh independent security review.",
     "The review records covering builder/hosting/authority.ts describe the version before the preview lookup and need the same review."

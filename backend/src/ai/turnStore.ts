@@ -45,7 +45,7 @@ export function openTurn(user: string, turn: string, sealed: string): TurnEvent[
 export function createTurnStore(user: string, call: TurnCall): TurnStore {
   const ask = async (name: string, turn: string, args: Record<string, unknown> = {}) => {
     const { data, error } = await call(name, { p_user: user, p_turn: hash(user, turn), ...args });
-    if (error) throw new Error('The shared chat turn is unavailable.');
+    if (error) throw Object.assign(new Error('The shared chat turn is unavailable.'), { missing: ['PGRST202', '42883'].includes(String((error as { code?: unknown }).code)) });
     return data;
   };
   return {
@@ -79,6 +79,8 @@ export async function sweepChatTurns(call: TurnCall = (name, args) => getGlobalS
 export const sharingTiming = { beatMs: 2_000, followMs: 600, lookMs: 3_000, hungMs: 10_000 };
 /** How many times the finished answer is offered to the store before it is left to its own server. */
 const FINISH_TRIES = 5;
+/** How many times a reconnect looks before the request runs here: one failed read must not pay for the answer twice. */
+const LOOK_TRIES = 3;
 
 const pause = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms).unref?.(); });
 
@@ -138,7 +140,15 @@ export function shareTurn(store: TurnStore, turn: string, state: () => TurnEvent
  */
 export async function followTurn(store: TurnStore, turn: string, show: (event: TurnEvent) => void, open: () => boolean): Promise<boolean> {
   // Looking must not hold the answer up for long: past this the request simply runs here.
-  let current = await Promise.race([store.read(turn), pause(sharingTiming.lookMs)]);
+  const look = async () => {
+    for (let tries = 1; ; tries++) {
+      try { return await store.read(turn); }
+      // Where the table was never made, looking again cannot help.
+      catch (error) { if (tries >= LOOK_TRIES || (error as { missing?: unknown } | null)?.missing === true) throw error; }
+      await pause(sharingTiming.followMs);
+    }
+  };
+  let current = await Promise.race([look(), pause(sharingTiming.lookMs)]);
   // A server failure that was already over is not an answer to give again: trying again is what the person wants.
   if (current?.finished && current.events.some((event) => Number((event.data as { status?: unknown } | null)?.status) >= 500 && event.event === 'result')) return false;
   const shown = new Set<string>();

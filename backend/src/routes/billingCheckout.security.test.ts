@@ -107,7 +107,7 @@ test('real checkout route uses canonical owner claim, egress, one dispatch and d
   }finally{membershipsDown=false;}
  });
  await t.test('a plan that ended, is ending or was cancelled can be bought',async()=>{
-  for(const [c,m] of [[null,null],[null,member('active')],[paid(),member('active',{cancel_at_period_end:true})],[paid(),member('canceled')],[paid(),member('expired')],[paid(),member('active',{renewal_period_end:new Date(Date.now()-day).toISOString()})]]){
+  for(const [c,m] of [[null,null],[null,member('active')],[paid(),member('active',{cancel_at_period_end:true})],[paid(),member('canceled')],[paid(),[member('canceled',{whop_membership_id:'mem_a'}),member('payment_failed',{whop_membership_id:'pay_a',renewal_period_end:null})]],[paid(),member('expired')],[paid(),member('active',{renewal_period_end:new Date(Date.now()-day).toISOString()})]]){
    cycle=c;membership=m;assert.equal((await prepare()).status,200,JSON.stringify(m));
   }
  });

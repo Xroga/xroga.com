@@ -44,8 +44,11 @@ test('the current membership is read from Whop, and anything that is not exactly
     return reply();
   });
   assert.deepEqual(await readWhopMembership(input),valid);
-  for(const wrong of [null,[],{...valid,id:'mem_other'},{...valid,status:''},{...valid,account:{id:'biz_other'}},{...valid,company_id:'biz_other'},{...valid,variant_id:'plan_other'},{...valid,plan:{id:'plan_other'}}]){
+  for(const wrong of [null,[],{...valid,id:'mem_other'},{...valid,status:''}]){
     reply=()=>Response.json(wrong);assert.equal(await readWhopMembership(input),null);
+  }
+  for(const foreign of [{account:{id:'biz_other'}},{company_id:'biz_other'},{variant_id:'plan_other'},{plan:{id:'plan_other'}}]){
+    reply=()=>Response.json({...valid,...foreign});await assert.rejects(readWhopMembership(input),{message:'membership_owner_mismatch'});
   }
   for(const broken of [()=>{throw new Error('offline');},()=>new Response('not json'),()=>Response.json(valid,{status:403}),()=>new Response('x'.repeat(70_000))]){reply=broken;assert.equal(await readWhopMembership(input),null);}
   const before=calls;

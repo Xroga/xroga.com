@@ -1,6 +1,6 @@
 import {executeCheckoutWithFixtureClaim} from './fixtures/checkoutApproval.js';
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
+import {test,type TestContext} from 'node:test';
 import {BillingService,resetBillingMemoryForTests} from './BillingService.js';
 
 for(const kind of ['payment.succeeded','membership.activated'] as const)test(`billing ${kind} cannot bind a server-issued checkout to the different user claimed by callback metadata`,async t=>{
@@ -126,8 +126,87 @@ test('membership events delivered out of order leave the state Whop holds now, a
   assert.equal(saved.status,'payment_failed');
   await event('membership.activated',{id:'mem_order',status:'active',plan_id:plan,cancel_at_period_end:false,current_period_end:'2027-02-01T00:00:00.000Z'});
   assert.deepEqual([saved.status,saved.cancel_at_period_end,saved.renewal_period_end],['active',false,'2027-02-01T00:00:00.000Z']);
-  // A record of another account is not believed.
-  current={...now,status:'canceled',account:{id:'biz_other'}};
-  await event('membership.activated',{id:'mem_order',status:'active',plan_id:plan});
-  assert.equal(saved.status,'active');
+  // Whop says it belongs to another account or plan: refused, and nothing is saved.
+  for(const other of [{account:{id:'biz_other'}},{variant_id:'plan_other'}]){
+    current={...now,...other};saved={};
+    await assert.rejects(event('membership.activated',{id:'mem_order',status:'active',plan_id:plan}),/owner_mismatch/);
+    assert.deepEqual(saved,{});
+  }
+  // A record that holds little takes the rest from the event; what nobody mentions is not overwritten.
+  current={id:'mem_order',status:'past_due'};
+  await event('membership.activated',{id:'mem_order',status:'active',plan_id:plan,cancel_at_period_end:true,renewal_period_end:'2027-03-01T00:00:00.000Z'});
+  assert.deepEqual([saved.status,saved.cancel_at_period_end,saved.renewal_period_end],['past_due',true,'2027-03-01T00:00:00.000Z']);
+  for(const field of ['renewal_period_start','whop_member_id','manage_url'])assert.equal(field in saved,false,field);
+  // What Whop does say wins, also when it says there is none.
+  current={id:'mem_order',status:'active',renewal_period_end:null};
+  await event('membership.activated',{id:'mem_order',status:'active',plan_id:plan,renewal_period_end:'2027-03-01T00:00:00.000Z'});
+  assert.equal(saved.renewal_period_end,null);
+});
+
+/** One stored membership that behaves as the table does: an insert that ignores duplicates and an update that matches its filters. */
+function membershipTable(t: TestContext, whop: () => Promise<Record<string,unknown>|null>|Record<string,unknown>|null, first: Record<string,unknown>|null) {
+  const account='biz_qhYONL4RebGX96',plan='plan_hlV1A10I5QfSP',owner='11111111-1111-4111-8111-111111111111';
+  const before={...process.env};
+  Object.assign(process.env,{SUPABASE_URL:'http://127.0.0.1:49199',SUPABASE_SERVICE_ROLE_KEY:'synthetic-service',WHOP_API_KEY:'synthetic',WHOP_COMPANY_ID:account,WHOP_PLAN_ID:plan,WHOP_REDIRECT_URL:'https://xroga.com/workspace?billing=success'});
+  t.after(()=>{for(const key of Object.keys(process.env))if(!(key in before))delete process.env[key];Object.assign(process.env,before);});
+  const table={row:first&&{user_id:owner,whop_membership_id:'mem_race',whop_plan_id:plan,whop_account_id:account,whop_checkout_configuration_id:null,last_synced_at:'2026-12-01T00:00:00.000001+00:00',...first} as Record<string,unknown>|null,reads:0,writes:0};
+  t.mock.method(globalThis,'fetch',async(input:Parameters<typeof fetch>[0],init?:RequestInit)=>{
+    const url=new URL(String(input)),method=init?.method??'GET';
+    if(url.origin==='https://api.whop.com'){
+      if(url.pathname.includes('/checkout_configurations/'))return Response.json({id:'ch_race',account_id:account,plan:{id:plan},mode:'payment',metadata:{xroga_user_id:owner,source:'xroga',plan_tier:'spark',xroga_checkout_id:'nonce'}});
+      table.reads++;const now=await whop();return now?Response.json({id:'mem_race',...now}):new Response(null,{status:503});
+    }
+    if(!url.pathname.endsWith('/whop_memberships'))return Response.json(null);
+    const matches=()=>table.row&&['user_id','whop_membership_id','last_synced_at'].every(key=>{const want=url.searchParams.get(key);return want===null||want===`eq.${table.row![key]}`;});
+    if(method==='GET')return Response.json(matches()?table.row:null);
+    table.writes++;
+    if(method==='POST'){table.row??=JSON.parse(String(init?.body));return new Response(null,{status:201});}
+    if(!matches())return Response.json(null);
+    Object.assign(table.row!,JSON.parse(String(init?.body)));return Response.json({whop_membership_id:'mem_race'});
+  });
+  const event=(type:string,data:Record<string,unknown>)=>BillingService.handleWebhookEvent({type,account_id:account,data:{metadata:{},plan_id:plan,...data}} as never,'fixture');
+  return {table,event};
+}
+
+for(const first of [{status:'active'},null])test(`two membership events handled at once end at what Whop said last (${first?'known':'new'} membership)`,async t=>{
+  let status='active',release=()=>{},slow=true;
+  const {table,event}=membershipTable(t,async()=>{
+    const seen={status};
+    if(slow){slow=false;await new Promise<void>(done=>{release=done;});}
+    return seen;
+  },first);
+  const data={id:'mem_race',status:'active',checkout_configuration_id:'ch_race'};
+  const late=event('membership.activated',data);
+  while(slow)await new Promise(done=>setTimeout(done,2));
+  status='canceled';
+  await event('membership.cancel_at_period_end_changed',{...data,status:'canceled'});
+  assert.equal(table.row?.status,'canceled');
+  release();await late;
+  assert.equal(table.row?.status,'canceled','the slow one asked again before it saved');
+  assert.equal(table.reads,3);
+});
+
+test('a save that lost the race is never replaced by the event, and it does not try for ever',async t=>{
+  let answers:Array<Record<string,unknown>|null>=[],touch=true;
+  const {table,event}=membershipTable(t,()=>{
+    if(touch)table.row!.last_synced_at=`2026-12-02T00:00:00.00000${table.reads}+00:00`;
+    return answers.length?answers.shift()!:{status:'active'};
+  },{status:'canceled'});
+  const data={id:'mem_race',status:'active'};
+  answers=[{status:'active'},null];
+  await assert.rejects(event('membership.activated',data),/membership_sync_failed/);
+  assert.equal(table.row?.status,'canceled');
+  table.reads=0;
+  await assert.rejects(event('membership.activated',data),/membership_sync_failed/);
+  assert.deepEqual([table.reads,table.row?.status],[4,'canceled']);
+  // Whop could never be read: the signed event is used, as before.
+  touch=false;answers=[null];
+  await event('membership.activated',data);
+  assert.equal(table.row?.status,'active');
+});
+
+test('a failed payment without a membership is not saved as one',async t=>{
+  const {table,event}=membershipTable(t,()=>({status:'active'}),null);
+  await event('payment.failed',{id:'pay_race',status:'open',checkout_configuration_id:'ch_race'});
+  assert.deepEqual([table.row,table.writes,table.reads],[null,0,0]);
 });

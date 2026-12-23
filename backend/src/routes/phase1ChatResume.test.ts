@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import express from 'express';
 import router from './phase1ChatProgress.js';
 import { partialReporter } from '../ai/progressChannel.js';
-import { createTurnRelay, GIVE_UP_SILENT_MS, type TurnEvent } from '../ai/turnRelay.js';
+import { REJOINED_SPELLS, createTurnRelay, GIVE_UP_SILENT_MS, type TurnEvent } from '../ai/turnRelay.js';
 import { currentStopSignal, endOfInterest } from '../ai/stopSignal.js';
 
 const stopTurn = (base: string, user: string, turn: string) => fetch(`${base}/api/phase1/chat/stop`, {
@@ -84,13 +84,15 @@ test('a reconnect while the answer is still being written sees the draft first, 
   });
 });
 
+/** Waits for the request itself, not for a guessed time: a busy computer takes longer. */
+const reached = async (state: { calls: number }, calls: number) => { while (state.calls < calls) await new Promise((resolve) => setTimeout(resolve, 2)); };
+
 test('another person naming the same turn never sees it: their request runs on its own', async () => {
   await serve(async (base, state) => {
     const first = ask(base, 'user-a', 'turn-cccccccc');
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await reached(state, 1);
     const other = ask(base, 'user-b', 'turn-cccccccc');
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    assert.equal(state.calls, 2);
+    await reached(state, 2);
     state.release();
     const otherFrames = frames(await (await other).text());
     assert.deepEqual(otherFrames.at(-1)?.data, { status: 200, body: { response: 'answer 2' } });
@@ -102,12 +104,12 @@ test('a server failure is not replayed: asking again runs again', async () => {
   await serve(async (base, state) => {
     state.fail = true;
     const pending = ask(base, 'user-a', 'turn-dddddddd');
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await reached(state, 1);
     state.release();
     assert.equal(frames(await (await pending).text()).at(-1)?.data.status, 503);
     state.fail = false;
     const retry = ask(base, 'user-a', 'turn-dddddddd');
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await reached(state, 2);
     state.release();
     assert.deepEqual(frames(await (await retry).text()).at(-1)?.data, { status: 200, body: { response: 'answer 2' } });
   });
@@ -154,9 +156,10 @@ test('a turn whose handler goes silent is given up and anyone waiting is told to
   relay.start('user-a', 'turn-eeeeeeee').send({ event: 'partial', data: { text: 'draft' } });
   const heard: TurnEvent[] = [];
   relay.rejoin('user-a', 'turn-eeeeeeee')!.listen((event) => heard.push(event));
-  const last = timers.at(-1)!;
-  assert.equal(last.ms, GIVE_UP_SILENT_MS);
-  last.run();
+  assert.equal(timers.at(-1)!.ms, GIVE_UP_SILENT_MS);
+  // Someone is waiting for it: longer than any model call may run, but not for ever.
+  for (let spell = 1; spell < REJOINED_SPELLS; spell += 1) { timers.at(-1)!.run(); assert.equal(heard.length, 0, String(spell)); }
+  timers.at(-1)!.run();
   assert.equal((heard.at(-1)?.data as { status: number }).status, 504);
   assert.equal(relay.rejoin('user-a', 'turn-eeeeeeee'), undefined);
 });
@@ -196,4 +199,17 @@ test('giving a silent turn up ends its model call, but never while its own conne
   timers.at(-1)!();
   assert.equal(turn.signal.aborted, true);
   assert.equal(relay.rejoin('user-a', 'turn-jjjjjjjj'), undefined);
+});
+
+test('a person who rejoined is waited with after their first connection dropped, and leaving again ends the wait', () => {
+  const timers: Array<() => void> = [];
+  const relay = createTurnRelay({ later: (run) => { timers.push(run); return 0 as unknown as ReturnType<typeof setTimeout>; } });
+  const turn = relay.start('user-a', 'turn-kkkkkkkk', () => false);
+  const heard: TurnEvent[] = [];
+  const leave = relay.rejoin('user-a', 'turn-kkkkkkkk')!.listen((event) => heard.push(event));
+  timers.at(-1)!();
+  assert.deepEqual([turn.signal.aborted, heard.length], [false, 0]);
+  leave();
+  timers.at(-1)!();
+  assert.equal(turn.signal.aborted, true);
 });

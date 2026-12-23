@@ -479,6 +479,19 @@ describe('Going back to an earlier version', () => {
     assert.ok((await h.phase2.listOperations(OWNER, h.projectId)).every((entry) => entry.provider === 'vercel'), 'no database operation is part of going back');
   });
 
+  it('a broken release is still recorded when the last working one cannot be looked up', async (t) => {
+    const h = await harness();
+    const first = await preview(h);
+    await publish(h, first.id, 'prod-key-first3');
+    const second = await preview(h, { operationKey: 'prev-key-second3' });
+    h.state.probes['https://acme-tasks.vercel.app'] = { status: 500, bytes: 10, protectedBySso: false, errorMarker: null };
+    t.mock.method((h.service as unknown as { ops: { succeeded(): Promise<unknown> } }).ops, 'succeeded', async () => { throw new Error('database away'); });
+    await assert.rejects(publish(h, second.id, 'prod-key-second3'), (error) => error instanceof BuilderError && /not marked verified\.$/.test(error.message));
+    const failed = (await h.phase2.listOperations(OWNER, h.projectId)).find((entry) => entry.operationKey === 'prod-key-second3')!;
+    assert.equal(failed.status, 'failed');
+    assert.equal((failed.receipt as { lastWorking: unknown }).lastWorking, null);
+  });
+
   it('a first release that breaks has nothing earlier to name', async () => {
     const h = await harness();
     const only = await preview(h);

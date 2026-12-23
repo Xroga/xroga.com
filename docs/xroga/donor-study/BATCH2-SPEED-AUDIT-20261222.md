@@ -273,9 +273,29 @@ each against the code:
 - **Fixed.** The wait for a Vercel build was counted in checks, not time. It is ten minutes at most, and an interrupted
   operation is taken over after 30 minutes instead of 20, which covers the remote tests as well.
 - **Fixed afterwards.** A membership event that arrived after a newer one could show an older status. The membership is now
-  read from Whop itself, see 26. Two events handled in the same instant can still save in the wrong order.
+  read from Whop itself, see 26.
 
-The changes made after that review were tested, but not reviewed again by anyone else.
+## The same reader's second review
+
+The same AI session then reviewed `94e82495a..0f144fa49`, again without changing anything. It found no blocker, two
+medium and six low findings. Each was checked in the code, and all eight led to a change:
+
+- **Release order.** The website sends `X-Xroga-Turn` with chat and planning, and an API from before this branch refuses
+  it from another address. The API goes first and the website is rolled back first; the mission said "any order".
+- **Two membership events at once.** The slower one could save an older status. A save now counts only when nobody saved
+  since that delivery last looked; otherwise it asks Whop again (`BillingService.syncMembership`).
+- **A failed payment saved as a membership.** It is no longer saved, and an old row of that kind (`pay_…`) no longer
+  stops a new purchase.
+- **A Whop record that holds little** no longer erases what the event says, and a field neither mentions keeps its stored
+  value. A record of **another account or plan** is refused instead of replaced by the event.
+- **Giving up while someone who rejoined is waiting.** They count as watching, for 65 silent minutes at most, which is
+  longer than one model call may run.
+- **One failed first look at another server's answer** ran the request again. The look is repeated within its three seconds.
+- **A failed lookup of the last working release** could hide a failed publish. The failure is recorded without the
+  suggestion. "Last" now follows when a release was verified, not when it was prepared.
+
+One limit stays: a person who rejoined through **another** server is not seen by the server that writes the answer, so
+five silent minutes still end it there. These latest changes were tested, but not reviewed again.
 
 ## Not done, stated plainly
 
@@ -293,7 +313,7 @@ The changes made after that review were tested, but not reviewed again by anyone
 - Runtime items that need real infrastructure to prove: the database report on a live Supabase project (30), webhook crash-after-receipt test on the live billing path (28).
 - Reading a membership needs the Whop key to have `member:basic:read`. Whether the live key has it was not checked; without it Xroga works from the event, as before, and logs a warning.
 - The multi-project acceptance test covers the Builder steps (`projects.test.ts`). Its research step and its computer-agent step with a real device receipt are not covered.
-- Deploy order no longer matters for Builder: when an older API refuses the `projects` list, the website asks again without it.
+- Deploy order: the API goes first (see the second review). For the `projects` list alone the order does not matter: when an older API refuses the `projects` list, the website asks again without it.
 - `mission-check.mjs` passes. Two older missions named `frontend/src/lib/onboarding.test.ts`, which commit `adf7ca21b` had deleted on purpose; that reference was removed from both.
 - `privateR2DependencyReachability.test.ts` fails because `routes/computer.ts` (computer agent, commit `7bfafc5d5`) builds its own private-storage client. The allow list is a security control, so its owner should review it; it was not changed here.
 - The recorded security reviews of `billingWebhook.ts` and `providerTransports.ts` describe earlier versions, and `routes/billing.ts`, `pipeline.ts` and two new service-role entries (`chat_turn_sweep`, `stale_provider_hold_recovery`) changed here. The author read them again and found one fault, fixed (a finished server failure was replayed across servers). An independent review is still needed before release; no record was signed here.

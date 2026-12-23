@@ -28,6 +28,8 @@ export const KEEP_FINISHED_MS = 10 * 60_000;
  * again cannot start a second one beside it, and anyone waiting is told. Not while its own connection is still open.
  */
 export const GIVE_UP_SILENT_MS = 5 * 60_000;
+/** Someone who rejoined is waited with for this many silent spells: longer than any model call may run, but not for ever. */
+export const REJOINED_SPELLS = 13;
 const TURN_ID = /^[A-Za-z0-9_-]{8,80}$/;
 
 export const turnId = (value: unknown): string | undefined => typeof value === 'string' && TURN_ID.test(value) ? value : undefined;
@@ -77,11 +79,14 @@ export function createTurnRelay(timing: { later?: (run: () => void, ms: number) 
       const name = key(owner, id);
       const turn: Turn = { progress: new Map(), listeners: new Set(), stop: new AbortController() };
       turns.set(name, turn);
-      const giveUp = () => forgetIn(name, turn, GIVE_UP_SILENT_MS, () => {
-        if (turn.result) return;
-        turn.stop.abort();
-        for (const listener of [...turn.listeners]) listener(lost);
-      }, watched);
+      const giveUp = () => {
+        let spells = 0;
+        forgetIn(name, turn, GIVE_UP_SILENT_MS, () => {
+          if (turn.result) return;
+          turn.stop.abort();
+          for (const listener of [...turn.listeners]) listener(lost);
+        }, () => { spells += 1; return watched() || (turn.listeners.size > 0 && spells < REJOINED_SPELLS); });
+      };
       giveUp();
       return {
         signal: turn.stop.signal,

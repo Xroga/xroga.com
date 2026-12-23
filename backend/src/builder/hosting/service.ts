@@ -455,10 +455,12 @@ export class HostingService {
       const failing = results.filter((result) => !result.ok);
       if (failing.length > 0) {
         // The last version that was verified live on this same project. Publishing its preview again goes back to it.
-        const last = (await this.ops.succeeded(userId, projectId, 'vercel')).filter((entry) => {
+        // Only a suggestion: when it cannot be looked up, the failure is still recorded, without it.
+        const verifiedAt = (entry: ExternalOperation) => String((entry.receipt as { verifiedAt?: unknown } | null)?.verifiedAt ?? '');
+        const last = (await this.ops.succeeded(userId, projectId, 'vercel').catch(() => [])).filter((entry) => {
           const earlier = entry.action === 'promote_production' ? entry.plan as PromotionPlan : null;
           return earlier?.vercelProjectId === plan.vercelProjectId && earlier.deploymentId !== plan.deploymentId;
-        }).pop()?.plan as PromotionPlan | undefined;
+        }).sort((a, b) => verifiedAt(a).localeCompare(verifiedAt(b))).pop()?.plan as PromotionPlan | undefined;
         const lastWorking = last ? { previewOperationId: last.previewOperationId, deploymentId: last.deploymentId, revisionNumber: last.revision.number } : null;
         return await fail('failed', `Production was promoted but ${failing.length} page(s) did not respond correctly (${failing.map((entry) => `${entry.route}: ${entry.status ?? 'no response'}`).join(', ')}). It is not marked verified.${lastWorking ? ` Version ${lastWorking.revisionNumber} was the last one verified live: publish it again to go back.` : ''}`, { promoted: true, deploymentId: plan.deploymentId, productionUrl: plan.productionUrl, routes: results, lastWorking });
       }

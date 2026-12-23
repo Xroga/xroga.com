@@ -225,3 +225,19 @@ test('a database that never comes back is not asked for ever, and one that hangs
     other.finish();
   } finally { sharingTiming.hungMs = 10_000; }
 });
+
+test('one failed first look does not run the answer twice, and a missing table is asked once', async () => {
+  const db = database();
+  await createTurnStore('user-a', db.call).beat('turn-shared-11', [reply('kept')], true);
+  let looks = 0;
+  const flaky = createTurnStore('user-a', async (name, args) => (++looks === 1 ? { data: null, error: { message: 'blip' } } : db.call(name, args)));
+  const seen: TurnEvent[] = [];
+  const [followed] = await Promise.all([followTurn(flaky, 'turn-shared-11', (event) => seen.push(event), () => true), wait(50)]);
+  assert.equal(followed, true);
+  assert.deepEqual([looks, seen.length], [2, 1]);
+
+  looks = 0;
+  const without = createTurnStore('user-a', async () => { looks += 1; return { data: null, error: { code: 'PGRST202', message: 'no such function' } }; });
+  await assert.rejects(followTurn(without, 'turn-shared-11', () => undefined, () => true));
+  assert.equal(looks, 1);
+});

@@ -36,19 +36,17 @@ async function readWhop(path:string,apiKey:string,apiVersion:string,timeoutMs:nu
 
 /**
  * The membership as Whop holds it now. Whop can deliver events late or out of order, so the event says that something
- * changed and this says what is true. GET memberships/{id} needs member:basic:read. Null when it cannot be read, or
- * when what came back is not this membership of this account and plan: the caller then uses the signed event.
+ * changed and this says what is true. GET memberships/{id} needs member:basic:read. Null when it cannot be read: the
+ * caller then uses the signed event. A record that Whop says belongs to another account or plan is refused, not ignored.
  */
 export async function readWhopMembership({membershipId,accountId,planId,apiKey,apiVersion}:{membershipId:string;accountId:string;planId:string;apiKey:string;apiVersion:string}):Promise<Record<string,unknown>|null>{
   if(!/^mem_[A-Za-z0-9_-]{1,180}$/.test(membershipId)||!accountId||!planId||!apiKey.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(apiVersion))return null;
-  try{
-    const row=record(await readWhop(`memberships/${encodeURIComponent(membershipId)}`,apiKey,apiVersion,5_000));
-    if(!row||row.id!==membershipId||typeof row.status!=='string'||!row.status)return null;
-    const other=(expected:string,...found:unknown[])=>found.some(value=>value!==undefined&&value!==null&&value!==expected);
-    if(other(accountId,row.account_id,row.company_id,record(row.account)?.id,record(row.company)?.id)
-      ||other(planId,row.plan_id,row.variant_id,record(row.plan)?.id))return null;
-    return row;
-  }catch{return null;}
+  const row=record(await readWhop(`memberships/${encodeURIComponent(membershipId)}`,apiKey,apiVersion,5_000).catch(()=>null));
+  if(!row||row.id!==membershipId||typeof row.status!=='string'||!row.status)return null;
+  const other=(expected:string,...found:unknown[])=>found.some(value=>value!==undefined&&value!==null&&value!==expected);
+  if(other(accountId,row.account_id,row.company_id,record(row.account)?.id,record(row.company)?.id)
+    ||other(planId,row.plan_id,row.variant_id,record(row.plan)?.id))throw new Error('membership_owner_mismatch');
+  return row;
 }
 
 export async function readWhopCheckoutOwner(input:CheckoutScope&{apiKey:string;apiVersion:string}):Promise<CheckoutOwner>{
