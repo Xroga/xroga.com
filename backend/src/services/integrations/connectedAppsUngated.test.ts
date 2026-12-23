@@ -83,3 +83,9 @@ test('the read and action selectors receive the current time so relative dates b
     assert.match(source, /currentTime is the real current time \(UTC\)/, `${file} tells the selector how to use it`);
   }
 });
+
+test('the read selector is told to honour a requested count and order', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('./businessRead.ts', import.meta.url), 'utf8');
+  assert.match(source, /names a count or an order .* limit\/page-size and sort arguments/);
+});

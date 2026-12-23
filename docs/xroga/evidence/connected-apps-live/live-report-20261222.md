@@ -30,7 +30,7 @@ other user's account was read. Nothing pushed or deployed. Content of the owner'
 | Google Calendar read "next 7 days": planned `GOOGLECALENDAR_EVENTS_LIST`, executed after confirm | Read PASS, answer WRONG: no date range was sent, so it returned events from November 2025. The selectors never received the current time. Fixed (this commit): read and action selectors get `currentTime` and a rule to turn relative dates into exact ones. |
 | Permission badge showed "Full access" then the real "Always ask" | Display bug: default shown while loading. Fixed (d8aabcb92). |
 | Google Drive: connected (by the Batch 2 session's browser, owner's approval), ACTIVE in Composio | PASS |
-| Google Drive read "5 most recently modified files": `GOOGLEDRIVE_FIND_FILE` after confirm | Read PASS (newest first). Minor: no limit sent, 38 files returned instead of 5. |
+| Google Drive read "5 most recently modified files": `GOOGLEDRIVE_FIND_FILE` after confirm | Read PASS (newest first). Minor: no limit sent, 38 files returned instead of 5. Fixed: the read selector now sets limit and sort when the request names a count or order. |
 | Observation | Google's consent screen names backend.composio.dev (provider-hosted, dashboard setting). |
 
 ## Not tested (needs the owner)
@@ -38,3 +38,15 @@ other user's account was read. Nothing pushed or deployed. Content of the owner'
 - Owner has no Slack account. Apps expired at the provider: Notion, Vercel, Stripe, YouTube, Sentry and others; Canva MCP too. Reconnect in Plugins.
 - Not connected: Linear, HubSpot, Jira (catalog only).
 - Parallel independent reads and long requests in the chat run on the new code only after deployment.
+
+## Checks after the last fix (local, not deployed)
+
+- backend and frontend `tsc --noEmit`: pass.
+- Connected-app backend tests 86/86, frontend Plugins/actions tests 94/94.
+- `mission-check.mjs`: FAIL, not from this work. Two older manifests (account-recovery-google-contact-20261028, response-experience-v2-906) reference frontend/src/lib/onboarding.test.ts, deleted in adf7ca21b.
+
+## Still needs the owner
+
+- Canva MCP, Notion and the other expired apps: reconnect in Plugins to test them.
+- A real write test (for example, creating the test Google Doc) was stopped at Confirm and never approved.
+- Push and deploy: not done. Live xroga.com still runs the old code.
