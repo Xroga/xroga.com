@@ -7,6 +7,7 @@ import { BuilderService } from '../service.js';
 import { InMemoryBuilderStore } from '../store.js';
 import { BuilderError, type ExternalOperation } from '../types.js';
 import { FakeVercel } from './fakeVercel.testsupport.js';
+import { VercelPortError } from './port.js';
 import { HostingService, type HttpProbeResult, type PreviewPlan, type PromotionPlan, type RemoteVerification } from './service.js';
 
 const OWNER = '11111111-1111-4111-8111-111111111111';
@@ -182,6 +183,17 @@ describe('Vercel preview: execution', () => {
     await h.service.approve(OWNER, h.projectId, prepared.operation.id, prepared.operation.planDigest);
     await assert.rejects(h.service.executePreview(OWNER, h.projectId, prepared.operation.id), (error) => error instanceof BuilderError && /still building/.test(error.message));
     assert.equal(h.state.remoteCalls, 0);
+  });
+
+  it('asks again after a missed status answer, but stops at a refusal', async () => {
+    const real = h.vercel.getDeployment.bind(h.vercel);
+    let missed = 0;
+    h.vercel.getDeployment = async (...args) => { if (missed++ < 2) throw new VercelPortError('unavailable', 'unreachable'); return real(...args); };
+    assert.equal((await preview(h)).status, 'succeeded');
+    assert.equal(h.vercel.calls.filter((call) => call === 'createPreviewDeployment').length, 1);
+    const other = await harness();
+    other.vercel.getDeployment = async () => { throw new VercelPortError('forbidden', 'denied'); };
+    await assert.rejects(preview(other), (error) => error instanceof BuilderError && /denied/.test(error.message));
   });
 
   it('refuses a "preview" that Vercel reports as production, or that lost its revision identity', async () => {

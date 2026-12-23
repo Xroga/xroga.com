@@ -19,7 +19,7 @@ function client(rows: Row[], fail = new Set<string>()) {
       let found = rows;
       const query = {
         select: () => query, order: () => query,
-        in: (_: string, states: string[]) => { found = found.filter((one) => states.includes(one.status)); return query; },
+        in: (column: 'status' | 'internal_route', values: string[]) => { found = found.filter((one) => values.includes(one[column])); return query; },
         lt: (_: string, before: string) => { found = found.filter((one) => one.updated_at < before); return query; },
         range: async (from: number, to: number) => ({ data: found.slice(from, to + 1), error: null }),
       };
@@ -87,4 +87,17 @@ test('holds that cannot be ended do not keep the ones behind them waiting', asyn
   const fine = Array.from({ length: 120 }, (_, index) => row(`ok-${index}`));
   const { db } = client([...stuck, ...fine], new Set(stuck.map((one) => one.id)));
   assert.equal((await recoverStaleProviderHolds('estimate', db, NOW)).ended, 120);
+});
+
+test('any number of web and voice holds in front never keeps a model hold waiting', async () => {
+  const front = Array.from({ length: 1_500 }, (_, index) => row(`web-${index}`, { internal_route: index % 2 ? 'web.deepseek_search' : 'voice.whisper-1' }));
+  const { db, calls } = client([...front, row('model')]);
+  assert.equal((await recoverStaleProviderHolds('estimate', db, NOW)).ended, 1);
+  assert.equal(calls.length, 1);
+});
+
+test('more than a thousand holds the database refuses still do not hide the ones behind them', async () => {
+  const refused = Array.from({ length: 1_200 }, (_, index) => row(`bad-${index}`));
+  const { db } = client([...refused, row('model')], new Set(refused.map((one) => one.id)));
+  assert.equal((await recoverStaleProviderHolds('estimate', db, NOW)).ended, 1);
 });

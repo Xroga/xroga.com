@@ -48,6 +48,8 @@ test('real source callers reject revocation, same-token rotation and disconnect 
   assert.equal((await inspectConnectedRepositoryState(owner,repo,undefined,context)).status,'head');
   assert.deepEqual(await fetchRepositoryTextFilesFromGitHub(owner,repo,'main',context),[{path:'src/main.ts',content:'owned source'}]);
   assert.deepEqual(await fetchGitHubFilesByPaths(owner,repo,['src/main.ts'],'main',context),[{path:'src/main.ts',content:'owned source'}]);
+  const many=Array.from({length:20},(_,index)=>'src/part-'+index+'.ts');
+  assert.deepEqual((await fetchGitHubFilesByPaths(owner,repo,many,'main',context)).map(file=>file.path),many,'Reading side by side keeps the order asked');
   const contract:SoftwareExecutionContract={runId:randomUUID(),taskKind:'existing_repo_change',goal:'Read owned source',repository:{owner:'owned',repo:'repository',branch:'main'},writePolicy:{allowedPaths:[],deniedPaths:[],allowCreate:false,allowDelete:false,allowRename:false},preview:'not_applicable',verificationAuthority:'universal',persistence:'none',deployment:'forbidden',acceptanceCriteria:[],constraints:[]};
   const noEffect=async()=>{throw Error('No mutation, model, browser or sandbox operation is part of this source read');};
   const implementations={runSandboxCommand:noEffect,runProjectChecks:noEffect,verifyProjectPreview:noEffect,createReviewBranch:noEffect};

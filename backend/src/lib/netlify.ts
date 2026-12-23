@@ -2,6 +2,9 @@ import crypto from 'crypto';
 import { getSecret } from '../config/envSecrets.js';
 import {publishingProviderRequest as fetch,snapshotPublishingSource} from './publishingProviderRequest.js';
 import {AuthorityError} from '../security/authority/enforce.js';
+import {containsCredentialSecretText} from '../security/egress/dataClassification.js';
+import {pollUntil} from './pollUntil.js';
+import {PublishingUnavailable} from './publishingProviderRequest.js';
 
 interface NetlifyDeploy {
   id: string;
@@ -9,6 +12,7 @@ interface NetlifyDeploy {
   ssl_url?: string;
   deploy_ssl_url?: string;
   state?: string;
+  error_message?: string | null;
   required?: string[];
 }
 
@@ -99,9 +103,9 @@ export async function deployToNetlify(
   const deploy = (await deployRes.json()) as NetlifyDeploy;
 
   if (deploy.required?.length) {
-    for (const hash of deploy.required) {
+    const upload = async (hash: string) => {
       const content = hashToContent.get(hash);
-      if (!content) continue;
+      if (content === undefined) return;
       const uploadRes = await fetch(`https://api.netlify.com/api/v1/deploys/${deploy.id}/files/${hash}`, {
         method: 'PUT',
         headers: {
@@ -113,7 +117,8 @@ export async function deployToNetlify(
       if (!uploadRes.ok) {
         throw new Error(`Netlify file upload failed: ${uploadRes.status}`);
       }
-    }
+    };
+    for (let at = 0; at < deploy.required.length; at += 8) await Promise.all(deploy.required.slice(at, at + 8).map(upload));
   }
 
   const deployUrl =
@@ -136,20 +141,25 @@ export async function pollNetlifyDeploy(
   const token = getNetlifyToken();
   if (!token) return fallbackUrl;
 
-  const started = Date.now();
-  while (Date.now() - started < maxWaitMs) {
-    const res = await fetch(`https://api.netlify.com/api/v1/deploys/${deployId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      const dep = (await res.json()) as NetlifyDeploy;
-      if (dep.state === 'ready' || dep.state === 'published') {
-        const url = dep.ssl_url ?? dep.deploy_ssl_url ?? dep.url;
-        if (url) return url.startsWith('http') ? url : `https://${url}`;
-      }
-      if (dep.state === 'error') break;
+  const ready = await pollUntil(async () => {
+    let res: Response;
+    try {
+      res = await fetch(`https://api.netlify.com/api/v1/deploys/${deployId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch (error) {
+      if (error instanceof PublishingUnavailable) return undefined;
+      throw error;
     }
-    await new Promise((r) => setTimeout(r, 2500));
-  }
-  return fallbackUrl;
+    if (!res.ok) return undefined;
+    const dep = (await res.json().catch(() => null)) as NetlifyDeploy | null;
+    if (!dep) return undefined;
+    if (dep.state === 'error') {
+      const reason = (dep.error_message ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      throw new Error(`Netlify deploy failed${reason && !containsCredentialSecretText(reason) ? `: ${reason}` : '.'}`);
+    }
+    if (dep.state !== 'ready' && dep.state !== 'published') return undefined;
+    return dep.ssl_url ?? dep.deploy_ssl_url ?? dep.url;
+  }, maxWaitMs);
+  return ready ? (ready.startsWith('http') ? ready : `https://${ready}`) : fallbackUrl;
 }

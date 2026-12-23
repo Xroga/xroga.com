@@ -1,6 +1,7 @@
 import {
   randomUUID,
 } from 'node:crypto';
+import { pollTiming, pollUntil } from '../../lib/pollUntil.js';
 import { loadProjectRuntimeSession } from '../../security/runtimeProjectBinding.js';
 import type {ProjectRuntimeAuthority} from '../projectRuntime/googleAuthority.js';
 import {googleProjectRuntimeSelected} from '../projectRuntime/googleFactory.js';
@@ -193,11 +194,18 @@ function previewExpiry(
   ).toISOString();
 }
 
-async function waitForProcess(
+/** Longer than the 24 checks of up to 5.5 s each that a server which accepts but does not answer was given before. */
+const PREVIEW_START_MS = 135_000;
+const PREVIEW_LISTEN_MS = 30_000;
+
+export async function waitForProcess(
   input: {
     runtime:
-      ReturnType<
-        typeof createProjectRuntimeManager
+      Pick<
+        ReturnType<
+          typeof createProjectRuntimeManager
+        >,
+        'probeProcess' | 'exec'
       >;
 
     sessionId:
@@ -220,63 +228,18 @@ async function waitForProcess(
   return true;
 }
 
-  for (
-    let attempt =
-      0;
-
-    attempt <
-    24;
-
-    attempt +=
-      1
-  ) {
-    const providerReady=await input.runtime.probeProcess(input.sessionId,input.processId);
-    if(providerReady!==null){
-      if(providerReady)return true;
-      await new Promise<void>(resolve=>setTimeout(resolve,500));
-      continue;
-    }
-    const result =
-      await input.runtime
-        .exec(
-          input.sessionId,
-          {
-            command:
-              probe
-                .probeCommand,
-
-            args:
-              probe
-                .probeArgs,
-
-            networkPolicy:
-              'preview',
-
-            timeoutMs:
-              5_000,
-          },
-        );
-
-    if (
-      result.exitCode ===
-      0
-    ) {
-      return true;
-    }
-
-    await new Promise<void>(
-      (
-        resolve,
-      ) => {
-        setTimeout(
-          resolve,
-          500,
-        );
-      },
-    );
-  }
-
-  return false;
+  const { probeCommand, probeArgs } = probe;
+  const started = pollTiming.now();
+  const ready = await pollUntil(async () => {
+    const asked = pollTiming.now();
+    // Refused at once for this long: nothing is listening. A slow answer means it is up and still compiling.
+    const nothingThere = () => (pollTiming.now() - started >= PREVIEW_LISTEN_MS && pollTiming.now() - asked < 2_000 ? false : undefined);
+    const providerReady = await input.runtime.probeProcess(input.sessionId, input.processId);
+    if (providerReady !== null) return providerReady || nothingThere();
+    const result = await input.runtime.exec(input.sessionId, { command: probeCommand, args: probeArgs, networkPolicy: 'preview', timeoutMs: 5_000 });
+    return result.exitCode === 0 || nothingThere();
+  }, PREVIEW_START_MS, 100, 1_000);
+  return ready ?? false;
 }
 
 async function emitPlanningEvents(

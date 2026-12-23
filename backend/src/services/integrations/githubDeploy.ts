@@ -8,6 +8,7 @@ import {
   deployStaticSiteWithToken,
   ensureManagedVercelProjectPublic,
   pollDeploymentReady,
+  VercelReleaseUnresolved,
 } from '../../lib/vercel.js';
 import { syncEnvVarsToVercelProject, type VercelEnvSyncResult } from '../../lib/vercelEnv.js';
 import { deployToNetlify, pollNetlifyDeploy } from '../../lib/netlify.js';
@@ -424,6 +425,8 @@ export interface UserVercelDeployOptions {
   teamId?: string;
   githubRepo?: string;
   githubBranch?: string;
+  /** False when only a release in the person's own account counts, so a managed copy would be published for nothing. */
+  managedFallback?: boolean;
 }
 
 export interface VercelGitProjectResult {
@@ -522,7 +525,7 @@ async function deployToVercel(_projectSlug: string, staticFiles: ProjectFile[]):
     deployment.deploymentId,
     deployment.deployUrl,
     undefined,
-    framework ? 240_000 : 180_000,
+    framework ? 600_000 : 180_000,
   );
   return {
     deployUrl,
@@ -555,6 +558,11 @@ export function managedVercelProjectName(): string {
   return clean || 'xroga-managed-builds';
 }
 
+/** What is known of a release that may exist but was not confirmed; an empty address for any other failure. */
+const unresolvedRelease = (error: unknown) => error instanceof VercelReleaseUnresolved
+  ? { deployUrl: error.deployUrl, vercelDeploymentId: error.deploymentId }
+  : { deployUrl: '' };
+
 export async function deployManagedVercelPreview(
   projectSlug: string,
   files: ProjectFile[],
@@ -583,7 +591,7 @@ export async function deployManagedVercelPreview(
     if(isTerminalModelFailure(error))throw error;
     const message = (error as Error).message || 'Managed Vercel deployment failed';
     return {
-      deployUrl: '',
+      ...unresolvedRelease(error),
       deployVerified: false,
       error: message.slice(0, 240),
     };
@@ -667,7 +675,7 @@ async function deployToVercelWithUserToken(
     deployment.deploymentId,
     deployment.deployUrl,
     token,
-    framework ? 240_000 : 180_000,
+    framework ? 600_000 : 180_000,
     opts.teamId ?? null,
   );
   return {
@@ -722,6 +730,10 @@ export async function deployStaticPreview(
     } catch (err) {
       if(isTerminalModelFailure(err))throw err;
       console.warn(`[githubDeploy] ${attempt.name}:`, (err as Error).message);
+      if (err instanceof VercelReleaseUnresolved) {
+        const known = unresolvedRelease(err);
+        return { ...known, platform: known.deployUrl ? 'vercel' : 'none', deployVerified: false };
+      }
     }
   }
 
@@ -760,6 +772,8 @@ export async function deployToAllPlatforms(
   let vercel: PlatformDeployResult | undefined;
   let netlify: PlatformDeployResult | undefined;
   let envSync: VercelEnvSyncResult | undefined;
+  // A release that may already exist is never followed by a second one.
+  let mayPublishAgain = opts.managedFallback !== false;
 
   const userVercelToken = userId ? await getVercelToken(userId) : null;
 
@@ -779,9 +793,10 @@ export async function deployToAllPlatforms(
     } catch (err) {
       if(isTerminalModelFailure(err))throw err;
       const msg = (err as Error).message;
-      errors.push(`Vercel: ${msg.slice(0, 120)}`);
+      errors.push(`Vercel: ${msg.slice(0, 240)}`);
+      if (err instanceof VercelReleaseUnresolved) mayPublishAgain = false;
       vercel = {
-        deployUrl: '',
+        ...unresolvedRelease(err),
         deployVerified: false,
         authority: 'user',
         error: msg.slice(0, 240),
@@ -789,10 +804,11 @@ export async function deployToAllPlatforms(
     }
   }
 
-  if ((!vercel?.deployUrl || !vercel.deployVerified) && hasManagedVercelDeployment()) {
+  if (mayPublishAgain && (!vercel?.deployUrl || !vercel.deployVerified) && hasManagedVercelDeployment()) {
     const managed = await deployManagedVercelPreview(projectSlug, staticFiles, userId);
     if (managed.deployUrl) {
-      vercel = managed;
+      // An unchecked copy does not replace the person's own release, or hide why that one failed.
+      if (managed.deployVerified || !vercel?.deployUrl) vercel = managed;
     } else {
       errors.push(`Managed Vercel: ${managed.error || 'deployment failed'}`);
       if (!vercel) vercel = managed;
@@ -897,6 +913,16 @@ export function parseRepoName(input:string):{owner:string;repo:string}{
  const[owner,repo]=value.split('/');return{owner:owner!,repo:repo!};
 }
 
+/**
+ * Reads the paths eight at a time, in the order asked. The first is read alone: when access has been withdrawn that one
+ * answer stops the rest before they are sent.
+ */
+async function readRepoPaths(paths: readonly string[], read: (path: string) => Promise<string | null>): Promise<ProjectFile[]> {
+  const texts: Array<string | null> = [];
+  for (let at = 0; at < paths.length; at += at ? 8 : 1) texts.push(...await Promise.all(paths.slice(at, at + (at ? 8 : 1)).map(read)));
+  return paths.flatMap((path, index) => (texts[index] == null ? [] : [{ path, content: texts[index]! }]));
+}
+
 async function fetchRepoTextFile(
   token: string,
   owner: string,
@@ -955,11 +981,7 @@ export async function fetchBuildFilesFromGitHub(
   const token = integration.access_token;
   const source = await createGitHubSourceReader(userId, token, `${owner}/${repo}`, tenantContext);
 
-  const out: ProjectFile[] = [];
-  for (const path of UPDATE_HYDRATE_PATHS) {
-    const text = await fetchRepoTextFile(token, owner, repo, path, branch, source.request);
-    if (text != null) out.push({ path, content: text });
-  }
+  const out = await readRepoPaths(UPDATE_HYDRATE_PATHS, (path) => fetchRepoTextFile(token, owner, repo, path, branch, source.request));
 
   if (!out.length) {
     throw new Error('No buildable files found in GitHub repo');
@@ -1098,11 +1120,7 @@ export async function fetchGitHubFilesByPaths(
   const source = await createGitHubSourceReader(userId, token, `${owner}/${repo}`, tenantContext);
   const unique = [...new Set(paths.map((p) => p.replace(/^\//, '')))].slice(0, 40);
 
-  const out: ProjectFile[] = [];
-  for (const path of unique) {
-    const text = await fetchRepoTextFile(token, owner, repo, path, branch, source.request);
-    if (text != null) out.push({ path, content: text });
-  }
+  const out = await readRepoPaths(unique, (path) => fetchRepoTextFile(token, owner, repo, path, branch, source.request));
 
   if (!out.length) {
     await source.assertCurrent();

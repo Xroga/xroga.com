@@ -17,7 +17,33 @@ const join = (from: string, to: string) => {
   return parts.join('/');
 };
 
-function importsOf(file: { path: string; content: string }, paths: ReadonlySet<string>, all: readonly string[]): string[] {
+const forms = (base: string, extensions: string[]) => [base, ...extensions.map((e) => base + e), ...extensions.map((e) => `${base}/index${e}`)];
+
+/** The repository's own packages by name, so `import '@acme/shared'` in another app leads to the shared source. */
+function packagesOf(snapshot: Snapshot): Map<string, { dir: string; entries: string[]; exports: Record<string, unknown> }> {
+  const found = new Map<string, { dir: string; entries: string[]; exports: Record<string, unknown> }>();
+  const twice = new Set<string>();
+  for (const file of snapshot) {
+    if (!/(?:^|\/)package\.json$/.test(file.path)) continue;
+    let manifest: Record<string, unknown>;
+    try { manifest = JSON.parse(file.content) as Record<string, unknown>; } catch { continue; }
+    if (!manifest || typeof manifest.name !== 'string' || !manifest.name) continue;
+    if (found.has(manifest.name)) twice.add(manifest.name);
+    const exported = manifest.exports;
+    const table = exported && typeof exported === 'object' && Object.keys(exported).some((key) => key.startsWith('.')) ? exported as Record<string, unknown> : { '.': exported };
+    found.set(manifest.name, { dir: file.path.slice(0, -'package.json'.length), exports: table,
+      entries: [manifest.source, manifest.module, manifest.main, manifest.types].filter((one): one is string => typeof one === 'string') });
+  }
+  // Two packages with one name: which is meant cannot be told.
+  for (const name of twice) found.delete(name);
+  return found;
+}
+
+/** Every file an `exports` entry can point at, whatever its conditions. */
+const targetsOf = (entry: unknown): string[] => typeof entry === 'string' ? [entry]
+  : entry && typeof entry === 'object' ? Object.values(entry).flatMap(targetsOf) : [];
+
+function importsOf(file: { path: string; content: string }, paths: ReadonlySet<string>, all: readonly string[], packages: ReturnType<typeof packagesOf>): string[] {
   const found = new Set<string>();
   // An alias such as @/lib/x is matched by the end of the path; more than one match is too uncertain to report.
   const bySuffix = (names: string[]) => {
@@ -27,7 +53,6 @@ function importsOf(file: { path: string; content: string }, paths: ReadonlySet<s
     }
     return found;
   };
-  const forms = (base: string, extensions: string[]) => [base, ...extensions.map((e) => base + e), ...extensions.map((e) => `${base}/index${e}`)];
   if (file.path.endsWith('.py')) {
     for (const match of file.content.matchAll(PY_IMPORT)) {
       const module = match[1] ?? match[3] ?? '';
@@ -51,22 +76,36 @@ function importsOf(file: { path: string; content: string }, paths: ReadonlySet<s
         const hit = [...forms(join(file.path, spec), SCRIPT), ...forms(join(file.path, bare), SCRIPT)].find((path) => paths.has(path));
         if (hit) found.add(hit);
       } else if (/^[@~#]\//.test(spec)) bySuffix(forms(bare.slice(2), SCRIPT));
+      else {
+        const name = spec.split('/').slice(0, spec.startsWith('@') ? 2 : 1).join('/');
+        const home = packages.get(name);
+        if (!home) continue;
+        const rest = spec.slice(name.length + 1);
+        // Built files are rarely in the repository, so the usual source places come after what the package names.
+        const named = [...targetsOf(home.exports[rest ? `./${rest}` : '.']), ...(rest ? [rest, `src/${rest}`] : [...home.entries, 'src/index', 'index', 'src/main'])];
+        const hit = named.flatMap((one) => {
+          const target = join(home.dir, one);
+          return [...forms(target, SCRIPT), ...forms(target.replace(/(?:\.d\.ts|\.[mc]?jsx?)$/, ''), SCRIPT)];
+        }).find((path) => paths.has(path));
+        if (hit) found.add(hit);
+      }
     }
   }
   found.delete(file.path);
   return [...found];
 }
 
-/** For each target, the files that import it, then the files that import those. */
-export function dependents(snapshot: Snapshot, targets: readonly string[], depth = 2): Array<{ target: string; files: string[] }> {
+/** For each target, the files that import it, then the files that import those, and so on to the end; nearest first. */
+export function dependents(snapshot: Snapshot, targets: readonly string[]): Array<{ target: string; files: string[] }> {
   const all = snapshot.map((file) => file.path);
   const paths = new Set(all);
   const users = new Map<string, string[]>();
-  for (const file of snapshot) for (const imported of importsOf(file, paths, all)) users.set(imported, [...(users.get(imported) ?? []), file.path]);
+  const packages = packagesOf(snapshot);
+  for (const file of snapshot) for (const imported of importsOf(file, paths, all, packages)) users.set(imported, [...(users.get(imported) ?? []), file.path]);
   return targets.filter((target) => users.has(target)).map((target) => {
     const seen = new Set([target]);
     let edge = [target];
-    for (let step = 0; step < depth; step++) {
+    while (edge.length) {
       edge = edge.flatMap((path) => users.get(path) ?? []).filter((path) => !seen.has(path) && seen.add(path));
     }
     seen.delete(target);

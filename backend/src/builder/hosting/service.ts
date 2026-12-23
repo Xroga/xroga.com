@@ -207,14 +207,20 @@ export class HostingService {
     return { latestPreview: previews[previews.length - 1] ?? null, latestProduction: productions[productions.length - 1] ?? null };
   }
 
-  private async poll(token: string, scope: VercelScope, deploymentId: string): Promise<{ deployment: VercelDeployment; timedOut: boolean }> {
+  private async poll(token: string, scope: VercelScope, created: VercelDeployment): Promise<{ deployment: VercelDeployment; timedOut: boolean }> {
     const sleep = this.deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
     const interval = this.deps.pollIntervalMs ?? DEFAULT_POLL_MS;
     const limit = this.deps.maxPolls ?? DEFAULT_MAX_POLLS;
-    let deployment = await this.deps.vercel.getDeployment(token, scope, deploymentId);
-    for (let attempt = 0; attempt < limit && !['READY', 'ERROR', 'CANCELED', 'DELETED'].includes(deployment.readyState); attempt++) {
-      await sleep(interval);
-      deployment = await this.deps.vercel.getDeployment(token, scope, deploymentId);
+    let deployment = created;
+    for (let attempt = 0; attempt === 0 || attempt <= limit && !['READY', 'ERROR', 'CANCELED', 'DELETED'].includes(deployment.readyState); attempt++) {
+      // Checks start 250 ms apart and slow down, so a quick build is not reported seconds late.
+      if (attempt) await sleep(Math.min(250 * 2 ** (attempt - 1), interval));
+      try {
+        deployment = await this.deps.vercel.getDeployment(token, scope, deployment.id);
+      } catch (error) {
+        // One missed answer says nothing about the build. A refusal does, and still stops here.
+        if (!(error instanceof VercelPortError) || !['unavailable', 'rate_limited'].includes(error.code)) throw error;
+      }
     }
     return { deployment, timedOut: !['READY', 'ERROR', 'CANCELED', 'DELETED'].includes(deployment.readyState) };
   }
@@ -285,7 +291,7 @@ export class HostingService {
       const meta = { xrogaProject: projectId, xrogaRevision: revision.id, xrogaContentSha256: revision.contentSha256, ...(plan.githubCommitSha ? { githubCommitSha: plan.githubCommitSha } : {}) };
       let deployment = await this.deps.vercel.createPreviewDeployment(token, scope, { projectName: plan.project.name, files, framework: plan.framework, meta });
       partial = { ...partial, deployment: { id: deployment.id, url: `https://${deployment.url}` } };
-      const waited = await this.poll(token, scope, deployment.id);
+      const waited = await this.poll(token, scope, deployment);
       deployment = waited.deployment;
       if (waited.timedOut) return await fail('failed', 'The deployment was still building when Xroga stopped waiting. It was not verified. Check Vercel, then retry.', { ...partial, lastState: deployment.readyState });
       if (deployment.readyState !== 'READY') {

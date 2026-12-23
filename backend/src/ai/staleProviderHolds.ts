@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getGlobalSupabaseAdmin } from '../security/serviceRoleGuard.js';
 import { actualProviderCostMicroUsd } from './providerBudget.js';
-import type { ModelId } from './models.js';
+import { MODELS, type ModelId } from './models.js';
 
 /**
  * Plan budget a server reserved for a model call and then never settled, because it died or could not tell what the
@@ -31,7 +31,13 @@ export const STALE_HOLD_MS = 2 * 60 * 60_000;
  */
 const BYTES_PER_TOKEN = 4;
 const PAGE = 100;
-const PAGES = 10;
+/** The most one step ends, and the most it steps over because the database refused them. */
+const MOST_ENDED = 1_000;
+const MOST_REFUSED = 5_000;
+/** Routes with a price. Other holds are not read for an estimate, so any number of them cannot crowd these out. */
+const PRICED = (Object.keys(MODELS) as ModelId[]).filter((modelId) => {
+  try { return actualProviderCostMicroUsd({ modelId, inputTokens: 1, outputTokens: 0 }) >= 0; } catch { return false; }
+});
 
 interface Hold { id: string; user_id: string; internal_route: string; estimated_input_tokens: number | string; reserved_micro_usd: number | string }
 
@@ -42,10 +48,11 @@ export async function recoverStaleProviderHolds(policy = staleHoldPolicy(), clie
   const db = client ?? getGlobalSupabaseAdmin('stale_provider_hold_recovery');
   // Holds left as they are stay at the front of the list, so each page starts after them.
   let kept = 0;
-  for (let page = 0; page < PAGES; page += 1) {
-    const { data, error } = await db.from('xroga_provider_reservations')
+  while (result.ended < MOST_ENDED && kept < MOST_REFUSED) {
+    const open = db.from('xroga_provider_reservations')
       .select('id,user_id,internal_route,estimated_input_tokens,reserved_micro_usd')
-      .in('status', ['reserved', 'pending_reconciliation'])
+      .in('status', ['reserved', 'pending_reconciliation']);
+    const { data, error } = await (policy === 'estimate' ? open.in('internal_route', PRICED) : open)
       .lt('updated_at', new Date(now - STALE_HOLD_MS).toISOString())
       .order('updated_at', { ascending: true }).order('id', { ascending: true }).range(kept, kept + PAGE - 1);
     if (error) throw new Error('Stale provider holds could not be read.');

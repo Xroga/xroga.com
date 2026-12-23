@@ -80,11 +80,12 @@ cost reservation, output-token caps, tenant checks, approval boundaries, secret-
 - Backend and frontend `tsc --noEmit`: clean.
 - Targeted tests for every changed file pass (computer step and builder routes 80/80, builder attempt 41/41,
   model transport 39/39 and 23/23, browser builder 111/111, write-while-planning 12/12, registry 123/123).
-- Full backend suite in test mode: 6,084 tests, 6,066 pass, 3 fail, 15 skipped. Two failures needed Python and pass
-  with Python 3.12.10. The third is the private-storage rule named below.
-- Full frontend suite: 2,267 tests, 2,262 pass, 4 fail, 1 skipped. Three needed Python and pass with it; the table test
-  passes through its required maintenance runner.
-- The checkout guard and the 5xx rule were added after those runs; their own tests and both type checks pass.
+- Full backend suite in test mode: 6,104 tests, 6,088 pass, 1 fail, 15 skipped. The failure is the private-storage rule named
+  below.
+- Full frontend suite: 2,267 tests, 2,266 pass, 1 fail. The table test needs its maintenance runner and passes through it.
+- Reading an unreadable provider answer again, and removing a second Vercel publish that could never run, were changed
+  during that backend run. The tests of every file changed in this round were run again on the final code and pass, as do
+  both type checks.
 - `browserReadOnlyTransport.security.test.ts` failed about one run in three: its proxy did not handle a reset on a
   connection it had refused. Fixed in the test; 12 of 12 runs pass. No check was removed.
 - `scripts/security`: five files fail, in the same way on the original commit `c2b3566e8`: `audit-tenant-policies` and
@@ -101,24 +102,24 @@ it makes for people (`backend/src/ai/builderSkills.ts`, read only when the plann
 |---|--------|-----------------|-------------------------|
 | 21 | webhook claim and cleanup | **Defect found and fixed:** a server that died after saving a Whop receipt left every retry answered 503 forever, so a paid plan might never be applied. The receipt is now taken over after five minutes, by one delivery only, with a growing claim number; a handler that lost its claim cannot change the outcome (`routes/billingWebhook.ts`, `billingWebhookClaim.test.ts`). | Done (`payments-and-billing`). |
 | 22 | media artifacts and jobs | No provider webhook for media exists in Xroga, so there is nothing to make idempotent. Builder revisions already carry a content hash and revision number, and delivery checks them. A membership event applied late no longer undoes a newer one. | Done (`files-and-background-work`, `payments-and-billing`). |
-| 23 | accounting events | Already met: one reservation per user and idempotency key, exact settlement evidence checked. | Already covered (append-only ledger). |
-| 24 | billing sweeps | Done (owner decision 2026-12-22): a model call's budget hold left by a dead server, or by a call with no evidence of cost, is charged for what was sent after two hours and the rest is returned. Web and voice holds still wait for the cycle to end. | Already covered (check pending payments on a schedule, stable pages). |
+| 23 | accounting events | Already met: one reservation per user and idempotency key, exact settlement evidence checked. A reused key whose stored details differ is refused by the caller, not by the database function. | Already covered (append-only ledger). |
+| 24 | billing sweeps | Done (owner decision 2026-12-22): a model call's budget hold left by a dead server, or by a call with no evidence of cost, is charged for what was sent after two hours and the rest is returned. Web and voice holds still wait for the cycle to end. **Defect found and fixed:** 1,000 web or voice holds in front would have kept every model hold behind them locked. | Already covered (check pending payments on a schedule, stable pages). |
 | 25 | usage and price | Already met: a model without a price is refused, and a cut reply is settled with a figure marked `estimate:`. | Done: unknown cost shown as unknown (`ai-features`). |
 | 26 | refunds and ownership | Xroga issues no refunds itself; refund events from Whop go through the same claimed webhook as payments. | Done: refund once per job (`payments-and-billing`). |
 | 27 | NexusAI (replaced as reference) | Done: no 20-message window. `frontend/src/lib/browserBuilder/recall.ts` keeps the first, the latest and any older message or request that shares the new request's distinctive words (`recall.test.ts`: a requirement 30 turns back is recalled). No duration rule; no fake streaming (`latencyGuard.test.ts`). | n/a |
 | 28 | buildproven | Done in the Whop path: see 21. | Done: receipt vs applied states, outbox, retry applies a receipt saved before a crash (`payments-and-billing`). |
 | 29 | saasaloy | Capability registry with neutral contract and lazy load (first pass). | Already covered (`payments-and-billing` adapters with stand-ins). |
 | 30 | supabase | Done: Builder can ask what the connected database holds (tables, columns, keys, access rules, functions, storage, migration history). Missing, unreadable and empty are said apart, and open tables or bypassing views are pointed out (`builder/data/databaseReport.ts`). Run on a real Postgres engine, not yet on a live Supabase project. | Already covered (`accounts-and-database`: RLS, two-account proof, migrations). |
-| 31 | neon | Not changed. | Already covered (preview gets its own branch or copy of data). |
+| 31 | neon | Not changed. Applying a schema already reads the live catalogue after a lost reply. Xroga does not make a database branch per preview. | Already covered (preview gets its own branch or copy of data). |
 | 32 | redis | Not changed. | Done: save result before acknowledging, claim generation number, reclaimed job checks receipts (`files-and-background-work`). |
 | 33 | hasura | Already met: `GET /api/swarm/runs/:id` returns current status and output on every poll plus events after the cursor, and says when older events were dropped; sign-in and owner are checked. Browser builds are read from local storage at once by a new view. | Done: snapshot on (re)connect, no repeated completion, re-check on role change (`live-updates-and-chat`). |
 | 34 | duckdb | n/a | Done: DuckDB-WASM for large CSV/Parquet, first rows early, cancel, totals checked (`charts-and-reports`, `files-and-background-work`). |
 | 35 | clickhouse | Process-local P50/P90/P95 in the capability registry; no analytics store added (not justified by volume yet). | n/a |
 | 36 | airbyte | n/a | Done: shared position only after every stream writes; reset only the changed stream (`files-and-background-work`). |
-| 37 | dbt | Builder lookups already add dependent files (`dependentNotes`). | Done: new `monorepo-and-incremental-builds`. |
-| 38 | infisical | Existing vault and secret-file filtering kept. | Done: new `secrets-and-config`. |
-| 39 | docker compose | Deploy check waits for a real HTML answer with backoff (`deployVerify.ts`). | Already covered (`server-and-api` compose with health-ordered start). |
-| 40 | workers-sdk | n/a | Done: new `deploy-and-hosting` (dry run never publishes, release id, verify the live version, reconcile a lost reply, rollback separate from migrations). |
+| 37 | dbt | Builder lookups already add dependent files (`dependentNotes`). **Gap closed:** the dependent files Builder is told about now include apps that import a shared package by its name, and the whole chain, not two steps (`ai/codeMap.ts`). | Done: new `monorepo-and-incremental-builds`. |
+| 38 | infisical | Existing vault and secret-file filtering kept. A credential is bound to its owner and revision and read again before use; a rotated or revoked one is refused (`oauthPkceStore.ts`). | Done: new `secrets-and-config`. |
+| 39 | docker compose | Deploy check waits for a real HTML answer with backoff (`deployVerify.ts`). **Fixed:** a live preview is first checked again after 100 ms, not 500 ms; a server slow to start listening gets 30 s instead of about 12 s, and one that is up but compiling 135 s. The cost: a preview that crashes at start is reported after 30 s, not 12 s, because the runtime does not say that it exited. | Already covered (`server-and-api` compose with health-ordered start). |
+| 40 | workers-sdk | **Four defects found and fixed** in publishing to Vercel; see "One release, and the real reason". | Done: new `deploy-and-hosting` (dry run never publishes, release id, verify the live version, reconcile a lost reply, rollback separate from migrations). |
 
 Limits reviewed and kept, with the reason:
 - `SOFTWARE_AGENT_MAX_ITERATIONS = 60` is a cost guard with its own protection test, in the older engine that is not on the chat path.
@@ -177,7 +178,7 @@ Checking this before turning it on found that Builder, the computer agent and we
 deliberate ceiling, where chat records tokens. Pricing the recorded figure would have charged about four times what was
 sent. A quarter of it is priced instead: never too much, and too little for a chat hold. Holds of web and voice calls have
 no model price and stay locked until the cycle ends, as before. The first run also ends older holds that are already
-there, at most 1,000 a run. Tests: 7.
+there, at most 1,000 a run; up to 5,000 refused ones are passed over to reach the rest. Tests: 9.
 
 ## Xroga's own delay, measured offline
 
@@ -205,6 +206,32 @@ Two purchases confirmed at the same moment in two tabs can still both get a link
 The other files added nothing Xroga lacks: a price table that returns zero for an unknown model (25) is weaker than the
 refusal here, duplicate tool names (24) are already refused by the capability registry, and the settlement sweep (24)
 is the stale hold recovery above.
+
+## One release, and the real reason
+
+Re-checking entries 39 and 40 against `lib/vercel.ts`, `lib/netlify.ts` and `githubDeploy.ts` found:
+
+- A build that failed or was cancelled returned its address as if it were usable and was reported as "failed verification".
+  It now stops at once with the provider's own reason (left out if it holds a secret).
+- One dropped status check ended the whole publish as a failure, and Xroga then published a second, managed copy. A missed
+  or unreadable answer is now asked again.
+- When the reply to "create this release" was lost, nothing looked for the release it had made. Each release now carries a
+  random mark, and Vercel is asked for that mark before anything else is published. If Vercel cannot say, no second copy
+  is published and the person is told to look at their project.
+- The public address was returned when the build finished, even if it still served the release before. It is now returned
+  once Vercel says it has moved; after 30 s the release's own address is given instead.
+
+Also: checks start 250 ms apart instead of a fixed interval; a Next or Vite build is followed for ten minutes, not four; a
+request to Vercel whose answer was never used is gone; Netlify files upload eight at a time; repository files are read
+eight at a time after the first; "deploy to my own Vercel" no longer publishes a managed copy it would then reject.
+Builder's own hosting (`builder/hosting/service.ts`) also tolerates a missed status check. If the reply to its preview
+creation is lost it still says so, and a retry makes a second preview, never a production release.
+
+The lookup by mark needed one new entry in the fixed list of provider addresses (`publishingProviderRequest.ts`): a read of
+`/v6/deployments` that is refused without a valid mark and with any other filter. The author's own review found two weak
+spots in the first version, both fixed: an unreadable create reply and an unreadable list. It also removed a second publish
+without a mark, which could never run. This is not an independent
+review. The mark filter was tried against a stand-in only, not live. Tests: `lib/releaseReconcile.test.ts`.
 
 ## Not done, stated plainly
 

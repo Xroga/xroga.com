@@ -16,6 +16,8 @@
     "backend/src/ai/builderAttempt.test.ts",
     "backend/src/ai/builderAttempt.ts",
     "backend/src/ai/builderSkills.ts",
+    "backend/src/ai/codeMap.test.ts",
+    "backend/src/ai/codeMap.ts",
     "backend/src/ai/computerStep.ts",
     "backend/src/ai/latencyGuard.test.ts",
     "backend/src/ai/modelSilenceLimit.test.ts",
@@ -39,6 +41,8 @@
     "backend/src/ai/universal/semanticRequestPlanner.ts",
     "backend/src/builder/data/databaseReport.test.ts",
     "backend/src/builder/data/databaseReport.ts",
+    "backend/src/builder/hosting/hosting.test.ts",
+    "backend/src/builder/hosting/service.ts",
     "backend/src/builder/providerBoundary.security.test.ts",
     "backend/src/builder/providerTransports.ts",
     "backend/src/capabilities/modules/conversationRespond.ts",
@@ -47,6 +51,11 @@
     "backend/src/index.ts",
     "backend/src/lib/deployVerify.test.ts",
     "backend/src/lib/deployVerify.ts",
+    "backend/src/lib/netlify.ts",
+    "backend/src/lib/pollUntil.ts",
+    "backend/src/lib/publishingProviderRequest.ts",
+    "backend/src/lib/releaseReconcile.test.ts",
+    "backend/src/lib/vercel.ts",
     "backend/src/routes/billing.ts",
     "backend/src/routes/billingCheckout.security.test.ts",
     "backend/src/routes/billingWebhook.test.ts",
@@ -58,6 +67,10 @@
     "backend/src/routes/phase1ChatProgress.ts",
     "backend/src/routes/phase1ChatResume.test.ts",
     "backend/src/security/serviceRoleGuard.ts",
+    "backend/src/services/integrations/githubDeploy.ts",
+    "backend/src/services/integrations/githubSourceRead.test.ts",
+    "backend/src/synthesis/delivery/projectDeliveryService.ts",
+    "backend/src/synthesis/livePreview/coordinator.ts",
     "backend/src/workers/browserReadOnlyTransport.security.test.ts",
     "backend/src/workers/googleDeliveryMaintenance.ts",
     "docs/xroga/donor-study/BATCH2-SPEED-AUDIT-20261222.md",
@@ -133,7 +146,7 @@
     },
     "egress": {
       "changed": true,
-      "description": "Three fixed catalog SELECT statements join the exact allow list for Supabase management reads. They return structure, never rows of the tables the person keeps data in. A report that contains a secret is withheld."
+      "description": "Three fixed catalog SELECT statements join the exact allow list for Supabase management reads. They return structure, never rows of the tables the person keeps data in. A report that contains a secret is withheld. One read of the Vercel release list joins the fixed provider addresses; it is refused unless it asks for one release by its random mark."
     },
     "cost": {
       "changed": true,
@@ -186,6 +199,12 @@
       "scope": "A running plan is not sold twice, also when it was paid after the approval opened; an ended or cancelled plan can be bought.",
       "negative": true,
       "reference": "backend/src/routes/billingCheckout.security.test.ts"
+    },
+    {
+      "command": "tsx --test src/lib/releaseReconcile.test.ts src/lib/publishingTransport.security.test.ts",
+      "scope": "A lost or unreadable reply never causes a second release, a failed build says why, and the release lookup cannot list anything else.",
+      "negative": true,
+      "reference": "backend/src/lib/releaseReconcile.test.ts"
     }
   ],
   "rollout": "Any order for the API and the website. Owner approval is required before any push, merge or deploy.",
@@ -195,7 +214,9 @@
     "The shared chat turn migration was run on a throwaway PostgreSQL 17.5, not on a Supabase project.",
     "Stale holds of web and voice calls stay locked until the billing cycle ends.",
     "The database report was run on a real Postgres engine and on fixtures, not on a live Supabase project.",
-    "The caller review records for billingWebhook.ts and providerTransports.ts describe earlier versions and need a fresh security review."
+    "The caller review records for billingWebhook.ts and providerTransports.ts describe earlier versions and need a fresh security review.",
+    "Finding a release by its mark was tried against a stand-in, not the live Vercel API.",
+    "The reviewed record of publishingProviderRequest.ts describes the version before the release lookup and needs a fresh independent security review."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
