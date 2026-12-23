@@ -438,7 +438,8 @@ describe('a message sent while a long read runs', () => {
 describe('a number the person asked for', () => {
   it('sends an early finish back while each round adds more, and ends as partial when a round adds nothing', async () => {
     const fin = (delivered: number, id: string) => ({ toolCalls: [call('done', { outcome: 'success', summary: `Found ${delivered} leads.`, asked: 1000, delivered }, id)] });
-    const { c, loop } = await setup([fin(20, 'd1'), fin(140, 'd2'), fin(140, 'd3')], new FakeLayer({}));
+    // The second reply answers the separate read of the count the request asks for.
+    const { c, loop } = await setup([fin(20, 'd1'), { text: '1000' }, fin(140, 'd2'), fin(140, 'd3')], new FakeLayer({}));
     const end = await loop.run();
     const r = await results(c.id);
     expect(r.d1).toContain('20 of the 1000');

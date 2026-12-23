@@ -354,7 +354,14 @@ describe('a short finish that hides the count', () => {
   });
 
   it('lets a finish with no number asked end as success', async () => {
-    const { end } = await run([{ toolCalls: [call('done', { outcome: 'success', summary: 'Found 30 clients.', asked: 0, delivered: 30 }, 'd1')] }], new FakeLayer());
+    const { end } = await run([{ toolCalls: [call('done', { outcome: 'success', summary: 'Found 30 clients.', asked: 0, delivered: 30 }, 'd1')] }, { text: '0' }], new FakeLayer());
     expect(end.outcome).toBe('success');
+  });
+
+  it('holds a success claim short of the requested count to it, then ends it as partial', async () => {
+    const d = (id: string) => ({ toolCalls: [call('done', { outcome: 'success', summary: '44 leads', asked: 44, delivered: 44 }, id)] });
+    const { end, texts } = await run([d('d1'), { text: '200' }, d('d2')], new FakeLayer());
+    expect(texts.d1).toContain('Not finished: 44 of the 200');
+    expect(end.outcome).toBe('partial');
   });
 });

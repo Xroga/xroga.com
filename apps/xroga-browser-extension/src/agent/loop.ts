@@ -1455,9 +1455,9 @@ ${ledger}` : ''),
     // model states both numbers (a tester asked for 1,000 fresh clients and got about 20 in a "success", 2026-12-23).
     let asked = Number(args.asked);
     const delivered = Number(args.delivered);
-    // The target is the person's, not the agent's: a short finish has the count read from the request by a separate call with no tools, once per run (live runs set
-    // asked to 0 and then to 1 to get past this rule, 2026-12-23). A higher count read there replaces the stated one.
-    if (requested !== 'success' && Number.isFinite(delivered) && delivered > 0 && this.#askedText) {
+    // The target is the person's, not the agent's: a finish that delivered items has the count read from the request by a separate call with no tools, once per run (live runs set
+    // asked to 0, then 1, then claimed success with 44 of 200, 2026-12-23). A higher count read there replaces the stated one.
+    if (Number.isFinite(delivered) && delivered > 0 && this.#askedText) {
       this.#targetCount ??= (await askedCount(this.options.model, this.#askedText, this.options.signal)) ?? 0;
       if (this.#targetCount > (Number.isFinite(asked) ? asked : 0)) asked = this.#targetCount;
     }
