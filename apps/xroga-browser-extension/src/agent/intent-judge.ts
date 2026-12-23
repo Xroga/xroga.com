@@ -53,7 +53,7 @@ For each post decide what its author wants, from the author's own words, in any 
 - business_change: opening, launching, expanding or funded, so it may need this soon.
 - seller: offers this service or promotes their own product, a freelancer looking for work, an agency advertising.
 - closed: already hired someone, filled, expired or removed.
-- unrelated: anything else.
+- unrelated: anything else, and any post about a different kind of work than the person sells, whatever its form (a tender, a hire, a request).
 intent is 0-100: how strongly the author wants to buy what the person sells right now (asks_for_service with a clear fit 80-100; asks_recommendation, asks_quote, replacing_vendor, urgent_problem, outsourcing 60-95 by fit; hiring_staff 30-60; business_change 20-50; seller, closed, unrelated 0-15).
 Reply with one line per post and nothing else: number|intent|kind|reason (reason under 15 words).`;
 }

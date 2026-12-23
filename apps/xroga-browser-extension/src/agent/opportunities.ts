@@ -277,7 +277,6 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
       withEmail: { type: 'boolean', description: 'Only posts that hold an email' },
       brief: { type: 'boolean', description: 'One line per post, no excerpt: many more per call' },
       offer: { type: 'string', maxLength: 800, description: 'What the person sells: posts are judged for buyer intent' },
-      showAll: { type: 'boolean' },
     },
     required: ['queries'],
     additionalProperties: false,
@@ -438,11 +437,12 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     const verdicts = await deps.judge(offer, fresh.map(o => ({ source: o.source, title: o.title, text: o.text, ...(o.posted ? { posted: o.posted } : {}) })));
     fresh = fresh.map((o, i) => ({ ...o, judged: verdicts[i] ?? null }));
     judgedCount = verdicts.filter(Boolean).length;
-    const keep = fresh.filter(o => !o.judged || o.judged.intent >= 30 || args.showAll === true);
-    for (const o of fresh) if (o.judged && o.judged.intent < 30 && args.showAll !== true) setAside.set(o.judged.kind, (setAside.get(o.judged.kind) ?? 0) + 1);
+    // Set-aside posts are counted, never listed: a switch to list them was turned on by habit in live runs and undid the sorting (2026-12-23).
+    const keep = fresh.filter(o => !o.judged || o.judged.intent >= 30);
+    for (const o of fresh) if (o.judged && o.judged.intent < 30) setAside.set(o.judged.kind, (setAside.get(o.judged.kind) ?? 0) + 1);
     fresh = keep.sort((a, b) => (b.judged?.intent ?? 25) - (a.judged?.intent ?? 25) || b.score - a.score);
   }
-  const earlier = reachable.length - fresh.length;
+  const earlier = reachable.length - fresh.length - [...setAside.values()].reduce((a, b) => a + b, 0);
   // brief: one line each (source, day, title, address, emails), so a single call shows well over a hundred posts instead of about fifty (a 200-client hunt saw
   // 47 of 853 per call and delivered 4 in 21 minutes, 2026-12-23).
   const brief = args.brief === true;
@@ -503,7 +503,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const head = [
     `find_opportunities · ${all.length} found${shown < all.length ? `, the ${shown} closest shown (the rest match less well)` : ''} · last ${sinceDays} days`,
     ...(earlier ? [`${earlier} already shown earlier, left out`] : []),
-    ...(judgedCount ? [`judged for buyer intent: ${judgedCount}; set aside: ${[...setAside].map(([k, n]) => `${n} ${k.replace(/_/g, ' ')}`).join(', ') || 'none'} (showAll lists them)`] : []),
+    ...(judgedCount ? [`judged for buyer intent: ${judgedCount}; set aside: ${[...setAside].map(([k, n]) => `${n} ${k.replace(/_/g, ' ')}`).join(', ') || 'none'}`] : []),
     ...(count.size ? [`by source: ${[...count].map(([id, n]) => `${id} ${n}`).join(', ')}`] : []),
     'Each entry is the post itself, with every e-mail address it holds: list it from here without opening its page. Sites that hide a buyer’s address hide it on the page too.',
     ...(failed.size ? [`not read: ${[...failed].map(([id, why]) => `${id} (${why})`).join(', ')}`] : []),
