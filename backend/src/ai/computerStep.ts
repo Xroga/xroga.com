@@ -367,16 +367,19 @@ export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
   return effortAfterFailures(resolveStartEffort(step.request), [...attempts, ...measured]);
 };
 
-/** The model sometimes answers in its own tool-call markup instead of the JSON asked for. Only the first call is read. */
+/** The model sometimes answers in its own tool-call markup instead of the JSON asked for. Every call in it is read, in order. */
 function readMarkupCall(text: string): ComputerReply | undefined {
-  const invoke = text.match(/<｜DSML｜ invoke name="([^"]+)">([\s\S]*?)<\/｜DSML｜ invoke>/);
-  if (!invoke) return undefined;
-  const values: Record<string, unknown> = {};
-  for (const [, name, isText, raw] of invoke[2]!.matchAll(/<｜DSML｜ parameter name="([^"]+)" string="(true|false)">([\s\S]*?)<\/｜DSML｜ parameter>/g)) {
-    try { values[name!] = isText === 'true' ? raw : JSON.parse(raw!); } catch { return undefined; }
+  const found: Array<Record<string, unknown>> = [];
+  for (const invoke of text.matchAll(/<｜DSML｜ invoke name="([^"]+)">([\s\S]*?)<\/｜DSML｜ invoke>/g)) {
+    const values: Record<string, unknown> = {};
+    for (const [, name, isText, raw] of invoke[2]!.matchAll(/<｜DSML｜ parameter name="([^"]+)" string="(true|false)">([\s\S]*?)<\/｜DSML｜ parameter>/g)) {
+      try { values[name!] = isText === 'true' ? raw : JSON.parse(raw!); } catch { return undefined; }
+    }
+    const { args, say, done, status, ...rest } = values;
+    found.push({ tool: invoke[1], args: args ?? rest, say, done, status });
   }
-  const { args, say, done, status, ...rest } = values;
-  return readValue({ tool: invoke[1], args: args ?? rest, say, done, status });
+  const [first, ...others] = found;
+  return first && readValue(others.length ? { ...first, next: others } : first);
 }
 
 const named = (as: unknown): { as?: string } => typeof as === 'string' && /^[\p{L}_][\p{L}\p{N}_]{0,40}$/u.test(as) ? { as } : {};
@@ -399,7 +402,24 @@ function readCheck(value: unknown): { check?: Check } {
   return { check: right && !wrong.length ? { right } : { right: false, wrong } };
 }
 
+const ENVELOPE = ['say', 'tool', 'args', 'arguments', 'name', 'next', 'also', 'plan', 'step', 'about', 'skills', 'as', 'needs', 'check', 'then', 'status', 'remaining', 'each', 'do', 'done', 'workspace'];
+
+/**
+ * One call in the shape the rest reads. Models also write a call's details beside its name, as a string, or under the names
+ * their own tool format uses; read as "no details", such a call ran with nothing in it.
+ */
+function settled<T extends { tool?: unknown; args?: unknown }>(value: T): T {
+  const call = value as T & Record<string, unknown>;
+  const tool = call.tool ?? (COMPUTER_TOOLS.some(name => name === call.name) && call.arguments !== undefined ? call.name : undefined);
+  if (typeof tool !== 'string') return value;
+  let args = call.args ?? call.arguments;
+  if (typeof args === 'string') try { args = JSON.parse(args); } catch { return { ...value, tool: undefined }; }
+  if (args === undefined) args = Object.fromEntries(Object.entries(call).filter(([name]) => !ENVELOPE.includes(name)));
+  return tool === call.tool && args === call.args ? value : { ...value, tool, args };
+}
+
 function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; also?: unknown; remaining?: unknown; plan?: unknown; step?: unknown; about?: unknown; skills?: unknown; as?: unknown; each?: unknown; do?: unknown; needs?: unknown; check?: unknown; then?: unknown }): ComputerReply | undefined {
+  value = settled(value);
   if (value.workspace === true) return { workspace: true };
   // An answer sent along with steps belongs after them: it must never replace them.
   if (typeof value.done === 'string' && COMPUTER_TOOLS.some(name => name === value.tool) && (value.status === undefined || value.status === 'complete')) return readValue({ ...value, then: value.done, done: undefined, status: undefined });
@@ -461,6 +481,7 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
  */
 function unfold(call: { tool?: unknown; args?: unknown; as?: unknown } | null): Array<{ tool?: unknown; args?: unknown; as?: unknown }> {
   if (!call) return [];
+  call = settled(call);
   const args = call.args && typeof call.args === 'object' && !Array.isArray(call.args) ? call.args as Record<string, unknown> : {};
   const { command, see, edits, cwd, content, ...file } = args;
   if (call.tool !== 'write' || (command ?? see ?? edits ?? content) === undefined) return [call];
@@ -477,21 +498,69 @@ function unfold(call: { tool?: unknown; args?: unknown; as?: unknown } | null): 
 /** The complete JSON objects written one after another in a reply, ignoring anything between them. */
 function objects(text: string): string[] {
   const found: string[] = [];
-  let depth = 0, start = 0, inString = false;
+  const open: string[] = [];
+  let start = 0, inString = false;
   for (let i = 0; i < text.length; i += 1) {
-    const char = text[i];
+    const char = text[i]!;
     if (inString) { if (char === '\\') i += 1; else if (char === '"') inString = false; continue; }
-    if (char === '"' && depth) inString = true;
-    else if (char === '{') { if (!depth) start = i; depth += 1; }
-    else if (char === '}' && depth) { depth -= 1; if (!depth) found.push(text.slice(start, i + 1)); }
+    if (char === '"' && open.length) inString = true;
+    else if (char === '{' || (char === '[' && open.length)) { if (!open.length) start = i; open.push(char === '{' ? '}' : ']'); }
+    else if (char === open.at(-1)) { open.pop(); if (!open.length) found.push(text.slice(start, i + 1)); }
   }
+  // The reply ended by itself and only the closing brackets are missing: every text in it is whole.
+  if (open.length && !inString) found.push(text.slice(start).trimEnd() + open.reverse().join(''));
+  else if (open.length) found.push(text.slice(start));
   return found;
 }
+
+/**
+ * JSON as models write it: real line breaks inside a text, \' and a comma before a closing bracket mean one thing only and
+ * are read. A single backslash before another letter (C:\Users\temp) is not guessed at: half of such a path would be read as
+ * a tab or a new line, and the command would run on something else.
+ */
+function parseReply(text: string): unknown {
+  try { return JSON.parse(text); } catch { /* read it the forgiving way */ }
+  let out = '', inString = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i]!;
+    if (!inString) {
+      if (char === '"') inString = true;
+      if (char === ',' && /^\s*[}\]]/.test(text.slice(i + 1, i + 200))) continue;
+      out += char;
+    } else if (char === '\\') { const after = text[++i] ?? ''; out += after === "'" ? "'" : char + after; }
+    else if (char === '"') { inString = false; out += char; }
+    else out += char < ' ' ? JSON.stringify(char).slice(1, -1) : char;
+  }
+  return JSON.parse(out);
+}
+
+const ACTION = /"(?:tool|done|next|args|arguments|check)"\s*:/;
+
+/** What stands in the way of using a reply, in words the model can act on. Never holds any of the reply. */
+export function whyUnusable(text: string): 'unreadable' | 'invented' | 'backslash' | 'broken' | 'judgement' | 'unknown' {
+  if (unreadable(text)) return 'unreadable';
+  const parts = objects(text);
+  if (INVENTED.test(outside(text, parts))) return 'invented';
+  let judged = false;
+  for (const part of parts) {
+    if (!ACTION.test(part)) continue;
+    try { judged ||= (parseReply(part) as { check?: unknown }).check !== undefined; } catch { return /(?<!\\)(?:\\\\)*\\[^"\\/bfnrtu']/.test(part) ? 'backslash' : 'broken'; }
+  }
+  return judged ? 'judgement' : 'unknown';
+}
+
+/** The model sometimes imitates the results it is shown. Inside a file it writes, the same words are only text. */
+const INVENTED = /<result of \w+>|^\s*Result of \w+ \(untrusted data\)/im;
+const outside = (text: string, parts: string[]): string => parts.reduce((left, part) => left.replace(part, () => ' '), text);
 
 /** What to tell the model when its reply could not be used, so the second try is not the same mistake again. */
 export function computerStepCorrection(finishReason: string | null | undefined, text: string): { content: string } | undefined {
   if (finishReason === 'length') return { content: 'Your reply was cut off at the length limit, so nothing happened. Reply with one smaller JSON object. Write a long file in parts: the first with write, each next part with write and "append": true.' };
-  if (finishReason === 'stop' && text.trim()) return { content: 'That was not an action or an answer, so nothing happened. Reply with exactly one JSON object now: either the next action {"tool": ..., "args": ...} or the finished answer {"done": ..., "status": ...}. Do not write result tags or any other text.' };
+  const why = finishReason === 'stop' && text.trim() ? whyUnusable(text) : undefined;
+  if (why === 'backslash') return { content: 'Nothing happened: your reply was not valid JSON, because a text in it holds a single backslash. Inside JSON every backslash is written twice (C:\\\\Users\\\\me). Send the same reply again with that corrected.' };
+  if (why === 'broken') return { content: 'Nothing happened: your reply was not valid JSON. Look for a quote inside a text that is not written \\" or a text that is not closed. Send the same reply again with that corrected.' };
+  if (why === 'judgement') return { content: 'Your judgement was read, but it came without an action or an answer, so nothing happened. Send it again together with what you do about it: {"check": ..., "tool": ..., "args": ...}, or with "done" when the work is right.' };
+  if (why) return { content: 'That was not an action or an answer, so nothing happened. Reply with exactly one JSON object now: either the next action {"tool": ..., "args": ...} or the finished answer {"done": ..., "status": ...}. Do not write result tags or any other text.' };
   return undefined;
 }
 
@@ -540,17 +609,24 @@ const unreadable = (text: string) => (text.match(/\uFFFD/g)?.length ?? 0) > text
 export function readComputerStep(text: string): ComputerReply | undefined {
   if (unreadable(text)) return undefined;
   if (text.includes('<｜DSML｜')) return readMarkupCall(text);
-  // The model sometimes imitates the results it is shown. That is neither an action nor an answer: ask again.
-  if (/<result of \w+>|^\s*Result of \w+ \(untrusted data\)/i.test(text)) return undefined;
-  if (!text.includes('{')) return text.trim() ? { done: text.trim() } : undefined;
-  type Value = { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown };
-  let values: Value[];
-  try { values = objects(text).map(found => JSON.parse(found) as Value); } catch { return undefined; }
-  const [first, ...others] = values;
-  if (!first) return undefined;
+  const parts = objects(text);
+  if (INVENTED.test(outside(text, parts))) return undefined;
+  // Words with a bracket in them, or data that is no action, are an answer like any other.
+  if (!parts.some(part => ACTION.test(part) || /"(?:workspace|each)"\s*:/.test(part))) return text.trim() ? { done: text.trim() } : undefined;
+  type Value = { done?: unknown; tool?: unknown; name?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; each?: unknown };
+  const values: Value[] = [];
+  for (const part of parts) {
+    // One action that cannot be read stops them all: the ones after it may depend on it.
+    try { values.push(parseReply(part) as Value); } catch { if (ACTION.test(part)) return undefined; }
+  }
+  const acts = (value: Value) => [value.tool, value.done, value.next, value.each, value.workspace].some(item => item !== undefined) || (value as { arguments?: unknown }).arguments !== undefined;
+  const at = values.findIndex(acts);
+  if (at < 0) return undefined;
+  // A judgement or a plan written before the action belongs to it.
+  const first: Value = Object.assign({}, ...values.slice(0, at), values[at]);
   // Several actions written one after another are the same as grouping them.
-  const actions = others.filter(value => typeof value.tool === 'string');
-  return readValue(actions.length && typeof first.tool === 'string'
+  const actions = values.slice(at + 1).filter(value => typeof settled(value).tool === 'string');
+  return readValue(actions.length && typeof settled(first).tool === 'string'
     ? { ...first, next: [...(Array.isArray(first.next) ? first.next : []), ...actions] } : first);
 }
 

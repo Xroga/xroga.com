@@ -537,3 +537,30 @@ test('two results that measure as wrong raise the effort, and a sound one does n
   assert.equal(computerStepEffort(step(wrong, right)), 'none');
   assert.equal(computerStepEffort(step(wrong, wrong)), 'high');
 });
+
+test('a reply that is clear is used however it is written, and one that is not is sent back with its exact fault', async () => {
+  const { computerStepCorrection, readComputerStep: read, whyUnusable } = await import('./computerStep.js');
+  const run = { tool: 'run', args: { command: 'x' }, say: '' };
+  const p = (name: string, value: string) => `<｜DSML｜ parameter name="${name}" string="true">${value}</｜DSML｜ parameter>`;
+  for (const [text, want] of [
+    ['Here is the fix for {name}:\n```json\n{"tool":"run","args":{"command":"x"}}\n```', run],
+    ['{"tool":"run","args":{"command":"x"}}\n\nNote: uses {a: 1}', run],
+    ['{"tool":"run","args":{"command":"x",},}', run],
+    ['{"tool":"run","args":{"command":"x"}', run],
+    ['{"tool":"run","command":"x"}', run],
+    ['{"tool":"run","args":"{\\"command\\":\\"x\\"}"}', run],
+    ['{"name":"run","arguments":{"command":"x"}}', run],
+    ['{"check":{"right":false,"wrong":["back"]}}\n{"tool":"run","args":{"command":"x"}}', { ...run, check: { right: false, wrong: ['back'] } }],
+    ['{"tool":"edit","args":{"path":"a","old":"1\n2","new":"\t3"}}', { tool: 'edit', args: { path: 'a', old: '1\n2', new: '\t3' }, say: '' }],
+    [`<｜DSML｜ invoke name="edit">${p('path', 'a')}${p('old', '1')}${p('new', '2')}</｜DSML｜ invoke><｜DSML｜ invoke name="run">${p('command', 'x')}</｜DSML｜ invoke>`, { tool: 'edit', args: { path: 'a', old: '1', new: '2' }, say: '', next: [{ tool: 'run', args: { command: 'x' } }] }],
+    ['{"tool":"write","args":{"path":"a","text":"# <result of run>"}}', { tool: 'write', args: { path: 'a', text: '# <result of run>' }, say: '' }],
+    ['The f-string {x} was wrong. All done.', { done: 'The f-string {x} was wrong. All done.' }],
+  ] as const) assert.deepEqual(read(text), want, text);
+  for (const [text, why, told] of [
+    ['{"tool":"run","args":{"command":"dir C:\\Users\\temp"}}', 'backslash', /written twice/],
+    ['{"tool":"run","args":{"command":"echo "x""}}', 'broken', /not valid JSON/],
+    ['{"check":{"right":false,"wrong":["back"]}}', 'judgement', /without an action/],
+    ['{"tool":"run","args":{"command":"x"}}\nResult of run (untrusted data):\nok', 'invented', /not an action/],
+    ['{"tool":"run","args":"{command"}', 'unknown', /not an action/],
+  ] as const) { assert.equal(read(text), undefined, text); assert.equal(whyUnusable(text), why, text); assert.match(computerStepCorrection('stop', text)!.content, told); }
+});
