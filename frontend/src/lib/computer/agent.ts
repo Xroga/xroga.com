@@ -496,6 +496,16 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     const doing = now(), waited = clock.person;
     const outcomes = await Promise.all(calls.map((call, at) => perform(call.tool, call.args ?? {}, at ? undefined : reply.say)));
     clock.steps += calls.length;
+    // A picture a command made is looked at next anyway: it goes along with the result, without a reply spent on asking for it.
+    const made = !queue.length && outcomes.length === 1 ? pictureMade(outcomes[0]!, commands.get(outcomes[0]!.args.id)?.command) : undefined;
+    if (made) {
+      const args = { path: made, ...(outcomes[0]!.args.on ? { on: outcomes[0]!.args.on } : {}) };
+      const answer = await deps.tool('see', args, false, signal).catch(() => { signal.throwIfAborted(); return undefined; });
+      if (answer?.ok && typeof (answer.result as { image?: unknown } | undefined)?.image === 'string') {
+        outcomes.push({ name: 'see', args, answer });
+        calls.push({ tool: 'see', args });
+      }
+    }
     clock.tools += Math.max(0, now() - doing - (clock.person - waited));
     picture = undefined;
     for (const [at, { name, args, answer }] of outcomes.entries()) {
@@ -566,6 +576,16 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     deps.keep?.(turns);
   } };
   try { return await work(); } finally { deps.timed?.({ ...clock, total: now() - began }); }
+}
+
+/** The one picture file a command that has ended well names by its full path. With several, the model says which it wants to see. */
+export function pictureMade({ name, args, answer }: { name: string; args: Record<string, unknown>; answer: ToolAnswer }, started?: string): string | undefined {
+  const result = (answer.result ?? {}) as { exitCode?: unknown; running?: unknown };
+  if (!answer.ok || (name !== 'run' && name !== 'output') || result.exitCode !== 0 || result.running) return undefined;
+  const command = String(name === 'run' ? args.command ?? '' : started ?? '');
+  const named = [...command.matchAll(/(['"])([^'"\r\n]+?\.(?:png|jpe?g|webp|bmp))\1|([^\s'"]+\.(?:png|jpe?g|webp|bmp))(?=[\s;,)]|$)/gi)].map(match => match[2] ?? match[3]!);
+  const full = [...new Set(named)].filter(path => /^(?:[a-z]:[\\/]|\/)/i.test(path) && !/[*?$]/.test(path));
+  return full.length === 1 && named.every(path => path === full[0]) ? full[0] : undefined;
 }
 
 /** The computer stopped answering (asleep, restarting, the helper closed). Nothing is asked of the model meanwhile:
