@@ -15,6 +15,14 @@ test('two turns at once each keep their own marks, and a mark outside a turn is 
   assert.deepEqual(two.receipt().spans.map((span) => span.name), ['model_queued']);
 });
 
+test('the log line never holds the turn id, which opens the shared answer', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const logged = createTurnTrace(id).logged();
+  assert.match(logged.turn!, /^[0-9a-f]{12}$/);
+  assert.ok(!JSON.stringify(logged).includes(id));
+  assert.equal(createTurnTrace(id).logged().turn, logged.turn);
+});
+
 test('a very long turn keeps a bounded trace and still records its end', () => {
   const trace = createTurnTrace(undefined);
   for (let i = 0; i < 500; i++) trace.mark('model_sent');

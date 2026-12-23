@@ -1,10 +1,9 @@
 import crypto from 'crypto';
 import { getSecret } from '../config/envSecrets.js';
-import {publishingProviderRequest as fetch,snapshotPublishingSource} from './publishingProviderRequest.js';
+import {publishingProviderRequest as fetch,PublishingUnavailable,snapshotPublishingSource} from './publishingProviderRequest.js';
 import {AuthorityError} from '../security/authority/enforce.js';
 import {containsCredentialSecretText} from '../security/egress/dataClassification.js';
 import {pollUntil} from './pollUntil.js';
-import {PublishingUnavailable} from './publishingProviderRequest.js';
 
 interface NetlifyDeploy {
   id: string;
@@ -33,6 +32,30 @@ function netlifyPath(filePath: string): string {
   return filePath.startsWith('/') ? filePath : `/${filePath}`;
 }
 
+const RETRY_MS = 10_000;
+
+/**
+ * Sends a step again when Netlify did not answer or failed on its side. Every step here is safe to repeat: a site name
+ * is taken only once, and a deploy or an upload is named by the hashes of its files, so a repeat carries the same content.
+ */
+async function send(url: string, init: RequestInit): Promise<Response> {
+  let last: Response | undefined;
+  const attempt = async (): Promise<Response | undefined> => {
+    try {
+      last = await fetch(url, init);
+      return last.status >= 500 ? undefined : last;
+    } catch (error) {
+      if (!(error instanceof PublishingUnavailable)) throw error;
+      last = undefined;
+      return undefined;
+    }
+  };
+  // The first try is outside the time limit, so one that itself ran out of time is still repeated.
+  const answer = await attempt() ?? await pollUntil(attempt, RETRY_MS) ?? last;
+  if (!answer) throw new PublishingUnavailable('Netlify did not answer.');
+  return answer;
+}
+
 /** Deploy static files to Netlify (SHA1 digest + required file upload). */
 export async function deployToNetlify(
   siteName: string,
@@ -44,7 +67,7 @@ export async function deployToNetlify(
 
   const slug = siteName.slice(0, 60).replace(/[^a-z0-9-]/gi, '-').toLowerCase();
 
-  const siteRes = await fetch('https://api.netlify.com/api/v1/sites', {
+  const siteRes = await send('https://api.netlify.com/api/v1/sites', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -65,7 +88,7 @@ export async function deployToNetlify(
     defaultUrl = site.ssl_url ?? site.url ?? `https://${slug}.netlify.app`;
   } else {
     if(siteRes.status===401||siteRes.status===403)throw new AuthorityError('NETLIFY_PROVIDER_AUTHORIZATION_DENIED');
-    const listRes = await fetch(`https://api.netlify.com/api/v1/sites?filter=all&name=${slug}`, {
+    const listRes = await send(`https://api.netlify.com/api/v1/sites?filter=all&name=${slug}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!listRes.ok) throw new Error(`Netlify site lookup failed: ${listRes.status}`);
@@ -86,7 +109,7 @@ export async function deployToNetlify(
     hashToContent.set(hash, file.content);
   }
 
-  const deployRes = await fetch(`https://api.netlify.com/api/v1/sites/${siteId}/deploys`, {
+  const deployRes = await send(`https://api.netlify.com/api/v1/sites/${siteId}/deploys`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -106,7 +129,7 @@ export async function deployToNetlify(
     const upload = async (hash: string) => {
       const content = hashToContent.get(hash);
       if (content === undefined) return;
-      const uploadRes = await fetch(`https://api.netlify.com/api/v1/deploys/${deploy.id}/files/${hash}`, {
+      const uploadRes = await send(`https://api.netlify.com/api/v1/deploys/${deploy.id}/files/${hash}`, {
         method: 'PUT',
         headers: {
           Authorization: `Bearer ${token}`,

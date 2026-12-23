@@ -217,6 +217,34 @@ test('Netlify files go up side by side, an empty file included, and a failed dep
   await assert.rejects(pollNetlifyDeploy('dep_1', 'https://owned.netlify.app'), /Invalid _redirects file/);
 });
 
+test('a Netlify step whose reply was lost is sent again to the same site with the same files', async (t) => {
+  clock(t);
+  env(t, 'NETLIFY_ACCESS_TOKEN', 'synthetic-token');
+  const seen = new Map<string, number>(), bodies = new Set<string>();
+  const calls = provider(t, (url, init) => {
+    const step = `${init?.method ?? 'GET'} ${url.pathname}`, time = (seen.get(step) ?? 0) + 1;
+    seen.set(step, time);
+    // The site was made before the reply was lost, so the repeat finds the name taken and looks it up.
+    if (step === 'POST /api/v1/sites') return time === 1 ? lost() : new Response(null, { status: 422 });
+    if (step === 'GET /api/v1/sites') return Response.json([{ id: 'site_2', name: 'other' }, { id: 'site_1', name: 'owned', url: 'https://owned.netlify.app' }]);
+    if (step.startsWith('POST')) bodies.add(String(init?.body));
+    if (time === 1) return new Response(null, { status: 502 });
+    return step.startsWith('POST') ? Response.json({ id: 'dep_1', required: Object.values(JSON.parse(String(init?.body)).files) }) : Response.json({});
+  });
+  assert.equal((await deployToNetlify('owned', [{ path: 'index.html', content: 'hello' }])).deployId, 'dep_1');
+  assert.equal(bodies.size, 1);
+  assert.ok(calls.every((call) => !call.includes('site_2')));
+  t.mock.restoreAll();
+  clock(t);
+  provider(t, lost);
+  await assert.rejects(deployToNetlify('owned', [{ path: 'index.html', content: 'hello' }]), /did not answer/);
+  t.mock.restoreAll();
+  clock(t);
+  const denied = provider(t, () => new Response(null, { status: 403 }));
+  await assert.rejects(deployToNetlify('owned', [{ path: 'index.html', content: 'hello' }]));
+  assert.equal(denied.length, 1);
+});
+
 test('a preview is noticed soon after it starts, gets time when slow, and is given up when nothing listens', async (t) => {
   const plan = { process: { probeCommand: 'node', probeArgs: [] } } as unknown as Parameters<typeof waitForProcess>[0]['plan'];
   const wait = (probeProcess: () => Promise<boolean | null>) => waitForProcess({ sessionId: 's', processId: 'p', plan,

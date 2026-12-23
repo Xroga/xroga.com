@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
+import { pollTiming } from '../../lib/pollUntil.js';
 import { APPROVAL_TTL_MS } from '../operations.js';
 import { InMemoryPhase2Store } from '../phase2Store.js';
 import { BuilderService } from '../service.js';
@@ -194,6 +195,52 @@ describe('Vercel preview: execution', () => {
     const other = await harness();
     other.vercel.getDeployment = async () => { throw new VercelPortError('forbidden', 'denied'); };
     await assert.rejects(preview(other), (error) => error instanceof BuilderError && /denied/.test(error.message));
+  });
+
+  it('a lost preview reply is matched to the preview it made, and a retry never makes a second one', async (t) => {
+    let now = 0;
+    t.mock.method(pollTiming, 'now', () => now);
+    t.mock.method(pollTiming, 'sleep', async (ms: number) => { now += ms; });
+    const creates = (one: Harness) => one.vercel.calls.filter((call) => call === 'createPreviewDeployment').length;
+    h.vercel.failures = { deployment: 'lost_after_create' };
+    assert.equal((await preview(h)).status, 'succeeded');
+    assert.equal(h.vercel.deployments.size, 1);
+
+    // Made, but Vercel cannot be asked at all: the retry finds it.
+    const cut = await harness();
+    cut.vercel.failures = { deployment: 'lost_after_create' };
+    const find = cut.vercel.findPreviewDeployment.bind(cut.vercel);
+    cut.vercel.findPreviewDeployment = async () => { throw new VercelPortError('unavailable', 'unreachable'); };
+    await assert.rejects(preview(cut), (error) => error instanceof BuilderError && /did not confirm whether the preview was created/.test(error.message));
+    cut.vercel.findPreviewDeployment = find;
+    const [operation] = await cut.service.operations(OWNER, cut.projectId);
+    assert.equal(operation!.status, 'ambiguous');
+    await cut.service.approve(OWNER, cut.projectId, operation!.id, operation!.planDigest);
+    assert.equal((await cut.service.executePreview(OWNER, cut.projectId, operation!.id)).status, 'succeeded');
+    assert.equal(creates(cut), 1);
+
+    // Never made: the retry makes exactly one.
+    const none = await harness();
+    none.vercel.failures = { deployment: 'lost_before_create' };
+    await assert.rejects(preview(none), BuilderError);
+    none.vercel.failures = {};
+    const [again] = await none.service.operations(OWNER, none.projectId);
+    await none.service.approve(OWNER, none.projectId, again!.id, again!.planDigest);
+    assert.equal((await none.service.executePreview(OWNER, none.projectId, again!.id)).status, 'succeeded');
+    assert.equal(none.vercel.deployments.size, 1);
+  });
+
+  it('a retry continues a preview that was still building, and builds again after a failed one', async () => {
+    for (const [mode, expected] of [['never_ready', 1], ['error', 2]] as const) {
+      const fresh = await harness();
+      fresh.vercel.failures = { deployment: mode };
+      await assert.rejects(preview(fresh), BuilderError);
+      fresh.vercel.failures = {};
+      const [operation] = await fresh.service.operations(OWNER, fresh.projectId);
+      await fresh.service.approve(OWNER, fresh.projectId, operation!.id, operation!.planDigest);
+      assert.equal((await fresh.service.executePreview(OWNER, fresh.projectId, operation!.id)).status, 'succeeded', mode);
+      assert.equal(fresh.vercel.deployments.size, expected, mode);
+    }
   });
 
   it('refuses a "preview" that Vercel reports as production, or that lost its revision identity', async () => {

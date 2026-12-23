@@ -180,9 +180,8 @@ function answerTurn(req: AuthRequest, res: Response, next: NextFunction, stream:
     else preparing('failed', 'Could not prepare the answer');
     if (updates) still(status < 400 ? 'completed' : 'failed', status < 400 ? 'Finished the answer' : 'Could not finish the answer');
     trace.mark('result');
-    const timing = trace.receipt();
-    console.info('[turn-timing]', JSON.stringify({ ...timing, status }));
-    show('timing', timing);
+    console.info('[turn-timing]', JSON.stringify({ ...trace.logged(), status }));
+    show('timing', trace.receipt());
     turn?.finish({ event: 'result', data: { status, body } });
     shared?.finish();
     show('result', { status, body });

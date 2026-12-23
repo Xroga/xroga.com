@@ -80,12 +80,10 @@ cost reservation, output-token caps, tenant checks, approval boundaries, secret-
 - Backend and frontend `tsc --noEmit`: clean.
 - Targeted tests for every changed file pass (computer step and builder routes 80/80, builder attempt 41/41,
   model transport 39/39 and 23/23, browser builder 111/111, write-while-planning 12/12, registry 123/123).
-- Full backend suite in test mode: 6,104 tests, 6,088 pass, 1 fail, 15 skipped. The failure is the private-storage rule named
+- Full backend suite in test mode: 6110 tests, 6094 pass, 1 fail, 15 skipped. The failure is the private-storage rule named
   below.
-- Full frontend suite: 2,267 tests, 2,266 pass, 1 fail. The table test needs its maintenance runner and passes through it.
-- Reading an unreadable provider answer again, and removing a second Vercel publish that could never run, were changed
-  during that backend run. The tests of every file changed in this round were run again on the final code and pass, as do
-  both type checks.
+- Full frontend suite: 2267 tests, 2266 pass, 1 fail. The table test needs its maintenance runner and passes through it.
+- No source file was changed during those runs, and both type checks pass on the same code.
 - `browserReadOnlyTransport.security.test.ts` failed about one run in three: its proxy did not handle a reset on a
   connection it had refused. Fixed in the test; 12 of 12 runs pass. No check was removed.
 - `scripts/security`: five files fail, in the same way on the original commit `c2b3566e8`: `audit-tenant-policies` and
@@ -224,14 +222,35 @@ Re-checking entries 39 and 40 against `lib/vercel.ts`, `lib/netlify.ts` and `git
 Also: checks start 250 ms apart instead of a fixed interval; a Next or Vite build is followed for ten minutes, not four; a
 request to Vercel whose answer was never used is gone; Netlify files upload eight at a time; repository files are read
 eight at a time after the first; "deploy to my own Vercel" no longer publishes a managed copy it would then reject.
-Builder's own hosting (`builder/hosting/service.ts`) also tolerates a missed status check. If the reply to its preview
-creation is lost it still says so, and a retry makes a second preview, never a production release.
+Builder's own hosting (`builder/hosting/service.ts`) also tolerates a missed status check.
+
+### One preview per approval
+
+- Builder's own hosting: each preview now carries the id of the approved operation that made it. When the reply is lost,
+  Vercel is asked for that id before the operation gives up; if Vercel cannot be asked, a retry of the same approval looks
+  again first and creates a preview only when there is none. A retry also continues a preview that was still building
+  instead of starting another; one that failed to build is built again. A project made in the same attempt has no earlier
+  preview, so the first publish asks nothing extra.
+- The lookup is a new read in `builder/hosting/authority.ts`, allowed only while an approved preview runs, for that
+  operation's own id and project. Anything else is refused before it is sent.
+- Netlify: a step whose reply was lost, or that failed on Netlify's side, is sent again for up to ten seconds. Every step
+  is safe to repeat: a taken site name is looked up by its exact name, and deploys and uploads are named by file hashes.
+  A refusal is never repeated.
 
 The lookup by mark needed one new entry in the fixed list of provider addresses (`publishingProviderRequest.ts`): a read of
 `/v6/deployments` that is refused without a valid mark and with any other filter. The author's own review found two weak
 spots in the first version, both fixed: an unreadable create reply and an unreadable list. It also removed a second publish
 without a mark, which could never run. This is not an independent
 review. The mark filter was tried against a stand-in only, not live. Tests: `lib/releaseReconcile.test.ts`.
+
+## The author's security pass over the whole branch
+
+Read again as one change: payments, budget holds, chat turn sharing and its migration, the Supabase reader, Builder
+publishing, the model transport and the two service-role entries. One fault was found and fixed: the `[turn-timing]` log
+line printed the turn id, and the text of a shared answer is sealed with a key made from that id, so someone with both the
+logs and the database could have read an answer for up to ten minutes. The log now holds a short hash instead.
+Seen and not changed, because it is a business rule that was there before: a refund or dispute event is only logged, and
+does not end the plan by itself. This was the author's own reading, not an independent review.
 
 ## Not done, stated plainly
 

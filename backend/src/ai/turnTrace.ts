@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { createHash } from 'node:crypto';
 
 /**
  * Where one chat turn's time goes, from the request reaching the server to its reply. The trace id is the turn id
@@ -21,6 +22,9 @@ export function createTurnTrace(id: string | undefined, now: () => number = () =
     mark,
     /** Marks made anywhere under `run` belong to this turn, and to no other turn running at the same time. */
     run: <T>(work: () => T): T => channel.run(mark, work),
+    /** For the server's log: the turn id opens the shared answer (`turnStore.ts`), so only a short hash of it is written. */
+    logged: () => ({ ...(id ? { turn: createHash('sha256').update(`xroga-turn-log\u0000${id}`).digest('hex').slice(0, 12) } : {}), spans: [...spans] }),
+    /** For the browser that made the turn, which already holds its id. */
     receipt: () => ({ ...(id ? { id } : {}), spans: [...spans] }),
   };
 }

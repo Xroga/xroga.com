@@ -77,6 +77,8 @@ export interface VercelPort {
   setEnv(token: string, scope: VercelScope, projectId: string, vars: readonly VercelEnvVar[]): Promise<void>;
   /** Deploys files as a PREVIEW (no target). */
   createPreviewDeployment(token: string, scope: VercelScope, input: { projectName: string; files: readonly ProjectFile[]; framework: string | null; meta: Readonly<Record<string, string>> }): Promise<VercelDeployment>;
+  /** The newest preview that carries this operation's mark and is built or still building, or null. */
+  findPreviewDeployment(token: string, scope: VercelScope, projectId: string, operationId: string): Promise<VercelDeployment | null>;
   getDeployment(token: string, scope: VercelScope, deploymentId: string): Promise<VercelDeployment>;
   /** The tail of the deployment's build log, for failure messages. */
   buildLogTail(token: string, scope: VercelScope, deploymentId: string): Promise<string>;
@@ -84,5 +86,7 @@ export interface VercelPort {
   promote(token: string, scope: VercelScope, projectId: string, deploymentId: string): Promise<void>;
 }
 
+/** Deployment metadata naming the approved operation that made it, so a preview whose reply was lost can be found again. */
+export const OPERATION_MARK = 'xrogaOperation';
 export const VERCEL_PROJECT_NAME = /^[a-z0-9][a-z0-9._-]{0,98}[a-z0-9]$|^[a-z0-9]$/;
 export const VERCEL_TEAM_ID = /^team_[A-Za-z0-9]{8,40}$/;
