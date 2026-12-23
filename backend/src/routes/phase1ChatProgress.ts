@@ -98,6 +98,20 @@ router.post('/chat', (req: AuthRequest, res, next) => {
   });
   preparing('running', 'Preparing your answer');
 
+  // When the message names one of the person's connected apps, say so at once, while the answer is prepared. Display only and
+  // in parallel: it never delays or changes the answer, and any failure here shows nothing.
+  const message = typeof req.body?.message === 'string' ? req.body.message : '';
+  if (message.trim() && req.userId && req.tenantContext) {
+    void import('../services/integrations/composioClient.js')
+      .then(({ namedConnectedApp, connectedAppDisplayName }) => namedConnectedApp(req.userId!, message, req.tenantContext!)
+        .then((toolkit) => {
+          if (!toolkit) return;
+          const text = `Using ${connectedAppDisplayName(toolkit)}`;
+          write('progress', publicAiPayload({ agent: 'session', status: 'step', activityId: 'named-app', activityStatus: 'completed', message: text, swarmActivity: text, toolkit }));
+        }))
+      .catch(() => { /* Display only. */ });
+  }
+
   // Files that arrived with this request, by their own names. Nothing is claimed about reading them.
   const files = Array.isArray(req.body?.attachments) ? req.body.attachments.slice(0, 8) : [];
   if (files.length) {

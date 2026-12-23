@@ -68,3 +68,32 @@ other user's account was read. Nothing pushed or deployed. Content of the owner'
 
 - Set Full access on Gmail, Google Sheets, Google Docs, Google Calendar, Google Drive and Canva MCP from each plugin page. The database confirms full_access for all six (plus account-wide since 2026-12-22).
 - Live check FAIL: a Calendar question still asked and showed "Always ask". Cause: permission rows are plain text on purpose, but were read through the legacy-credential reader, which production refuses, so every saved setting read as "Always ask" for every user. Fixed locally (see the commit "saved plugin permissions are honoured in production"); needs deployment to take effect.
+
+## Create, edit, read and delete on the owner's apps (2026-12-23)
+
+Real actions through Xroga Connect on the owner's own accounts, with test items named "Xroga test …", nothing sent to anyone, every item removed at the end. Each step took about 1 to 2 seconds.
+
+| App | Create | Read | Edit | Delete / trash | Result |
+|---|---|---|---|---|---|
+| Gmail | draft | draft | draft subject and body | draft deleted | PASS (never sent) |
+| Google Calendar | event tomorrow, no guests | — | title changed | event deleted | PASS (first try failed on my own wrong test input; re-run passed) |
+| Google Docs | document with text | document | text appended | moved to trash | PASS |
+| Google Sheets | spreadsheet | values read back match | values written | moved to trash | PASS |
+| Google Drive | folder | — | renamed | deleted | PASS |
+
+Found and fixed locally while checking which of these Xroga runs by itself under Full access:
+- Edits named PATCH, INSERT, PUT (Calendar "patch event", Docs "insert text") were "unknown" and always asked. Now ordinary edits.
+- "Move to trash" was "unknown". Now treated like delete (asks first). Emptying the trash and clearing a sheet also ask.
+- Creating or editing a Gmail draft asked because of the word EMAIL. A draft reaches no one, so it now runs under Full access; a draft already addressed to someone, sending, and deleting still ask.
+- A test's fake permission rows did not match real saved rows; updated (the production reader receives user_id and provider).
+
+Not yet tested live: the other popular apps (Notion, GitHub, Todoist, Trello, Asana, Airtable, Dropbox, Outlook, Linear, HubSpot, Canva). Each needs the owner to sign in once from Plugins; Slack is not used.
+
+## Workspace: model-led app choice, plain results, instant app line (2026-12-23, local)
+
+- The request planner (the same model call that already decides a request needs an app) now also writes `appSearch`: one plain sentence naming the app and operation, with no names, addresses, values or private text. It replaces the fixed 50-word list as the app search, so naturally worded requests find the right action and the app suggestions shown when nothing is connected follow the request. Text with an address, link, long number or code-like characters is dropped and the old search is used. No extra model call.
+- The check before an action runs searches at most twice (second time by the action's exact name), instead of up to three times.
+- After "Allow and read", the chat shows what was found as a plain list (title and date, sender or status), never the app's raw data.
+- When a message names one of the person's connected apps, the chat shows "Using <App>" at once while the answer is prepared (display only, in parallel; one provider call remembered for a minute).
+- Not built: connecting an arbitrary custom API with the person's own key. Custom MCP works but stays off live until XROGA_CUSTOM_MCP_EXECUTION=on is set in production.
+- Checks: backend and frontend type-check pass; full backend suite 5,952 of 6,003 pass, the 26 failures and 11 cancellations are the missing production encryption key on this computer, Python not installed, test-only billing setup and heavy browser tests over the time limit; the chat route files that timed out pass alone (22/22). Frontend connected-app tests 64/64.

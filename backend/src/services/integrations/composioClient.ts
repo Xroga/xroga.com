@@ -1382,6 +1382,12 @@ function toolTokens(toolSlug: string): string[] {
 }
 
 const DESTRUCTIVE_TOKENS = new Set([
+  // Moving to the trash, emptying and clearing remove content too (seen live: GOOGLEDRIVE_TRASH_FILE was "unknown").
+  'TRASH',
+  'EMPTY',
+  'CLEAR',
+  'WIPE',
+  'ERASE',
   'DELETE',
   'DESTROY',
   'DROP',
@@ -1411,6 +1417,17 @@ const DESTRUCTIVE_TOKENS = new Set([
 ]);
 
 const WRITE_TOKENS = new Set([
+  // Ordinary edits named by their HTTP or editor verb (seen live: GOOGLECALENDAR_PATCH_EVENT, GOOGLEDOCS_INSERT_TEXT_ACTION were "unknown").
+  'PATCH',
+  'PUT',
+  'INSERT',
+  'APPEND',
+  'COPY',
+  'DUPLICATE',
+  'SAVE',
+  'DRAFT',
+  'RESTORE',
+  'UNTRASH',
   'SEND',
   'CREATE',
   'UPDATE',
@@ -1960,6 +1977,8 @@ export async function searchComposioTools(
     query: string;
     sessionId?: string;
     mode?: XrogaConnectMode;
+    /** The planner's plain description of the operation (no private detail). When usable it replaces the fixed-word search. */
+    intent?: string;
   },
   tenantContext?: TenantContext,
 ): Promise<XrogaConnectSearchResult> {
@@ -1998,7 +2017,10 @@ export async function searchComposioTools(
   const flat=(text:string)=>text.toLowerCase().replace(/[^a-z0-9]+/g,'');
   const asked=flat(query);
   const named=apps.filter(app=>flat(app).length>=4&&asked.includes(flat(app)));
-  const publicQuery=`Find ${mode} tools for ${(named.length?named:apps).join(', ')||'available applications'}: ${terms.join(' ')||'available operations'}.`;
+  const intent=searchIntent(input.intent);
+  const publicQuery=intent
+    ? `Find ${mode} tools for ${(named.length?named:apps).join(', ')||'available applications'}: ${intent}`
+    : `Find ${mode} tools for ${(named.length?named:apps).join(', ')||'available applications'}: ${terms.join(' ')||'available operations'}.`;
   const payload={queries:[{use_case:publicQuery}],search_strategy:'tool_search'};
   const digest=preparedActionDigest(payload);
   await enforceEgress({context:actor,actionClass:'READ',destination:COMPOSIO_API_BASE,recipient:'composio-owned-session-metadata',purpose:'finite-tool-discovery',payload,declaredClass:'PUBLIC',toolTrust:'SERVER_REGISTERED',binding:{userId,provider:'composio',connectedAccountId:'catalog',operation:'DISCOVER_TOOL_METADATA',targetDigest:digest,planDigest:digest}},receipt=>persistSecurityDecision(actor,receipt));
@@ -2095,6 +2117,7 @@ export async function searchComposioActionTools(
   input: {
     query: string;
     sessionId?: string;
+    intent?: string;
   },
   tenantContext?: TenantContext,
 ): Promise<XrogaConnectSearchResult> {
@@ -2866,14 +2889,16 @@ async function executeDiscoveredComposioTool(
 
   const toolSlug = cleanToolSlug(input.toolSlug);
 
-  // The provider's tool search can vary between identical calls. The same check is repeated a few times, so an
+  // The provider's tool search can vary between calls. If the first search omits the chosen tool, one more search by the tool's own name runs, so an
   // approved tool is not refused because one search happened to omit it; it must still be found by this session.
   let allowedTool: XrogaConnectSearchResult['tools'][number] | undefined;
-  for (let attempt = 0; attempt < 3 && !allowedTool; attempt += 1) {
+  for (let attempt = 0; attempt < 2 && !allowedTool; attempt += 1) {
+    // After the first try, search by the chosen tool's own provider name, which always describes it exactly.
     const discovery = await searchComposioTools(userId, {
       sessionId,
       query: input.useCase,
       mode: input.mode,
+      ...(attempt > 0 ? { intent: toolSlug.toLowerCase().replace(/_/g, ' ') } : {}),
     },context);
     signal?.throwIfAborted();
     allowedTool = discovery.tools.find((tool) => tool.slug === toolSlug);
@@ -3190,4 +3215,38 @@ export async function executeComposioActionTool(
     authorityBinding: input.authorityBinding,
     signal:input.signal,
   });
+}
+
+/** A planner-written operation description may leave the process only with no address, link, long number or code-like text. */
+export function searchIntent(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const text = value.trim().replace(/\s+/g, ' ').slice(0, 200);
+  if (!text || /[^\s@]+@[^\s@]+\.[^\s@]{2,}|https?:\/\/|www\.|\d{4,}|[{}<>`$]/.test(text)) return null;
+  if (classifyOutboundData({ query: text }, 'USER_PRIVATE').classification === 'CREDENTIAL_SECRET') return null;
+  return text;
+}
+
+/** "googlecalendar" becomes "Google Calendar", "canva_mcp" becomes "Canva". For display only. */
+export function connectedAppDisplayName(toolkit: string): string {
+  return toolkit.toLowerCase().replace(/_mcp$/, '').replace(/^google(?=[a-z])/, 'google ').replace(/^microsoft(?=[a-z])/, 'microsoft ')
+    .replace(/_/g, ' ').replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+const connectedNamesCache = new Map<string, { at: number; toolkits: string[] }>();
+/**
+ * The connected app named in a message, from the person's own active connections (one provider call, remembered for a minute).
+ * Display only: it lets the chat show "Using Google Calendar" at once; choosing and running the action is unchanged.
+ */
+export async function namedConnectedApp(userId: string, message: string, tenantContext: TenantContext): Promise<string | undefined> {
+  const actor = requireComposioActor(userId, tenantContext);
+  const cached = connectedNamesCache.get(userId);
+  let toolkits = cached && Date.now() - cached.at < 60_000 ? cached.toolkits : undefined;
+  if (!toolkits) {
+    const params = new URLSearchParams({ user_ids: composioUserId(userId), statuses: 'ACTIVE', limit: '100' });
+    const response = await composioRequest<ComposioConnectedAccountsResponse>(`/connected_accounts?${params}`, { method: 'GET' }, actor);
+    toolkits = [...new Set((response.items ?? []).filter((item) => item.user_id === composioUserId(userId))
+      .map((item) => item.toolkit?.slug?.toLowerCase()).filter((slug): slug is string => Boolean(slug) && /^[a-z0-9_-]{1,80}$/.test(slug!)))];
+    connectedNamesCache.set(userId, { at: Date.now(), toolkits });
+  }
+  return explicitlyNamedConnectedToolkit(message, toolkits.map((toolkit) => ({ toolkit, name: connectedAppDisplayName(toolkit) })));
 }

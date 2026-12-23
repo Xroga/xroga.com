@@ -931,6 +931,7 @@ router.post(
                 useCase:
                   message
                     .trim(),
+                ...(semanticGoal.data.appSearch ? { appSearch: semanticGoal.data.appSearch } : {}),
               },
             );
         } catch (error) {
@@ -1278,6 +1279,7 @@ router.post(
                 useCase:
                   message
                     .trim(),
+                ...(semanticGoal.data.appSearch ? { appSearch: semanticGoal.data.appSearch } : {}),
               },
             );
         } catch (error) {

@@ -891,6 +891,9 @@ export async function readBusinessData(
 
     useCase: string;
 
+    /** The planner's plain description of the app operation; finds the right action among all apps. */
+    appSearch?: string;
+
     signal?: AbortSignal;
 
     referenceEvidence?: Array<{ sourceRequest: string; toolkit: string; toolSlug: string; data: string }>;
@@ -898,7 +901,7 @@ export async function readBusinessData(
 ): Promise<BusinessReadOutcome> {
   const tenantContext=requireTenantContext(input.tenantContext),userId=input.userId;
   requireResourceOwner(tenantContext,userId);
-  input={userId,tenantContext,useCase:input.useCase,signal:input.signal,
+  input={userId,tenantContext,useCase:input.useCase,appSearch:input.appSearch,signal:input.signal,
     referenceEvidence:input.referenceEvidence && structuredClone(input.referenceEvidence)};
   const useCase =
     input.useCase.trim();
@@ -926,6 +929,7 @@ export async function readBusinessData(
           useCase,
 
         mode: 'read',
+        ...(input.appSearch ? { intent: input.appSearch } : {}),
       },input.tenantContext
     );
 
