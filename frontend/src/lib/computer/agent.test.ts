@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { askStep, describeCall as shown, receiptsFrom, runTask, trimHistory, type Reply } from './agent';
+import { askStep, describeCall as shown, pictureMade, receiptsFrom, runTask, trimHistory, type Reply } from './agent';
 
 const run = async (allowed: boolean) => {
   const replies: Reply[] = [{ tool: 'delete', args: { path: 'a' } }, { done: 'ok' }];
@@ -375,4 +375,65 @@ test('what was opened only to work in is closed at the end; what was shown, or w
   await runTask({ ...still, step: async () => turn < 3 ? { tool: 'open', args: opens[turn++]! } : { done: '1,296', status: 'complete' as const },
     tool: async (name, args) => { if (name === 'window') { closed.push(args); return { ok: true, result: {} }; } return { ok: true, result: { window: 'x', number: 40 + turn, wasOpen: turn === 3 } }; } }, new AbortController().signal);
   assert.deepEqual(closed, [{ window: '(window 41)', action: 'close' }]);
+});
+
+const edits = async (allowed: boolean, second = 'a.py') => {
+  const edit = (path: string, find: string) => ({ tool: 'edit', args: { path, find, text: 'x' } });
+  const replies: Reply[] = [{ ...edit('a.py', '1'), next: [edit(second, '2'), edit('a.py', '3')] }, edit('a.py', '4'), { done: 'ok', status: 'partial' }];
+  const asked: string[] = [];
+  const done: unknown[] = [];
+  await runTask({
+    step: async () => replies.shift() ?? { done: 'ok', status: 'partial' },
+    tool: async (_name, args, approved) => { if (approved) done.push(args); return approved ? { ok: true, result: { edited: true } } : { ok: false, needsApproval: true }; },
+    approve: async (name, args) => { asked.push(shown(name, args)); return allowed; },
+    onStep: () => undefined,
+    pause: async () => undefined,
+  }, new AbortController().signal);
+  return { asked, done };
+};
+
+test('changes to one file in one reply are one question that says how many, and the next reply asks again', async () => {
+  const { asked, done } = await edits(true);
+  assert.deepEqual(asked, ['Edit a.py (3 changes)', 'Edit a.py']);
+  assert.deepEqual(done.map(args => (args as { find: string }).find), ['1', '2', '3', '4']);
+  assert.ok(done.every(args => !('changes' in (args as object))), 'the count is for the card only');
+});
+
+test('another file in the same reply is still asked about, and a refusal is never turned into a yes', async () => {
+  assert.deepEqual((await edits(true, 'b.py')).asked.slice(0, 2), ['Edit a.py (2 changes)', 'Edit b.py']);
+  assert.deepEqual((await edits(false)).done, []);
+});
+
+test('the picture a finished command made goes to the model with the result, without a reply spent on asking for it', async () => {
+  const went = async (exitCode: number, seeable: boolean) => {
+    const replies: Reply[] = [{ tool: 'run', args: { command: "blender -b --python 'C:\\x\\s.py' -- --out 'C:\\x\\a b.png'" } }, { done: 'ok', status: 'partial' }];
+    const pictures: Array<string | undefined> = [];
+    const tools: string[] = [];
+    let last = '';
+    await runTask({
+      step: async (turns, _signal, picture) => { pictures.push(picture); last = turns.map(turn => `${turn.tool}:${turn.result}`).join('|'); return replies.shift() ?? { done: 'ok', status: 'partial' }; },
+      tool: async (name, args) => { tools.push(name === 'see' ? `see ${String(args.path)}` : name); return name === 'see' ? seeable ? { ok: true, result: { path: args.path, image: 'data:image/png;base64,AA' } } : { ok: false, error: 'not found' } : { ok: true, result: { id: 1, running: false, exitCode, output: 'SAVED' } }; },
+      approve: async () => true, onStep: () => undefined, pause: async () => undefined,
+    }, new AbortController().signal);
+    return { pictures, tools, last };
+  };
+  const good = await went(0, true);
+  assert.deepEqual(good.tools, ['run', 'see C:\\x\\a b.png']);
+  assert.equal(good.pictures[1], 'data:image/png;base64,AA');
+  const gone = await went(0, false);
+  assert.equal(gone.pictures[1], undefined);
+  assert.doesNotMatch(gone.last, /see:/, 'a file that is not there is not reported as a failed step');
+  assert.deepEqual((await went(1, true)).tools, ['run'], 'a command that failed made nothing to look at');
+});
+
+test('only one picture with a full path counts as the one a command made', () => {
+  const made = (command: string) => pictureMade({ name: 'run', args: { command }, answer: { ok: true, result: { exitCode: 0, output: '' } } });
+  assert.equal(made('magick a.svg /home/me/out.webp'), '/home/me/out.webp');
+  assert.equal(made('ffmpeg -i C:\\v.mp4 -frames:v 1 C:\\v\\one.jpg; echo ok'), 'C:\\v\\one.jpg');
+  assert.equal(made('magick C:\\a.png C:\\b.png'), undefined);
+  assert.equal(made('python draw.py --out chart.png'), undefined);
+  assert.equal(made('ffmpeg -i C:\\v.mp4 C:\\v\\f_%03d.mp4'), undefined);
+  assert.equal(made('Remove-Item "$d\\x.png"'), undefined);
+  assert.equal(made("cd 'C:\\my chair'; blender -b --python scene.py -- --out p8.png --quick"), 'C:\\my chair\\p8.png');
+  assert.equal(made('cd /home/me && python draw.py ./out/chart.png'), '/home/me/out/chart.png');
 });

@@ -154,7 +154,7 @@ selfcheck {}                              what this computer can do right now (a
 displays {}                               the attached screens, their sizes and which is the main one
 registry {path}                           read one registry key (HKCU:\, HKLM:\), never writes; to change one use run
 see {window?, screen?, region?:[x,y,w,h]}                    a picture you can look at: of one window, or of the main screen without window; screen 2, 3... pictures another monitor (displays lists them; on Linux one picture already holds them all)
-see {path, region?}                              a picture file on this computer (png, jpg, bmp, gif, tif): look at a render, photo, export or video frame directly, in one step. Never shrink, convert or open one in a viewer just to look at it
+see {path, region?}                              a picture file on this computer (png, jpg, bmp, gif, tif): look at a render, photo, export or video frame directly, in one step. Never shrink, convert or open one in a viewer just to look at it. In a picture of your own work, look first for what is missing, loose or in the wrong place, going from part to part, and only then at colour and surface. The one picture a finished run made, named in its command by its full path, comes with the result by itself
 save_attached {name, to?}                 puts a file the person attached in this chat on this computer (into Downloads/Xroga, or the full path in to; the result gives the path), so a program here can use it
 see {window, marks:true}                   the same picture with red numbers on the controls (Windows); the numbers are the ids click and mouse take
 keys {window, keys}                       key presses in SendKeys form: ^s is Ctrl+S, %{F4} Alt+F4, {ENTER}, {TAB} (the same on every system; on a Mac ^ is Command). Sound and playback, with no window needed: {VOLUMEUP 5}, {VOLUMEDOWN}, {MUTE}, {PLAY}, {NEXT}, {PREV}
@@ -175,7 +175,7 @@ Rules:
 - Act on exactly the file, folder or program the person named. If it is not found, search for it. If several things match and nothing says which one, ask; never pick one by guess.
 - A program does not notice that a file it has open was changed underneath it: ask it to close the file first, or close and reopen it afterwards, before checking or saving there.
 - The person goes on using their computer while you work, so work behind their windows. Files, commands, a program's own scripting, screen, see, ocr, click, type into a named box, table and menus all work on a window that is behind others, and never touch their mouse or keyboard: use these first. Only keys, a drag, and mouse with "front": true need the screen itself; Xroga then asks the person to let go for a moment by itself, takes it, and gives it back. Never bring a window forward (window focus, open show) just to work in it.
-- The person's latest words win over anything before them: when they correct you or say you took it wrongly, change course at once and do what they now say. A language they asked for is kept for the rest of the chat, whatever language they write in.
+- The person's latest words win over anything before them: when they correct you or say you took it wrongly, change course at once and do what they now say. A language they asked for is kept for the rest of the chat, whatever language they write in. A fault they name is there even when you did not see it: measure it first (positions, sizes, totals, the value read back), correct the cause of what you measured, and measure it again the same way. Only that shows it is gone; a second look at a picture you misread before does not. If the new result looks the same as the old one, the change missed the cause.
 - Be quick: every reply costs the person ten seconds or more however short it is, and writing more in one costs almost nothing. So one reply carries a whole stage of the work, never one small step. Anything you make or do by code (a scene, a drawing, a document, a conversion, a batch of changes) goes through one write with its command and, when it makes a picture, see: {"say":"...","tool":"write","args":{"path":"...","text":"...","command":"...","see":"..."}}. Corrections go the same way with "edits" in place of "text", which is many times quicker than sending the file again. Never send a reply that only checks, lists, saves or waits when you already know what follows. Send every step you can already name (click with names, or "next"), and read "nowShows" in a result instead of looking again. When it already shows the answer, finish.
 - Add "final": true to the args of a click, keys, type, mouse or table step that itself sends, posts, publishes, buys, pays, deletes for good or changes who has access. Never leave it out for such a step, and never add it to any other.
 - What they receive: with your first action on a task that makes or changes something, add "needs":[{"what":"the poster","path":"full path of the file"}], only what the person asked to have, never your scripts or tests. Xroga looks on the disk for each file, tells you when all are there, and asks for "check" when you look at one: {"right":true} when what they asked for is there and in order, and then you finish in that same reply; {"right":false,"wrong":["..."]} with only what differs from their request. Better is not wrong: an improvement they did not ask for is one line in the answer. A file that is missing you make yourself; never tell the person to make it.
@@ -286,17 +286,24 @@ function asOneAction(turns: ComputerStep['turns']): Array<{ call: { tool: string
     const first = turns[at]!;
     let end = at + 1;
     if (first.tool === 'edit') while (turns[end]?.tool === 'edit' && turns[end]!.args.path === first.args.path) end++;
-    const run = turns[end], look = turns[end + 1];
+    const run = turns[end];
+    // Waiting for a long command is part of running it.
+    let after = end + 1;
+    while (turns[after]?.tool === 'output') after++;
+    const look = turns[after];
     const plain = first.tool === 'write' ? typeof first.args.text === 'string' && !first.args.append : first.tool === 'edit' && turns.slice(at, end).every(turn => typeof turn.args.old === 'string' && typeof turn.args.new === 'string' && Object.keys(turn.args).length === 3);
-    if (!plain || run?.tool !== 'run' || typeof run.args.command !== 'string' || Object.keys(run.args).some(name => name !== 'command' && name !== 'cwd')) {
-      groups.push({ call: { tool: first.tool, args: first.args }, turns: [first] });
-      at++;
+    if (!plain || run?.tool !== 'run' || typeof run.args.command !== 'string' || Object.keys(run.args).some(name => name !== 'command' && name !== 'cwd' && name !== 'waitMs')) {
+      // Changes not run yet are one action too; shown one by one, the next ones came one by one (27 replies, live, 2026-12-23).
+      const changes = first.tool === 'edit' && plain;
+      const until = changes ? end : at + 1;
+      groups.push({ call: changes ? { tool: 'write', args: { path: first.args.path, edits: turns.slice(at, end).map(turn => ({ old: turn.args.old, new: turn.args.new })) } } : { tool: first.tool, args: first.args }, turns: turns.slice(at, until) });
+      at = until;
       continue;
     }
     const seen = look?.tool === 'see' && typeof look.args.path === 'string' && Object.keys(look.args).length === 1;
     const body = first.tool === 'write' ? first.args : { path: first.args.path, edits: turns.slice(at, end).map(turn => ({ old: turn.args.old, new: turn.args.new })) };
-    const last = end + (seen ? 2 : 1);
-    groups.push({ call: { tool: 'write', args: { ...body, ...run.args, ...(seen ? { see: look.args.path } : {}) } }, turns: turns.slice(at, last) });
+    const last = seen ? after + 1 : after;
+    groups.push({ call: { tool: 'write', args: { ...body, command: run.args.command, ...(run.args.cwd !== undefined ? { cwd: run.args.cwd } : {}), ...(seen ? { see: look.args.path } : {}) } }, turns: turns.slice(at, last) });
     at = last;
   }
   return groups;

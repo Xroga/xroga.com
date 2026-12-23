@@ -7,7 +7,7 @@ import { runTask, trimHistory, describeCall, type Reply, type ToolAnswer } from 
 import { rememberRun } from './learned';
 import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
 import { stayAwake } from './awake';
-import { beginGoal, dropTask, interruptedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
+import { beginGoal, dropTask, interruptedTask, stoppedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
 import { sketchPicture } from './sketch';
 import { describeAttached, saveAttached, type Attached } from './attached';
@@ -263,6 +263,7 @@ export const computer = {
     const inFolder = state.connected ? undefined : folder;
     const steps: string[] = [];
     const saved = savedTask(request);
+    const stopped = saved ? [] : stoppedTask(request, earlier, describeCall);
     const runId = saved?.runId ?? globalThis.crypto.randomUUID();
     beginGoal(saved?.request ?? goal);
     link.asked ??= goal;
@@ -294,7 +295,7 @@ export const computer = {
         resume: saved?.turns,
         sketch: sketchPicture,
         keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, runId, turns: trimHistory(turns) }); },
-        step: async (turns, stepSignal, picture, clock) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], earlier), turns, picture, ...(clock ? { clock } : {}), ...(given ? { attached: given } : {}), ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
+        step: async (turns, stepSignal, picture, clock) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...stopped, ...builtNote(link.buildId, builds)], earlier), turns, picture, ...(clock ? { clock } : {}), ...(given ? { attached: given } : {}), ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
           : name === 'app'

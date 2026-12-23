@@ -119,6 +119,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   // Which computer it happens on is part of what is approved.
   if (typeof args.on === 'string' && args.on) { const { on, ...rest } = args; return `On ${on}: ${describeCall(name, rest)}`; }
   // What is approved must be everything that will run: a program's arguments are part of it.
+  if (name === 'edit' && Number(args.changes) > 1) return `Edit ${path} (${Number(args.changes)} changes)`;
   if (name === 'open') return `Open: ${String(args.target ?? '')}${args.args ? ` with arguments: ${String(args.args)}` : ''}`;
   if (name === 'run') return `${args.admin === true ? 'Run as administrator' : 'Run'}: ${String(args.command ?? '')}`;
   if (name === 'type') return `Type into ${String(args.window ?? '')}: ${String(args.text ?? '')}`;
@@ -257,10 +258,19 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let challenged = false;
   // Calls may run side by side, but the person is asked about one thing at a time.
   let asking: Promise<unknown> = Promise.resolve();
+  /** The changes to one file that a single reply holds are one question: the card says how many, and the answer is for exactly those. */
+  let answered: { what: string; left: number; allowed: boolean } | undefined;
   const approve = (name: string, args: Record<string, unknown>) => {
     const answer = asking.then(async () => {
+      const what = describeCall(name, args);
+      if (name === 'edit' && answered?.what === what && answered.left > 0) { answered.left -= 1; return answered.allowed; }
+      const more = name === 'edit' ? queue.filter(line => 'tool' in line && line.tool === 'edit' && describeCall('edit', line.args ?? {}) === what).length : 0;
       const from = now();
-      try { return await deps.approve(name, args, signal); } finally { clock.person += now() - from; }
+      try {
+        const allowed = await deps.approve(name, more ? { ...args, changes: more + 1 } : args, signal);
+        answered = { what, left: more, allowed };
+        return allowed;
+      } finally { clock.person += now() - from; }
     });
     asking = answer.catch(() => undefined);
     return answer;
@@ -463,7 +473,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       return `${badge ? `${badge}\n\n` : ''}${reply.done}${record}`;
     }
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');
-    if (!queued) queue = [...reply.next ?? []];
+    if (!queued) { queue = [...reply.next ?? []]; answered = undefined; }
     if (reply.check && !queued) {
       if (reply.check.right && results.missing().length) await lookFor();
       const note = results.judge(reply.check, [reply, ...reply.also ?? [], ...queue].flatMap(function tools(line): string[] { return 'each' in line ? line.do.flatMap(tools) : [String((line as Call).tool)]; }));
@@ -486,6 +496,16 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     const doing = now(), waited = clock.person;
     const outcomes = await Promise.all(calls.map((call, at) => perform(call.tool, call.args ?? {}, at ? undefined : reply.say)));
     clock.steps += calls.length;
+    // A picture a command made is looked at next anyway: it goes along with the result, without a reply spent on asking for it.
+    const made = !queue.length && outcomes.length === 1 ? pictureMade(outcomes[0]!, commands.get(outcomes[0]!.args.id)?.command) : undefined;
+    if (made) {
+      const args = { path: made, ...(outcomes[0]!.args.on ? { on: outcomes[0]!.args.on } : {}) };
+      const answer = await deps.tool('see', args, false, signal).catch(() => { signal.throwIfAborted(); return undefined; });
+      if (answer?.ok && typeof (answer.result as { image?: unknown } | undefined)?.image === 'string') {
+        outcomes.push({ name: 'see', args, answer });
+        calls.push({ tool: 'see', args });
+      }
+    }
     clock.tools += Math.max(0, now() - doing - (clock.person - waited));
     picture = undefined;
     for (const [at, { name, args, answer }] of outcomes.entries()) {
@@ -556,6 +576,22 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     deps.keep?.(turns);
   } };
   try { return await work(); } finally { deps.timed?.({ ...clock, total: now() - began }); }
+}
+
+/** The one picture file a command that has ended well names, by its full path. With several, the model says which it wants to see. */
+export function pictureMade({ name, args, answer }: { name: string; args: Record<string, unknown>; answer: ToolAnswer }, started?: string): string | undefined {
+  const result = (answer.result ?? {}) as { exitCode?: unknown; running?: unknown };
+  if (!answer.ok || (name !== 'run' && name !== 'output') || result.exitCode !== 0 || result.running) return undefined;
+  const command = String(name === 'run' ? args.command ?? '' : started ?? '');
+  const named = [...command.matchAll(/(['"])([^'"\r\n]+?\.(?:png|jpe?g|webp|bmp))\1|([^\s'"]+\.(?:png|jpe?g|webp|bmp))(?=[\s;,)]|$)/gi)].map(match => match[2] ?? match[3]!);
+  const path = named[0];
+  if (!path || named.some(other => other !== path) || /[*?$%]/.test(path)) return undefined;
+  const whole = /^(?:[a-z]:[\\/]|\/)/i;
+  if (whole.test(path)) return path;
+  // Named from the folder the command works in.
+  const folder = command.match(/^\s*(?:cd|Set-Location)\s+(?:-LiteralPath\s+)?(?:'([^']+)'|"([^"$]+)"|([^\s;&'"$]+))\s*(?:;|&&)/i);
+  const at = folder?.[1] ?? folder?.[2] ?? folder?.[3] ?? (name === 'run' && typeof args.cwd === 'string' ? args.cwd : '');
+  return whole.test(at) ? `${at.replace(/[\\/]+$/, '')}${at.includes('\\') ? '\\' : '/'}${path.replace(/^\.[\\/]/, '')}` : undefined;
 }
 
 /** The computer stopped answering (asleep, restarting, the helper closed). Nothing is asked of the model meanwhile:

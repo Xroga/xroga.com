@@ -480,3 +480,22 @@ test('the time of the task travels as numbers only', () => {
   assert.ok(computerStepSchema.safeParse({ ...step, clock: { total: 5, model: 1, tools: 1, person: 0, steps: 1, asks: 1 } }).success);
   assert.ok(!computerStepSchema.safeParse({ ...step, clock: { total: 5, model: 1, tools: 1, person: 0, steps: 1, asks: 1, note: 'text' } }).success);
 });
+
+test('the joined-parts check for 3D work reaches the model exactly as it runs in Blender', async () => {
+  const { COMPUTER_SKILLS } = await import('./computerSkills.js') as unknown as { COMPUTER_SKILLS: Array<{ id: string; body: string }> };
+  const body = COMPUTER_SKILLS.find(skill => skill.id === 'blender-render')!.body;
+  assert.match(body, /^def apart\(parts, gap=0\.002\):\r?\n    dg = bpy/m);
+  assert.match(body, /f'CHECK NOT JOINED, \{len\(groups\)\} separate pieces: \{groups\[1:\]\}'/);
+  assert.match(body, /to_track_quat\('Z', 'Y'\)/);
+});
+
+test('changes not run yet, and a long run that had to be waited for, are shown to the model as one action', () => {
+  const edit = (old: string) => ({ tool: 'edit' as const, args: { path: 'C:\\x\\s.py', old, new: 'n' }, result: 'ok' });
+  const run = { tool: 'run' as const, args: { command: 'python s.py', waitMs: 5000 }, result: '{"id":1,"running":true}' };
+  const sent = (turns: unknown[]) => computerStepMessages(computerStepSchema.parse({ attempt: '11111111-1111-4111-8111-111111111111', request: 'make it', computer: 'Windows', turns })).filter(message => message.role === 'assistant').map(message => JSON.parse(String(message.content)));
+  assert.deepEqual(sent([edit('a'), edit('b')]), [{ tool: 'write', args: { path: 'C:\\x\\s.py', edits: [{ old: 'a', new: 'n' }, { old: 'b', new: 'n' }] } }]);
+  const whole = sent([edit('a'), run, { tool: 'output', args: { id: 1 }, result: '{"exitCode":0}' }, { tool: 'see', args: { path: 'C:\\x\\a.png' }, result: '{}' }, edit('c')]);
+  assert.equal(whole.length, 2);
+  assert.deepEqual([whole[0].tool, whole[0].args.command, whole[0].args.see], ['write', 'python s.py', 'C:\\x\\a.png']);
+  assert.equal(whole[1].args.edits.length, 1);
+});
