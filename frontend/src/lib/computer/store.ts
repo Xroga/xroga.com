@@ -44,11 +44,8 @@ export interface ComputerState {
 let state: ComputerState = { connected: false, mode: 'auto', computer: '', folder: '' };
 /** What the person chose in this browser. A later read of the saved choice (every new composer reads it) never overrides it with an older or fallback answer. */
 let chosenMode: Mode | undefined;
-/** The checkpoint comes first, then hints, then the latest chat lines. */
-const shapeEarlier = (checkpoint: string[], hints: string[], chat: string[]): string[] => {
-  const first = [...checkpoint, ...hints.slice(0, 2)];
-  return [...first, ...chat.slice(-Math.max(0, 6 - first.length))];
-};
+/** What Xroga itself notes comes first, as one item, so that it never pushes a part of the conversation out of the six the server takes. */
+export const shapeEarlier = (notes: string[], chat: string[]): string[] => [...(notes.length ? [notes.join('\n\n')] : []), ...chat.slice(-5)];
 let folder: FolderHandle | undefined;
 const listeners = new Set<() => void>();
 const change = (patch: Partial<ComputerState>) => { state = { ...state, ...patch }; listeners.forEach(listener => listener()); };
@@ -295,7 +292,7 @@ export const computer = {
         resume: saved?.turns,
         sketch: sketchPicture,
         keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, runId, turns: trimHistory(turns) }); },
-        step: async (turns, stepSignal, picture, clock) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(clock ? { clock } : {}), ...(given ? { attached: given } : {}), ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
+        step: async (turns, stepSignal, picture, clock) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], earlier), turns, picture, ...(clock ? { clock } : {}), ...(given ? { attached: given } : {}), ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
           : name === 'app'
