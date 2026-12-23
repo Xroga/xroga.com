@@ -123,11 +123,16 @@ function pastedIntoSql(body: string): number {
 /** A setting whose name says it is secret, given a prefix that puts it in the page anyone can read (Infisical's rule). */
 const PUBLIC_SECRET = /\b(?:NEXT_PUBLIC|VITE|REACT_APP|EXPO_PUBLIC|PUBLIC)_\w*(?:SECRET|PRIVATE|SERVICE_ROLE|PASSWORD)\w*/;
 const plainSql = (text: string) => text.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
-const count = (text: string, pattern: RegExp) => Array.from(plainSql(text).matchAll(pattern)).length;
+/** Quoted text is data, not a statement, unless it is what an EXECUTE runs. */
+const statements = (text: string) => plainSql(text).replace(/(\bexecute\s+(?:format\s*\(\s*)?)?'((?:[^']|'')*)'/gi, (_all, run: string | undefined, held: string) => (run ? `${run} ${held} ` : "''"));
+const count = (text: string, pattern: RegExp) => Array.from(statements(text).matchAll(pattern)).length;
+const SQL_NAME = '(?:"[^"]+"|[\\w$]+)(?:\\s*\\.\\s*(?:"[^"]+"|[\\w$]+))?';
+/** Postgres takes "alter table t drop email" for "drop column email", so the word COLUMN cannot be waited for (Supabase's own check knows this). */
+const DROPS_COLUMN = new RegExp(`\\balter\\s+table\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?${SQL_NAME}\\s(?:[^;]*?,)?\\s*drop\\s+(?!constraint\\b)["\\w]`, 'gi');
 /** A required column added with no default fails on every table that already has rows. */
 const NEEDS_DEFAULT = /\badd\s+(?:column\s+)?(?!constraint\b)[\w"]+(?![^,;]*\bdefault\b)[^,;]*?\bnot\s+null\b(?![^,;]*\bdefault\b)/gi;
-const DELETES: Array<[RegExp, string]> = [[/\bdrop\s+table\b/gi, 'removes a table'], [/\bdrop\s+column\b/gi, 'removes a column'], [/\btruncate\b/gi, 'empties a table'],
-  [/\bdelete\s+from\s+[\w."]+\s*(?=;|$)/gi, 'deletes every row of a table'], [/\balter\s+column\s+[\w"]+\s+(?:set\s+data\s+)?type\b/gi, 'changes the type of a column']];
+const DELETES: Array<[RegExp, string]> = [[/\bdrop\s+table\b/gi, 'removes a table'], [DROPS_COLUMN, 'removes a column'], [/\btruncate\b/gi, 'empties a table'],
+  [/\bdelete\s+from\s+[\w."]+\s*(?=;|$)/gi, 'deletes every row of a table'], [new RegExp(`(?:^|;)\\s*update\\s+(?:only\\s+)?${SQL_NAME}\\s+(?:(?:as\\s+)?[\\w"]+\\s+)?set\\b(?![^;]*\\bwhere\\b)`, 'gi'), 'changes every row of a table'], [/\balter\s+column\s+[\w"]+\s+(?:set\s+data\s+)?type\b/gi, 'changes the type of a column']];
 
 /** What a database change will do to data already there, told to the reader, who may well have asked for it. */
 export function dataWarnings(files: BuildFiles, base: BuildFiles = {}): string[] {

@@ -3,6 +3,8 @@
  * authority; the route that calls it owns identity, spending and the model call.
  */
 import { rankedBySymbol, rankedByUse } from './symbolIndex.js';
+import { closest, rankIndex } from './textRank.js';
+import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 import { z } from 'zod';
 import { applyEdit, LEFT_OUT, readEdits } from './builderEdits.js';
 import { answerSkillGuidance, skillCatalog, skillGuidance } from './builderSkills.js';
@@ -52,7 +54,7 @@ const CHANGE = 'For a file that already exists, return only the lines that chang
 
 const PLAN_ASK = 'Begin the reply with a line that says PLAN: and then 2 to 5 lines that each start with "- ". Each line is one real step of THIS request, in the order you will do it, in the person\u2019s own terms (for example the parts they asked for), never a generic step such as "write the code" or "test it". Then a blank line, then your answer and the files.';
 const REPORT = 'Before the files, write your answer to the person as you would answer any request: choose its depth and form yourself from what they asked. It is run and checked after you reply, so do not say it was tested. The person may not be technical: use everyday words first and keep technical terms for where they help. Report everything that matters, without cutting it short: what you made, how to use it, what it cannot do yet and what to do next. Think for them as a senior builder would: when what they ask would cause trouble later (cost, security, lost data, something that will not scale), say so plainly and name the better way; when they have no clear idea or ask for yours, propose your strongest concrete ideas. Present it as every Xroga answer is presented, with nothing cut. The first time you name a real company, product, service, library or other thing that has an official website you are sure of, write it as a Markdown link to that site, **[Name](https://its-site)**, so its logo is shown; never guess an address. By these rules:\n' + readingShapeRule + '\n' + drawingCatalogue;
-const NEED = 'Look things up whenever current facts, documentation or real examples would make the result better. To see more before writing, reply with only one fenced block whose language is need, one request per line: "web: <search words>" to look up current public documentation or facts, "docs: <package name> <what you need to know>" to read the current documentation of an npm package (or "docs: pypi <name> <what you need to know>"), "docs: api <provider such as stripe or github.com> <what you need>" to read the exact paths, parameters and fields of a published web API (use it before you call any web API that is not your own, and write only the paths and fields it shows), "open: <two to four keywords>" to find open-source repositories and read how the best one works, "open: api <topic>" to find a real public API, "open: mcp <topic>" to find an MCP server, or "open: owner/name" (or "open: owner/name/path") to read a repository the person named or one found (use this when the task is a known kind of problem that good projects already solve, or the person asks to use a repository or its skills), "app: <what to read, naming the app>" to read the person’s own data in an app they connected (only when the request asks for that data)';
+const NEED = 'Look things up whenever current facts, documentation or real examples would make the result better. To see more before writing, reply with only one fenced block whose language is need, one request per line: "web: <search words>" to look up current public documentation or facts, "docs: <package name> <what you need to know>" to read the current documentation and types of an npm package (write name@version when the project uses an older one; or "docs: pypi <name> <what you need to know>"), "docs: api <provider such as stripe or github.com> <what you need>" to read the exact paths, parameters and fields of a published web API (use it before you call any web API that is not your own, and write only the paths and fields it shows), "open: <two to four keywords>" to find open-source repositories and read how the best one works, "open: api <what it should do>" to find a real public API, "open: skill <kind of work>" to read the best published working rules for it, "open: mcp <topic>" to find an MCP server, or "open: owner/name" (or "open: owner/name/path") to read a repository the person named or one found (use this when the task is a known kind of problem that good projects already solve, or the person asks to use a repository or its skills), "app: <what to read, naming the app>" to read the person’s own data in an app they connected (only when the request asks for that data)';
 /** Shares are written at the same time, so one of them asks for data from the person’s apps on behalf of all. */
 const NEED_APP = 'Only if the request asks to use the person’s own data from an app they connected, reply with just one fenced block whose language is need, holding "app: <what to read, naming the app>", and write nothing else.';
 /** A write with no planned skills sees every kind of work Xroga has full rules for, and reads any that fit, instead of only those its words happen to match. */
@@ -317,51 +319,95 @@ function outlineOf(files: ReadonlyArray<{ path: string; content: string }>, limi
 }
 
 
+const TESTED = /(^|\/)(__tests__|tests?|spec|e2e|fixtures?|__mocks__|examples?)\/|\.(test|spec)\.[a-z]+$|(^|\/)test_[^/]+$|_test\.[a-z]+$/i;
+
 /**
- * Files that hold the searched words, best first (the BM25 ranking used by code search tools): a word rare in the
- * project counts for more, repeats count for less each time, and a long file does not win by length. The exact phrase
- * outranks the words scattered.
+ * Files that answer the searched words, best first. A word in the path or in the name of something the file defines
+ * counts for more than one in passing, the exact phrase outranks its words scattered, and a test or an example comes
+ * after the code it exercises unless tests were asked for (codebase-context's ranking, MIT, written here).
  */
-function rankedByWords<F extends { path: string; content: string }>(files: readonly F[], query: string): F[] {
-  const phrase = query.toLowerCase().trim();
-  const words = [...new Set(phrase.split(/[^\p{L}\p{N}_]+/u).filter((word) => word.length > 1))];
-  const bodies = files.map((file) => `${file.path}\n${file.content}`.toLowerCase());
-  const average = bodies.reduce((sum, body) => sum + body.length, 0) / Math.max(1, bodies.length);
-  const rarity = words.map((word) => {
-    const holding = bodies.filter((body) => body.includes(word)).length;
-    return Math.log(1 + (bodies.length - holding + 0.5) / (holding + 0.5));
-  });
-  return files.map((file, at) => {
-    const body = bodies[at]!;
-    let score = body.includes(phrase) && phrase ? 1_000 : 0;
-    words.forEach((word, index) => {
-      const times = body.split(word).length - 1;
-      if (times) score += rarity[index]! * (times * 2.2) / (times + 1.2 * (0.25 + 0.75 * body.length / Math.max(1, average)));
-    });
-    return { file, score };
-  }).filter((item) => item.score > 0).sort((a, b) => b.score - a.score).map((item) => item.file);
+function wordSearch<F extends { path: string; content: string }>(files: readonly F[]): (query: string) => F[] {
+  const search = rankIndex(files.map((file) => [
+    { text: file.path, weight: 3 },
+    { text: Array.from(file.content.matchAll(/\.(java|cs|php|rb)$/i.test(file.path) ? MEMBER : DEFINITION), (match) => match[0].slice(0, 120)).join('\n'), weight: 2.5 },
+    { text: file.content, weight: 1 },
+  ]));
+  return (query) => {
+    // "checkout total" is also the name checkoutTotal.
+    const phrase = query.toLowerCase().trim(), joined = /^[a-z0-9]+(?: [a-z0-9]+){1,3}$/.test(phrase) ? phrase.replace(/ /g, '') : phrase, tests = /\b(tests?|specs?|fixtures?|examples?)\b/i.test(query);
+    const hits = new Map(search(query).map((hit) => [hit.at, hit.score]));
+    // The exact phrase adds as much as the best answer has, so it outranks its words scattered. Text with no words in it, such as "=> {", is found this way too.
+    const best = Math.max(1, ...hits.values());
+    files.forEach((file, at) => { const body = phrase ? file.content.toLowerCase() : ''; if (phrase && (body.includes(phrase) || body.includes(joined))) hits.set(at, (hits.get(at) ?? 0) + best); });
+    return [...hits].map(([at, score]) => ({ file: files[at]!, score: !tests && TESTED.test(files[at]!.path) ? score * 0.6 : score }))
+      .sort((a, b) => b.score - a.score).map(({ file }) => file);
+  };
 }
 
-/** The named files, and the files containing the searched text, from a repository snapshot; secrets are never given. */
-export function lookInRepository(snapshot: ReadonlyArray<{ path: string; content: string }>, read: readonly string[], search: readonly string[], budget = 150_000): Record<string, string> {
+/** The lines of a file too large to give whole that hold what was searched, with their numbers. */
+function excerpts(file: { path: string; content: string }, search: readonly string[], room: number): string {
+  const lines = file.content.split('\n');
+  const words = search.flatMap((text) => [text.toLowerCase(), ...text.toLowerCase().split(/[^\p{L}\p{N}_$]+/u)]).filter((word) => word.length > 2);
+  const parts: string[] = [];
+  let used = 0;
+  for (let at = 0; at < lines.length && parts.length < 8; at++) {
+    if (!words.some((word) => lines[at]!.toLowerCase().includes(word))) continue;
+    const from = Math.max(0, at - 8), to = Math.min(lines.length, at + 25);
+    const part = `lines ${from + 1} to ${to}:\n${lines.slice(from, to).map((line) => line.slice(0, 400)).join('\n')}`;
+    if (used + part.length > room) break;
+    parts.push(part);
+    used += part.length;
+    at = to;
+  }
+  return parts.join('\n…\n');
+}
+
+/**
+ * The named files, and the files that answer the searches, from a repository snapshot. Secrets are never given: neither a
+ * file kept for them nor one whose text holds a key. `notes` says plainly what was not found, what is close to it, and
+ * what was left out, so the model does not take silence for an answer or rewrite a file it never saw.
+ */
+export function lookInRepositoryWithNotes(snapshot: ReadonlyArray<{ path: string; content: string }>, read: readonly string[], search: readonly string[], budget = 150_000): { files: Record<string, string>; notes: string } {
   const open = snapshot.filter((file) => !SECRET_FILE.test(file.path) && safePath(file.path));
+  const source = open.filter((file) => !GENERATED.test(file.path));
+  const notes: string[] = [];
+  let byWords: ReturnType<typeof wordSearch<{ path: string; content: string }>> | undefined;
   const wanted = [
-    ...open.filter((file) => read.includes(file.path)),
+    ...read.flatMap((path) => {
+      const file = open.find((item) => item.path === path);
+      if (file) return [file];
+      const near = closest(path, open.map((item) => item.path));
+      notes.push(`There is no file ${path}${near.length ? `; the closest names are ${near.join(', ')}` : ''}.`);
+      return [];
+    }),
     // A name is found by what defines it first, then by what uses it; other text is found where it appears.
     ...search.flatMap((text) => {
-      const ranked = rankedBySymbol(open, text).map((path) => open.find((file) => file.path === path)).filter((file): file is { path: string; content: string } => file !== undefined && !GENERATED.test(file.path));
-      return (ranked.length ? ranked : rankedByWords(open.filter((file) => !GENERATED.test(file.path)), text)).slice(0, 5);
+      const ranked = rankedBySymbol(source, text).flatMap((path) => source.find((file) => file.path === path) ?? []);
+      const found = ranked.length ? ranked : (byWords ??= wordSearch(source))(text);
+      if (!found.length) notes.push(`Nothing in the repository matches “${text}”, so it is not there yet or has another name.`);
+      return found.slice(0, 5);
     }),
   ];
   const files: Record<string, string> = {};
+  const told = new Set<string>();
   let used = 0;
   for (const file of wanted) {
-    if (files[file.path] !== undefined || used + file.content.length > budget) continue;
+    if (files[file.path] !== undefined || told.has(file.path)) continue;
+    if (containsCredentialSecretText(file.content)) { told.add(file.path); notes.push(`${file.path} was left out because its text holds a secret key. Do not rewrite it.`); continue; }
+    if (used + file.content.length > budget) {
+      told.add(file.path);
+      const part = excerpts(file, search.length ? search : [file.path.split('/').at(-1)!.replace(/\.[^.]+$/, '')], 12_000);
+      notes.push(`${file.path} is too long to show whole with the rest.${part ? ` The parts about it:\n${part}` : ' Ask for it on its own.'}`);
+      continue;
+    }
     files[file.path] = file.content;
     used += file.content.length;
   }
-  return files;
+  return { files, notes: notes.length ? `About what you asked to see:\n${notes.map((note) => `- ${note}`).join('\n')}` : '' };
 }
+
+export const lookInRepository = (snapshot: ReadonlyArray<{ path: string; content: string }>, read: readonly string[], search: readonly string[], budget?: number): Record<string, string> =>
+  lookInRepositoryWithNotes(snapshot, read, search, budget).files;
 
 /** What of a repository the model is given: source text, without lock files, built output or secret files. */
 export function repositoryForBuilder(snapshot: ReadonlyArray<{ path: string; content: string }>, budget = 400_000): { files: Record<string, string>; left: number; outline: string } {
@@ -374,7 +420,9 @@ export function repositoryForBuilder(snapshot: ReadonlyArray<{ path: string; con
   const reliedOn = rankedByUse(snapshot);
   const first = (file: { path: string }) => (/(^|\/)(\.cursorrules|\.clinerules|\.windsurfrules|CONVENTIONS\.md|copilot-instructions\.md)$|(^|\/)(\.openhands|\.agents|\.claude|\.cursor)\/(microagents|skills|rules)\//i.test(file.path) ? 0 : /(^|\/)(AGENTS|CLAUDE|SKILL|README)\.md$|(^|\/)(package|tsconfig)\.json$|(^|\/)(pyproject\.toml|requirements\.txt|go\.mod)$/i.test(file.path) ? 0 : 1);
   for (const file of [...snapshot].sort((a, b) => first(a) - first(b) || (reliedOn.get(b.path) ?? 0) - (reliedOn.get(a.path) ?? 0) || a.path.split('/').length - b.path.split('/').length)) {
+    // One file holding a key would have the whole request refused, so it is left out and named instead.
     if (SECRET_FILE.test(file.path)) continue;
+    if (!GENERATED.test(file.path) && safePath(file.path) && containsCredentialSecretText(file.content)) { left++; unseen.push({ path: file.path, content: '' }); continue; }
     if (GENERATED.test(file.path) || !safePath(file.path) || used + file.content.length > budget || Object.keys(files).length >= 100) { left++; if (!GENERATED.test(file.path) && safePath(file.path)) unseen.push(file); continue; }
     files[file.path] = file.content;
     used += file.content.length;

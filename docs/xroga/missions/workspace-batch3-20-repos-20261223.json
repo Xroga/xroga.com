@@ -1,0 +1,146 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-BATCH3-20-REPOS-20261223",
+  "baseSha": "46b43b7d111e20d95e6f82ec073f525083e5bae4",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "Workspace Batch 3, repositories 41 to 60: working package documentation, directories of APIs, MCP servers and skills, ranked code search and repository profiles in the Builder; connected-app arguments checked against the tool schema and whole compact schemas; an MCP server found by the name of its service; false alarms of the key guard corrected; data-loss warnings for SQL completed.",
+  "changedFiles": [
+    "backend/src/ai/browserBuilderStep.ts",
+    "backend/src/ai/directories.test.ts",
+    "backend/src/ai/directories.ts",
+    "backend/src/ai/lookupWiring.test.ts",
+    "backend/src/ai/openSource.ts",
+    "backend/src/ai/packageDocs.test.ts",
+    "backend/src/ai/packageDocs.ts",
+    "backend/src/ai/repositorySearch.test.ts",
+    "backend/src/ai/textRank.test.ts",
+    "backend/src/ai/textRank.ts",
+    "backend/src/builder/data/review.ts",
+    "backend/src/builder/data/reviewDropColumn.test.ts",
+    "backend/src/routes/browserBuilder.ts",
+    "backend/src/routes/integrations.ts",
+    "backend/src/security/egress/bearerWords.test.ts",
+    "backend/src/security/egress/dataClassification.ts",
+    "backend/src/services/integrations/businessAction.ts",
+    "backend/src/services/integrations/businessRead.ts",
+    "backend/src/services/integrations/toolArguments.test.ts",
+    "backend/src/services/integrations/toolArguments.ts",
+    "docs/xroga/donor-study/WORKSPACE-BATCH3-20-REPOS-20261223.md",
+    "docs/xroga/donor-study/WORKSPACE-REPO-TRACKER.md",
+    "docs/xroga/missions/workspace-batch3-20-repos-20261223.json",
+    "frontend/src/components/integrations/CustomMcpManager.tsx",
+    "frontend/src/lib/browserBuilder/guards.ts",
+    "frontend/src/lib/browserBuilder/sqlGuard.test.ts",
+    "frontend/src/lib/xrogaConnect.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "Review and approval before a custom MCP server is registered",
+      "Approval rules for connected-app actions",
+      "Refusal of any model request that holds a credential"
+    ],
+    "extend": [
+      "Builder look-ups (browserBuilderStep.ts, openSource.ts, packageDocs.ts)",
+      "businessRead.ts and businessAction.ts argument handling",
+      "Custom MCP form in Connect Apps"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Same look-up route, same connected-app path and same MCP registration; no scheduler or control plane added.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No database change.",
+    "rollback": "Revert the commits."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant change; the directory routes sit behind the same signed-in router."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval change. Arguments are checked before the same approval."
+    },
+    "credentials": {
+      "changed": true,
+      "description": "The credential detector no longer matches code that only builds a header, placeholders of x letters, or class names starting sk-. A literal key is still refused, with tests both ways. Repository files whose text holds a key are now left out of Builder steps."
+    },
+    "egress": {
+      "changed": true,
+      "description": "New read-only public requests: APIs.guru, the official MCP registry, skills.sh and jsDelivr receive only the words searched for or a public package or repository name. The sign-in check of a chosen MCP server uses the guarded public fetch and sends nothing about the person."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost rule changed. A wrong argument set uses the one repair attempt that already existed."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "node --import tsx --test src/ai/directories.test.ts src/ai/repositorySearch.test.ts src/ai/lookupWiring.test.ts",
+      "scope": "Directories, search, repository secrets, and that every look-up offered is wired to its end.",
+      "negative": true,
+      "reference": "backend/src/ai/lookupWiring.test.ts"
+    },
+    {
+      "command": "node --import tsx --test src/services/integrations/toolArguments.test.ts",
+      "scope": "Argument check and whole schemas.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/toolArguments.test.ts"
+    },
+    {
+      "command": "node --import tsx --test src/security/egress/bearerWords.test.ts",
+      "scope": "The guard refuses real keys and passes ordinary code.",
+      "negative": true,
+      "reference": "backend/src/security/egress/bearerWords.test.ts"
+    },
+    {
+      "command": "node --import tsx --test src/lib/browserBuilder/sqlGuard.test.ts",
+      "scope": "Data-loss warnings.",
+      "negative": true,
+      "reference": "frontend/src/lib/browserBuilder/sqlGuard.test.ts"
+    }
+  ],
+  "rollout": "One API release and one web release. Owner approval is required before either.",
+  "rollback": "API revision xroga-api-build-e4876610 with its fence, and the previous web deployment.",
+  "knownGaps": [
+    "No signed-in run in the live product: the owner asked for tests after all batches.",
+    "Core source files of the repositories were read, not every file.",
+    "Running model-written scripts needs an RFC and was not built.",
+    "Many third-party MCP servers publish no sign-in details; the person may still need a key from the service."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/donor-study/WORKSPACE-BATCH3-20-REPOS-20261223.md"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner approval of the release",
+      "Signed-in runs, held until all batches are finished"
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "BLOCKED",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}
