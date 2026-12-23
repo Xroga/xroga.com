@@ -13,6 +13,7 @@ import {
   resolveEndpoint,
   snapshotModelEgressPayload,
   createModelProviderClient,
+  PUTS_IN_ORDER,
   modelTransportReceipt,
 } from '../openaiCompat.js';
 
@@ -811,17 +812,18 @@ async function runSingleModelTurn(
                   : {}),
               },
 
-              input.signal
-                ? {
-                    signal:
-                      input.signal,
-                  }
-                : undefined,
+              {
+                headers: { [PUTS_IN_ORDER]: '1' },
+                ...(input.signal ? { signal: input.signal } : {}),
+              },
             );
 
           const events:
             AgentModelEvent[] =
             [];
+
+          // Words after "finished" are the beginning of a short reply (orderedReply): they go in front.
+          let finished = false, lateWords = 0;
 
           let providerRequestId:
             string |
@@ -874,7 +876,7 @@ async function runSingleModelTurn(
                 'string' &&
               delta.content
             ) {
-              events.push({
+              events.splice(finished ? lateWords++ : events.length, 0, {
                 type:
                   'text-delta',
 
@@ -916,6 +918,7 @@ async function runSingleModelTurn(
               choice
                 ?.finish_reason
             ) {
+              finished = true;
               finalReason =
                 choice.finish_reason;
             }
