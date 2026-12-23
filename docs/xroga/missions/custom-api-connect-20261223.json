@@ -1,0 +1,136 @@
+{
+  "version": "1.0",
+  "missionId": "CUSTOM-API-CONNECT-20261223",
+  "baseSha": "96d8a7d973fed4beef25582536fc6774e6b14065",
+  "requirementIds": [
+    "XR-FAMILY-composio-dynamic-tools",
+    "XR-FAMILY-credentials",
+    "XR-FAMILY-egress-security",
+    "XR-FAMILY-authority-approval"
+  ],
+  "state": "IN_PROGRESS",
+  "risk": "high",
+  "scope": "RFC-004: a person connects their own web API (base URL, optional OpenAPI/Swagger JSON, own key) on Plugins > Custom, and the Workspace chat can read and change it through the existing business read/action path, approval record and card. Off by default (XROGA_CUSTOM_API). No new scheduler, loop or control plane. Not pushed, not deployed.",
+  "changedFiles": [
+    "backend/src/routes/integrations.ts",
+    "backend/src/routes/phase1.ts",
+    "backend/src/services/integrations/businessAction.ts",
+    "backend/src/services/integrations/businessRead.ts",
+    "backend/src/services/integrations/customApi.test.ts",
+    "backend/src/services/integrations/customApi.ts",
+    "backend/src/services/integrations/standingConsent.ts",
+    "docs/xroga/missions/custom-api-connect-20261223.json",
+    "docs/xroga/rfcs/RFC-004-custom-api-connect.md",
+    "frontend/src/components/integrations/CustomApiManager.tsx",
+    "frontend/src/components/integrations/PluginMarketplace.tsx",
+    "frontend/src/lib/customApi.test.ts",
+    "frontend/src/lib/customApi.ts",
+    "frontend/src/lib/customApiText.ts",
+    "frontend/src/lib/formatAiMarkdown.tsx",
+    "supabase/migrations/20261223120000_custom_api_connections.sql"
+  ],
+  "decisions": {
+    "keep": [
+      "Business read/action selection, BusinessActionPlan, business_action_confirmations and the in-chat approval card",
+      "Plugin permission modes and the Full access rules in standingConsent",
+      "CredentialVault, egress gate and executeAuthorizedAction permits"
+    ],
+    "extend": [
+      "Custom API operations join the selector candidates next to connected apps",
+      "executePreparedBusinessAction dispatches customapi_ plans to a fixed-origin credentialed adapter",
+      "runsWithoutAsking reads the server-computed consent class bound into a custom API plan"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "schemaImpact": {
+    "changed": true,
+    "migrations": [
+      "supabase/migrations/20261223120000_custom_api_connections.sql"
+    ],
+    "rollout": "Additive table custom_api_connections with RLS enabled and service-role only access. Unused while XROGA_CUSTOM_API is off.",
+    "rollback": "Unset XROGA_CUSTOM_API: listing, registration, candidates and dispatch all refuse. Rows stay sealed and unused; the table can be dropped later, nothing references it."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No change to sign-in or sessions; routes sit behind the existing auth middleware."
+    },
+    "tenant": {
+      "changed": true,
+      "description": "Every row is read and written by the verified TenantContext user id; ids in slugs grant nothing because each lookup is owner-scoped. Tested with a second owner."
+    },
+    "approval": {
+      "changed": true,
+      "description": "Custom API calls use the existing one-use approval record and permit. Consent class is computed on the server from method and the operation's own words and bound into the plan digest; everyday changes follow Full access, delete/sending/sharing ask, money operations are not offered."
+    },
+    "credentials": {
+      "changed": true,
+      "description": "New vault credential type custom-api/api-key. Sealed at registration, opened only after the permit is asserted, the egress receipt written and the permit consumed. Never in a plan, card, model prompt, log or error; echoes in responses are replaced."
+    },
+    "egress": {
+      "changed": true,
+      "description": "New fixed-origin credentialed adapter: public https only, DNS resolved once and pinned, private addresses refused, no redirects followed, 15 s, 256 KiB, one attempt; the final URL must keep the registered origin and path prefix."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Model selection uses the existing reserved dispatch. Each API has a durable daily call cap (200) on its row; per-call time and size limits."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change and no new charges; the call is on the person's own API and key."
+    }
+  },
+  "tests": [
+    {
+      "command": "npx tsx --test backend/src/services/integrations/customApi.test.ts",
+      "scope": "Flag, spec parsing and classes, request building (path escape, unknown args, size), key placement and scrubbing, Full access rules, pinned DNS and no redirects, sealed registration, owner isolation, approved dispatch, tampered plan, missing permit, daily limit, removed API",
+      "negative": true,
+      "reference": "backend/src/services/integrations/customApi.test.ts"
+    },
+    {
+      "command": "npx tsx --test \"backend/src/services/integrations/*.test.ts\" \"backend/src/routes/phase1*.test.ts\"",
+      "scope": "Existing connected-app, approval, vault and chat route behaviour unchanged (579 pass)",
+      "negative": true,
+      "reference": "backend/src/services/integrations/standingConsent.test.ts"
+    },
+    {
+      "command": "npx tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/customApi.test.ts",
+      "scope": "Plain labels, hidden key field, card label and Plugins mount",
+      "negative": false,
+      "reference": "frontend/src/lib/customApi.test.ts"
+    }
+  ],
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Extends the existing business read/action path, confirmation records, permits and egress gate. No scheduler, loop or control plane is added.",
+    "rfc": "docs/xroga/rfcs/RFC-004-custom-api-connect.md"
+  },
+  "rollout": "Apply the migration, then turn the flag on in one environment with the owner's approval. Not pushed or deployed by this mission.",
+  "rollback": "Unset the flag; redeploy the previous revision if needed.",
+  "knownGaps": [
+    "No live call against a real third-party API yet; tests use a stub transport.",
+    "Only JSON specs; no YAML. Static keys only; no OAuth-protected APIs.",
+    "Money operations are excluded rather than offered with a spend binding.",
+    "The request planner is not told the names of connected custom APIs; it relies on the request reading as an app task.",
+    "Independent security review of the new egress adapter is still required."
+  ],
+  "placeholderClaimsRemaining": [],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner approval to push, apply the migration and enable the flag.",
+      "Independent security review of the custom API egress adapter.",
+      "Live verification with a real API in a test environment."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "BLOCKED",
+    "liveUrl": null,
+    "deployedSha": null
+  },
+  "evidenceRefs": [
+    "docs/xroga/rfcs/RFC-004-custom-api-connect.md"
+  ]
+}

@@ -1,4 +1,5 @@
 import { connectedAppLabel, trackProgress } from '../../ai/progressChannel.js';
+import { customApiCandidates, prepareCustomApiPlan, MAX_CUSTOM_API_CANDIDATES } from './customApi.js';
 import {
   createHash,
   randomUUID,
@@ -558,10 +559,11 @@ export function businessActionAuthorityScope(plan: BusinessActionPlan): Prepared
 function buildCandidatePayload(
   tools: XrogaConnectTool[],
 ) {
+  // The person's own custom API operations (RFC-004) come on top of the app candidates, never in place of them.
   return tools
     .slice(
       0,
-      MAX_TOOL_CANDIDATES,
+      MAX_TOOL_CANDIDATES + MAX_CUSTOM_API_CANDIDATES,
     )
     .map(
       (tool) => ({
@@ -1102,7 +1104,20 @@ export async function prepareBusinessAction(
     );
   }
 
-  const discovery =
+  // The person's own custom APIs (RFC-004, flag XROGA_CUSTOM_API) join the candidates; the model picks from their specs.
+  const customTools = input.fixedSelection ? [] :
+    await customApiCandidates(tenantContext, 'action', [useCase, input.appSearch ?? ''].join(' ')).catch(() => []);
+  const customOnly = async (): Promise<BusinessActionPreparationOutcome> => {
+    const choice = await selectActionToolAndArguments({ tenantContext, userId: input.userId, useCase, tools: customTools, signal: input.signal,
+      referenceEvidence: input.referenceEvidence?.slice(0, 3).map((item) => ({ sourceRequest: item.sourceRequest.slice(0, 500), toolkit: item.toolkit.slice(0, 100),
+        toolSlug: item.toolSlug.slice(0, 160), data: item.data.slice(0, 8_000) })) });
+    return { status: 'ready', plan: await prepareCustomApiPlan({ context: tenantContext, slug: choice.toolSlug, arguments: choice.arguments,
+      useCase, forceConfirmation: input.forceConfirmation }) };
+  };
+
+  let discovery: Awaited<ReturnType<typeof searchComposioActionTools>>;
+  try {
+    discovery =
     await searchComposioActionTools(
       input.userId,
       {
@@ -1110,6 +1125,10 @@ export async function prepareBusinessAction(
           useCase,
       },input.tenantContext
     );
+  } catch (error) {
+    if (!customTools.length) throw error;
+    return customOnly();
+  }
 
   /*
    * The action lane should not choose
@@ -1142,6 +1161,8 @@ export async function prepareBusinessAction(
         0,
         MAX_TOOL_CANDIDATES,
       );
+
+  if (!actionCandidates.length && customTools.length) return customOnly();
 
   if (
     !actionCandidates.length
@@ -1207,6 +1228,8 @@ export async function prepareBusinessAction(
         ),
     );
 
+  if (!connectedTools.length && customTools.length) return customOnly();
+
   if (
     !connectedTools.length
   ) {
@@ -1259,12 +1282,17 @@ export async function prepareBusinessAction(
         })),
 
         tools:
-          orderedTools,
+          [...orderedTools.slice(0, MAX_TOOL_CANDIDATES), ...customTools],
 
         signal:
           input.signal,
       },
     );
+
+  if (customTools.some((tool) => tool.slug === selection.toolSlug)) {
+    return { status: 'ready', plan: await prepareCustomApiPlan({ context: tenantContext, slug: selection.toolSlug,
+      arguments: selection.arguments, useCase, forceConfirmation: input.forceConfirmation }) };
+  }
 
   const selected =
     connectedTools.find(
@@ -1498,6 +1526,18 @@ export async function executePreparedBusinessAction(
     const result=await executeExpoNativeAction(input.userId,input.plan,input.authorityPermit);
     if(result.ok!==true)throw new AuthorityError('EXPO_NATIVE_ACTION_NOT_VERIFIED');
     return{status:'success',toolkit:input.plan.toolkit,toolSlug:input.plan.toolSlug,resultText:JSON.stringify(result),resultDigest:preparedActionDigest(result)};
+  }
+  // A custom API the person connected (RFC-004): the same approval record and permit, then its own fixed-origin adapter.
+  if(/^customapi_/.test(input.plan.toolkit)){
+    const permissionMode=await getUserPluginPermissionMode(input.userId,input.plan.toolkit);
+    if(permissionMode==='read_only'&&input.plan.risk!=='read')throw new ComposioClientError('This connected application is read-only.',{status:403,code:'BUSINESS_ACTION_READ_ONLY'});
+    if(!input.authorityPermit){
+      const confirmationPlan={...input.plan,requiresConfirmation:true};
+      return{status:'confirmation_required',plan:{...confirmationPlan,planDigest:actionPlanDigest(confirmationPlan)},message:`Confirm this exact action before Xroga runs it: ${input.plan.summary}`};
+    }
+    const {executeCustomApiPlan}=await import('./customApi.js');
+    const result=await trackProgress('Using your API',()=>'Used your API',()=>executeCustomApiPlan(input.userId,input.plan,input.authorityPermit));
+    return{status:'success',toolkit:input.plan.toolkit,toolSlug:input.plan.toolSlug,resultText:boundedResult(result.data??{}),resultDigest:preparedActionDigest(result)};
   }
   let metadataContext:TenantContext|undefined;
   if (input.authorityPermit) {

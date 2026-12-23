@@ -220,6 +220,8 @@ function toolUiLink(
 function displayToolkitName(
   toolkit: string,
 ): string {
+  // The person's own custom API (RFC-004): its id means nothing to a reader.
+  if (/^customapi_\d{10}$/.test(toolkit)) return 'your own connected API';
   return toolkit
     .split(
       /[_-]/g,
