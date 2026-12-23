@@ -26,7 +26,7 @@ import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
 import { closeUnanswered } from '@/lib/closeUnanswered';
-import { blockedReply, worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan, writtenSearchPlan, writtenSchedulePlan, writtenBuildPlan } from '@/lib/writeWhilePlanning';
+import { blockedReply, worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, writtenPlanFor, writtenSearchPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
@@ -106,7 +106,7 @@ import {
   updatePendingBuildSequence,
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
-import { needsTeam, searchesThenActs, onlyBuild, onlyWords, requiresSoftwareExecution, withoutEmptyRefusal } from '@/lib/semanticExecution';
+import { leadIsFree, needsTeam, searchesThenActs, requiresSoftwareExecution, withoutEmptyRefusal } from '@/lib/semanticExecution';
 import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, buildIdsIn, lastBuildId } from '@/lib/browserBuilder/runner';
 import { buildIndexNote, chooseEarlierBuild } from '@/lib/browserBuilder/intent';
@@ -3115,11 +3115,10 @@ const stopRequestedRunIdRef =
         const modelHistory = buildNote ? [...history, { role: 'assistant' as const, content: buildNote }] : history;
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
-          hasAttachments: Boolean(attachments?.length),
           hasProject: Boolean(canonicalProjectContext),
           isBuildWork: startingHeavyBuild || startingHeavyJob || Boolean(resumeRunId),
         })
-          ? startEarlyAnswer({ message: displayPrompt, history: modelHistory, goalContract: provisionalGoal(displayPrompt), ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }) }, controller.signal, phase1ChatWithProgress)
+          ? startEarlyAnswer({ message: displayPrompt, history: modelHistory, ...(attachments?.length ? { attachments } : {}), goalContract: provisionalGoal(displayPrompt), ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }) }, controller.signal, phase1ChatWithProgress)
           : null;
         // A turn whose answer waits for its plan (it may search the web) is started anyway if the person leaves first.
         unsentAnswerRef.current = !earlyAnswer && !incognito && !attachments?.length && !canonicalProjectContext && !resumeRunId && !startingHeavyBuild && !startingHeavyJob
@@ -3143,56 +3142,43 @@ const stopRequestedRunIdRef =
               }
             : null,
           { hasExistingPreview: Boolean(priorSite) || buildInChat },
-          AbortSignal.any([signal, planStop.signal]),
+          signal,
           // Only a known absence is said as such: an incognito turn does not look.
           connected ? true : (!incognito && !resumeRunId ? false : undefined),
         );
-        // Words that are the whole answer are shown as they arrive: the plan and the computer check are no longer wanted.
-        const planStop = new AbortController();
-        void earlyAnswer?.words.then(async (words) => { if (!words) { await earlyAnswer.build; earlyAnswer.discard(); } });
+        void earlyAnswer?.words.then(async (words) => { if (!words) { await earlyAnswer.worker; earlyAnswer.discard(); } });
         let builderSkillNames: string[] | undefined;
-        const wordsOrPlan = (plan: ReturnType<typeof planWith>): ReturnType<typeof planWith> => (earlyAnswer ? Promise.race([plan,
-          earlyAnswer.words.then(async (words) => {
-            if (controller.signal.aborted) return plan;
-            // A build, a search or a scheduled task with nothing else to it starts now; the planner would only hold it back.
-            // With a computer connected, the plan decides: it was told of it, and the work may have to be done there, in a program
-            // of theirs. The quick answer was not told, so its word alone must not take the job from the computer.
-            if (!words) {
-              const chosen = await earlyAnswer.build;
-              if (!chosen) {
-                // Public facts or a scheduled task: the model has said so and written the searches, so no plan is waited for.
-                const direct = await earlyAnswer.direct;
-                if (!direct || controller.signal.aborted || connected) return plan;
-                planStop.abort();
-                return direct === 'schedule' ? writtenSchedulePlan(displayPrompt) : writtenSearchPlan(displayPrompt, direct.search);
-              }
-              builderSkillNames = chosen;
-              if (connected) return plan;
-              planStop.abort();
-              return writtenBuildPlan(displayPrompt, earlyAnswer.buildTarget());
-            }
-            planStop.abort();
-            return writtenAnswerPlan(displayPrompt);
-          })]) : plan);
-        const requestPlan = (): ReturnType<typeof planWith> => planWith(controller.signal);
+        // The first call decides: its words are the answer, or it names who does the job. No second model is asked, unless a
+        // repository is open or the first call failed.
+        const requestPlan = async (): ReturnType<typeof planWith> => {
+          if (!earlyAnswer) return planWith(controller.signal);
+          const words = await earlyAnswer.words;
+          const worker = words ? false : await earlyAnswer.worker;
+          if (controller.signal.aborted) throw new DOMException('Stopped', 'AbortError');
+          if (pressedWebSearch(displayPrompt) && (words || !worker)) return writtenSearchPlan(displayPrompt);
+          if (words) return writtenAnswerPlan(displayPrompt);
+          if (!worker) return planWith(controller.signal);
+          if (worker.kind === 'build') builderSkillNames = worker.skills;
+          return writtenPlanFor(displayPrompt, worker, { connected });
+        };
         // Planning and the lead read the same message together. Once the plan says it is only something to build, and
         // nothing has been done on the computer, the lead is let go and the builder starts: no second decision to wait on.
         const handOver = new AbortController();
         let leadActed = false;
         // A chat that holds a build is still a chat: only the words or the plan say what this message is.
-        const plannedAlongside = connected ? wordsOrPlan(requestPlan()) : undefined;
+        const plannedAlongside = connected ? requestPlan() : undefined;
         // A plan that failed is no reason to keep waiting on the lead, which can take over a minute to give up: nothing has been
 // done on the computer, so the lead is let go and the plan is asked again below.
-plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !leadActed) handOver.abort(); }, () => { if (!leadActed) handOver.abort(); });
+plannedAlongside?.then(plan => { if (leadIsFree(plan, Boolean(attachments?.length)) && !leadActed) handOver.abort(); }, () => { if (!leadActed) handOver.abort(); });
         if (connected && await leadHere(handOver.signal).catch((error: unknown) => { earlyAnswer?.discard(); throw error; })) {
           earlyAnswer?.discard();
           return;
         }
-        const planned = await (plannedAlongside ?? wordsOrPlan(requestPlan())).catch(async (planError: unknown) => {
+        const planned = await (plannedAlongside ?? requestPlan()).catch(async (planError: unknown) => {
           if (planningUnavailable(planError) && !controller.signal.aborted) {
             // Planned once more, since only the plan can tell something to build from something to answer: a written answer
             // in its place would print an app's code at someone who asked for the app. It is shown when planning fails twice.
-            return requestPlan().catch((again: unknown) => { if (earlyAnswer && planningUnavailable(again) && !controller.signal.aborted) return writtenAnswerPlan(displayPrompt); throw again; });
+            return planWith(controller.signal).catch((again: unknown) => { if (earlyAnswer && planningUnavailable(again) && !controller.signal.aborted) return writtenAnswerPlan(displayPrompt); throw again; });
           }
           const allowanceHeld = planError instanceof ApiError && (planError.status === 402 || planError.status === 429);
           if (!earlyAnswer || !allowanceHeld || controller.signal.aborted) {
@@ -3202,7 +3188,7 @@ plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !le
           // The early answer can hold the remaining allowance until it settles.
           earlyAnswer.discard();
           await earlyAnswer.settled;
-          return requestPlan();
+          return planWith(controller.signal);
         });
         // A blocked action keeps the help already written for it (a draft), which says plainly that nothing was done.
         const semanticPlan = earlyAnswer && planned.dispatch === 'blocked' && await earlyAnswer.words ? planned : withoutEmptyRefusal(planned);

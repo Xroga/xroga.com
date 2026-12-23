@@ -3,7 +3,8 @@
  * holds ("every morning check my site", "tell me when sales pass 100", "remind me on Friday at 5"). They are a kind of
  * business automation (run_kind 'prompt') on the same table and the same Cloud Scheduler tick, so there is still one
  * scheduler. A run fetches everything the task needs at the same time (their connected apps, live pages, web search) and
- * writes the result once, reserved and settled like any chat answer. It only reads: it never changes an app. The result
+ * writes the result once, reserved and settled like any chat answer. It can also act in an app, exactly as it was set up
+ * (scheduledActions). The result
  * reaches the person as a notification (in the Workspace, and as a browser push when they allowed it).
  * Removing a task deletes it and its history at once.
  */
@@ -13,6 +14,7 @@ import { ask, searchesFor } from '../../ai/subAgentService.js';
 import { boundedPublicGet } from '../../security/boundedPublicGet.js';
 import { pushNotification } from '../notificationService.js';
 import { readBusinessData } from './businessRead.js';
+import { fieldsIn, parseAction, prepareScheduledAction, runScheduledAction, type ScheduledAction } from './scheduledActions.js';
 
 export type Repeat =
   | { kind: 'every'; minutes: number }
@@ -34,20 +36,17 @@ export interface ScheduledTask {
   lastAnswer?: { at: string; outcome: string | null; answer: string | null };
 }
 
-/** What a run fetches before it writes. A 'remind' source is the reminder itself, sent as it is with no model call. */
-export interface TaskSource { kind: 'remind' | 'app' | 'page' | 'search'; value: string }
+/** What a run fetches before it writes. A 'remind' source is the reminder itself, sent as it is with no model call. A 'do' is an action in an app, fixed when the task was set up. */
+export interface TaskSource { kind: 'remind' | 'app' | 'page' | 'search' | 'do'; value: string }
 
 export function parseSources(value: unknown): TaskSource[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item): TaskSource[] => {
     const one = item as { kind?: unknown; value?: unknown } | null;
     const text = typeof one?.value === 'string' ? one.value.trim() : '';
-    return text && (one!.kind === 'remind' || one!.kind === 'app' || one!.kind === 'page' || one!.kind === 'search') ? [{ kind: one!.kind, value: text }] : [];
+    return text && (one!.kind === 'remind' || one!.kind === 'app' || one!.kind === 'page' || one!.kind === 'search' || (one!.kind === 'do' && parseAction(text))) ? [{ kind: one!.kind, value: text }] : [];
   });
 }
-
-/** The Cloud Scheduler tick runs every five minutes, so nothing can repeat faster than that. */
-const SHORTEST_MINUTES = 5;
 
 function validTimezone(tz: unknown): string {
   if (typeof tz !== 'string' || !tz.trim()) return 'UTC';
@@ -76,7 +75,7 @@ export function parseRepeat(value: unknown): Repeat {
   if (r.kind === 'every') {
     const minutes = Math.round(Number(r.minutes));
     if (!Number.isFinite(minutes) || minutes < 1) throw new Error('Say how often it should run.');
-    return { kind: 'every', minutes: Math.min(Math.max(minutes, SHORTEST_MINUTES), 43_200) };
+    return { kind: 'every', minutes: Math.min(minutes, 5_256_000) };
   }
   if (r.kind === 'daily') {
     const time = typeof r.time === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(r.time.trim()) ? r.time.trim().padStart(5, '0') : null;
@@ -139,7 +138,7 @@ export async function createScheduledTask(context: TenantContext, input: { task:
   const condition = String(input.condition ?? '').trim() || null;
   const { data, error } = await getSupabaseAdmin().from('business_automation_rules').insert({
     user_id: userId, name: name.length >= 3 ? name : `${name} task`, request: task, steps: parseSources(input.sources), schedule_kind: 'interval',
-    interval_seconds: repeat.kind === 'every' ? repeat.minutes * 60 : null, run_kind: 'prompt', repeat, condition, timezone,
+    interval_seconds: null, run_kind: 'prompt', repeat, condition, timezone,
     enabled: true, next_run_at: new Date(next).toISOString(),
   }).select('*').single();
   if (error || !data || data.user_id !== userId) throw new Error('The task could not be saved.');
@@ -198,7 +197,7 @@ async function readPage(raw: string): Promise<Gathered> {
 
 async function readApp(context: TenantContext, request: string): Promise<Gathered> {
   try {
-    const got = await readBusinessData({ userId: context.userId, tenantContext: context, useCase: request.slice(0, 500) });
+    const got = await readBusinessData({ userId: context.userId, tenantContext: context, useCase: request });
     if (got.status === 'success') return { text: `From their ${got.toolkit} (asked: ${request}): ${got.evidenceText}` };
     const failed = got.status === 'connection_required' ? `${got.candidate.name} is not connected to Xroga yet. Connect it and this task will work.`
       : got.status === 'provider_choice' ? `Say which app to use: ${got.candidates.map((c) => c.name).join(', ')}.`
@@ -220,10 +219,33 @@ const ALREADY = 'Nothing new since the last time it told you.';
 
 interface Finished { outcome: 'told' | 'quiet' | 'failed'; answer: string }
 
+const fieldText = (value: unknown): Record<string, string> => value && typeof value === 'object'
+  ? Object.fromEntries(Object.entries(value).map(([name, text]) => [name, typeof text === 'string' || typeof text === 'number' ? String(text) : ''])) : {};
+
+/** The actions one after another, and what the person reads: the result, then what was really done. */
+async function act(context: TenantContext, actions: ScheduledAction[], fields: Record<string, string>, message: string): Promise<Finished> {
+  const notes: string[] = [];
+  let failed = false;
+  for (const action of actions) {
+    const ran = await runScheduledAction(context, action, fields).catch((caught) => {
+      if ((caught as { code?: string })?.code === 'OUT_OF_TOKENS') throw caught;
+      console.warn('[scheduledTasks] action failed', (caught as { code?: string })?.code ?? 'unknown');
+      return { done: false, note: `It is not certain that this was done, so it was not tried again: ${action.summary}` };
+    });
+    failed ||= !ran.done;
+    notes.push(ran.note);
+  }
+  return { outcome: failed ? 'failed' : 'told', answer: [message, ...notes].filter(Boolean).join('\n') };
+}
+
 async function produce(rule: Row, context: TenantContext, previous: { outcome: string | null; answer: string | null; finished_at: string } | null): Promise<Finished> {
   const sources = parseSources(rule.steps), timezone = validTimezone(rule.timezone), repeat = parseRepeat(rule.repeat);
   const reminder = sources.find((one) => one.kind === 'remind');
   if (reminder && !rule.condition) return { outcome: 'told', answer: reminder.value };
+  const actions = sources.filter((one) => one.kind === 'do').flatMap((one) => parseAction(one.value) ?? []);
+  const fields = [...new Set(actions.flatMap((one) => fieldsIn(one.arguments)))];
+  // Always the same text in the same place: nothing to read or write first.
+  if (actions.length && !fields.length && !rule.condition && sources.length === actions.length) return act(context, actions, {}, '');
   const scope = { context, userId: rule.user_id };
   const searches = sources.filter((one) => one.kind === 'search').map((one) => one.value);
   const gathered = await Promise.all([
@@ -243,15 +265,21 @@ async function produce(rule: Row, context: TenantContext, previous: { outcome: s
     rule.condition && previous?.outcome === 'told' ? `They were last told this, on ${previous.finished_at}:\n${previous.answer ?? ''}` : '',
   ].filter(Boolean).join('\n\n');
   const write = 'You carry out a task a person scheduled earlier and write the result they read as a notification, in the language of the task. Lead with the result. Use only the facts you were given for anything current, and never invent a figure. Plain text only: short lines, a dash for each item of a list, full web addresses, no tables, headings or other markup.';
+  const forActions = fields.length ? `\nThis run also writes text into their apps. Add "fields" to the JSON: an object with exactly these names, each a plain string ready to be put in its place, with nothing around it: ${JSON.stringify(fields)}. They are used in: ${actions.map((one) => one.request).join(' / ')}. When the facts do not give one, make it an empty string.` : '';
+  if (!rule.condition && actions.length) {
+    const written = readJson(await ask(scope, `${write}\nReply with JSON only: {"message":"the text the person reads"}.${forActions}`, user, true));
+    return act(context, actions, fieldText(written.fields), typeof written.message === 'string' ? written.message.trim() : '');
+  }
   if (!rule.condition) {
     const answer = (await ask(scope, write, user, false)).trim();
     return answer ? { outcome: 'told', answer } : { outcome: 'failed', answer: 'It could not be finished this time.' };
   }
-  const verdict = readJson(await ask(scope, `${write}\nThis is an alert. Decide from the facts whether its condition holds now, and whether it is news to the person given what they were last told (the same event or the same crossing is not news; a further one is). Reply with JSON only: {"known":true if the facts are enough to decide,"holds":true|false,"news":true|false,"message":"what to tell them, or what is missing when known is false"}`, user, true));
+  const verdict = readJson(await ask(scope, `${write}\nThis is an alert. Decide from the facts whether its condition holds now, and whether it is news to the person given what they were last told (the same event or the same crossing is not news; a further one is). Reply with JSON only: {"known":true if the facts are enough to decide,"holds":true|false,"news":true|false,"message":"what to tell them, or what is missing when known is false"}${forActions}`, user, true));
   const message = typeof verdict.message === 'string' ? verdict.message.trim() : '';
   if (verdict.known === false) return { outcome: 'failed', answer: message || 'There was not enough information to check this.' };
   if (verdict.holds !== true) return { outcome: 'quiet', answer: NOT_NOW };
   if (previous?.outcome === 'told' && verdict.news !== true) return { outcome: 'quiet', answer: ALREADY };
+  if (actions.length) return act(context, actions, fieldText(verdict.fields), message || `${rule.name}: ${rule.condition}`);
   return { outcome: 'told', answer: message || `${rule.name}: ${rule.condition}` };
 }
 
@@ -294,7 +322,8 @@ async function recoverCutOffRuns(now: number): Promise<void> {
       .eq('id', event.id).eq('user_id', event.user_id).eq('status', 'started').select('id').maybeSingle();
     if (!won || String(event.event_key).endsWith(':again')) return;
     const { data: rule } = await admin.from('business_automation_rules').select('*').eq('id', event.rule_id).eq('user_id', event.user_id).eq('run_kind', 'prompt').maybeSingle();
-    if (rule && (rule as Row & { repeat: { kind?: string } }).repeat?.kind !== 'every') await runTask(rule as Row, `${event.event_key}:again`);
+    // One that acts in an app may already have done it, so it is not repeated.
+    if (rule && !parseSources((rule as Row).steps).some((one) => one.kind === 'do') && (rule as Row & { repeat: { kind?: string } }).repeat?.kind !== 'every') await runTask(rule as Row, `${event.event_key}:again`);
   }));
 }
 
@@ -326,16 +355,17 @@ export async function processDueScheduledTasks(): Promise<void> {
 }
 
 const MANAGE_SYSTEM = [
-  'You manage the scheduled tasks of one person in an AI workspace. A scheduled task runs a request later, once or again and again, and the result reaches the person as a notification. It can also watch something and tell them only when a condition holds.',
+  'You manage the scheduled tasks of one person in an AI workspace. A scheduled task runs a request later, once or again and again, and the result reaches the person as a notification. It can also act in their connected apps, and watch something and tell them or act only when a condition holds.',
   'Read the latest message with the recent conversation, in any language and any wording, and reply with JSON only:',
-  '{"action":"create|change|list|remove|none","task":"the complete instruction to run each time, written so it makes sense on its own later, in the language of the person","name":"a short title","sources":[{"kind":"remind|app|page|search","value":"..."}],"repeat":{"kind":"every","minutes":60} or {"kind":"daily","time":"HH:MM","days":[0-6, Sunday is 0, leave out for every day]} or {"kind":"once","local":"YYYY-MM-DDTHH:MM"},"condition":"only for alerts: what must be true for the person to be told","ids":["ids of the tasks to change or remove"],"all":false,"reply":"a short answer to the person, in their language"}',
+  '{"action":"create|change|list|remove|none","task":"the complete instruction to run each time, written so it makes sense on its own later, in the language of the person","name":"a short title","sources":[{"kind":"remind|app|page|search","value":"..."}],"do":["..."],"repeat":{"kind":"every","minutes":60} or {"kind":"daily","time":"HH:MM","days":[0-6, Sunday is 0, leave out for every day]} or {"kind":"once","local":"YYYY-MM-DDTHH:MM"},"condition":"only for alerts: what must be true for the person to be told","ids":["ids of the tasks to change or remove"],"all":false,"reply":"a short answer to the person, in their language"}',
   'sources is what a run needs, all of it fetched at the same moment. remind: a plain reminder; value is the finished text they will read, and it is the only source. app: data from an app or account of theirs (their shop, sales, mail, calendar, sheets, analytics); value is one read request that names the app when it is known, such as Get the orders of today from Shopify. page: one web address to open live, to check that it works or read what it says. search: one web search for current public facts. Give every one the task needs, and none when it needs no outside facts.',
-  'create: they want something done later or repeatedly, a reminder, or an alert. Times are in their local time, given below; resolve words like tomorrow, tonight, Friday or in two hours against it. If no time is said, choose a sensible one and say it in the reply; an alert with no time said is checked every hour, or more often when it is urgent (every 5 minutes at the most).',
+  'do is what a run changes or sends in their apps, one line for each action, written as a complete order that names the app, the action and exactly where it goes, all taken from the words of the person: the address, channel, page, or the link of the sheet and its tab. Text that is only known at a run is written as a name in double braces, never the place it goes to, such as Append a row to the tab Prices of the Google Sheet <its link> with the values {{date}}, {{price}}. Leave do out when nothing has to be changed or sent; when a needed address or link is missing, use none and ask for it.',
+  'create: they want something done later or repeatedly, a reminder, or an alert. Times are in their local time, given below; resolve words like tomorrow, tonight, Friday or in two hours against it. If no time is said, choose a sensible one and say it in the reply; an alert with no time said is checked every hour, or more often when it is urgent (every minute is the fastest).',
   'change: they want an existing task different; give its id and every field of the task as it should be afterwards. list: they ask what is scheduled; the reply names each task, when it runs, when it is next, and its last result. remove: they want one, several or all of their tasks stopped, turned off, cancelled or deleted; give the ids, all=true only when they mean every task. If what to do is unclear, or an alert or check does not say which app or website and the conversation does not either, use none and ask one short question in reply.',
-  'A run reads and reports. It cannot send messages, change or fill in anything in their apps, or use their computer. When they ask for that, schedule the part that can be done and say plainly in the reply what will not happen by itself. For create, the reply also says the result comes as a notification and that they can tell you to stop it at any time.',
+  'A run cannot use their own computer or pay for anything. When they ask for that, schedule the part that can be done and say plainly in the reply what will not happen by itself. For create, the reply also says the result comes as a notification and that they can tell you to stop it at any time.',
 ].join('\n');
 
-interface ManageDecision { action?: string; task?: string; name?: string; sources?: unknown; repeat?: Record<string, unknown>; condition?: string; ids?: unknown; all?: boolean; reply?: string }
+interface ManageDecision { action?: string; task?: string; name?: string; sources?: unknown; do?: unknown; repeat?: Record<string, unknown>; condition?: string; ids?: unknown; all?: boolean; reply?: string }
 
 function localNow(tz: string, at = Date.now()): string {
   return new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(at));
@@ -381,13 +411,21 @@ export async function handleScheduleMessage(context: TenantContext, input: { mes
     const replaced = decision.action === 'change' ? existing.filter((t) => ids.includes(t.id)) : [];
     if (decision.action === 'change' && replaced.length !== 1) return { reply: `Which one should I change?\n\n${existing.map(describeTask).join('\n')}`, tasks: existing, changed: null };
     try {
-      const created = await createScheduledTask(context, { task: String(decision.task ?? input.message), name: decision.name, repeat: resolveRepeat(decision.repeat, timezone), sources: decision.sources, condition: decision.condition, timezone });
+      // What it will do in an app is fixed now, from this message, and shown to the person.
+      const orders = Array.isArray(decision.do) ? decision.do.filter((one): one is string => typeof one === 'string' && Boolean(one.trim())) : [];
+      const fixed = await Promise.all(orders.map((order) => prepareScheduledAction(context, order.trim())));
+      const problems = fixed.flatMap((one) => 'problem' in one ? [one.problem] : []);
+      if (problems.length) return { reply: `Nothing is scheduled yet. ${[...new Set(problems)].join(' ')}`, tasks: existing, changed: null };
+      const actions = fixed.flatMap((one) => 'action' in one ? [one] : []);
+      const reads = (Array.isArray(decision.sources) ? decision.sources : []).filter((one) => (one as { kind?: unknown } | null)?.kind !== 'do' && !(actions.length && (one as { kind?: unknown } | null)?.kind === 'remind'));
+      const created = await createScheduledTask(context, { task: String(decision.task ?? input.message), name: decision.name, repeat: resolveRepeat(decision.repeat, timezone), sources: [...reads, ...actions.map((one) => ({ kind: 'do', value: JSON.stringify(one.action) }))], condition: decision.condition, timezone });
       // The new one is saved before the old one goes, so a failure never leaves the person with neither.
       await removeScheduledTasks(context, replaced.map((t) => t.id));
       // An app the task needs is tried now, so a missing connection is known today and not at the first run.
       const missing = (await Promise.all(created.sources.filter((one) => one.kind === 'app').map((one) => readApp(context, one.value).catch((): Gathered => ({ text: '' }))))).flatMap((one) => one.failed ?? []);
       const tasks = [...existing.filter((t) => !replaced.includes(t)), created];
-      return { reply: [reply || 'Done, it is scheduled.', describeTask(created), ...new Set(missing)].join('\n\n'), tasks, changed: 'created' };
+      return { reply: [reply || 'Done, it is scheduled.', describeTask(created), ...actions.map((one) => `Each time: ${one.action.summary}`),
+        ...(actions.some((one) => one.asks) ? ['You are asked before this kind of action, so each run will tell you it is ready instead of doing it. Turn on Full access under the message box to let it happen by itself.'] : []), ...new Set(missing)].join('\n\n'), tasks, changed: 'created' };
     } catch (caught) {
       return { reply: caught instanceof Error ? caught.message : 'The task could not be saved.', tasks: existing, changed: null };
     }

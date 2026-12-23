@@ -30,7 +30,6 @@ import {
 
 import { boundedComposioGuidance, rankToolsBySkill } from './composioSkillGuidance.js';
 
-const MAX_USE_CASE_LENGTH = 500;
 const MAX_TOOL_CANDIDATES = 8;
 const MAX_SCHEMA_CHARS = 6_000;
 const MAX_ARGUMENT_CHARS = 20_000;
@@ -931,12 +930,10 @@ export async function readBusinessData(
     input.useCase.trim();
 
   if (
-    useCase.length < 2 ||
-    useCase.length >
-      MAX_USE_CASE_LENGTH
+    useCase.length < 2
   ) {
     throw new ComposioClientError(
-      'Business-data request must be between 2 and 500 characters.',
+      'Business-data request needs a few words saying what to do.',
       {
         status: 400,
 
@@ -1084,7 +1081,7 @@ export async function readBusinessData(
         skill: skillGuidance.skill,
 
         referenceEvidence: input.referenceEvidence?.slice(0, 3).map((item) => ({
-          sourceRequest: item.sourceRequest.slice(0, 500),
+          sourceRequest: item.sourceRequest,
           toolkit: item.toolkit.slice(0, 100),
           toolSlug: item.toolSlug.slice(0, 160),
           data: item.data.slice(0, 8_000),
