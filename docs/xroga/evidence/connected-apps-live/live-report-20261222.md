@@ -119,3 +119,10 @@ Not yet tested live: the other popular apps (Notion, GitHub, Todoist, Trello, As
 - Todoist: Google sign-in reached Todoist, which refused it ("Captcha verification failed"). Bot checks are not bypassed; the owner must sign in.
 - ClickUp: "Continue with Google" opens a separate window, which the browser pane opens only from the owner's own click.
 - Asana: Google sign-in reached "Create a new account"; creating the account and accepting Asana's terms waits for the owner's explicit OK.
+
+## Asana (2026-12-23 night, owner-approved account creation)
+
+- Owner approved creating a free Asana account with evanderthorne.help@gmail.com via Google sign-in (no password). Connected (ca_bG7YthKt4Mxt); the xroga.com callback showed "App connected to Xroga".
+- Read workspaces and tasks, create a task, edit it (rename and complete), read back, delete: all PASS (about 1 to 2 s each). The first try's task was left by the test's own wrong ID parsing and was found and deleted.
+- Sorting under Full access is right: reads and create/edit/duplicate run; delete asks.
+- The first Asana link expired while waiting for the owner's OK (links last 10 minutes); a fresh link went straight to Allow.
