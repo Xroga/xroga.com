@@ -25,6 +25,7 @@
     "backend/src/routes/integrations.ts",
     "backend/src/security/egress/bearerWords.test.ts",
     "backend/src/security/egress/dataClassification.ts",
+    "backend/src/services/integrations/businessAccounting.failure.test.ts",
     "backend/src/services/integrations/businessAction.ts",
     "backend/src/services/integrations/businessRead.ts",
     "backend/src/services/integrations/toolArguments.test.ts",
@@ -116,6 +117,12 @@
       "scope": "Data-loss warnings.",
       "negative": true,
       "reference": "frontend/src/lib/browserBuilder/sqlGuard.test.ts"
+    },
+    {
+      "command": "node --import tsx --test src/services/integrations/businessAccounting.failure.test.ts",
+      "scope": "The argument check inside the real selectors: one correction, both attempts accounted.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/businessAccounting.failure.test.ts"
     }
   ],
   "rollout": "One API release and one web release. Owner approval is required before either.",
@@ -124,7 +131,9 @@
     "No signed-in run in the live product: the owner asked for tests after all batches.",
     "Core source files of the repositories were read, not every file.",
     "Running model-written scripts needs an RFC and was not built.",
-    "Many third-party MCP servers publish no sign-in details; the person may still need a key from the service."
+    "Many third-party MCP servers publish no sign-in details; the person may still need a key from the service.",
+    "The 30 backend tests that still fail also fail on the live e4876610a; one frontend test needs a Chromium build that is not installed here.",
+    "An MCP publisher with a lookalike domain can still match the searched name; the domain is shown and the person is asked to check it."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
