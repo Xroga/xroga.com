@@ -348,14 +348,19 @@ export async function scroll(ctx: ToolContext, args: ScrollArgs): Promise<ToolOu
     let rounds = 0;
     const grew = { from: after.height, to: after.height };
     if (args.untilEnd && args.to === 'bottom') {
-      const limit = Math.min(args.maxRounds ?? 30, 100);
-      const started = Date.now();
+      const limit = args.maxRounds ?? 30;
       let stable = 0;
-      while (rounds < limit && stable < 2 && Date.now() - started < 60_000) {
+      // No clock on the whole: it ends when the page stops growing, at the rounds asked, or on Stop. Each round moves on as soon as new items load
+      // (checked every 100 ms) and gives a slow feed up to 700 ms before counting a round with no growth.
+      while (rounds < limit && stable < 2) {
         checkCancelled(ctx);
         rounds++;
-        await new Promise(resolve => setTimeout(resolve, 700));
-        const current = await scrollState(ctx, container);
+        let current = await scrollState(ctx, container);
+        for (let t = 0; t < 7 && current.height <= after.height + 1; t++) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+          checkCancelled(ctx);
+          current = await scrollState(ctx, container);
+        }
         if (current.height > after.height + 1) stable = 0;
         else stable++;
         grew.to = Math.max(grew.to, current.height);

@@ -910,7 +910,7 @@ Approvals: reading is free; adding to a cart, booking, messaging or posting need
     verified: 'curated',
     md: `---
 name: find-clients-who-are-asking
-description: Find clients for any service or product (web design, UI/UX, writing, video, marketing, development and so on): first people and companies saying right now that they need it, then companies hiring for it, then businesses with a visible need.
+description: Find reachable clients for any service or product from the person's own business model, by any route that fits it (directories, news, launches, maps, tenders, hiring, posts), each with a recent signal, a link and the contact its own site publishes.
 license: Xroga-internal
 metadata:
   domain: general
@@ -920,6 +920,9 @@ metadata:
   risk: read
   docs: ""
 ---
+- Start from the person's business: what they sell, to whom, where, and how they will reach a client (an e-mail, a call, a visit). Decide from that which kinds of buyer fit and where each kind can be found with a way to reach them; there are many routes and none is fixed.
+- A client is someone with the need and a way to be reached, not only someone who posted a request: a company that just opened, launched, raised money, expanded, hired for the work, won a tender, changed owner, got bad reviews about the thing the person fixes, or runs a weak site is a client when it fits the business. "Recent" means its signal is recent (an article, a listing, a launch, a hire, a post), with the date and link kept.
+- When e-mails are asked, the client comes from a place where the buyer is a named business or person whose own site or listing publishes an address: directories, member and exhibitor lists, news and press, blogs, launch sites, startup lists, maps and local listings, tenders, company career pages, then posts that name a site. Freelance marketplaces (Freelancer, Upwork, Fiverr) hide the buyer and need an account there: use them only when the person names them.
 - A client is someone who wants to buy, not a company that sells the same thing: never list agencies or freelancers offering the service.
 - The goal is one thing: bring the person real, reachable clients, by whatever honest means works. The order and sources below are starting ideas, never limits: open any site, in as many tabs as useful, follow any trail, change method when one stops giving. Stop when the asked number is reached: (1) people asking now, (2) companies hiring or contracting for it, (3) businesses whose own site shows the need. Google Maps is only for local businesses in a named place.
 - Send the searches together in one turn, several web_search calls at once, each worded the way a buyer writes, not the way a seller does: "looking for a web designer", "need someone to redesign our website", "[hiring] UI/UX designer contract", "request for proposal website redesign". Restrict some to places where buyers post: site:reddit.com, site:linkedin.com/posts, site:x.com, site:craigslist.org, site:news.ycombinator.com, site:indiehackers.com, site:upwork.com, plus the person's country.
@@ -928,7 +931,7 @@ metadata:
 - Hidden places worth a look: startup "looking for" boards, founder communities, procurement and RFP portals, contract job boards (a company hiring a contractor is a buyer), and product launches whose site is visibly weak.
 - When the person names a site (Reddit, LinkedIn, Craigslist, a directory), work it in their own tabs the way they would: its search box, its filters, open the promising results, read what is shown, and do not swap it for another source. If one specific action there is actually blocked (a sign-in, a challenge, a rule you can name), say which action and why, and carry on with the rest. Save each lead with leads (save): evidence in their words, intent (explicit, strong_inferred or weak_inferred), published_at, website, and for an e-mail the page it was read on (email_source); an address with no page is stored as unverified, and with none found give contact_page. Same company from two sources is one lead. Before the final list call leads with action rank and show its reasons.
 - A company hiring staff for the service right now (a web developer, a marketer, a designer) has the need today: for an agency or freelancer it is a lead, marked inferred, as is a tender or RFP for it. Count them; do not drop them as "only job ads".
-- When emails are asked and a source hides them (Freelancer, job boards, posts), the buyer is still real: take its company name or site and get the address its own website publishes with find_contacts, many sites in one call. Drop a lead only when no address is published anywhere, and say so.
+- When emails are asked and a source hides them (job boards, posts), take the company's site and get the address it publishes: leads enrich does it for every saved lead at once (a job ad or listing link is read for the company its page names), or find_contacts for many sites in one call. A buyer whose post names no business and no site cannot be e-mailed: keep looking elsewhere instead of counting it.
 - Keep a row only with proof: who, what they asked for in their words, date, link, how to contact them as they published it. Newest first; skip anything older than about three months unless asked. Never guess an e-mail address.
 - Say how many are asking directly and how many are inferred. Nothing is sent or posted; contacting anyone needs the person's approval.
 Verify: each row's link was opened or returned by a search and shows the request.

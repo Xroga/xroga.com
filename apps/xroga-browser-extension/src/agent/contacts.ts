@@ -264,12 +264,61 @@ async function readSiteInTabs(deps: ContactDeps, home: URL): Promise<SiteResult>
   return result;
 }
 
+/** The registrable part of a host, roughly: the last two labels, or three for a two-letter country's second level (example.co.uk). */
+function siteKey(host: string): string {
+  const parts = bare(host).split('.');
+  const n = parts.length >= 3 && parts[parts.length - 1]!.length === 2 && parts[parts.length - 2]!.length <= 3 ? 3 : 2;
+  return parts.slice(-n).join('.');
+}
+
+/**
+ * The organization's own website named by a post or listing page (a job ad, a tender, a project, a profile), from the page's structured data the way Extruct
+ * reads it (JSON-LD hiringOrganization, organization, publisher, author: url or sameAs), when that site is not the page's own. A buyer found on a board is
+ * read for contacts on its real site, not on the board, which never shows them (live hunt, 2026-12-23: every job-board buyer was dropped for lack of an email).
+ */
+export function organizationSite(html: string, pageUrl: string): URL | null {
+  const own = (() => { try { return siteKey(new URL(pageUrl).hostname); } catch { return ''; } })();
+  const found: string[] = [];
+  const walk = (v: unknown, inOrg: boolean): void => {
+    if (Array.isArray(v)) return v.forEach(x => walk(x, inOrg));
+    if (!v || typeof v !== 'object') return;
+    const o = v as Record<string, unknown>;
+    const type = String(o['@type'] ?? '');
+    const org = inOrg || /Organization|Corporation|LocalBusiness|Company/i.test(type);
+    if (org) for (const k of ['url', 'sameAs', 'website']) for (const u of [o[k]].flat()) if (typeof u === 'string') found.push(u);
+    for (const [k, x] of Object.entries(o)) walk(x, /^(hiringOrganization|organization|publisher|author|brand|seller|provider|sourceOrganization|worksFor)$/.test(k) || (org && k !== 'address'));
+  };
+  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { walk(JSON.parse(m[1]!.trim()), false); } catch { /* a broken block is skipped */ }
+  }
+  for (const u of found) {
+    const url = siteAddress(u);
+    if (url && /^https?:$/.test(url.protocol) && siteKey(url.hostname) !== own && !/(linkedin|facebook|twitter|x|instagram|youtube|github|crunchbase|glassdoor|indeed)\.com$/.test(bare(url.hostname))) return new URL(url.origin);
+  }
+  return null;
+}
+
+/** A page deeper than a home page is looked at for the organization it names; the organization's site is read instead when it is another site. */
+async function throughListing(url: URL, deps: ContactDeps): Promise<{ url: URL; via?: string }> {
+  if (url.pathname.replace(/\/+$/, '') === '' || !deps.fetchHtml || (deps.allowed && !deps.allowed(url.href))) return { url };
+  const page = await deps.fetchHtml(url.href, deps.signal).catch(() => null);
+  const site = page ? organizationSite(page.html, page.url || url.href) : null;
+  return site ? { url: site, via: url.href } : { url };
+}
+
 export async function findContacts(input: unknown, deps: ContactDeps): Promise<{ text: string; isError: boolean }> {
   const raw = (input as { sites?: unknown } | null)?.sites;
   const sites = new Map<string, URL>();
+  const via = new Map<string, string>();
   const bad: string[] = [];
-  for (const entry of Array.isArray(raw) ? raw.map(String) : []) {
+  const entries = await Promise.all((Array.isArray(raw) ? raw.map(String) : []).map(async entry => {
     const url = siteAddress(entry);
+    if (!url) return { entry, url: null as URL | null };
+    const resolved = await throughListing(url, deps).catch(() => ({ url, via: undefined }));
+    if (resolved.via) via.set(bare(resolved.url.hostname), resolved.via);
+    return { entry, url: resolved.url };
+  }));
+  for (const { entry, url } of entries) {
     const key = url && `${bare(url.hostname)}${url.pathname}`;
     if (!url || !key) bad.push(entry);
     else if (!sites.has(key)) sites.set(key, url);
@@ -305,6 +354,7 @@ export async function findContacts(input: unknown, deps: ContactDeps): Promise<{
     lines.push(
       [
         `## ${r.site}${r.title ? ` · ${r.title}` : ''}`,
+        ...(via.get(bare(r.site.replace(/^https?:\/\//, '').split('/')[0] ?? '')) ? [`the organization's own site, named by: ${via.get(bare(r.site.replace(/^https?:\/\//, '').split('/')[0] ?? ''))}`] : []),
         ...(r.problem ? [`problem: ${r.problem}`] : []),
         `emails: ${emails.join(', ') || 'none published on the pages read'}`,
         ...(r.found.people?.size ? [`people (named with a role on the company's own pages; their e-mail is not known unless shown above): ${[...r.found.people.keys()].slice(0, 6).join('; ')}`] : []),
@@ -318,4 +368,57 @@ export async function findContacts(input: unknown, deps: ContactDeps): Promise<{
   }
   const head = `find_contacts · ${results.length} sites, ${withEmail} with an e-mail address. A site with none publishes none on the pages read: report it that way. "domain takes mail" is not proof that the mailbox exists.${results.some(r => r.problem) ? ' A site with a problem line is finished: its answer is that line; do not look for it through other tools.' : ''}${results.some(r => r.direct) ? ' Sites marked direct were read without a tab, so an address a page draws only by script was not seen: for a site that shows one in the browser, call again with render true.' : ''}${bad.length ? ` Not addresses: ${bad.join(', ')}.` : ''}`;
   return { text: `${head}\n${deps.layer.wrap(lines.join('\n\n'), { site: 'business websites' })}`, isError: results.every(r => !r.read.length) };
+}
+
+export interface SiteContacts {
+  entry: string;
+  /** The site the contacts were read on (the organization's own). */
+  site?: string;
+  /** The listing page that named the site, when the entry was a post or job ad. */
+  via?: string;
+  /** Addresses published on the site, those on its own domain first; none whose domain takes no mail. */
+  emails: string[];
+  phones: string[];
+  /** The pages read, so each address has a source. */
+  read: string[];
+  problem?: string;
+}
+
+/**
+ * Contacts for many entries at once, as data (for the lead book's enrich): a home address is read as it is; a deeper page (a post, a job ad) is read through
+ * the organization its structured data names, and never on the board's own site, whose addresses are the board's and not the buyer's.
+ */
+export async function contactsFor(rawEntries: string[], deps: ContactDeps): Promise<SiteContacts[]> {
+  const tabGate = createGate(SITE_CONCURRENCY);
+  const fastGate = createGate(FAST_CONCURRENCY);
+  const sites = new Map<string, Promise<SiteResult>>();
+  const mail = new Map<string, Promise<boolean | undefined>>();
+  const check = deps.receivesMail ?? (domain => receivesMail(domain, deps.signal));
+  return Promise.all(
+    rawEntries.map(async (entry): Promise<SiteContacts> => {
+      const none = (problem: string, extra: Partial<SiteContacts> = {}): SiteContacts => ({ entry, emails: [], phones: [], read: [], problem, ...extra });
+      const url = siteAddress(entry);
+      if (!url) return none('not a web address');
+      const deep = url.pathname.replace(/\/+$/, '') !== '';
+      const { url: home, via } = deep ? await throughListing(url, deps).catch(() => ({ url, via: undefined })) : { url, via: undefined };
+      if (deep && !via) return none('the page names no website of its own (a post or listing on a platform): reach them through the page');
+      const origin = new URL(home.origin);
+      let reading = sites.get(origin.href);
+      if (!reading) {
+        reading = (async () => (await fastGate(() => readSiteFast(deps, origin))) ?? (await tabGate(() => readSiteInTabs(deps, origin))))();
+        sites.set(origin.href, reading);
+      }
+      const r = await reading.catch(() => null);
+      if (!r) return none('the site could not be read', { site: origin.href, ...(via ? { via } : {}) });
+      const own = bare(origin.hostname);
+      const emails: string[] = [];
+      for (const e of r.found.emails) {
+        const domain = e.split('@')[1] ?? '';
+        if (!mail.has(domain)) mail.set(domain, check(domain));
+        if ((await mail.get(domain)) !== false) emails.push(e);
+      }
+      emails.sort((a, b) => Number(!(b.split('@')[1] ?? '').endsWith(own)) - Number(!(a.split('@')[1] ?? '').endsWith(own)));
+      return { entry, site: origin.href, ...(via ? { via } : {}), emails, phones: [...r.found.phones], read: r.read, ...(r.problem ? { problem: r.problem } : {}) };
+    }),
+  );
 }

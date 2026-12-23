@@ -275,9 +275,10 @@ async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): P
     tabId = (opened.data as { opened?: number } | undefined)?.opened;
     if (!opened.ok || tabId === undefined) return { ok: false, text: `could not open the page: ${opened.text.split('\n')[0] || 'refused'}` };
     let page = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal);
-    // A page that rendered nothing yet (a script-built page in a background tab) is read once more after a short wait.
-    if (page.ok && page.text.includes('<<<page-content') && pageBody(page.text).length < THIN_PAGE && !controller.signal.aborted) {
-      await new Promise(resolve => setTimeout(resolve, 2_500));
+    // A page that rendered nothing yet (a script-built page in a background tab) is read again as soon as it has drawn its content: checked every 300 ms
+    // (not one fixed 2.5 s wait), for as long as a person would wait for a page to draw.
+    for (let k = 0; k < 8 && page.ok && page.text.includes('<<<page-content') && pageBody(page.text).length < THIN_PAGE && !controller.signal.aborted; k++) {
+      await new Promise(resolve => setTimeout(resolve, 300));
       const again = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal).catch(() => undefined);
       if (again?.ok && pageBody(again.text).length > pageBody(page.text).length) page = again;
     }
@@ -290,7 +291,7 @@ async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): P
     // A site's automatic check ("Just a moment...", "Checking your browser") clears by itself in a real browser after a few seconds, as it does for a
     // person: the page is given that time and read again. A check that wants a person (a captcha) is never answered here.
     for (const until = Date.now() + CHECK_CLEARS_MS; challenge?.kind === 'wait' && Date.now() < until && !controller.signal.aborted; ) {
-      await new Promise(resolve => setTimeout(resolve, 2_000));
+      await new Promise(resolve => setTimeout(resolve, 500));
       const again = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal).catch(() => undefined);
       if (!again?.ok) break;
       page = again;

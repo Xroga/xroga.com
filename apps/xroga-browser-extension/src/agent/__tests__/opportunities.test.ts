@@ -71,6 +71,12 @@ describe('find_opportunities', () => {
     expect(out.text).toContain('Budget 250-750 USD fixed. Build it');
   });
 
+  it('leaves the freelance marketplace out unless it is named', async () => {
+    answers['freelancer.com/api'] = { result: { projects: [{ title: 'Shop website', seo_url: 'php/shop', time_submitted: Date.parse('2026-12-16T00:00:00Z') / 1000, description: 'Build it' }] } };
+    const out = await run({ queries: ['website'] });
+    expect(out.text).not.toContain('freelancer.com/projects');
+  });
+
   it('counts words near each other, and a rare word for more than a common one', () => {
     expect(closeness('', 'We need a web designer for our shop', 'need a web designer').score).toBe(1);
     expect(closeness('', `need ${'x '.repeat(200)} web ${'y '.repeat(200)} designer`, 'need a web designer').score).toBeLessThan(0.6);

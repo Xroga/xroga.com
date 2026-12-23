@@ -210,7 +210,7 @@ export const ScrollArgsSchema = z.strictObject({
   to: z.union([z.enum(['top', 'bottom']), TargetSchema]).optional(),
   by: z.strictObject({ pages: z.number().optional(), px: z.number().optional(), x: z.number().optional() }).optional(),
   untilEnd: z.boolean().optional().describe('with to bottom: repeat while the page loads more'),
-  maxRounds: z.number().int().min(1).max(100).optional().describe('untilEnd: round limit, default 30'),
+  maxRounds: z.number().int().min(1).optional().describe('untilEnd: round limit, default 30'),
 });
 
 export const WaitArgsSchema = z.strictObject({

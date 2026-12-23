@@ -24,6 +24,8 @@ interface Source {
   clients?: boolean;
   /** How an author is reached when the source never publishes an address. */
   reach?: string;
+  /** A marketplace where the buyer is reached only through the site (an account there, no published address): searched only when named. */
+  marketplace?: boolean;
   read(query: string, ask: Ask, since: Date, limit: number): Promise<Opportunity[]>;
 }
 
@@ -84,6 +86,7 @@ async function hnThread(name: string, title: RegExp, query: string, ask: Ask, li
 
 export const SOURCES: Record<string, Source> = {
   freelancer: {
+    marketplace: true,
     about: 'projects clients have posted on Freelancer.com, with budgets; name the service, e.g. "website design"',
     clients: true,
     reach: 'reply through this link; Freelancer.com never shows a client’s e-mail, on any page',
@@ -251,7 +254,7 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
     type: 'object',
     properties: {
       queries: { type: 'array', minItems: 1, items: { type: 'string', minLength: 2, maxLength: 200 }, description: 'Short searches, each a few words' },
-      sources: { type: 'array', items: { type: 'string', enum: Object.keys(SOURCES) }, description: 'Which sources; leave out for all' },
+      sources: { type: 'array', items: { type: 'string', enum: Object.keys(SOURCES) }, description: 'Which sources; leave out for all but marketplaces (freelancer is searched only when named)' },
       sinceDays: { type: 'integer', minimum: 1, description: 'How far back to look (default 45)' },
       perSource: { type: 'integer', minimum: 1, maximum: 100, description: 'Results asked of each source per query (default 25)' },
       withEmail: { type: 'boolean', description: 'Only posts that hold an email' },
@@ -318,7 +321,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const queries = [...new Set((Array.isArray(args.queries) ? args.queries : []).map(q => str(q).trim()).filter(q => q.length >= 2))];
   if (!queries.length) return { text: 'error INVALID_ARGUMENT: give at least one query', isError: true };
   const asked = (Array.isArray(args.sources) ? args.sources.map(str) : []).filter(id => id in SOURCES);
-  const ids = asked.length ? asked : Object.keys(SOURCES);
+  const ids = asked.length ? asked : Object.keys(SOURCES).filter(id => !SOURCES[id]!.marketplace);
   const now = deps.now?.() ?? Date.now();
   const sinceDays = Number(args.sinceDays) >= 1 ? Math.floor(Number(args.sinceDays)) : 45;
   const since = new Date(now - sinceDays * 86_400_000);

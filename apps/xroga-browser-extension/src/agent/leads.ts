@@ -103,13 +103,14 @@ export const LEADS_TOOL: AgentTool = {
     "The person's lead book (their CRM), kept in this browser and still there in later tasks. " +
     'save: add or update many leads in one call; a lead with the same e-mail, link, or name and company is updated, never doubled. ' +
     'update: change stage, follow-up date or add a note to leads picked by id, e-mail or link. ' +
+    'enrich: give every saved lead without an e-mail the address its own website (or the company its post names) publishes, all at once. ' +
     'board: the pipeline at a glance (leads and value per stage, follow-ups overdue, leads gone quiet). list: look up leads by words, stage, or follow-ups that are due. remove: delete by id. csv: save the matching leads as a spreadsheet file in Downloads. ' +
     'Use it whenever the person finds, collects, contacts or follows up clients, prospects, candidates or contacts, and check it before writing to someone. ' +
     `Stages are usually new, contacted, replied, meeting, proposal, won, lost; "${STOP}" means never write to them again. Save only what a source really showed.`,
   parameters: {
     type: 'object',
     properties: {
-      action: { type: 'string', enum: ['save', 'update', 'list', 'remove', 'csv', 'board', 'rank', 'duplicates', 'merge', 'profile', 'funnel'] },
+      action: { type: 'string', enum: ['save', 'update', 'list', 'remove', 'csv', 'board', 'rank', 'duplicates', 'merge', 'profile', 'funnel', 'enrich'] },
       profile: { type: 'object', description: 'For profile: fields to set (offer, buyers, regions, budget, proof, avoid, tone, website, plus the own storage, email, sms, social and permission). Without it, profile shows what is stored', properties: { offer: { type: 'string' }, buyers: { type: 'string' }, regions: { type: 'string' }, budget: { type: 'string' }, proof: { type: 'string' }, avoid: { type: 'string' }, tone: { type: 'string' }, website: { type: 'string' }, storage: { type: 'string', description: 'Where the person keeps leads (their sheet, CRM, database) and how it is opened' }, email: { type: 'string', description: 'The mailbox outreach goes through (any provider) and how it is reached' }, sms: { type: 'string' }, social: { type: 'string' }, permission: { type: 'string', description: 'draft_only, ask_each, or the scope the person authorized, in their words' } }, additionalProperties: false },
       leads: {
         type: 'array',
@@ -562,4 +563,59 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
       (stopped.length ? ` ${stopped.join(', ')} asked not to be contacted: do not write to them.` : '') +
       (rows.length <= 20 ? fit([...added, ...changed].map(line)) : ''),
   );
+}
+
+/** What the enrich step needs from the contact finder: contacts for many entries at once (see contactsFor). */
+export type FindContactsFor = (entries: string[]) => Promise<Array<{ entry: string; site?: string; via?: string; emails: string[]; phones: string[]; read: string[]; problem?: string }>>;
+
+/**
+ * enrich: every saved lead without an e-mail (or those the query picks) gets the address its own website publishes, all at once, on this device: the lead's
+ * website, or the organization its post or job ad names. Each address keeps the page it was read on and is marked published_on_official_site. A lead whose
+ * post names no website of its own keeps its link as the way to reach them, and the result says why for each. Nothing is guessed.
+ */
+export async function enrichLeads(input: unknown, find: FindContactsFor, store: LeadStore = browserLeadStore, clock: () => Date = () => new Date()): Promise<{ text: string; isError: boolean }> {
+  const args = (input ?? {}) as Row;
+  const today = dayOf(clock());
+  const picked = matching(await store.get(), { ...args, has_email: false }, today).filter(l => !l.emailBad && l.stage !== STOP && (l.website || l.url));
+  if (!picked.length) return { text: 'leads enrich · no saved lead without an e-mail has a website or link to look at.', isError: false };
+  const entries = picked.map(l => (l.website || l.url)!);
+  const found = await find(entries);
+  const byEntry = new Map(found.map(f => [f.entry, f]));
+  const now = clock().toISOString();
+  const reasons = new Map<string, number>();
+  let emailed = 0;
+  let sited = 0;
+  await inBook(async () => {
+    const all = await store.get();
+    for (const lead of picked) {
+      const f = byEntry.get((lead.website || lead.url)!);
+      const current = all.find(l => l.id === lead.id);
+      if (!f || !current || current.email) continue;
+      if (f.site && !current.website) { current.website = f.site; sited++; }
+      if (f.emails.length) {
+        current.email = f.emails[0];
+        current.emailSource = f.read[0] ?? f.site;
+        current.emailVerification = 'published_on_official_site';
+        if (!current.phone && f.phones[0]) current.phone = f.phones[0];
+        current.notes.push({ at: now, text: `e-mail read on ${current.emailSource}${f.via ? ` (site named by ${f.via})` : ''}${f.emails.length > 1 ? `; also ${f.emails.slice(1, 4).join(', ')}` : ''}` });
+        current.updatedAt = now;
+        emailed++;
+      } else {
+        const why = f.problem ?? 'the site publishes no e-mail on its home, contact or about pages';
+        reasons.set(why, (reasons.get(why) ?? 0) + 1);
+        if (f.site && !current.contactPage) current.contactPage = f.read.find(p => /contact/i.test(p)) ?? f.site;
+        current.updatedAt = now;
+      }
+    }
+    await store.set(all);
+  });
+  const left = picked.length - emailed;
+  return {
+    text: [
+      `leads enrich · ${picked.length} leads looked at · ${emailed} now have a published e-mail · ${sited} got their own website · ${left} still without`,
+      ...[...reasons].map(([why, n]) => `- ${n}: ${why}`),
+      left ? 'Those keep their link (or contact page) as the way to reach them.' : '',
+    ].filter(Boolean).join('\n'),
+    isError: false,
+  };
 }

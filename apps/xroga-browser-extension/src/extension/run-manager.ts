@@ -13,9 +13,9 @@ import { MACRO_TOOL } from '@src/agent/macro-tool';
 import { BROWSER_DATA_TOOL } from '@src/agent/browser-data';
 import { PYTHON_REPL_TOOL, runPythonRepl } from '@src/agent/python-repl';
 import { SITE_SCAN_TOOL, runSiteScan } from '@src/agent/site-scan';
-import { CONTACTS_TOOL, contactPagesFrom, findContacts } from '@src/agent/contacts';
+import { CONTACTS_TOOL, contactPagesFrom, contactsFor, findContacts } from '@src/agent/contacts';
 import { fetchHtml, isPublicHost } from '@src/agent/contact-fast';
-import { LEADS_TOOL, csvSave, manageLeads } from '@src/agent/leads';
+import { LEADS_TOOL, csvSave, enrichLeads, manageLeads } from '@src/agent/leads';
 import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
 import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/agent/prospects';
 import { MEMORY_TOOL } from '@src/agent/memory';
@@ -2297,6 +2297,11 @@ export class RunManager {
             if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session, this.border), signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml, allowed: url => !isBlockedSite(url, this.permissions.blockedSites()) });
             if (call.toolName === 'outreach') return manageOutreach(call.input);
             if (call.toolName === 'job_alerts') return jobAlerts(call.input);
+            if (call.toolName === 'leads' && (call.input as { action?: unknown } | null)?.action === 'enrich') {
+              // Contacts for every saved lead at once, read on this device from each lead's own site.
+              const deps = { layer: layerPort(session, this.border), signal, sitemapPages: (home: URL) => this.#sitemapContactPages(home, signal), fetchHtml, allowed: (url: string) => !isBlockedSite(url, this.permissions.blockedSites()) };
+              return enrichLeads(call.input, entries => contactsFor(entries, deps));
+            }
             if (call.toolName === 'leads') {
               const done = await manageLeads(call.input);
               // The export is saved from here, so the model never retypes the book into save_file.

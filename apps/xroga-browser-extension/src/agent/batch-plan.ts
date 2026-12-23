@@ -310,9 +310,10 @@ export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text:
       if (result.ok === false) throw new Error(failureLine(result.text));
       if (step.expect) {
         let held = false;
-        for (let k = 0; k < 6 && !held; k++) {
+        // Checked every 150 ms, so an effect that shows at once moves the batch on at once.
+        for (let k = 0; k < 21 && !held; k++) {
           held = await evaluate(step.expect, 'expect');
-          if (!held && k < 5) await new Promise(r => setTimeout(r, 500));
+          if (!held && k < 20) await new Promise(r => setTimeout(r, 150));
         }
         if (!held) throw new Error(`error EXPECTATION_FAILED: after this step ${describe(step.expect)} was expected and did not hold within 3 s, so the step did not have its effect`);
       }
