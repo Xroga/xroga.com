@@ -10,7 +10,7 @@ import { iconForCommand, iconForFile, iconForTarget, type StepIconKey } from '..
 export type StepKind = 'read' | 'check' | 'command' | 'look' | 'change' | 'drive' | 'browser' | 'app' | 'make' | 'build' | 'other';
 export interface StepLabel { doing: string; did: string; kind: StepKind; icon: StepIconKey }
 export type Progress =
-  | { phase: 'thinking' }
+  | { phase: 'thinking'; /** A long reply is being written, such as a whole scene. */ writing?: boolean }
   /** A plan for a complex task: what will be done, in order, one short line each. */
   | { phase: 'plan'; items: string[] }
   /** The 1-based plan step the next action belongs to; earlier steps are finished. */

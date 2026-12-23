@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runTask, type Reply } from './agent';
-import { unchanged, unproven } from './proof';
+import { unchanged, unproven, unsettled } from './proof';
 
 const turn = (tool: string, result = '{"ok":true}', args: Record<string, unknown> = {}) => ({ tool, args, result });
 
@@ -54,4 +54,12 @@ test('an action that keeps failing is pointed out even with successes in between
   const replies: Reply[] = [{ tool: 'write', args: { path: 'a' } }, { tool: 'info' }, { tool: 'write', args: { path: 'a' } }, { tool: 'info' }, { tool: 'write', args: { path: 'a' } }, { done: 'stopped', status: 'blocked' }];
   await runTask({ ...deps(replies, seen), tool: async (name: string) => name === 'write' ? { ok: false, error: `denied ${tries += 1}` } : { ok: true, result: { n: tries } } }, new AbortController().signal);
   assert.match(seen.at(-1)!, /This same action has failed 3 times/);
+});
+
+test('only the last measurement of each thing counts, and a saved scene is the scene measured before it was saved', () => {
+  const turn = (result: string) => ({ tool: 'run', args: {}, result });
+  assert.deepEqual(unsettled([turn('CHECK RESULT a.mp4: 2 open'), turn('CHECK RESULT b.png: 1 open')]), ['a.mp4 (2)', 'b.png (1)']);
+  assert.deepEqual(unsettled([turn('CHECK RESULT a.mp4: 2 open'), turn('CHECK RESULT a.mp4: nothing open')]), []);
+  assert.deepEqual(unsettled([turn('CHECK RESULT scene: 9 open (0.3 s)'), turn('CHECK RESULT chair.blend: nothing open (0.3 s)')]), []);
+  assert.deepEqual(unsettled([turn('{"output":"CHECK RESULT it\'s one.png: 1 open"}')]), ["it's one.png (1)"]);
 });

@@ -38,4 +38,34 @@ export function unread(turns: Turn[]): boolean {
   return entry >= 0 && !ran.slice(entry + 1).some(turn => ['screen', 'look', 'see', 'ocr', 'read', 'search', 'document', 'browser', 'app'].includes(turn.tool) || (turn.tool === 'table' && turn.args.row === undefined));
 }
 
+/** What the last measurement of each thing still names. Xroga's checkers close with "CHECK RESULT chair.blend: 3 open"; a later
+ *  measurement of the same thing replaces the earlier one. On 2026-12-23 a chair whose back hung in the air was called complete. */
+export function unsettled(turns: Turn[]): string[] {
+  const last = new Map<string, number>();
+  for (const turn of turns) {
+    if (turn.tool === 'info') continue;
+    for (const [, name, count] of turn.result.matchAll(/CHECK RESULT ([^\n\r"]{1,200}?): (\d+|nothing) open/g)) {
+      // Measured inside the script before it was saved, a scene has no name yet; the saved file is the same scene.
+      if (/\.blend$/i.test(name)) last.delete('scene');
+      last.set(name, Number(count) || 0);
+    }
+  }
+  return [...last].filter(([, count]) => count > 0).map(([name, count]) => `${name} (${count})`);
+}
+
+/** These say by themselves whether they worked. What a window, a website, another worker or a picture shows is for the model to read. */
+const SAYS_SO = [...CHANGES, 'run', 'output', 'open', 'info', 'list', 'read', 'search', 'largest', 'duplicates', 'processes'];
+/** Errors that a command prints and still ends well with: the marks PowerShell and Python put there in every language. */
+const PRINTED_ERROR = /FullyQualifiedErrorId|CategoryInfo\s*:|Traceback \(most recent call last\)/;
+
+/** Whether the steps of one reply prove an answer the model wrote before they ran, so that it need not be asked again only
+ *  to repeat it. A command proves nothing by itself: the file it was to make has to be on the disk (`made`). */
+export function provenAhead(answer: string, steps: Turn[], made: boolean): boolean {
+  const ran = steps.filter(turn => turn.tool !== 'info' || !turn.result.startsWith('Failed:'));
+  return ran.length === steps.length && ran.every(turn => SAYS_SO.includes(turn.tool) && !turn.result.startsWith('Failed:') && !PRINTED_ERROR.test(turn.result)
+      && !/"exit(?:Code)?":\s*(?:-?[1-9]|null)|"running":true|"verified":false|"changed":\[\]|"alreadyDone"/.test(turn.result))
+    && ran.some(turn => CHANGES.includes(turn.tool) || turn.tool === 'run') && (made || !ran.some(turn => turn.tool === 'run' || turn.tool === 'output'))
+    && !/\{\{[^{}]*\}\}/.test(answer);
+}
+
 export const NOTHING_CHANGED = '{shield} Xroga’s own record: No file was saved or changed on your computer in this task.';

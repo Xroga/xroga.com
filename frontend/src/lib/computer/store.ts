@@ -12,7 +12,7 @@ import { inParts, saveBuild } from './saveBuild';
 import { sketchPicture } from './sketch';
 import { describeAttached, saveAttached, type Attached } from './attached';
 import { describePrograms, namedPrograms, programsIn, type Program } from './programs';
-import { describeFiles, rememberTurns } from './files';
+import { describeFiles, rememberTurns, steadily } from './files';
 import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
 import { builds } from '@/lib/browserBuilder/runner';
 import { runAppTool, type AppLink, type Apps } from './appWorker';
@@ -275,12 +275,13 @@ export const computer = {
     const programs = state.connected && !inFolder
       ? describePrograms(namedPrograms(await Promise.race([installedPrograms(), new Promise<Program[]>(resolve => setTimeout(() => resolve([]), 4_000))]), [request, ...earlier.filter(line => line.startsWith('Person:')).slice(-2)].join('\n')))
       : '';
-    const describeHere = () => {
+    const steady = steadily();
+    const describeHere = () => steady(`${state.connected}|${state.mode}|${inFolder?.name ?? ''}|${state.computer}`, () => {
       const here = inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : others ? 'No computer is connected to this browser.' : noComputer();
       const files = state.connected ? describeFiles() : '';
       const room = 3_000 - Math.min(others?.length ?? 0, 900) - Math.min(files.length, 1_500) - programs.length - 3;
       return [here.slice(0, Math.max(room, 600)), programs, files.slice(0, 1_500), others?.slice(0, 900)].filter(Boolean).join('\n').slice(0, 3_000);
-    };
+    });
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) return named;
     const over = announce(`computer-${runId}`, goal);

@@ -102,3 +102,86 @@ reported "Completed" and "nothing floats". The back still floats: the same wrong
 | One approval per edit, one reply per picture | Fixed in `22fc34dc4` and `6653c7b13`, not released |
 | After Stop, the next message searched for Blender and the files again | The stopped task's steps go with the next message. Not released |
 | The page stood still for up to 148 s during and after a full render | OPEN. Reproduced: gaps up to 46 s in the page while Blender rendered and other work kept the computer busy; a normal process had none over 0.2 s. Lower priority for the program is not the answer: Blender fell from 4.61 to 0.16 cores |
+
+## The two lists of 35 repositories (later on 2026-12-23)
+
+**Honest depth.** For each repository the full file list was read by name, the licence and revision were pinned, and the
+files that answer a question this agent has were downloaded: 96 files, 47,348 lines. Of those, **excerpts** were read (the
+functions named below), not every line, and nothing outside them. This is not a complete extraction of 35 repositories and
+must not be reported as one. No source code was copied. MIT, BSD and Apache code may be reused with its notice; GPL, LGPL
+and AGPL code is only used as a program the person runs, and what Xroga does itself was written independently.
+
+What was built from this study, in Xroga's own code:
+
+- `frontend/public/connect/scenecheck.py`: measures a 3D scene or model inside one Blender start.
+- `frontend/public/connect/mediacheck.ps1` and `mediacheck.py`: measure a finished video, sound, picture or frame folder.
+- `proof.ts`: an answer is held once while the last measurement names faults, and shown at once when the record proves it.
+- Skills: `blender-render`, `video-and-media`, `image-and-design-tools` extended; `exact-3d-and-people`, `use-devices` new.
+
+| Repository (revision, licence) | Read (excerpts) | In Xroga now | Not taken |
+|---|---|---|---|
+| trimesh (`87548dfe8c31`, MIT) | collision, repair, poses, graph | Distance between parts, connected groups, normals turned inside out | The library: Blender already has the mesh |
+| manifold (`6958f358ef6c`, Apache-2.0) | `MinGap` | The smallest gap in mm between two parts | Booleans |
+| fcl (`be0f1b9b7ef2`, BSD) | `distance_request.h` | Nearest points and overlap from one question | Swept collision |
+| CadQuery (`5d71e5f8fefd`, Apache-2.0) | assembly constraints and solver | Skill: parts placed by constraints, STEP export | Not run here with a live task |
+| glTF-Validator (`40a561dad1bf`, Apache-2.0) | the table of issues, first 150 | A model file is opened again and measured | The validator itself |
+| glTF-Blender-IO (`18ed65a97898`, Apache-2.0) | animation export functions, by name | glb and gltf read and measured | Export settings |
+| mpfb2 (`30c159e4632c`, code GPL-3.0, assets apart) | human service document | Skill: real people through the add-on | Not run here |
+| freemocap (`18901a2f4a10`, AGPL-3.0) | rigid bones, Blender export command | Bones that stretch are reported; skill names the program | Its code; not run here |
+| ayon-blender (`05f903c21ff2`, Apache-2.0) | seven validators | Missing material, picture file, negative scale | The pipeline |
+| ayon-unreal (`2954f836ab29`, Apache-2.0) | actor check, FBX export | Skill: scripted export without a dialog | Not run: Unreal is not installed |
+| ayon-core (`b9e3945e6479`, Apache-2.0), pyblish-base (`f6c1db62afac`, licence not confirmed) | resource check, repair action, order of stages | Nothing new: collect, check, make, deliver exists in the loop | A plugin system |
+| BlenderProc (`76bd8b82ee19`, GPL-3.0) | list of functions | Nothing | All code |
+| Blender (`23eeb275b894`, GPL) | BVH tree interface | Used through Blender's own Python | All code |
+| OpenUSD (`e6b4ddd586c9`, TOST 1.0) | dependency list header | usd files read and measured through Blender | Layer editing |
+| OpenImageIO (`3aa2025971b7`, Apache-2.0) | `idiff` limits and results | Two pictures compared, with the area that changed | EXR layers |
+| OpenColorIO (`3bbdb9a5771c`, BSD-3) | processor cache | Nothing | Colour management: open gap |
+| OpenRV (`d96c62cb4051`) | missing frame ranges | Missing frames told as ranges | The player |
+| Natron (`04a997bfe090`, GPL-2.0) | command line document | Skill: its renderer as a program | Not run: not installed |
+| PySceneDetect (`889a6e7e1128`, BSD-3) | adaptive detector | Hard cuts found with ffmpeg | The library |
+| OpenTimelineIO (`8d601ce3c859`, Apache-2.0) | edit algorithms header | Skill: an edit is one table, in frames, first | Reading or writing .otio files: open gap |
+| mlt (`fe29935870b9`, LGPL-2.1) | consumer, `melt` manual | Skill: `melt` as a program; its missing error is named | Not run: not installed |
+| FFmpeg (`2f9b44c128c0`, LGPL or GPL) | freezedetect | mediacheck runs it once with every detector | Its code |
+| krita-ai-diffusion (`0dd2427e60eb`, GPL-3.0) | resolution functions | Nothing | All code |
+| libvips (`f9e434e05e10`, LGPL-2.1) | how files are opened | Skill: very large pictures in strips | Not run here |
+| uxp-photoshop samples (`d937f1a36f3a`, MIT) | direct action, layer creation | Already present: scripting skill | A plugin the person must install |
+| UFO (`eae3c0a8d168`, MIT) | orchestrator and app agent, by name | Nothing new: control names, read-back and several windows exist | A second orchestrator (INV-02) |
+| FlaUI (`fd7cc64ab019`, MIT) | retry and wait | Nothing new: controls are already waited for by condition | The library |
+| WindowsAgentArena (`eb220c4dcf64`, MIT) | `evaluate`, GIMP metrics | The outcome is judged from the file, not from the words | The benchmark was not run |
+| playwright (`fc76d1667684`, Apache-2.0) | retry with growing waits | Nothing new: the same way of waiting exists | The browser worker belongs to another developer |
+| opentelemetry-js (`a1964c49a33c`, Apache-2.0) | span, batch processor | Nothing new: `[computer-step]` and `[computer-run]` carry the times | The named spans asked for: open gap |
+| perfview (`60db56b23ebf`, MIT) | none | Nothing | Open |
+| hyperfine (`c51615249805`, MIT or Apache-2.0) | outliers | Nothing in the product | Open |
+| libusb (`c7be61aac7ff`, LGPL-2.1), hidapi (`2df47a9c5eb9`) | cancelling, timed reads | Already present: `usb-hid-direct` | Writing to real hardware not tried |
+
+### Measured
+
+| What | Result |
+|---|---|
+| The real broken chair of 2026-12-23 (`chair.blend`) | 0.3 s: the back posts and slats lean +14.3 degrees where -14.3 meets their neighbours. The live agent missed it in two runs of 24 and 18 minutes |
+| The same chair as glb, obj and stl | Faults found in each, 0.3 to 0.7 s |
+| A room of 244 parts | 1.3 to 2.2 s |
+| 13 scenes with one planted fault each | All found, `scripts/computer/scenecheck-selftest.py` |
+| mediacheck | 1.7 s for a finished video; PowerShell and Python print the same on 11 files |
+| 87 live model replies of 2026-12-23 | 77 wrote fewer than 300 tokens, median 8.2 s. The wait is the provider's, about 7 s a reply whatever is sent or cached: only fewer replies are quicker |
+| Input reused | 42%. The free disk space stood before the history and changed at every step. Corrected; the effect is not measured yet |
+
+### Not proved
+
+None of this has run with the live model: its instructions reach it only with a release. Not run at all: the video, animation,
+several-program, parallel, reconnection and cancellation acceptance tests on this revision. A page that stays silent for
+up to 148 s during a full render was seen; its cause is not known.
+
+### Full suites on this revision (2026-12-23, this computer)
+
+| Suite | Tests | Passed | Skipped | Failed |
+|---|---|---|---|---|
+| Computer agent, website | 208 | 208 | 0 | 0 |
+| Computer agent, server | 58 | 58 | 0 | 0 |
+| Whole server | 6208 | 6153 | 25 | 30, now 29 |
+| Whole website | 2391 | 2387 | 0 | 4, now 2 |
+
+Most server failures need the production key vault or test credentials, which this computer does not have. One was real and
+is corrected: the file transfer route made its own storage client. Not corrected, in other owners' files: safe logging is no
+longer the first import of the server (`bootGuard.test.ts`, `hopTrace.js` comes before it), `productionBridge.test.ts` and
+`answerThinking.test.ts`. On the website two passed when run alone; the other two need a test browser or its script.
