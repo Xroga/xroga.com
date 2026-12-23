@@ -1105,6 +1105,7 @@ export async function planSemanticRequest(
                             ),
 
                           maximumOutputTokens,
+                          raced: signal,
 
                           purpose:
                             'complexity',

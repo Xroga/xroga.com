@@ -871,7 +871,7 @@ export async function callBuilderStream(
               modelId,payload:{messages,...(opts.responseFormat?{responseFormat:process.env.ZURELAY_JSON_SCHEMA_VERIFIED==='1'?opts.responseFormat:{type:'json_object'}}:{})},estimatedInputTokens:opts.conservativeInputReservation||opts.modelMaximumCostMicroUsd!==undefined
                 ?Buffer.byteLength(JSON.stringify({messages,responseFormat:opts.responseFormat}),'utf8'):estimateMessageTokens(messages)
                 + (opts.responseFormat ? estimateMessageTokens([{ role: 'system', content: JSON.stringify(opts.responseFormat) }]) : 0),
-              maximumOutputTokens:outputLimit??8192,execute:makeExecute(lane),validateResponse:opts.validateResponse});
+              maximumOutputTokens:outputLimit??8192,...(lane?{raced:lane.signal}:{}),execute:makeExecute(lane),validateResponse:opts.validateResponse});
       // A balance too small to hold the model's whole limit, or a provider that refuses it, still gets
       // an answer: nothing was generated or charged, so it is asked again at the ordinary size.
       const runOnce = (lane?: Lane) => reserveAndRun(lane).catch(error => {
@@ -880,7 +880,7 @@ export async function callBuilderStream(
         outputLimit = FALLBACK_ANSWER_OUTPUT_TOKENS;
         return reserveAndRun(lane);
       });
-      // Each raced request is its own admitted, reserved call; the one cancelled is settled as cancelled.
+      // Each raced request is its own admitted, reserved call; the one cancelled is given back.
       const runAttempt = () => opts.hedgeAfterMs
         ? firstWordRace((_index, signal, claim) => runOnce({ signal, claim }), opts.signal, opts.hedgeAfterMs, isTerminalModelFailure)
         : runOnce();
@@ -1454,7 +1454,9 @@ export async function runChatPipeline(opts: {
   timing.written = Date.now() - startedAt;
   const logTiming = () => console.info('[answer-timing]', JSON.stringify({ ...timing, searchedWeb: publicWebRetrieved === true, files: prepared.documents.length }));
   logTiming();
-  const usage = await getUsage(opts.userId);
+  // Read while the pictures and links are added, not before them.
+  const usageRead = getUsage(opts.userId);
+  usageRead.catch(() => undefined);
   if (!result || (publicWebRetrieved && (!result.text.trim()
     || /^(?:web\s+)?(?:search|research|retrieval)\s+(?:is\s+)?(?:complete[d]?|finished|done)[.!]?$/iu.test(result.text.trim())))) {
     // Retain real evidence if synthesis fails or returns only a tool status.
@@ -1465,7 +1467,7 @@ export async function runChatPipeline(opts: {
       response,
       completion: { status: 'partial', reason: 'unconfirmed_stop' },
       intent: route.kind,
-      usage: usageToTokenUsage(usage),
+      usage: usageToTokenUsage(await usageRead),
       webSources: sources,
       publicWebRetrieved: true,
       modelId: result?.modelId ?? route.builder,
@@ -1517,7 +1519,7 @@ export async function runChatPipeline(opts: {
       ...answer,
       response, completion: delivery.completion,
       responseSource: delivery.downloadFormat ? { ...responseSource, downloadFormat: delivery.downloadFormat } : responseSource,
-      intent: route.kind, usage: usageToTokenUsage(usage), webSources: research?.sources,
+      intent: route.kind, usage: usageToTokenUsage(await usageRead), webSources: research?.sources,
       ...(publicWebRetrieved ? { publicWebRetrieved } : {}),
       // The only addresses the reader's page may use: offered photos and the links the server chose.
       ...(shown.pictures.length || itemLinks.length ? { pictureUrls: [...shown.pictures.map(picture => picture.url), ...itemLinks].filter(url => response.includes(url)) } : {}),
@@ -1545,7 +1547,7 @@ export async function runChatPipeline(opts: {
     ...(document && !researchPresentation?.requiresReadableFallback
       ? { responseSource: { format: 'xroga-response-json-v1' as const, text: document.original, contract: answerContract } } : {}),
     intent: route.kind,
-    usage: usageToTokenUsage(usage),
+    usage: usageToTokenUsage(await usageRead),
     webSources: research?.sources,
     ...(publicWebRetrieved ? { publicWebRetrieved } : {}),
     modelId: result.modelId,

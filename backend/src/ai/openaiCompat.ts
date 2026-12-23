@@ -221,10 +221,13 @@ function logModelUsage(result: ChatResult, usage: unknown): void {
  * A request that left and was then stopped, dropped or timed out before the provider answered at all (the wait for the first
  * byte is 10 to 20 seconds) has no receipt. Without one the whole reservation, sized for the longest possible answer, was held
  * for ever as "unknown". It is charged like a cut reply instead (owner decision 2026-12-15): for what was sent, with nothing
- * received. A refusal the provider itself answered (it has an HTTP status) is classified and handled as before.
+ * received. A refusal the provider itself answered (it has an HTTP status) is classified and handled as before. A request that
+ * never left is marked, and costs nothing.
  */
 export function withSentEstimate<E>(error: E, sent: boolean, modelId: ModelId, messages: unknown, generatedFor?: { sinceMs: number; maxTokens: number }): E {
-  if (!sent || !(error instanceof Error) || (error as { status?: unknown }).status !== undefined || (error as { xrogaStreamed?: unknown }).xrogaStreamed) return error;
+  if (!(error instanceof Error) || (error as { xrogaStreamed?: unknown }).xrogaStreamed) return error;
+  if (!sent) return Object.assign(error, { xrogaUnsent: true as const });
+  if ((error as { status?: unknown }).status !== undefined) return error;
   // A reply that arrives whole shows nothing until it is finished, so none seen does not mean none written: what the provider
   // may have generated while the request was out is estimated at the speed measured for it (about 100 tokens a second), up
   // to the most the call could write. A streamed reply shows its pieces as they come, so nothing arriving means nothing written.
