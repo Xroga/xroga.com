@@ -18,7 +18,7 @@ export async function maintainGoogleDeliveries():Promise<void>{
   await purgeExpiredEngineeringReservations().catch(()=>undefined);
   // Reclaim Google execution machines that were allocated but never durably recorded (off unless XROGA_GCE_ORPHAN_SWEEP=1).
   await sweepUnrecordedGceAllocations().catch(()=>undefined);
-  // Give back plan budget a dead server left locked (off until XROGA_STALE_HOLD_POLICY says how).
+  // Give back plan budget a dead server left locked (charging only what was sent; XROGA_STALE_HOLD_POLICY=hold turns it off).
   await Promise.resolve().then(()=>recoverStaleProviderHolds()).catch(()=>undefined);
   // Remove chat answers shared between servers once their ten minutes are over.
   await sweepChatTurns().catch(()=>undefined);

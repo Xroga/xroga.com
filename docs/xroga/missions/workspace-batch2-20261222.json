@@ -9,7 +9,7 @@
   ],
   "state": "IN_PROGRESS",
   "risk": "high",
-  "scope": "Workspace Batch 2 (sources 21-40): remove artificial waits from chat and Builder, rejoin a dropped answer and stop one from any server, prepare the return of plan budget a dead server left locked, recover a payment webhook whose server died, keep several products apart in one Builder chat, read the structure of a connected Supabase database, and trace one chat turn from the browser to the model.",
+  "scope": "Workspace Batch 2 (sources 21-40): remove artificial waits from chat and Builder, rejoin a dropped answer and stop one from any server, return plan budget a dead server left locked, recover a payment webhook whose server died, keep several products apart in one Builder chat, read the structure of a connected Supabase database, and trace one chat turn from the browser to the model.",
   "changedFiles": [
     "backend/src/ai/browserBuilderStep.test.ts",
     "backend/src/ai/browserBuilderStep.ts",
@@ -137,7 +137,7 @@
     },
     "cost": {
       "changed": true,
-      "description": "A rejoined answer is no longer paid for twice, on any server, and Stop ends the model call. Builder may use one more model call when a request moves to another project or asks for a lookup. A plain question reuses the quota check already under way for the same request; the reservation still decides. Holds older than two hours can be charged by estimate or released, and neither happens until the owner sets XROGA_STALE_HOLD_POLICY."
+      "description": "A rejoined answer is no longer paid for twice, on any server, and Stop ends the model call. Builder may use one more model call when a request moves to another project or asks for a lookup. A plain question reuses the quota check already under way for the same request; the reservation still decides. A model call hold older than two hours is charged for what was sent, never more, and the rest is returned (owner decision 2026-12-22)."
     },
     "billing": {
       "changed": true,
@@ -177,7 +177,7 @@
     },
     {
       "command": "tsx --test src/ai/staleProviderHolds.test.ts",
-      "scope": "Off by default, never above the hold, live calls untouched.",
+      "scope": "Charges no more than what was sent and never above the hold; live, web and voice calls untouched.",
       "negative": true,
       "reference": "backend/src/ai/staleProviderHolds.test.ts"
     },
@@ -193,7 +193,7 @@
   "knownGaps": [
     "No live before and after timing; the offline measurement covers Xroga's own delay only.",
     "The shared chat turn migration was run on a throwaway PostgreSQL 17.5, not on a Supabase project.",
-    "Stale budget holds stay locked until the owner chooses XROGA_STALE_HOLD_POLICY.",
+    "Stale holds of web and voice calls stay locked until the billing cycle ends.",
     "The database report was run on a real Postgres engine and on fixtures, not on a live Supabase project.",
     "The caller review records for billingWebhook.ts and providerTransports.ts describe earlier versions and need a fresh security review."
   ],

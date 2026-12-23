@@ -36,8 +36,9 @@ function client(rows: Row[], fail = new Set<string>()) {
   return { calls, db: db as unknown as SupabaseClient };
 }
 
-test('nothing is charged or given back until the owner chooses', async () => {
-  assert.equal(staleHoldPolicy({}), 'hold');
+test('what was sent is charged unless told otherwise, and hold leaves everything as it is', async () => {
+  assert.equal(staleHoldPolicy({}), 'estimate');
+  assert.equal(staleHoldPolicy({ XROGA_STALE_HOLD_POLICY: 'hold' }), 'hold');
   assert.throws(() => staleHoldPolicy({ XROGA_STALE_HOLD_POLICY: 'everything' }));
   const { db, calls } = client([row('a')]);
   assert.deepEqual(await recoverStaleProviderHolds('hold', db, NOW), { ended: 0, returnedMicroUsd: 0 });
@@ -47,12 +48,20 @@ test('nothing is charged or given back until the owner chooses', async () => {
 test('estimate charges the price of what was sent, marked as an estimate, and gives back the rest', async () => {
   const rows = [row('a'), row('b', { status: 'pending_reconciliation' })];
   const { db, calls } = client(rows);
-  const price = actualProviderCostMicroUsd({ modelId: model, inputTokens: 10_000, outputTokens: 0 });
+  // The recorded figure may be bytes, so a quarter of it is priced: never more than what was sent.
+  const price = actualProviderCostMicroUsd({ modelId: model, inputTokens: 2_500, outputTokens: 0 });
   assert.ok(price > 0 && price < 900_000);
   assert.deepEqual(await recoverStaleProviderHolds('estimate', db, NOW), { ended: 2, returnedMicroUsd: 2 * (900_000 - price) });
   assert.deepEqual(calls.map((call) => [call.name, call.args.p_user_id, call.args.p_actual_micro_usd]), [
     ['settle_xroga_provider_budget', 'owner-a', price], ['settle_xroga_provider_budget', 'owner-b', price]]);
   assert.match(String(calls[0]!.args.p_provider_request_id), /^estimate:/);
+  assert.equal(calls[0]!.args.p_actual_input_tokens, 2_500);
+});
+
+test('a web or voice hold has no price to estimate with and is left as it is', async () => {
+  const { db, calls } = client([row('web', { internal_route: 'web.deepseek_search', estimated_input_tokens: 0 }), row('voice', { internal_route: 'voice.scribe' })]);
+  assert.equal((await recoverStaleProviderHolds('estimate', db, NOW)).ended, 0);
+  assert.equal(calls.length, 0);
 });
 
 test('an estimate is never above the hold', async () => {

@@ -5,25 +5,31 @@ import type { ModelId } from './models.js';
 
 /**
  * Plan budget a server reserved for a model call and then never settled, because it died or could not tell what the
- * call cost. Such a hold stays locked until the billing cycle ends. What to do with it is the owner's money decision,
- * so nothing happens until XROGA_STALE_HOLD_POLICY names one:
- * - `estimate`: charge the price of what was sent, the one part known to have left, and give the rest back. This is
- *   the rule already used for a reply cut off part way (owner decision 2026-12-15).
+ * call cost. Without this, such a hold stays locked until the billing cycle ends. XROGA_STALE_HOLD_POLICY:
+ * - `estimate`, the default (owner decision 2026-12-22): charge the price of what was sent, the one part known to have
+ *   left, and give the rest back, as a reply cut off part way already is (owner decision 2026-12-15).
  * - `release`: give all of it back.
- * Unset or `hold`: as before.
+ * - `hold`: leave it locked.
+ * Only model calls have a price here; a web or voice hold is left as it is.
  *
  * Each hold ends through the same database functions a live call uses, which recheck its owner and state under a lock.
  */
 export type StaleHoldPolicy = 'hold' | 'estimate' | 'release';
 
 export function staleHoldPolicy(env: NodeJS.ProcessEnv = process.env): StaleHoldPolicy {
-  const value = env.XROGA_STALE_HOLD_POLICY?.trim() || 'hold';
+  const value = env.XROGA_STALE_HOLD_POLICY?.trim() || 'estimate';
   if (value !== 'hold' && value !== 'estimate' && value !== 'release') throw new Error('XROGA_STALE_HOLD_POLICY must be hold, estimate or release.');
   return value;
 }
 
 /** Longer than any call can run (the longest task limit is 55 minutes), so a live call's hold is never touched. */
 export const STALE_HOLD_MS = 2 * 60 * 60_000;
+/**
+ * Some calls reserve for their input in bytes, a deliberate ceiling (Builder, the computer agent, web research), others
+ * in tokens, and the row does not say which. About four characters make a token, so a quarter of the figure is never
+ * more than what was sent; a hold recorded in tokens is charged less than it might have cost, never more.
+ */
+const BYTES_PER_TOKEN = 4;
 const PAGE = 100;
 const PAGES = 10;
 
@@ -52,9 +58,9 @@ export async function recoverStaleProviderHolds(policy = staleHoldPolicy(), clie
 
   async function end(hold: Hold): Promise<boolean> {
     const reserved = Number(hold.reserved_micro_usd);
+    const input = Math.ceil(Number(hold.estimated_input_tokens) / BYTES_PER_TOKEN);
     let charge = 0;
     if (policy === 'estimate') {
-      const input = Number(hold.estimated_input_tokens);
       // A model no longer in the price list has no price to estimate with, so its hold is left as it is.
       try { charge = Math.min(reserved, actualProviderCostMicroUsd({ modelId: hold.internal_route as ModelId, inputTokens: input, outputTokens: 0 })); }
       catch { return false; }
@@ -64,7 +70,7 @@ export async function recoverStaleProviderHolds(policy = staleHoldPolicy(), clie
         p_user_id: hold.user_id, p_reservation_id: hold.id, p_actual_micro_usd: charge,
         // Marked, so an estimate is never read as the provider's own figure.
         p_provider_request_id: `estimate:stale-hold:${hold.id}`,
-        p_actual_input_tokens: Number(hold.estimated_input_tokens), p_cached_input_tokens: 0, p_output_tokens: 0,
+        p_actual_input_tokens: input, p_cached_input_tokens: 0, p_output_tokens: 0,
         p_reasoning_tokens: 0, p_tool_calls: 0, p_search_calls: 0 })
       : await db.rpc('release_xroga_provider_budget', {
         p_user_id: hold.user_id, p_reservation_id: hold.id, p_error_category: 'stale_hold', p_pending_reconciliation: false });

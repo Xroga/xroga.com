@@ -102,7 +102,7 @@ it makes for people (`backend/src/ai/builderSkills.ts`, read only when the plann
 | 21 | webhook claim and cleanup | **Defect found and fixed:** a server that died after saving a Whop receipt left every retry answered 503 forever, so a paid plan might never be applied. The receipt is now taken over after five minutes, by one delivery only, with a growing claim number; a handler that lost its claim cannot change the outcome (`routes/billingWebhook.ts`, `billingWebhookClaim.test.ts`). | Done (`payments-and-billing`). |
 | 22 | media artifacts and jobs | No provider webhook for media exists in Xroga, so there is nothing to make idempotent. Builder revisions already carry a content hash and revision number, and delivery checks them. A membership event applied late no longer undoes a newer one. | Done (`files-and-background-work`, `payments-and-billing`). |
 | 23 | accounting events | Already met: one reservation per user and idempotency key, exact settlement evidence checked. | Already covered (append-only ledger). |
-| 24 | billing sweeps | **Open, owner decision:** a budget hold left by a dead server, or by a call with no evidence of cost, stays held until the billing cycle ends. Giving it back or charging an estimate is a money decision. | Already covered (check pending payments on a schedule, stable pages). |
+| 24 | billing sweeps | Done (owner decision 2026-12-22): a model call's budget hold left by a dead server, or by a call with no evidence of cost, is charged for what was sent after two hours and the rest is returned. Web and voice holds still wait for the cycle to end. | Already covered (check pending payments on a schedule, stable pages). |
 | 25 | usage and price | Already met: a model without a price is refused, and a cut reply is settled with a figure marked `estimate:`. | Done: unknown cost shown as unknown (`ai-features`). |
 | 26 | refunds and ownership | Xroga issues no refunds itself; refund events from Whop go through the same claimed webhook as payments. | Done: refund once per job (`payments-and-billing`). |
 | 27 | NexusAI (replaced as reference) | Done: no 20-message window. `frontend/src/lib/browserBuilder/recall.ts` keeps the first, the latest and any older message or request that shares the new request's distinctive words (`recall.test.ts`: a requirement 30 turns back is recalled). No duration rule; no fake streaming (`latencyGuard.test.ts`). | n/a |
@@ -170,8 +170,14 @@ four functions. It has **not** been applied to a Supabase project, and two serve
 ## Plan budget left locked by a dead server
 
 `ai/staleProviderHolds.ts` ends holds older than two hours, on the existing maintenance tick, through the existing
-settle and release functions. It is **off** until `XROGA_STALE_HOLD_POLICY` is set: `estimate` charges the price of what
-was sent and returns the rest, `release` returns all of it. Which one is the owner's money decision. Tests: 6.
+settle and release functions. The owner chose on 2026-12-22 to charge what was sent and return the rest, so that is
+the default once this is released; `XROGA_STALE_HOLD_POLICY` can say `release` (return all) or `hold` (off).
+
+Checking this before turning it on found that Builder, the computer agent and web research record their input in bytes, a
+deliberate ceiling, where chat records tokens. Pricing the recorded figure would have charged about four times what was
+sent. A quarter of it is priced instead: never too much, and too little for a chat hold. Holds of web and voice calls have
+no model price and stay locked until the cycle ends, as before. The first run also ends older holds that are already
+there, at most 1,000 a run. Tests: 7.
 
 ## Xroga's own delay, measured offline
 
