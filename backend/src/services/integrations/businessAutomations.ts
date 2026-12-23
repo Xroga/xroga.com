@@ -206,6 +206,12 @@ export async function handleBusinessAutomationTrigger(input: {
   triggerSlug: string;
   payload: unknown;
 }): Promise<void> {
+  const { wakeTasks } = await import('./taskTriggers.js');
+  if (await wakeTasks(input.userId, input.triggerId)) {
+    // Not waited for: the app only needs to know that its event arrived. The minute tick takes over whatever this misses.
+    void import('./scheduledPrompts.js').then((m) => m.processDueScheduledTasks())
+      .catch((error) => console.warn('[scheduledTasks] woken run failed:', error instanceof Error ? error.message : 'unknown'));
+  }
   const { data, error } = await getSupabaseAdmin()
     .from('business_automation_rules')
     .select('*')

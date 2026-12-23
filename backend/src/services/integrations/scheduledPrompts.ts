@@ -16,6 +16,7 @@ import { pushNotification } from '../notificationService.js';
 import { readBusinessData } from './businessRead.js';
 import { connectWords } from './composioClient.js';
 import { itemsIn, lookAtPage, namesAMoment, whatIsNew, type Look, type Seen } from './newItems.js';
+import { dropUnusedTriggers, offerInstantAlert, triggersOf } from './taskTriggers.js';
 import { fieldsIn, parseAction, prepareScheduledAction, runScheduledAction, type ScheduledAction } from './scheduledActions.js';
 
 export type Repeat =
@@ -35,11 +36,13 @@ export interface ScheduledTask {
   nextRunAt: string | null;
   lastRunAt: string | null;
   createdAt: string;
+  /** An app wakes it the moment something happens. */
+  instant?: boolean;
   lastAnswer?: { at: string; outcome: string | null; answer: string | null };
 }
 
 /** The read worked out for an app source, kept so that the next run does not have to choose it again. */
-export interface FixedRead { toolSlug: string; arguments: Record<string, unknown> }
+export interface FixedRead { toolSlug: string; arguments: Record<string, unknown>; all?: boolean }
 /**
  * What a run fetches before it writes. A 'remind' source is the reminder itself, sent as it is with no model call. A 'do' is an
  * action in an app, fixed when the task was set up. A 'new' marks a task that waits for something new; its value is what each of
@@ -55,7 +58,7 @@ export function parseSources(value: unknown): TaskSource[] {
     const text = typeof one?.value === 'string' ? one.value.trim() : '';
     if (!text || !KINDS.has(one!.kind) || (one!.kind === 'do' && !parseAction(text))) return [];
     const read = one!.kind === 'app' && typeof one!.read?.toolSlug === 'string' && one!.read.arguments && typeof one!.read.arguments === 'object' && !Array.isArray(one!.read.arguments)
-      ? { toolSlug: one!.read.toolSlug, arguments: one!.read.arguments } : undefined;
+      ? { toolSlug: one!.read.toolSlug, arguments: one!.read.arguments, ...(one!.read.all === true ? { all: true } : {}) } : undefined;
     return [{ kind: one!.kind as TaskSource['kind'], value: text, ...(read ? { read } : {}) }];
   });
 }
@@ -144,7 +147,7 @@ interface Row {
 function toTask(row: Row): ScheduledTask {
   const timezone = validTimezone(row.timezone);
   return { id: row.id, name: row.name, task: row.request, repeat: parseRepeat(row.repeat), sources: parseSources(row.steps), condition: row.condition, timezone,
-    enabled: row.enabled, nextRunAt: row.next_run_at, lastRunAt: row.last_run_at, createdAt: row.created_at };
+    enabled: row.enabled, nextRunAt: row.next_run_at, lastRunAt: row.last_run_at, createdAt: row.created_at, ...(triggersOf(row.repeat).length ? { instant: true } : {}) };
 }
 
 export async function createScheduledTask(context: TenantContext, input: { task: string; name?: string; repeat: unknown; sources?: unknown; condition?: string; timezone?: string }): Promise<ScheduledTask> {
@@ -188,12 +191,14 @@ export async function removeScheduledTasks(context: TenantContext, ids: readonly
   const { userId } = requireTenantContext(context);
   if (!ids.length) return 0;
   const { data, error } = await getSupabaseAdmin().from('business_automation_rules').delete()
-    .eq('user_id', userId).eq('run_kind', 'prompt').in('id', [...ids]).select('id');
+    .eq('user_id', userId).eq('run_kind', 'prompt').in('id', [...ids]).select('id,repeat');
   if (error) throw new Error('The task could not be removed.');
+  const woken = (data ?? []).flatMap((one) => triggersOf(one.repeat));
+  if (woken.length) await dropUnusedTriggers(context, woken);
   return data?.length ?? 0;
 }
 
-interface Gathered { text: string; failed?: string; look?: Look; read?: FixedRead }
+interface Gathered { text: string; toolkit?: string; failed?: string; look?: Look; read?: FixedRead }
 
 /** One live page: whether it opens, how fast, and what it says. A miss is tried again before it is reported. */
 async function readPage(raw: string): Promise<Gathered> {
@@ -227,8 +232,8 @@ async function readApp(context: TenantContext, request: string, fixed?: FixedRea
     });
     if (got.status === 'success') {
       const items = itemsIn(got.data);
-      return { text: `From their ${got.toolkit} (asked: ${request}): ${got.evidenceText}`, look: items ? { items } : { text: got.evidenceText },
-        ...(namesAMoment(got.arguments) || (got.reads ?? 1) > 1 ? {} : { read: { toolSlug: got.toolSlug, arguments: got.arguments } }) };
+      return { toolkit: got.toolkit, text: `From their ${got.toolkit} (asked: ${request}): ${got.evidenceText}`, look: items ? { items } : { text: got.evidenceText },
+        ...(namesAMoment(got.arguments) || (got.reads ?? 1) > 1 ? {} : { read: { toolSlug: got.toolSlug, arguments: got.arguments, ...(got.all ? { all: true } : {}) } }) };
     }
     const failed = got.status === 'connection_required' ? connectWords(got.candidate, 'and this task will work')
       : got.status === 'provider_choice' ? `Say which app to use: ${got.candidates.map((c) => c.name).join(', ')}.`
@@ -297,7 +302,11 @@ async function produceNew(rule: Row, context: TenantContext): Promise<Finished> 
   // A check that takes longer than the time between checks must not meet the next one over the same new things.
   const { data: working } = await getSupabaseAdmin().from('business_automation_events').select('id').eq('rule_id', rule.id).eq('user_id', rule.user_id)
     .eq('status', 'started').gt('created_at', new Date(now.getTime() - 20 * 60_000).toISOString()).limit(2);
-  if ((working?.length ?? 0) > 1) return { outcome: 'quiet', answer: NOTHING_NEW };
+  if ((working?.length ?? 0) > 1) {
+    // Woken while an earlier run is still at work: it looks again once that one is done, not only at the next regular check.
+    if (triggersOf(rule.repeat).length) await getSupabaseAdmin().from('business_automation_rules').update({ next_run_at: new Date(now.getTime() + 60_000).toISOString() }).eq('id', rule.id).eq('user_id', rule.user_id);
+    return { outcome: 'quiet', answer: NOTHING_NEW };
+  }
   const looked = await look(context, sources);
   const missed = [...new Set(looked.flatMap((one) => one.failed ?? (one.look ? [] : ['A page could not be read this time.'])))];
   const found: string[] = [];
@@ -491,7 +500,7 @@ function resolveRepeat(raw: Record<string, unknown> | undefined, tz: string): un
 function describeTask(task: ScheduledTask): string {
   const when = describeRepeat(task.repeat, task.timezone);
   const next = task.nextRunAt ? new Intl.DateTimeFormat('en-GB', { timeZone: task.timezone, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(task.nextRunAt)) : null;
-  return `**${task.name}**: ${when}${task.condition ? `, tells you only when ${task.condition}` : ''}${next ? ` (next: ${next})` : ''}`;
+  return `**${task.name}**: ${task.instant ? `the moment it happens, and checked ${when}` : when}${task.condition ? `, tells you only when ${task.condition}` : ''}${next ? ` (next: ${next})` : ''}`;
 }
 
 export interface ScheduleChatResult { reply: string; tasks: ScheduledTask[]; changed: 'created' | 'removed' | null }
@@ -509,7 +518,7 @@ export async function handleScheduleMessage(context: TenantContext, input: { mes
     `Latest message:\n${input.message}`,
   ].filter(Boolean).join('\n\n');
   let decision: ManageDecision;
-  try { decision = readJson(await ask({ context, userId }, MANAGE_SYSTEM, user, true)) as ManageDecision; } catch (caught) {
+  try { decision = readJson(await ask({ context, userId }, MANAGE_SYSTEM, user, true, undefined, true)) as ManageDecision; } catch (caught) {
     if ((caught as { code?: string })?.code === 'OUT_OF_TOKENS') throw caught;
     console.warn('[scheduledTasks] message not understood', caught instanceof Error ? caught.name : 'unknown');
     return { reply: 'I could not set this up just now, so nothing was changed. Please send it again.', tasks: existing, changed: null };
@@ -541,7 +550,9 @@ export async function handleScheduleMessage(context: TenantContext, input: { mes
       if (marker) marker.value = JSON.stringify(Object.fromEntries(started.flatMap((one) => one.look ? [[one.source.value, whatIsNew(one.look, undefined, new Date()).after(0)]] : [])));
       await getSupabaseAdmin().from('business_automation_rules').update({ steps: watched }).eq('id', created.id).eq('user_id', userId);
       const tasks = [...existing.filter((t) => !replaced.includes(t)), created];
-      return { reply: [reply || 'Done, it is scheduled.', describeTask(created), ...actions.map((one) => `Each time: ${one.action.summary}`),
+      const instant = waits && created.repeat.kind === 'every' ? (await Promise.all(started.map(async (one) => one.toolkit
+        ? { app: one.toolkit, url: await offerInstantAlert(context, { taskId: created.id, toolkit: one.toolkit, request: one.source.value, task: created.task, read: one.read }).catch(() => undefined) } : {}))) : [];
+      return { reply: [reply || 'Done, it is scheduled.', describeTask(created), ...instant.flatMap((one) => 'url' in one && one.url ? [`It is checked at those times now. To have ${one.app} wake it the moment something happens, [turn on instant alerts](${one.url}).`] : []), ...actions.map((one) => `Each time: ${one.action.summary}`),
         ...(actions.some((one) => one.asks) ? ['You are asked before this kind of action, so each run will tell you it is ready instead of doing it. Turn on Full access under the message box to let it happen by itself.'] : []), ...new Set(missing)].join('\n\n'), tasks, changed: 'created' };
     } catch (caught) {
       return { reply: caught instanceof Error ? caught.message : 'The task could not be saved.', tasks: existing, changed: null };

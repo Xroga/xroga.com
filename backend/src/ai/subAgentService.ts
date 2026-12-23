@@ -12,7 +12,8 @@ import type { TaskGraphSnapshot } from './taskGraph.js';
 import { getTenantSupabaseAdmin } from '../security/serviceRoleGuard.js';
 import { chatPresentationSystem } from './prompts.js';
 import { gatherResearch, type ResearchSource } from './research.js';
-import { isTerminalModelFailure as isTerminal } from './providerRuntime.js';
+import { isTerminalModelFailure, isTerminalModelFailure as isTerminal } from './providerRuntime.js';
+import { SHORT_CALL_STALL_MS, stallRace } from '../workers/stallRace.js';
 import type { TenantContext } from '../security/tenantContext.js';
 
 /**
@@ -81,16 +82,17 @@ export class DbCheckpointStore implements CheckpointStore {
 
 // A part is written in full however long it needs; the reservation is settled from what was really used.
 const MAX_OUT = 32_000;
-export async function ask(scope: TenantModelScope, system: string, user: string, json: boolean, signal?: AbortSignal): Promise<string> {
+export async function ask(scope: TenantModelScope, system: string, user: string, json: boolean, signal?: AbortSignal, short = false): Promise<string> {
   const messages: ChatMessage[] = [{ role: 'system', content: system }, { role: 'user', content: user }];
-  const execute = (dispatch: BoundModelDispatch) => chatCompletion('deepseek_v4_1_flash_1017', dispatch.payload.messages as ChatMessage[], {
-    maxTokens: MAX_OUT, temperature: 0.3, json, signal, credentialOverride: dispatch.credentialOverride, beforeDispatch: dispatch.beforeDispatch,
-  });
-  const result = await withTenantModelReservation({
-    scope, modelId: 'deepseek_v4_1_flash_1017', payload: { messages },
-    estimatedInputTokens: estimateMessageTokens(messages), maximumOutputTokens: MAX_OUT, purpose: 'complexity', execute,
-  });
-  return result.text;
+  const once = async (raced?: AbortSignal) => (await withTenantModelReservation({
+    scope, modelId: 'deepseek_v4_1_flash_1017', payload: { messages }, ...(short ? { raced } : {}),
+    estimatedInputTokens: estimateMessageTokens(messages), maximumOutputTokens: MAX_OUT, purpose: 'complexity',
+    execute: (dispatch: BoundModelDispatch) => chatCompletion('deepseek_v4_1_flash_1017', dispatch.payload.messages as ChatMessage[], {
+      maxTokens: MAX_OUT, temperature: 0.3, json, signal: raced, credentialOverride: dispatch.credentialOverride, beforeDispatch: dispatch.beforeDispatch,
+    }),
+  })).text;
+  // A short decision that is held is asked once more; a long piece of writing is only slow, so it is left to finish.
+  return short ? stallRace((_copy, raced) => once(raced), signal ?? new AbortController().signal, SHORT_CALL_STALL_MS, isTerminalModelFailure) : once(signal);
 }
 
 const PLAN_SYSTEM = 'You split a goal into independent parts that separate agents can work on at the same time. Reply with JSON only: {"tasks":[{"id":"short-id","title":"what it covers","prompt":"a complete instruction an agent can follow without seeing anything else","dependsOn":["ids of tasks whose results it needs"]}]}. Use as many tasks as the goal truly needs, and only add dependsOn where one part needs another part\'s result. When a part needs current or checkable facts (prices, news, people, products, places, figures, anything that changes), add "search":["one to four web searches that find them"] to that part; leave it out for a part that only reasons or writes from what it is given.';
@@ -121,7 +123,7 @@ export function parsePlan(text: string): SubAgentSpec[] {
 export function modelExecutor(scope: TenantModelScope, goal: string): SubAgentExecutor {
   return async ctx => {
     if (ctx.task.id === 'root') {
-      const specs = parsePlan(await ask(scope, PLAN_SYSTEM, goal, true, ctx.signal));
+      const specs = parsePlan(await ask(scope, PLAN_SYSTEM, goal, true, ctx.signal, true));
       if (!specs.length) return { state: 'failed', detail: 'The goal could not be split into parts.' };
       await ctx.spawn(specs, { id: 'join', title: 'Combine the results', prompt: `Combine the results into one answer to: ${goal}` });
       return { state: 'succeeded', evidence: [{ kind: 'result', detail: `Planned ${specs.length} parts.` }] };

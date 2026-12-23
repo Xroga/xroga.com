@@ -7,6 +7,7 @@ import type { ModelId } from './models.js';
 import { boundedPublicGet, publicHttpsUrl } from '../security/egress/urlPolicy.js';
 import { withoutCredentialLines } from './safeContext.js';
 import { focusDocument } from './documentFocus.js';
+import { tableFigures } from '../services/integrations/resultData.js';
 import { docxText, odfText, pptxText, xlsxText } from './officeText.js';
 
 // Import implementation directly — package root runs demo code on load in ESM
@@ -257,14 +258,26 @@ export async function prepareAttachments(
     }
   }
 
+  // Totals and counts are worked out here over every row, before anything is cut, so they are never the model's own adding up.
+  const sums = documents.map((d) => {
+    if (!d.chars || !/csv|tab-separated|spreadsheet|excel/i.test(d.mimeType) && !/\.(csv|tsv|xlsx|ods)$/i.test(d.name)) return '';
+    const sheets = /^Sheet "/.test(d.text) ? d.text.split(/\n\n(?=Sheet ")/) : [d.text];
+    const told = sheets.flatMap((sheet) => {
+      const [, title, rows] = /^(Sheet ".*?") \(\d+ rows, \d+ columns\):\n([\s\S]*)$/.exec(sheet) ?? [, '', sheet];
+      const text = tableFigures(rows!);
+      return text ? [`${title ? `${title}: ` : ''}${text}`] : [];
+    }).join('\n');
+    return told ? `Exact figures, worked out by Xroga over every row:\n${told}\n\n` : '';
+  });
+
   // When the documents are longer than the answer can read, every one keeps an equal share.
   const allFit = documents.reduce((sum, d) => sum + d.text.length, 0) <= maxDocChars;
   const share = allFit ? maxDocChars : Math.max(1, Math.floor(maxDocChars / documents.length) - 200);
   if (opts?.question && !allFit) for (const d of documents) if (d.text.length > share) d.text = focusDocument(d.text, opts.question, share);
   const documentBlock = documents
     .map(
-      (d) =>
-        `--- FILE: ${d.name} (${d.mimeType}, ${d.chars} chars) ---\n${d.text.slice(0, share) || '(empty / scanned PDF with no extractable text)'}`,
+      (d, index) =>
+        `--- FILE: ${d.name} (${d.mimeType}, ${d.chars} chars) ---\n${sums[index]}${d.text.slice(0, share) || '(empty / scanned PDF with no extractable text)'}`,
     )
     .join('\n\n')
     .slice(0, maxDocChars);

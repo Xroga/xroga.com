@@ -6,6 +6,10 @@
 // Below 10 s a second request was paid on about half of all production steps.
 export const STALL_AFTER_MS = 15_000;
 
+/** For a call that only chooses or plans, in a few hundred words at most. Measured 2026-12-24 over 275 live plans of about 110
+ * tokens each: a quarter back within 5 s, half within 8, one in ten after 24, whatever the size of the request. */
+export const SHORT_CALL_STALL_MS = 6_000;
+
 const superseded = new WeakSet<object>();
 /** Why a losing copy was stopped. An AbortError, so every client treats it as an ordinary cancellation. */
 export const lost = () => { const reason = new DOMException('Another request answered first.', 'AbortError'); superseded.add(reason); return reason; };

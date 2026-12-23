@@ -52,6 +52,38 @@ test('app reads', async (t) => {
     assert.equal(asked.length, 1);
     assert.ok(got.status === 'success' && got.reads === 1 && !got.evidenceText.startsWith('Read 1') && !got.how);
   });
+  await t.test('reads that do not need one another are made together, in one model call', async () => {
+    const got = await run('Compare my two repositories and open job j3', [{ toolSlug: tools[0]!.slug, arguments: { repo: 'me/app' },
+      each: { argument: 'repo', values: ['me/app', 'me/site', 'me/shop'] }, also: [{ toolSlug: tools[2]!.slug, arguments: { job: 'j3' } }] }]);
+    assert.ok(got.status === 'success');
+    assert.equal(asked.length, 1);
+    assert.equal(searched.length, 1);
+    assert.deepEqual([...read].sort(), [tools[2]!.slug, tools[0]!.slug, tools[0]!.slug, tools[0]!.slug]);
+    assert.equal(got.reads, 4);
+    assert.match(got.evidenceText, /me\/site[\s\S]*me\/shop[\s\S]*TypeError/);
+  });
+  await t.test('every page of a list is read without asking the model again, and added up', async () => {
+    const page = (from: number, next?: string) => ({ runs: Array.from({ length: 5 }, (_, index) => ({ id: `r${from + index}`, minutes: 2 })), ...(next ? { next_page_token: next } : {}) });
+    const before = { answer: answers[tools[0]!.slug], schema: tools[0]!.inputSchema };
+    const pages = [page(0, 'p2'), page(5, 'p3'), page(10)];
+    Object.defineProperty(answers, tools[0]!.slug, { configurable: true, enumerable: true, get: () => pages.shift() });
+    Object.assign(tools[0]!, { inputSchema: { type: 'object', required: ['repo'], properties: { repo: { type: 'string' }, page_token: { type: 'string' } } } });
+    const got = await run('How many minutes did all my runs take?', [{ toolSlug: tools[0]!.slug, arguments: { repo: 'me/app' }, all: true }]);
+    Object.defineProperty(answers, tools[0]!.slug, { configurable: true, enumerable: true, writable: true, value: before.answer });
+    Object.assign(tools[0]!, { inputSchema: before.schema });
+    assert.ok(got.status === 'success');
+    assert.equal(asked.length, 1);
+    assert.equal(read.length, 3);
+    assert.match(got.evidenceText, /3 pages were read[\s\S]*exactly 15 items[\s\S]*r14/);
+    assert.equal(got.all, true);
+  });
+  await t.test('one refused read among several keeps the others and is put right once', async () => {
+    const got = await run('Runs and jobs', [{ toolSlug: tools[1]!.slug, arguments: { run: 'latest' }, also: [{ toolSlug: tools[0]!.slug, arguments: { repo: 'me/app' } }] },
+      { toolSlug: tools[1]!.slug, arguments: { run: 'r9' } }, { done: true }], tools[1]!.slug);
+    assert.ok(got.status === 'success');
+    assert.match(JSON.stringify(asked[1]), /The app refused this read: refused/);
+    assert.match(got.evidenceText, /r9/);
+  });
   await t.test('it ends when the answer is there, and when the same read would be made again', async () => {
     const first = { toolSlug: tools[0]!.slug, arguments: { repo: 'me/app' }, then: 'open the run on GitHub' };
     await run('Runs', [first, { done: true }]);

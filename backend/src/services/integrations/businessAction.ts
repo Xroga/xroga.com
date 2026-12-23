@@ -21,6 +21,7 @@ import {
   withTenantModelReservation,
 } from '../../ai/tenantModelDispatch.js';
 import {isTerminalModelFailure} from '../../ai/providerRuntime.js';
+import { SHORT_CALL_STALL_MS, stallRace } from '../../workers/stallRace.js';
 import {requireTenantContext,requireResourceOwner,type TenantContext} from '../../security/tenantContext.js';
 
 import {
@@ -837,9 +838,11 @@ async function selectActionToolAndArguments(
                     },
                   ];
 
-                const completion =
-                  await withTenantModelReservation(
+                // Only the choice is asked twice when a request is held; the action itself is carried out once, after it.
+                const completion = await stallRace((_copy, raced) =>
+                  withTenantModelReservation(
                     {
+                      raced,
                       scope:{context:input.tenantContext,userId:input.userId,connectedAccountId:'platform'},
                       payload:{messages},
 
@@ -871,13 +874,13 @@ async function selectActionToolAndArguments(
                               'none',
 
                             signal:
-                              input.signal,
+                              raced,
                             credentialOverride:dispatch.credentialOverride,
                             beforeDispatch:dispatch.beforeDispatch,
                           },
                         ),
                     },
-                  );
+                  ), input.signal ?? new AbortController().signal, SHORT_CALL_STALL_MS, isTerminalModelFailure);
 
                 /* Canonical dispatch already verified the atomic usage receipt. */
 

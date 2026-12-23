@@ -1,5 +1,5 @@
 import { OPEN_DATA_RULE } from '../openData.js';
-import { stallRace } from '../../workers/stallRace.js';
+import { SHORT_CALL_STALL_MS, stallRace } from '../../workers/stallRace.js';
 import { OWN_DEVICE_TRUTH } from './productTruth.js';
 import {
   chatCompletion,
@@ -1042,6 +1042,9 @@ export async function planSemanticRequest(
 
               totalTimeoutMs,
             ),
+
+          // The copy that is not used is given back, so the person pays for one plan.
+          hedgeDelayMs: SHORT_CALL_STALL_MS,
 
           signal:
             totalController

@@ -285,6 +285,8 @@ interface ComposioTriggerTypeResponse {
   instructions?: string;
   type?: string;
   version?: string;
+  /** The settings the event needs, as a JSON schema. */
+  config?: Record<string, unknown>;
   toolkit?: {
     slug?: string;
     name?: string;
@@ -714,6 +716,7 @@ export interface XrogaConnectTriggerType {
   instructions?: string;
   type?: string;
   version?: string;
+  config?: Record<string, unknown>;
 }
 
 export interface XrogaConnectTriggerPage {
@@ -2576,6 +2579,7 @@ export async function listComposioTriggerTypes(
         instructions: item.instructions,
         type: item.type,
         version: item.version,
+        config: item.config,
       }));
 
     return {
@@ -2639,6 +2643,13 @@ export async function upsertComposioTriggerForUser(
   },actor);
   if (!result.trigger_id?.startsWith('ti_')) throw new ComposioClientError('Xroga Connect did not return an event subscription.', { status: 502, code: 'COMPOSIO_TRIGGER_CREATE_FAILED' });
   return result.trigger_id;
+}
+
+/** Ends one event subscription of this person, as the review that started it said. The caller names only one saved on their own task. */
+export async function removeComposioTriggerForUser(tenantContext:TenantContext,triggerId:string):Promise<void>{
+  const actor=requireComposioActor(tenantContext.userId,tenantContext);
+  if(!/^ti_[A-Za-z0-9_-]{1,120}$/.test(triggerId))throw new AuthorityError('COMPOSIO_TRIGGER_SCOPE_CHANGED');
+  await composioRequest(`/trigger_instances/manage/${encodeURIComponent(triggerId)}`,{method:'DELETE'},actor);
 }
 
 export async function getComposioToolDetails(
