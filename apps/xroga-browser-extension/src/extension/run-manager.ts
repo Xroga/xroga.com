@@ -62,6 +62,8 @@ import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
 import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
 import type { SourceStats } from '@src/agent/opportunities';
 import { judgeIntent } from '@src/agent/intent-judge';
+import { neededPlaybooks } from '@src/agent/task-judge';
+import { playbookCatalog } from '@src/agent/skills';
 import { isStartOrResults } from '@src/browser-control/core/tools/web-search';
 import { AdaptiveCapacity } from './capacity';
 import { localContent } from '../local';
@@ -2224,6 +2226,7 @@ export class RunManager {
         const opportunityAnswers = new Map<string, unknown>();
         const sourcesRefused = new Map<string, string>();
         const loop = new AgentLoop({
+          pickPlaybooks: (task, signal) => neededPlaybooks(model, task, playbookCatalog(), signal),
           effort,
           timings,
           conversationId,

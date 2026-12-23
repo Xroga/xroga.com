@@ -120,3 +120,25 @@ export async function askedCount(model: ResolvedModel, task: string, signal?: Ab
     return null;
   }
 }
+
+const PLAYBOOK_SYSTEM = `You read a person's request to a browser agent, in any language, and name the playbooks from the list that the work will need.
+Reply with their ids separated by commas, or "none". Nothing else.`;
+
+/** The playbooks a request needs, read by one tool-less call; null when the call fails (nothing is then assumed). */
+export async function neededPlaybooks(model: ResolvedModel, task: string, catalog: string, signal?: AbortSignal): Promise<Set<string> | null> {
+  try {
+    const reply = await streamTurn({
+      chat: model.chat,
+      system: `${PLAYBOOK_SYSTEM}\n\n${catalog}`,
+      messages: [{ role: 'user', content: [{ type: 'text', text: cut(task, 8_000) }] } as ModelMessage],
+      maxOutputTokens: 80,
+      ...turnEffort(model, 'none'),
+      signal,
+    });
+    learnFrom(model, reply);
+    if (reply.error) return null;
+    return new Set(reply.text.toLowerCase().split(/[\s,]+/).map(w => w.replace(/^playbook:/, '').replace(/[^a-z0-9-]/g, '')).filter(Boolean));
+  } catch {
+    return null;
+  }
+}

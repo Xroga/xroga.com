@@ -43,6 +43,8 @@ import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/a
 import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
 import type { SourceStats } from '@src/agent/opportunities';
 import { judgeIntent } from '@src/agent/intent-judge';
+import { neededPlaybooks } from '@src/agent/task-judge';
+import { playbookCatalog } from '@src/agent/skills';
 import type { ResolvedModel } from '@src/agent/run';
 import { PARALLEL_TOOLS } from '@src/extension/parallel-workers';
 import { FIND_SKILL_TOOL, READ_SKILL_TOOL } from '@src/agent/skill-catalog';
@@ -256,6 +258,7 @@ async function runOne(
   const timings = new RunTimings();
   const stepsFrom = Date.now();
   const loop = new MeasuredLoop({
+          pickPlaybooks: (task, signal) => neededPlaybooks(evalModel, task, playbookCatalog(), signal),
     timings,
     conversationId: conversation.id,
     runId: 'eval',

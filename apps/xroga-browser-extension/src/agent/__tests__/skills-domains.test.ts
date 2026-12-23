@@ -127,11 +127,11 @@ describe('playbooks come from the page', () => {
     expect(pagePlaybooks('https://example.com/sheets')).toEqual([]);
   });
 
-  it('only lists what the words suggest, and each listed id can be opened', () => {
-    const index = playbookIndex('Add these rows to my spreadsheet');
-    expect(index).toContain('playbook:spreadsheet-entry');
-    expect(index.length).toBeLessThan(1500);
+  it('lists every playbook whatever the words or language, and each listed id can be opened', () => {
+    const english = playbookIndex('Add these rows to my spreadsheet');
+    expect(english).toContain('playbook:spreadsheet-entry');
+    expect(english.length).toBeLessThan(1500);
+    expect(playbookIndex('इन पंक्तियों को मेरी शीट में जोड़ो')).toBe(english);
     expect(playbookBody('playbook:spreadsheet-entry')).toContain('write_grid');
-    expect(playbookIndex('Reply to Dana')).toBe('');
   });
 });

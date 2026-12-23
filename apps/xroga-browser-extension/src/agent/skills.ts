@@ -497,10 +497,15 @@ export function playbookBody(id: string): string | undefined {
   return SKILLS.find(skill => `playbook:${skill.id}` === id)?.body;
 }
 
-/** For the system prompt: one line for each playbook the words suggest. A wrong guess costs a line, not a change of course. */
-export function playbookIndex(request: string): string {
-  const picked = skillsFor(request);
-  if (!picked.length) return '';
-  const lines = picked.map(skill => `- playbook:${skill.id}: ${skill.body.split('\n')[0]!.replace(/:$/, '')}`);
-  return `## Playbooks you may open\n\nread_skill opens one by id. Open it only if you are unsure how to do that part; it is not needed to start.\n${lines.join('\n')}`;
+/**
+ * For the system prompt: every playbook by id, in one line. Nothing is chosen from the request's words (an English word list missed every other language and
+ * decided for the model); the model opens what fits with read_skill.
+ */
+export function playbookIndex(_request?: string): string {
+  return `## Playbooks (read_skill opens one when unsure how to do that part)\n${SKILLS.map(skill => `playbook:${skill.id}`).join(', ')}`;
+}
+
+/** One line per playbook, for a model call that picks the ones a request needs. */
+export function playbookCatalog(): string {
+  return SKILLS.map(skill => `${skill.id}: ${skill.body.split('\n')[0]!.replace(/:$/, '').slice(0, 140)}`).join('\n');
 }

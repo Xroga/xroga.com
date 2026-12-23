@@ -12,7 +12,7 @@ import { SheetGuard, runSheetGuardTool } from './sheet-guard';
 import { TableStore, runTableTool, type TableMap } from './table-store';
 import { searchUrlToQuery } from './search-redirect';
 import { Coach } from './coach';
-import { SKILLS, pagePlaybooks, playbookBody } from './skills';
+import { pagePlaybooks, playbookBody } from './skills';
 import { alternativesNote } from './capability-router';
 import { lookAhead } from './navigator';
 import { discoverSiteGuides, renderSiteGuides } from './site-guides';
@@ -55,8 +55,6 @@ import type { Entry, EntryOf, GuardState, MessagePart, PermissionMode, RunStatus
 import { addUsage, ZERO_USAGE } from '@src/store/types';
 import type { AgentEvent, ToolRow } from '@src/ui/protocol';
 import { contextChars, elideStaleObservations, toModelMessages } from './context';
-import { alreadyThere, directNavigation, opensOnly, type DirectNavigation } from './direct-url';
-import {  } from './routing';
 import { BlockedQueue, challengeNote, detectChallenge } from './challenge';
 import { BATCH_TOOLS, readableStep, runPlan, withTarget, type Condition, type Step } from './batch-plan';
 
@@ -228,6 +226,8 @@ export interface Request {
 export const NO_PROGRESS_STALLS = 4;
 
 export interface LoopOptions {
+  /** The playbooks a request needs, read by the model from the request (product and eval runs pass neededPlaybooks); without it none are assumed. */
+  pickPlaybooks?: (task: string, signal: AbortSignal) => Promise<Set<string> | null>;
   /** Where the run's named tables are kept (the table tool); without it they live only for the run. */
   tables?: { load(): Promise<TableMap>; save(tables: TableMap): Promise<void> };
   /** Meaning vectors for texts, computed on the device (knowledge search by meaning). */
@@ -738,21 +738,6 @@ export class AgentLoop {
    * The first request of a run: an outline of the active shared tab, if it is an ordinary web page, attached to the
    * user's message inside the boundary; and a note when the context holds refs of an earlier run.
    */
-  /** Opens the site a request names, before the first model turn. A failure is told to the model, which then decides what to do. */
-  async #openDirect(direct: DirectNavigation): Promise<void> {
-    const intent = `Open ${direct.url}`;
-    const result = direct.newTab
-      ? await this.options.layer.call('tabs', { action: 'open', url: direct.url, intent }, this.options.signal)
-      : await this.options.layer.call('navigate', { url: direct.url, intent }, this.options.signal);
-    if (result.ok) {
-      await this.writer.appNote(`${direct.url} was opened ${direct.newTab ? 'in a new tab' : 'in the current tab'} for this request. Its outline is attached.`);
-      return;
-    }
-    await this.writer.appNote(
-      `Opening ${direct.url} before the first step failed: ${result.error?.message ?? 'unknown error'} ${result.error?.hint ?? ''}`.trim(),
-    );
-  }
-
   /** What the run did before the first model turn (opened a site, attached its outline, read pages): counted as work done. */
   readonly preActions: string[] = [];
 
@@ -774,35 +759,9 @@ ${ledger}` : ''),
     this.#requestText = asked ? userText(asked) : '';
     if (asked) this.#askedText = userText(asked);
     this.#restorePlan(branch as never);
-    const direct = asked && !earlierResults ? directNavigation(userText(asked)) : null;
-
-    // Already there: a request that only asks to open a page the active tab already shows is answered from the tab's own address,
-    // with no navigation and no model turn.
-    if (direct && !direct.newTab && opensOnly(this.#requestText)) {
-      const here = await this.options.layer.tabs().catch(() => null);
-      const shown = here?.tabs.find(t => t.tabId === here.activeTabId);
-      if (shown && alreadyThere(direct.url, shown.url)) {
-        const text = `Already open in this tab: ${shown.url}`;
-        const entry = await this.writer.message({ role: 'assistant', parts: [{ type: 'text', text }] });
-        this.options.emit({ type: 'message_end', entry: assistantDisplay(entry) });
-        return this.#end({ status: 'done', outcome: 'success', summary: text, satisfied: true });
-      }
-    }
-    if (direct) {
-      await this.#openDirect(direct);
-      this.preActions.push('navigate');
-    }
     const tabs = await this.options.layer.tabs().catch(() => null);
     const active = tabs?.tabs.find(t => t.tabId === tabs.activeTabId);
     if (!active || !/^https?:/i.test(active.url)) return;
-    // A short request that only opens something needs the list of tabs, not the page: the model decides from the addresses and
-    // either says it is already open or navigates. The page itself is read with a snapshot when a later step needs it.
-    if (!direct && opensOnly(this.#requestText) && tabs) {
-      await this.writer.appNote(
-        `Open tabs (the active one first): ${[active, ...tabs.tabs.filter(t => t.tabId !== active.tabId)].map(t => `${t.url}${t.title ? ` (${t.title})` : ''}`).join('; ')}. If a tab already is what the request asks for, say so and finish without navigating. Do not name the signed-in account unless asked.`,
-      );
-      return;
-    }
     const result = await this.options.layer.call(
       'snapshot',
       { tabId: active.tabId, mode: 'all', window: 'near' },
@@ -1859,11 +1818,6 @@ ${ledger}` : ''),
         this.#overflowStage = 0;
         const outcomes = await this.#time('tools', () => this.#runBatch(reply));
         if (signal.aborted && !outcomes.some(o => o.done)) return this.#end({ status: 'stopped' });
-        // One successful navigation that answers an opening-only request needs no second model turn to say so: the tab's final address is the proof.
-        const only = outcomes.length === 1 ? outcomes[0] : undefined;
-        if (only && !only.isError && !only.skipped && !only.done && only.call.toolName === 'navigate' && opensOnly(this.#requestText) && only.result?.page?.url) {
-          only.done = { outcome: 'success', summary: `Opened ${only.result.page.url}` };
-        }
         const end = await this.#time('finish', () => this.finishTurn(reply, outcomes));
         if (end) {
           // done's summary is the answer the user reads, written as the agent's message.
@@ -2352,7 +2306,8 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
     // Every playbook that fits the words, not only the few put into the prompt: the prompt keeps four, this decides what the extension does for the model.
     // At the start of a run the page outline is captured before the person's message is stored: nothing is decided, and nothing is remembered, until the task text exists.
     if (!task.trim()) return { audit: false, rows: false, cookies: false };
-    const ids = new Set(SKILLS.filter(k => k.when(task)).map(k => k.id));
+    // Read from the request by the model, in any language, not from an English word list (2026-12-23, founder's rule: no word triggers).
+    const ids = (await this.options.pickPlaybooks?.(task, this.options.signal).catch(() => null)) ?? new Set<string>();
     this.#intent = { audit: ids.has('seo') || ids.has('site-qa'), rows: ids.has('lead-generation') || ids.has('research'), cookies: ids.has('cookie-debug') };
     return this.#intent;
   }

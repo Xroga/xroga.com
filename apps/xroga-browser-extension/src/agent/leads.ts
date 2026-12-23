@@ -562,7 +562,8 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
   return ok(
     `leads · ${added.length} added, ${changed.length} updated; ${all.length} in the book` +
       // By kind of need, so a hunt for people who asked can count its explicit asks apart from inferred prospects.
-      `${((n = all.filter(l => l.intent === 'explicit').length) => ` (${n} explicit asks, ${all.length - n} prospects or unmarked)`)()}.` +
+      // The evidence gate: an explicit ask counts as complete only with its words, its date and a way to reach them (an e-mail with where it was published).
+      `${((asks = all.filter(l => l.intent === 'explicit' && l.stage !== STOP)) => ` (${asks.length} explicit asks, ${asks.filter(l => l.evidence && l.publishedAt && l.email && !l.emailBad).length} of them complete with their words, date and a published e-mail; ${all.length - asks.length} prospects or unmarked)`)()}.` +
       (missed ? ` ${missed} not ${action === 'update' ? 'found: list them first and pass the id' : 'saved: each needs a name, company, e-mail, phone or link'}.` : '') +
       (stopped.length ? ` ${stopped.join(', ')} asked not to be contacted: do not write to them.` : '') +
       (rows.length <= 20 ? fit([...added, ...changed].map(line)) : ''),

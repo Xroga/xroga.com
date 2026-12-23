@@ -3,7 +3,6 @@
 // Paul-Taiwo/openlisten (MIT), written here for the browser; the job-board sources follow those projects' public endpoints.
 // It only reads. Which of the results is a real prospect is the model's judgement, not a word list's.
 import type { AgentTool } from './tools';
-import { buyingSignals, signalLine } from './intent';
 
 import type { Judged, PostForJudge } from './intent-judge';
 
@@ -194,15 +193,18 @@ export const SOURCES: Record<string, Source> = {
         const buyer = obj(r.buyer);
         const contact = obj(rows(r.parties).find(p => str(obj(p).id) === str(buyer.id))?.contactPoint);
         const value = obj(tender.value);
+        // A tender whose submission deadline has passed is no longer open, whatever its stage says.
+        const ends = str(obj(tender.tenderPeriod).endDate);
+        if (ends && Date.parse(ends) < Date.now()) return null;
         return item(
           'uktenders',
           `${str(tender.title)} (${str(buyer.name)})`,
-          `${str(tender.description)} ${value.amount ? `Value ${str(value.amount)} ${str(value.currency)}.` : ''} ${str(contact.email) ? `Contact ${str(contact.email)}.` : ''}`,
+          `${str(tender.description)} ${value.amount ? `Value ${str(value.amount)} ${str(value.currency)}.` : ''} ${ends ? `Bids close ${ends.slice(0, 10)}.` : ''} ${str(contact.email) ? `Contact ${str(contact.email)}.` : ''}`,
           `https://www.contractsfinder.service.gov.uk/Notice/${str(r.id).slice(0, 36)}`,
           buyer.name,
           r.date,
         );
-      });
+      }).filter((o): o is Opportunity => o !== null);
     },
   },
   eutenders: {
@@ -273,6 +275,8 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
       queries: { type: 'array', minItems: 1, items: { type: 'string', minLength: 2, maxLength: 200 }, description: 'Short searches, each a few words' },
       sources: { type: 'array', items: { type: 'string', enum: Object.keys(SOURCES) }, description: 'Which sources; leave out for all but marketplaces (freelancer is searched only when named)' },
       sinceDays: { type: 'integer', minimum: 1, description: 'How far back to look (default 45)' },
+      forums: { type: 'array', items: { type: 'string', maxLength: 300 }, description: 'Any Discourse forums found for this business (address): searched too' },
+      feeds: { type: 'array', items: { type: 'string', maxLength: 300 }, description: 'Any sites or RSS/Atom feeds found for this business: their newest posts are read too' },
       perSource: { type: 'integer', minimum: 1, maximum: 100, description: 'Results asked of each source per query (default 25)' },
       withEmail: { type: 'boolean', description: 'Only posts that hold an email' },
       brief: { type: 'boolean', description: 'One line per post, no excerpt: many more per call' },
@@ -345,6 +349,56 @@ export interface OpportunityDeps {
   kept?: Map<string, unknown>;
 }
 
+/** A found forum or feed reads like a client-posted source: posts are kept on one matching word and ranked by the judge. */
+const sourceOf = (id: string): Source => SOURCES[id] ?? { about: id, clients: true, read: async () => [] };
+
+function originOf(v: string): string | null {
+  try {
+    const u = new URL(/^https?:\/\//.test(v) ? v : `https://${v}`);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+const tag = (xml: string, name: string) => {
+  const m = new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, 'i').exec(xml);
+  return m ? m[1]!.replace(/^<!\[CDATA\[|\]\]>$/g, '').trim() : '';
+};
+
+/** The newest posts of a feed, or of a site whose page names its feed (link rel alternate) or serves one at a usual address. */
+export async function readFeed(address: string, get: typeof fetch, deps: { signal: AbortSignal; allowed?: (url: string) => boolean }): Promise<Opportunity[]> {
+  const read = async (url: string) => {
+    if (deps.allowed && !deps.allowed(url)) throw new Error('blocked in Settings');
+    const r = await get(url, { credentials: 'omit', signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]) });
+    if (!r.ok) throw new Error(`answered ${r.status}`);
+    return { url: r.url || url, text: await r.text() };
+  };
+  let page = await read(address);
+  if (!/<(rss|feed|rdf:RDF)[\s>]/i.test(page.text.slice(0, 2000))) {
+    const named = [...page.text.matchAll(/<link\b[^>]*>/gi)].map(m => m[0]).find(l => /rel=["'][^"']*alternate/i.test(l) && /(rss|atom)\+xml/i.test(l));
+    const href = named && /href=["']([^"']+)["']/i.exec(named)?.[1];
+    const tries = href ? [new URL(href.replace(/&amp;/g, '&'), page.url).href] : ['/feed', '/rss.xml', '/atom.xml', '/index.xml', '/feed.xml'].map(p => new URL(p, page.url).href);
+    let found: typeof page | null = null;
+    for (const t of tries) {
+      try {
+        const got = await read(t);
+        if (/<(rss|feed|rdf:RDF)[\s>]/i.test(got.text.slice(0, 2000))) { found = got; break; }
+      } catch { /* the next usual address */ }
+    }
+    if (!found) throw new Error('no feed found on the site');
+    page = found;
+  }
+  const host = new URL(page.url).host;
+  const entries = [...page.text.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/gi)].map(m => m[0]);
+  return entries.map(e => {
+    const link = tag(e, 'link') || /<link\b[^>]*href=["']([^"']+)["']/i.exec(e)?.[1] || tag(e, 'guid');
+    return item(`feed ${host}`, decodeXml(tag(e, 'title')), decodeXml(tag(e, 'description') || tag(e, 'summary') || tag(e, 'content') || tag(e, 'content:encoded')), decodeXml(link), decodeXml(tag(e, 'author') || tag(e, 'dc:creator') || tag(e, 'name')), tag(e, 'pubDate') || tag(e, 'published') || tag(e, 'updated') || tag(e, 'dc:date'));
+  }).filter(o => /^https?:\/\//.test(o.url));
+}
+
+const decodeXml = (v: string) => v.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&');
+
 export async function findOpportunities(input: unknown, deps: OpportunityDeps): Promise<{ text: string; isError: boolean }> {
   const args = obj(input);
   const queries = [...new Set((Array.isArray(args.queries) ? args.queries : []).map(q => str(q).trim()).filter(q => q.length >= 2))];
@@ -401,7 +455,34 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     ),
   );
 
-  const candidates = groups.flat();
+  // Places the model found for this business, beyond the built-in sources: any Discourse forum (its own search) and any site's feed. A feed address is a
+  // way to read posts, never a buyer itself. The FeedScout (MIT) idea of finding a site's feed from its page, written here.
+  const forums = [...new Set((Array.isArray(args.forums) ? args.forums : []).map(f => originOf(str(f))).filter(Boolean))] as string[];
+  const feeds = [...new Set((Array.isArray(args.feeds) ? args.feeds : []).map(f => str(f).trim()).filter(f => /^https?:\/\//.test(f)))];
+  const extra = await Promise.all([
+    ...forums.flatMap(origin =>
+      queries.map(async query => {
+        try {
+          const found = obj(await ask(`${origin}/search.json?q=${enc(`${query} after:${since.toISOString().slice(0, 10)} order:latest`)}`));
+          const titles = new Map(rows(found.topics).map(t => [str(obj(t).id), str(obj(t).title)]));
+          return rows(found.posts).map(p => ({ ...item(`forum ${new URL(origin).host}`, titles.get(str(p.topic_id)) ?? '', p.blurb, `${origin}/t/${str(p.topic_id)}/${str(p.post_number)}`, p.username, p.created_at), query }));
+        } catch (error) {
+          failed.set(new URL(origin).host, error instanceof Error ? error.message : 'no answer');
+          return [];
+        }
+      }),
+    ),
+    ...feeds.map(async address => {
+      try {
+        const posts = await readFeed(address, get, deps);
+        return posts.filter(o => !o.posted || o.posted >= since.toISOString().slice(0, 10)).flatMap(o => queries.map(query => ({ ...o, query })));
+      } catch (error) {
+        failed.set(address, error instanceof Error ? error.message : 'no answer');
+        return [];
+      }
+    }),
+  ]);
+  const candidates = [...groups.flat(), ...extra.flat()];
   const found = new Map<string, number>();
   const corpus = [...new Map(candidates.map(o => [o.url, `${o.title} ${o.text}`.toLowerCase()])).values()];
   const weight = (word: string): number => {
@@ -413,7 +494,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const unique = candidates
     .flatMap(o => {
       const { score, at } = closeness(o.tags ? `${o.title} ${o.tags}` : o.title, o.text, o.query, weight);
-      return score >= (SOURCES[o.source].clients ? A_WORD : CLOSE_ENOUGH) ? [{ ...o, score, at }] : [];
+      return score >= (sourceOf(o.source).clients ? A_WORD : CLOSE_ENOUGH) ? [{ ...o, score, at }] : [];
     })
     // The closest first, so of two copies of a post the better match is the one kept.
     .sort((a, b) => b.score - a.score || (b.posted ?? '').localeCompare(a.posted ?? ''))
@@ -451,7 +532,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   // sight: client hunting is many kinds of places, and the model sees all of them that answered.
   const bySource = new Map<string, typeof fresh>();
   for (const o of fresh) bySource.set(o.source, [...(bySource.get(o.source) ?? []), o]);
-  const order = [...bySource.keys()].sort((a, b) => Number(!!SOURCES[b].clients) - Number(!!SOURCES[a].clients) || (bySource.get(b)![0]!.score - bySource.get(a)![0]!.score));
+  const order = [...bySource.keys()].sort((a, b) => Number(!!sourceOf(b).clients) - Number(!!sourceOf(a).clients) || (bySource.get(b)![0]!.score - bySource.get(a)![0]!.score));
   const all: typeof fresh = [];
   if (judgedCount) all.push(...fresh);
   else for (let round = 0; all.length < fresh.length; round++) for (const id of order) { const o = bySource.get(id)![round]; if (o) all.push(o); }
@@ -466,8 +547,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
       `${shown + 1}. [${o.source}${o.posted ? ` · ${o.posted}` : ''}${o.author ? ` · ${o.author}` : ''}] ${o.title}`.trim(),
       ...(o.judged ? [`   intent ${o.judged.intent} · ${o.judged.kind.replace(/_/g, ' ')}: ${o.judged.reason}`] : []),
       `   ${o.url}`,
-      ...(emails.length ? [`   emails: ${emails.join(', ')}`] : SOURCES[o.source].reach ? [`   contact: ${SOURCES[o.source].reach}`] : []),
-      ...(!brief && signalLine(buyingSignals(`${o.title} ${o.text}`, o.posted, new Date(now))) ? [`   ${signalLine(buyingSignals(`${o.title} ${o.text}`, o.posted, new Date(now)))}`] : []),
+      ...(emails.length ? [`   emails: ${emails.join(', ')}`] : sourceOf(o.source).reach ? [`   contact: ${sourceOf(o.source).reach}`] : []),
       // A long post is shown around the words that matched.
       ...(o.text && !brief ? [`   ${o.text.slice(Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)), Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)) + TEXT_CHARS)}`] : []),
     ].join('\n');

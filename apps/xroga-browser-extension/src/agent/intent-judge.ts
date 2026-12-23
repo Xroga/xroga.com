@@ -19,6 +19,7 @@ export const INTENT_KINDS = [
   'business_change', // opening, launching, expanding, funding
   'seller', // offers the same service or promotes their own product
   'closed', // already found someone, filled, expired
+  'suspicious', // upfront fees, credentials, mass e-mail collection, impersonation: held for review, never offered as a client
   'unrelated',
 ] as const;
 export type IntentKind = (typeof INTENT_KINDS)[number];
@@ -42,7 +43,7 @@ const POST_CHARS = 700;
 export function intentSystem(offer: string): string {
   return `You sort public posts for a person who sells: ${offer.slice(0, 800)}
 
-For each post decide what its author wants, from the author's own words, in any language:
+For each post decide what its author wants, from the author's own words, in any language. Judge the need, not the wording: a post describing a problem this work solves counts even when it never names the service. In a thread, judge the post's own author, not the people who replied.
 - asks_for_service: wants someone to do this kind of work for them now.
 - asks_recommendation: asks who or which provider to use for it.
 - asks_quote: asks what it would cost or for proposals.
@@ -53,8 +54,9 @@ For each post decide what its author wants, from the author's own words, in any 
 - business_change: opening, launching, expanding or funded, so it may need this soon.
 - seller: offers this service or promotes their own product, a freelancer looking for work, an agency advertising.
 - closed: already hired someone, filled, expired or removed.
+- suspicious: asks providers to pay a fee to apply, asks for passwords or account access, collects many providers' e-mails in public, poses as a known company, or copies another brief with different contacts. A solo person or a new account without a website is not suspicious by that alone.
 - unrelated: anything else, and any post about a different kind of work than the person sells, whatever its form (a tender, a hire, a request).
-intent is 0-100: how strongly the author wants to buy what the person sells right now (asks_for_service with a clear fit 80-100; asks_recommendation, asks_quote, replacing_vendor, urgent_problem, outsourcing 60-95 by fit; hiring_staff 30-60; business_change 20-50; seller, closed, unrelated 0-15).
+intent is 0-100: how strongly the author wants to buy what the person sells right now (asks_for_service with a clear fit 80-100; asks_recommendation, asks_quote, replacing_vendor, urgent_problem, outsourcing 60-95 by fit; hiring_staff 30-60; business_change 20-50; seller, closed, suspicious, unrelated 0-15).
 Reply with one line per post and nothing else: number|intent|kind|reason (reason under 15 words).`;
 }
 
@@ -67,7 +69,7 @@ export function intentPrompt(posts: PostForJudge[]): string {
 /** A score for a kind when the reply leaves the number out. */
 const KIND_INTENT: Record<IntentKind, number> = {
   asks_for_service: 85, asks_recommendation: 75, asks_quote: 75, replacing_vendor: 70, urgent_problem: 75, outsourcing: 70,
-  hiring_staff: 45, business_change: 35, seller: 5, closed: 5, unrelated: 5,
+  hiring_staff: 45, business_change: 35, seller: 5, closed: 5, suspicious: 5, unrelated: 5,
 };
 
 /**
