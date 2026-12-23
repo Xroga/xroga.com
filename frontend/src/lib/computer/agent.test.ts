@@ -376,3 +376,30 @@ test('what was opened only to work in is closed at the end; what was shown, or w
     tool: async (name, args) => { if (name === 'window') { closed.push(args); return { ok: true, result: {} }; } return { ok: true, result: { window: 'x', number: 40 + turn, wasOpen: turn === 3 } }; } }, new AbortController().signal);
   assert.deepEqual(closed, [{ window: '(window 41)', action: 'close' }]);
 });
+
+const edits = async (allowed: boolean, second = 'a.py') => {
+  const edit = (path: string, find: string) => ({ tool: 'edit', args: { path, find, text: 'x' } });
+  const replies: Reply[] = [{ ...edit('a.py', '1'), next: [edit(second, '2'), edit('a.py', '3')] }, edit('a.py', '4'), { done: 'ok', status: 'partial' }];
+  const asked: string[] = [];
+  const done: unknown[] = [];
+  await runTask({
+    step: async () => replies.shift() ?? { done: 'ok', status: 'partial' },
+    tool: async (_name, args, approved) => { if (approved) done.push(args); return approved ? { ok: true, result: { edited: true } } : { ok: false, needsApproval: true }; },
+    approve: async (name, args) => { asked.push(shown(name, args)); return allowed; },
+    onStep: () => undefined,
+    pause: async () => undefined,
+  }, new AbortController().signal);
+  return { asked, done };
+};
+
+test('changes to one file in one reply are one question that says how many, and the next reply asks again', async () => {
+  const { asked, done } = await edits(true);
+  assert.deepEqual(asked, ['Edit a.py (3 changes)', 'Edit a.py']);
+  assert.deepEqual(done.map(args => (args as { find: string }).find), ['1', '2', '3', '4']);
+  assert.ok(done.every(args => !('changes' in (args as object))), 'the count is for the card only');
+});
+
+test('another file in the same reply is still asked about, and a refusal is never turned into a yes', async () => {
+  assert.deepEqual((await edits(true, 'b.py')).asked.slice(0, 2), ['Edit a.py (2 changes)', 'Edit b.py']);
+  assert.deepEqual((await edits(false)).done, []);
+});

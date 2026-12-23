@@ -119,6 +119,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   // Which computer it happens on is part of what is approved.
   if (typeof args.on === 'string' && args.on) { const { on, ...rest } = args; return `On ${on}: ${describeCall(name, rest)}`; }
   // What is approved must be everything that will run: a program's arguments are part of it.
+  if (name === 'edit' && Number(args.changes) > 1) return `Edit ${path} (${Number(args.changes)} changes)`;
   if (name === 'open') return `Open: ${String(args.target ?? '')}${args.args ? ` with arguments: ${String(args.args)}` : ''}`;
   if (name === 'run') return `${args.admin === true ? 'Run as administrator' : 'Run'}: ${String(args.command ?? '')}`;
   if (name === 'type') return `Type into ${String(args.window ?? '')}: ${String(args.text ?? '')}`;
@@ -257,10 +258,19 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let challenged = false;
   // Calls may run side by side, but the person is asked about one thing at a time.
   let asking: Promise<unknown> = Promise.resolve();
+  /** The changes to one file that a single reply holds are one question: the card says how many, and the answer is for exactly those. */
+  let answered: { what: string; left: number; allowed: boolean } | undefined;
   const approve = (name: string, args: Record<string, unknown>) => {
     const answer = asking.then(async () => {
+      const what = describeCall(name, args);
+      if (name === 'edit' && answered?.what === what && answered.left > 0) { answered.left -= 1; return answered.allowed; }
+      const more = name === 'edit' ? queue.filter(line => 'tool' in line && line.tool === 'edit' && describeCall('edit', line.args ?? {}) === what).length : 0;
       const from = now();
-      try { return await deps.approve(name, args, signal); } finally { clock.person += now() - from; }
+      try {
+        const allowed = await deps.approve(name, more ? { ...args, changes: more + 1 } : args, signal);
+        answered = { what, left: more, allowed };
+        return allowed;
+      } finally { clock.person += now() - from; }
     });
     asking = answer.catch(() => undefined);
     return answer;
@@ -463,7 +473,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       return `${badge ? `${badge}\n\n` : ''}${reply.done}${record}`;
     }
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');
-    if (!queued) queue = [...reply.next ?? []];
+    if (!queued) { queue = [...reply.next ?? []]; answered = undefined; }
     if (reply.check && !queued) {
       if (reply.check.right && results.missing().length) await lookFor();
       const note = results.judge(reply.check, [reply, ...reply.also ?? [], ...queue].flatMap(function tools(line): string[] { return 'each' in line ? line.do.flatMap(tools) : [String((line as Call).tool)]; }));
