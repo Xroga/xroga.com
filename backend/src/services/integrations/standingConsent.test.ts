@@ -83,3 +83,15 @@ test('the planner app description reaches app search only without private detail
     assert.equal(check(42), null);
   }
 });
+
+// Real Slack names from the live run (2026-12-23): plural verbs must read like their base word.
+test('plural and past verb forms are sorted like the base word', async () => {
+  const { classifyComposioToolRisk, verbForms } = await import('./composioClient.js');
+  assert.equal(classifyComposioToolRisk('SLACK_DELETES_A_MESSAGE_FROM_A_CHAT'), 'destructive');
+  assert.equal(classifyComposioToolRisk('SLACK_UPDATES_A_SLACK_MESSAGE'), 'write');
+  assert.ok(verbForms('UPDATES').includes('UPDATE') && verbForms('DELETED').includes('DELETE') && verbForms('ADDED').includes('ADD'));
+  assert.deepEqual(verbForms('ACCESS'), ['ACCESS']);
+  const auto = (slug: string) => runsWithoutAsking({ toolkit: slug.split('_')[0]!.toLowerCase(), toolSlug: slug, risk: classifyComposioToolRisk(slug), arguments: {} }, 'full_access');
+  assert.equal(auto('NOTION_UPDATES_PAGE'), true);
+  assert.equal(auto('SLACK_DELETES_A_MESSAGE_FROM_A_CHAT'), false);
+});

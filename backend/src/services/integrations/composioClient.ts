@@ -1375,10 +1375,22 @@ function mapCatalogToolkit(
   };
 }
 function toolTokens(toolSlug: string): string[] {
+  // Each word also counts in its base form, so "UPDATES", "DELETED" or "CREATING" read as UPDATE, DELETE, CREATE
+  // (seen live: SLACK_UPDATES_A_SLACK_MESSAGE and SLACK_DELETES_A_MESSAGE_FROM_A_CHAT were "unknown").
   return toolSlug
     .toUpperCase()
     .split(/[^A-Z0-9]+/g)
-    .filter(Boolean);
+    .filter(Boolean)
+    .flatMap(verbForms);
+}
+
+/** A word with its plain verb forms: UPDATES -> UPDATE, DELETED -> DELETE, CREATING -> CREATE, ADDED -> ADD. */
+export function verbForms(word: string): string[] {
+  const forms = new Set([word]);
+  if (word.length > 4 && word.endsWith('S') && !word.endsWith('SS')) { forms.add(word.slice(0, -1)); if (word.endsWith('ES')) forms.add(word.slice(0, -2)); }
+  if (word.length > 4 && word.endsWith('ED')) { forms.add(word.slice(0, -1)); forms.add(word.slice(0, -2)); if (/([A-Z])\1ED$/.test(word)) forms.add(word.slice(0, -3)); }
+  if (word.length > 5 && word.endsWith('ING')) { forms.add(word.slice(0, -3)); forms.add(word.slice(0, -3) + 'E'); }
+  return [...forms];
 }
 
 const DESTRUCTIVE_TOKENS = new Set([

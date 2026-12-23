@@ -6,6 +6,7 @@
  * A reader who picks "Full access" in the chat bar (owner decision, 2026-12-08) is asked only about money.
  */
 import type { PluginPermissionMode } from './pluginPermissionPolicy.js';
+import { verbForms } from './composioClient.js';
 
 const EVERYDAY = new Set(['CREATE', 'UPDATE', 'PATCH', 'PUT', 'RESTORE', 'UNTRASH', 'EDIT', 'MODIFY', 'ADD', 'SET', 'SAVE', 'RENAME', 'MOVE', 'UPLOAD', 'WRITE', 'DUPLICATE', 'COPY', 'APPEND', 'INSERT', 'DRAFT', 'MARK', 'STAR', 'PIN', 'LABEL']);
 
@@ -45,9 +46,10 @@ export function runsWithoutAsking(
   if (mode !== 'no_ask' && (mode !== 'full_access' || plan.risk !== 'write')) return false;
   // Xroga's own paid and publishing steps are never ordinary app edits.
   if (/^(?:xroga|zurelay|parallel)/i.test(plan.toolkit)) return false;
+  // Plain verb forms count too (UPDATES -> UPDATE, DELETES -> DELETE), the same as the risk classifier.
   const words = plan.toolSlug.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
   // The first word names the app, such as GMAIL_ or SLACK_, not what is done.
-  const action = words.slice(1);
+  const action = words.slice(1).flatMap(verbForms);
   if (mode === 'no_ask') return !MONEY_APPS.test(plan.toolkit) && !action.some(word => MONEY.test(word));
   // A draft reaches no one until it is sent: its EMAIL/MESSAGE/REPLY words do not make it communication. Sending still asks,
   // and a draft whose arguments already name other people still asks (reachesOthers).
