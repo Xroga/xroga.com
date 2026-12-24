@@ -63,7 +63,17 @@
     "frontend/src/lib/computer/history.ts",
     "frontend/src/lib/work/leases.test.ts",
     "frontend/src/lib/work/leases.ts",
-    "supabase/migrations/20261224150000_computer_operations.sql"
+    "supabase/migrations/20261224150000_computer_operations.sql",
+    "frontend/src/lib/chatRunControl.ts",
+    "frontend/src/lib/computer/buildWorker.ts",
+    "frontend/src/lib/computer/handoff.ts",
+    "frontend/src/lib/computer/keptWork.test.ts",
+    "frontend/src/lib/computer/keptWork.ts",
+    "frontend/src/lib/computer/saveBuild.ts",
+    "frontend/src/lib/computer/mac.test.ts",
+    "backend/src/ai/zurelayRepeatUsage.test.ts",
+    "backend/src/ai/zurelayWire.ts",
+    "frontend/src/lib/computer/runAttached.test.ts"
   ],
   "decisions": {
     "keep": [
