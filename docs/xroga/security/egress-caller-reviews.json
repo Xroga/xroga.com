@@ -195,7 +195,7 @@
     {
       "id": "038ced12b0f74e8d5e0f",
       "callSha256": "bbbf26a58be8e30ace8fcfaac921075adab2a85ca44b5d5b7c9f48a7ec48c8f3",
-      "sourceFileSha256": "c3a5b0d68c98defcf2234166b5d853b7ac15f5e9a6d7be27b2e7e8b104c91431",
+      "sourceFileSha256": "a3e0062155e8f791dc1e6981f398b9eb37d92a628b55864dc09cf6ec0ee8b645",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_PROVIDER_ENDPOINT_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "THREE_UPSTREAM_SDK_TENANT_ACCOUNT_AUTHORITY_AND_DATA_OBLIGATIONS_REMAIN_PENDING",
@@ -203,19 +203,12 @@
         {
           "path": "backend/src/ai/providerPolicy.ts",
           "marker": "assertModelProviderDestination",
-          "sha256": "4438bad4524725c5afb48a9da2ea69d0b480465038551346ed4cf1433e9cae59",
-          "reboundOnBranch": {
-            "previousSha256": "c496870604060d04ede920af1a8b06e67ad0749c8330788568f96f4a0d6dea9f"
-          }
+          "sha256": "4438bad4524725c5afb48a9da2ea69d0b480465038551346ed4cf1433e9cae59"
         },
         {
           "path": "backend/src/ai/openaiCompat.egress.test.ts",
           "marker": "real SDK completion and streaming use only the approved endpoint and refuse redirects",
-          "sha256": "86c0209695109de2ea4679cb061371fd7bad9f3bedd7accabf7a044d68460e6e",
-          "reboundOnBranch": {
-            "previousSha256": "34bd84f5aacee796d3dfa2ff83cfd227a24c41d19fc50c4c51abf88fd6e80a46",
-            "note": "Re-bound 2026-11-27: added the early-display test; the reviewed redirect-refusal assertions are unchanged."
-          }
+          "sha256": "2d090cd030ae0e5345d8826568db1f801c119d4d8233c6fb97533cf46a29619e"
         },
         {
           "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
@@ -225,10 +218,7 @@
         {
           "path": "backend/src/ai/modelRedirectFallback.security.test.ts",
           "marker": "real SDK redirects cannot become retries or another provider fallback",
-          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c",
-          "reboundOnBranch": {
-            "previousSha256": "36172e6c457b960779d04020748d18cd13cee96dd131aceb07a7d2a6e729ff11"
-          }
+          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
         }
       ],
       "previousGenericSdkReview": {
@@ -329,6 +319,18 @@
       "liveMergeRebind": {
         "priorSourceSha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "c3a5b0d68c98defcf2234166b5d853b7ac15f5e9a6d7be27b2e7e8b104c91431",
+        "previousCallSha256": "bbbf26a58be8e30ace8fcfaac921075adab2a85ca44b5d5b7c9f48a7ec48c8f3",
+        "previousEvidenceSha256": [
+          "4438bad4524725c5afb48a9da2ea69d0b480465038551346ed4cf1433e9cae59",
+          "86c0209695109de2ea4679cb061371fd7bad9f3bedd7accabf7a044d68460e6e",
+          "3fbd46331cf7c47c880e005eeab5f221ff4d5d5ccd50e5ecab4da5568118e08f",
+          "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
+        ],
+        "review": "Read de59dd003..HEAD (82a6af2e3, 315dcd476, 07eda1f4d, 60ef13229; e56605bc5 and 1a185eff3 too). Destinations stay the fixed provider allowlist built by createModelProviderClient; the total request timeout becomes a silence watchdog that aborts a stream with no bytes for the limit, so a slow live answer is no longer cut, while spend stays bounded by the reservation made before the call. Streams cut before finishing settle an owner-keyed estimate capped at the reservation. Thinking is turned off for the fixed effort modes. No credential, header or destination change.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -390,9 +392,9 @@
       }
     },
     {
-      "id": "eae67182cbfc4c6f9091",
+      "id": "fdd267e2bdbe455ca637",
       "callSha256": "8dd30df44a4f89a7f1a994404d767095242ebbcc37d5db91115c26657a33b28c",
-      "sourceFileSha256": "6d61d603fb3585e28e8fd6ccfbc0077d21ccd55452439a819e4b0f621a28c7da",
+      "sourceFileSha256": "456490c4b4fc968834f64d0d205a220182cda2ddc8386a29172bb9996e12a5ae",
       "disposition": "VERIFIED_GUARD",
       "trust": "URL_TRANSPORT_BOUNDARY_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
       "tenantAuthority": "EXISTING_CALLER_REQUIREMENTS_RETAINED_NOT_CERTIFIED_BY_URL_TEST",
@@ -400,25 +402,32 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
-          "namedPhotosRebinding": {
-            "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
-          },
-          "builderRouteRebinding": {
-            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
-            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
-          }
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
           "marker": "DNS admits no mixed private answers",
           "sha256": "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
+        },
+        {
+          "path": "backend/src/lib/deployVerify.ts",
+          "marker": "get: (url: string) => boundedPublicGet(url,{maxBytes:1024*1024,timeoutMs:12_000,maxRedirects:3,allowHttpErrors:true})",
+          "sha256": "456490c4b4fc968834f64d0d205a220182cda2ddc8386a29172bb9996e12a5ae"
+        },
+        {
+          "path": "backend/src/lib/deployVerify.test.ts",
+          "marker": "an unsafe address or wait is refused without any request",
+          "sha256": "c17e565a5c450ed07654f0905d8f506d6fc47c2eb5554ece6decc92b49c9dd0c"
         }
       ],
-      "centralGetCancellationContinuation": "docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json"
+      "centralGetCancellationContinuation": "docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json",
+      "securityRereview20261224": {
+        "previousId": "eae67182cbfc4c6f9091",
+        "previousCallSha256": "8dd30df44a4f89a7f1a994404d767095242ebbcc37d5db91115c26657a33b28c",
+        "previousSourceFileSha256": "6d61d603fb3585e28e8fd6ccfbc0077d21ccd55452439a819e4b0f621a28c7da",
+        "review": "The same boundedPublicGet check of a published site moved from verifyLivePreviewUrl into deployVerifyTiming.get so tests can replace it; same limits (1 MiB, 12 s, 3 redirects) and the same public-address admission. The id changed only because the enclosing scope changed.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "id": "cd9013aa3fb869fdac91",
@@ -815,7 +824,7 @@
     {
       "id": "31380a8d5b9454a98a98",
       "callSha256": "8e82b633686ef353d4c6db063a70a5772fcf9350245bec5da9d8d86dc9cc769a",
-      "sourceFileSha256": "c3a5b0d68c98defcf2234166b5d853b7ac15f5e9a6d7be27b2e7e8b104c91431",
+      "sourceFileSha256": "a3e0062155e8f791dc1e6981f398b9eb37d92a628b55864dc09cf6ec0ee8b645",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_JSON_SDK_DISPATCH_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_OR_EXISTING_BOUNDED_ANONYMOUS_GUEST_LEASE_EACH_WIRE_RECHECKS_CURRENT_BINDING_COMPLETION_REQUIRES_SETTLEMENT_AND_ATOMIC_RECEIPT_OR_VERIFIED_CONSERVATIVE_GUEST_BUDGET_NO_RAW_ID_OR_CALLBACK_AUTHORITY",
@@ -823,28 +832,17 @@
         {
           "path": "backend/src/ai/genericSdkAdmission.test.ts",
           "marker": "31380a8d5b9454a98a98",
-          "sha256": "04eadb96dd91a21c26241a4e532fb136cfa60287b7b7adf305dd96486e5ab852",
-          "reboundOnBranch": {
-            "previousSha256": "3a3096915aaee0b27d14c17afce3c9a90960d18e9941883a5773c07431d1a6b0"
-          }
+          "sha256": "04eadb96dd91a21c26241a4e532fb136cfa60287b7b7adf305dd96486e5ab852"
         },
         {
           "path": "docs/xroga/evidence/command-010/integration-20261029/tenantModelDispatch.test.ts-AT-3266b788.txt",
           "marker": "Exactly one canonical atomic receipt per completion",
-          "sha256": "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d",
-          "reboundOnBranch": {
-            "previousSha256": "0e0c34ac9ba880a018e9a791d2b414e73170d493826609b934c25277d93d46f4",
-            "note": "Re-bound 2026-11-05: the fixture environment gained ZURELAY_STREAM_USAGE_VERIFIED=1 so the test still exercises the streaming transport after Zurelay answers moved to a single verified response by default; reviewed assertions are unchanged."
-          }
+          "sha256": "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d"
         },
         {
           "path": "backend/src/ai/operationsSdkAdmission.test.ts",
           "marker": "No unauthorized retry, fallback or unaccounted publication",
-          "sha256": "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512",
-          "reboundOnBranch": {
-            "previousSha256": "0bb5380368539941b9169d78c90cfcdab4d1b6636b4f19dd7b40e4704be6f049",
-            "note": "Re-bound 2026-11-05: the fixture environment gained ZURELAY_STREAM_USAGE_VERIFIED=1 so the test still exercises the streaming transport after Zurelay answers moved to a single verified response by default; reviewed assertions are unchanged."
-          }
+          "sha256": "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512"
         },
         {
           "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
@@ -854,10 +852,7 @@
         {
           "path": "backend/src/ai/modelRedirectFallback.security.test.ts",
           "marker": "real SDK redirects cannot become retries or another provider fallback",
-          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c",
-          "reboundOnBranch": {
-            "previousSha256": "36172e6c457b960779d04020748d18cd13cee96dd131aceb07a7d2a6e729ff11"
-          }
+          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
         }
       ],
       "beforeRealRedirectFix": {
@@ -929,12 +924,25 @@
       "liveMergeRebind": {
         "priorSourceSha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "c3a5b0d68c98defcf2234166b5d853b7ac15f5e9a6d7be27b2e7e8b104c91431",
+        "previousCallSha256": "8e82b633686ef353d4c6db063a70a5772fcf9350245bec5da9d8d86dc9cc769a",
+        "previousEvidenceSha256": [
+          "04eadb96dd91a21c26241a4e532fb136cfa60287b7b7adf305dd96486e5ab852",
+          "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d",
+          "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512",
+          "3fbd46331cf7c47c880e005eeab5f221ff4d5d5ccd50e5ecab4da5568118e08f",
+          "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
+        ],
+        "review": "Read de59dd003..HEAD (82a6af2e3, 315dcd476, 07eda1f4d, 60ef13229; e56605bc5 and 1a185eff3 too). Destinations stay the fixed provider allowlist built by createModelProviderClient; the total request timeout becomes a silence watchdog that aborts a stream with no bytes for the limit, so a slow live answer is no longer cut, while spend stays bounded by the reservation made before the call. Streams cut before finishing settle an owner-keyed estimate capped at the reservation. Thinking is turned off for the fixed effort modes. No credential, header or destination change.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "id": "9c345e07b723c086440e",
       "callSha256": "6eb08ff947aaf655cbb9fac9f4af25c6e8fcb622517fc4343327edaf39a6eca9",
-      "sourceFileSha256": "c3a5b0d68c98defcf2234166b5d853b7ac15f5e9a6d7be27b2e7e8b104c91431",
+      "sourceFileSha256": "a3e0062155e8f791dc1e6981f398b9eb37d92a628b55864dc09cf6ec0ee8b645",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_SSE_SDK_DISPATCH_AND_DEFERRED_ACCOUNTED_PUBLICATION_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_EACH_WIRE_RECHECKS_CURRENT_OWNER_PROJECT_RUN_CREDENTIAL_AUTHORITY_BINDING_NO_PUBLIC_DELTAS_UNTIL_SETTLEMENT_AND_EXACT_ATOMIC_RECEIPT_CANCELLATION_REVOCATION_AND_PUBLICATION_FAILURE_CANNOT_RETRY_MODEL",
@@ -942,28 +950,17 @@
         {
           "path": "backend/src/ai/genericSdkAdmission.test.ts",
           "marker": "9c345e07b723c086440e",
-          "sha256": "04eadb96dd91a21c26241a4e532fb136cfa60287b7b7adf305dd96486e5ab852",
-          "reboundOnBranch": {
-            "previousSha256": "3a3096915aaee0b27d14c17afce3c9a90960d18e9941883a5773c07431d1a6b0"
-          }
+          "sha256": "04eadb96dd91a21c26241a4e532fb136cfa60287b7b7adf305dd96486e5ab852"
         },
         {
           "path": "docs/xroga/evidence/command-010/integration-20261029/tenantModelDispatch.test.ts-AT-3266b788.txt",
           "marker": "No successful stream publication without settlement and a valid atomic receipt",
-          "sha256": "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d",
-          "reboundOnBranch": {
-            "previousSha256": "0e0c34ac9ba880a018e9a791d2b414e73170d493826609b934c25277d93d46f4",
-            "note": "Re-bound 2026-11-05: the fixture environment gained ZURELAY_STREAM_USAGE_VERIFIED=1 so the test still exercises the streaming transport after Zurelay answers moved to a single verified response by default; reviewed assertions are unchanged."
-          }
+          "sha256": "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d"
         },
         {
           "path": "backend/src/ai/operationsSdkAdmission.test.ts",
           "marker": "No unauthorized retry, fallback or unaccounted publication",
-          "sha256": "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512",
-          "reboundOnBranch": {
-            "previousSha256": "0bb5380368539941b9169d78c90cfcdab4d1b6636b4f19dd7b40e4704be6f049",
-            "note": "Re-bound 2026-11-05: the fixture environment gained ZURELAY_STREAM_USAGE_VERIFIED=1 so the test still exercises the streaming transport after Zurelay answers moved to a single verified response by default; reviewed assertions are unchanged."
-          }
+          "sha256": "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512"
         },
         {
           "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
@@ -973,10 +970,7 @@
         {
           "path": "backend/src/ai/modelRedirectFallback.security.test.ts",
           "marker": "real SDK redirects cannot become retries or another provider fallback",
-          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c",
-          "reboundOnBranch": {
-            "previousSha256": "36172e6c457b960779d04020748d18cd13cee96dd131aceb07a7d2a6e729ff11"
-          }
+          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
         }
       ],
       "beforeRealRedirectFix": {
@@ -1048,6 +1042,19 @@
       "liveMergeRebind": {
         "priorSourceSha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "c3a5b0d68c98defcf2234166b5d853b7ac15f5e9a6d7be27b2e7e8b104c91431",
+        "previousCallSha256": "6eb08ff947aaf655cbb9fac9f4af25c6e8fcb622517fc4343327edaf39a6eca9",
+        "previousEvidenceSha256": [
+          "04eadb96dd91a21c26241a4e532fb136cfa60287b7b7adf305dd96486e5ab852",
+          "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d",
+          "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512",
+          "3fbd46331cf7c47c880e005eeab5f221ff4d5d5ccd50e5ecab4da5568118e08f",
+          "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
+        ],
+        "review": "Read de59dd003..HEAD (82a6af2e3, 315dcd476, 07eda1f4d, 60ef13229; e56605bc5 and 1a185eff3 too). Destinations stay the fixed provider allowlist built by createModelProviderClient; the total request timeout becomes a silence watchdog that aborts a stream with no bytes for the limit, so a slow live answer is no longer cut, while spend stays bounded by the reservation made before the call. Streams cut before finishing settle an owner-keyed estimate capped at the reservation. Thinking is turned off for the fixed effort modes. No credential, header or destination change.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -3185,7 +3192,7 @@
     {
       "id": "c09bb8607fa4d00f23b7",
       "callSha256": "0f007db3755a07e13dfaf95ef36d99a6884d9a3cc3101513301f73201bd21224",
-      "sourceFileSha256": "f5f9fef467977ab1bebaa6f50a3ea857cebc18b4c5d334c2e945bd198124e0f2",
+      "sourceFileSha256": "c37a743c509ea8a591c45faec3ad3b9b784197cba4c6921d9f52045290075459",
       "disposition": "VERIFIED_GUARD",
       "trust": "CONFIGURED_FIRST_PARTY_API_ORIGIN_ONLY_NO_REDIRECT_OR_CREDENTIAL_BODY_FORWARDING",
       "tenantAuthority": "EXISTING_BROWSER_SESSION_TOKEN_OR_GUEST_SESSION_ONLY_BACKEND_MUST_ENFORCE_ORIGINAL_ISSUED_ACTOR_OWNER_AND_ACTION_AUTHORITY_NO_UPSTREAM_PROMOTION",
@@ -3389,6 +3396,22 @@
         "previousSha256": "f5f9fef467977ab1bebaa6f50a3ea857cebc18b4c5d334c2e945bd198124e0f2",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "f5f9fef467977ab1bebaa6f50a3ea857cebc18b4c5d334c2e945bd198124e0f2",
+        "previousCallSha256": "0f007db3755a07e13dfaf95ef36d99a6884d9a3cc3101513301f73201bd21224",
+        "previousEvidenceSha256": [
+          "b830330a137571a774d5a46c65ebcef8355ae089fd89c3b0ccd082cde90305bf",
+          "e244b59132edabfd89f1f7bd338d8aaddf7a7c14b632b3ea72cb653b273e12e5",
+          "8ff4e33b2cd2742d55650800c74e25b3288c8a3bcb50948fd296eb5dbacdaaa5",
+          "4825338b4f68e7420129d25f7a6e935f01ffde21f2a85cc7622b8be117776e54",
+          "5f03c9501cb27d1c95aa08e44652d072e8d59a0a26027bdecee6a3dbd62eda6d",
+          "9fb422a7a7194cd138f0a004650e1426f374ade514982f00e7ce17209a591c7e",
+          "56179d982c91be56551bcfcea3f4c9fc6c658ab80f07e9153d96e3de840037a0",
+          "954f8ebae9fda01e6675124cdbd6910ed96660136f425bb1f15ac459d49f4481"
+        ],
+        "review": "Read ad71ecb6d..HEAD (efaa7e027, f3e46143f, 82b34eb83, aa2fdb956, 8f298eb68): device and computer-connected fields are display hints only (the server re-checks device keys), and GitHub status uses one shared in-flight promise. fetchApiResponse still sends only to the configured Xroga API base with the session token. No new destination.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -3788,7 +3811,7 @@
     {
       "id": "35923d1b52d197c378e1",
       "callSha256": "779bfe6876ecb8be86573c05dc446c92055d795563fdb81c0b4dbb061f7550ba",
-      "sourceFileSha256": "255f72f2b65bcd9e5bb29547b693a42d39feb928860de4985f0c3b4e86927587",
+      "sourceFileSha256": "06f0bd783fae40da6d1b2d9ca3776bb26d51253b08a6e5eebb892c18ef9b72a5",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FINITE_OFFICIAL_GITHUB_OAUTH_AND_READ_ONLY_ACCOUNT_OPERATIONS_NO_SOURCE_PUBLISH_OR_REPOSITORY_MUTATION_AUTHORITY",
       "tenantAuthority": "ORIGINAL_ISSUED_ACTOR_OWNER_BEFORE_CANONICAL_ROW_AND_VAULT_LOOKUP_CURRENT_SEALED_REVISION_RECHECKED_BEFORE_WIRE_AND_AFTER_RESPONSE_OAUTH_CONSUMED_REVISION_PRESERVED",
@@ -3823,6 +3846,18 @@
         "id": "35923d1b52d197c378e1",
         "sourceSha256": "6df22e2d680bc45de01930d2644f262c22de988a888d0a277c758306e9c9b0b4",
         "proof": "docs/xroga/evidence/command-010/GITHUB-PUBLICATION-20261028.json"
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "255f72f2b65bcd9e5bb29547b693a42d39feb928860de4985f0c3b4e86927587",
+        "previousCallSha256": "779bfe6876ecb8be86573c05dc446c92055d795563fdb81c0b4dbb061f7550ba",
+        "previousEvidenceSha256": [
+          "4af58c0928f79225135c18dff48ed6b90832a8559ebd992f7ee9c655d7771528",
+          "629b4beea68b679f35529a2e7666735f3bf363ebca851da97db34f681fb84f6e",
+          "6f729bf050d3ca5a0ec2547ed9d24fec08b2719fc3dd1316818ded0d2ddb0a3f",
+          "a2ba5095f8a9f3ea791926dfa7d68d1276428369f4394ae54cd1aae1127649c0"
+        ],
+        "review": "Read 6db97ab9a..HEAD (82b34eb83): the status route reads the owner-filtered installation and token rows in parallel instead of in sequence. githubIdentityRequest still calls only api.github.com with the owner's stored token. No new destination or scope.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -4572,7 +4607,7 @@
     {
       "id": "7b6e1f490ce974fc3971",
       "callSha256": "9bdd54f164230d27aca5d0bdf34fc470042478bcc9bd0f1037b146d00f035cd4",
-      "sourceFileSha256": "b87e40901fa6e84f7574279f5c0452e8358fe48c27704cca26d741887289958a",
+      "sourceFileSha256": "3c947e45e5f3c2fa18a8ce7a253729766cf8b17d984c098aa41f803f16b51622",
       "disposition": "VERIFIED_GUARD",
       "trust": "FIXED_COMPOSIO_TRANSPORT_ORIGINAL_CONTEXT_CURRENT_OWNED_SESSION_FINITE_PUBLIC_DISCOVERY_EXACT_PRIVATE_EGRESS_AND_NATIVE_CONFIGURATION_CONFIRMATION",
       "tenantAuthority": "ISSUED_ACTOR_OWNER_SOURCE_CREDENTIAL_EPOCH_LIVE_ACCOUNT_ONE_USE_CLAIM_SECRET_FLOOR_TERMINAL_DENIAL_AND_VERIFIED_COMPLETION",
@@ -4580,12 +4615,7 @@
         {
           "path": "docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json",
           "marker": "7b6e1f490ce974fc3971",
-          "sha256": "202f61ba2f41d3c8295f0b00f71fdbd454d8ceeb4df84f08c19c4eb2aba40471",
-          "builderRouteRebinding": {
-            "previousSha256": "13096ce3a82a273709b1b4dd4b677cc7da2d4beaa7ac0a4f2f3161592484a02e",
-            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-            "finding": "A pinned record (docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
-          }
+          "sha256": "202f61ba2f41d3c8295f0b00f71fdbd454d8ceeb4df84f08c19c4eb2aba40471"
         },
         {
           "path": "backend/src/services/integrations/composioControl.security.test.ts",
@@ -4611,6 +4641,18 @@
       "liveMergeRebind": {
         "priorSourceSha256": "e7834afe99bc602d9f21ff844ddce13b5b3b54594e24564631d667d025de039c",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "b87e40901fa6e84f7574279f5c0452e8358fe48c27704cca26d741887289958a",
+        "previousCallSha256": "9bdd54f164230d27aca5d0bdf34fc470042478bcc9bd0f1037b146d00f035cd4",
+        "previousEvidenceSha256": [
+          "202f61ba2f41d3c8295f0b00f71fdbd454d8ceeb4df84f08c19c4eb2aba40471",
+          "01e14c837f7e216a3be14b4b27fab68383cfab31c25fdc242366d4e7c982427d",
+          "1593499035681a2a03af17c56bcc02ceb1f2a1ae3dab1b1f552b04574f287192",
+          "3795a88efd53915946650760b925509fb58e029df1bd3884204edd156e102b31"
+        ],
+        "review": "Read de59dd003..HEAD (dcbeb5b7e, 0f63d542d, da56730ea, 72add291b, 2989b4eb7, 96d8a7d97, ce83bf3e2, c9378cf6d). The planner-written searchIntent (at most 200 characters, emails, links, 4+ digit runs, code characters and secret-like text removed) now goes to Composio tool search; the call is declared PUBLIC and the recipient is the same Composio API. The reconnect PATCH is limited to exact status paths after an owner check. More delete and write words make actions ask. Execute timeout 120 s. Accepted with the observation in the findings file.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -4661,7 +4703,7 @@
     {
       "id": "90eeada0337da120131f",
       "callSha256": "5f4f9964feea1ce9bb203819ca02b6e77eb2d4aa018626a775fceb77c445e164",
-      "sourceFileSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
+      "sourceFileSha256": "31e4e97b516efa8d293bdaacade71806c424872d57f7104e71e2f3d7d2a05920",
       "disposition": "VERIFIED_GUARD",
       "trust": "FIXED_GITHUB_TRANSPORT_ORIGINAL_ACTOR_CURRENT_KEY_EXACT_NATIVE_PUBLICATION_APPROVAL_AT_EACH_MUTATION",
       "tenantAuthority": "OWNED_IMMUTABLE_SOURCE_CURRENT_PROJECT_CREDENTIAL_EPOCH_DURABLE_CLAIM_CANONICAL_EGRESS_ONE_USE_APPROVAL_VERIFIED_RECEIPTS_NO_FORCE_OR_FALSE_COMPLETION",
@@ -4669,12 +4711,7 @@
         {
           "path": "docs/xroga/evidence/command-010/GITHUB-PUBLICATION-20261028.json",
           "marker": "90eeada0337da120131f",
-          "sha256": "df36f242ee8be8340a1247198e3b32d904294b06e3b0addc430bee180be729c6",
-          "builderRouteRebinding": {
-            "previousSha256": "bb42a73f26b489c08e09e6aa9bc60f219da22204be3fbc1d0755692a1c1e2712",
-            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-            "finding": "A pinned record (docs/xroga/evidence/command-010/GITHUB-PUBLICATION-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
-          }
+          "sha256": "df36f242ee8be8340a1247198e3b32d904294b06e3b0addc430bee180be729c6"
         },
         {
           "path": "backend/src/services/integrations/githubPublication.security.test.ts",
@@ -4696,6 +4733,18 @@
         "previousSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "New browser builder (owner asked 2026-12-08 to release)."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
+        "previousCallSha256": "5f4f9964feea1ce9bb203819ca02b6e77eb2d4aa018626a775fceb77c445e164",
+        "previousEvidenceSha256": [
+          "df36f242ee8be8340a1247198e3b32d904294b06e3b0addc430bee180be729c6",
+          "37b2ae87418e1734f52304af2745c045e450f349eda95f88895c1b3567bf0fe1",
+          "26dbbf8430bd91dad0f3dd145a9a842678cc7670735dc303d0c8a14ca9b68327",
+          "ea8b1bfe9617d49bb5e5ca870492bdb4d902da835b6ec7624fa54b08990ecfa1"
+        ],
+        "review": "Read 52f6f44f9..HEAD (b4b792813, 7a752e108): new history and branch reads use the same ghFetch to api.github.com with the owner's token after requireResourceOwner; the routes in browserBuilder.ts are behind authentication. No new destination.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -4998,7 +5047,7 @@
     {
       "id": "5b19b5ab231e0280efc7",
       "callSha256": "65e08ee42f856fcd72b4dd58d04aec77dd1fadcae354cd26d35a2faa43737364",
-      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5006,23 +5055,33 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "if (!isStart && !isResume && !isDocument && !isVoice",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ],
       "liveMergeRebind": {
         "priorSourceSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+        "previousCallSha256": "65e08ee42f856fcd72b4dd58d04aec77dd1fadcae354cd26d35a2faa43737364",
+        "previousEvidenceSha256": [
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+        ],
+        "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "id": "6631f0cfac960ae10cff",
       "callSha256": "206706dbb61de5380fd1b4d123cfaaeff134ec6f18643bb9f3c9f7f3ddcde24e",
-      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5030,23 +5089,33 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const bytes = Uint8Array.from(atob(encoded)",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ],
       "liveMergeRebind": {
         "priorSourceSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+        "previousCallSha256": "206706dbb61de5380fd1b4d123cfaaeff134ec6f18643bb9f3c9f7f3ddcde24e",
+        "previousEvidenceSha256": [
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+        ],
+        "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "id": "e0aa33d2494c480caeb3",
       "callSha256": "3f0d26d4bf152dcc89783b04a195a6d4bf8c9093bb3a10c1454b4d596b59f152",
-      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5054,23 +5123,33 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "preparedPcm: true, expectedToken: pairedToken.current",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ],
       "liveMergeRebind": {
         "priorSourceSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+        "previousCallSha256": "3f0d26d4bf152dcc89783b04a195a6d4bf8c9093bb3a10c1454b4d596b59f152",
+        "previousEvidenceSha256": [
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+        ],
+        "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "id": "96c8086ac0938c5c9190",
       "callSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
-      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5078,23 +5157,33 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "if ((isStart || isResume) && data.runId",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ],
       "liveMergeRebind": {
         "priorSourceSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+        "previousCallSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
+        "previousEvidenceSha256": [
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+        ],
+        "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "id": "3736829b4cae598c6292",
       "callSha256": "8dbda9699ab8293c740bb5d6ed43bd52c729d323ad44176699f254e1435f18fc",
-      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5102,17 +5191,27 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "}, () => send({ type: 'result', id, ok: false })",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ],
       "liveMergeRebind": {
         "priorSourceSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+        "previousCallSha256": "8dbda9699ab8293c740bb5d6ed43bd52c729d323ad44176699f254e1435f18fc",
+        "previousEvidenceSha256": [
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+        ],
+        "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -5275,7 +5374,7 @@
     {
       "id": "b63cd2fbebbd56d79acd",
       "callSha256": "cc7e8077036b19e9bbaa88f2cd2923445a28777bb27b6139afda17b7693bd095",
-      "sourceFileSha256": "a5b550fe98881bb8a6a8346eeac0bbcb6a3bf00f8459a4aa8280c100ee4ccbae",
+      "sourceFileSha256": "cadd07d89f4a8c1c64792694eab3e3fd8dced9da7ae53155847e508a42c3df1b",
       "disposition": "VERIFIED_GUARD",
       "trust": "CANONICAL_CREDENTIAL_FREE_PUBLIC_GET_OF_SEARCH_RESULT_PAGES_BOUNDED_BYTES_TIME_AND_REDIRECTS",
       "tenantAuthority": "NO_USER_CREDENTIAL_OR_PRIVATE_DATA_SENT._PAGES_COME_FROM_THE_SAME_REQUEST_PUBLIC_SEARCH.",
@@ -5283,48 +5382,12 @@
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "private and insecure page addresses are refused before any connection",
-          "sha256": "c5c8de1734622af2a51a5ce15a5c83345bd34200ffc2762ce2ac04745dbcd133",
-          "pagePhotoRebinding": {
-            "previousSha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "The picture tests now expect each page's own cover picture after its article pictures; the refusal tests named in this review are unchanged."
-          },
-          "namedPhotosRebinding": {
-            "previousSha256": "78723ebca799bec8325e54c025741a8787803302cd2c545a8ad0ec5eb61f59b7",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Adds the named photo test; the earlier refusal tests are unchanged."
-          },
-          "loosePicturesRebinding": {
-            "previousSha256": "1b15f5625c54b71ab5255cce65b5151f72903e16cf18557274df92b01d4cccd1",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to complete all remaining weak and missing things end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Adds the plain-text picture line test; the earlier refusal tests are unchanged."
-          },
-          "photoAnswerEvidence": {
-            "previousSha256": "ea8d9756629a870d4cb38f51f89ff42b441221c7aea1a9feca8d57c44424c4ed"
-          }
+          "sha256": "5cb0dc15f3daad4c0bc0047055c8fe26b325a6be289c48a600e47f6f038dbee8"
         },
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "only offered ids become pictures; typed addresses never survive",
-          "sha256": "c5c8de1734622af2a51a5ce15a5c83345bd34200ffc2762ce2ac04745dbcd133",
-          "pagePhotoRebinding": {
-            "previousSha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "The picture tests now expect each page's own cover picture after its article pictures; the refusal tests named in this review are unchanged."
-          },
-          "namedPhotosRebinding": {
-            "previousSha256": "78723ebca799bec8325e54c025741a8787803302cd2c545a8ad0ec5eb61f59b7",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Adds the named photo test; the earlier refusal tests are unchanged."
-          },
-          "loosePicturesRebinding": {
-            "previousSha256": "1b15f5625c54b71ab5255cce65b5151f72903e16cf18557274df92b01d4cccd1",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to complete all remaining weak and missing things end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Adds the plain-text picture line test; the earlier refusal tests are unchanged."
-          },
-          "photoAnswerEvidence": {
-            "previousSha256": "ea8d9756629a870d4cb38f51f89ff42b441221c7aea1a9feca8d57c44424c4ed"
-          }
+          "sha256": "5cb0dc15f3daad4c0bc0047055c8fe26b325a6be289c48a600e47f6f038dbee8"
         }
       ],
       "ownerApproval": "On 2026-11-29, after being told the search service returns no pictures and that pictures and maps need a new source and approval, the repository owner asked in Hindi for pictures taken from searched web pages and maps that match the prompt, to be completed end to end, and wrote \"i gave you full approvals and authority\". Recorded by the assistant that made the change; no separate human code review is claimed.",
@@ -5451,12 +5514,22 @@
         "previousCallSha256": "cc7e8077036b19e9bbaa88f2cd2923445a28777bb27b6139afda17b7693bd095",
         "previousSourceSha256": "7ddedf2f5a62fba5e402fd83454918252fca9ae67fe4923d71abed734b7f788e",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "a5b550fe98881bb8a6a8346eeac0bbcb6a3bf00f8459a4aa8280c100ee4ccbae",
+        "previousCallSha256": "cc7e8077036b19e9bbaa88f2cd2923445a28777bb27b6139afda17b7693bd095",
+        "previousEvidenceSha256": [
+          "c5c8de1734622af2a51a5ce15a5c83345bd34200ffc2762ce2ac04745dbcd133",
+          "c5c8de1734622af2a51a5ce15a5c83345bd34200ffc2762ce2ac04745dbcd133"
+        ],
+        "review": "Read 128726292..HEAD (8151abfa2): Google Books result pictures are filtered out. fetchPage still uses boundedPublicGet with the same limits. No new destination type.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "id": "853fb080d31b94bc3e92",
       "callSha256": "81003bfcaf40f103a89b1adb5e12f4571d8bb3b9f9f9b344786e38ce69974431",
-      "sourceFileSha256": "8c48982f03f055e90584e2347e845138274f2617dfe380c0dd6a141963e25fe7",
+      "sourceFileSha256": "5b8537cde645bd2581e1c5242d1f1673a7b8b5b40c5ac0dd755104236fb61b0e",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIRST_PARTY_SIGNED_IN_XROGA_API_ONE_FIXED_PATH_NO_ARBITRARY_DESTINATION",
       "tenantAuthority": "SERVER_DERIVES_ACCOUNT_FROM_THE_SESSION_AND_RESERVES_AND_SETTLES_EACH_STEP",
@@ -5464,7 +5537,7 @@
         {
           "path": "frontend/src/lib/browserBuilder/transport.test.ts",
           "marker": "builder steps leave the browser only through the signed-in Xroga API call to one fixed path",
-          "sha256": "465b66b59483c5276052c401a1e27e92af2fbb69dd0a9fdf987d153311d101a6"
+          "sha256": "20bf685b9a8fbb55ad1ba093c4a71bce95e076b0f737b8eb70da032352a8755c"
         }
       ],
       "builderRouteRebinding": {
@@ -5476,12 +5549,21 @@
         "previousCallSha256": "21730256645bbbf52896199c1fe46c0c8f2b99b051855b1571a029749b73ed4c",
         "previousSourceSha256": "7712ff5948afc342306340204235000a9386d536dda810621027e1d45e42fc17",
         "finding": "New browser builder (owner asked 2026-12-08 to release)."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "8c48982f03f055e90584e2347e845138274f2617dfe380c0dd6a141963e25fe7",
+        "previousCallSha256": "81003bfcaf40f103a89b1adb5e12f4571d8bb3b9f9f9b344786e38ce69974431",
+        "previousEvidenceSha256": [
+          "465b66b59483c5276052c401a1e27e92af2fbb69dd0a9fdf987d153311d101a6"
+        ],
+        "review": "Read c3b6b4f5d..HEAD (b6fe5d777 to 367e1e387, 9 commits): the step asks for an effort the server checks against its enum in browserBuilderStep.ts before reserving. Still one fixed signed-in Xroga path.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "id": "63f1b9000b6b62805349",
       "callSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
-      "sourceFileSha256": "0793b92ec57b78b8189c0f66b767728b9dbbeb7298eeb0c1e8e6d48c2aa32640",
+      "sourceFileSha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
@@ -5501,6 +5583,15 @@
         "previousCallSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
         "previousSourceSha256": "43b9432745dd794e8172800b2b2823c4e585ddeed8b0f94766201747b430f252",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "0793b92ec57b78b8189c0f66b767728b9dbbeb7298eeb0c1e8e6d48c2aa32640",
+        "previousCallSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
+        "previousEvidenceSha256": [
+          "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f"
+        ],
+        "review": "Read 9367ee385..HEAD (25 commits, a8bf5a767 to 9543d6f72). The helper address is still loopback 127.0.0.1:47820. computer.command sends approved:true only for text the person typed in their own terminal (ComputerTerminal to terminalSession); the server does not trust that flag (observation recorded in the findings file).",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -5682,7 +5773,7 @@
     {
       "id": "d8500d7e40e05a539e15",
       "callSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
-      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "A failure reply: only ok:false and the request id, no data.",
@@ -5690,19 +5781,28 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": ".catch(() => send({ type: 'result', id, ok: false }))",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ],
       "reviewedOnBranch": "Re-inspected 2026-11-26: send is connected.postMessage on the Chrome runtime port to the paired extension; it opens no network connection. This certifies the destination and the shape of the message, not the content of the Workspace API reply it relays.",
       "liveMergeRebind": {
         "priorSourceSha256": "3ec20a8fbc6eebbd983a008a58cc7c14fa93bbff6a2b23bc222a09e115b41780",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+        "previousCallSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
+        "previousEvidenceSha256": [
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+        ],
+        "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "id": "5ad5a74f852db7524d8a",
       "callSha256": "26c50fda42001535cb70aac98a0d29a407fa8ea44ab454f87cbf7772b31fff4e",
-      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "The reply is the Workspace API response to a call made with the paired session token for one allowed operation (start, resume, document, finish, device or a turn of an admitted run); the account is derived by that API from the token, not from the message.",
@@ -5710,24 +5810,34 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "send({ type: 'result', id, ok: true, value: data });",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "}, pairedToken.current).then(data => {",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ],
       "reviewedOnBranch": "Re-inspected 2026-11-26: send is connected.postMessage on the Chrome runtime port to the paired extension; it opens no network connection. This certifies the destination and the shape of the message, not the content of the Workspace API reply it relays.",
       "liveMergeRebind": {
         "priorSourceSha256": "3ec20a8fbc6eebbd983a008a58cc7c14fa93bbff6a2b23bc222a09e115b41780",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+        "previousCallSha256": "26c50fda42001535cb70aac98a0d29a407fa8ea44ab454f87cbf7772b31fff4e",
+        "previousEvidenceSha256": [
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+        ],
+        "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "id": "d875c1fb0614082bd141",
       "callSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
-      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "A failure reply: only ok:false and the request id, no data.",
@@ -5735,19 +5845,28 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "() => send({ type: 'result', id, ok: false })).finally(() => requests.delete(id));",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ],
       "reviewedOnBranch": "Re-inspected 2026-11-26: send is connected.postMessage on the Chrome runtime port to the paired extension; it opens no network connection. This certifies the destination and the shape of the message, not the content of the Workspace API reply it relays.",
       "liveMergeRebind": {
         "priorSourceSha256": "3ec20a8fbc6eebbd983a008a58cc7c14fa93bbff6a2b23bc222a09e115b41780",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+        "previousCallSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
+        "previousEvidenceSha256": [
+          "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+        ],
+        "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "id": "27bc04b09f554f8a04b0",
       "callSha256": "2d047443c3c5bafdd084a80cbfdec45cf557cd25b97153387e890adc9ec2a392",
-      "sourceFileSha256": "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96",
+      "sourceFileSha256": "c81d72cbee5de4d598c5ad6f834a5a05823204e7a0ce69f067309534a673d849",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "PUBLIC_HTTPS_ONLY_CREDENTIAL_FREE_VIA_CENTRAL_BOUNDED_PUBLIC_GET_NOT_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "The route needs a live lease on the run, a device that is still authorised and a verified tenant context. Nothing of the user is attached to the request: the address must be public https (publicHttpsUrl), and the shared guard admits public addresses only with bounded bytes, time and redirects.",
@@ -5755,12 +5874,12 @@
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "router.post('/runs/:runId/public-get'",
-          "sha256": "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96"
+          "sha256": "c81d72cbee5de4d598c5ad6f834a5a05823204e7a0ce69f067309534a673d849"
         },
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "publicHttpsUrl(url)",
-          "sha256": "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96"
+          "sha256": "c81d72cbee5de4d598c5ad6f834a5a05823204e7a0ce69f067309534a673d849"
         },
         {
           "path": "backend/src/security/boundedPublicGet.ts",
@@ -5777,6 +5896,177 @@
       "liveMergeRebind": {
         "priorSourceSha256": "a7dcc525d3a6ed111a97bfa76303734b27097f239f94e865e366d06f2974abbe",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96",
+        "previousCallSha256": "2d047443c3c5bafdd084a80cbfdec45cf557cd25b97153387e890adc9ec2a392",
+        "previousEvidenceSha256": [
+          "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96",
+          "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96",
+          "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
+          "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
+        ],
+        "review": "Read de59dd003..HEAD (87b082bf9 to be4b18b0a, 13 commits). The boundedPublicGet call and its limits are unchanged. Accepted with the observations in the findings file (revalidation reuse for 1.5 s, a second reserved model call on stall whose losing hold is reconciled, the none-effort ceiling raised to 10,000 micros, plugin query caps removed while checkData still fails closed, uncapped model-written approval summary).",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
+    },
+    {
+      "id": "9f8a7dff2bffc98ea38b",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "sourceFileSha256": "a2b8169b8fa557fbaf43e5081cf970fb8c9b786d11ec25c6404a32e4392da77e",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "IN_PROCESS_CALLBACK_TO_THE_REQUESTING_USERS_OWN_STREAM_NO_NETWORK_DESTINATION",
+      "tenantAuthority": "THE_SINK_IS_SET_BY_THE_AUTHENTICATED_STREAMING_REQUEST_FOR_ITS_OWN_RESPONSE",
+      "evidence": [
+        {
+          "path": "backend/src/ai/progressChannel.ts",
+          "marker": "export function withPartialSink",
+          "sha256": "a2b8169b8fa557fbaf43e5081cf970fb8c9b786d11ec25c6404a32e4392da77e"
+        },
+        {
+          "path": "backend/src/ai/progressChannel.test.ts",
+          "marker": "partial answer text reaches only a listening request, paced, always as the whole text so far",
+          "sha256": "a46ef85e586ca4abf85406d2d28fa2b69a4f5c986143da167bbae13ef279c227"
+        }
+      ],
+      "securityRereview20261224": {
+        "review": "send is a local closure that hands the answer text so far to the sink in AsyncLocalStorage; only the streaming route that set it receives the text, and a failing sink is ignored. No network call.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
+    },
+    {
+      "id": "8573c2991b77b670dedc",
+      "callSha256": "892c8fa934ca47bcaba5da476ea758982f09820f653944da9ce4c406a7957aae",
+      "sourceFileSha256": "329f279ddde59edee4fff233f57c6d0e560b1ff1c1807d977ac27cb27c0f52ac",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "USER_REGISTERED_PUBLIC_API_PINNED_PUBLIC_ADDRESS_SAME_ORIGIN_REDIRECTS_ONLY",
+      "tenantAuthority": "OWNER_SCOPED_CONNECTION_AND_THE_CANONICAL_APPROVAL_BOUNDARY_FOR_WRITES",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApi.test.ts",
+          "marker": "redirects are followed on the same address only, so the key never reaches another site",
+          "sha256": "75e1469d55d450ddb7da65ade70b57fb36d444d675f23ecdacbfa192b5e8ffc8"
+        },
+        {
+          "path": "backend/src/services/integrations/customApi.test.ts",
+          "marker": "the key is attached only by the adapter, the chosen way, and echoes of it are hidden",
+          "sha256": "75e1469d55d450ddb7da65ade70b57fb36d444d675f23ecdacbfa192b5e8ffc8"
+        },
+        {
+          "path": "docs/xroga/evidence/custom-api/security-review-20261224.md",
+          "marker": "**Public https only, DNS pinned.**",
+          "sha256": "6e5c20b1a774ffc3ea7e1693fd99b190639549e1482fdba6f541e4de32b03c95"
+        }
+      ],
+      "securityRereview20261224": {
+        "review": "The default transport opens node:http(s) request with a lookup pinned to the address that was checked as public, no agent reuse, identity encoding and size and time limits; redirects stay on the same origin, the key is added only by the adapter and echoes of it are scrubbed. Read against the code and docs/xroga/evidence/custom-api/security-review-20261224.md.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
+    },
+    {
+      "id": "876f159c0707d1500d34",
+      "callSha256": "67fff4e301747200b131dd83d8377ba80ce227e0463809f76e377e354fcded0e",
+      "sourceFileSha256": "329f279ddde59edee4fff233f57c6d0e560b1ff1c1807d977ac27cb27c0f52ac",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "URL_TRANSPORT_BOUNDARY_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
+      "tenantAuthority": "AUTHENTICATED_REGISTRATION_NO_CREDENTIAL_SENT_WITH_THE_SPEC_FETCH",
+      "evidence": [
+        {
+          "path": "backend/src/security/boundedPublicGet.ts",
+          "marker": "admitPublicTarget",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c"
+        },
+        {
+          "path": "backend/src/security/boundedPublicGet.test.ts",
+          "marker": "DNS admits no mixed private answers",
+          "sha256": "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
+        }
+      ],
+      "securityRereview20261224": {
+        "review": "registerCustomApi reads the API description from a person-supplied link through the canonical boundedPublicGet (public address only, 30 s, 5 redirects, size cap) without the API key, and returns a fixed message on failure.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
+    },
+    {
+      "id": "17eb7688177f87ad219b",
+      "callSha256": "1c12a6d5b778c8d3dfef2501905c3f1eaa80253a94ef17fbbf927410d40b3555",
+      "sourceFileSha256": "df7172a0f80970db893b9b4945ff623657c6dc3acfe72991fb4e74581a25008d",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "SAME_ORIGIN_RELATIVE_PATH_PUBLIC_RELEASE_METADATA_ONLY",
+      "tenantAuthority": "NO_ACCOUNT_DATA_SENT_OR_RETURNED",
+      "evidence": [
+        {
+          "path": "frontend/src/components/workspace/UpdateNotice.tsx",
+          "marker": "fetch('/api/release', { cache: 'no-store' })",
+          "sha256": "df7172a0f80970db893b9b4945ff623657c6dc3acfe72991fb4e74581a25008d"
+        },
+        {
+          "path": "frontend/src/app/api/release/route.ts",
+          "marker": "deployment: process.env.VERCEL_DEPLOYMENT_ID",
+          "sha256": "db86e76ad1ce3be5a1f06615d1d5870a8fefdaf8581d037a07a76780a891dbc4"
+        }
+      ],
+      "securityRereview20261224": {
+        "review": "A relative same-origin GET to the web app's own release route, which returns only public build identity (service, release sha, environment, deployment id). No credentials or user data.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
+    },
+    {
+      "id": "ef4a0d1d88abf3f8dabd",
+      "callSha256": "a3c7fd447b5f6a56ee1e5b42dd076adda37820f68a1bd2ec1cf4860e47e6a528",
+      "sourceFileSha256": "0e39a0c8971d556e81d3dd1ee1e9f1373e693012965b8e83c1d4c827c1090b89",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "inParts(name, args, sent => helper('/tool'",
+          "sha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799"
+        },
+        {
+          "path": "frontend/src/lib/computer/transport.test.ts",
+          "marker": "the computer connection calls only the helper on this device and one signed-in Xroga path",
+          "sha256": "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f"
+        },
+        {
+          "path": "frontend/src/lib/computer/saveBuild.test.ts",
+          "marker": "text added to a file goes to the helper encoded, so an older connect window adds it instead of overwriting",
+          "sha256": "f67d31034c09bc4f54dfc1ed09286f1d803896c4efacb5fd77eaf13837c5b0cc"
+        }
+      ],
+      "securityRereview20261224": {
+        "review": "send is the callback store.ts passes in, which is the loopback helper call already reviewed for store.ts; inParts only re-encodes appended text as base64 and passes the same approved flag. No new destination.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
+    },
+    {
+      "id": "dc6534ceb63bd4c0d75c",
+      "callSha256": "9c7ccee9cac42988668d9c5aa41b8cc27a4a1b860b3afec079d2bfb03ed13b17",
+      "sourceFileSha256": "0e39a0c8971d556e81d3dd1ee1e9f1373e693012965b8e83c1d4c827c1090b89",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "inParts(name, args, sent => helper('/tool'",
+          "sha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799"
+        },
+        {
+          "path": "frontend/src/lib/computer/transport.test.ts",
+          "marker": "the computer connection calls only the helper on this device and one signed-in Xroga path",
+          "sha256": "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f"
+        },
+        {
+          "path": "frontend/src/lib/computer/saveBuild.test.ts",
+          "marker": "text added to a file goes to the helper encoded, so an older connect window adds it instead of overwriting",
+          "sha256": "f67d31034c09bc4f54dfc1ed09286f1d803896c4efacb5fd77eaf13837c5b0cc"
+        }
+      ],
+      "securityRereview20261224": {
+        "review": "send is the callback store.ts passes in, which is the loopback helper call already reviewed for store.ts; inParts only re-encodes appended text as base64 and passes the same approved flag. No new destination.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     }
   ]
