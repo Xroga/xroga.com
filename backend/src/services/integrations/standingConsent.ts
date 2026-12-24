@@ -45,10 +45,11 @@ export function runsWithoutAsking(
   if (plan.forceConfirmation) return false;
   if (mode !== 'no_ask' && (mode !== 'full_access' || plan.risk !== 'write')) return false;
   // A custom API the person connected (RFC-004): the operation's class was set on the server from its spec and is bound into
-  // the plan. Money never runs (it is not even offered); "asks" runs only when the reader chose to be asked about money alone.
+  // the plan. Money never runs (it is not even offered); "asks" runs only when the reader chose to be asked about money alone;
+  // "unsure" (a change Xroga cannot recognise, or one that may touch money) asks every time.
   if (/^customapi_/.test(plan.toolkit)) {
     const consent = plan.requiredScopes?.length === 1 ? plan.requiredScopes[0] : undefined;
-    if (!consent?.startsWith('customapi:') || consent === 'customapi:money') return false;
+    if (!consent?.startsWith('customapi:') || consent === 'customapi:money' || consent === 'customapi:unsure') return false;
     if (mode === 'no_ask') return true;
     return consent === 'customapi:everyday' && !reachesOthers(plan.arguments);
   }

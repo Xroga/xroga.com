@@ -99,7 +99,7 @@ test('a GET only changes class with an acting verb, and words can never make an 
 
 test('without a spec there are four generic operations under the base URL', () => {
   const { operations } = parseCustomApiSpec(undefined);
-  assert.deepEqual(operations.map(op => [op.method, op.consent]), [['GET', 'read'], ['POST', 'asks'], ['PATCH', 'asks'], ['DELETE', 'asks']]);
+  assert.deepEqual(operations.map(op => [op.method, op.consent]), [['GET', 'read'], ['POST', 'unsure'], ['PATCH', 'unsure'], ['DELETE', 'unsure']]);
   assert.throws(() => parseCustomApiSpec('not json'), /JSON/);
   assert.throws(() => parseCustomApiSpec('{"openapi":"3.0.0","paths":{}}'), /No usable operations/);
 });
@@ -397,11 +397,11 @@ test('without a description each call is classed by its own path and body: payme
   assert.equal(cls(post, { path: '/v1/refunds' }), 'money');
   assert.equal(cls(post, { path: '/v1/ch%61rges' }), 'money', 'percent-encoding does not hide a word');
   assert.equal(cls(post, { path: '/v1/actions', requestBody: { type: 'payment' } }), 'money', 'body words count too');
-  assert.equal(cls(post, { path: '/v1/users/42/delete' }), 'asks');
-  assert.equal(cls(post, { path: '/v1/messages/send' }), 'asks');
-  assert.equal(cls(post, { path: '/v1/notes', requestBody: { title: 'x' } }), 'asks', 'an unknown write asks');
-  assert.equal(cls(patch, { path: '/v1/notes/1' }), 'asks');
-  assert.equal(cls(del, { path: '/v1/notes/1' }), 'asks');
+  assert.equal(cls(post, { path: '/v1/users/42/delete' }), 'unsure');
+  assert.equal(cls(post, { path: '/v1/messages/send' }), 'unsure');
+  assert.equal(cls(post, { path: '/v1/notes', requestBody: { title: 'x' } }), 'unsure', 'an unknown write asks every time');
+  assert.equal(cls(patch, { path: '/v1/notes/1' }), 'unsure');
+  assert.equal(cls(del, { path: '/v1/notes/1' }), 'unsure');
   assert.equal(cls(get, { path: '/v1/users/42/delete' }), 'asks');
   assert.equal(cls(get, { path: '/v1/charges/pay' }), 'money');
   assert.equal(cls(get, { path: '/v1/notes', query: { limit: 5 } }), 'read');
@@ -414,10 +414,13 @@ test('without a description each call is classed by its own path and body: payme
   const remove = await prepareCustomApiPlan({ context, slug: slug('CREATE_REQUEST'), arguments: { path: '/v1/users/42/delete' }, useCase: 'x' });
   const send = await prepareCustomApiPlan({ context, slug: slug('CREATE_REQUEST'), arguments: { path: '/v1/messages/send' }, useCase: 'x' });
   const getDelete = await prepareCustomApiPlan({ context, slug: slug('GET_REQUEST'), arguments: { path: '/v1/users/42/delete' }, useCase: 'x' });
-  for (const plan of [remove, send, getDelete]) {
-    assert.deepEqual(plan.requiredScopes, ['customapi:asks']);
+  for (const plan of [remove, send]) {
+    assert.deepEqual(plan.requiredScopes, ['customapi:unsure']);
     assert.equal(runsWithoutAsking(plan, 'full_access'), false);
+    assert.equal(runsWithoutAsking(plan, 'no_ask'), false, 'an unrecognised change asks even when only money would');
   }
+  assert.deepEqual(getDelete.requiredScopes, ['customapi:asks']);
+  assert.equal(runsWithoutAsking(getDelete, 'full_access'), false);
   const read = await prepareCustomApiPlan({ context, slug: slug('GET_REQUEST'), arguments: { path: '/v1/notes' }, useCase: 'x' });
   assert.deepEqual(read.requiredScopes, ['customapi:read']);
 
@@ -448,4 +451,65 @@ test('a small description whose definitions repeat into each other cannot grow w
     paths: Object.fromEntries(Array.from({ length: 200 }, (_v, i) => [`/items${i}`, { post: { operationId: `createItem${i}`,
       requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/Item' } } } } } }])) });
   assert.equal(parseCustomApiSpec(ok).operations.length, 200);
+});
+
+test('second review: hidden money in a generic call is refused, and other generic writes ask even when only money would', () => {
+  const [get, post] = parseCustomApiSpec(undefined).operations as [CustomApiOperation, CustomApiOperation];
+  const cls = (op: CustomApiOperation, args: Record<string, unknown>) => effectiveCustomOperation(op, args).consent;
+  // Each probe from the second review: refused, or asking every time, never run unasked.
+  assert.equal(cls(post, { path: '/v1/notes', requestBody: { item: { kind: 'refund' } } }), 'money', 'nested');
+  assert.equal(cls(post, { path: '/v1/notes', requestBody: { steps: ['create', 'refund'] } }), 'money', 'in a list');
+  assert.equal(cls(post, { path: '/v1/notes', requestBody: { text: 'please refund order 7' } }), 'money', 'in text');
+  const wide = Object.fromEntries(Array.from({ length: 70 }, (_v, i) => [`k${i}`, i === 61 ? 'refund' : 'x']));
+  assert.equal(cls(post, { path: '/v1/notes', requestBody: wide }), 'money', 'the 61st key');
+  assert.equal(cls(post, { path: '/v1/notes', requestBody: { text: `${'x '.repeat(150)}refund` } }), 'money', 'past 200 characters');
+  assert.equal(cls(post, { path: '/graphql', requestBody: { query: 'mutation { refund(id: 1) { id } }' } }), 'money', 'GraphQL text');
+  assert.equal(cls(post, { path: '/v1/createcharge' }), 'unsure', 'a money word inside another word asks every time');
+  assert.equal(cls(post, { path: '/v1/withdrawals' }), 'money');
+  assert.equal(cls(post, { path: '/v1/%2563harges' }), 'money', 'double percent-encoding');
+  assert.equal(cls(get, { path: '/v1/createcharge' }), 'unsure');
+  assert.equal(cls(get, { path: '/v1/charges' }), 'read', 'listing charges is a read');
+  const huge = { path: '/v1/notes', requestBody: { text: 'x'.repeat(300_000) } };
+  assert.equal(cls(post, huge), 'unsure', 'a call too large to read whole asks');
+  for (const args of [{ path: '/v1/createcharge' }, { path: '/v1/notes', requestBody: { title: 'x' } }, huge]) {
+    const consent = cls(post, args);
+    const plan = { toolkit: 'customapi_1234567890', toolSlug: 'CUSTOMAPI_1234567890_CREATE_REQUEST', risk: 'write' as const, arguments: args, requiredScopes: [`customapi:${consent}`] };
+    assert.equal(runsWithoutAsking(plan, 'no_ask'), false);
+    assert.equal(runsWithoutAsking(plan, 'full_access'), false);
+  }
+});
+
+test('second review: with a description, a call can only raise its class, and GraphQL or RPC calls always ask', () => {
+  const described = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: {
+    '/graphql': { post: { operationId: 'runQuery', requestBody: { content: { 'application/json': { schema: { type: 'object' } } } } } },
+    '/actions/{name}': { post: { operationId: 'runAction', parameters: [{ name: 'name', in: 'path', required: true, schema: { type: 'string' } }],
+      requestBody: { content: { 'application/json': { schema: { type: 'object' } } } } } },
+    '/notes': { post: { operationId: 'createNote', requestBody: { content: { 'application/json': { schema: { type: 'object' } } } } },
+      get: { operationId: 'listNotes', parameters: [{ name: 'filter', in: 'query', schema: { type: 'string' } }] } },
+    '/notes/{id}': { patch: { operationId: 'updateNote', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+      requestBody: { content: { 'application/json': { schema: { type: 'object' } } } } } },
+  } })).operations;
+  const op = (key: string) => described.find(item => item.key === key)!;
+  const cls = (key: string, args: Record<string, unknown>) => effectiveCustomOperation(op(key), args).consent;
+  // The review's probes.
+  assert.equal(cls('RUN_QUERY', { requestBody: { query: 'mutation { refund(id: 1) { id } }' } }), 'money');
+  assert.equal(cls('RUN_ACTION', { name: 'refund', requestBody: {} }), 'money');
+  assert.equal(cls('RUN_ACTION', { name: 'delete-user', requestBody: {} }), 'asks');
+  // GraphQL and command operations always ask, even with nothing alarming in them.
+  assert.equal(cls('RUN_QUERY', { requestBody: { query: 'mutation { createNote(title: "x") { id } }' } }), 'asks');
+  assert.equal(cls('RUN_ACTION', { name: 'archive', requestBody: {} }), 'asks');
+  // Ordinary described calls keep their class; field names and everyday words do not raise them.
+  assert.equal(op('CREATE_NOTE').consent, 'everyday');
+  assert.equal(cls('CREATE_NOTE', { requestBody: { title: 'Lamp', order: 2, email: 'x' } }), 'everyday');
+  assert.equal(cls('LIST_NOTES', { filter: 'recent' }), 'read');
+  // Values can only raise: a delete or send word in a value asks, a refund value is refused, a money word inside asks always.
+  assert.equal(cls('UPDATE_NOTE', { id: 'delete', requestBody: {} }), 'asks');
+  assert.equal(cls('UPDATE_NOTE', { id: '1', requestBody: { status: 'refund' } }), 'money');
+  assert.equal(cls('UPDATE_NOTE', { id: '1', requestBody: { status: 'refunded' } }), 'unsure');
+  assert.equal(cls('LIST_NOTES', { filter: 'delete' }), 'asks');
+  const plan = (key: string, args: Record<string, unknown>) => ({ toolkit: 'customapi_1234567890', toolSlug: `CUSTOMAPI_1234567890_${key}`, risk: 'write' as const,
+    arguments: args, requiredScopes: [`customapi:${cls(key, args)}`] });
+  assert.equal(runsWithoutAsking(plan('RUN_QUERY', { requestBody: { query: 'mutation { createNote { id } }' } }), 'full_access'), false);
+  assert.equal(runsWithoutAsking(plan('RUN_ACTION', { name: 'delete-user', requestBody: {} }), 'full_access'), false);
+  assert.equal(runsWithoutAsking(plan('CREATE_NOTE', { requestBody: { title: 'Lamp' } }), 'full_access'), true);
 });

@@ -44,7 +44,8 @@ export const MAX_CUSTOM_API_CANDIDATES = 4;
 export type CustomApiAuthStyle = 'bearer' | 'header' | 'query' | 'basic' | 'oauth2' | 'none';
 export type CustomApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 /** How an operation is treated in chat: see RFC-004. "money" operations are never offered in this stage. */
-export type CustomApiConsent = 'read' | 'everyday' | 'asks' | 'money';
+/** 'unsure' asks every time, even for a person who chose to be asked only about money; 'money' is not offered at all. */
+export type CustomApiConsent = 'read' | 'everyday' | 'asks' | 'unsure' | 'money';
 export interface CustomApiParameter { name: string; in: 'path' | 'query' | 'header'; required: boolean; description?: string; schema?: unknown }
 export type CustomApiMediaType = 'application/json' | 'application/x-www-form-urlencoded' | 'text/plain';
 export interface CustomApiOperation {
@@ -125,32 +126,103 @@ export function classifyCustomOperation(method: CustomApiMethod, words: string[]
 type Json = Record<string, unknown>;
 const isRecord = (value: unknown): value is Json => !!value && typeof value === 'object' && !Array.isArray(value);
 
-const decoded = (value: string): string => { try { return decodeURIComponent(value); } catch { return value; } };
-
-/** The words of one actual call to an API connected without a description: the path, the query names and values, and the
- * top-level names and values of the body. */
-function callWords(args: Record<string, unknown>): string[] {
-  const parts: string[] = [];
-  if (typeof args.path === 'string') parts.push(decoded(args.path));
-  for (const group of [args.query, args.requestBody]) {
-    if (!isRecord(group)) continue;
-    for (const [name, value] of Object.entries(group).slice(0, 60)) {
-      parts.push(decoded(name));
-      if (typeof value === 'string') parts.push(decoded(value.slice(0, 200)));
-    }
+/** Percent-decoding repeated until nothing changes (at most four times), so %2563 cannot hide a word. */
+const decoded = (value: string): string => {
+  let text = value;
+  for (let round = 0; round < 4; round += 1) {
+    let next: string;
+    try { next = decodeURIComponent(text); } catch { next = text.replace(/%([0-9A-Fa-f]{2})/g, (_m, hex: string) => String.fromCharCode(parseInt(hex, 16))); }
+    if (next === text) break;
+    text = next;
   }
-  return wordsOf(...parts);
+  return text;
+};
+/** Upper-case words of call text. Unlike wordsOf nothing in braces is dropped, so GraphQL text is read too. */
+const callTextWords = (text: string): string[] => decoded(text).replace(/([a-z0-9])([A-Z])/g, '$1 $2').toUpperCase()
+  .split(/[^A-Z0-9]+/).filter(word => word.length > 1 && !/^\d+$/.test(word));
+
+const MAX_CALL_NODES = 4000;
+const MAX_CALL_TEXT = 256 * 1024;
+/** The words of a call's arguments at any depth: every string value, and the keys too when asked. A call too large to read
+ * whole is 'overflow' and always asks. */
+function scanCall(value: unknown, keys: boolean): { words: string[]; overflow: boolean } {
+  const words: string[] = [];
+  let nodes = 0, text = 0, overflow = false;
+  const add = (piece: string) => { text += piece.length; if (text > MAX_CALL_TEXT) { overflow = true; return; } words.push(...callTextWords(piece)); };
+  const walk = (item: unknown, depth: number): void => {
+    if (overflow) return;
+    if ((nodes += 1) > MAX_CALL_NODES || depth > 12) { overflow = true; return; }
+    if (typeof item === 'string') { add(item); return; }
+    if (Array.isArray(item)) { for (const entry of item) walk(entry, depth + 1); return; }
+    if (isRecord(item)) for (const [key, entry] of Object.entries(item)) { if (keys) add(key); walk(entry, depth + 1); }
+  };
+  walk(value, 0);
+  return { words, overflow };
 }
 
-/** The class of one call. An operation from a description keeps its own class. Without a description the four generic
- * operations say nothing about what a call does, so the class comes from the method and the words of the call itself:
- * a payment is refused, a GET that deletes or sends asks, and any other write asks, since an unknown change is never
- * an everyday edit. Used when the plan is prepared and again before it runs. */
+/** Money verbs, refused wherever they appear in a call. Nouns such as ORDER or INVOICE only count in a path. */
+const MONEY_VERBS = /^(?:PAY|PAYS|PAYMENT|PAYMENTS|CHARGE|CHARGES|REFUND|REFUNDS|TRANSFER|TRANSFERS|PURCHASE|PURCHASES|BUY|CHECKOUT|PAYOUT|PAYOUTS|WITHDRAW|WITHDRAWS|WITHDRAWAL|WITHDRAWALS|DEPOSIT|DEPOSITS)$/;
+/** A word that contains a money word without being one, such as CREATECHARGE or REFUNDED: it asks every time. */
+const MONEY_INSIDE = /PAY(?!LOAD)|CHARGE|REFUND|TRANSFER|PURCHASE|WITHDRAW|PAYOUT|CHECKOUT|INVOICE|SUBSCRI|BILLING|DEPOSIT/;
+const moneyInside = (word: string) => !isMoney(word) && !MONEY_VERBS.test(word) && MONEY_INSIDE.test(word);
+const GET_MONEY_ACTS = /^(?:PAY|CHARGE|REFUND|TRANSFER|WITHDRAW|DEPOSIT|PAYOUT)$/;
+
+const RANK: Record<CustomApiConsent, number> = { read: 0, everyday: 1, asks: 2, unsure: 3, money: 4 };
+type CallClass = { consent: CustomApiConsent; actionClass: ActionClass };
+/** The class a write that asks should carry: from its ask words, else high risk. */
+const askingClass = (method: CustomApiMethod, words: string[]): ActionClass => {
+  const found = classifyCustomOperation(method === 'GET' ? 'POST' : method, words.filter(word => !isMoney(word)));
+  return found.consent === 'asks' ? found.actionClass : 'ADMINISTRATIVE_HIGH_RISK';
+};
+
+/** Operations whose real action travels in the arguments: GraphQL, RPC and command endpoints. */
+const RPC_WORDS = /^(?:GRAPHQL|GQL|RPC|JSONRPC|TRPC|SOAP|BATCH|EXECUTE|INVOKE|COMMAND|COMMANDS|ACTION|ACTIONS|OPERATION|OPERATIONS|MUTATION|MUTATIONS)$/;
+const RPC_KEYS = /^(?:query|mutation|operationName|method|action|command|operation|procedure)$/;
+function rpcStyle(op: CustomApiOperation, args: Record<string, unknown>): boolean {
+  if ([...wordsOf(op.key), ...callTextWords(op.path)].some(word => RPC_WORDS.test(word))) return true;
+  const body = args.requestBody;
+  return isRecord(body) && Object.entries(body).some(([key, value]) => RPC_KEYS.test(key) && typeof value === 'string');
+}
+
+/** The class of one call, from the words of the call itself, when the plan is prepared and again before it runs.
+ * - Without a description (path '*') the four generic operations say nothing about a call. A money word in the path, or
+ *   a money verb anywhere in the call (keys and values at any depth), is refused. Any other write is 'unsure' and asks
+ *   every time, since an unknown change is never an everyday edit. A GET reads unless it deletes, sends or pays.
+ * - With a description, the call's values (path, query and header values, body values at any depth) can only raise the
+ *   declared class, never lower it. GraphQL, RPC and command operations carry their action in the body, so all of their
+ *   text counts, keys included, and they always ask.
+ * A word that contains a money word (CREATECHARGE, REFUNDED) asks every time; so does a call too large to read whole. */
 export function effectiveCustomOperation(op: CustomApiOperation, args: Record<string, unknown>): CustomApiOperation {
-  if (op.path !== '*') return op;
-  const found = classifyCustomOperation(op.method, callWords(args ?? {}));
-  if (found.consent === 'everyday') return { ...op, consent: 'asks', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
-  return { ...op, ...found };
+  const input = isRecord(args) ? args : {};
+  if (op.path === '*') {
+    const pathWords = callTextWords(typeof input.path === 'string' ? input.path : '');
+    const { words, overflow } = scanCall({ query: input.query, body: input.requestBody }, true);
+    const all = [...pathWords, ...words];
+    const money = op.method === 'GET' ? all.some(word => GET_MONEY_ACTS.test(word)) : pathWords.some(isMoney) || all.some(word => MONEY_VERBS.test(word));
+    if (money) return { ...op, consent: 'money', actionClass: op.method === 'GET' ? 'TRANSFER_OR_FINANCIAL' : 'PURCHASE_OR_SPEND' };
+    if (op.method === 'GET') {
+      if (overflow || all.some(moneyInside)) return { ...op, consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
+      return { ...op, ...classifyCustomOperation('GET', all) };
+    }
+    return { ...op, consent: 'unsure', actionClass: askingClass(op.method, all) };
+  }
+  const rpc = rpcStyle(op, input);
+  const values = scanCall(rpc ? input : { params: op.parameters.map(param => input[param.name]), body: input.requestBody }, rpc);
+  const { words, overflow } = values;
+  let found: CallClass | undefined;
+  if (words.some(word => MONEY_VERBS.test(word)) && (op.method !== 'GET' || rpc || words.some(word => GET_MONEY_ACTS.test(word)))) {
+    found = { consent: 'money', actionClass: 'PURCHASE_OR_SPEND' };
+  } else if (overflow || words.some(moneyInside)) {
+    found = { consent: 'unsure', actionClass: askingClass(op.method, words) };
+  } else if (rpc) {
+    found = { consent: 'asks', actionClass: askingClass(op.method, words) };
+  } else if (op.method === 'GET') {
+    const get = classifyCustomOperation('GET', words);
+    if (get.consent !== 'read') found = get;
+  } else if (words.some(word => isAsk(word) && !isMoney(word))) {
+    found = { consent: 'asks', actionClass: askingClass(op.method, words) };
+  }
+  return found && RANK[found.consent] > RANK[op.consent] ? { ...op, ...found } : op;
 }
 
 /** Work left for reading one description: nodes for the whole file, nodes and bytes for the current operation. */
@@ -543,7 +615,7 @@ export interface SafeCustomApi {
   operations: Array<{ title: string; kind: 'reads' | 'changes' | 'asks first' | 'not offered' }>;
 }
 const kindOf = (consent: CustomApiConsent): SafeCustomApi['operations'][number]['kind'] =>
-  consent === 'read' ? 'reads' : consent === 'everyday' ? 'changes' : consent === 'asks' ? 'asks first' : 'not offered';
+  consent === 'read' ? 'reads' : consent === 'everyday' ? 'changes' : consent === 'asks' || consent === 'unsure' ? 'asks first' : 'not offered';
 export function safeCustomApi(row: CustomApiRow): SafeCustomApi {
   return { id: row.id, toolkit: customApiToolkit(row.id), name: row.name, host: new URL(row.baseUrl).host, authStyle: row.authStyle,
     hasKey: !!row.keyCiphertext, operations: row.operations.map(op => ({ title: op.summary, kind: kindOf(op.consent) })) };
