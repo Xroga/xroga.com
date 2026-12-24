@@ -7,8 +7,15 @@ export interface Lease { held: boolean; by?: string }
 export interface LeaseApi { take(resource: string, holder: string, label: string): Promise<Lease>; release(resource: string, holder: string, label: string): Promise<void> }
 
 const RENEW_MS = 30_000;
-let tab = '';
-export const holderId = (): string => (tab ||= globalThis.crypto.randomUUID());
+let tab = '', before = '';
+export const holderId = (): string => {
+  if (tab) return tab;
+  tab = globalThis.crypto.randomUUID();
+  try { before = globalThis.sessionStorage?.getItem('xroga-tab') ?? ''; globalThis.sessionStorage?.setItem('xroga-tab', tab); } catch { /* Storage is off: nothing is remembered. */ }
+  return tab;
+};
+/** Whether a hold is this tab's: its own, or left from before it was reloaded. Only for what is shown, never for who may work. */
+export const holdsHere = (holder: string): boolean => holder === holderId() || (before !== '' && holder === before);
 
 const web: LeaseApi = {
   async take(resource, holder, label) {

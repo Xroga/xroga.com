@@ -679,7 +679,7 @@ export function whyUnusable(text: string): 'empty' | 'headless' | 'summary' | 'u
   const parts = objects(text);
   if (INVENTED.test(outside(text, parts))) return 'invented';
   if (cutCall(text, parts)) return 'nameless';
-  if (headless(outside(text, parts))) return 'headless';
+  if (headless(outside(text, parts)) || tailOfCall(text)) return 'headless';
   if (summary(outside(text, parts))) return 'summary';
   if (nameless(text, parts)) return 'nameless';
   let judged = false;
@@ -698,8 +698,28 @@ const outside = (text: string, parts: string[]): string => parts.reduce((left, p
  * A reply without its beginning: it closes brackets it never opened. The provider sends a short reply in one burst and now and
  * then loses the first part of it; on 2026-12-24 the end of a command was shown as the finished answer and the job stopped.
  */
-const headless = (left: string) => /["}\]]\s*[}\]][\s`]*$/.test(left)
+const headless = (left: string) => /(?:["}\]]\s*[}\]]|:\s+})[\s`]*$/.test(left)
   && (left.match(/[}\]]/g)?.length ?? 0) > (left.match(/[{[]/g)?.length ?? 0);
+
+/**
+ * The same loss inside a long text, where the brackets of the text itself hide it. It is recognised by what it is: put a beginning
+ * before it and it is one whole call. On 2026-12-24 the end of a game's page was taken for the answer; the person saw an empty one.
+ */
+const tailOfCall = (text: string) => /}\s*$/.test(text) && [0, 1, 2, 3].some(depth =>
+  // Lost up to inside a text, half of a \\ pair, inside or before a name, or before what follows a name or a value.
+  ['{"a":"', '{"a":"\\', '{"', '{', '{"a"', '{"a":1', ...(text.trimStart().startsWith('{') ? [] : ['{"a":'])]
+    .some(start => { try { parseReply('{"a":'.repeat(depth) + start + text); return true; } catch { return false; } }));
+
+/**
+ * A call that lost only what stood before its name: `name="run","args":{...}}`, shown as a finished answer on the same day. Its name and
+ * its details are whole, so it is carried out, and approved like any other.
+ */
+function beheadedCall(text: string, parts: string[]): string | undefined {
+  const [first] = parts, at = first ? text.indexOf(first) : -1;
+  if (!first || parts.length > 1 || !/^\s*}[\s}]*$/.test(text.slice(at + first.length))) return undefined;
+  const [, name] = /^[\s{<"']*(?:tool|name)["']?\s*[=:]\s*["'](\w+)["']\s*,\s*"(?:args|arguments)"\s*:\s*$/.exec(text.slice(0, at)) ?? [];
+  return COMPUTER_TOOLS.some(tool => tool === name) ? `{"tool":"${name}","args":${first}}` : undefined;
+}
 
 /**
  * The summary an agent program asks for when a conversation is shortened, recognised by that format's own headings. Nothing in
@@ -837,7 +857,9 @@ export function readComputerStep(text: string): ComputerReply | undefined {
   if (INVENTED.test(outside(text, parts))) return undefined;
   const cut = cutCall(text, parts);
   if (cut) return cut.call ? readComputerStep(cut.call) : undefined;
-  if (headless(outside(text, parts)) || summary(outside(text, parts))) return undefined;
+  const beheaded = beheadedCall(text, parts);
+  if (beheaded) return readComputerStep(beheaded);
+  if (headless(outside(text, parts)) || tailOfCall(text) || summary(outside(text, parts))) return undefined;
   if (nameless(text, parts)) { const calls = withNames(parts); return calls ? readComputerStep(calls) : undefined; }
   // Words with a bracket in them, or data that is no action, are an answer like any other.
   if (!parts.some(part => ACTION.test(part) || /"(?:workspace|each)"\s*:/.test(part))) return text.trim() ? { done: text.trim() } : undefined;

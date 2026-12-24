@@ -777,3 +777,23 @@ test('an answer that was sent back is named by its kind, and never by its words'
   assert.equal(sentBack(info('Windows 11', { part: 'os' })), undefined);
   assert.equal(sentBack([]), undefined);
 });
+
+test('the end of a call whose beginning was lost is never the answer, also with whole brackets in it', () => {
+  // Live 2026-12-24: both ended a game task half done. The first showed the person an empty answer, the second a raw command.
+  const page = '<!doctype html>\n<style>\n:root{--a:#fff}\nbody{margin:0}\n</style>\n<script>const s={"x":[1,2]};\nif(a){b("}")}</script>\n</html>\n';
+  const whole = JSON.stringify({ say: 'I write the page.', tool: 'write', args: { path: 'index.html', text: page } });
+  const tail = whole.slice(whole.indexOf('<!doctype'));
+  assert.equal(readComputerStep(tail), undefined);
+  assert.equal(whyUnusable(tail), 'headless');
+  assert.match(computerStepCorrection('stop', tail)!.content, /beginning/i);
+  // Wherever it was cut, what is left is not an answer. Before this, one cut in three was shown as one.
+  for (const call of [whole, JSON.stringify({ tool: 'run', args: { command: "$d='C:\\a'; type \"$d\\b.json\" | % { $_.Name }" } }), JSON.stringify({ tool: 'write', args: { path: 'a.js', text: 'f({x:[1]})\n' }, next: [{ tool: 'see', args: { path: 'p.png' } }] })])
+    for (let at = 1; at < call.length - 3; at += 1) assert.ok(!('done' in (readComputerStep(call.slice(at)) ?? {})), call.slice(at));
+  // Name and details are both whole: the call is carried out, not asked for again.
+  assert.deepEqual(readComputerStep('name="run","args":{"command":"dir \\"$d\\\\x\\""}}'), { tool: 'run', args: { command: 'dir "$d\\x"' }, say: '' });
+  assert.deepEqual(readComputerStep('tool":"read","args":{"path":"a.txt"}}'), { tool: 'read', args: { path: 'a.txt' }, say: '' });
+  assert.equal(readComputerStep('name="nosuch","args":{"command":"x"}}'), undefined);
+  // Answers that only talk about such things stay answers.
+  for (const words of ['Your settings are now {"theme":{"name":"dark"}}', 'I set name="run" in the file and it works.', 'The page ends with:\n```html\n</html>\n```', 'Use `{"a":"b"}}` never: it has one bracket too many.'])
+    assert.ok('done' in (readComputerStep(words) ?? {}), words);
+});

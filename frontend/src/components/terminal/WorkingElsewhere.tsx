@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { MonitorSmartphone } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
-import { holderId, RUNS_CHANGED, runsHere } from '@/lib/work/leases';
+import { holdsHere, RUNS_CHANGED, runsHere } from '@/lib/work/leases';
 
 /** What the same person has running in another tab or on another device, read when they come back to this one. */
 export function WorkingElsewhere() {
@@ -13,7 +13,7 @@ export function WorkingElsewhere() {
     const read = () => {
       if (document.visibilityState !== 'visible') return;
       void apiFetch<{ working: Array<{ resource: string; holder: string; label: string }> }>('/api/work')
-        .then(({ working }) => { if (!gone) setTasks(working.filter(item => item.resource.startsWith('run:') && item.holder !== holderId() && !runsHere(item.resource)).map(item => item.label || 'A task')); })
+        .then(({ working }) => { if (!gone) setTasks(working.filter(item => item.resource.startsWith('run:') && !holdsHere(item.holder) && !runsHere(item.resource)).map(item => item.label || 'A task')); })
         // Signed out or unreachable: nothing is claimed about other devices.
         .catch(() => { if (!gone) setTasks([]); });
     };
