@@ -383,3 +383,7 @@ connected apps (`3522cf539`). Where two sides changed the same thing, both were 
 - The package check, the page check, the database check and the search for removed names run at the same time.
 - The custom API branch (`claude/custom-api-connect`) is not part of this.
 - The storage fix changes the computer agent's `routes/computer.ts`, and connected apps changes `routes/localBrowser.ts` (length limits). Their developers should look them over.
+
+Checked on the combined code (`d86309760`): 8,676 tests, 8,661 pass, 14 skipped, 1 fails only because it must run inside the local
+maintenance runner, where it passes. Both type checks, lint (warnings only), the mission check, the capability check and both production
+builds pass. Not checked: signed-in use, live models and a real browser session on the combined code.
