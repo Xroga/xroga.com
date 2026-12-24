@@ -83,6 +83,7 @@ import { runLightLaneChat } from '@/lib/runLightLaneChat';
 import { runGuestLaneChat } from '@/lib/runGuestLaneChat';
 import { CLIENT_READ, READING, STOPPED_REPLY, thoughtDone, thoughtFrame, thoughtStopped, workingText } from '@/lib/terminal/clientSteps';
 import { computer } from '@/lib/computer/store';
+import { computerWorkNote, stoppedWork } from '@/lib/computer/chatNote';
 import { setCheckpointOwner } from '@/lib/computer/checkpoint';
 import { setFilesOwner } from '@/lib/computer/files';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
@@ -2988,6 +2989,7 @@ const stopRequestedRunIdRef =
                     content = output.summary ?? `Built website: ${output.deployUrl ?? 'preview ready'}`;
                   }
                 }
+                if (!content) content = stoppedWork(m);
                 return { role: m.role, content };
               }),
             );
@@ -3112,7 +3114,8 @@ const stopRequestedRunIdRef =
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
         // With several builds in the chat the models are shown them numbered, so that they can say which one a request is about.
         const buildNote = !incognito && !resumeRunId ? buildIndexNote(buildIdsIn(buildChatRef.current), (id) => builds.view(id).session?.request.slice(0, 200)) : undefined;
-        const modelHistory = buildNote ? [...history, { role: 'assistant' as const, content: buildNote }] : history;
+        const chatNotes = [buildNote, incognito || resumeRunId ? undefined : computerWorkNote(messages)].filter(Boolean).join('\n\n');
+        const modelHistory = chatNotes ? [...history, { role: 'assistant' as const, content: chatNotes }] : history;
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
           hasProject: Boolean(canonicalProjectContext),
