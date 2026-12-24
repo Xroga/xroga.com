@@ -4,7 +4,7 @@ export const attachmentAnalyzeCapability: CapabilityDescriptor = {
   id: capabilityId('attachment.analyze'),
   version: '1.0.0',
   title: 'Attachment analysis',
-  description: 'Inspect user-supplied image or document content without modifying a project.',
+  description: 'Read what the person attached: pictures, PDF, Word, Excel, PowerPoint and text files, without modifying a project.',
   inputMediaTypes: ['image/*', 'application/pdf', 'text/*'],
   outputMediaTypes: ['text/markdown', 'application/vnd.xroga.evidence+json'],
   effects: ['read', 'compute'],

@@ -2,7 +2,7 @@ import { capabilityId, type CapabilityDescriptor } from '../../ai/universal/capa
 
 export const publicResearchCapability: CapabilityDescriptor = {
   id: capabilityId('research.public-web'), version: '1.0.0', title: 'Public web research',
-  description: 'Retrieve current public evidence through the configured provider adapter.',
+  description: 'Search the live public web and read the pages found: current facts, news, prices, places, businesses, products, photos and videos, with exact figures from open data services (economies, weather, currencies, science papers, trials, company filings, software packages and more).',
   inputMediaTypes: ['application/vnd.xroga.research-request+json'], outputMediaTypes: ['application/vnd.xroga.evidence+json'],
   effects: ['external'], requiredAuthorities: ['network:public-read' as never], risk: 'medium',
   // Official DeepSeek Search is the only public-web search provider ($0.75 per 1,000 successful requests).

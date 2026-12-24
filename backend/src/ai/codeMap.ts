@@ -6,7 +6,9 @@ type Snapshot = ReadonlyArray<{ path: string; content: string }>;
 
 const SCRIPT = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.svelte', '.css', '.scss'];
 const JS_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+|@import\s+(?:url\()?)['"]([^'"\n]+)['"]/g;
-const PY_IMPORT = /^[ \t]*(?:from[ \t]+(\.*[\w.]*)[ \t]+import[ \t]+([^\n#]+)|import[ \t]+([\w.]+))/gm;
+const PY_IMPORT = /^[ \t]*(?:from[ \t]+(\.*[\w.]*)[ \t]+import[ \t]+(\([^)]*\)|[^\n#]+)|import[ \t]+([\w.]+(?:[ \t]+as[ \t]+\w+)?(?:[ \t]*,[ \t]*[\w.]+(?:[ \t]+as[ \t]+\w+)?)*))/gm;
+/** An import that is commented out is not one. */
+const LINE_COMMENT = /^[ \t]*(?:\/\/|\*|\/\*).*$/gm;
 
 const join = (from: string, to: string) => {
   const parts = from.split('/').slice(0, -1);
@@ -30,11 +32,12 @@ function importsOf(file: { path: string; content: string }, paths: ReadonlySet<s
   const forms = (base: string, extensions: string[]) => [base, ...extensions.map((e) => base + e), ...extensions.map((e) => `${base}/index${e}`)];
   if (file.path.endsWith('.py')) {
     for (const match of file.content.matchAll(PY_IMPORT)) {
-      const module = match[1] ?? match[3] ?? '';
+      if (match[3]?.includes(',')) { for (const one of match[3].split(',')) { const path = one.trim().split(/\s+/)[0]!.replace(/\./g, '/'); bySuffix([`${path}.py`, `${path}/__init__.py`]); } continue; }
+      const module = match[1] ?? match[3]?.split(/\s+/)[0] ?? '';
       const dots = /^\.*/.exec(module)![0].length;
       const rest = module.slice(dots).replace(/\./g, '/');
       const base = dots ? join(file.path, '../'.repeat(dots - 1) + rest) : rest;
-      const names = (match[2] ?? '').replace(/[()]/g, '').split(',').map((n) => n.trim().split(/\s+/)[0]!).filter((n) => /^\w+$/.test(n));
+      const names = (match[2] ?? '').replace(/#[^\n]*|[()]/g, '').split(',').map((n) => n.trim().split(/\s+/)[0]!).filter((n) => /^\w+$/.test(n));
       for (const target of [base, ...names.map((n) => (base ? `${base}/${n}` : n))]) {
         if (!target) continue;
         const wanted = [`${target}.py`, `${target}/__init__.py`];
@@ -42,8 +45,13 @@ function importsOf(file: { path: string; content: string }, paths: ReadonlySet<s
         if (exact) found.add(exact); else if (!dots) bySuffix(wanted);
       }
     }
+  } else if (OTHER.test(file.path)) {
+    for (const wanted of otherImports(file)) {
+      const exact = wanted.map((path) => join(file.path, path)).find((path) => paths.has(path));
+      if (exact) found.add(exact); else bySuffix(wanted.map((path) => path.replace(/^(?:\.\.?\/)+/, '')));
+    }
   } else {
-    for (const match of file.content.matchAll(JS_IMPORT)) {
+    for (const match of file.content.replace(LINE_COMMENT, '').matchAll(JS_IMPORT)) {
       const spec = match[1]!;
       // ".js" in a TypeScript import names the ".ts" file beside it.
       const bare = spec.replace(/\.[mc]?jsx?$/, '');
@@ -57,12 +65,76 @@ function importsOf(file: { path: string; content: string }, paths: ReadonlySet<s
   return [...found];
 }
 
-/** For each target, the files that import it, then the files that import those. */
+const OTHER = /\.(c|cc|cpp|cxx|h|hh|hpp|rs|rb|rake|php|dart|lua|sh|bash)$/i;
+/** The files other languages name in their code, each as the paths it may have (the forms codeindex reads, MIT; written here). */
+function otherImports(file: { path: string; content: string }): string[][] {
+  const kind = OTHER.exec(file.path)![1]!.toLowerCase();
+  const all = (form: RegExp) => Array.from(file.content.matchAll(form), (match) => match[1]!);
+  if (/^(c|h)/.test(kind)) return all(/^[ \t]*#[ \t]*include[ \t]*"([^"\n]+)"/gm).map((path) => [path]);
+  if (kind === 'rs') {
+    const own = file.path.split('/').at(-1)!.replace(/\.rs$/, ''), inside = /^(mod|lib|main)$/.test(own) ? '' : `${own}/`;
+    return [...all(/^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?mod[ \t]+(\w+)[ \t]*;/gm).map((name) => [`${inside}${name}.rs`, `${inside}${name}/mod.rs`]),
+      // crate::shop::cart::Cart is shop/cart.rs, or a part of shop.rs.
+      ...all(/^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?use[ \t]+crate::([\w:]+)/gm).map((path) => { const parts = path.split('::').filter(Boolean); return parts.flatMap((_, at) => { const base = `src/${parts.slice(0, parts.length - at).join('/')}`; return [`${base}.rs`, `${base}/mod.rs`]; }); })];
+  }
+  if (kind === 'rb' || kind === 'rake') return all(/^[ \t]*require(?:_relative)?[ \t(]+['"]([^'"\n]+)['"]/gm).map((path) => [path.endsWith('.rb') ? path : `${path}.rb`]);
+  if (kind === 'php') return all(/\b(?:require|include)(?:_once)?[ \t(]+(?:__DIR__[ \t]*\.[ \t]*)?['"]\/?([^'"\n]+)['"]/g).map((path) => [path]);
+  if (kind === 'dart') return all(/^[ \t]*(?:import|export|part)[ \t]+['"]([^'"\n]+\.dart)['"]/gm).map((path) => [path.replace(/^package:[^/]+\//, 'lib/')]);
+  if (kind === 'lua') return all(/\brequire[ \t(]+['"]([\w./-]+)['"]/g).map((path) => { const base = path.replace(/\./g, '/'); return [`${base}.lua`, `${base}/init.lua`]; });
+  return all(/^[ \t]*(?:source|\.)[ \t]+["']?(?:\$\([^)]*\)\/|\$\{[^}]*\}\/)?([\w./-]+)/gm).map((path) => [path]);
+}
+
+/** Languages whose files use each other by type name, often with no import at all: the same package, a namespace, or loading by name. */
+const BY_TYPE: Record<string, string> = { java: 'jvm', kt: 'jvm', kts: 'jvm', scala: 'jvm', groovy: 'jvm', cs: 'net', swift: 'swift', rb: 'ruby', rake: 'ruby', php: 'php', ex: 'elixir', exs: 'elixir', go: 'go' };
+const TYPE = /^[ \t]*(?:(?:public|private|protected|internal|open|static|final|abstract|sealed|readonly|partial|data|value|case|override|fileprivate|indirect|inner|annotation)[ \t]+)*(?:class|interface|struct|enum|trait|object|record|protocol|module|actor|defmodule)[ \t]+(?:class[ \t]+)?([A-Z][\w.]*\w|[A-Z])/gm;
+const GO_NAME = /^(?:func(?:[ \t]*\([^)]*\))?|type|var|const)[ \t]+([A-Za-z_]\w*)/gm;
+const NOTE = /^[ \t]*(?:\/\/|#|\*|\/\*).*$/gm;
+
+/** Uses by name: a type that only one file declares is used by every other file of that language that writes it. For Go, a name of a package is used by the files beside it and by those that import the package. */
+function usesByName(snapshot: Snapshot): Array<[user: string, used: string]> {
+  const family = (path: string) => BY_TYPE[/\.(\w+)$/.exec(path)?.[1]?.toLowerCase() ?? ''];
+  const code = snapshot.filter((file) => family(file.path));
+  if (!code.length) return [];
+  const folder = (path: string) => path.split('/').slice(0, -1).join('/');
+  const modules = snapshot.filter((file) => /(^|\/)go\.mod$/.test(file.path)).flatMap((file) => { const name = /^module[ \t]+(\S+)/m.exec(file.content)?.[1]; return name ? [{ name, root: folder(file.path) }] : []; });
+  const declared = new Map<string, Set<string>>();
+  for (const file of code) {
+    const of = family(file.path)!;
+    for (const match of file.content.matchAll(of === 'go' ? GO_NAME : TYPE)) {
+      const key = `${of === 'go' ? `go ${folder(file.path)}` : of} ${match[1]}`;
+      declared.set(key, (declared.get(key) ?? new Set()).add(file.path));
+    }
+  }
+  const uses: Array<[string, string]> = [];
+  for (const file of code) {
+    const of = family(file.path)!, text = file.content.replace(NOTE, ''), used = new Set<string>();
+    const take = (key: string) => { const from = declared.get(key); if (from?.size === 1) for (const path of from) if (path !== file.path) used.add(path); };
+    if (of === 'go') {
+      for (const [word] of text.matchAll(/(?<![\w.])[A-Za-z_]\w*/g)) take(`go ${folder(file.path)} ${word}`);
+      for (const match of text.matchAll(/^[ \t]*(?:import[ \t]+)?(?:([\w.]+)[ \t]+)?"([^"\n]+)"[ \t]*$/gm)) {
+        const home = modules.find(({ name }) => match[2] === name || match[2]!.startsWith(`${name}/`));
+        if (!home) continue;
+        const at = [home.root, match[2]!.slice(home.name.length + 1)].filter(Boolean).join('/'), called = match[1] && match[1] !== 'import' ? match[1] : match[2]!.split('/').at(-1)!;
+        for (const [, name] of text.matchAll(new RegExp(`\\b${called.replace(/[^\w]/g, '\\$&')}\\.([A-Z]\\w*)`, 'g'))) take(`go ${at} ${name}`);
+      }
+    } else for (const [word] of text.matchAll(of === 'elixir' || of === 'ruby' ? /[A-Z][\w]*(?:\.[A-Z]\w*)*/g : /\b[A-Z]\w*/g)) take(`${of} ${word}`);
+    for (const path of used) uses.push([file.path, path]);
+  }
+  return uses;
+}
+
+/** For each target, the files that use it, then the files that use those. */
 export function dependents(snapshot: Snapshot, targets: readonly string[], depth = 2): Array<{ target: string; files: string[] }> {
   const all = snapshot.map((file) => file.path);
   const paths = new Set(all);
   const users = new Map<string, string[]>();
   for (const file of snapshot) for (const imported of importsOf(file, paths, all)) users.set(imported, [...(users.get(imported) ?? []), file.path]);
+  for (const [user, used] of usesByName(snapshot)) if (!users.get(used)?.includes(user)) users.set(used, [...(users.get(used) ?? []), user]);
+  // Those that include a C header use the source file it stands for.
+  for (const path of all) {
+    const header = /\.(c|cc|cpp|cxx)$/i.test(path) ? all.find((other) => /\.(h|hh|hpp)$/i.test(other) && other.replace(/\.\w+$/, '') === path.replace(/\.\w+$/, '')) : undefined;
+    if (header && users.has(header)) users.set(path, [...new Set([...(users.get(path) ?? []), ...users.get(header)!.filter((user) => user !== path)])]);
+  }
   return targets.filter((target) => users.has(target)).map((target) => {
     const seen = new Set([target]);
     let edge = [target];

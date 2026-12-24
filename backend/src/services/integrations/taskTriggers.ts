@@ -9,11 +9,12 @@ import { requireResourceOwner, requireTenantContext, type TenantContext } from '
 import { ask } from '../../ai/subAgentService.js';
 import { checkArguments } from './toolArguments.js';
 import { composioControlSource, isComposioConfigured, listComposioTriggerTypes, removeComposioTriggerForUser, resolveComposioTriggerTarget, upsertComposioTriggerForUser } from './composioClient.js';
+import { composioWebhookSecret } from './composioWebhookSecret.js';
 import { prepareComposioControl, requireComposioControl, type ComposioControlAdmission } from './composioControl.js';
 
 export interface TaskTriggerInput { taskId: string; schedule: { kind: 'trigger'; toolkit: string; triggerSlug: string; triggerConfig: Record<string, unknown> } }
 
-export const instantAlertsReady = (): boolean => isComposioConfigured() && Boolean(process.env.COMPOSIO_WEBHOOK_SECRET?.trim());
+export const instantAlertsReady = async (): Promise<boolean> => isComposioConfigured() && Boolean(await composioWebhookSecret({ register: true }));
 
 /** The subscriptions a task is woken by. They are kept beside its timing, which a run never writes. */
 export const triggersOf = (repeat: unknown): string[] => {
@@ -25,7 +26,7 @@ const CHOOSE = 'A person set up a task that waits for something new in one of th
 
 /** The address where the person turns instant alerts on for one app a task reads, or nothing when that app has no fitting event. */
 export async function offerInstantAlert(context: TenantContext, input: { taskId: string; toolkit: string; request: string; task: string; read?: { toolSlug: string; arguments: Record<string, unknown> } }): Promise<string | undefined> {
-  if (!instantAlertsReady()) return undefined;
+  if (!await instantAlertsReady()) return undefined;
   const { items } = await listComposioTriggerTypes(input.toolkit, {}, context);
   if (!items.length) return undefined;
   const chosen = JSON.parse((await ask({ context, userId: context.userId }, CHOOSE, JSON.stringify({ task: input.task, waits_for: input.request, read_now_with: input.read,

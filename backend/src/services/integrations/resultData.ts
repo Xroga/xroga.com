@@ -20,19 +20,25 @@ const MORE = ['hasmore', 'hasnextpage', 'hasnext', 'moreavailable', 'istruncated
 const TOKEN_ARGUMENTS = ['pagetoken', 'nextpagetoken', 'cursor', 'nextcursor', 'pagecursor', 'startcursor', 'aftercursor', 'after', 'continuationtoken', 'nexttoken', 'starttoken', 'marker'];
 
 /**
+ * Characters nobody sees: a mail or a comment can carry orders in them that the person never reads but a model does. Joiners and
+ * direction marks stay, because Hindi, Urdu, Persian, Arabic and emoji are written with them (the rule of GitHub's MCP server, MIT; written here).
+ */
+export const visible = (text: string): string => text.replace(/[\u00AD\u180E\u200B\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]|[\u{E0000}-\u{E007F}]/gu, '');
+
+/**
  * Mail bodies and file contents come encoded (base64) from many apps. What is text is turned back into text, and the bytes of a
  * picture or file are named by their size, so no model reads or is charged for characters that say nothing (the rule of mcp-use's
  * tool results, MIT; written here).
  */
 export function decoded(value: unknown, depth = 0): unknown {
   if (typeof value === 'string') {
-    if (value.length < 400) return value;
+    if (value.length < 400) return visible(value);
     const body = value.replace(/^data:[\w.+/-]*(?:;[\w=-]+)*;base64,/, '');
-    if (!/^[A-Za-z0-9+/_\r\n-]+={0,2}\s*$/.test(body)) return value;
+    if (!/^[A-Za-z0-9+/_\r\n-]+={0,2}\s*$/.test(body)) return visible(value);
     const bytes = Buffer.from(body, 'base64');
     try {
       const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-      if (!/[\x00-\x08\x0e-\x1f\x7f]/.test(text) && /\s/.test(text)) return text;
+      if (!/[\x00-\x08\x0e-\x1f\x7f]/.test(text) && /\s/.test(text)) return visible(text);
     } catch { /* not text: the bytes of a file */ }
     // One long word of letters alone is somebody's text, not a file.
     return /\d/.test(body) && /[a-z]/.test(body) && /[A-Z]/.test(body) ? `[file contents, ${Math.max(1, Math.round(bytes.length / 1024))} KB, not shown]` : value;

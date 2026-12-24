@@ -1,5 +1,5 @@
 import { playbookNamed, playbooksFor } from './appPlaybooks.js';
-import { type DataQuery, decoded, figures, joinPages, nextPage, QUERY_FORM, queryProblem, readable, runQuery, shapeOf, table } from './resultData.js';
+import { type DataQuery, decoded, figures, joinPages, nextPage, QUERY_FORM, queryProblem, readable, runQuery, shapeOf, table, visible } from './resultData.js';
 import { itemsIn } from './newItems.js';
 import { withoutHiddenText } from '../../ai/hiddenText.js';
 import { appFileAddress, type ReceivedFile } from './appFiles.js';
@@ -1370,7 +1370,7 @@ async function readOnce(
     if (input.signal?.aborted) throw input.signal.reason;
     const data = joinPages(pages);
     const evidence = `${missing ? `${missing}\n` : ''}${pages.length > 1 ? `${pages.length} pages were read.\n` : ''}${await searchedIn(data ?? {}, useCase, input)}${boundedEvidence(data ?? {})}`;
-    return { status: 'success', toolkit: first.toolkit, toolSlug: first.toolSlug, evidenceText: first.files ? withFileText(evidence, first.files) : evidence, arguments: one.arguments, data, ...(choice.all ? { all: true } : {}) };
+    return { status: 'success', toolkit: first.toolkit, toolSlug: first.toolSlug, evidenceText: first.files ? visible(withFileText(evidence, first.files)) : evidence, arguments: one.arguments, data, ...(choice.all ? { all: true } : {}) };
   };
 
   const known = new Set((input.next?.earlier ?? []).map((one) => JSON.stringify({ toolSlug: one.toolSlug, arguments: one.arguments })));

@@ -21,7 +21,7 @@ test('GitHub source read denies encoded repository escape, redirect retry and pr
  await new Promise<void>(r=>sink.listen(0,'127.0.0.1',r));await new Promise<void>(r=>source.listen(0,'127.0.0.1',r));
  t.after(async()=>{source.closeAllConnections();sink.closeAllConnections();await Promise.all([new Promise<void>(r=>source.close(()=>r())),new Promise<void>(r=>sink.close(()=>r()))]);});
  t.mock.method(globalThis,'fetch',async(input:Parameters<typeof fetch>[0],init?:RequestInit)=>{
-  const url=new URL(String(input));if(url.origin==='https://api.github.com'){wire++;if(mode==='unavailable')return new Response('unavailable',{status:503});if(mode==='redirect')return native(`http://127.0.0.1:${(source.address() as AddressInfo).port}/`,init);return Response.json({owned:true});}
+  const url=new URL(String(input));if(url.origin==='https://api.github.com'){wire++;if(mode==='unavailable')return new Response('unavailable',{status:503});if(mode.startsWith('log:'))return new Response(null,{status:302,headers:{location:mode.slice(4)}});if(mode==='redirect')return native(`http://127.0.0.1:${(source.address() as AddressInfo).port}/`,init);return Response.json({owned:true});}
   credentialReads++;assert.equal(url.origin,process.env.SUPABASE_URL);assert.equal(url.searchParams.get('user_id'),'eq.'+owner);
   if(url.pathname==='/rest/v1/github_integrations')return Response.json({user_id:owner,access_token:envelope,repo_strategy:'auto',default_repo:repo});
   assert.equal(url.pathname,'/rest/v1/user_integrations');return Response.json({user_id:owner,provider:'github',access_token:envelope,credential_revision:revision,metadata:{vault_format:'github-oauth-v1',vault_revision:revision}});
@@ -34,6 +34,14 @@ test('GitHub source read denies encoded repository escape, redirect retry and pr
  });
  await t.test('encoded path escape denied before wire',async()=>{let reader=await createGitHubSourceReader(owner,token,repo,context);await assert.rejects(reader.request(token,`/repos/${repo}/%2e%2e/%2e%2e/foreign/private`));assert.equal(wire,0);});
  await t.test('redirect is terminal and invalidates the source lifetime',async()=>{mode='redirect';wire=0;let reader=await createGitHubSourceReader(owner,token,repo,context);await assert.rejects(reader.request(token,`/repos/${repo}/contents/package.json`),e=>isTerminalModelFailure(e));await assert.rejects(reader.request(token,`/repos/${repo}/contents/package.json`));assert.equal(wire,1);assert.equal(outside,0);});
+ await t.test('a job log address is returned only from GitHub log storage, never fetched here and never for another path',async()=>{
+  const good='https://productionresultssa1.blob.core.windows.net/actions-results/job.txt?sig=a%2Bb%3D';wire=0;
+  mode='log:'+good;const reader=await createGitHubSourceReader(owner,token,repo,context);assert.equal(await reader.jobLogAddress(token,7),good);assert.equal(wire,1);
+  await assert.rejects(reader.request(token,`/repos/${repo}/actions/jobs/7/logs`));
+  for(const bad of ['https://blob.core.windows.net.evil.example/x','http://a.blob.core.windows.net/x','https://127.0.0.1/x','https://a.blob.core.windows.net/x?t='+token]){mode='log:'+bad;const other=await createGitHubSourceReader(owner,token,repo,context);await assert.rejects(other.jobLogAddress(token,7));}
+  for(const id of [0,-1,1.5,NaN,'7/../../..' as unknown as number]){const before:number=wire;const other=await createGitHubSourceReader(owner,token,repo,context);await assert.rejects(other.jobLogAddress(token,id));assert.equal(wire,before);}
+  assert.equal(outside,0);
+ });
  await t.test('ordinary provider failure permits later authorized read and encoded branch names',async()=>{mode='unavailable';wire=0;const reader=await createGitHubSourceReader(owner,token,repo,context);assert.equal((await reader.request(token,`/repos/${repo}/branches/feature%2Fdemo`)).status,503);mode='ok';assert.deepEqual(await(await reader.request(token,`/repos/${repo}/branches/feature%2Fdemo`)).json(),{owned:true});assert.equal(wire,2);});
  await t.test('pre-aborted request never dispatches and cannot resume',async()=>{mode='ok';wire=0;let reader=await createGitHubSourceReader(owner,token,repo,context);await assert.rejects(reader.request(token,`/repos/${repo}/contents/package.json`,{signal:AbortSignal.abort()}));assert.equal(wire,0);await assert.rejects(reader.request(token,`/repos/${repo}/contents/package.json`));assert.equal(wire,0);});
 });

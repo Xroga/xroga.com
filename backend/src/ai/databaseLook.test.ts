@@ -27,10 +27,16 @@ test('only a line that asks for the database is one', () => {
 
 test('errors of the project are told once each, without the addresses of its users, and what was not read is said', async () => {
   const { describeErrors } = await import('./databaseLook.js');
-  const said = await describeErrors({ errors: async (from) => {
+  const said = await describeErrors({ health: async () => [{ name: 'log_auth_error_rate_high', level: 'WARN', title: 'Sign-in fails often', description: 'why' }, { name: 'advisor_check_unavailable', level: 'INFO', title: 'x' }], errors: async (from) => {
+    if (from === 'signin') return [{ timestamp: 1766480000000000, event_message: `POST /token?${'x'} key sk_li${'ve_'}${'a1B2c3D4'.repeat(4)}` }];
     if (from === 'functions') throw new Error('403');
     return from === 'api' ? [] : [{ timestamp: 1766480000000000, event_message: 'duplicate key 12 for ana@site.com from 10.0.0.1' }, { timestamp: 1766470000000000, event_message: 'duplicate key 13 for ana@site.com from 10.0.0.1' }];
   } });
   assert.match(said, /duplicate key 12 for \[email\] from \[address\] \(2 times, last 2025-/);
   assert.match(said, /edge functions could not be read[\s\S]*No errors from calls to its API/);
+  assert.match(said, /sign-in, newest first:\n- \(an error whose text holds a key/);
+  assert.match(said, /health check says:\n- WARN: Sign-in fails often/);
+  assert.doesNotMatch(said, /a1B2c3D4/);
+  const none = await describeErrors({ errors: async () => [], health: async () => { throw new Error('403'); } });
+  assert.match(none, /health check could not be read/);
 });
