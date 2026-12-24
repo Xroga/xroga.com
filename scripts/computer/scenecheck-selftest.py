@@ -71,6 +71,14 @@ for f, x in ((1, 0), (24, .4), (25, 3), (48, 3.1)):
     c.location.x = x; c.keyframe_insert('location', frame=f)
 bpy.context.scene.frame_end = 48
 expect('a cup that jumps off the table', check(frames=47), 'jump: Cup', 'before frame 25', 'comes apart: Cup and Top')
+fresh(); box('Floor', (0, 0, -.05), (8, 8, .1)); box('Body', (0, 0, .5), (.5, .4, 1)); box('Arm', (.3, 0, .8), (.2, .15, .1))
+h = box('Hand', (.3, 0, .72), (.12, .12, .12)); b = box('Ball', (0, -1, .1), (.2, .2, .2))
+for f, x in ((1, .3), (20, .42), (40, .25)):
+    h.location.x = x; h.keyframe_insert('location', frame=f)
+for f, z in ((1, .1), (20, .6), (40, .1)):
+    b.location.z = z; b.keyframe_insert('location', frame=f)
+bpy.context.scene.frame_end = 40
+expect('a hand that swings past its arm and a ball that bounces hold together', check(), never=('comes apart',))
 fresh(); table(); c = box('Cup', (0, 0, .79), (.1, .1, .1)); c.keyframe_insert('location', frame=1); c.keyframe_insert('location', frame=40); bpy.context.scene.frame_end = 40
 expect('keys that change nothing', check(), 'never change: Cup', 'nothing moves')
 
@@ -105,6 +113,11 @@ bpy.data.objects.remove(bpy.data.objects['Sun'])
 expect('a model alone is not faulty for having no camera', check(), 'CHECK a model without camera', never=('CHECK no camera',))
 fresh(); g = box('Ground', (0, 0, 0), (4, 4, .1)); t = box('Tuft', (0, 0, 5), (.1, .1, .1)); t.parent = g; g.instance_type = 'VERTS'
 expect('copies made by an instancer', check(), 'parts')
+fresh(); box('Cushion', (0, 0, .5), (.44, .44, .1)); box('Floor', (0, 0, .4), (4, 4, .12))
+bpy.ops.mesh.primitive_torus_add(major_radius=.5, minor_radius=.012, location=(0, 0, .5)); t = bpy.context.object; t.name = 'Piping'; t.scale = (.44, .44, .5)
+expect('a seam that vanishes in what it runs around', check(), 'percent of Piping is inside Cushion', never=('of Cushion is inside',))
+fresh(); box('Floor', (0, 0, -.05), (4, 4, .1)); box('Seat', (0, 0, .5), (.5, .5, .1)); box('Leg', (0, 0, .24), (.05, .05, .5))
+expect('a leg let into a seat', check(), never=('mostly buried',))
 print('SELFTEST ' + ('FAILED: ' + '; '.join(failed) if failed else 'all passed'))
 if failed:
     raise SystemExit(1)

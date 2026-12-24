@@ -5,6 +5,7 @@
 #   import runpy; runpy.run_path(r'...\scenecheck.py')['check'](only=None)     gives a dict; ['open'] counts what is to be put right
 # Every line that starts with CHECK is a measurement. What was not measured is said, never passed over.
 import bpy, json, math, os, sys, time
+import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -29,8 +30,9 @@ class Part:
 
     def close(self):
         self.tree = BVHTree.FromPolygons(self.verts, self.polys) if self.polys else None
-        self.lo = Vector(min(v[i] for v in self.verts) for i in range(3))
-        self.hi = Vector(max(v[i] for v in self.verts) for i in range(3))
+        self.at = np.array(self.verts, dtype=float)
+        self.lo, self.hi = Vector(self.at.min(axis=0)), Vector(self.at.max(axis=0))
+        self.box = (*self.lo, *self.hi)
         self.size = (self.hi - self.lo).length
         self.mid = (self.lo + self.hi) / 2
 
@@ -69,7 +71,10 @@ def gather(only=None, animated_only=None):
 
 
 def box_gap(a, b):
-    return math.sqrt(sum(max(0.0, a.lo[i] - b.hi[i], b.lo[i] - a.hi[i]) ** 2 for i in range(3)))
+    ax, ay, az, aX, aY, aZ = a.box
+    bx, by, bz, bX, bY, bZ = b.box
+    x, y, z = max(0.0, ax - bX, bx - aX), max(0.0, ay - bY, by - aY), max(0.0, az - bZ, bz - aZ)
+    return math.sqrt(x * x + y * y + z * z)
 
 
 def gap(a, b, limit=1e18):
@@ -82,7 +87,14 @@ def gap(a, b, limit=1e18):
     best = (limit, None, None)
     for p, q, turned in ((a, b, False), (b, a, True)):
         step = max(1, len(p.verts) // 20000)
-        for v in p.verts[::step]:
+        spots = p.at[::step]
+        # corners farther from the other's box than the best so far cannot be nearer to its surface
+        off = np.linalg.norm(np.maximum(0, np.maximum(np.array(q.lo) - spots, spots - np.array(q.hi))), axis=1)
+        order = np.argsort(off, kind='stable')
+        for i in order:
+            if off[i] >= best[0]:
+                break
+            v = p.verts[i * step]
             hit, _, _, d = q.tree.find_nearest(v, best[0])
             if hit is not None and d < best[0]:
                 best = (d, hit.copy(), v.copy()) if turned else (d, v.copy(), hit.copy())
@@ -220,10 +232,14 @@ def structure(parts, sight, say, facts):
     if not loose:
         say(f'CHECK joined: all {len(parts)} parts are held, directly or through others, by what stands lowest ({'within ' + mm(tol) if sight.exact else 'or by a gap too small to see'})')
     leans = {}
+    every, lows, highs = list(parts), np.array([p.lo for p in parts.values()]), np.array([p.hi for p in parts.values()])
     for n, p in parts.items():
         spread = sorted(p.hi[i] - p.lo[i] for i in range(3))
-        around = [parts[m] for m in parts if m != n and box_gap(p, parts[m]) <= p.size]
-        if len(around) > 60 or spread[2] < 2 * spread[1]:
+        if spread[2] < 2 * spread[1]:
+            continue
+        away = np.linalg.norm(np.maximum(0, np.maximum(np.array(p.lo) - highs, lows - np.array(p.hi))), axis=1)
+        around = [parts[every[i]] for i in np.nonzero(away <= p.size)[0] if every[i] != n]
+        if len(around) > 60:
             continue
         wrong = turned_other_way(p, around, sight)
         if wrong:
@@ -273,6 +289,39 @@ def structure(parts, sight, say, facts):
     return touch
 
 
+def buried(parts, touch, say, facts):
+    """A part that is nearly all inside another and shows through it in small places only: a seam drawn round on a square cushion."""
+    found = []
+    for n, p in parts.items():
+        for m in touch[n]:
+            q = parts[m]
+            if q.size < p.size * 0.8 or box_gap(p, q) > 0 or q.tree is None:
+                continue
+            step = max(1, len(p.verts) // 200)
+            spots = p.verts[::step]
+            ways = (Vector((0.31, 0.17, 0.93)), Vector((-0.83, 0.41, -0.37)))
+            hidden = 0
+            for i, v in enumerate(spots):
+                if i == 40 and hidden < 16:
+                    break
+                odd = 0
+                for way in ways:
+                    at, hits = v, 0
+                    while hits < 40:
+                        hit = q.tree.ray_cast(at, way)
+                        if hit[0] is None:
+                            break
+                        hits, at = hits + 1, hit[0] + way * (q.size * 1e-6)
+                    odd += hits % 2
+                hidden += odd == 2
+            share = hidden / len(spots)
+            if 0.75 < share < 0.995 and len(spots) > 20:
+                found.append((n, m, share))
+    for n, m, share in found[:8]:
+        say(f'CHECK mostly buried: {share * 100:.0f} percent of {n} is inside {m}, the rest shows through it in small places (right for a screw, peg or leg; a seam or trim has to follow the surface, a thing in a room or doorway needs that space cut out)')
+    facts['buried'] = [[n, m, round(s, 3)] for n, m, s in found]
+
+
 def surfaces(parts, say, facts):
     seen, bad = set(), {}
     for n, p in parts.items():
@@ -281,20 +330,25 @@ def surfaces(parts, say, facts):
             continue
         seen.add(ob.data.name)
         me = ob.data
-        edges, twice, flat = {}, 0, 0
-        for poly in me.polygons:
-            if poly.area < 1e-12:
-                flat += 1
-            for a, b in zip(poly.vertices, list(poly.vertices[1:]) + [poly.vertices[0]]):
-                key = (a, b) if a < b else (b, a)
-                e = edges.setdefault(key, [0, 0])
-                e[a < b] += 1
-        open_edges = sum(1 for e in edges.values() if sum(e) == 1)
-        many = sum(1 for e in edges.values() if sum(e) > 2)
-        turned = sum(1 for e in edges.values() if sum(e) == 2 and e[0] != 1)
-        lone = len(me.vertices) - len({i for p2 in me.polygons for i in p2.vertices})
+        count, corners = len(me.polygons), len(me.loops)
+        area, start, total = np.empty(count), np.empty(count, int), np.empty(count, int)
+        loop = np.empty(corners, int)
+        me.polygons.foreach_get('area', area); me.polygons.foreach_get('loop_start', start); me.polygons.foreach_get('loop_total', total)
+        me.loops.foreach_get('vertex_index', loop)
+        flat = int((area < 1e-12).sum())
+        after = np.arange(1, corners + 1)
+        after[start + total - 1] = start
+        to = loop[after]
+        low, high = np.minimum(loop, to), np.maximum(loop, to)
+        _, which, uses = np.unique(low.astype(np.int64) * (len(me.vertices) + 1) + high, return_inverse=True, return_counts=True)
+        forward = np.bincount(which.ravel(), weights=loop < to, minlength=len(uses))
+        open_edges, many = int((uses == 1).sum()), int((uses > 2).sum())
+        turned = int(((uses == 2) & (forward != 1)).sum())
+        lone = len(me.vertices) - len(np.unique(loop))
+        co = np.empty(len(me.vertices) * 3)
+        me.vertices.foreach_get('co', co)
         said = []
-        if any(not math.isfinite(c) for v in me.vertices for c in v.co):
+        if not np.isfinite(co).all():
             said.append('has corners that are not numbers')
         if flat:
             said.append(f'{flat} faces without area')
@@ -305,11 +359,10 @@ def surfaces(parts, say, facts):
         if lone:
             said.append(f'{lone} corners that belong to no face')
         if not open_edges and not many and not turned and me.polygons:
-            volume = 0.0
-            for poly in me.polygons:
-                a = me.vertices[poly.vertices[0]].co
-                for i in range(1, len(poly.vertices) - 1):
-                    volume += a.dot(me.vertices[poly.vertices[i]].co.cross(me.vertices[poly.vertices[i + 1]].co))
+            co = co.reshape(-1, 3)
+            first = np.repeat(start, total)
+            fan = (np.arange(corners) > first) & (after != first)   # a face as triangles round its first corner
+            volume = np.einsum('ij,ij->', co[loop[first[fan]]], np.cross(co[loop[fan]], co[to[fan]]))
             if volume < 0:
                 said.append('is inside out')
         if ob.matrix_world.determinant() < 0:
@@ -344,7 +397,6 @@ def looks(parts, say, facts):
 
 
 def framing(parts, say, facts):
-    from bpy_extras.object_utils import world_to_camera_view
     scene = bpy.context.scene
     cam = scene.camera
     if cam is None:
@@ -354,21 +406,34 @@ def framing(parts, say, facts):
         else:
             say('CHECK a model without camera or lights: ready to use elsewhere, not to render')
         return
-    dg = bpy.context.evaluated_depsgraph_get()
+    # one tree of all faces: asking Blender goes through every object for every line of sight
+    corners, faces_of, owner = [], [], []
+    for n, p in parts.items():
+        base = len(corners)
+        corners.extend(p.verts)
+        faces_of.extend(tuple(base + i for i in f) for f in p.polys)
+        owner.extend([n] * len(p.polys))
+    whole = BVHTree.FromPolygons(corners, faces_of)
     eye = cam.matrix_world.translation
     straight = cam.data.type == 'PERSP'
     out, cut, hidden = [], [], []
+    # the same place in the picture as bpy_extras' world_to_camera_view gives, for many points at once
+    inverse = np.array(cam.matrix_world.normalized().inverted())
+    left, right, bottom, top = (f(getattr(v, k) for v in cam.data.view_frame(scene=scene)) for k, f in (('x', min), ('x', max), ('y', min), ('y', max)))
+    ahead = -cam.data.view_frame(scene=scene)[0].z
     everything = max((p.hi - p.lo).length for p in parts.values())
     for n, p in parts.items():
         step = max(1, len(p.verts) // 400)
-        view = [world_to_camera_view(scene, cam, v) for v in p.verts[::step]]
-        inside = [0 <= v.x <= 1 and 0 <= v.y <= 1 and v.z > 0 for v in view]
-        if not any(inside):
+        seen = p.at[::step] @ inverse[:3, :3].T + inverse[:3, 3]
+        depth = -seen[:, 2]
+        scale = np.where(depth > 0, depth, 1) / ahead if straight else 1
+        inside = (depth > 0) & (seen[:, 0] >= left * scale) & (seen[:, 0] <= right * scale) & (seen[:, 1] >= bottom * scale) & (seen[:, 1] <= top * scale)
+        if not inside.any():
             # a wall or floor larger than the picture has its corners outside and still fills it
             if p.size < everything * 0.5:
                 out.append(n)
             continue
-        if not all(inside) and p.size < everything * 0.5:
+        if not inside.all() and p.size < everything * 0.5:
             cut.append(n)
         if straight:
             # places on its faces, largest first: the corners of a rail are often inside what it is fixed to
@@ -380,11 +445,12 @@ def framing(parts, say, facts):
             for v in pts:
                 way = v - eye
                 far = way.length
-                ok, _, _, _, ob, _ = scene.ray_cast(dg, eye + way.normalized() * cam.data.clip_start, way.normalized(), distance=far)
-                if not ok or ob.original.name == n or (ob.parent and ob.parent.name == n):
+                near = cam.data.clip_start
+                _, _, face, _ = whole.ray_cast(eye + way.normalized() * near, way.normalized(), far - near)
+                if face is None or owner[face] == n:
                     blocker = None
                     break
-                blocker[ob.original.name] = blocker.get(ob.original.name, 0) + 1
+                blocker[owner[face]] = blocker.get(owner[face], 0) + 1
             if blocker:
                 hidden.append(f'{n} (behind {max(blocker, key=blocker.get)})')
     if out:
@@ -415,7 +481,22 @@ def moves(ob):
     return False
 
 
-def motion(only, sight, count, still, say, facts):
+def linked(a, b, touching):
+    """Whether two parts still hold together through others."""
+    near = {}
+    for n, m in touching:
+        near.setdefault(n, []).append(m)
+        near.setdefault(m, []).append(n)
+    seen, todo = {a}, [a]
+    while todo:
+        for n in near.get(todo.pop(), ()):
+            if n not in seen:
+                seen.add(n)
+                todo.append(n)
+    return b in seen
+
+
+def motion(only, sight, count, still, firm, say, facts):
     """What an animation does over its whole length: parts that never move, jump, come apart or go through the floor; feet that slide."""
     scene, tol = bpy.context.scene, sight.tol
     first, last, was = scene.frame_start, scene.frame_end, scene.frame_current
@@ -449,11 +530,15 @@ def motion(only, sight, count, still, say, facts):
                     least = sight.least(parts[n], parts[m])
                     g = gap(parts[n], parts[m], least * 1.01) if box_gap(parts[n], parts[m]) <= least else None
                     if g and g[0] <= least:
-                        touch[(n, m)] = True
+                        touch[tuple(sorted((n, m)))] = True
             if held is None:
                 held = set(touch)
+            for pair in held & set(touch):   # a foot that steps, a ball that bounces: they meet again
+                apart.pop(pair, None)
             for pair in held - set(touch):
-                apart.setdefault(tuple(sorted(pair)), f)
+                # a hand that leaves the hip is still held by its arm
+                if pair not in apart and not linked(*pair, set(touch) | {p for p in firm if not (p[0] in live or p[1] in live)}):
+                    apart[pair] = f
         for rig in bones:
             for b in rig.pose.bones:
                 tips.setdefault((rig.name, b.name), []).append((f, rig.matrix_world @ b.tail, (rig.matrix_world @ b.tail - rig.matrix_world @ b.head).length, rig.matrix_world @ b.head))
@@ -526,13 +611,14 @@ def check(only=None, tol=None, frames=24, out=None, name=None):
     if skipped:
         say(f'CHECK not measured, too many faces: {names(skipped)}; name parts with --only to measure them')
     sight = Sight(tol, exact)
-    structure(parts, sight, say, facts)
+    firm = structure(parts, sight, say, facts)
+    buried(parts, firm, say, facts)
     surfaces(parts, say, facts)
     looks(parts, say, facts)
     # A model file has no camera or lights of its own: those belong to the program that shows it.
     if not only and not name:
         framing(parts, say, facts)
-    motion(only, sight, frames, parts, say, facts)
+    motion(only, sight, frames, parts, {tuple(sorted((n, m))) for n in firm for m in firm[n]}, say, facts)
     facts['open'] = sum(line.startswith(OPEN) for line in lines)
     name = name or os.path.basename(bpy.data.filepath) or 'scene'
     say(f'CHECK RESULT {name}: ' + (f"{facts['open']} open" if facts['open'] else 'nothing open') + f' ({time.time() - began:.1f} s)')

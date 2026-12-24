@@ -1914,9 +1914,10 @@ function Format-Elevated([string]$shell, [string]$inner, [string]$cwd, [string]$
 }
 
 # --- Measuring what a command saved --------------------------------------------------------------------------
-# A 3D scene, video or sound file that a command has just saved is measured with Xroga's own checkers. They only read.
-$measurable = '.blend', '.glb', '.gltf', '.obj', '.stl', '.fbx', '.ply', '.usd', '.usda', '.usdc', '.usdz', '.mp4', '.mov', '.mkv', '.webm', '.avi', '.wav', '.mp3', '.m4a', '.flac', '.aac', '.ogg'
+# A 3D scene, video, sound or Office file that a command has just saved is measured with Xroga's own checkers. They only read.
+$measurable = '.blend', '.glb', '.gltf', '.obj', '.stl', '.fbx', '.ply', '.usd', '.usda', '.usdc', '.usdz', '.mp4', '.mov', '.mkv', '.webm', '.avi', '.wav', '.mp3', '.m4a', '.flac', '.aac', '.ogg', '.xlsx', '.xlsm', '.docx', '.pptx'
 $soundOrFilm = '.mp4', '.mov', '.mkv', '.webm', '.avi', '.wav', '.mp3', '.m4a', '.flac', '.aac', '.ogg'
+$officeFile = '.xlsx', '.xlsm', '.docx', '.pptx'
 
 function Get-NewResults($job, $folders) {
   $since = $job.since.ToUniversalTime().AddSeconds(-1); $now = [datetime]::UtcNow; $all = @{}
@@ -1925,7 +1926,7 @@ function Get-NewResults($job, $folders) {
     foreach ($place in $places) {
       try { $files = ([IO.DirectoryInfo]$place).GetFiles() } catch { continue }
       foreach ($file in $files) {
-        if ($measurable -notcontains $file.Extension -or -not $file.Length -or $file.LastWriteTimeUtc -lt $since) { continue }
+        if ($measurable -notcontains $file.Extension -or $file.Name.StartsWith('~$') -or -not $file.Length -or $file.LastWriteTimeUtc -lt $since) { continue }
         if ($state.measured[$file.FullName] -eq $file.LastWriteTimeUtc.Ticks -or ($now - $file.LastWriteTimeUtc).TotalMilliseconds -lt 500) { continue }
         # A file that a program still writes is held by it.
         try { ([IO.File]::Open($file.FullName, 'Open', 'Read', 'Read')).Dispose() } catch { continue }
@@ -1934,7 +1935,7 @@ function Get-NewResults($job, $folders) {
     }
   }
   # The same model saved in other forms as well is measured once, in its own.
-  return @($all.Values | Where-Object { $_.Extension -eq '.blend' -or [IO.File]::GetLastWriteTimeUtc([IO.Path]::ChangeExtension($_.FullName, '.blend')) -lt $since } | Sort-Object LastWriteTimeUtc -Descending)
+  return @($all.Values | Where-Object { $_.Extension -eq '.blend' -or $officeFile -contains $_.Extension -or [IO.File]::GetLastWriteTimeUtc([IO.Path]::ChangeExtension($_.FullName, '.blend')) -lt $since } | Sort-Object LastWriteTimeUtc -Descending)
 }
 
 function Find-Blender($job) {
@@ -1955,7 +1956,10 @@ function Start-Measure($job, $folders) {
   foreach ($file in (Get-NewResults $job $folders)) {
     $state.measured[$file.FullName] = $file.LastWriteTimeUtc.Ticks
     try {
-      if ($soundOrFilm -contains $file.Extension) {
+      if ($officeFile -contains $file.Extension) {
+        $exe = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$(Get-Checker 'officecheck.ps1')`" `"$($file.FullName)`""
+      } elseif ($soundOrFilm -contains $file.Extension) {
         if (-not (Get-Command ffprobe.exe -CommandType Application -ErrorAction SilentlyContinue)) { continue }
         $exe = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
         $arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$(Get-Checker 'mediacheck.ps1')`" `"$($file.FullName)`""

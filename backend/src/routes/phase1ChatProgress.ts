@@ -118,7 +118,7 @@ router.post('/chat', (req: AuthRequest, res, next) => {
     res.json = sendJson;
     if (status < 400) preparing('completed', 'Prepared your answer');
     else preparing('failed', 'Could not prepare the answer');
-    if (updates) still(status < 400 ? 'completed' : 'failed', status < 400 ? 'Finished the answer' : 'Could not finish the answer');
+    if (updates) still(status < 400 ? 'completed' : 'failed', status < 400 ? 'Finished this part' : 'Could not finish the answer');
     write('result', { status, body });
     open = false;
     res.end();

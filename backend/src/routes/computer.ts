@@ -10,7 +10,7 @@ import { stallGuard } from '../ai/stall.js';
 import { isTerminalModelFailure } from '../ai/providerRuntime.js';
 import { firstWordRace, lost, STALL_AFTER_MS } from '../workers/stallRace.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
-import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, pictureBytes, stepCallKey, stepFailureReceipt, takeComputerStep } from '../ai/computerStep.js';
+import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, pictureBytes, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
 import { supabaseDeviceStore } from '../ai/computerDeviceStore.js';
@@ -90,8 +90,8 @@ router.post('/step', (_req, res, next) => {
     // One line a step: which model answered, how hard it thought, and where the time of the whole task went. Nothing of the person's.
     const receipt = answers.at(-1);
     console.info('[computer-step]', JSON.stringify({ ms: Date.now() - began, sent, firstWord, calls: answers.length, asked: modelId, model: receipt?.apiModel, requestId: receipt?.providerRequestId, effort, pictures: pictures.count,
-      inputTokens: receipt?.inputTokens, cachedTokens: receipt?.cachedInputTokens, outputTokens: receipt?.outputTokens, reasoningTokens: receipt?.reasoningTokens,
-      turns: body.data.turns.length, did: !read ? 'unusable' : 'tool' in read ? read.tool : 'done' in read ? read.status ?? 'done' : 'workspace', task: body.data.clock }));
+      inputTokens: receipt?.inputTokens, cachedTokens: receipt?.cachedInputTokens, outputTokens: receipt?.outputTokens, characters: receipt?.text.length, reasoningTokens: receipt?.reasoningTokens,
+      turns: body.data.turns.length, did: !read ? 'unusable' : 'tool' in read ? read.tool : 'done' in read ? read.status ?? 'done' : 'workspace', ...(read && answers.length < 2 ? {} : { why: (read ? answers.slice(0, -1) : answers).map(answer => `${answer.finishReason}:${answer.text.length}:${whyUnusable(answer.text)}`) }), task: body.data.clock }));
     if (!read) return res.status(502).json({ error: 'The step returned nothing usable. Try it again.' });
     return res.json(handBack(body.data, read));
   } catch (error) {

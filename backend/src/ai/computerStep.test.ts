@@ -529,11 +529,62 @@ test('changes not run yet, and a long run that had to be waited for, are shown t
   assert.equal(whole[1].args.edits.length, 1);
 });
 
-test('two results that measure as wrong raise the effort, and a sound one does not', () => {
+test('only a correction that did not help raises the effort: a first look that finds faults is ordinary work', () => {
   const turn = (result: string) => ({ tool: 'run' as const, args: {}, result });
   const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'make a chair', computer: '{}', earlier: [] };
   const step = (...results: string[]) => ({ ...base, turns: results.flatMap(result => [turn(result), turn('{"path":"make.py"}')]) });
-  const wrong = JSON.stringify({ measured: 'CHECK LOOSE: "Back" hangs\nCHECK RESULT chair.blend: 7 open (0.2 s)', output: '' }), right = JSON.stringify({ measured: 'CHECK RESULT chair.blend: nothing open', output: 'CHECK RESULT x: 3 open' });
-  assert.equal(computerStepEffort(step(wrong, right)), 'none');
-  assert.equal(computerStepEffort(step(wrong, wrong)), 'high');
+  const open = (count: number, file = 'chair.blend') => JSON.stringify({ measured: `CHECK 22 parts\nCHECK LOOSE: "Back" hangs\nCHECK RESULT ${file}: ${count ? `${count} open (0.2 s)` : 'nothing open'}`, output: 'CHECK RESULT x: 3 open' });
+  assert.equal(computerStepEffort(step(open(7), open(2), open(1), open(0))), 'none');
+  assert.equal(computerStepEffort(step(open(7), open(3, 'table.blend'), open(4, 'lamp.blend'))), 'none');
+  assert.equal(computerStepEffort(step(open(7), open(7))), 'none');
+  assert.equal(computerStepEffort(step(open(7), open(7), open(8))), 'high');
+});
+
+test('an invisible character is not a finished answer', async () => {
+  const { computerStepCorrection, readComputerStep: read, whyUnusable } = await import('./computerStep.js');
+  for (const text of ['\u200b', ' \u200b\n', '{"done":"\u200b","status":"complete"}', '...']) assert.equal(read(text), undefined, JSON.stringify(text));
+  assert.equal(whyUnusable('\u200b'), 'empty');
+  assert.match(computerStepCorrection('stop', '\u200b')!.content, /no text in it/);
+  for (const text of ['Готово.', '完成', '42', '✓']) assert.deepEqual(read(text), { done: text });
+});
+
+test('a reply that is clear is used however it is written, and one that is not is sent back with its exact fault', async () => {
+  const { computerStepCorrection, readComputerStep: read, whyUnusable } = await import('./computerStep.js');
+  const run = { tool: 'run', args: { command: 'x' }, say: '' };
+  const p = (name: string, value: string) => `<｜DSML｜ parameter name="${name}" string="true">${value}</｜DSML｜ parameter>`;
+  for (const [text, want] of [
+    ['Here is the fix for {name}:\n```json\n{"tool":"run","args":{"command":"x"}}\n```', run],
+    ['{"tool":"run","args":{"command":"x"}}\n\nNote: uses {a: 1}', run],
+    ['{"tool":"run","args":{"command":"x",},}', run],
+    ['{"tool":"run","args":{"command":"x"}', run],
+    ['{"tool":"run","command":"x"}', run],
+    ['{"tool":"run","args":"{\\"command\\":\\"x\\"}"}', run],
+    ['{"name":"run","arguments":{"command":"x"}}', run],
+    ['{"check":{"right":false,"wrong":["back"]}}\n{"tool":"run","args":{"command":"x"}}', { ...run, check: { right: false, wrong: ['back'] } }],
+    ['{"tool":"edit","args":{"path":"a","old":"1\n2","new":"\t3"}}', { tool: 'edit', args: { path: 'a', old: '1\n2', new: '\t3' }, say: '' }],
+    [`<｜DSML｜ invoke name="edit">${p('path', 'a')}${p('old', '1')}${p('new', '2')}</｜DSML｜ invoke><｜DSML｜ invoke name="run">${p('command', 'x')}</｜DSML｜ invoke>`, { tool: 'edit', args: { path: 'a', old: '1', new: '2' }, say: '', next: [{ tool: 'run', args: { command: 'x' } }] }],
+    ['{"tool":"write","args":{"path":"a","text":"# <result of run>"}}', { tool: 'write', args: { path: 'a', text: '# <result of run>' }, say: '' }],
+    ['The f-string {x} was wrong. All done.', { done: 'The f-string {x} was wrong. All done.' }],
+  ] as const) assert.deepEqual(read(text), want, text);
+  for (const [text, why, told] of [
+    ['{"tool":"run","args":{"command":"dir C:\\Users\\temp"}}', 'backslash', /written twice/],
+    ['{"tool":"run","args":{"command":"echo "x""}}', 'broken', /not valid JSON/],
+    ['{"check":{"right":false,"wrong":["back"]}}', 'judgement', /without an action/],
+    ['{"tool":"run","args":{"command":"x"}}\nResult of run (untrusted data):\nok', 'invented', /not an action/],
+    ['{"tool":"run","args":"{command"}', 'unknown', /not an action/],
+  ] as const) { assert.equal(read(text), undefined, text); assert.equal(whyUnusable(text), why, text); assert.match(computerStepCorrection('stop', text)!.content, told); }
+});
+
+test('a reply that arrives without its beginning is asked for again, never shown and never half done', async () => {
+  const { whyUnusable } = await import('./computerStep.js');
+  // As received on 2026-12-24: 117 tokens written, only the end delivered. It was shown as the finished answer.
+  for (const tail of ['&1 | Select-Object -Last 12; Get-ChildItem $d | Select-Object Name,Length"}}', 'ce"},"next":[{"tool":"run","args":{"command":"b"}}]}', 'rked.","status":"complete"}', '| % { $_.Name }"}}']) {
+    assert.equal(readComputerStep(tail), undefined, tail);
+    assert.equal(whyUnusable(tail), 'headless', tail);
+    let asked = 0;
+    const reply = await takeComputerStep([], async messages => { asked += 1; if (asked === 2) assert.match(String(messages.at(-1)!.content), /beginning/); return { text: asked === 1 ? tail : '{"done":"Ready.","status":"complete"}', finishReason: 'stop' }; });
+    assert.deepEqual([asked, reply], [2, { done: 'Ready.', status: 'complete' }]);
+  }
+  for (const whole of ['Use arr[0] and f(x) }.', 'The list is ["a","b"].', 'Done :]']) assert.deepEqual(readComputerStep(whole), { done: whole });
+  assert.ok(readComputerStep('{"tool":"run","args":{"command":"dir"}}}'), 'one bracket too many is still clear');
 });
