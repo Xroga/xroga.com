@@ -5,12 +5,13 @@
  * (The rules of fastmcp, Apache-2.0, and executor, MIT; written here, no code copied.)
  */
 import type { AppFile } from './appFiles.js';
+import { parseExactJson } from './exactJson.js';
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const ENVELOPE = new Set(['content', 'structuredContent', 'structured_content', 'isError', 'is_error', '_meta', 'meta', 'resultType', 'result_type']);
 const BLOCKS = new Set(['text', 'image', 'audio', 'resource', 'resource_link']);
-const parsed = (text: string): unknown => { if (!/^\s*[[{]/.test(text)) return undefined; try { return JSON.parse(text) as unknown; } catch { return undefined; } };
+const parsed = (text: string): unknown => { if (!/^\s*[[{]/.test(text)) return undefined; try { return parseExactJson(text); } catch { return undefined; } };
 /** The same value whatever the order of its fields. */
 const same = (value: unknown): string => JSON.stringify(value, (_key, inner: unknown) => isObject(inner) ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => a < b ? -1 : 1)) : inner) ?? '';
 const nameOf = (address: unknown): string => typeof address === 'string' ? address.split(/[?#]/)[0]!.split('/').pop() ?? '' : '';

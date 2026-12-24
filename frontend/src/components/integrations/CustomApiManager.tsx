@@ -147,7 +147,7 @@ export function CustomApiManager() {
             <input id="custom-api-spec-url" className={field} value={specUrl} onChange={(e) => setSpecUrl(e.target.value)} inputMode="url" placeholder="Link to an OpenAPI or Swagger file" />
             <textarea aria-label="Or paste the API description" className={`${field} mt-2 h-24 font-mono text-[11px]`} value={specText}
               onChange={(e) => setSpecText(e.target.value)} placeholder="…or paste it here (JSON or YAML)" />
-            <p className={hint}>With a description Xroga knows each action of your API. Without one it can still read and change any path you name.</p>
+            <p className={hint}>With a description Xroga knows each action of your API. A GraphQL API is asked for its own actions, so it needs none. Without one Xroga can still read and change any path you name.</p>
           </div>
           <div>
             <label className={label} htmlFor="custom-api-auth">How the key is sent</label>

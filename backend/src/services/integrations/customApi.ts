@@ -27,6 +27,8 @@ import { pauseFor, waitBeforeAskingAgain } from './askAgain.js';
 import { withoutHiddenText } from '../../ai/hiddenText.js';
 import { ASKS, MONEY } from './standingConsent.js';
 import type { BusinessActionPlan } from './businessAction.js';
+import { parseExactJson, withExactNumbers } from './exactJson.js';
+import { DESCRIBE_YOURSELF, GIVE_BACK, UNDESCRIBED, graphqlBody, graphqlOperations, looksLikeGraphql, openGraphqlAnswer, type GraphqlCall, type GraphqlOperation } from './customApiGraphql.js';
 
 export const CUSTOM_API_TOOLKIT_PREFIX = 'customapi_';
 const MAX_OPERATIONS = 1000;
@@ -55,6 +57,8 @@ export interface CustomApiOperation {
   summary: string;
   parameters: CustomApiParameter[];
   body?: { required: boolean; schema?: unknown; mediaType?: CustomApiMediaType };
+  /** One field of a GraphQL API. The path is empty then: every call goes to the address itself, and body.schema holds the arguments. */
+  graphql?: GraphqlCall;
   consent: CustomApiConsent;
   actionClass: ActionClass;
 }
@@ -199,6 +203,26 @@ const GENERIC: Array<Omit<CustomApiOperation, 'consent' | 'actionClass'>> = [
   { key: 'DELETE_REQUEST', method: 'DELETE', path: '*', summary: 'Delete something at a path of this API', parameters: [] },
 ];
 
+/** A name no other operation of this API has. */
+function freeKey(wanted: string, method: string, used: Set<string>): string {
+  let key = wanted.slice(0, 56).replace(/_+$/, '') || method;
+  for (let n = 2; used.has(key); n += 1) key = `${key.slice(0, 54)}_${n}`;
+  used.add(key);
+  return key;
+}
+
+/** A GraphQL query is a read by the rules of GraphQL; a mutation is classed by its own words, like any other change. */
+function fromGraphql(found: readonly GraphqlOperation[]): CustomApiOperation[] {
+  const used = new Set<string>();
+  return found.slice(0, MAX_OPERATIONS).map(({ name, description, call, schema, required }) => ({
+    key: freeKey(wordsOf(name).join('_'), call.kind.toUpperCase(), used), method: 'POST' as const, path: '', parameters: [],
+    summary: plain(description, 160) || wordsOf(name).join(' ').toLowerCase() || name, body: { required, schema, mediaType: 'application/json' as const }, graphql: call,
+    // What an undescribed change does is not known, so it asks.
+    ...(call.kind === 'mutation' && !call.field ? { consent: 'asks' as const, actionClass: 'ADMINISTRATIVE_HIGH_RISK' as const }
+      : classifyCustomOperation(call.kind === 'query' ? 'GET' : 'POST', wordsOf(name, plain(description, 160)))),
+  }));
+}
+
 /** The operations of an OpenAPI 3 or Swagger 2 spec (JSON), or four generic ones without a spec. At most 60 are kept. */
 export function parseCustomApiSpec(specText: string | undefined): { operations: CustomApiOperation[]; specDigest: string } {
   const text = specText?.trim() ?? '';
@@ -208,8 +232,10 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
   }
   if (Buffer.byteLength(text) > MAX_SPEC_BYTES) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
   const spec = readSpec(text);
+  const graphql = graphqlOperations(spec);
+  if (graphql?.length) return { specDigest, operations: fromGraphql(graphql) };
   if (!isRecord(spec) || (typeof spec.openapi !== 'string' && spec.swagger !== '2.0') || !isRecord(spec.paths)) {
-    throw fail('The API description must be an OpenAPI or Swagger file (JSON or YAML).', 'CUSTOM_API_SPEC_INVALID');
+    throw fail('The API description must be an OpenAPI or Swagger file (JSON or YAML), or what a GraphQL API says about itself (JSON).', 'CUSTOM_API_SPEC_INVALID');
   }
   const operations: CustomApiOperation[] = [];
   const used = new Set<string>();
@@ -262,9 +288,7 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
           mediaType: takes.includes('multipart/form-data') && !takes.includes('application/x-www-form-urlencoded') ? 'multipart/form-data' : 'application/x-www-form-urlencoded' };
       } else if (method !== 'GET' && swaggerBody) body = { required: swaggerBody.required === true, schema: swaggerBody.schema ?? {}, mediaType: 'application/json' };
       const operationId = typeof op.operationId === 'string' ? op.operationId : '';
-      let key = (wordsOf(operationId).join('_') || [method, ...wordsOf(path)].join('_')).slice(0, 56).replace(/_+$/, '') || method;
-      for (let n = 2; used.has(key); n += 1) key = `${key.slice(0, 54)}_${n}`;
-      used.add(key);
+      const key = freeKey(wordsOf(operationId).join('_') || [method, ...wordsOf(path)].join('_'), method, used);
       const summary = plain(op.summary, 160) || plain(op.description, 160) || wordsOf(operationId || `${method} ${path}`).join(' ').toLowerCase();
       operations.push({ key, method, path, summary, parameters, ...(body ? { body } : {}),
         ...classifyCustomOperation(method, wordsOf(operationId, path, plain(op.summary, 160))) });
@@ -283,6 +307,7 @@ export function customOperationSchema(op: CustomApiOperation): Record<string, un
       ...(op.body ? { requestBody: { type: 'object', description: 'JSON body' } } : {}),
     } };
   }
+  if (op.graphql) return isRecord(op.body?.schema) ? op.body.schema : { type: 'object' };
   const properties: Json = {};
   for (const param of op.parameters) properties[param.name] = { ...(isRecord(param.schema) ? param.schema : {}), ...(param.description ? { description: param.description } : {}) };
   if (op.body) properties.requestBody = isRecord(op.body.schema) ? op.body.schema : {};
@@ -322,6 +347,15 @@ const formPairs = (body: Json): Array<[string, string]> => Object.entries(body).
 export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, args: Record<string, unknown>): CustomApiRequest {
   if (!isRecord(args)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
   const base = publicHttpsUrl(baseUrl);
+  if (op.graphql) {
+    const schema = isRecord(op.body?.schema) ? op.body.schema : {};
+    const asked = graphqlBody(op.graphql, withExactNumbers(args, schema), Array.isArray(schema.required) ? schema.required.map(String) : []);
+    // An API that does not describe itself cannot say that a change moves money; the words of the change do.
+    if (!asked || (op.graphql.kind === 'mutation' && !op.graphql.field && wordsOf(String(args[GIVE_BACK])).some(isMoney))) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+    const body = Buffer.from(JSON.stringify(asked));
+    if (body.length > MAX_BODY_BYTES) throw fail('The request is too large (more than 1 MB).', 'CUSTOM_API_BODY_TOO_LARGE');
+    return { url: base, method: op.method, headers: {}, body, contentType: 'application/json' };
+  }
   const basePath = base.pathname.replace(/\/+$/, '');
   const allowed = op.path === '*' ? new Set(['path', 'query', ...(op.body ? ['requestBody'] : [])])
     : new Set([...op.parameters.map(param => param.name), ...(op.body ? ['requestBody'] : [])]);
@@ -384,7 +418,7 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
       contentType = `multipart/form-data; boundary=${boundary}`;
     } else if (mediaType === 'text/plain') {
       body = Buffer.from(typeof args.requestBody === 'string' ? args.requestBody : JSON.stringify(args.requestBody));
-    } else body = Buffer.from(JSON.stringify(args.requestBody));
+    } else body = Buffer.from(JSON.stringify(withExactNumbers(args.requestBody, op.body.schema)));
     contentType ??= mediaType === 'text/plain' ? 'text/plain; charset=utf-8' : mediaType;
     if (body.length > MAX_BODY_BYTES) throw fail('The request is too large (more than 1 MB).', 'CUSTOM_API_BODY_TOO_LARGE');
   } else if (op.body?.required) throw fail('A required detail for this request is missing.', 'CUSTOM_API_ARGUMENTS_INVALID');
@@ -616,18 +650,34 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
       specText = fetched.bytes.toString('utf8');
     } catch { throw fail('Xroga could not read the API description from that link.', 'CUSTOM_API_SPEC_UNREACHABLE'); }
   }
-  const { operations, specDigest } = parseCustomApiSpec(specText);
   const store = storeFactory(actor);
   const row: CustomApiRow = {
-    id: String(randomInt(1_000_000_000, 9_999_999_999)), userId: actor.userId, name, baseUrl: baseWithSpecPath(base, specText),
-    authStyle: input.authStyle, authName: authName || null, tokenUrl, operations, specDigest, keyCiphertext: null, credentialRevision: 1,
+    id: String(randomInt(1_000_000_000, 9_999_999_999)), userId: actor.userId, name, baseUrl: base.href,
+    authStyle: input.authStyle, authName: authName || null, tokenUrl, operations: [], specDigest: '', keyCiphertext: null, credentialRevision: 1,
     dailyCallLimit, callsDay: null, callsCount: 0, revokedAt: null,
   };
   // For OAuth 2 the sealed value holds the client id and secret together; the plain secret is never stored.
   const sealed = input.authStyle === 'oauth2' ? JSON.stringify({ clientId: input.clientId!.trim(), clientSecret: apiKey, scope: input.scope?.trim() || undefined }) : apiKey;
+  const said = !specText?.trim() && looksLikeGraphql(base) ? await askGraphqlApi(row, sealed) : undefined;
+  Object.assign(row, said ?? parseCustomApiSpec(specText));
+  // A GraphQL API has one address, kept as it was typed.
+  if (!row.operations.some(op => op.graphql)) row.baseUrl = baseWithSpecPath(base, specText);
   if (input.authStyle !== 'none') row.keyCiphertext = await runtimeCredentialVault().seal(actor, vaultBinding(actor, row), sealed);
   await store.insert(row);
   return safeCustomApi(row);
+}
+
+/** What a GraphQL API says about itself. One that keeps it private, or cannot be reached now, gets a general read and a general change. */
+async function askGraphqlApi(row: CustomApiRow, sealed: string): Promise<{ operations: CustomApiOperation[]; specDigest: string }> {
+  try {
+    const key = row.authStyle === 'oauth2' ? (await oauthClientCredentialsToken(row, sealed)).token : sealed;
+    const signed = applyCustomApiAuth({ url: new URL(row.baseUrl), method: 'POST', headers: {}, contentType: 'application/json' }, row.authStyle, row.authName, key);
+    for (const query of DESCRIBE_YOURSELF) {
+      const said = (await sendCustomApiRequest(signed.url, 'POST', signed.headers, Buffer.from(JSON.stringify({ query })))).text;
+      if (graphqlOperations(readSpec(said))?.length) return parseCustomApiSpec(said);
+    }
+  } catch { /* told below what can be done without it */ }
+  return { operations: fromGraphql(UNDESCRIBED), specDigest: createHash('sha256').update('graphql').digest('hex') };
 }
 
 export async function listCustomApis(context: TenantContext): Promise<SafeCustomApi[]> {
@@ -849,7 +899,7 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
   // A kept token can be withdrawn before its time. A 401 means that nothing was done, so the call is made with a new one.
   if (response.statusCode === 401 && kept) { await signIn(key); response = await send(); }
   // Only a read is asked again when the API is busy: a change is never sent twice by itself.
-  for (let tried = 1; op.consent === 'read' && op.method === 'GET'; tried += 1) {
+  for (let tried = 1; op.consent === 'read' && (op.method === 'GET' || op.graphql?.kind === 'query'); tried += 1) {
     const wait = waitBeforeAskingAgain(response.statusCode, response.headers ?? {}, tried);
     if (wait === undefined || !(await store.reserveCall(row))) break;
     await pauseFor(wait);
@@ -870,7 +920,16 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
     throw error;
   }
   let data: unknown = text;
-  if (/json/i.test(response.contentType) || /^\s*[[{]/.test(text)) { try { data = JSON.parse(text); } catch { /* plain text stays */ } }
+  if (/json/i.test(response.contentType) || /^\s*[[{]/.test(text)) { try { data = parseExactJson(text); } catch { /* plain text stays */ } }
+  if (op.graphql) {
+    const opened = openGraphqlAnswer(op.graphql, data);
+    if (opened.failed) {
+      const error = fail(`Your API could not do this.${plan.risk === 'read' || opened.before ? '' : ' It may not have made the change.'}`, 'CUSTOM_API_HTTP_ERROR', 502);
+      if (plan.risk === 'read' || opened.before) Object.assign(error, { providerMessage: reasonGiven(JSON.stringify(opened.failed)) });
+      throw error;
+    }
+    data = opened.data;
+  }
   // A plain list says only in a header that it goes on; it is put beside the list, where every other API has it.
   const next = Array.isArray(data) ? nextInHeader(response.headers?.link) : undefined;
   if (next) data = { items: data, next: clean(next) };

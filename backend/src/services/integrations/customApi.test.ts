@@ -1,3 +1,4 @@
+import { nextPage } from './resultData.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
@@ -481,4 +482,73 @@ test('the start of the address comes from the description only for the host the 
   assert.equal(baseWithSpecPath(base, JSON.stringify({ swagger: '2.0', host: 'api.example.com', basePath: '/v3', paths: {} })), 'https://api.example.com/v3');
   assert.equal(baseWithSpecPath(base, JSON.stringify({ swagger: '2.0', host: 'evil.example.net', basePath: '/v3', paths: {} })), 'https://api.example.com');
   assert.equal(baseWithSpecPath(base, undefined), 'https://api.example.com');
+});
+
+const ref = (kind: string, name: string | null, ofType?: unknown) => ({ kind, name, ofType: ofType ?? null });
+const must = (inner: unknown) => ref('NON_NULL', null, inner), text = ref('SCALAR', 'String'), id = ref('SCALAR', 'ID');
+const listed = (inner: unknown) => ref('LIST', null, inner);
+const field = (name: string, type: unknown, args: unknown[] = [], description = '') => ({ name, type, args, description });
+const value = (name: string, type: unknown) => ({ name, type, defaultValue: null });
+const selfDescription = JSON.stringify({ data: { __schema: { queryType: { name: 'Q' }, mutationType: { name: 'M' }, types: [
+  { kind: 'OBJECT', name: 'Q', fields: [field('lamps', ref('OBJECT', 'LampConnection'), [value('first', ref('SCALAR', 'Int')), value('after', text)], 'All lamps'), field('lampCount', ref('SCALAR', 'Int'))] },
+  { kind: 'OBJECT', name: 'M', fields: [field('updateLamp', ref('OBJECT', 'LampPayload'), [value('input', must(ref('INPUT_OBJECT', 'LampInput')))]), field('deleteLamp', ref('SCALAR', 'Boolean'), [value('id', must(id))]), field('chargeCard', ref('SCALAR', 'Boolean'), [])] },
+  { kind: 'OBJECT', name: 'LampConnection', fields: [field('nodes', listed(ref('OBJECT', 'Lamp'))), field('pageInfo', must(ref('OBJECT', 'PageInfo'))), field('totalCount', ref('SCALAR', 'Int'))] },
+  { kind: 'OBJECT', name: 'PageInfo', fields: [field('hasNextPage', ref('SCALAR', 'Boolean')), field('endCursor', text)] },
+  { kind: 'OBJECT', name: 'Lamp', fields: [field('id', must(id)), field('title', text), field('maker', ref('OBJECT', 'Maker')), field('parts', listed(ref('OBJECT', 'Lamp')))] },
+  { kind: 'OBJECT', name: 'Maker', fields: [field('name', text), field('lamps', ref('OBJECT', 'LampConnection'))] },
+  { kind: 'OBJECT', name: 'LampPayload', fields: [field('lamp', ref('OBJECT', 'Lamp')), field('userErrors', listed(ref('OBJECT', 'Wrong')))] },
+  { kind: 'OBJECT', name: 'Wrong', fields: [field('message', text)] },
+  { kind: 'INPUT_OBJECT', name: 'LampInput', inputFields: [value('id', must(id)), value('color', ref('ENUM', 'Color')), value('like', ref('INPUT_OBJECT', 'LampInput'))] },
+  { kind: 'ENUM', name: 'Color', enumValues: [{ name: 'RED' }, { name: 'BLUE' }] },
+] } } });
+
+test('a GraphQL API is asked for its own actions; each is classed by its words, and a read cannot carry a change', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const { io, seen } = stubTransport([{ status: 200, body: selfDescription },
+    { status: 200, body: '{"data":{"lamps":{"nodes":[{"id":1234567890123456789,"title":"A"}],"pageInfo":{"hasNextPage":true,"endCursor":"c2"}}}}' },
+    { status: 200, body: '{"errors":[{"message":"Unknown field colour"}]}' }, { status: 200, body: '{"data":{"updateLamp":null},"errors":[{"message":"Not yours"}]}' }]);
+  setCustomApiTransportForTests(io);
+  try {
+    const api = await registerCustomApi(context, { name: 'Lamps', baseUrl: 'https://api.example.com/graphql/', authStyle: 'bearer', apiKey: KEY });
+    assert.equal(seen[0]!.headers.Authorization, `Bearer ${KEY}`);
+    assert.deepEqual(api.operations.map(op => op.kind), ['reads', 'reads', 'changes', 'asks first', 'not offered']);
+    const run = async (key: string, args: Record<string, unknown>) => claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_${key}`, arguments: args, useCase: 'lamps' }));
+    const read = await run('LAMPS', { first: 2 });
+    assert.equal(seen[1]!.url, 'https://api.example.com/graphql/');
+    assert.deepEqual(JSON.parse(seen[1]!.body!), { query: 'query ($first: Int) { lamps(first: $first) { totalCount nodes{id title maker{name}} pageInfo{hasNextPage endCursor} } }', variables: { first: 2 } });
+    assert.deepEqual(read.data, { nodes: [{ id: '1234567890123456789', title: 'A' }], pageInfo: { hasNextPage: true, endCursor: 'c2' } });
+    const tool = (await customApiCandidates(context, 'read', 'all lamps in Lamps')).find(one => one.slug.endsWith('_LAMPS'))!;
+    assert.deepEqual(nextPage(tool.inputSchema, { first: 2 }, read.data), { first: 2, after: 'c2' });
+    const refused = await run('UPDATE_LAMP', { input: { id: '1', color: 'RED' }, returnFields: '{ lamp { id } }' }).catch((error: Error & { providerMessage?: string }) => error) as Error & { providerMessage?: string };
+    assert.match(refused.providerMessage!, /Unknown field colour/);
+    assert.equal(JSON.parse(seen[2]!.body!).query, 'mutation ($input: LampInput!) { updateLamp(input: $input) { lamp { id } } }');
+    const unsure = await run('UPDATE_LAMP', { input: { id: '1' } }).catch((error: Error & { providerMessage?: string }) => error) as Error & { providerMessage?: string };
+    assert.match(unsure.message, /may not have made the change/);
+    assert.equal(unsure.providerMessage, undefined);
+    const calls = seen.length;
+    for (const sly of ['id } } mutation { deleteLamp(id: 1) { id', 'nodes { id } } #', '""" } } mutation { x } """', 'a(b: "x\\") { id', '} {']) {
+      await assert.rejects(run('LAMPS', { returnFields: sly }), /not valid/, sly);
+    }
+    await assert.rejects(run('DELETE_LAMP', {}), /not valid/);
+    await assert.rejects(run('CHARGE_CARD', {}), /not available/);
+    assert.equal(seen.length, calls);
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('a GraphQL API that keeps its description to itself can still be read, and its changes ask', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const { io, seen } = stubTransport([{ status: 413, body: '{"errors":[{"message":"too deep"}]}' }, { status: 400, body: '{"errors":[{"message":"introspection is off"}]}' }, { status: 200, body: '{"data":{"lamps":[{"id":"1"}]}}' }]);
+  setCustomApiTransportForTests(io);
+  try {
+    const api = await registerCustomApi(context, { name: 'Closed', baseUrl: 'https://graphql.example.com', authStyle: 'none' });
+    assert.deepEqual(api.operations.map(op => op.kind), ['reads', 'asks first']);
+    const plan = (key: string, returnFields: string) => prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_${key}`, arguments: { returnFields }, useCase: 'lamps' });
+    const read = await claimAndRun(context, await plan('GRAPHQL_READ', 'lamps(q: "a } b") { id }'));
+    assert.equal(JSON.parse(seen[2]!.body!).query, 'query { lamps(q: "a } b") { id } }');
+    assert.deepEqual(read.data, { lamps: [{ id: '1' }] });
+    await assert.rejects(plan('GRAPHQL_CHANGE', 'chargeCard(id: "1") { id }'), /not valid/);
+    assert.equal((await plan('GRAPHQL_CHANGE', 'renameLamp(id: "1") { id }')).risk, 'write');
+  } finally { setCustomApiTransportForTests(); }
 });
