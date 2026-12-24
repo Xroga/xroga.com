@@ -581,3 +581,95 @@ test('changes that a GraphQL API groups are classed one by one, and none hides i
     assert.equal((await plan('LAMP', { id: '1', returnFields: 'id' })).risk, 'write');
   } finally { setCustomApiTransportForTests(); }
 });
+
+test('an API of which only the address is given is known by its own description, else by the public one, never by one about another host', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const spec = (url: string, paths: string[]) => JSON.stringify({ openapi: '3.0.0', info: { title: 'x', version: '1' }, servers: [{ url }],
+    paths: Object.fromEntries(paths.map(path => [path, { get: { operationId: `read ${path.split('/').pop()}`, responses: {} } }])) });
+  const asked: string[] = [];
+  const directory = (text: string): typeof fetch => async (input: unknown) => {
+    const url = String(input); asked.push(url);
+    if (url.endsWith('/providers.json')) return new Response(JSON.stringify({ data: ['example.com', 'other.org'] }));
+    if (url.endsWith('/example.com.json')) return new Response(JSON.stringify({ apis: { 'example.com': { swaggerUrl: 'https://api.apis.guru/v2/specs/example.com/1/openapi.json' } } }));
+    return new Response(text);
+  };
+  const connect = async (answer: { status: number; body: string }, listed: string, baseUrl = 'https://api.example.com') => {
+    const { io, seen } = stubTransport(answer);
+    setCustomApiTransportForTests({ ...io, directory: directory(listed) });
+    const api = await registerCustomApi(context, { name: 'Found', baseUrl, authStyle: 'bearer', apiKey: 'k-1' });
+    const row = table.find(one => one.id === api.id)!;
+    return { keys: row.operations.map(op => op.key), baseUrl: row.baseUrl, paths: row.operations.map(op => op.path), seen };
+  };
+  try {
+    const own = await connect({ status: 200, body: spec('/v2', ['/lamps']) }, '');
+    assert.deepEqual([own.keys, own.baseUrl], [['READ_LAMPS'], 'https://api.example.com/v2']);
+    assert.ok(own.seen.every(call => call.url.startsWith('https://api.example.com/')), 'the key stays with its address');
+    const listed = await connect({ status: 404, body: '' }, spec('https://api.example.com/', ['/v3/chairs', '/v1/old']), 'https://api.example.com/v3');
+    assert.deepEqual([listed.keys, listed.paths, listed.baseUrl], [['READ_CHAIRS'], ['/chairs'], 'https://api.example.com/v3']);
+    assert.ok(asked.every(url => url.startsWith('https://api.apis.guru/v2/') && !url.includes('k-1')));
+    for (const other of [spec('https://elsewhere.example.com/', ['/lamps']), spec('/', ['/lamps']), '<html>', 'not json: [']) {
+      assert.equal((await connect({ status: 404, body: '' }, other)).keys[0], 'GET_REQUEST', 'it keeps the general operations');
+    }
+    asked.length = 0;
+    await connect({ status: 404, body: '' }, '', 'https://api.private-company.test-host.net');
+    assert.deepEqual(asked, ['https://api.apis.guru/v2/providers.json'], 'an address the directory does not list is told to nobody');
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('what an API wants beside the key goes with every call, is sealed with it, and a refused key is told at once', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const spec = JSON.stringify({ openapi: '3.0.0', info: { title: 'x', version: '1' }, paths: { '/lamps': { get: { operationId: 'list lamps', responses: {} } } } });
+  const { io, seen } = stubTransport({ status: 200, body: '{"echo":"second-secret-value","v":"2024-07"}' });
+  setCustomApiTransportForTests(io);
+  try {
+    const input = { name: 'Two keys', baseUrl: 'https://api.example.com/v1', specText: spec, authStyle: 'header' as const, authName: 'X-Key', apiKey: 'first-secret' };
+    const api = await registerCustomApi(context, { ...input, moreKeys: 'X-App-Key: second-secret-value\n\naccept: application/vnd.x+json\nversion=2024-07' });
+    assert.equal(api.keyRefused, undefined);
+    assert.ok(!JSON.stringify([api, table.find(one => one.id === api.id)]).includes('second-secret-value'), 'sealed and never shown');
+    seen.length = 0;
+    const got = await claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_LIST_LAMPS`, arguments: {}, useCase: 'lamps' }));
+    assert.equal(seen[0]!.url, 'https://api.example.com/v1/lamps?version=2024-07');
+    assert.deepEqual([seen[0]!.headers['X-Key'], seen[0]!.headers['X-App-Key'], seen[0]!.headers.Accept], ['first-secret', 'second-secret-value', 'application/vnd.x+json']);
+    assert.deepEqual(got.data, { echo: '[hidden]', v: '2024-07' });
+    for (const moreKeys of ['no sign', 'Host: elsewhere.example.com', 'X-Empty:', 'bad name: x']) await assert.rejects(registerCustomApi(context, { ...input, moreKeys }), /own line/);
+    setCustomApiTransportForTests(stubTransport({ status: 401, body: '{}' }).io);
+    assert.equal((await registerCustomApi(context, input)).keyRefused, true);
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('in an API with hundreds of actions the one that was meant is among the few shown to the model', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx('77777777-7777-4777-8777-777777777777');
+  const paths: Record<string, unknown> = {};
+  const add = (path: string, summary: string) => { paths[path] = { get: { summary, responses: {} } }; };
+  for (let n = 0; n < 150; n += 1) add(`/part${n}/{id}/of-last/month${n}`, 'Returns the last month of the list, in the order of the account');
+  for (const deeper of ['sources', 'cards', 'discount', 'tax-ids', 'balance', 'devices', 'notes', 'emails', 'visits', 'tags', 'groups', 'files', 'calls']) add(`/customers/{customer}/customer-${deeper}`, `The ${deeper} of a customer of the account`);
+  add('/invoices', 'Returns invoices'); add('/customers', 'Returns customers');
+  setCustomApiTransportForTests(stubTransport({ status: 200, body: '{}' }).io);
+  try {
+    const api = await registerCustomApi(context, { name: 'Billing', baseUrl: 'https://api.example.com', specText: JSON.stringify({ openapi: '3.0.0', info: { title: 'x', version: '1' }, paths }), authStyle: 'none' });
+    const top = async (text: string) => (await customApiCandidates(context, 'read', text)).map(tool => tool.slug.replace(`CUSTOMAPI_${api.id}_`, ''));
+    assert.equal((await top('unpaid invoices of the last month'))[0], 'GET_INVOICES');
+    assert.equal((await top('show my latest customers'))[0], 'GET_CUSTOMERS');
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('a sign-in service that reads only JSON, wants an audience and names the token its own way is signed in to', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  forgetCustomApiTokensForTests();
+  const context = ctx(owner);
+  setCustomApiTransportForTests(stubTransport({ status: 404, body: '{}' }).io);
+  const api = await registerCustomApi(context, { name: 'Fleet', baseUrl: 'https://fleet.example.com', authStyle: 'oauth2', tokenUrl: 'https://auth.example.com/login',
+    clientId: 'client-3', apiKey: 'oauth_client_secret_synthetic_3333', moreKeys: 'audience=https://fleet.example.com/' });
+  const { io, seen } = stubTransport([{ status: 415, body: '' }, { status: 200, body: '{"ok":true,"data":{"accessToken":"token_inside_synthetic","expiresIn":600}}' }, { status: 200, body: '[1]' }]);
+  setCustomApiTransportForTests(io);
+  try {
+    const got = await claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_GET_REQUEST`, arguments: { path: '/cars' }, useCase: 'read cars' }));
+    assert.deepEqual(got.data, [1]);
+    assert.match(seen[0]!.body!, /audience=https%3A%2F%2Ffleet\.example\.com%2F/);
+    assert.deepEqual(JSON.parse(seen[1]!.body!), { grant_type: 'client_credentials', client_id: 'client-3', audience: 'https://fleet.example.com/', client_secret: 'oauth_client_secret_synthetic_3333' });
+    assert.equal(seen[2]!.headers.Authorization, 'Bearer token_inside_synthetic');
+  } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
+});

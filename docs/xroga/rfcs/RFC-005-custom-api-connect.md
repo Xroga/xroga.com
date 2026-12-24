@@ -134,3 +134,13 @@ flag is off. No change to existing tables.
 An address that looks like GraphQL is asked for its own actions (`customApiGraphql.ts`); no description is needed. Queries are reads. Each change is classed by its own words, also when the API groups
 changes under a name. A change that does not say what it does, because the API did not describe it or its result can hold more changes, asks as administrative,
 and is refused when it holds money words. What a change gives back may not hold fields with arguments or action names. Rollback: `XROGA_CUSTOM_API` off, as before.
+
+## Address alone, extra keys, sign-in, 2026-12-25
+
+- The description is looked for at the address itself, then in the public directory. Nothing found: the API still works by path.
+- `moreKeys`: one per line, `Name: value` for a header, `name=value` for the address. Sealed together with the key; values of 12 characters or more are removed from answers. Names that
+  steer the connection are refused. Lines with `name=value` also go to the sign-in address, for services that want an audience.
+- After connecting, one harmless read tells whether the key is refused (401). It never blocks saving.
+- The client id and secret are sent as a header, then in the form, then as JSON, each only after the one before was refused. The token is found under its usual names, also inside another field.
+- Client credentials tokens are now kept in memory for as long as the service says, so the gap "fetched per call" above is closed.
+- Not covered: requests that must be signed, a user name and password exchanged for a token, sign-in in the browser. Rollback: `XROGA_CUSTOM_API` off, as before.

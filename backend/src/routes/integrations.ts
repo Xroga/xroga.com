@@ -1989,6 +1989,7 @@ router.post('/custom-api', async (req: AuthRequest, res) => {
     authStyle: z.enum(['bearer', 'header', 'query', 'basic', 'oauth2', 'none']),
     authName: z.string().trim().max(60).optional(),
     apiKey: z.string().max(8000).optional(),
+    moreKeys: z.string().max(8000).optional(),
     tokenUrl: z.string().trim().max(1000).optional(),
     clientId: z.string().trim().max(500).optional(),
     scope: z.string().trim().max(1000).optional(),
