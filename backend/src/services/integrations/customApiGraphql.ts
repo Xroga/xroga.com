@@ -8,6 +8,10 @@ export interface GraphqlCall {
   kind: 'query' | 'mutation';
   /** The one field this operation calls. Without it (the API does not describe itself) the caller writes the fields at the top. */
   field?: string;
+  /** The fields around it, for an API that groups its changes: ["customers"] for customers { delete(id: 1) }. */
+  path?: string[];
+  /** What it gives back can itself make changes, so its name does not say all that it does. */
+  open?: true;
   /** The arguments of the field with their GraphQL types, as "ID!" or "[String!]". */
   args: Array<{ name: string; type: string }>;
   /** What is asked for when the caller does not say; empty for a field that gives a plain value. */
@@ -27,6 +31,9 @@ export const DESCRIBE_YOURSELF = [question(6), question(3)] as const;
 
 /** An address that names GraphQL itself, as such APIs do: graphql.example.com or example.com/graphql. */
 export const looksLikeGraphql = (url: URL): boolean => /(?:^|[./_-])g(?:raph)?ql(?:[./_-]|$)/i.test(url.host + url.pathname);
+
+/** A field that does something, by its first word: "delete" and "sendInvite", not "deletedAt". */
+const ACTS = /^(?:add|create|insert|upsert|update|edit|set|delete|remove|destroy|purge|clear|archive|cancel|close|send|post|publish|share|invite|grant|revoke|pay|charge|refund|transfer|execute|run|trigger|reset|start|stop)(?=[A-Z_]|$)/;
 
 interface Ref { kind: string; name?: string | null; ofType?: Ref | null }
 interface Value { name: string; description?: string | null; type: Ref; defaultValue?: string | null }
@@ -65,8 +72,8 @@ function inputSchema(ref: Ref, types: Map<string, Type>, left: { fields: number 
 const described = (value: Value, schema: Json): Json => value.description?.trim() ? { ...schema, description: value.description.replace(/\s+/g, ' ').trim().slice(0, 200) } : schema;
 
 /** A useful answer without being asked: the plain values, those of the things beside them, and where a list goes on. */
-function usualFields(type: Type | undefined, types: Map<string, Type>, depth: number, room: { left: number }, most = 40): string {
-  const open = (type?.fields ?? []).filter(field => !field.args.some(needed));
+function usualFields(type: Type | undefined, types: Map<string, Type>, depth: number, room: { left: number }, most = 40, change = false): string {
+  const open = (type?.fields ?? []).filter(field => !field.args.some(needed) && !(change && ACTS.test(field.name)));
   const plain = open.filter(field => !composite(field.type)).slice(0, most).map(field => field.name);
   room.left -= plain.length;
   const parts = [...plain];
@@ -79,7 +86,7 @@ function usualFields(type: Type | undefined, types: Map<string, Type>, depth: nu
     // Beside plain values only single things are followed; a list there can be long and slow.
     if (!lists && plain.length && (isList(field.type) || connection)) continue;
     const wrapper = lists || !plain.length || connection;
-    const inner = usualFields(target, types, wrapper ? depth : depth - 1, wrapper ? { left: room.left } : room, wrapper ? 40 : 8);
+    const inner = usualFields(target, types, wrapper ? depth : depth - 1, wrapper ? { left: room.left } : room, wrapper ? 40 : 8, change);
     if (inner && inner !== '__typename') parts.push(`${field.name}{${inner}}`);
     room.left -= 4;
     if (wrapper && !lists) depth -= 1;
@@ -100,21 +107,26 @@ export function graphqlOperations(description: unknown): GraphqlOperation[] | un
       enumValues: (Array.isArray(one.enumValues) ? one.enumValues : []).flatMap(item => isRecord(item) && typeof item.name === 'string' ? [item.name] : []) });
   }
   const operations: GraphqlOperation[] = [];
-  for (const [kind, root] of [['query', schema.queryType], ['mutation', schema.mutationType]] as const) {
-    for (const field of types.get(isRecord(root) ? String(root.name) : '')?.fields ?? []) {
+  const take = (kind: GraphqlCall['kind'], from: Type | undefined, path: string[]) => {
+    for (const field of from?.fields ?? []) {
       if (field.name.startsWith('__') || field.args.some(arg => arg.name === GIVE_BACK)) continue;
+      const within = types.get(named(field.type).name ?? '');
+      // Changes grouped under a name are each an operation of their own, so each is classed by what it does.
+      if (kind === 'mutation' && !field.args.length && !isList(field.type) && within?.kind === 'OBJECT' && path.length < 4) { take(kind, within, [...path, field.name]); continue; }
+      const open = kind === 'mutation' && !!within && (/mutations?$/i.test(within.name) || within.fields.some(one => ACTS.test(one.name)));
       const left = { fields: 150 }, output = named(field.type), target = types.get(output.name ?? '');
-      const select = composite(field.type) ? usualFields(target, types, 2, { left: 60 }) || '__typename' : undefined;
+      const select = open ? '__typename' : composite(field.type) ? usualFields(target, types, 2, { left: 60 }, 40, kind === 'mutation') || '__typename' : undefined;
       const more = (target?.fields ?? []).filter(one => composite(one.type)).map(one => `${one.name}${one.args.length ? `(${one.args.map(arg => arg.name).join(', ')})` : ''}`).join(', ');
       const must = field.args.filter(needed).map(arg => arg.name);
-      operations.push({ name: field.name, description: field.description ?? '', required: must.length > 0,
-        call: { kind, field: field.name, args: field.args.map(arg => ({ name: arg.name, type: written(arg.type) })), ...(select ? { select } : {}) },
+      operations.push({ name: [...path, field.name].join(' '), description: field.description ?? '', required: must.length > 0,
+        call: { kind, field: field.name, ...(path.length ? { path } : {}), ...(open ? { open } : {}), args: field.args.map(arg => ({ name: arg.name, type: written(arg.type) })), ...(select ? { select } : {}) },
         schema: { type: 'object', additionalProperties: false, ...(must.length ? { required: must } : {}), properties: {
           ...Object.fromEntries(field.args.map(arg => [arg.name, described(arg, inputSchema(arg.type, types, left))])),
           ...(select ? { [GIVE_BACK]: { type: 'string', description: `The fields to give back, in GraphQL, without the outer braces. Left out: ${select.slice(0, 900)}${more ? `. Also there, each with {fields}: ${more.slice(0, 600)}` : ''}` } } : {}),
         } } });
     }
-  }
+  };
+  for (const [kind, root] of [['query', schema.queryType], ['mutation', schema.mutationType]] as const) take(kind, types.get(isRecord(root) ? String(root.name) : ''), []);
   return operations;
 }
 
@@ -151,9 +163,13 @@ export function graphqlBody(call: GraphqlCall, args: Json, required: readonly st
   const wanted = typeof args[GIVE_BACK] === 'string' && args[GIVE_BACK].trim() ? onlyFields(args[GIVE_BACK]) : call.select;
   if (!call.field) return typeof args[GIVE_BACK] === 'string' && wanted ? { query: `${call.kind} { ${wanted} }` } : undefined;
   if (call.select && !wanted) return undefined;
+  // What a change gives back is only read: a field there that takes arguments, or is named as an action, could be another change.
+  const back = (wanted ?? '').replace(/"(?:[^"\\\r\n]|\\.)*"/g, '');
+  if (call.kind === 'mutation' && call.field && !call.open && (back.includes('(') || (back.match(/\w+/g) ?? []).some(name => ACTS.test(name)))) return undefined;
   const used = call.args.filter(arg => args[arg.name] !== undefined);
+  const around = call.path ?? [];
   return {
-    query: `${call.kind} ${used.length ? `(${used.map(arg => `$${arg.name}: ${arg.type}`).join(', ')}) ` : ''}{ ${call.field}${used.length ? `(${used.map(arg => `${arg.name}: $${arg.name}`).join(', ')})` : ''}${wanted && call.select ? ` { ${wanted} }` : ''} }`,
+    query: `${call.kind} ${used.length ? `(${used.map(arg => `$${arg.name}: ${arg.type}`).join(', ')}) ` : ''}{ ${around.map(name => `${name} { `).join('')}${call.field}${used.length ? `(${used.map(arg => `${arg.name}: $${arg.name}`).join(', ')})` : ''}${wanted && call.select ? ` { ${wanted} }` : ''}${' }'.repeat(around.length)} }`,
     ...(used.length ? { variables: Object.fromEntries(used.map(arg => [arg.name, args[arg.name]])) } : {}),
   };
 }
@@ -165,7 +181,8 @@ export function graphqlBody(call: GraphqlCall, args: Json, required: readonly st
 export function openGraphqlAnswer(call: GraphqlCall, answer: unknown): { data?: unknown; failed?: unknown[]; before?: boolean } {
   if (!isRecord(answer)) return { data: answer };
   const errors = Array.isArray(answer.errors) && answer.errors.length ? answer.errors : undefined;
-  const given = isRecord(answer.data) ? (call.field && Object.keys(answer.data).length === 1 ? answer.data[call.field] : answer.data) : undefined;
+  let given: unknown = isRecord(answer.data) ? answer.data : undefined;
+  if (call.field) for (const name of [...(call.path ?? []), call.field]) if (isRecord(given) && Object.keys(given).length === 1) given = given[name];
   const empty = given === undefined || given === null || (isRecord(given) && !call.field && Object.values(given).every(one => one === null));
   if (errors && empty) return { failed: errors, before: !('data' in answer) };
   return { data: errors ? { result: given, errors } : given === undefined ? answer : given };

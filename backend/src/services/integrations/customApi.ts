@@ -217,8 +217,8 @@ function fromGraphql(found: readonly GraphqlOperation[]): CustomApiOperation[] {
   return found.slice(0, MAX_OPERATIONS).map(({ name, description, call, schema, required }) => ({
     key: freeKey(wordsOf(name).join('_'), call.kind.toUpperCase(), used), method: 'POST' as const, path: '', parameters: [],
     summary: plain(description, 160) || wordsOf(name).join(' ').toLowerCase() || name, body: { required, schema, mediaType: 'application/json' as const }, graphql: call,
-    // What an undescribed change does is not known, so it asks.
-    ...(call.kind === 'mutation' && !call.field ? { consent: 'asks' as const, actionClass: 'ADMINISTRATIVE_HIGH_RISK' as const }
+    // A change that is not described, or that can hold other changes, does not say what it does, so it asks.
+    ...(call.kind === 'mutation' && (!call.field || call.open) && classifyCustomOperation('POST', wordsOf(name, plain(description, 160))).consent !== 'money' ? { consent: 'asks' as const, actionClass: 'ADMINISTRATIVE_HIGH_RISK' as const }
       : classifyCustomOperation(call.kind === 'query' ? 'GET' : 'POST', wordsOf(name, plain(description, 160)))),
   }));
 }
@@ -350,8 +350,8 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
   if (op.graphql) {
     const schema = isRecord(op.body?.schema) ? op.body.schema : {};
     const asked = graphqlBody(op.graphql, withExactNumbers(args, schema), Array.isArray(schema.required) ? schema.required.map(String) : []);
-    // An API that does not describe itself cannot say that a change moves money; the words of the change do.
-    if (!asked || (op.graphql.kind === 'mutation' && !op.graphql.field && wordsOf(String(args[GIVE_BACK])).some(isMoney))) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+    // Where the name of a change does not say that it moves money, the words inside it do.
+    if (!asked || (op.graphql.kind === 'mutation' && (!op.graphql.field || op.graphql.open) && wordsOf(String(args[GIVE_BACK])).some(isMoney))) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
     const body = Buffer.from(JSON.stringify(asked));
     if (body.length > MAX_BODY_BYTES) throw fail('The request is too large (more than 1 MB).', 'CUSTOM_API_BODY_TOO_LARGE');
     return { url: base, method: op.method, headers: {}, body, contentType: 'application/json' };

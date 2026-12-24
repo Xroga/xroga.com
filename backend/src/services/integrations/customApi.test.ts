@@ -552,3 +552,32 @@ test('a GraphQL API that keeps its description to itself can still be read, and 
     assert.equal((await plan('GRAPHQL_CHANGE', 'renameLamp(id: "1") { id }')).risk, 'write');
   } finally { setCustomApiTransportForTests(); }
 });
+
+test('changes that a GraphQL API groups are classed one by one, and none hides in what is given back', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const grouped = JSON.stringify({ __schema: { queryType: { name: 'Q' }, mutationType: { name: 'M' }, types: [
+    { kind: 'OBJECT', name: 'Q', fields: [field('ok', text)] },
+    { kind: 'OBJECT', name: 'M', fields: [field('lamps', must(ref('OBJECT', 'LampActions'))), field('lamp', ref('OBJECT', 'LampOne'), [value('id', must(id))]), field('renameLamp', ref('OBJECT', 'Lamp'), [value('id', must(id))])] },
+    { kind: 'OBJECT', name: 'LampActions', fields: [field('delete', ref('OBJECT', 'Lamp'), [value('id', must(id))]), field('rename', ref('OBJECT', 'Lamp'), [value('id', must(id))]), field('chargeAll', ref('SCALAR', 'Boolean'))] },
+    { kind: 'OBJECT', name: 'LampOne', fields: [field('delete', ref('SCALAR', 'Boolean')), field('refund', ref('SCALAR', 'Boolean')), field('id', id)] },
+    { kind: 'OBJECT', name: 'Lamp', fields: [field('id', id), field('near', ref('OBJECT', 'Lamp'), [value('km', text)])] },
+  ] } });
+  const { io, seen } = stubTransport({ status: 200, body: '{"data":{"lamps":{"rename":{"id":"1"}}}}' });
+  setCustomApiTransportForTests(io);
+  try {
+    const api = await registerCustomApi(context, { name: 'Grouped', baseUrl: 'https://api.example.com/graphql', specText: grouped, authStyle: 'none' });
+    const ops = table.find(one => one.id === api.id)!.operations;
+    assert.deepEqual(ops.map(op => [op.key, op.consent, op.actionClass]), [['OK', 'read', 'READ'], ['LAMPS_DELETE', 'asks', 'DELETE'], ['LAMPS_RENAME', 'everyday', 'CREATE'],
+      ['LAMPS_CHARGE_ALL', 'money', 'PURCHASE_OR_SPEND'], ['LAMP', 'asks', 'ADMINISTRATIVE_HIGH_RISK'], ['RENAME_LAMP', 'everyday', 'CREATE']]);
+    const plan = (key: string, args: Record<string, unknown>) => prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_${key}`, arguments: args, useCase: 'lamps' });
+    const done = await claimAndRun(context, await plan('LAMPS_RENAME', { id: '1' }));
+    assert.equal(JSON.parse(seen[0]!.body!).query, 'mutation ($id: ID!) { lamps { rename(id: $id) { id near{id near{id}} } } }');
+    assert.deepEqual(done.data, { id: '1' });
+    assert.equal(ops.find(op => op.key === 'LAMP')!.graphql!.select, '__typename', 'nothing inside runs unasked');
+    await assert.rejects(plan('LAMP', { id: '1', returnFields: 'refund' }), /not valid/);
+    await assert.rejects(plan('RENAME_LAMP', { id: '1', returnFields: 'id near(km: "2") { id }' }), /not valid/);
+    await assert.rejects(plan('RENAME_LAMP', { id: '1', returnFields: 'id near { delete }' }), /not valid/);
+    assert.equal((await plan('LAMP', { id: '1', returnFields: 'id' })).risk, 'write');
+  } finally { setCustomApiTransportForTests(); }
+});
