@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {providerReasoningControls,providerPriceControls,assertProviderControls,requireNonEmptyModelText} from './openaiCompat.js';
+import {providerReasoningControls,providerPriceControls,assertProviderControls,requireNonEmptyModelText,cleanReply} from './openaiCompat.js';
 import {validateZurelayRequest} from './zurelayWire.js';
 const id='deepseek_v4_1_flash_1017';
 test('nonempty text is preserved and empty text remains an explicit failure without fallback permission',()=>{
  assert.equal(requireNonEmptyModelText('  answer  ',id),'answer');assert.throws(()=>requireNonEmptyModelText('   ',id),{code:'EMPTY_PROVIDER_RESPONSE'});
+});
+test('an unseen character before a reply is taken off, and the ones inside it stay',()=>{
+ for(const start of ['\u200b','\ufeff\u200b ','\n\u2060'])assert.equal(cleanReply(`${start}[[more:apps]] `),'[[more:apps]]');
+ assert.equal(cleanReply('a\u200bb'),'a\u200bb');
+ assert.throws(()=>requireNonEmptyModelText('\u200b',id),{code:'EMPTY_PROVIDER_RESPONSE'});
 });
 test('compact DeepSeek output uses documented reasoning_effort none, without unsupported Sonnet controls',()=>{
  assert.deepEqual(providerReasoningControls('zurelay','none',id),{thinking:{type:'disabled'}});

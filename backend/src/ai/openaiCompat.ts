@@ -114,8 +114,15 @@ export function assertProviderControls(wireBody: string, modelId: ModelId, provi
   for (const [key, value] of Object.entries(expected)) if (!isDeepStrictEqual(wire[key], value)) modelAdmissionDenied();
 }
 
+/**
+ * On some days the provider starts replies with a character nobody sees, a zero-width space, which trim() keeps. The hand-on marker
+ * was then no longer at the start of the reply, so the person was shown "[[more:apps]]" and nothing was done (live, 2026-12-24).
+ */
+const UNSEEN_START = /^[\s\u200B\u2060\uFEFF]+/;
+export const cleanReply = (text: string): string => text.replace(UNSEEN_START, '').trimEnd();
+
 export function requireNonEmptyModelText(text: string, modelId: ModelId): string {
-  const normalized = text.trim();
+  const normalized = cleanReply(text);
   if (normalized) return normalized;
   const error = new Error(`${modelId} returned an empty completion`) as Error & {
     code?: string;
@@ -413,7 +420,7 @@ export async function chatCompletion(
     diagnostics.observe(completion, false);
     const usage = completion.usage;
     if (!usage) throw new PostCompletionAccountingError();
-    const text = (completion.choices[0]?.message?.content ?? '').trim();
+    const text = cleanReply(completion.choices[0]?.message?.content ?? '');
     const result:ChatResult = {
       text,
       finishReason: completion.choices[0]?.finish_reason ?? null,
@@ -547,7 +554,11 @@ export async function chatCompletionStream(
     let text = '';
     // Readable answers only: a JSON-constrained reply is not something a person reads while it arrives.
     const showPartial = responseFormat ? undefined : partialReporter();
-    const reply = orderedReply((piece) => {
+    let begun = false;
+    const reply = orderedReply((given) => {
+      const piece = begun ? given : given.replace(UNSEEN_START, '');
+      if (!piece) return;
+      begun = true;
       showPartial?.(piece);
       try { opts.onProviderDelta?.(piece); } catch { /* Display only. */ }
     });
@@ -606,7 +617,7 @@ export async function chatCompletionStream(
     }
 
     if (!usage) throw new PostCompletionAccountingError();
-    text = text.trim();
+    text = cleanReply(text);
     const result:ChatResult = {
       text,
       finishReason,

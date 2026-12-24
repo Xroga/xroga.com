@@ -83,6 +83,8 @@ describe('API readiness', () => {
       const set = await verdict({ ...drive, STORAGE_QUOTA_BYTES: '5368709120', XROGA_STORAGE_RECONCILE_MODE: 'cloud' }, { ...okDb, databaseUrls: dbUrls, databaseTls: async () => ({ ok: true, stage: 'tls' }) });
       assert.equal(reasonOf(set, 'storage_quota'), undefined);
       assert.equal(reasonOf(set, 'storage_housekeeping'), undefined);
+      const ticking = await verdict({ ...drive, XROGA_AUTOMATION_SCHEDULER_MODE: 'cloud' }, { ...okDb, databaseUrls: dbUrls, databaseTls: async () => ({ ok: true, stage: 'tls' }) });
+      assert.equal(reasonOf(ticking, 'storage_housekeeping'), undefined, 'the minute tick does the clean-up');
       assert.equal((await verdict(prod)).checks.find((c) => c.name === 'storage_quota')?.status, 'ok', 'nothing to report while Drive is off');
     });
 

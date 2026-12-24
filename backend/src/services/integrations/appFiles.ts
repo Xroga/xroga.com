@@ -121,6 +121,15 @@ export function withFiles(userId: string, schema: unknown, args: Json, files: re
   return { arguments: JSON.parse(JSON.stringify(next)) as Json, missing };
 }
 
+/** Holds the files of a request with several steps, so that a step after an approval still has them. The run keeps only these marks. */
+export function keepFiles(userId: string, files: readonly AppFile[]): FileRef[] {
+  return files.map((file) => {
+    const sha256 = fingerprint(file.bytes);
+    hold(`${userId}:${sha256}`, file);
+    return { name: file.name, mimetype: file.mimeType, size: file.bytes.length, sha256, xroga_file: true };
+  });
+}
+
 const isRef = (value: unknown): value is FileRef => { const one = obj(value); return one?.xroga_file === true && typeof one.sha256 === 'string' && typeof one.name === 'string'; };
 export const refsIn = (value: unknown): FileRef[] => isRef(value) ? [value] : Array.isArray(value) ? value.flatMap(refsIn) : obj(value) ? Object.values(value as Json).flatMap(refsIn) : [];
 

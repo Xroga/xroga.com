@@ -128,7 +128,7 @@ export function apiProbes(env: NodeJS.ProcessEnv, deps: ApiProbeDeps): Readiness
   });
   probes.push({
     name: 'storage_housekeeping', required: false,
-    run: async () => (driveEnabled && env.XROGA_STORAGE_RECONCILE_MODE !== 'cloud' ? 'storage_reconcile_not_scheduled' : null),
+    run: async () => (driveEnabled && env.XROGA_STORAGE_RECONCILE_MODE !== 'cloud' && env.XROGA_AUTOMATION_SCHEDULER_MODE !== 'cloud' ? 'storage_reconcile_not_scheduled' : null),
   });
 
   if (truthy(env.XROGA_REQUIRE_MANAGED_CUSTODY)) {

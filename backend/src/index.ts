@@ -1,7 +1,7 @@
-import { hopTrace } from './lib/hopTrace.js';
 import './runtime/installSafeLogging.js';
 import './loadPlatformEnvironment.js';
 import 'dotenv/config';
+import { hopTrace } from './lib/hopTrace.js';
 import { createServer } from 'http';
 import express from 'express';
 import cors from 'cors';

@@ -235,6 +235,7 @@ test('a stopped run stores nothing, and a connected client does not hide the rep
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.ok(writes.length > 0);
   assert.equal(replyFromBody({ response: '[[more:build]]' }, true).kind, 'failed');
+  assert.equal(replyFromBody({ response: '\u200b[[more:apps]]' }, true).kind, 'failed');
   assert.equal(replyFromBody({ response: '' }, false).kind, 'failed');
 });
 

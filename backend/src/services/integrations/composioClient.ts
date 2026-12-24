@@ -1973,6 +1973,10 @@ function mapSearchTool(
   };
 }
 
+/** One app, however its name is written: "Google Doc", "google-docs" and "googledocs" are the same. */
+const appKey = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').replace(/s$/, '');
+const isApp = (said: string, item: { name?: string; toolkit: string }) => [item.name, item.toolkit].some((name) => Boolean(name) && appKey(name!) === appKey(said));
+
 /** Keep explicit app names local; discovery receives only the app's public slug. */
 export function explicitlyNamedConnectedToolkit(
   query: string,
@@ -1984,8 +1988,9 @@ export function explicitlyNamedConnectedToolkit(
     const names = [item.name, item.toolkit]
       .filter((name): name is string => typeof name === 'string' && name.trim().length >= 3)
       .map((name) => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim());
+    // "Google Doc" is Google Docs: only Gmail was recognised in "a Google Doc of my Gmail subjects", and it became a mail draft (live, 2026-12-24).
     return names.some((name) =>
-      normalizedQuery.includes(` ${name} `) ||
+      normalizedQuery.includes(` ${name} `) || (name.length >= 5 && name.endsWith('s') && normalizedQuery.includes(` ${name.slice(0, -1)} `)) ||
       (name.replace(/ /g, '').length >= 6 && compactQuery.includes(name.replace(/ /g, ''))),
     );
   });
@@ -1998,6 +2003,8 @@ export async function searchComposioTools(
     query: string;
     sessionId?: string;
     mode?: XrogaConnectMode;
+    /** The app the work belongs in, when it is known. A name inside the request may only say where its facts come from. */
+    app?: string;
   },
   tenantContext?: TenantContext,
 ): Promise<XrogaConnectSearchResult> {
@@ -2027,8 +2034,11 @@ export async function searchComposioTools(
   // Names, recipients, private project text and query values stay local for the
   // existing selector. Metadata never supplies execution authority.
   const connected=await listSessionComposioToolkits(userId,{sessionId:session.session_id,mode,connectedOnly:true},actor);
-  const explicitlyRequestedToolkit=explicitlyNamedConnectedToolkit(query,connected);
-  const apps=connected.filter(item=>item.connected&&!item.toolkit.toLowerCase().startsWith('custom_')&&/^[a-z0-9_-]{1,80}$/i.test(item.toolkit)).map(item=>item.toolkit.toLowerCase()).filter(slug=>!explicitlyRequestedToolkit||slug===explicitlyRequestedToolkit).slice(0,20);
+  const wanted=input.app?.trim();
+  const meant=wanted?connected.find(item=>item.connected&&isApp(wanted,item))?.toolkit.toLowerCase()
+    ??(await listComposioCatalog({search:wanted.slice(0,100),limit:50},actor).catch(()=>undefined))?.items.find(item=>isApp(wanted,{name:item.name,toolkit:item.slug}))?.slug.toLowerCase():undefined;
+  const explicitlyRequestedToolkit=meant??(wanted?undefined:explicitlyNamedConnectedToolkit(query,connected));
+  const apps=meant?[meant]:connected.filter(item=>item.connected&&!item.toolkit.toLowerCase().startsWith('custom_')&&/^[a-z0-9_-]{1,80}$/i.test(item.toolkit)).map(item=>item.toolkit.toLowerCase()).filter(slug=>!explicitlyRequestedToolkit||slug===explicitlyRequestedToolkit).slice(0,20);
   const vocabulary=['get','list','find','search','read','send','create','update','delete','archive','upload','download','publish','message','email','task','issue','file','event','contact','row','record','invoice','calendar','channel','document','spreadsheet',
     'add','append','insert','write','retrieve','fetch','query','page','database','block','heading','table','sheet','draft','comment','folder','label','note','value','cell','column','append'];
   const words=new Set(query.toLowerCase().match(/[a-z]+/g)??[]),terms=vocabulary.filter(word=>words.has(word));
@@ -2036,7 +2046,7 @@ export async function searchComposioTools(
   // buries the one app the user asked about. The app list is the provider's own app IDs, never text from the request.
   const flat=(text:string)=>text.toLowerCase().replace(/[^a-z0-9]+/g,'');
   const asked=flat(query);
-  const named=apps.filter(app=>flat(app).length>=4&&asked.includes(flat(app)));
+  const named=wanted?[]:apps.filter(app=>flat(app).length>=4&&asked.includes(flat(app).replace(/s$/,'')));
   const publicQuery=`Find ${mode} tools for ${(named.length?named:apps).join(', ')||'available applications'}: ${terms.join(' ')||'available operations'}.`;
   const payload={queries:[{use_case:publicQuery}],search_strategy:'tool_search'};
   const digest=preparedActionDigest(payload);
@@ -2133,6 +2143,7 @@ export async function searchComposioActionTools(
   input: {
     query: string;
     sessionId?: string;
+    app?: string;
   },
   tenantContext?: TenantContext,
 ): Promise<XrogaConnectSearchResult> {

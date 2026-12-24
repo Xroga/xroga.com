@@ -4,7 +4,7 @@ import { prepareBusinessAction, type BusinessActionPreparationOutcome, type Busi
 import { cancelBusinessActionConfirmation, createBusinessActionConfirmation, type SafeBusinessActionConfirmation } from './businessActionConfirmations.js';
 import { readBusinessData, type BusinessReadOutcome } from './businessRead.js';
 import type { BusinessWorkflowStep } from './businessWorkflow.js';
-import type { AppFile } from './appFiles.js';
+import { AppFileError, heldFiles, keepFiles, refsIn, type AppFile } from './appFiles.js';
 import { MAX_APP_STEPS } from './appSteps.js';
 
 /** What one step may hand to the next. A read already shortens itself and says so; past this the rest would be left out unsaid. */
@@ -143,7 +143,7 @@ async function carryOut(context: TenantContext, plan: Extract<BusinessActionPrep
   return execution;
 }
 
-async function advance(context: TenantContext, row: RunRow, files?: readonly AppFile[]): Promise<BusinessWorkflowProgress> {
+async function advance(context: TenantContext, row: RunRow): Promise<BusinessWorkflowProgress> {
   requireResourceOwner(context, row.user_id);
   let current = row;
   while (current.status === 'running' && current.step_index < current.steps.length) {
@@ -172,6 +172,16 @@ async function advance(context: TenantContext, row: RunRow, files?: readonly App
         continue;
       }
 
+      let files: AppFile[] | undefined;
+      if (current.steps[0]!.files) {
+        const marks = refsIn(current.steps[0]!.files);
+        // Held anew, because the next approval has its own time. A file that is gone stops the run: going on would leave it out unsaid.
+        try { const held = heldFiles(current.user_id, marks); files = marks.map((mark) => ({ ...held.get(mark.sha256)!, name: mark.name })); keepFiles(current.user_id, files); }
+        catch (error) {
+          if (!(error instanceof AppFileError)) throw error;
+          return { run: view(await updateRun(context, current, { status: 'setup_required', failure_code: 'APP_FILE_GONE' })) };
+        }
+      }
       const referenceEvidence = previousEvidence(current, step);
       // What an app returned may hold text written to mislead, so an action built from it is always shown first. So is every action
       // of a run that an outside event began.
@@ -180,6 +190,7 @@ async function advance(context: TenantContext, row: RunRow, files?: readonly App
         userId: current.user_id,
         tenantContext: context,
         useCase: step.request,
+        app: step.app,
         referenceEvidence,
         forceConfirmation: alwaysShown,
         files,
@@ -228,11 +239,11 @@ export async function createBusinessWorkflowRun(
   const outcomes: StepOutcome[] = initialEvidence ? [{ stepIndex: -1, request: initialEvidence.toolSlug === 'GIVEN_FACTS' ? 'Facts given with this request' : 'Authorized app trigger event', kind: 'read', toolkit: initialEvidence.toolkit, toolSlug: initialEvidence.toolSlug, data: initialEvidence.data }] : [];
   const { data, error } = await getTenantSupabaseAdmin(context)
     .from('business_workflow_runs')
-    .insert({ user_id: userId, request: request.slice(0, 20_000), steps, outcomes, status: 'running' })
+    .insert({ user_id: userId, request: request.slice(0, 20_000), steps: files?.length ? steps.map((step, at) => (at ? step : { ...step, files: keepFiles(userId, files) })) : steps, outcomes, status: 'running' })
     .select('*')
     .single();
   if (error || !validRun(data) || data.user_id !== userId) throw new Error('Connected-app workflow could not be saved. No action was executed.');
-  return advance(context, data, files);
+  return advance(context, data);
 }
 
 export async function getBusinessWorkflowRun(context: TenantContext, runId: string): Promise<BusinessWorkflowRunView> {
@@ -300,7 +311,7 @@ export async function resumeBusinessWorkflowAfterSetup(context: TenantContext, r
     if (!resumed) throw new Error('The confirmed action no longer belongs to this workflow.');
     return resumed;
   }
-  if (row.status !== 'setup_required' || row.failure_code === 'READ_RESULT_TOO_LARGE') throw new Error('This workflow is not waiting for a connection or app choice.');
+  if (row.status !== 'setup_required' || row.failure_code === 'READ_RESULT_TOO_LARGE' || row.failure_code === 'APP_FILE_GONE') throw new Error('This workflow is not waiting for a connection or app choice.');
   return advance(context, await updateRun(context, row, { status: 'running' }));
 }
 

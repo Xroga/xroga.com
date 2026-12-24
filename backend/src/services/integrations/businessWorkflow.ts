@@ -7,6 +7,10 @@ export interface BusinessWorkflowStep {
   kind: 'read' | 'action';
   request: string;
   dependsOnPrevious: boolean;
+  /** The app this step is done in. */
+  app?: string;
+  /** On the first step only: the marks of the files that came with the request. */
+  files?: unknown;
 }
 
 const READ_VERBS = /^(?:please\s+)?(?:find|search|list|show|check|look up|lookup|fetch|retrieve|read|summarize|inspect|review|get)\b/i;

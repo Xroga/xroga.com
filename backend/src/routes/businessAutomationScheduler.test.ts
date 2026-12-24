@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DUE_WORK, runEverythingDue, verifyBusinessAutomationSchedulerToken } from './businessAutomationScheduler.js';
+import { DUE_WORK, cleanStorage, runEverythingDue, verifyBusinessAutomationSchedulerToken } from './businessAutomationScheduler.js';
 import { processDueScheduledTasks } from '../services/integrations/scheduledPrompts.js';
 
 const config = {
@@ -43,4 +43,16 @@ test('one tick runs the tasks people set in chat too, even when the other kind f
   let ran = false;
   await assert.rejects(runEverythingDue([async () => { throw new Error('down'); }, async () => { ran = true; }]), /down/);
   assert.equal(ran, true);
+});
+
+test('unfinished uploads are cleaned every six hours, finished files are not touched, and trouble never stops the tick', async () => {
+  const asked: unknown[] = [];
+  const report = { expiredReservations: 1, abandonedCleaned: 1, reverified: 0, deletionsFinished: 0, missingObjects: [], orphanKeys: [], usageDrift: [], errors: [] };
+  const drive = async () => ({ reconcile: async (options?: unknown) => { asked.push(options); return report; } });
+  const start = Date.now(), hour = 3_600_000;
+  assert.equal(await cleanStorage(drive, start), true);
+  assert.equal(await cleanStorage(drive, start + hour), false);
+  assert.equal(await cleanStorage(async () => { throw new Error('no storage'); }, start + 7 * hour), false);
+  assert.equal(await cleanStorage(async () => null, start + 14 * hour), false);
+  assert.deepEqual(asked, [{ limit: 200, scanOrphans: false, checkReady: false }]);
 });
