@@ -9,6 +9,7 @@ import { readVideoRequests, type VideoRequest } from './requests';
 
 export function describeRequest(request: VideoRequest): string {
   if (request.tool === 'compare') return `comparing ${request.a.video} and ${request.b.video}`;
+  if (request.tool === 'watch') return `counting what moves in ${request.video}`;
   if (request.tool === 'transcript') return `listening to ${request.video}`;
   if (request.tool === 'window') return `looking through ${request.video} from ${Math.floor(request.start)}s to ${Math.ceil(request.end)}s`;
   if (request.tool === 'zoom') return `zooming into ${request.video} at ${request.at.toFixed(1)}s`;
@@ -16,7 +17,7 @@ export function describeRequest(request: VideoRequest): string {
 }
 
 export async function continueInspection<Answer extends { response?: string }, Attachment, Made extends { name: string } = never>(first: Answer, deps: {
-  look: (requests: VideoRequest[]) => Promise<{ attachments: Attachment[]; notes: string[] }>;
+  look: (requests: VideoRequest[]) => Promise<{ attachments: Attachment[]; notes: string[]; files?: Made[] }>;
   /** Makes the files an answer asked for. */
   make?: (edits: EditRequest[]) => Promise<{ files: Made[]; failed: string[] }>;
   ask: (followUp: { note: string; attachments: Attachment[] }) => Promise<Answer>;
@@ -45,6 +46,7 @@ export async function continueInspection<Answer extends { response?: string }, A
       deps.onLooking?.(`Looking closer: ${requests.map(describeRequest).join(', ')}…`);
       const evidence = await deps.look(requests);
       seen.push(...evidence.notes);
+      files.push(...evidence.files ?? []);
       gathered = [...evidence.attachments, ...gathered];
     }
     const last = round === videoLimits.rounds;

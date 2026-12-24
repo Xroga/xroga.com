@@ -44,6 +44,11 @@ const shown = (cues: readonly Cue[]) => cues.filter(cue => safe(cue.text) && Mat
 export const toSrt = (cues: readonly Cue[]) => shown(cues).map((cue, i) => `${i + 1}\r\n${stamp(cue.start, ',')} --> ${stamp(cue.end, ',')}\r\n${safe(cue.text)}\r\n`).join('\r\n');
 export const toVtt = (cues: readonly Cue[]) => `WEBVTT\n\n${shown(cues).map(cue => `${stamp(cue.start, '.')} --> ${stamp(cue.end, '.')}\n${safe(cue.text).replace(/&/g, '&amp;').replace(/</g, '&lt;')}\n`).join('\n')}`;
 
+/** Only the words, a new line where the speaker paused. */
+export const toText = (cues: readonly Cue[]) => shown(cues).map((cue, i, all) => (i && cue.start - all[i - 1]!.end > 1.5 ? '\n' : '') + safe(cue.text)).join('\n') + '\n';
+const cell = (text: string) => `"${(/^[=+\-@\t]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
+export const toCsv = (cues: readonly Cue[]) => ['start (s),end (s),text', ...shown(cues).map(cue => `${cue.start.toFixed(2)},${cue.end.toFixed(2)},${cell(safe(cue.text))}`)].join('\r\n') + '\r\n';
+
 /** Splits text into lines no wider than `room`, at word ends of any language. */
 export function wrapped(text: string, room: number, width: (line: string) => number): string[] {
   const pieces = typeof Intl !== 'undefined' && 'Segmenter' in Intl

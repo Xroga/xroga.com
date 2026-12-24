@@ -3,7 +3,8 @@
 import { builds } from '@/lib/browserBuilder/runner';
 import { isAudioFile, isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
 import { pastedTextFile } from '@/lib/pastedText';
-import { followUpVideoAttachments, pictureAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
+import { canRecordScreen, recordScreen, type Recording } from '@/lib/video/recordScreen';
+import { followUpVideoAttachments, newMediaAttachments, pictureAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
 import ComputerCard from './ComputerCard';
 import ModeMenu, { ComputerButton } from './ModeMenu';
 import { computer } from '@/lib/computer/store';
@@ -349,6 +350,8 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
       }
       setUploading(false);
     }
+    // A video, picture or sound asked for out of nothing is made from words, colours and composed music.
+    if (!attachments?.length) { const list = newMediaAttachments(text); if (list.length) attachments = list; }
 
     const hasAttach = Boolean(attachments?.length);
     const promptText =
@@ -413,7 +416,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   }
 
   /** Baseline prompt before the current mic session — speech replaces after baseline. */
-  const addFiles = useCallback((list: FileList | null) => {
+  const addFiles = useCallback((list: FileList | readonly File[] | null) => {
     if (!list?.length) return;
     if (isGuest) {
       requestAuthGate('upload');
@@ -435,6 +438,24 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
         .catch(() => toast.error('These videos could not be opened.'));
     }
   }, [videoIds.length, isGuest, requestAuthGate, triggerComposerSignal]);
+
+  const [recording, setRecording] = useState<Recording>();
+  const [canRecord, setCanRecord] = useState(false);
+  useEffect(() => { setCanRecord(canRecordScreen()); }, []);
+  useEffect(() => () => { void recording?.stop().catch(() => {}); }, [recording]);
+  const addFilesRef = useRef(addFiles);
+  addFilesRef.current = addFiles;
+  const startRecording = useCallback(async () => {
+    if (isGuest) { requestAuthGate('upload'); return; }
+    try {
+      const started = await recordScreen(true);
+      setRecording(started);
+      void started.ended.then(file => { setRecording(undefined); if (file) addFilesRef.current([file]); else toast.error('The screen recording could not be saved.'); });
+    } catch (error) {
+      // Closing the browser's own choice of screen is not a fault.
+      if (!(error instanceof DOMException && error.name === 'NotAllowedError')) toast.error(error instanceof Error ? error.message : 'The screen could not be recorded.');
+    }
+  }, [isGuest, requestAuthGate]);
 
   const requestFilePicker = useCallback(() => {
     if (isGuest) {
@@ -682,6 +703,10 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
           />
           )}
 
+          {recording ? <div role="status" className="flex items-center gap-2 px-3 pt-2 text-xs">
+            <span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" /> Recording your screen
+            <button type="button" className="rounded-md border px-2 py-1 font-medium" onClick={() => void recording.stop().catch(() => {})}>Stop and attach</button>
+          </div> : null}
           <form ref={formRef} onSubmit={handleSubmit} className="px-2 sm:px-2.5 py-0.5 sm:py-1 xv-chatbar-input-form">
             <ChatBarInputRow
               arrowSend={!incognito}
@@ -696,6 +721,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
                       className="shrink-0"
                       disabled={loading}
                       onAddFiles={requestFilePicker}
+                      onRecordScreen={canRecord && !recording ? () => void startRecording() : undefined}
                     /* Same dialog the removed pill opened, same event dispatched — the
                        trigger moved into the menu, the behaviour did not change. */
                     onOpenIntegrations={() => {
