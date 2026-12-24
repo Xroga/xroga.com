@@ -87,10 +87,41 @@ Speed, measured:
 
 Checks: type check clean; all 828 backend test files run. 23 files have failures, and each failing test also fails on the live version a9789c1ee. The website is unchanged.
 
+## Fourth pass, 2026-12-24: does the Workspace know
+
+The owner’s point: an ability that the model is not told about does not exist for the person. Every ability of this batch was followed from the
+text the model reads to the code that does the work. **On the branch, not released.** Not tried with the real model or a signed-in account.
+
+Weak links found and repaired:
+
+- **Answers did not know that Xroga works later by itself.** Reminders, regular tasks, alerts and work for each new email or order were known
+  only to the first decision, not to the text every answer is written with. The registry texts for web search, connected apps, attachments
+  and building were general phrases; they now say what is really done. Own MCP servers are named only where they are switched on.
+- The Builder was not told that `search: unused files` also lists functions nobody uses, nor when an upgrade look-up helps.
+- `ai/universal/abilitiesTold.test.ts` ties each ability to the text the model gets, so one cannot be added or lost in silence.
+- **Instant alerts switch themselves on.** The server reads the signing key from its own project at the provider, and registers Xroga’s address
+  when a person turns the first alert on (`composioWebhookSecret.ts`). An address of somebody else is never replaced, a post from outside
+  registers nothing, and the key is never logged. A person still confirms each alert once.
+- **A loop.** A task that writes into the place it watches would have answered its own entries for ever, once a minute with instant alerts.
+  The step that picks the new things is now told what the task writes itself.
+- **Hidden characters** in mails, comments and files of connected apps reached the model. The third pass said this was removed already; that
+  was wrong. They are removed now, and the marks Hindi, Urdu, Persian, Arabic and emoji need are kept.
+- `lib/xrogaCapabilities.ts`, a word-matching file nothing used, is gone.
+
+Cost to speed: the texts told to the model grew by about 1,900 characters over all of them, near 450 tokens, with no extra model call.
+
+Read further in this pass (parts of files unless it says whole): 41 action policy, run summaries, value casting. 43 tool search, proxy
+service, task queue, part of the record store and of the connection service. 44 code mode, caches, part of the server proxy. 45 the run loop of
+the older agent and the tool loop (whole). 46 event settings. 47 the sanitiser. 48 destructive SQL, debugging and confirmation tools. 49 accounts guide and
+service. 55 module list and search tool. 56 delta, edit and symbol graph. 57 attribution of effects. 59 the suggestion walk. 60 code tools, server
+instructions, upgrade guide.
+
+Still not read: 41 and 50 most tool definitions; 42 most of its sign-in; 43 sign-in screens and most of its services; 44 sign-in proxy; 45 the client
+and inspector; 46 its web, terminal and command-line programs; 47 most tool bodies; 48 app views; 49 most of its host; 55 its website; 56 the language
+parsers; 57 most language readers; 59 publishing; 60 the SDK and admin server. 51 and 53 are lists of links to other projects.
+
 ## Open
 
 - Model-written scripts do not run on Xroga’s server, by the owner’s rule and INV-02. Code in an answer runs on the reader’s own device in the
   sealed run frame (12 languages); questions about app data are answered by data queries that run no code.
-- Instant alerts stay switched off, and are not offered, until the provider’s webhook signing secret is set (`COMPOSIO_WEBHOOK_SECRET`). Until
-  then new items are asked for on a schedule.
 - Signed-in runs wait until all batches are finished, as the owner asked.

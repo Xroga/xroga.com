@@ -27,7 +27,7 @@ function table(name: string) {
   return query;
 }
 
-let orders: Row[] = [], decision: Row = {}, model = 0, broken = false, acted: Array<Record<string, string>> = [], told: string[] = [];
+let orders: Row[] = [], decision: Row = {}, model = 0, broken = false, acted: Array<Record<string, string>> = [], told: string[] = [], judged = '';
 const fixedReads: unknown[] = [];
 mock.module('../../config/supabase.js', { namedExports: { getSupabaseAdmin: () => ({ from: table }) } });
 mock.module('../../ai/subAgentService.js', { namedExports: {
@@ -36,6 +36,7 @@ mock.module('../../ai/subAgentService.js', { namedExports: {
     model++;
     if (system.startsWith('You manage')) return JSON.stringify(decision);
     if (system.startsWith('A person set up')) return '{"slug":"SHOPIFY_NEW_ORDER","config":{}}';
+    judged = text;
     if (broken) throw new Error('model down');
     const ids = [...text.matchAll(/"id":(\d+),"total":(\d+)/g)].filter(([, , total]) => Number(total) > 100);
     return JSON.stringify({ things: ids.map(([, id]) => ({ message: `Order ${id}`, fields: { order: id } })) });
@@ -88,6 +89,8 @@ test('a task that waits for new orders acts once for each, and costs no model ca
   orders = [order(5, 900), order(4, 20), order(3, 700), ...orders];
   await due();
   assert.equal(model, 1); assert.deepEqual(acted, [{ order: '5' }, { order: '3' }]); assert.equal(told.length, 1);
+  // It is told what it writes itself, so its own entries never set it off again.
+  assert.match(judged, /This task itself does this for each new thing: Append \{\{order\}\} to the sheet.*never a new thing/);
 
   await due();
   assert.equal(model, 0); assert.deepEqual(acted, []); assert.deepEqual(told, []);

@@ -29,7 +29,7 @@ export const businessActionCapability:
       'Connected business app action',
 
     description:
-      'Perform an explicit user-requested action in a connected business application through Xroga Connect, such as sending or replying to a message, creating or updating a record, uploading or publishing content, scheduling an event, or another provider-supported state change. High-risk or destructive actions require an additional confirmation gate.',
+      'Perform an explicit user-requested action in a connected business application through Xroga Connect, such as sending or replying to a message, creating or updating a record, sending or saving an attached file, uploading or publishing content, scheduling an event, or another provider-supported state change. High-risk or destructive actions require an additional confirmation gate.',
 
     inputMediaTypes: [
       'application/vnd.xroga.business-action-request+json',

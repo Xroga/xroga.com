@@ -97,6 +97,10 @@ export const OWN_DEVICE_TRUTH = [
   '- Only when it needs doing something on a website in their browser: say to open the Xroga extension in Chrome and connect it to this Workspace from its side panel. It is not in the Chrome Web Store yet, so never give or promise a store link.',
 ].join('\n');
 
+/** What Xroga does after the conversation is closed. Without this an answer says it cannot work later or by itself. */
+export const LATER_TRUTH =
+  '- Xroga also does things later by itself, once or again and again (every minute at the fastest): a reminder, a report, a check of a website, an alert when something becomes true, or work in a connected app for each new email, order, message, file or post. They say it in one message here and get a notification; they see, change or stop it by saying so. Never say Xroga cannot remind, watch or work in the background, and never say something is scheduled unless a result in this conversation shows it.';
+
 export function currentPublicProductTruth(
   authorities: ReadonlySet<string> = new Set(['model:execute', 'sandbox:execute']),
 ): string {
@@ -118,6 +122,8 @@ export function currentPublicProductTruth(
     'CURRENT XROGA PRODUCT TRUTH:',
     ...lines,
     OWN_DEVICE_TRUTH,
+    LATER_TRUTH,
+    ...(process.env.XROGA_CUSTOM_MCP_EXECUTION === 'on' ? ['- Beside the ready-made apps, they can add any MCP server of their own under Connect Apps, and its tools are used like those of an app.'] : []),
     '- Preview is separate from deployment. Repository changes and deployment require the exact authorization needed for that action.',
     '- Current public-web answers use verified public sources when available. X/Twitter retrieval is separate and limited to X.',
     '- The public web is searched automatically when a question needs current facts, with nothing to connect. If asked whether you can search the web, answer yes and invite the question.',

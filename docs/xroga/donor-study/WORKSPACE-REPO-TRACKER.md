@@ -230,3 +230,7 @@ The first pass read core files only and was rejected by the owner. The second pa
 ## Batch 3, third pass (2026-12-24)
 
 What the second pass left open was read further and built: whole app lists with exact totals, several reads at once, a second request for held model calls, instant alerts from connected apps (off until their signing secret is set), encoded mail read as words, the published code of a package, the code of a Supabase function, functions nobody uses. Found and repaired: the Builder’s view of the person’s database was refused by our own transport. Live at b40513990. **Batch 3 is closed**; signed-in runs wait until all batches are finished, and instant alerts wait for their signing secret. Same record, section “Third pass”.
+
+## Batch 3, fourth pass (2026-12-24)
+
+Every ability of the batch was followed from the text the model reads to the code that does it. Repaired: answers did not know about tasks, reminders and alerts; instant alerts needed a key set by hand; a task could answer its own entries for ever; hidden characters from connected apps reached the model. On the branch, not released. See WORKSPACE-BATCH3-SECOND-PASS-20261223.md, "Fourth pass".
