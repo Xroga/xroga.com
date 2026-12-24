@@ -1,6 +1,6 @@
 'use client';
 
-import { leaveRun, replyStillRunning, stopRun } from '@/lib/chatRunControl';
+import { connectionLost, leaveRun, ReplyStillComing, replyStillRunning, serverStillWriting, stopRun } from '@/lib/chatRunControl';
 import { summarizeSteps, type StepEvidence, type StepKind } from '@/lib/computer/narration';
 import {
   createContext,
@@ -26,7 +26,7 @@ import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
 import { closeUnanswered } from '@/lib/closeUnanswered';
-import { blockedReply, worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, writtenPlanFor, writtenSearchPlan } from '@/lib/writeWhilePlanning';
+import { asksForBuild, blockedReply, openProjectNote, worthAskingAgain, worthDecidingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, writtenBuildPlan, writtenPlanFor, writtenSearchPlan, type EarlyAnswer } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
@@ -119,7 +119,8 @@ const describeBuild = (id: string): string | undefined => {
   const session = builds.view(id).session;
   if (!session) return undefined;
   const names = Object.keys(session.files);
-  return `Xroga built this earlier in this chat for the request “${session.request.slice(0, 300)}”${names.length ? `, as the files ${names.slice(0, 12).join(', ')}` : ''}`;
+  const unfinished = session.status === 'cancelled' ? ' It was stopped before it was finished; going on with it is a change to this build.' : '';
+  return `Xroga built this earlier in this chat for the request “${session.request.slice(0, 300)}”${names.length ? `, as the files ${names.slice(0, 12).join(', ')}` : ''}${unfinished}`;
 };
 /** The builds of this chat other than the one being changed, numbered as the planner sees them, with their files. */
 const otherBuildsOfChat = (ids: readonly string[], changing: string | undefined) =>
@@ -537,6 +538,10 @@ export interface ChatMessage {
    */
   replyState?: 'running' | 'failed';
   replyError?: string;
+  /** The words are still being written; they are not saved as the reply. */
+  draft?: boolean;
+  /** The person pressed Stop on this reply. Told to the model, so that "continue" goes on from there. */
+  stopped?: boolean;
   /** User stopped mid-build — show Retry card, keep in history */
 buildStopped?: boolean;
 
@@ -1471,6 +1476,7 @@ const stopRequestedRunIdRef =
     if (incognito || !waitingReplyId || workspaceIdentity.status === 'guest') return;
     const sessionId = sessionIdRef.current;
     let stopped = false;
+    let absent = 0;
     const look = async () => {
       // A reply this browser is writing right now is not waiting on the server's copy.
       if (stopped || abortRef.current) return;
@@ -1480,15 +1486,25 @@ const stopRequestedRunIdRef =
       const entry = (workspaceIdentity.userId ? await loadSidebarChatById(workspaceIdentity.userId, sessionId).catch(() => null) : null)
         ?? await loadCloudTerminalSession(sessionId);
       const saved = entry?.messages?.find((message) => message.id === waitingReplyId);
-      if (stopped || !saved || sessionIdRef.current !== sessionId) return;
-      if (!saved.content?.trim() && saved.replyState !== 'failed') return;
+      if (stopped || sessionIdRef.current !== sessionId) return;
+      if (!saved || (!saved.content?.trim() && saved.replyState !== 'failed')) {
+        // Nothing stored and nobody writing it, twice in a row: it will not come, and waiting on would hide that.
+        const said = await api.phase1.chatRunning(waitingReplyId).catch(() => null);
+        absent = said && !said.running ? absent + 1 : 0;
+        if (stopped || absent < 2) return;
+        setMessages((current) => current.map((message) => message.id === waitingReplyId && !message.content?.trim()
+          ? { ...message, replyState: 'failed', replyError: 'the connection to it ended. Write “continue” to go on from here.' } : message));
+        return;
+      }
       setMessages((current) => current.map((message) => message.id === waitingReplyId && !message.content?.trim()
         ? { ...message, ...saved, replyState: saved.replyState, replyError: saved.replyError }
         : message));
     };
-    const timer = window.setInterval(() => { void look(); }, 4000);
-    void look();
-    return () => { stopped = true; window.clearInterval(timer); };
+    const timer = window.setInterval(() => { void look(); }, 2000);
+    const now = () => { void look(); };
+    window.addEventListener('online', now);
+    now();
+    return () => { stopped = true; window.clearInterval(timer); window.removeEventListener('online', now); };
   }, [incognito, waitingReplyId, workspaceIdentity.status, workspaceIdentity.userId]);
 
   const loadIsolatedThread = useCallback(
@@ -1650,6 +1666,16 @@ const stopRequestedRunIdRef =
     return () => window.clearTimeout(timer);
   }, [sessionReady, prompt, messages, incognito, isGuest, workspaceIdentity.userId]);
 
+
+  /** A stopped reply keeps its words and its finished steps, and says that it was stopped, at the moment Stop is pressed. */
+  const markStopped = useCallback((assistantId: string | undefined, current: ChatMessage[]): ChatMessage[] => {
+    if (!assistantId) return current;
+    const activity = coalesceActivity(terminalEventsRef.current);
+    return current.map((message) => message.id === assistantId && !message.stopped
+      ? { ...message, stopped: true, draft: undefined, replyState: undefined, ...(message.content || message.featureOutput ? {} : { content: STOPPED_REPLY }),
+          ...(activity.length ? { executionActivity: mergeActivitySnapshots(message.executionActivity, activity) } : {}) }
+      : message);
+  }, []);
 
   const cleanupInProgressAssistant = useCallback(() => {
     setMessages((m) => {
@@ -1844,6 +1870,8 @@ const stopRequestedRunIdRef =
     const request = abortRef.current;
     if (request) {
       interruptRef.current = true;
+      const stoppedId = lastTurnRef.current?.assistantId;
+      setMessages((current) => markStopped(stoppedId, current));
       // An explicit Stop cancels the answer on the server too; closing the connection alone would not.
       stopRun(request, lastTurnRef.current?.assistantId, api.phase1.cancelChat);
       return;
@@ -2413,14 +2441,16 @@ const stopRequestedRunIdRef =
     } else if (loading && !heavyBuildActiveRef.current) {
       skipNextQueueRef.current = true;
       interruptRef.current = true;
-      stopRun(abortRef.current, lastTurnRef.current?.assistantId, api.phase1.cancelChat);
+      const stoppedId = lastTurnRef.current?.assistantId;
+      setMessages((current) => markStopped(stoppedId, current));
+      stopRun(abortRef.current, stoppedId, api.phase1.cancelChat);
       cleanupInProgressAssistant();
       setHeavyLoading(false);
       setLightLoading(false);
       setSwarmRunning(false);
     }
     void submitRef.current(item.text, false, item.lane !== 'heavy');
-  }, [loading, cleanupInProgressAssistant, setSwarmRunning]);
+  }, [loading, cleanupInProgressAssistant, markStopped, setSwarmRunning]);
 
   const clearQueue = useCallback(() => setPromptQueue([]), []);
 
@@ -2596,7 +2626,11 @@ const stopRequestedRunIdRef =
         withRememberedFiles(messages).map((m) => ({
           role: m.role,
           content: m.content,
+          stopped: m.stopped,
+          executionActivity: m.executionActivity,
         })),
+        200,
+        displayPrompt,
       );
 
       try {
@@ -2759,6 +2793,8 @@ const stopRequestedRunIdRef =
         return;
       }
 
+      // The conversation this message is sent with; a reply it interrupts is in it as stopped.
+      let thread = messages;
       if (loading && interrupt) {
         // Interrupt never kills an active heavy build unless the user pressed Stop on that build.
         if (heavyJobActiveRef.current) {
@@ -2769,7 +2805,10 @@ const stopRequestedRunIdRef =
         }
         skipNextQueueRef.current = true;
         interruptRef.current = true;
-        stopRun(abortRef.current, lastTurnRef.current?.assistantId, api.phase1.cancelChat);
+        const stoppedId = lastTurnRef.current?.assistantId;
+        thread = markStopped(stoppedId, messages);
+        setMessages((current) => markStopped(stoppedId, current));
+        stopRun(abortRef.current, stoppedId, api.phase1.cancelChat);
         cleanupInProgressAssistant();
         setHeavyLoading(false);
         setLightLoading(false);
@@ -2905,7 +2944,7 @@ const stopRequestedRunIdRef =
         const accessToken = session.access_token;
 
         const threadForMemory: ChatMessage[] = [
-          ...messages,
+          ...thread,
           {
             id: userMessageId,
             role: 'user',
@@ -2976,7 +3015,7 @@ const stopRequestedRunIdRef =
 
         // Every message is sent with the conversation: "yes" or "ok" means nothing without it.
         const history = buildCompletedChatHistory(
-              withRememberedFiles(messages).map((m) => {
+              withRememberedFiles(thread).map((m) => {
                 let content = m.content?.trim() ?? '';
                 if (!content && m.featureOutput && typeof m.featureOutput === 'object') {
                   const output = m.featureOutput as {
@@ -2988,8 +3027,10 @@ const stopRequestedRunIdRef =
                     content = output.summary ?? `Built website: ${output.deployUrl ?? 'preview ready'}`;
                   }
                 }
-                return { role: m.role, content };
+                return { role: m.role, content, stopped: m.stopped || m.replyState === 'failed', executionActivity: m.executionActivity };
               }),
+              200,
+              displayPrompt,
             );
         const repoContext = freshProductIntent ? null : repoContextEarly;
         const stickyTargetRepo = repoContext?.repo;
@@ -3112,14 +3153,15 @@ const stopRequestedRunIdRef =
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
         // With several builds in the chat the models are shown them numbered, so that they can say which one a request is about.
         const buildNote = !incognito && !resumeRunId ? buildIndexNote(buildIdsIn(buildChatRef.current), (id) => builds.view(id).session?.request.slice(0, 200)) : undefined;
-        const modelHistory = buildNote ? [...history, { role: 'assistant' as const, content: buildNote }] : history;
-        const earlyAnswer = canWriteWhilePlanning({
+        // The first call is told which project is open and decides itself whether the message is about it.
+        const openNotes = [buildNote, canonicalProjectContext ? openProjectNote(canonicalProjectContext) : undefined].filter((note): note is string => Boolean(note));
+        const modelHistory = openNotes.length ? [...history, { role: 'assistant' as const, content: openNotes.join('\n\n') }] : history;
+        const mayDecide = canWriteWhilePlanning({
           prompt: displayPrompt,
-          hasProject: Boolean(canonicalProjectContext),
           isBuildWork: startingHeavyBuild || startingHeavyJob || Boolean(resumeRunId),
-        })
-          ? startEarlyAnswer({ message: displayPrompt, history: modelHistory, ...(attachments?.length ? { attachments } : {}), goalContract: provisionalGoal(displayPrompt), ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }) }, controller.signal, phase1ChatWithProgress)
-          : null;
+        });
+        const firstCall = () => startEarlyAnswer({ message: displayPrompt, history: modelHistory, ...(attachments?.length ? { attachments } : {}), goalContract: provisionalGoal(displayPrompt), ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }) }, controller.signal, phase1ChatWithProgress);
+        let earlyAnswer = mayDecide ? firstCall() : null;
         // A turn whose answer waits for its plan (it may search the web) is started anyway if the person leaves first.
         unsentAnswerRef.current = !earlyAnswer && !incognito && !attachments?.length && !canonicalProjectContext && !resumeRunId && !startingHeavyBuild && !startingHeavyJob
           ? () => { void phase1ChatWithProgress({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt), sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }).catch(() => undefined); }
@@ -3146,20 +3188,27 @@ const stopRequestedRunIdRef =
           // Only a known absence is said as such: an incognito turn does not look.
           connected ? true : (!incognito && !resumeRunId ? false : undefined),
         );
-        void earlyAnswer?.words.then(async (words) => { if (!words) { await earlyAnswer.worker; earlyAnswer.discard(); } });
+        const letGoOnceDecided = (call: EarlyAnswer) => { void call.words.then(async (words) => { if (!words) { await call.worker; call.discard(); } }); };
+        if (earlyAnswer) letGoOnceDecided(earlyAnswer);
         let builderSkillNames: string[] | undefined;
-        // The first call decides: its words are the answer, or it names who does the job. No second model is asked, unless a
-        // repository is open or the first call failed.
+        // The first call decides: its words are the answer, or it names who does the job. When it broke off it is asked once more;
+        // the separate planner is only the last resort after that.
         const requestPlan = async (): ReturnType<typeof planWith> => {
-          if (!earlyAnswer) return planWith(controller.signal);
-          const words = await earlyAnswer.words;
-          const worker = words ? false : await earlyAnswer.worker;
+          if (!earlyAnswer) return asksForBuild(displayPrompt) ? writtenBuildPlan(displayPrompt) : planWith(controller.signal);
+          let words = await earlyAnswer.words;
+          let worker = words ? false : await earlyAnswer.worker;
+          if (!words && !worker && !controller.signal.aborted && worthDecidingAgain(earlyAnswer.failure())) {
+            earlyAnswer = firstCall();
+            letGoOnceDecided(earlyAnswer);
+            words = await earlyAnswer.words;
+            worker = words ? false : await earlyAnswer.worker;
+          }
           if (controller.signal.aborted) throw new DOMException('Stopped', 'AbortError');
           if (pressedWebSearch(displayPrompt) && (words || !worker)) return writtenSearchPlan(displayPrompt);
           if (words) return writtenAnswerPlan(displayPrompt);
           if (!worker) return planWith(controller.signal);
           if (worker.kind === 'build') builderSkillNames = worker.skills;
-          return writtenPlanFor(displayPrompt, worker, { connected });
+          return writtenPlanFor(displayPrompt, worker, { connected, project: canonicalProjectContext });
         };
         // Planning and the lead read the same message together. Once the plan says it is only something to build, and
         // nothing has been done on the computer, the lead is let go and the builder starts: no second decision to wait on.
@@ -3383,13 +3432,19 @@ if (
                 if (shown.trimStart().startsWith('{')) return;
                 // The hand-over mark is for Xroga, not for the reader.
                 if (devicesNow && '[[use-device]]'.startsWith(shown.trim().slice(0, 14))) return;
-                setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: shown } : message)));
+                setMessages((current) => current.map((message) => (message.id === assistantId && !message.stopped ? { ...message, content: shown, draft: true } : message)));
                 // The whole answer is on screen: the waiting line goes now, not after photos and links.
                 if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
               } };
             let sentAttachments = attachments;
             const sendAnswerRequest = () => (unsentAnswerRef.current = null, phase1ChatWithProgress({ message: displayPrompt, history, ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }), ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers));
-            const askOnce = () => sendAnswerRequest().catch((answerError: unknown) => {
+            // A lost connection does not end the reply: the server goes on with it, and asking again would do the work twice.
+            const orWait = async (lost: unknown) => {
+              if (!incognito && !controller.signal.aborted && connectionLost(lost)
+                && await serverStillWriting(() => api.phase1.chatRunning(assistantId), controller.signal)) throw new ReplyStillComing();
+            };
+            const askOnce = () => sendAnswerRequest().catch(async (answerError: unknown) => {
+              await orWait(answerError);
               if (controller.signal.aborted || !worthAskingAgain(semanticPlan, answerError)) throw answerError;
               return sendAnswerRequest();
             });
@@ -3406,7 +3461,8 @@ if (
                 (path, init) => apiFetch(path, init), { signal: controller.signal, onPartial: (text) => handlers.onPartial(text) }))
               .catch((partsError: unknown) => { if (controller.signal.aborted) throw partsError; return askOnce(); });
             const firstResult = await (showEarlyAnswer && earlyAnswer
-              ? earlyAnswer.adopt(handlers).catch((earlyError: unknown) => {
+              ? earlyAnswer.adopt(handlers).catch(async (earlyError: unknown) => {
+                  await orWait(earlyError);
                   if (controller.signal.aborted) throw earlyError;
                   return askForAnswer();
                 })
@@ -3454,6 +3510,7 @@ if (
                   ? {
                       ...message,
                       content: enhanced.content,
+                      draft: undefined,
                       replyState: undefined,
                       replyError: undefined,
                       featureOutput: enhanced.output,
@@ -4657,6 +4714,14 @@ active.applyBuild({
         }
 
       } catch (err) {
+        // A newer message took over: this one is already marked as stopped, and what is on screen belongs to the new one.
+        if (abortRef.current && abortRef.current !== controller) { interruptRef.current = false; return; }
+        // The page waits for a reply the server goes on writing, or finds out that it will not come (the look-up above).
+        if (err instanceof ReplyStillComing || (!incognito && !controller.signal.aborted && !buildHadVisibleResult && connectionLost(err))) {
+          setMessages((current) => current.map((message) => message.id === assistantId
+            ? { ...message, content: '', draft: undefined, replyState: 'running', createdAt: message.createdAt ?? Date.now(), executionActivity: mergeActivitySnapshots(message.executionActivity, coalesceActivity(terminalEventsRef.current)) } : message));
+          return;
+        }
         if (err instanceof DOMException && err.name === 'AbortError') {
           // A user-initiated stop is an interruption, not a failure — the run did
           // not fail on its own, and labelling it an error would misreport it.
@@ -4859,11 +4924,7 @@ active.applyBuild({
       null;
 
     // A stopped reply stays in the conversation, saying so, with the work done up to that point.
-    const stoppedActivity = coalesceActivity(terminalEventsRef.current);
-    setMessages((current) => current.map((message) =>
-      message.id === assistantId && !message.content && !message.featureOutput
-        ? { ...message, content: STOPPED_REPLY, executionActivity: stoppedActivity }
-        : message));
+    setMessages((current) => markStopped(assistantId, current));
     cleanupInProgressAssistant();
 
     return;
@@ -5005,17 +5066,21 @@ active.applyBuild({
                 }
               : undefined;
           return [
-            ...m.filter((msg) => msg.id !== assistantId || msg.content.length > 0),
+            ...m.filter((msg) => msg.id !== assistantId),
             {
               id: assistantId,
               role: 'assistant',
-              content: fullReply || friendly,
+              // What was already written stays, with the reason it ended under it.
+              content: fullReply || [existing?.draft ? existing.content.trim() : '', friendly].filter(Boolean).join('\n\n'),
               createdAt: Date.now(),
               ...(capacityUnavailable ? { capacityUnavailable } : {}),
             },
           ];
         });
       } finally {
+        // Nothing below may touch what a newer message has started: it cleared that message's Stop button and its waiting line.
+        const replaced = Boolean(abortRef.current && abortRef.current !== controller);
+        if (!replaced) {
         // If the stream ended without a terminal event, the reducer resolves the run
         // to 'interrupted'. A run left marked active would spin forever with nothing
         // behind it — the exact failure the old fixed checklist had.
@@ -5117,16 +5182,17 @@ active.applyBuild({
 
         stopRequestedRunIdRef.current =
           null;
+        }
 
        if (skipNextQueueRef.current) {
   skipNextQueueRef.current = false;
   return;
 }
 
-setTimeout(processNextInQueue, 50);
+if (!replaced) setTimeout(processNextInQueue, 50);
       }
     },
-    [prompt, loading, projectId, incognito, isGuest, workspaceIdentity.userId, messages, setSwarmRunning, refreshTokenUsage, enqueuePrompt, processNextInQueue, cleanupInProgressAssistant, pushSwarmTerminalLine, handleGitHubBuildBlocked, handleVercelBuildBlocked, setTokenUsage, submitGuestTurn, submitLightAlongsideHeavy, pushTerminalEvent, startTerminalRun]
+    [prompt, loading, projectId, incognito, isGuest, workspaceIdentity.userId, messages, setSwarmRunning, refreshTokenUsage, enqueuePrompt, processNextInQueue, cleanupInProgressAssistant, markStopped, pushSwarmTerminalLine, handleGitHubBuildBlocked, handleVercelBuildBlocked, setTokenUsage, submitGuestTurn, submitLightAlongsideHeavy, pushTerminalEvent, startTerminalRun]
   );
 
   submitRef.current = submit;

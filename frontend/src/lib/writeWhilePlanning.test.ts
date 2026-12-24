@@ -1,15 +1,15 @@
 import { leadIsFree, needsTeam, requiresSoftwareExecution, searchesThenActs } from './semanticExecution';
-import { pressedWebSearch, workerIn, writtenBuildPlan, writtenPlanFor, writtenSearchPlan, type Worker } from './writeWhilePlanning';
+import { openProjectNote, pressedWebSearch, worthDecidingAgain, workerIn, writtenBuildPlan, writtenPlanFor, writtenSearchPlan, type Worker } from './writeWhilePlanning';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { goalContractSchema } from '../../../backend/src/ai/universal/goalContract';
 import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, wordsAreTheAnswer, writtenAnswerPlan, type RunAnswer } from './writeWhilePlanning';
 
-const turn = { prompt: 'Why do leaves change colour?', hasProject: false, isBuildWork: false };
+const turn = { prompt: 'Why do leaves change colour?', isBuildWork: false };
 
 test('only a plain turn starts writing early', () => {
   assert.equal(canWriteWhilePlanning(turn), true);
-  for (const change of [{ hasProject: true }, { isBuildWork: true }, { prompt: '  ' }, { prompt: '/build a shop' }]) {
+  for (const change of [{ isBuildWork: true }, { prompt: '  ' }, { prompt: '/build a shop' }]) {
     assert.equal(canWriteWhilePlanning({ ...turn, ...change }), false, JSON.stringify(change));
   }
   // No word holds the first call back: the model says itself when it needs the web. A pressed button is remembered.
@@ -231,4 +231,26 @@ test('a message for the connected computer stays with the lead that is already d
   assert.deepEqual(worker, { kind: 'computer' });
   assert.equal(leadIsFree(writtenPlanFor('look at my pictures', worker as Worker, { connected: true })), false);
   assert.equal(wordsAreTheAnswer('[[use'), undefined);
+});
+
+test('a question about the open project reads that project, and nothing is read when none is open', () => {
+  const worker = workerIn('[[more:repo]]') as Worker;
+  assert.deepEqual(worker, { kind: 'repo' });
+  const plan = writtenPlanFor('Where is the login checked?', worker, { connected: false, project: { repo: 'ali/shop', branch: 'main' } });
+  const goal = goalContractSchema.parse(plan.goalContract);
+  assert.deepEqual(goal.requiredCapabilities, ['repository.read', 'conversation.respond']);
+  assert.deepEqual(goal.projectContext, { repo: 'ali/shop', branch: 'main', projectRoot: '/' });
+  assert.equal(plan.dispatch, 'chat');
+  assert.equal(plannedAsPlainAnswer(writtenPlanFor('Hi', worker, { connected: false })), true);
+  assert.match(openProjectNote({ repo: 'ali/shop', branch: 'main' }), /ali\/shop/);
+});
+
+test('a first call that broke off is asked once more, a refusal is not', async () => {
+  assert.equal(worthDecidingAgain(undefined), true);
+  assert.equal(worthDecidingAgain(new TypeError('network')), true);
+  assert.equal(worthDecidingAgain({ status: 503 }), true);
+  assert.equal(worthDecidingAgain({ status: 402 }), false);
+  const early = startEarlyAnswer({}, new AbortController().signal, () => Promise.reject(Object.assign(new Error('used up'), { status: 402 })));
+  assert.equal(await early.worker, false);
+  assert.equal(worthDecidingAgain(early.failure()), false);
 });

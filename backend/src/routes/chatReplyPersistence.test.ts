@@ -9,7 +9,7 @@ import { TenantAccessError } from '../security/tenantErrors.js';
 import router from './phase1.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import {
-  applyReplyToMessages, beginChatRun, CHAT_STORE_TABLES, replyFromBody, storeReplyIfClientGone, cancelChatRun, chatRunIds, hasUnfinishedReply, keepFinishedReplies, persistChatReply,
+  applyReplyToMessages, beginChatRun, chatRunIsActive, CHAT_STORE_TABLES, replyFromBody, storeReplyIfClientGone, cancelChatRun, chatRunIds, hasUnfinishedReply, keepFinishedReplies, persistChatReply,
 } from './chatReplyPersistence.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
@@ -297,4 +297,16 @@ test('the atomic sidebar function is called with the verified owner and creation
   const first = rpcCalls[0] as Record<string, unknown>;
   assert.equal(first.p_user, owner);
   assert.equal(first.p_create, false);
+});
+
+test('a browser that lost its connection learns whether its own reply is still coming', () => {
+  const run = beginChatRun('user-lost', 'assistant-lost-1');
+  assert.equal(chatRunIsActive('user-lost', 'assistant-lost-1'), true);
+  assert.equal(chatRunIsActive('someone-else', 'assistant-lost-1'), false);
+  run.finish();
+  assert.equal(chatRunIsActive('user-lost', 'assistant-lost-1'), true, 'finished a moment ago, being stored');
+  const stopped = beginChatRun('user-lost', 'assistant-lost-2');
+  cancelChatRun('user-lost', 'assistant-lost-2');
+  stopped.finish();
+  assert.equal(chatRunIsActive('user-lost', 'assistant-lost-2'), false);
 });

@@ -28,6 +28,6 @@ test('very long files are cut to a fixed size, newest first, and other turns are
 
 test('both signed-in send paths include remembered files, and the reply is remembered', () => {
   const context = readFileSync(new URL('../context/TerminalChatContext.tsx', import.meta.url), 'utf8');
-  assert.equal(context.match(/withRememberedFiles\(messages\)/g)?.length, 2);
+  assert.equal(context.match(/withRememberedFiles\((?:messages|thread)\)/g)?.length, 2);
   assert.match(context, /rememberFiles\(userMessageId, /);
 });

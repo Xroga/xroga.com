@@ -5050,6 +5050,11 @@ concurrency:
       method: 'POST',
       body: JSON.stringify({ assistantMessageId }),
     }),
+    /** Whether the server is still writing one answer, or finished it a moment ago. */
+    chatRunning: (assistantMessageId: string) => apiFetch<{ running: boolean }>('/api/phase1/chat/running', {
+      method: 'POST',
+      body: JSON.stringify({ assistantMessageId }),
+    }),
     plan:
       (
         message:

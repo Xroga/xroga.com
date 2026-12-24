@@ -14,3 +14,10 @@ test('an answered chat is left as it was', () => {
   assert.equal(closeUnanswered(answered), answered);
   assert.deepEqual(closeUnanswered([]), []);
 });
+
+test('a reply the server is still writing is waited for, not called stopped', () => {
+  const waiting = [user, { id: 'a', role: 'assistant' as const, content: '', createdAt: Date.now(), replyState: 'running' as const }];
+  assert.equal(closeUnanswered(waiting), waiting);
+  const old = [user, { ...waiting[1]!, createdAt: Date.now() - 11 * 60_000 }];
+  assert.equal(closeUnanswered(old).at(-1)?.content, STOPPED_NOTE);
+});

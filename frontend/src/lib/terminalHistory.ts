@@ -1,3 +1,4 @@
+import { withoutDrafts } from '@/lib/chatRunControl';
 import type { ChatMessage } from '@/context/TerminalChatContext';
 import { getSelectedRepoContext } from '@/lib/repoContext';
 import { projectContextKey } from '@/lib/projectContext';
@@ -177,6 +178,7 @@ export function saveTerminalHistorySession(opts: {
   forceBranch?: string;
 }): TerminalHistoryEntry | null {
   if (!opts.messages.length) return null;
+  opts = { ...opts, messages: withoutDrafts(opts.messages) };
 
   const existing = loadTerminalHistory().find((e) => e.id === opts.sessionId);
   const firstUser = existing?.messages?.find(m => m.role === 'user' && m.content?.trim())

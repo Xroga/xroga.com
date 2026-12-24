@@ -16,7 +16,7 @@ const ANSWER: Array<[string, RegExp]> = [
 ];
 const BUILDER = ['docs: <package', 'docs: pypi', 'docs: api ', 'docs: database"', 'docs: database function', 'docs: database logs', 'docs: checks', 'docs: source ', 'docs: upgrade ',
   'open: <', 'open: api ', 'open: skill ', 'open: mcp ', 'open: compare ', 'open: owner/name', 'web: <', 'app: <', 'search: unused files', 'functions and classes nothing uses', 'skill: <'];
-const HAND_ON = ['search', 'report', 'build new', 'build earlier', 'computer', 'browser', 'app read', 'app do', 'apps', 'schedule'];
+const HAND_ON = ['search', 'report', 'build new', 'build earlier', 'computer', 'browser', 'app read', 'app do', 'apps', 'repo', 'schedule'];
 
 test('every answer is written with every ability in sight', () => {
   const told = currentPublicProductTruth();
