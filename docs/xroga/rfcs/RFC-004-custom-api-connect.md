@@ -119,7 +119,9 @@ flag is off. No change to existing tables.
 - Live check (2026-12-23, `backend/scripts/custom-api-live-check.ts`) passed 20/20 against the real Swagger Petstore
   (YAML spec by link, header key, read, create, delete) and httpbin (Bearer key received and hidden in the echo, query,
   same-site redirect followed, off-site redirect refused, 404 text). Stand-ins: in-memory table and receipts, the
-  operation picked by the script instead of the selector model. Not yet run in the deployed app with a real database.
+  operation picked by the script instead of the selector model. Routes (21/21 over HTTP), the migration in Postgres (23/23)
+  and the form in a browser were also checked: `docs/xroga/evidence/custom-api/e2e-report-20261223.md`. Not yet run in the
+  deployed app with the real database and a signed-in user.
 - OAuth 2 is client credentials only (no browser sign-in flow); the token is fetched per call, not cached.
 - File uploads (binary bodies) are not sent from chat.
 - Money operations are excluded rather than offered with a spend binding. Kept on purpose: the authority layer requires a

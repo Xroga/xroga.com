@@ -24,6 +24,7 @@ const hint = 'mt-1 text-[11px] leading-4 text-[var(--text-muted)]';
 export function CustomApiManager() {
   const [items, setItems] = useState<SafeCustomApi[] | null>(null);
   const [enabled, setEnabled] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -42,8 +43,11 @@ export function CustomApiManager() {
       const result = await customApi.list();
       setItems(result.items);
       setEnabled(result.enabled);
+      setLoadFailed(false);
     } catch {
+      // A failed load is not the same as the feature being off: say so and offer another try.
       setItems([]);
+      setLoadFailed(true);
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -91,6 +95,15 @@ export function CustomApiManager() {
   }
 
   if (items === null) return null;
+  if (loadFailed) {
+    return (
+      <section className="rounded-token-md border border-[var(--border-subtle)] p-4">
+        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Your own API</h3>
+        <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">Your APIs could not be loaded just now.</p>
+        <button type="button" onClick={() => void load()} className="mt-2 rounded-token-md border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)]">Try again</button>
+      </section>
+    );
+  }
   if (!enabled) {
     return (
       <section className="rounded-token-md border border-[var(--border-subtle)] p-4">
