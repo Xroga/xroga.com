@@ -765,11 +765,11 @@ export function TerminalChatProvider({
     dispatchTerminalRun({ type: 'events', events: rows });
   }, []);
 
-  const startTerminalRun = useCallback(() => {
+  const startTerminalRun = useCallback((at?: number) => {
     terminalSeqRef.current = 0;
     terminalEventsRef.current = [];
     terminalEventIds.current.clear();
-    dispatchTerminalRun({ type: 'run-started' });
+    dispatchTerminalRun({ type: 'run-started', ...(at ? { at } : {}) });
   }, []);
   /** When the current prompt started thinking; null once that line has ended. */
   const thinkingSinceRef = useRef<number | null>(null);
@@ -1395,7 +1395,7 @@ const stopRequestedRunIdRef =
     if (!work || work.shown || sessionIdRef.current !== sessionId) return;
     const controller = new AbortController();
     abortRef.current = controller;
-    startTerminalRun();
+    startTerminalRun(work.startedAt);
     thinkingSinceRef.current = work.startedAt;
     readingRef.current = false;
     setLightLoading(true);
