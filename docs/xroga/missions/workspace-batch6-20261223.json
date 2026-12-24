@@ -12,6 +12,8 @@
   "scope": "Workspace Batch 6 (sources 102-121): read, unpack, measure, lighten and check attached 3D models and carry them into apps; 3D, motion, experiment and AI-feature libraries for generated apps; one server list of secret keys, also disguised ones; hiding keys from the model during a build; known problems, licences and nested packages; weak spots in generated code and settings; personal data covered in tables that ship in apps; and deeper builder guidance.",
   "changedFiles": [
     "backend/src/ai/answerSkills.test.ts",
+    "backend/src/ai/buildInspection.test.ts",
+    "backend/src/ai/buildInspection.ts",
     "backend/src/ai/builderKeys.test.ts",
     "backend/src/ai/builderKeys.ts",
     "backend/src/ai/builderSkills.ts",
@@ -20,14 +22,24 @@
     "backend/src/ai/packageAdvisories.ts",
     "backend/src/ai/packageGraph.test.ts",
     "backend/src/ai/packageGraph.ts",
+    "backend/src/ai/packagesAdded.ts",
     "backend/src/ai/personalData.test.ts",
     "backend/src/ai/personalData.ts",
+    "backend/src/ai/pipeline.ts",
     "backend/src/ai/securityScan.ts",
+    "backend/src/ai/weakSpots.ts",
+    "backend/src/existingSource/change/canonicalJob.ts",
+    "backend/src/existingSource/change/change.test.ts",
+    "backend/src/existingSource/change/service.ts",
     "backend/src/routes/browserBuilder.ts",
+    "backend/src/routes/existingSource.ts",
     "backend/src/security/egress/dataClassification.ts",
     "backend/src/security/secretRules.test.ts",
     "backend/src/security/secretRules.ts",
     "backend/src/security/secretSamples.json",
+    "backend/src/synthesis/productionAdapters.ts",
+    "backend/src/synthesis/universalExecution.test.ts",
+    "backend/src/synthesis/universalExecution.ts",
     "docs/xroga/donor-study/BATCH6-AUDIT-20261223.md",
     "docs/xroga/donor-study/WORKSPACE-REPO-TRACKER.md",
     "docs/xroga/missions/workspace-batch6-20261223.json",
@@ -51,8 +63,6 @@
     "frontend/src/lib/browserBuilder/packages.ts",
     "frontend/src/lib/browserBuilder/runner.ts",
     "frontend/src/lib/browserBuilder/weakSpots.test.ts",
-    "backend/src/ai/pipeline.ts",
-    "backend/src/ai/weakSpots.ts",
     "frontend/src/lib/chatUploads.ts",
     "frontend/src/lib/model3d/aside.ts",
     "frontend/src/lib/model3d/attached.ts",
@@ -83,7 +93,8 @@
       "Browser Builder loop, helpers, checks and skills",
       "Chat attachments",
       "Push secret scan",
-      "Outgoing data classification"
+      "Outgoing data classification",
+      "Server builds and repository changes: one security repair turn"
     ],
     "replace": [],
     "deprecate": []
@@ -121,8 +132,8 @@
       "description": "Names and versions of packages a build adds are sent to api.osv.dev, api.deps.dev, data.jsdelivr.com, registry.npmjs.org and pypi.org, without credentials, with redirects refused, six seconds in all and at most 150 packages per request. Nothing about the person or project is sent."
     },
     "cost": {
-      "changed": false,
-      "description": "No model call is added. Chosen builder skills are longer."
+      "changed": true,
+      "description": "A server build or repository change whose security inspection finds a problem gets at most one repair turn, inside the existing attempt limit and budget. Without a finding no model call is added. Chosen builder skills are longer."
     },
     "billing": {
       "changed": false,
@@ -183,6 +194,12 @@
       "scope": "No winner too early or with a wrong split; limits hold at the same moment; no answer crosses people; unreachable is not safe.",
       "negative": true,
       "reference": "frontend/src/lib/browserBuilder/helpersAi.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/buildInspection.test.ts src/existingSource/change/change.test.ts src/synthesis/universalExecution.test.ts",
+      "scope": "A finding gets one repair; a repair that breaks a passing change, edits its tests or fails is undone and the problem is told.",
+      "negative": true,
+      "reference": "backend/src/ai/buildInspection.test.ts"
     }
   ],
   "rollout": "The API and the website in either order. Owner approval is required before any push, merge or deploy.",

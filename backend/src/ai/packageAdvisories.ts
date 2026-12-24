@@ -7,7 +7,8 @@ import { each, forgetGraph, licenceNotes, nestedProblems } from './packageGraph.
 
 const NPM = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i;
 
-export interface WantedPackage { kind: 'npm' | 'pypi'; name: string; wants: string; dev?: boolean }
+import type { WantedPackage } from './packagesAdded.js';
+export type { WantedPackage };
 export interface PackageReport {
   /** Known problems with a mended version that fits the same major version, or a package that does not exist: to be repaired. */
   problems: string[];
