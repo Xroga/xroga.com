@@ -574,6 +574,21 @@ public static int[] JobPrograms(System.IntPtr job) {
     return ids;
   } finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(into); }
 }
+// Windows takes a program without a window in front for background work and moves it to the slow cores at a low clock: the same
+// render took 112 s that way and 51 s without (measured 2026-12-24). Everything a command started is told apart from that.
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] public struct Throttle { public uint version; public uint control; public uint state; }
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern System.IntPtr OpenProcess(uint access, bool inherit, int id);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(System.IntPtr handle);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool SetProcessInformation(System.IntPtr process, int what, ref Throttle into, int size);
+public static int FullSpeed(System.IntPtr job) {
+  int done = 0;
+  foreach (int id in JobPrograms(job)) {
+    System.IntPtr process = OpenProcess(0x0200, false, id);
+    if (process == System.IntPtr.Zero) continue;
+    try { Throttle full = new Throttle(); full.version = 1; full.control = 1; full.state = 0; if (SetProcessInformation(process, 4, ref full, 12)) done++; } finally { CloseHandle(process); }
+  }
+  return done;
+}
 public struct Last { public uint size; public uint time; }
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref Last info);
 public static uint LastInput() { Last i = new Last(); i.size = 8; GetLastInputInfo(ref i); return i.time; }
@@ -1715,6 +1730,8 @@ function Read-Job($job) {
   if ($done -and $job.video) { foreach ($extra in '.events.jsonl', '.metadata.json') { Remove-Item -LiteralPath ($job.video + $extra) -Force -ErrorAction SilentlyContinue } }
   if ($done) { $code = $job.process.ExitCode }
   $answer = @{ id = $job.id; running = -not $done; exitCode = $code; output = (Hide-Secrets $text) }
+  # Also what it has started since: a render begun by a script is a program of its own.
+  if (-not $done) { Set-FullSpeed $job }
   if (-not $done) { $answer.working = Test-Working $job; $stands = Get-Standing $job; if ($stands) { $answer.stands = $stands } }
   if ($job.sandbox) { $why = Get-SandboxWhy $text $job.network; if ($why) { $answer.note = $why } }
   return $answer
@@ -1886,6 +1903,9 @@ function Start-Sandboxed([string]$command, $files, $job, [bool]$network) {
 }
 
 # Starts a program whose output is kept in files and whose questions can be answered with input.
+# Older versions of Windows do not know this setting, and do not slow such programs down either.
+function Set-FullSpeed($job) { if ($job.group) { try { $null = [Xroga.Mouse]::FullSpeed($job.group) } catch {} } }
+
 function Start-Job-Here([string]$file, [string]$arguments, [string]$cwd, $job) {
   $start = New-Object Diagnostics.ProcessStartInfo($file, $arguments)
   $start.WorkingDirectory = $cwd
@@ -1898,6 +1918,7 @@ function Start-Job-Here([string]$file, [string]$arguments, [string]$cwd, $job) {
   $job.process = [Diagnostics.Process]::Start($start)
   # Kept together, so that a program it leaves open can be told from the command itself (Get-LeftOpen).
   try { $group = [Xroga.Mouse]::CreateJobObject([IntPtr]::Zero, $null); if ([Xroga.Mouse]::AssignProcessToJobObject($group, $job.process.Handle)) { $job.group = $group } } catch {}
+  Set-FullSpeed $job
   $job.sinks = @(foreach ($name in $job.out, $job.err) { New-Object IO.FileStream($name, 'Create', 'Write', 'ReadWrite', 1) })
   $job.copies = @($job.process.StandardOutput.BaseStream.CopyToAsync($job.sinks[0]), $job.process.StandardError.BaseStream.CopyToAsync($job.sinks[1]))
 }

@@ -606,6 +606,40 @@ const summary = (left: string) => new Set((left.match(SUMMARY) ?? []).map(line =
 const nameless = (text: string, parts: string[]) => parts.length > 0 && !says(outside(text, parts).replace(/```(?:json)?/gi, ' '))
   && !parts.some(part => ACTION.test(part) || /"(?:workspace|each)"\s*:/.test(part));
 
+/**
+ * The tool a call without a name is for, when its details fit one tool and no other. Three of the six steps of a repair on
+ * 2026-12-24 were such calls, each thrown away and asked for again at 4 to 9 s. A path to a file, or the number of a command,
+ * fits several: the one that only looks is taken, since a look changes nothing and its result says what it was. What would change
+ * something and fits several ("path" with "to": move or copy) is still asked about. A call named here is approved like any other.
+ */
+const SHAPES: Array<[Call['tool'], string[], string[]]> = [
+  ['edit', ['path', 'old', 'new'], ['all']],
+  ['write', ['path', 'text'], ['append', 'command', 'see', 'cwd']],
+  ['write', ['path', 'edits', 'command'], ['see', 'cwd']],
+  ['run', ['command'], ['cwd', 'waitMs', 'admin', 'sandbox', 'files', 'on']],
+  ['output', ['id'], ['waitMs', 'find']],
+];
+function toolOf(details: unknown): Call['tool'] | undefined {
+  if (!details || typeof details !== 'object' || Array.isArray(details)) return undefined;
+  const names = Object.keys(details).filter(name => name !== 'say');
+  const path = (details as { path?: unknown }).path;
+  if (names.length === 1 && typeof path === 'string' && /\.\w{1,8}$/.test(path)) return /\.(?:png|jpe?g|bmp|gif|tiff?)$/i.test(path) ? 'see' : 'read';
+  return SHAPES.find(([, needs, may]) => needs.every(name => names.includes(name)) && names.every(name => needs.includes(name) || may.includes(name)))?.[0];
+}
+/** The same calls with their names put back, or nothing when even one of them could be for another tool. */
+function withNames(parts: string[]): string | undefined {
+  const calls: string[] = [];
+  for (const part of parts) {
+    let details: unknown;
+    try { details = parseReply(part); } catch { return undefined; }
+    const tool = toolOf(details);
+    if (!tool) return undefined;
+    const { say, ...args } = details as Record<string, unknown>;
+    calls.push(JSON.stringify({ tool, args, ...(typeof say === 'string' ? { say } : {}) }));
+  }
+  return calls.join('\n');
+}
+
 /** What to tell the model when its reply could not be used, so the second try is not the same mistake again. */
 export function computerStepCorrection(finishReason: string | null | undefined, text: string): { content: string } | undefined {
   if (finishReason === 'length') return { content: 'Your reply was cut off at the length limit, so nothing happened. Reply with one smaller JSON object. Write a long file in parts: the first with write, each next part with write and "append": true.' };
@@ -667,7 +701,8 @@ export function readComputerStep(text: string): ComputerReply | undefined {
   if (unreadable(text) || !says(text)) return undefined;
   if (text.includes('<｜DSML｜')) return readMarkupCall(text);
   const parts = objects(text);
-  if (INVENTED.test(outside(text, parts)) || headless(outside(text, parts)) || summary(outside(text, parts)) || nameless(text, parts)) return undefined;
+  if (INVENTED.test(outside(text, parts)) || headless(outside(text, parts)) || summary(outside(text, parts))) return undefined;
+  if (nameless(text, parts)) { const calls = withNames(parts); return calls ? readComputerStep(calls) : undefined; }
   // Words with a bracket in them, or data that is no action, are an answer like any other.
   if (!parts.some(part => ACTION.test(part) || /"(?:workspace|each)"\s*:/.test(part))) return text.trim() ? { done: text.trim() } : undefined;
   type Value = { done?: unknown; tool?: unknown; name?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; each?: unknown };

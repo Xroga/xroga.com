@@ -10,7 +10,7 @@ test('a command is over when only a program it left open remains, and not while 
   const body = `
 $ErrorActionPreference='Stop'
 $ast=[Management.Automation.Language.Parser]::ParseFile('${file}',[ref]$null,[ref]$null)
-foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in 'Start-Job-Here','Read-Job','Format-Argument','Get-LeftOpen','Test-Working','Get-Standing'){ Invoke-Expression $f.Extent.Text } }
+foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in 'Start-Job-Here','Read-Job','Format-Argument','Get-LeftOpen','Test-Working','Get-Standing','Set-FullSpeed'){ Invoke-Expression $f.Extent.Text } }
 $types=$ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Add-Type' -and $n.Extent.Text -match '-Name Mouse'},$true)[0]; Invoke-Expression $types.Extent.Text
 function Hide-Secrets($t){$t}
 $dir=Join-Path $env:TEMP ('xroga-left-'+[guid]::NewGuid()); $null=New-Item -ItemType Directory $dir
@@ -73,4 +73,30 @@ test('a silent command that is at work or waiting for another computer is waited
     assert.ok(polls > 0);
     assert.ok(soon ? lookedAt < 10_000 : lookedAt >= 300_000, `${working} ${stands} ${JSON.stringify(next)}: looked at ${lookedAt}`);
   }
+});
+
+// Windows puts a program without a window in front on the slow cores: a render took 112 s that way and 51 s without.
+test('what a command starts runs at full speed, a program begun later by its script too', { skip: process.platform !== 'win32' }, () => {
+  const file = fileURLToPath(new URL('../../../public/connect/windows.ps1', import.meta.url)).replace(/'/g, "''");
+  const body = `
+$ErrorActionPreference='Stop'
+$ast=[Management.Automation.Language.Parser]::ParseFile('${file}',[ref]$null,[ref]$null)
+foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in 'Start-Job-Here','Read-Job','Format-Argument','Get-LeftOpen','Test-Working','Get-Standing','Set-FullSpeed'){ Invoke-Expression $f.Extent.Text } }
+$types=$ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Add-Type' -and $n.Extent.Text -match '-Name Mouse'},$true)[0]; Invoke-Expression $types.Extent.Text
+Add-Type -Namespace T -Name Q -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool GetProcessInformation(IntPtr p, int what, uint[] into, int size);'
+function Hide-Secrets($t){$t}
+$dir=Join-Path $env:TEMP ('xroga-speed-'+[guid]::NewGuid()); $null=New-Item -ItemType Directory $dir
+$j=@{id=1;out="$dir\\1.out";err="$dir\\1.err"}
+try {
+  Start-Job-Here "$env:SystemRoot\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" '-NoProfile -Command "Start-Sleep 1; ping.exe -n 20 127.0.0.1"' $dir $j
+  $r=@{}
+  for($i=0;$i -lt 30 -and -not $r.PING;$i++){ Start-Sleep -Milliseconds 500; $null=Read-Job $j
+    foreach($p in Get-Process -Id ([Xroga.Mouse]::JobPrograms($j.group)) -ErrorAction SilentlyContinue){ $s=[uint32[]](1,0,0); $null=[T.Q]::GetProcessInformation($p.Handle,4,$s,12); $r[$p.ProcessName.ToUpper()]="$($s[1]),$($s[2])" } }
+  $r | ConvertTo-Json -Compress
+} finally { foreach($id in [Xroga.Mouse]::JobPrograms($j.group)){ Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }; $null=$j.process.WaitForExit(3000); foreach($k in $j.sinks){ $k.Dispose() }; Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue }`;
+  const ran = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', '-'], { input: `& {${body}\n}\n\n`, encoding: 'utf8', timeout: 60_000 });
+  const r = JSON.parse(ran.stdout.trim().split('\n').at(-1) || '{}');
+  // Controlled by us, and not slowed.
+  assert.equal(r.POWERSHELL, '1,0', ran.stderr + ran.stdout);
+  assert.equal(r.PING, '1,0', ran.stderr + ran.stdout);
 });
