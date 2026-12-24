@@ -174,7 +174,7 @@ Both type checks pass, lint has no errors.
   asks what research still misses, and an expected text without the line numbers file maps now show. Their files, and every
   backend test file that names the pipeline, were run again afterwards; the whole suite was not.
 - `browserReadOnlyTransport.security.test.ts`: its test with real Chrome ran into its 30 s limit, twice. Nothing it reads was
-  changed on this branch, and closing a browser took more than 8 s on this computer in a script without any Xroga code. The cause was not found.
+  changed on this branch. Cause: with the processor at 100%, Chrome needed over 10 s just to exit. With a limit of 150 s the same test passed in 14 s.
 - Real Chromium: the place of an error in a plain page, a React and TypeScript app, an Express app, a Flask app, an app's own
   checks and a file with a syntax error; a picture opened again with its recipe; five PDFs through the upload path.
 
