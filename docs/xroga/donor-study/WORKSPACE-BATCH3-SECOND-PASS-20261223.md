@@ -172,6 +172,25 @@ Live: 4f9571836, which also holds the computer agent's 97fa29e19. API revision x
 dpl_2GEZ6DP7fHxtc4rmgP8MAHpJqcJR. Way back: revision xroga-api-build-97fa29e1, its fence 97fa29e19de254a43e3cd24c87e705d179a979dd, the job of that
 version, and website dpl_CVncuEWEKsgPwXjCiBhq6VSCVgrv. Seen after the switch: health, pages, minute ticks, sign-in still required, no server error in the first minutes.
 
+## After the release: what Xroga still refused or cut short, 2026-12-24
+
+The owner asked that nothing end in "Xroga cannot support that". On the branch, not live:
+
+- Several app jobs in one message work again. The first decision sends such a message to read and act together, and the route refused every
+  one of these, because the saved engine for it had lost its caller in ae0d54c32. The model now splits the message into steps, in any language. Up to 20 steps.
+- Public facts found on the web, the earlier conversation when the message points back to it, and attached files can be used in those steps.
+  An attached file and a look into an app now go together. What is asked beyond apps is offered as the next step, not dropped.
+- An action made only from the person's own message follows their normal permission. One made from app data, web findings or the conversation
+  is always shown first, also with Full access, because such text can be written by anybody.
+- What one step hands to the next: 200,000 characters, was 8,000. The same for the event that starts an automation, such as a long email.
+- Arguments of an app call: 120,000 bytes, were 24,000 and 20,000 characters. Waiting for an app: 180 seconds, was 30.
+- Builder: 25 attached documents in full, were 8 and 60,000 characters. Stop closes its request; before, five live ones stayed open for an hour.
+- SQL look-ups are sent with the database's own read-only switch where the tool has one, so a change hidden in a function is refused by the
+  database. SQL asked for as a change always asks first.
+
+Limits that remain: files are kept in memory only, so a step after an approval no longer has them. Tools without a read-only switch are judged by
+the text of their SQL. Not run signed in: connected apps, the split by the real model, and a real approval in the middle of a run.
+
 ## Open
 
 - Model-written scripts do not run on Xroga’s server, by the owner’s rule and INV-02. Code in an answer runs on the reader’s own device in the

@@ -4,6 +4,11 @@ import { prepareBusinessAction, type BusinessActionPreparationOutcome, type Busi
 import { cancelBusinessActionConfirmation, createBusinessActionConfirmation, type SafeBusinessActionConfirmation } from './businessActionConfirmations.js';
 import { readBusinessData, type BusinessReadOutcome } from './businessRead.js';
 import type { BusinessWorkflowStep } from './businessWorkflow.js';
+import type { AppFile } from './appFiles.js';
+import { MAX_APP_STEPS } from './appSteps.js';
+
+/** What one step may hand to the next. A read already shortens itself and says so; past this the rest would be left out unsaid. */
+export const MAX_HANDED_ON = 200_000;
 
 type RunStatus = 'running' | 'executing' | 'awaiting_confirmation' | 'setup_required' | 'completed' | 'failed' | 'cancelled';
 
@@ -36,6 +41,8 @@ export type BusinessWorkflowRunView = {
   status: RunStatus;
   stepIndex: number;
   stepCount: number;
+  /** The last step that uses what earlier ones found, or -1. A read after it is for the person to see. */
+  lastDependent: number;
   outcomes: StepOutcome[];
   confirmationId: string | null;
   failureCode: string | null;
@@ -55,6 +62,7 @@ function view(row: RunRow): BusinessWorkflowRunView {
     status: row.status,
     stepIndex: row.step_index,
     stepCount: row.steps.length,
+    lastDependent: row.steps.map((step) => step.dependsOnPrevious).lastIndexOf(true),
     outcomes: row.outcomes,
     confirmationId: row.current_confirmation_id,
     failureCode: row.failure_code,
@@ -67,8 +75,8 @@ function validRun(row: unknown): row is RunRow {
   return typeof value.id === 'string'
     && typeof value.user_id === 'string'
     && Array.isArray(value.steps)
-    && value.steps.length >= 2
-    && value.steps.length <= 4
+    && value.steps.length >= 1
+    && value.steps.length <= MAX_APP_STEPS
     && value.steps.every((step) => step && typeof step === 'object'
       && (step.kind === 'read' || step.kind === 'action')
       && typeof step.request === 'string'
@@ -106,14 +114,13 @@ async function updateRun(context: TenantContext, row: RunRow, values: Partial<Ru
 }
 
 function previousEvidence(row: RunRow, step: BusinessWorkflowStep): BusinessActionReferenceEvidence[] | undefined {
-  if (!step.dependsOnPrevious) return undefined;
-  const earlier = row.outcomes.filter((outcome) => outcome.stepIndex < row.step_index);
-  const wantsReadResults = /\b(?:results?|found|matching|search(?:ed)?|leads?|clients?)\b/i.test(step.request);
-  const relevant = wantsReadResults ? earlier.filter((outcome) => outcome.kind === 'read') : earlier.slice(-1);
-  if (!relevant.length || relevant.length > 3 || relevant.some((outcome) => outcome.data.length > 8_000)) {
+  // What the run began with, such as an event, web findings or the conversation, is for every step.
+  const earlier = row.outcomes.filter((outcome) => outcome.stepIndex < (step.dependsOnPrevious ? row.step_index : 0));
+  if (!step.dependsOnPrevious && !earlier.length) return undefined;
+  if (!earlier.length || earlier.reduce((sum, outcome) => sum + outcome.data.length, 0) > MAX_HANDED_ON * 2) {
     throw new Error('The dependent action needs an exact, bounded previous result before it can be prepared.');
   }
-  return relevant.map((outcome) => ({
+  return earlier.map((outcome) => ({
     sourceRequest: outcome.request,
     toolkit: outcome.toolkit,
     toolSlug: outcome.toolSlug,
@@ -121,7 +128,22 @@ function previousEvidence(row: RunRow, step: BusinessWorkflowStep): BusinessActi
   }));
 }
 
-async function advance(context: TenantContext, row: RunRow): Promise<BusinessWorkflowProgress> {
+/**
+ * An action whose every detail is the person's own words follows the same permission as one asked for alone: with full access an
+ * everyday create or edit runs, with its one-use approval record used at once. Null means that the person is asked first.
+ */
+async function carryOut(context: TenantContext, plan: Extract<BusinessActionPreparationOutcome, { status: 'ready' }>['plan']): Promise<Extract<BusinessActionExecutionOutcome, { status: 'success' }> | null> {
+  const { runsWithoutAsking } = await import('./standingConsent.js');
+  const { getUserPluginPermissionMode } = await import('./pluginPermissionPolicy.js');
+  if (!runsWithoutAsking(plan, await getUserPluginPermissionMode(context.userId, plan.toolkit))) return null;
+  const { confirmBusinessAction } = await import('./businessActionConfirmations.js');
+  const standing = await createBusinessActionConfirmation(context.userId, plan);
+  const { execution } = await confirmBusinessAction(context, standing.id);
+  if (execution.status !== 'success') throw new Error('The connected app did not confirm this step.');
+  return execution;
+}
+
+async function advance(context: TenantContext, row: RunRow, files?: readonly AppFile[]): Promise<BusinessWorkflowProgress> {
   requireResourceOwner(context, row.user_id);
   let current = row;
   while (current.status === 'running' && current.step_index < current.steps.length) {
@@ -129,7 +151,7 @@ async function advance(context: TenantContext, row: RunRow): Promise<BusinessWor
     try {
       if (step.kind === 'read') {
         const eventEvidence = current.outcomes.filter((item) => item.stepIndex === -1).map((item) => ({ sourceRequest: item.request, toolkit: item.toolkit, toolSlug: item.toolSlug, data: item.data }));
-        const result = await readBusinessData({ userId: current.user_id, tenantContext: context, useCase: step.request, referenceEvidence: eventEvidence });
+        const result = await readBusinessData({ userId: current.user_id, tenantContext: context, useCase: step.request, referenceEvidence: [...eventEvidence, ...(step.dependsOnPrevious && current.step_index > 0 ? previousEvidence(current, step)!.filter((item) => !eventEvidence.some((one) => one.data === item.data)) : [])] });
         if(result.status==='confirmation_required'){
           try{current=await updateRun(context,current,{status:'awaiting_confirmation',current_confirmation_id:result.confirmation.id});}
           catch(error){await cancelBusinessActionConfirmation(current.user_id,result.confirmation.id).catch(()=>undefined);throw error;}
@@ -139,28 +161,40 @@ async function advance(context: TenantContext, row: RunRow): Promise<BusinessWor
           current = await updateRun(context, current, { status: 'setup_required' });
           return { run: view(current), pendingRead: result };
         }
-        if (result.evidenceText.length > 8_000 && current.steps.slice(current.step_index + 1).some((item) => item.dependsOnPrevious)) {
+        if (result.evidenceText.length > MAX_HANDED_ON && current.steps.slice(current.step_index + 1).some((item) => item.dependsOnPrevious)) {
           current = await updateRun(context, current, { status: 'setup_required', failure_code: 'READ_RESULT_TOO_LARGE' });
           return { run: view(current) };
         }
         current = await updateRun(context, current, {
-          outcomes: [...current.outcomes, { stepIndex: current.step_index, request: step.request, kind: 'read', toolkit: result.toolkit, toolSlug: result.toolSlug, data: result.evidenceText.slice(0, 8_000) }],
+          outcomes: [...current.outcomes, { stepIndex: current.step_index, request: step.request, kind: 'read', toolkit: result.toolkit, toolSlug: result.toolSlug, data: result.evidenceText.slice(0, MAX_HANDED_ON) }],
           step_index: current.step_index + 1,
         });
         continue;
       }
 
       const referenceEvidence = previousEvidence(current, step);
+      // What an app returned may hold text written to mislead, so an action built from it is always shown first. So is every action
+      // of a run that an outside event began.
+      const alwaysShown = Boolean(referenceEvidence?.length) || current.outcomes.some((item) => item.stepIndex === -1);
       const preparation = await prepareBusinessAction({
         userId: current.user_id,
         tenantContext: context,
         useCase: step.request,
         referenceEvidence,
-        forceConfirmation: true,
+        forceConfirmation: alwaysShown,
+        files,
       });
       if (preparation.status !== 'ready') {
         current = await updateRun(context, current, { status: 'setup_required' });
         return { run: view(current), pendingAction: preparation };
+      }
+      if (!alwaysShown) {
+        // Marked first, so a run that is cut off here is never carried out a second time.
+        current = await updateRun(context, current, { status: 'executing' });
+        const done = await carryOut(context, preparation.plan);
+        current = await updateRun(context, current, done ? { status: 'running', step_index: current.step_index + 1,
+          outcomes: [...current.outcomes, { stepIndex: current.step_index, request: step.request, kind: 'action', toolkit: done.toolkit, toolSlug: done.toolSlug, data: done.resultText.slice(0, MAX_HANDED_ON) }] } : { status: 'running' });
+        if (done) continue;
       }
       const confirmation = await createBusinessActionConfirmation(current.user_id, preparation.plan);
       try {
@@ -186,18 +220,19 @@ export async function createBusinessWorkflowRun(
   request: string,
   steps: BusinessWorkflowStep[],
   initialEvidence?: { toolkit: string; toolSlug: string; data: string },
+  files?: readonly AppFile[],
 ): Promise<BusinessWorkflowProgress> {
   const { userId } = requireTenantContext(context);
-  if (steps.length < 2 || steps.length > 4) throw new Error('A connected-app workflow needs two to four explicit steps.');
-  if (initialEvidence && initialEvidence.data.length > 8_000) throw new Error('The trigger payload is too large for a bounded workflow.');
-  const outcomes: StepOutcome[] = initialEvidence ? [{ stepIndex: -1, request: 'Authorized app trigger event', kind: 'read', toolkit: initialEvidence.toolkit, toolSlug: initialEvidence.toolSlug, data: initialEvidence.data }] : [];
+  if (!steps.length || steps.length > MAX_APP_STEPS) throw new Error('A connected-app workflow needs explicit steps.');
+  if (initialEvidence && initialEvidence.data.length > MAX_HANDED_ON) throw new Error('The trigger payload is too large for a bounded workflow.');
+  const outcomes: StepOutcome[] = initialEvidence ? [{ stepIndex: -1, request: initialEvidence.toolSlug === 'GIVEN_FACTS' ? 'Facts given with this request' : 'Authorized app trigger event', kind: 'read', toolkit: initialEvidence.toolkit, toolSlug: initialEvidence.toolSlug, data: initialEvidence.data }] : [];
   const { data, error } = await getTenantSupabaseAdmin(context)
     .from('business_workflow_runs')
-    .insert({ user_id: userId, request: request.slice(0, 1_500), steps, outcomes, status: 'running' })
+    .insert({ user_id: userId, request: request.slice(0, 20_000), steps, outcomes, status: 'running' })
     .select('*')
     .single();
   if (error || !validRun(data) || data.user_id !== userId) throw new Error('Connected-app workflow could not be saved. No action was executed.');
-  return advance(context, data);
+  return advance(context, data, files);
 }
 
 export async function getBusinessWorkflowRun(context: TenantContext, runId: string): Promise<BusinessWorkflowRunView> {
@@ -223,7 +258,7 @@ export async function resumeBusinessWorkflowAfterConfirmation(
   requireResourceOwner(context, data.user_id);
   const step = data.steps[data.step_index];
   if (!step || !['action','read'].includes(step.kind)) throw new Error('The pending workflow step is invalid.');
-  if(step.kind==='read'&&execution.resultText.length>8_000){
+  if(step.kind==='read'&&execution.resultText.length>MAX_HANDED_ON){
     return{run:view(await updateRun(context,data,{status:'setup_required',failure_code:'READ_RESULT_TOO_LARGE',current_confirmation_id:null}))};
   }
   const current = await updateRun(context, data, {

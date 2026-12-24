@@ -12,7 +12,7 @@ const ANSWER: Array<[string, RegExp]> = [
   ['whole lists and exact totals', /page after page with counts and totals worked out exactly/], ['files inside an app', /files kept in an app are opened/],
   ['sending an attached file to an app', /saving an attached file/], ['reading attachments', /PDF, Word, Excel, PowerPoint/],
   ['building software', /websites, web tools, apps, games/], ['their own computer', /works on their own computer/], ['their own browser', /signed-in browser/],
-  ['reminders, tasks and alerts', /a reminder, a report, a check of a website, an alert/], ['work for each new thing', /for each new email, order/], ['why a check failed on GitHub', /why a GitHub check, test or deployment failed/],
+  ['reminders, tasks and alerts', /a reminder, a report, a check of a website, an alert/], ['several app jobs in one message', /can hold several jobs across their connected apps/], ['work for each new thing', /for each new email, order/], ['why a check failed on GitHub', /why a GitHub check, test or deployment failed/],
 ];
 const BUILDER = ['docs: <package', 'docs: pypi', 'docs: api ', 'docs: database"', 'docs: database function', 'docs: database logs', 'docs: checks', 'docs: source ', 'docs: upgrade ',
   'open: <', 'open: api ', 'open: skill ', 'open: mcp ', 'open: compare ', 'open: owner/name', 'web: <', 'app: <', 'search: unused files', 'functions and classes nothing uses', 'skill: <'];

@@ -88,7 +88,7 @@ export function previewBusinessActionArguments(argumentsValue: Record<string, un
     }
     return value;
   };
-  return JSON.stringify(scrub(redactOperationsValue(argumentsValue), 0), null, 2).slice(0, 24_000);
+  return JSON.stringify(scrub(redactOperationsValue(argumentsValue), 0), null, 2).slice(0, 400_000);
 }
 
 function cleanConfirmationId(

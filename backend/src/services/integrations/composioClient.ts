@@ -19,7 +19,8 @@ import {prepareComposioControl,requireComposioControl,type ComposioControlAdmiss
 const COMPOSIO_API_BASE = 'https://backend.composio.dev/api/v3.1';
 
 const DEFAULT_TIMEOUT_MS = 15_000;
-const EXECUTE_TIMEOUT_MS = 30_000;
+/** An app may need a while to make an export, run a query or send a large file. Cut at 30 s, work that was still going was told as failed. */
+const EXECUTE_TIMEOUT_MS = 180_000;
 const MAX_RESPONSE_SIZE = 8_000_000;
 const MAX_SEARCH_RESULTS = 20;
 // Composio's session toolkit endpoint rejects limit values above 50.

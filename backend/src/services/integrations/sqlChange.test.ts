@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { argumentsChangeData, changesData, riskOfCall, takesSql } from './sqlChange.js';
+import { argumentsChangeData, changesData, lookOnly, riskOfCall, riskOfChange, takesSql } from './sqlChange.js';
 import { classifyComposioToolRisk, executeComposioReadTool } from './composioClient.js';
 import { runsWithoutAsking } from './standingConsent.js';
 
@@ -37,6 +37,23 @@ test('a tool named as a query cannot delete as a read, and as a change it asks t
   assert.equal(riskOfCall('read', slug, { query: 'select 1' }), 'read');
   assert.equal(runsWithoutAsking({ toolkit: 'supabase', toolSlug: slug, risk: riskOfCall('read', slug, args), arguments: args }, 'full_access'), false);
   assert.ok(takesSql({ slug }) && takesSql({ slug: 'NEON_RUN', inputSchema: { properties: { sql: {} } } }) && !takesSql({ slug: 'GMAIL_SEARCH', inputSchema: { properties: { query: {} } } }));
+});
+
+test('a read is sent with the look-only switch of the tool, so a function that changes data is refused by the database', () => {
+  const tool = { slug: 'SUPABASE_BETA_RUN_SQL_QUERY', inputSchema: { properties: { ref: { type: 'string' }, query: { type: 'string' }, read_only: { type: 'boolean' } } } };
+  assert.deepEqual(lookOnly(tool, { ref: 'x', query: 'select archive_old()' }), { ref: 'x', query: 'select archive_old()', read_only: true });
+  assert.equal(lookOnly(tool, { query: 'select 1', read_only: false }).read_only, true);
+  // A tool without the switch, or a field of that name for something else, is sent as it was.
+  assert.deepEqual(lookOnly({ inputSchema: { properties: { query: { type: 'string' } } } }, { query: 'select 1' }), { query: 'select 1' });
+  assert.deepEqual(lookOnly(tool, { ref: 'x' }), { ref: 'x' });
+});
+
+test('a function asked for as a change is offered for approval, never turned away as a read', () => {
+  const tool = { slug: 'SUPABASE_BETA_RUN_SQL_QUERY' };
+  assert.equal(riskOfChange('read', tool, { query: 'select archive_old()' }), 'destructive');
+  assert.equal(riskOfChange('read', { slug: 'GMAIL_SEARCH' }, { query: 'hello' }), 'read');
+  assert.equal(riskOfChange('write', { slug: 'GMAIL_CREATE_DRAFT' }, { body: 'x' }), 'write');
+  assert.equal(runsWithoutAsking({ toolkit: 'supabase', toolSlug: tool.slug, risk: 'destructive', arguments: { query: 'select archive_old()' } }, 'full_access'), false);
 });
 
 test('very long or never closed text is checked quickly', () => {
