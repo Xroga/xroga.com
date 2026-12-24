@@ -46,7 +46,7 @@ test ties the two together (`routes/scheduledTasks.test.ts`).
 
 ## Third pass, 2026-12-24
 
-The owner asked for what was still open to be read, built and wired, with speed first. **Committed, not live.** Again, not every line of
+The owner asked for what was still open to be read, built and wired, with speed first. **Live at b40513990 since 2026-12-24** (API revision `xroga-api-build-b4051399`; website unchanged; rollback a9789c1ee). Not tried with the real model or a signed-in account. Again, not every line of
 every file was read; the last column says what is left.
 
 Two faults found on the way:
