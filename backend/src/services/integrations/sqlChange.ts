@@ -29,8 +29,8 @@ function outside(sql: string, { backslash, nested, hash }: Reading): string {
     let instead = ' ';
     if (mark === '--' || mark === '#') {
       if (mark === '#' && !hash) continue;
-      const line = sql.indexOf('\n', start);
-      end = line < 0 ? sql.length : line;
+      const line = sql.slice(start).search(/[\r\n]/);
+      end = line < 0 ? sql.length : start + line;
     } else if (mark === '/*') {
       if (lastClose < start || open.has(mark)) continue;
       if (!nested) end = sql.indexOf('*/', start + 2) + 2;
@@ -51,7 +51,8 @@ function outside(sql: string, { backslash, nested, hash }: Reading): string {
       while (at < sql.length && sql[at] !== mark) at += backslash && sql[at] === '\\' ? 2 : 1;
       if (at >= sql.length) { open.add(mark); continue; }
       end = at + 1;
-      instead = mark === '"' ? 'x' : "''";
+      // A quoted name needs no space around it: truncate"films" empties the table.
+      instead = mark === '"' ? `${/\w/.test(sql[start - 1] ?? '') ? ' ' : ''}x${/\w/.test(sql[end] ?? '') ? ' ' : ''}` : "''";
     }
     out.push(sql.slice(from, start), instead);
     from = end;

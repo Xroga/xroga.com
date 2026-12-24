@@ -63,3 +63,8 @@ test('very long or never closed text is checked quickly', () => {
     assert.ok(performance.now() - from < 3000, `${sql.slice(0, 12)} took ${performance.now() - from}`);
   }
 });
+
+test('a quoted name without a space, and a comment that ends at a carriage return, hide no change', () => {
+  for (const sql of ['truncate"films"', 'truncate"public"."films"', 'update"films"set id = 2', 'update "films"set id = 2', 'explain analyze update"public"."films" set id = 2', 'delete from"films"', 'drop table"films"', "SELECT 1 AS -- x\r\"\n\"; UPDATE t SET a = 1; SELECT '\"'; -- '"]) assert.equal(changesData(sql), true, sql);
+  for (const sql of ['select "truncate"', 'select 1 as "drop"', 'select"id"from"films"']) assert.equal(changesData(sql), false, sql);
+});
