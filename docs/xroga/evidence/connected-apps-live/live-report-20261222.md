@@ -139,3 +139,10 @@ Not yet tested live: the other popular apps (Notion, GitHub, Todoist, Trello, As
 - Read-then-act in one message ("find overdue ClickUp tasks and post them to Slack") runs as a saved workflow instead of being refused.
 - Up to 25 steps (was 12), search across every connected app (was the first 20), 2-minute hang guard per app action (was 30 s).
 - Tests: 274/274 planner and workflow, 164/165 connected-app group (phase1.quota passes alone, 100 s). Live planner output is BLOCKED locally: no DeepSeek key in the local env; verify on the deployed site.
+
+## Notion write and Custom API merge (2026-12-24)
+
+- The earlier Notion connection could only see the workspace "People" profile page, which Notion never lets anyone write into ("Person profile ... cannot have content"). Reconnected and shared the ordinary "Welcome to Notion" page only (ca_fBCGlIImaXpX).
+- Search, add a paragraph, read it back, delete it, confirm it is gone, create a sub-page, rename it, archive it: 11 of 11 PASS (about 1 to 5 s each). The two older Notion connections were turned off (reversible) so the Workspace uses the one that can see the page.
+- Custom API pull request Xroga/xroga.com#1107 fast-forwarded into this branch (6d2a879bb). Its red CI checks also fail on this branch without it: a frontend manifest/lock mismatch from a328c93f8, a mission file that references a deleted file, and the frozen Phase 2 register hash. None comes from the connected-apps or Custom API work.
+- Deploy remains BLOCKED: production on Vercel is released by CLI from commits that are not on GitHub (latest 97fa29e1), so a deploy from this branch would remove that release.
