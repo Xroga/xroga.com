@@ -14,6 +14,8 @@ import {
   customApiPlannerNote, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, scrubSecret, sendCustomApiRequest, setCustomApiReceiptStoreForTests,
   setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
+import { forgetCustomApiTokensForTests } from './customApi.js';
+import { setPauseForTests, waitBeforeAskingAgain } from './askAgain.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
 const stranger = '22222222-2222-4222-8222-222222222222';
@@ -363,6 +365,72 @@ test('OAuth 2 client credentials: the secret is sealed, a token is fetched per c
     const text = JSON.stringify(result);
     assert.ok(!text.includes(token) && !text.includes(secret));
   } finally { setCustomApiTransportForTests(); }
+});
+
+test('a token is kept for as long as it is good, is fetched again when it was withdrawn, and a service may want the secret in the form', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  forgetCustomApiTokensForTests();
+  const context = ctx(stranger);
+  const api = await registerCustomApi(context, { name: 'Ledger', baseUrl: 'https://ledger.example.com', authStyle: 'oauth2',
+    tokenUrl: 'https://auth.example.com/oauth/token', clientId: 'client-2', apiKey: 'oauth_client_secret_synthetic_2222' });
+  const plan = () => prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_GET_REQUEST`, arguments: { path: '/rows' }, useCase: 'read rows' });
+  const { io, seen } = stubTransport([
+    { status: 401, body: '{"error":"invalid_client"}' },
+    { status: 200, body: JSON.stringify({ access_token: 'token_one_synthetic', expires_in: 3600 }) },
+    { status: 200, body: '[]' }, { status: 200, body: '[]' },
+    { status: 401, body: '{}' }, { status: 200, body: JSON.stringify({ access_token: 'token_two_synthetic', expires_in: 3600 }) }, { status: 200, body: '[1]' },
+  ]);
+  setCustomApiTransportForTests(io);
+  try {
+    await claimAndRun(context, await plan());
+    assert.equal(seen[1]!.body, 'grant_type=client_credentials&client_id=client-2&client_secret=oauth_client_secret_synthetic_2222');
+    assert.equal(seen[1]!.headers.Authorization, undefined);
+    await claimAndRun(context, await plan());
+    assert.equal(seen.length, 4, 'the second read signs in with the token it already has');
+    assert.deepEqual((await claimAndRun(context, await plan())).data, [1]);
+    assert.equal(seen.at(-1)!.headers.Authorization, 'Bearer token_two_synthetic');
+  } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
+});
+
+test('a busy API is waited for on a read only, its reason comes back, and a header tells where a list goes on', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner), row = await registerCustomApi(context, { name: 'Busy Shop', baseUrl: 'https://api.example.com/v1', authStyle: 'bearer', apiKey: KEY, specText: spec });
+  const waits: number[] = [];
+  setPauseForTests(async (ms) => { waits.push(ms); });
+  try {
+    const busy = stubTransport([{ status: 429, body: '{}', headers: { 'retry-after': '3' } }, { status: 200, body: '[{"id":1}]', headers: { link: `<https://api.example.com/v1/orders?page=2&key=${KEY}>; rel="next", <https://api.example.com/v1/orders?page=9>; rel="last"` } }]);
+    setCustomApiTransportForTests(busy.io);
+    const read = await claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_LIST_ORDERS`, arguments: { limit: 1 }, useCase: 'list orders' }));
+    assert.deepEqual(waits, [3000]);
+    assert.deepEqual(read.data, { items: [{ id: 1 }], next: 'https://api.example.com/v1/orders?page=2&key=[hidden]' });
+
+    const refused = stubTransport({ status: 429, body: `{"message":"Slow down\u200b","key":"${KEY}"}`, headers: { 'retry-after': '3' } });
+    setCustomApiTransportForTests(refused.io);
+    const change = await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_CREATE_ITEM`, arguments: { requestBody: { title: 'x' } }, useCase: 'create' });
+    await assert.rejects(claimAndRun(context, change), (error: Error & { providerMessage?: string }) => {
+      assert.equal(error.providerMessage, 'Error 429. {"message":"Slow down","key":"[hidden]"}');
+      return true;
+    });
+    assert.equal(refused.seen.length, 1, 'a change is sent once');
+
+    // After a server error nobody knows whether the change happened, so nothing claims that it did not.
+    setCustomApiTransportForTests(stubTransport({ status: 500, body: '{"message":"oops"}' }).io);
+    const other = await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_CREATE_ITEM`, arguments: { requestBody: { title: 'y' } }, useCase: 'create' });
+    await assert.rejects(claimAndRun(context, other), (error: Error & { providerMessage?: string }) => error.providerMessage === undefined);
+  } finally { setCustomApiTransportForTests(); setPauseForTests(); }
+});
+
+test('how long a busy service is left alone', () => {
+  const now = Date.parse('2026-12-24T10:00:00Z');
+  assert.equal(waitBeforeAskingAgain(200, {}, 1, now), undefined);
+  assert.equal(waitBeforeAskingAgain(400, {}, 1, now), undefined);
+  assert.equal(waitBeforeAskingAgain(503, {}, 1, now), 500);
+  assert.equal(waitBeforeAskingAgain(503, {}, 2, now), 1000);
+  assert.equal(waitBeforeAskingAgain(503, {}, 3, now), undefined);
+  assert.equal(waitBeforeAskingAgain(429, new Headers({ 'Retry-After': 'Thu, 24 Dec 2026 10:00:07 GMT' }), 1, now), 7000);
+  assert.equal(waitBeforeAskingAgain(429, { 'x-ratelimit-reset': String(now / 1000 + 9) }, 1, now), 9000);
+  assert.equal(waitBeforeAskingAgain(429, { 'x-ratelimit-reset': String(now + 9000) }, 1, now), 9000);
+  assert.equal(waitBeforeAskingAgain(429, { 'retry-after': '3600' }, 1, now), undefined, 'an hour is told, not sat out');
 });
 
 test('there is no limit on how many APIs a person connects, and the planner learns their names', async () => {

@@ -16,6 +16,7 @@ import {publicHttpsUrl} from '../../security/egress/urlPolicy.js';
 import {verifyCustomMcpPin,supabaseCustomMcpPinStore,customMcpDefinitionDigest,type CustomPinDenial,type CustomPinClass} from './customMcpPins.js';
 import {prepareComposioControl,requireComposioControl,type ComposioControlAdmission,type ComposioControlPending} from './composioControl.js';
 import {intendedApps} from './appIntent.js';
+import {pauseFor,waitBeforeAskingAgain} from './askAgain.js';
 
 const COMPOSIO_API_BASE = 'https://backend.composio.dev/api/v3.1';
 
@@ -1562,7 +1563,22 @@ function validateCallbackUrl(value: string): string {
   return url.toString();
 }
 
-async function composioRequest<T>(
+/** One request; what only looks is asked again after the wait the service names, when it was too busy to answer. */
+async function composioRequest<T>(path: string, options: Parameters<typeof composioRequestOnce>[1] & { onlyLooks?: boolean } = {}, tenantContext?: TenantContext): Promise<T> {
+  const { onlyLooks, ...rest } = options;
+  for (let tried = 1; ; tried += 1) {
+    try {
+      return await composioRequestOnce<T>(path, rest, tenantContext);
+    } catch (error) {
+      const busy = (error as { busy?: { status: number; headers: Headers } } | null)?.busy;
+      const wait = busy && (onlyLooks || (rest.method ?? 'GET') === 'GET') ? waitBeforeAskingAgain(busy.status, busy.headers, tried) : undefined;
+      if (wait === undefined) throw error;
+      await pauseFor(wait, rest.signal);
+    }
+  }
+}
+
+async function composioRequestOnce<T>(
   path: string,
   options: {
     method?: string;
@@ -1697,6 +1713,7 @@ async function composioRequest<T>(
         status: response.status >= 500 ? 502 : response.status,
         code: 'COMPOSIO_UPSTREAM_ERROR',
       });
+      if (response.status === 429) Object.defineProperty(failure, 'busy', { value: { status: response.status, headers: response.headers } });
       // A rejected request (4xx) carries the provider's own short reason, so the caller can correct it. It is untrusted text.
       const reason = (payload as { error?: { message?: unknown } } | null)?.error?.message;
       if (response.status >= 400 && response.status < 500 && typeof reason === 'string' && reason.trim()) {
@@ -2109,6 +2126,7 @@ export async function searchComposioTools(
     {
       method: 'POST',
       body: payload,
+      onlyLooks: true,
     },actor
   ));
 
@@ -3139,6 +3157,7 @@ async function executeDiscoveredComposioTool(
       },
       timeoutMs: EXECUTE_TIMEOUT_MS,
       signal,
+      onlyLooks: allowedTool!.risk === 'read' && businessActionClass(toolSlug) === 'READ',
     },context
   );
   const withoutSelection = async () => {

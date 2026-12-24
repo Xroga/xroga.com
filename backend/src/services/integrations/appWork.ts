@@ -23,7 +23,7 @@ import { firstWordRace, SHORT_CALL_STALL_MS } from '../../workers/stallRace.js';
 import { searchComposioTools, type XrogaConnectSearchResult, type XrogaConnectTool } from './composioClient.js';
 import { prepareBusinessAction } from './businessAction.js';
 import { confirmBusinessAction, createBusinessActionConfirmation, type SafeBusinessActionConfirmation } from './businessActionConfirmations.js';
-import { headAndTail, isLocallyApprovedReadTool, readChosen, readCustomApi, type BusinessAppConnectionCandidate } from './businessRead.js';
+import { headAndTail, isLocallyApprovedReadTool, readChosen, type BusinessAppConnectionCandidate } from './businessRead.js';
 import { ownMcpTools } from './ownMcpTools.js';
 import { customApiCandidates, prepareCustomApiPlan } from './customApi.js';
 import { getUserPluginPermissionMode } from './pluginPermissionPolicy.js';
@@ -254,7 +254,7 @@ export async function workInApps(input: {
     const fit = checked(call, one);
     if ('problem' in fit) return fit.problem;
     try {
-      const got = one.api ? await readCustomApi(context, userId, one.query, { toolSlug: call.tool, arguments: fit.args }) : await readChosen({ userId, tenantContext: context, useCase: one.query, found: foundWith(one), read: { toolSlug: call.tool, arguments: fit.args, ...(call.all ? { all: true } : {}) }, signal });
+      const got = await readChosen({ userId, tenantContext: context, useCase: one.query, ...(one.api ? { own: one.tool } : { found: foundWith(one) }), read: { toolSlug: call.tool, arguments: fit.args, ...(call.all ? { all: true } : {}) }, signal });
       if (got.status === 'success') return { status: 'read', data: headAndTail(got.evidenceText, RESULT_CHARS) };
       if (got.status === 'connection_required') return needsConnection('read', got.message, [got.candidate]);
       if (got.status === 'provider_choice') return needsConnection('read', got.message, got.candidates);

@@ -51,7 +51,9 @@ export function decoded(value: unknown, depth = 0): unknown {
 /** The arguments of the next page of this same read, or nothing when this was the last one or the app does not say. */
 export function nextPage(schema: unknown, args: Json, answer: unknown): Json | undefined {
   const fields = isObject(schema) && isObject(schema.properties) ? Object.keys(schema.properties) : [];
-  if (!fields.length) return undefined;
+  // A tool that takes any parameter takes the ones its own next address names.
+  const open = isObject(schema) && schema.additionalProperties === true;
+  if (!fields.length && !open) return undefined;
   const argument = (...names: string[]) => { for (const name of names) { const found = fields.find((one) => plain(one) === name); if (found) return found; } return undefined; };
   const items = itemsIn(answer);
   const found = new Map<string, string | number>();
@@ -72,7 +74,7 @@ export function nextPage(schema: unknown, args: Json, answer: unknown): Json | u
     const values = new URLSearchParams(link.slice(link.indexOf('?') + 1)), next = { ...args };
     let changed = false;
     for (const [key, value] of values) {
-      const into = fields.find((one) => plain(one) === plain(key));
+      const into = fields.find((one) => plain(one) === plain(key)) ?? (open ? key : undefined);
       if (into && /page|cursor|token|offset|after|start|skip/i.test(key) && String(args[into] ?? '') !== value) { next[into] = value; changed = true; }
     }
     if (changed) return next;

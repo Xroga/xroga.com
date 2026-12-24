@@ -8,7 +8,7 @@ const tool = (slug: string, toolkit: string, risk: string, field: string) => ({ 
   inputSchema: { type: 'object', required: [field], properties: { [field]: { type: 'string' } }, additionalProperties: false } });
 const catalogue = { read: [tool('GMAIL_FETCH_EMAILS', 'gmail', 'read', 'query')], action: [tool('GMAIL_CREATE_LABEL', 'gmail', 'write', 'name')] };
 const own = { read: tool('CUSTOM_ME_SHOP_STOCK', 'custom_me_shop', 'read', 'item'), write: tool('CUSTOM_ME_SHOP_SET_PRICE', 'custom_me_shop', 'write', 'item') };
-let replies: Array<object | string> = [], asked: string[] = [], ran: Array<[string, Args]> = [], searched: Args[] = [], mode = 'full_access', searchFails = false;
+let replies: Array<object | string> = [], asked: string[] = [], ran: Array<[string, Args]> = [], searched: Args[] = [], mode = 'full_access', searchFails = false, named: string | undefined, answers: unknown[] = [];
 
 mock.module('../../ai/tenantModelDispatch.js', { namedExports: {
   withTenantModelReservation: async (input: { payload: unknown; execute: (dispatch: unknown) => Promise<unknown> }) => input.execute({ payload: input.payload, beforeDispatch: async () => {} }) } });
@@ -24,7 +24,7 @@ async function start() {
   mock.module('./businessActionConfirmations.js', { namedExports: {
     createBusinessActionConfirmation: async (_user: string, plan: { toolkit: string; toolSlug: string; arguments: Args; summary: string; risk: string }) => { const id = `c${plans.size + 1}`; plans.set(id, plan); return { id, ...plan }; },
     confirmBusinessAction: async (_context: unknown, id: string) => { const plan = plans.get(id)!; ran.push([plan.toolSlug, plan.arguments]);
-      return { execution: { status: 'success', toolkit: plan.toolkit, toolSlug: plan.toolSlug, resultText: '{"orders":[{"id":"o7"}]}', resultDigest: 'a'.repeat(64) } }; } } });
+      return { execution: { status: 'success', toolkit: plan.toolkit, toolSlug: plan.toolSlug, resultText: JSON.stringify(answers.length ? answers.shift() : { orders: [{ id: 'o7' }] }), resultDigest: 'a'.repeat(64) } }; } } });
   mock.module('./composioControl.js', { namedExports: { prepareComposioControl: async () => { throw new Error('not used'); }, requireComposioControl: () => { throw new Error('not used'); }, executeComposioControl: async () => { throw new Error('not used'); } } });
   const real = await import('./composioClient.js');
   const connected = ['gmail', 'custom_me_shop'].map((toolkit) => ({ toolkit, name: toolkit, connected: true, connectedAccountId: `ca_${toolkit}` }));
@@ -32,7 +32,7 @@ async function start() {
     searched.push(input);
     if (searchFails) throw new real.ComposioClientError('down', { status: 503, code: 'DOWN' });
     const kind = input.mode === 'action' ? 'action' as const : 'read' as const;
-    return { sessionId: `trs_${kind}`, mode: kind, connected: connected.slice(0, 1), toolkits: [], guidance: '', tools: [...catalogue[kind]] };
+    return { sessionId: `trs_${kind}`, mode: kind, connected: connected.slice(0, 1), toolkits: [], guidance: '', tools: [...catalogue[kind]], ...(named ? { explicitlyRequestedToolkit: named } : {}) };
   };
   mock.module('./composioClient.js', { namedExports: { ...real, searchComposioTools: search, searchComposioActionTools: (id: string, input: Args) => search(id, { ...input, mode: 'action' }),
     listPinnedCustomReadTools: async () => [own.read], listPinnedCustomWriteTools: async () => [own.write],
@@ -46,9 +46,9 @@ async function start() {
   const api = await import('./customApi.js');
   const row = { id: ID, userId: user, name: 'My Shop', baseUrl: 'https://shop.example.com', authStyle: 'none', authName: null, tokenUrl: null, specDigest: 'd', keyCiphertext: null, credentialRevision: 1,
     dailyCallLimit: null, callsDay: null, callsCount: 0, revokedAt: null, operations: [operation('LIST_ORDERS', 'GET', 'List recent orders', 'read', 'READ_ONLY'),
-      operation('CREATE_ORDER_NOTE', 'POST', 'Add a note to an order', 'everyday', 'CREATE'), operation('CHARGE_ORDER', 'POST', 'Charge an order', 'money', 'PURCHASE_OR_SPEND')] } as unknown as CustomApiRow;
+      operation('CREATE_ORDER_NOTE', 'POST', 'Add a note to an order', 'everyday', 'CREATE'), { ...operation('GET_REQUEST', 'GET', 'Read from the API', 'read', 'READ_ONLY'), path: '*' }, operation('CHARGE_ORDER', 'POST', 'Charge an order', 'money', 'PURCHASE_OR_SPEND')] } as unknown as CustomApiRow;
   api.setCustomApiStoreForTests(() => ({ list: async () => [row], get: async (id: string) => (id === ID ? row : undefined) }) as unknown as CustomApiStore);
-  const reset = (script: typeof replies, as = 'full_access') => { replies = script; asked = []; ran = []; searched = []; mode = as; searchFails = false; };
+  const reset = (script: typeof replies, as = 'full_access') => { replies = script; asked = []; ran = []; searched = []; mode = as; searchFails = false; named = undefined; answers = []; };
   return { reset, context: createTenantContext({ userId: user, via: 'persisted_owner' }), slug: (key: string) => api.customApiSlug(ID, key),
     ...(await import('./businessRead.js')), ...(await import('./businessAction.js')), ...(await import('./appWork.js')), ...(await import('./standingConsent.js')) };
 }
@@ -87,6 +87,28 @@ test('tools and web APIs of the person', async (t) => {
     x.reset([{ calls: [{ tool: x.slug('LIST_ORDERS'), arguments: {} }] }, 'One order: o7.'], 'no_ask');
     searchFails = true;
     assert.equal((await x.workInApps({ context: x.context, request: 'List recent orders in My Shop' })).answer, 'One order: o7.');
+  });
+  await t.test('a list of a web API is read to its end, with or without a description of it, and its answer can lead to a next read', async () => {
+    const page = (id: string, next?: string) => ({ items: [{ id }], ...(next ? { next } : {}) });
+    x.reset([{ toolSlug: x.slug('GET_REQUEST'), arguments: { path: '/orders', query: { state: 'open' } }, all: true, then: 'the notes of the newest order' }, { toolSlug: x.slug('GET_REQUEST'), arguments: { path: '/orders/o3/notes' } }]);
+    answers = [page('o1', 'https://shop.example.com/orders?state=open&page=2'), page('o2', '/orders?state=open&page=3'), page('o3'), { notes: [{ id: 'n1' }] }];
+    const got = await x.readBusinessData({ userId: user, tenantContext: x.context, useCase: 'All open orders in My Shop and the notes of the newest' });
+    assert.equal(got.status, 'success');
+    assert.deepEqual(ran.map(([, given]) => given), [{ path: '/orders', query: { state: 'open' } }, { path: '/orders', query: { state: 'open', page: '2' } }, { path: '/orders', query: { state: 'open', page: '3' } }, { path: '/orders/o3/notes' }]);
+    if (got.status === 'success') for (const id of ['o1', 'o2', 'o3', 'n1']) assert.ok(got.evidenceText.includes(id), id);
+  });
+  await t.test('a repeated task reads the same web API again without choosing', async () => {
+    x.reset([]);
+    const got = await x.readBusinessData({ userId: user, tenantContext: x.context, useCase: 'List recent orders in My Shop', fixedSelection: { toolSlug: x.slug('LIST_ORDERS'), arguments: {} } });
+    assert.equal(got.status, 'success');
+    assert.deepEqual([asked.length, searched.length, ran.length], [0, 0, 1]);
+  });
+  await t.test('a web API is no stand-in for another app that was asked for by name', async () => {
+    x.reset([]);
+    named = 'notion';
+    const got = await x.readBusinessData({ userId: user, tenantContext: x.context, useCase: 'List recent orders in Notion' });
+    assert.notEqual(got.status, 'success');
+    assert.equal(ran.length, 0);
   });
   await t.test('a key inside the arguments of a web API asks in every mode', () => {
     const plan = { toolkit: `customapi_${ID}`, toolSlug: x.slug('CREATE_ORDER_NOTE'), risk: 'write', requiredScopes: ['customapi:everyday'] };

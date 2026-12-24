@@ -23,6 +23,8 @@ import { admitPublicTarget, boundedPublicGet, publicHttpsUrl } from '../../secur
 import type { PublicResolver } from '../../security/boundedPublicGet.js';
 import { runtimeCredentialVault } from './credentialVaultRuntime.js';
 import { ComposioClientError, type XrogaConnectTool } from './composioClient.js';
+import { pauseFor, waitBeforeAskingAgain } from './askAgain.js';
+import { withoutHiddenText } from '../../ai/hiddenText.js';
 import { ASKS, MONEY } from './standingConsent.js';
 import type { BusinessActionPlan } from './businessAction.js';
 
@@ -33,7 +35,7 @@ const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
 const CALL_TIMEOUT_MS = 60_000;
 const MAX_REDIRECTS = 5;
-export const MAX_CUSTOM_API_CANDIDATES = 4;
+export const MAX_CUSTOM_API_CANDIDATES = 12;
 
 export type CustomApiAuthStyle = 'bearer' | 'header' | 'query' | 'basic' | 'oauth2' | 'none';
 export type CustomApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -355,7 +357,7 @@ export function setCustomApiTransportForTests(value?: CustomApiTransport): void 
  * reaches another site; a redirect elsewhere is returned unfollowed. Errors carry no URL or key.
  */
 export async function sendCustomApiRequest(url: URL, method: string, headers: Record<string, string>, body?: Buffer, io: CustomApiTransport = transport)
-  : Promise<{ statusCode: number; contentType: string; text: string }> {
+  : Promise<{ statusCode: number; contentType: string; text: string; headers?: IncomingMessage['headers'] }> {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);
   let response: IncomingMessage | undefined;
   try {
@@ -390,7 +392,7 @@ export async function sendCustomApiRequest(url: URL, method: string, headers: Re
       if (count > MAX_RESPONSE_BYTES) throw fail('Your API answered with more data than Xroga reads at once.', 'CUSTOM_API_RESPONSE_TOO_LARGE', 502);
       chunks.push(bytes);
     }
-    return { statusCode, contentType: String(response.headers['content-type'] ?? ''), text: Buffer.concat(chunks, count).toString('utf8') };
+    return { statusCode, contentType: String(response.headers['content-type'] ?? ''), text: Buffer.concat(chunks, count).toString('utf8'), headers: response.headers };
   } catch (error) {
     if (error instanceof ComposioClientError) throw error;
     if (controller.signal.aborted) throw fail('Your API did not answer in time. It may or may not have acted; check before trying again.', 'CUSTOM_API_TIMEOUT', 504);
@@ -558,6 +560,17 @@ export async function removeCustomApi(context: TenantContext, id: string): Promi
 // ---------------------------------------------------------------------------------------------------------------------------
 // Chat: candidates, plans, dispatch
 
+const toolOf = (row: CustomApiRow, op: CustomApiOperation): XrogaConnectTool => ({
+  slug: customApiSlug(row.id, op.key), toolkit: customApiToolkit(row.id), name: `${row.name}: ${op.summary}`,
+  description: `Your own API "${row.name}" (${op.method}). ${op.summary}`, inputSchema: customOperationSchema(op),
+  risk: riskOf(op), requiresConfirmation: true,
+});
+/** One read operation by its slug, for the verified owner only. */
+export async function customApiTool(context: TenantContext, slug: string): Promise<XrogaConnectTool | undefined> {
+  const found = await resolveCustomApiOperation(context, slug);
+  return found?.op.consent === 'read' ? toolOf(found.row, found.op) : undefined;
+}
+
 /** The person's own operations for this kind of request, most relevant first. Money operations are never offered. */
 export async function customApiCandidates(context: TenantContext, mode: 'read' | 'action', text: string, limit = MAX_CUSTOM_API_CANDIDATES): Promise<XrogaConnectTool[]> {
   if (!customApiEnabled()) return [];
@@ -572,16 +585,18 @@ export async function customApiCandidates(context: TenantContext, mode: 'read' |
       if (op.consent === 'money' || (mode === 'read') !== (op.consent === 'read')) continue;
       const words = new Set(wordsOf(op.key, op.path === '*' ? '' : op.path, op.summary).map(singular));
       const score = [...wanted].filter(word => words.has(word)).length + (named ? 3 : 0);
-      scored.push({ score, tool: {
-        slug: customApiSlug(row.id, op.key), toolkit: customApiToolkit(row.id), name: `${row.name}: ${op.summary}`,
-        description: `Your own API "${row.name}" (${op.method}). ${op.summary}`, inputSchema: customOperationSchema(op),
-        risk: op.consent === 'read' ? 'read' : op.method === 'DELETE' ? 'destructive' : 'write', requiresConfirmation: true,
-      } });
+      scored.push({ score, tool: toolOf(row, op) });
     }
   }
   // With a single operation set there is nothing to rank; otherwise only operations that share a word with the request.
   const relevant = scored.length <= limit ? scored : scored.filter(item => item.score > 0);
   return relevant.sort((left, right) => right.score - left.score).slice(0, limit).map(item => item.tool);
+}
+
+/** Whether the request names the API a tool belongs to. */
+export function customApiNamed(tool: Pick<XrogaConnectTool, 'name'>, text: string): boolean {
+  const wanted = new Set(wordsOf(text).map(singular)), name = wordsOf((tool.name ?? '').split(': ')[0]!).map(singular);
+  return name.length > 0 && name.every(word => wanted.has(word));
 }
 
 /** The operation a slug names, looked up for the verified owner only. */
@@ -626,21 +641,73 @@ export async function prepareCustomApiPlan(input: {
   return { ...unsigned, planDigest: actionPlanDigest(unsigned) };
 }
 
-/** OAuth 2 client credentials (RFC 6749 section 4.4): one token per call, from the token address the person saved. */
-async function oauthClientCredentialsToken(row: CustomApiRow, sealed: string): Promise<string> {
+/** OAuth 2 client credentials (RFC 6749 section 4.4): a token from the token address the person saved, and for how long it says it is good. */
+async function fetchClientCredentialsToken(row: CustomApiRow, sealed: string): Promise<{ token: string; seconds: number }> {
   let saved: { clientId?: string; clientSecret?: string; scope?: string };
   try { saved = JSON.parse(sealed) as typeof saved; } catch { saved = {}; }
   if (!row.tokenUrl || !saved.clientId || !saved.clientSecret) throw fail('The saved sign-in for this API could not be used. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409);
   const form = new URLSearchParams({ grant_type: 'client_credentials', client_id: saved.clientId, ...(saved.scope ? { scope: saved.scope } : {}) });
   const body = Buffer.from(form.toString());
   const basic = Buffer.from(`${encodeURIComponent(saved.clientId)}:${encodeURIComponent(saved.clientSecret)}`).toString('base64');
-  const answer = await sendCustomApiRequest(publicHttpsUrl(row.tokenUrl), 'POST', { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: `Basic ${basic}` }, body);
-  let token: unknown;
-  try { token = (JSON.parse(answer.text) as { access_token?: unknown }).access_token; } catch { token = undefined; }
+  const type = { 'Content-Type': 'application/x-www-form-urlencoded' };
+  let answer = await sendCustomApiRequest(publicHttpsUrl(row.tokenUrl), 'POST', { ...type, Authorization: `Basic ${basic}` }, body);
+  // Some services take the secret only inside the form (section 2.3.1 allows both), and refuse the header.
+  if (answer.statusCode === 400 || answer.statusCode === 401) {
+    form.set('client_secret', saved.clientSecret);
+    answer = await sendCustomApiRequest(publicHttpsUrl(row.tokenUrl), 'POST', type, Buffer.from(form.toString()));
+  }
+  let token: unknown, seconds = 0;
+  try {
+    const given = JSON.parse(answer.text) as { access_token?: unknown; expires_in?: unknown };
+    token = given.access_token;
+    seconds = Number(given.expires_in) || 0;
+  } catch { token = undefined; }
   if (answer.statusCode < 200 || answer.statusCode >= 300 || typeof token !== 'string' || !token || /[\r\n]/.test(token)) {
     throw fail(`The sign-in address of this API refused Xroga (${answer.statusCode}). Check the client id and secret.`, 'CUSTOM_API_OAUTH_FAILED', 502);
   }
-  return token;
+  return { token, seconds };
+}
+
+/**
+ * Tokens in use, in this process's memory only, for as long as the service said they are good. The key holds the owner, the
+ * API and the revision of its saved secret, so a changed or removed connection never finds an earlier one.
+ */
+const tokens = new Map<string, { token: Promise<string>; until: number }>();
+export function forgetCustomApiTokensForTests(): void { tokens.clear(); }
+async function oauthClientCredentialsToken(row: CustomApiRow, sealed: string, refused?: string): Promise<{ token: string; kept: boolean }> {
+  const name = JSON.stringify([row.userId, row.id, row.credentialRevision]), now = Date.now();
+  for (const [key, one] of tokens) if (one.until <= now) tokens.delete(key);
+  const known = tokens.get(name);
+  if (known) {
+    const token = await known.token;
+    if (token !== refused) return { token, kept: true };
+    if (tokens.get(name) === known) tokens.delete(name);
+  }
+  // Reads made at the same time share one sign-in.
+  const entry = { token: Promise.resolve(''), until: Infinity };
+  entry.token = fetchClientCredentialsToken(row, sealed).then(({ token, seconds }) => {
+    entry.until = Date.now() + (seconds - 60) * 1000;
+    return token;
+  }, (error: unknown) => { if (tokens.get(name) === entry) tokens.delete(name); throw error; });
+  tokens.set(name, entry);
+  return { token: await entry.token, kept: false };
+}
+
+/** What the API itself says about a refusal, short and without secrets or hidden text; a whole web page says nothing useful. */
+function reasonGiven(text: string): string {
+  if (/^\s*</.test(text)) return '';
+  let said = text;
+  try { said = JSON.stringify(JSON.parse(text)); } catch { /* plain text */ }
+  return withoutHiddenText(said).replace(/\s+/g, ' ').trim().slice(0, 1_500);
+}
+
+/** The address of the next page when the API gives it in a header (RFC 8288), as many do for a plain list. */
+function nextInHeader(link: string | string[] | undefined): string | undefined {
+  for (const part of String(Array.isArray(link) ? link.join(',') : link ?? '').split(/,(?=\s*<)/)) {
+    const found = /<([^>]+)>[^,]*;\s*rel="?[^";]*\bnext\b/i.exec(part);
+    if (found) return found[1];
+  }
+  return undefined;
 }
 
 /** A short note for the request planner: the names of the person's own APIs, so a request about one is treated as an app task. */
@@ -685,25 +752,43 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
     try { key = await runtimeCredentialVault().open(context, vaultBinding(context, row), row.keyCiphertext); }
     catch { throw fail('The saved key for this API could not be opened. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409); }
   }
-  const secrets = [key];
-  if (row.authStyle === 'oauth2') {
-    const token = await oauthClientCredentialsToken(row, key);
-    secrets.push(token);
-    key = token;
+  const sealed = key, secrets = [key];
+  let kept = false;
+  const signIn = async (refused?: string) => {
+    const got = await oauthClientCredentialsToken(row, sealed, refused);
+    secrets.push(got.token);
+    ({ token: key, kept } = got);
+  };
+  if (row.authStyle === 'oauth2') await signIn();
+  const send = () => { const signed = applyCustomApiAuth(req, row.authStyle, row.authName, key); return sendCustomApiRequest(signed.url, req.method, signed.headers, req.body); };
+  let response = await send();
+  // A kept token can be withdrawn before its time. A 401 means that nothing was done, so the call is made with a new one.
+  if (response.statusCode === 401 && kept) { await signIn(key); response = await send(); }
+  // Only a read is asked again when the API is busy: a change is never sent twice by itself.
+  for (let tried = 1; op.consent === 'read' && op.method === 'GET'; tried += 1) {
+    const wait = waitBeforeAskingAgain(response.statusCode, response.headers ?? {}, tried);
+    if (wait === undefined || !(await store.reserveCall(row))) break;
+    await pauseFor(wait);
+    response = await send();
   }
-  const signed = applyCustomApiAuth(req, row.authStyle, row.authName, key);
-  const response = await sendCustomApiRequest(signed.url, req.method, signed.headers, req.body);
-  let text = response.text;
-  for (const secret of secrets) text = scrubSecret(text, secret);
-  if (row.authStyle === 'oauth2') { try { const saved = JSON.parse(secrets[0]!) as { clientSecret?: string }; if (saved.clientSecret) text = scrubSecret(text, saved.clientSecret); } catch { /* not JSON */ } }
+  if (row.authStyle === 'oauth2') { try { const saved = JSON.parse(sealed) as { clientSecret?: string }; if (saved.clientSecret) secrets.push(saved.clientSecret); } catch { /* not JSON */ } }
+  const clean = (value: string) => secrets.reduce((done, secret) => scrubSecret(done, secret), value);
+  const text = clean(response.text);
   key = '';
   if (response.statusCode >= 300 && response.statusCode < 400) {
     throw fail('Your API sent Xroga somewhere else, which Xroga does not follow. Check the address you saved.', 'CUSTOM_API_REDIRECT', 502);
   }
   if (response.statusCode < 200 || response.statusCode >= 300) {
-    throw fail(`Your API answered with error ${response.statusCode}.${plan.risk === 'read' ? '' : ' It may not have made the change.'}`, 'CUSTOM_API_HTTP_ERROR', 502);
+    const error = fail(`Your API answered with error ${response.statusCode}.${plan.risk === 'read' ? '' : ' It may not have made the change.'}`, 'CUSTOM_API_HTTP_ERROR', 502);
+    // The reason lets the request be corrected. For a change it also says that nothing happened, which only a plain refusal proves.
+    const refusal = response.statusCode >= 400 && response.statusCode < 500 && response.statusCode !== 408;
+    if (refusal || plan.risk === 'read') Object.assign(error, { providerMessage: `Error ${response.statusCode}. ${reasonGiven(text)}`.trim() });
+    throw error;
   }
   let data: unknown = text;
   if (/json/i.test(response.contentType) || /^\s*[[{]/.test(text)) { try { data = JSON.parse(text); } catch { /* plain text stays */ } }
+  // A plain list says only in a header that it goes on; it is put beside the list, where every other API has it.
+  const next = Array.isArray(data) ? nextInHeader(response.headers?.link) : undefined;
+  if (next) data = { items: data, next: clean(next) };
   return { statusCode: response.statusCode, data };
 }
