@@ -48,7 +48,22 @@
     "frontend/src/lib/computer/sketch.ts",
     "frontend/src/lib/computer/store.ts",
     "frontend/src/lib/computer/usbcache.test.ts",
-    "frontend/src/lib/workspaceEmptyComposer.test.ts"
+    "frontend/src/lib/workspaceEmptyComposer.test.ts",
+    "backend/src/ai/computerHistory.test.ts",
+    "backend/src/ai/computerHistory.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/routes/computerDevices.ts",
+    "frontend/src/components/settings/ComputerActivityCard.tsx",
+    "frontend/src/components/settings/DataAiSettingsPanel.tsx",
+    "frontend/src/components/terminal/WorkingElsewhere.tsx",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/computer/chatNote.test.ts",
+    "frontend/src/lib/computer/chatNote.ts",
+    "frontend/src/lib/computer/history.test.ts",
+    "frontend/src/lib/computer/history.ts",
+    "frontend/src/lib/work/leases.test.ts",
+    "frontend/src/lib/work/leases.ts",
+    "supabase/migrations/20261224150000_computer_operations.sql"
   ],
   "decisions": {
     "keep": [
@@ -67,10 +82,12 @@
     "rfc": null
   },
   "schemaImpact": {
-    "changed": false,
-    "migrations": [],
-    "rollout": "No database change.",
-    "rollback": "Revert the commits."
+    "changed": true,
+    "migrations": [
+      "supabase/migrations/20261224150000_computer_operations.sql"
+    ],
+    "rollout": "One new table for the record of computer tasks. Apply it before the API that writes to it. Not applied to production; needs the founder's yes.",
+    "rollback": "Revert the commits. The table can stay unused; nothing else reads it."
   },
   "securityImpact": {
     "auth": {
@@ -155,6 +172,6 @@
     "authenticatedE2e": "BLOCKED",
     "stagedSecurity": "NOT_APPLICABLE",
     "liveUrl": null,
-    "deployedSha": "1b5cc91d1e073ba17dc540a1ea6b3291566c356d"
+    "deployedSha": "e4606c9956e524d3b802f0ce6e590109cf705d43"
   }
 }
