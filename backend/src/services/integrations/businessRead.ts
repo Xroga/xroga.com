@@ -1,6 +1,7 @@
 import { playbookNamed, playbooksFor } from './appPlaybooks.js';
 import { type DataQuery, decoded, figures, joinPages, nextPage, QUERY_FORM, queryProblem, readable, runQuery, shapeOf, table, visible } from './resultData.js';
 import { itemsIn } from './newItems.js';
+import { lookOnly } from './sqlChange.js';
 import { withoutHiddenText } from '../../ai/hiddenText.js';
 import { appFileAddress, type ReceivedFile } from './appFiles.js';
 import { argumentGate, compactSchema } from './toolArguments.js';
@@ -41,7 +42,7 @@ import { boundedComposioGuidance, rankToolsBySkill } from './composioSkillGuidan
 
 const MAX_TOOL_CANDIDATES = 8;
 const MAX_SCHEMA_CHARS = 6_000;
-const MAX_ARGUMENT_CHARS = 20_000;
+const MAX_ARGUMENT_BYTES = 120_000;
 const MAX_EVIDENCE_CHARS = 60_000;
 
 const SAFE_READ_TOKENS =
@@ -426,10 +427,10 @@ function validateArguments(
 
   try {
     return (
-      JSON.stringify(
+      Buffer.byteLength(JSON.stringify(
         value,
-      ).length <=
-      MAX_ARGUMENT_CHARS
+      )) <=
+      MAX_ARGUMENT_BYTES
     );
   } catch {
     return false;
@@ -1250,11 +1251,11 @@ async function readOnce(
 
         skill: skillGuidance.skill,
 
-        referenceEvidence: input.referenceEvidence?.slice(0, 3).map((item) => ({
+        referenceEvidence: input.referenceEvidence?.map((item) => ({
           sourceRequest: item.sourceRequest,
           toolkit: item.toolkit.slice(0, 100),
           toolSlug: item.toolSlug.slice(0, 160),
-          data: item.data.slice(0, 8_000),
+          data: item.data,
         })),
 
         next: input.next,
@@ -1311,7 +1312,7 @@ async function readOnce(
             one.toolSlug,
 
           arguments:
-            one.arguments,
+            lookOnly(selectedTool, one.arguments),
         },
       )).catch((error: unknown) => { throw refusedRead(error, one); });
 

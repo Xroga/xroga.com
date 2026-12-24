@@ -5,6 +5,7 @@ import { readResearchResult, workspaceResearchConfirmationView } from '../servic
 import { publicWorkspaceResearchAnswer } from '../ai/researchAnswer.js';
 import {readModelResult} from '../services/integrations/modelResult.js';
 import {isTerminalModelFailure} from '../ai/providerRuntime.js';
+import { prepareAttachments } from '../ai/attachments.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import {
   Buffer,
@@ -75,8 +76,7 @@ import {
 } from '../services/integrations/businessAction.js';
 import { appFileAddress, type ReceivedFile } from '../services/integrations/appFiles.js';
 
-import {
-} from '../services/integrations/businessWorkflow.js';
+import { appStepsIn, talkText, tellRead } from '../services/integrations/appSteps.js';
 
 import { connectionCardMarkdown } from '../services/integrations/businessConnectionUi.js';
 
@@ -234,12 +234,17 @@ function displayToolkitName(
     .join(' ');
 }
 
-function businessWorkflowProgressMarkdown(progress: BusinessWorkflowProgress): string {
+/** `began`: the first word on this run. A later one tells only what is new: the step just approved and what followed it. */
+async function businessWorkflowProgressMarkdown(context: ReturnType<typeof requireTenantContext>, progress: BusinessWorkflowProgress, began = false): Promise<string> {
   const parts: string[] = [];
   const { run } = progress;
-  for (const outcome of run.outcomes) {
-    const excerpt = outcome.data.slice(0, 3_000).replace(/`/g, 'ʼ');
-    parts.push(`**${outcome.request}** — ${outcome.kind === 'read' ? 'read from' : 'completed in'} ${displayToolkitName(outcome.toolkit)}.\n\n\`\`\`text\n${excerpt}\n\`\`\``);
+  const since = began ? 0 : Math.max(0, ...run.outcomes.filter((outcome) => outcome.kind === 'action').map((outcome) => outcome.stepIndex));
+  const news = run.outcomes.filter((outcome) => outcome.stepIndex >= since);
+  // What was only looked up for a later step is not shown as data; the review of that step shows what became of it.
+  const told = await Promise.all(news.map((outcome) => (outcome.kind === 'read' && outcome.stepIndex >= run.lastDependent ? tellRead(context, outcome) : undefined)));
+  for (const [index, outcome] of news.entries()) {
+    parts.push(`- ${outcome.request} — ${outcome.kind === 'read' ? 'read from' : 'done in'} ${displayToolkitName(outcome.toolkit)}`);
+    if (told[index]) parts.push(told[index]!);
   }
   const pending = progress.pendingRead ?? progress.pendingAction;
   if (pending?.status === 'connection_required') {
@@ -272,7 +277,13 @@ function businessWorkflowProgressMarkdown(progress: BusinessWorkflowProgress): s
     parts.push('All requested workflow steps completed.');
   }
   parts.push(`[Open workflow](/dashboard/workflows/${encodeURIComponent(run.id)}) · Workflow ID: ${run.id}`);
-  return parts.join('\n\n');
+  return parts.join('\n\n').replace(/^(- .*)\n\n(?=- )/gm, '$1\n');
+}
+
+/** The person's own files, as untrusted data for the choice of what to look up in an app. */
+async function attachedEvidence(attachments: unknown, question: string) {
+  const { documentBlock } = await prepareAttachments(attachments, { maxDocChars: 100_000, question });
+  return documentBlock ? [{ sourceRequest: 'Files the person attached to this message', toolkit: 'attached-files', toolSlug: 'ATTACHED_FILES', data: documentBlock }] : undefined;
 }
 
 function buildBusinessEvidence(
@@ -817,59 +828,54 @@ router.post(
       }
 
       /*
-       * Attachment analysis uses a separate
-       * vision/document trust boundary.
-       *
-       * Do not let uploaded content silently
-       * become instructions for a connected
-       * app read. An action may take the files
-       * themselves: they are bound to its exact
-       * approval and are data to its planner.
+       * A message can hold several jobs: read here, then act there, or two actions. Each becomes its own saved step, with its
+       * own approval. What an app returned is handed to the next step as data, never as an instruction, and an action built
+       * from it is always shown to the person before it runs.
        */
-      if (
-        requiresBusinessRead &&
-        attachments?.length
-      ) {
-        throw new RuntimeFailure(
-          'CAPABILITY_UNSUPPORTED',
-
-          'Xroga Connect cannot combine uploaded attachments with a connected-app read in the same step yet. Please ask for the app data and the attachment separately.',
-
-          {
-            status:
-              422,
-
-            retryable:
-              false,
-          },
-        );
-      }
-
-      /*
-       * An ambiguous read-then-act workflow cannot promote untrusted
-       * retrieved content into instructions for a mutation.
-       *
-       * Keep the single-turn mutation lane
-       * limited to explicit actions whose
-       * arguments come from the user request.
-       */
-      if (
-        requiresBusinessRead &&
-        requiresBusinessAction
-      ) {
-        throw new RuntimeFailure(
-          'CAPABILITY_UNSUPPORTED',
-
-          'Xroga Connect could not safely separate the connected-app read and action in this request. Ask for the data first, then specify the exact action and targets. No action was executed.',
-
-          {
-            status:
-              422,
-
-            retryable:
-              false,
-          },
-        );
+      let single: { stop: () => void; prepared: ReturnType<typeof prepareBusinessAction> } | undefined;
+      if (requiresBusinessAction) {
+        const context = requireTenantContext(req.tenantContext);
+        const { publicWebQuery, publicWebQueries } = semanticGoal.data;
+        const queries = [publicWebQuery, ...(publicWebQueries ?? [])].filter((query): query is string => Boolean(query?.trim()));
+        // Most messages hold one action, so it is prepared beside this question and nobody waits for it. Preparing changes nothing.
+        if (!requiresBusinessRead && !queries.length) {
+          const stop = new AbortController();
+          const files = attachments?.length ? await (await import('../services/integrations/appFiles.js')).attachedFiles(attachments) : undefined;
+          const prepared = prepareBusinessAction({ userId, tenantContext: context, useCase: message.trim(), signal: stop.signal, ...(files ? { files } : {}) });
+          prepared.catch(() => undefined);
+          single = { stop: () => stop.abort(), prepared };
+        }
+        const talk = talkText(history);
+        const orNothing = (error: unknown) => {
+          if (isTerminalModelFailure(error)) { single?.stop(); throw error; }
+          return null;
+        };
+        const [split, facts] = await Promise.all([
+          appStepsIn(context, message.trim(), talk).catch(orNothing),
+          queries.length ? (await import('../ai/subAgentService.js')).searchesFor(queries, { context, userId }).catch(orNothing) : null,
+        ]);
+        // Web findings and the conversation can hold anybody's text, so they are data, and each action made with them is shown first.
+        const known = [facts && `Found on the public web:\n${facts}`, split?.needsTalk && `Earlier in this conversation:\n${talk}`].filter(Boolean).join('\n\n');
+        if (split && (split.steps.length > 1 || split.steps[0]!.kind === 'read' || known || split.rest)) {
+          single?.stop();
+          let workflow: BusinessWorkflowProgress;
+          try {
+            workflow = await createBusinessWorkflowRun(context, message.trim(), split.steps, known ? { toolkit: 'xroga', toolSlug: 'GIVEN_FACTS', data: known } : undefined,
+              attachments?.length ? await (await import('../services/integrations/appFiles.js')).attachedFiles(attachments) : undefined);
+          } catch (error) {
+            throw businessRuntimeFailure(error, 'Xroga could not finish every step of this request. An earlier step may already be done, so check the app before asking again.');
+          }
+          return res.json({
+            response: await businessWorkflowProgressMarkdown(context, workflow, true) + (split.rest ? `\n\nThe other part of your request comes next:\n\n\`\`\`choices\n${split.rest.replace(/\s+/g, ' ').replace(/`/g, 'ʼ')}\n\`\`\`` : ''),
+            intent: `business_workflow_${workflow.run.status}`,
+            usage: usageToTokenUsage(await getUsage(userId)),
+            webSources: [],
+            engine: 'xroga',
+            businessAction: true,
+            businessActionConfirmationRequired: workflow.run.status === 'awaiting_confirmation',
+            businessWorkflowRunId: workflow.run.id,
+          });
+        }
       }
 
       /*
@@ -889,7 +895,7 @@ router.post(
 
         try {
           prepared =
-            await prepareBusinessAction(
+            await (single?.prepared ?? prepareBusinessAction(
               {
                 userId,
                 tenantContext:requireTenantContext(req.tenantContext),
@@ -900,7 +906,7 @@ router.post(
 
                 ...(attachments?.length ? { files: await (await import('../services/integrations/appFiles.js')).attachedFiles(attachments) } : {}),
               },
-            );
+            ));
         } catch (error) {
           throw businessRuntimeFailure(
             error,
@@ -1247,6 +1253,9 @@ router.post(
                 useCase:
                   message
                     .trim(),
+
+                // The file helps to choose what to look up, as data. The answer itself reads the whole file beside the app's data.
+                ...(attachments?.length ? { referenceEvidence: await attachedEvidence(attachments, message) } : {}),
               },
             );
         } catch (error) {
@@ -1905,7 +1914,7 @@ router.post('/business-workflows/:id/resume', async (req: AuthRequest, res) => {
   if (!userId) return res.status(401).json({ error: 'Sign in required', code: 'UNAUTHORIZED' });
   try {
     const progress = await resumeBusinessWorkflowAfterSetup(requireTenantContext(req.tenantContext), String(req.params.id ?? ''));
-    return res.json({ workflow: progress.run, response: businessWorkflowProgressMarkdown(progress), confirmation: progress.confirmation ?? null });
+    return res.json({ workflow: progress.run, response: await businessWorkflowProgressMarkdown(requireTenantContext(req.tenantContext), progress), confirmation: progress.confirmation ?? null });
   } catch {
     return res.status(409).json({ error: 'Workflow could not resume; check its current state before retrying.', code: 'BUSINESS_WORKFLOW_RESUME_FAILED' });
   }
@@ -2078,7 +2087,7 @@ router.post(
             (confirmation.toolkit !== 'xroga-native-research' && confirmation.risk === 'read' && !continuation
               ? confirmedReadResultMarkdown(result.execution.resultText)
               : '') +
-            (continuation ? `\n\n${businessWorkflowProgressMarkdown(continuation)}` : '') +
+            (continuation ? `\n\n${await businessWorkflowProgressMarkdown(requireTenantContext(req.tenantContext), continuation)}` : '') +
             (continuationNeedsAttention ? '\n\nThe external action completed, but Xroga could not advance the saved workflow. Check the workflow status before doing anything else.' : ''),
 
           workflowRunId: continuation?.run.id ?? null,

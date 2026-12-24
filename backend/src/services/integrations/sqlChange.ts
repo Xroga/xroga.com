@@ -2,7 +2,7 @@
  * A connected database is asked through one tool, such as RUN_SQL_QUERY, and its name says "query" whether the SQL looks or
  * deletes. So the SQL itself decides: a statement that changes something is never a read, and goes through the approval of a
  * change. (Idea of the Supabase MCP server's destructive SQL check, Apache-2.0; written here.) A SELECT that calls a
- * function which changes data cannot be seen from its text.
+ * function which changes data cannot be seen from its text, so the database is asked to refuse it (`lookOnly`).
  */
 const NAMED = /sql|quer(?:y|ies)|statement|command|script/i;
 const KIND = String.raw`(?:(?:or\s+replace|global|local|temp|temporary|unlogged|unique|materialized|recursive|foreign|event|constraint)\s+)*(?:table|view|index|schema|database|function|procedure|trigger|type|domain|sequence|extension|policy|role|user|group|publication|subscription|server|rule|aggregate|operator|cast|column|system|default|warehouse|stage|pipe|task|stream|dataset|collection|keyspace|dictionary|statistics|owned|text\s+search|access\s+method|tablespace|language|collation|conversion)\b`;
@@ -101,5 +101,18 @@ export function argumentsChangeData(slug: string, value: unknown): boolean {
   return look(value, '', 0);
 }
 
+/** A read is sent with the tool's own look-only switch on, where it has one. Then the database itself refuses a change, also
+ * one that is hidden in a function, and the refusal says so. */
+export function lookOnly(tool: { inputSchema?: Record<string, unknown> }, args: Record<string, unknown>): Record<string, unknown> {
+  const field = (tool.inputSchema?.properties as Record<string, { type?: unknown } | undefined> | undefined)?.read_only;
+  return field?.type === 'boolean' && takesQuery(args) ? { ...args, read_only: true } : args;
+}
+const takesQuery = (args: Record<string, unknown>) => Object.entries(args).some(([key, value]) => typeof value === 'string' && NAMED.test(key));
+
 /** The risk of one exact call: the tool's own class, unless what it is given changes data. */
 export const riskOfCall = <T extends string>(risk: T, slug: string, args: unknown): T | 'destructive' => (risk === 'read' && argumentsChangeData(slug, args) ? 'destructive' : risk);
+
+/** The risk of a call the person asked for as a change. SQL such as SELECT archive_old() changes data through a function, which its
+ * text does not show. It was turned away as "only a read"; now it asks the person, as every change of this kind does. */
+export const riskOfChange = <T extends string>(risk: T, tool: { slug: string; inputSchema?: Record<string, unknown> }, args: Record<string, unknown>): T | 'destructive' =>
+  (risk === 'read' && takesSql(tool) && takesQuery(args) ? 'destructive' : riskOfCall(risk, tool.slug, args));

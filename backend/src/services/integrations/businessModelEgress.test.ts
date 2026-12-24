@@ -149,5 +149,8 @@ test('SQL that deletes never runs as a read, and as a change it is prepared for 
   f.state.lane='action';const change=await f.call();
   assert.equal(change.status,'ready');
   if(change.status==='ready'){assert.equal((change.plan as {risk:string}).risk,'destructive');assert.equal(change.plan.requiresConfirmation,true);}
-  f.state.sql='select * from orders';assert.equal((await f.call()).status,'unavailable');
+  // Text that only looks something up can still change data through a function, so asked for as a change it waits for the person too.
+  f.state.sql='select archive_old()';const hidden=await f.call();assert.equal(hidden.status,'ready');
+  if(hidden.status==='ready'){assert.equal((hidden.plan as {risk:string}).risk,'destructive');assert.equal(hidden.plan.requiresConfirmation,true);}
+  assert.equal(f.state.readExecutions,0);
 });

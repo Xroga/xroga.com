@@ -1,4 +1,4 @@
-import { riskOfCall, takesSql } from './sqlChange.js';
+import { riskOfChange, riskOfCall, takesSql } from './sqlChange.js';
 import { argumentGate, compactSchema } from './toolArguments.js';
 import { schemaWithFiles, withFiles, type AppFile } from './appFiles.js';
 import { prepareAttachments } from '../../ai/attachments.js';
@@ -57,7 +57,8 @@ import {
 
 const MAX_TOOL_CANDIDATES = 10;
 const MAX_SCHEMA_CHARS = 7_500;
-const MAX_ARGUMENT_CHARS = 24_000;
+/** What one app call can carry, in bytes: just under the size of a request to the connection service. A long document fits. */
+const MAX_ARGUMENT_BYTES = 120_000;
 const MAX_RESULT_CHARS = 60_000;
 
 /** Financial mutations always need a separate, exact-action confirmation. */
@@ -400,10 +401,10 @@ function validateArguments(
     const valid = canonicalAuthorityValue(value);
     if (containsUnsafeKeys(valid)) return false;
     return (
-      JSON.stringify(
+      Buffer.byteLength(JSON.stringify(
         valid,
-      ).length <=
-      MAX_ARGUMENT_CHARS
+      )) <=
+      MAX_ARGUMENT_BYTES
     );
   } catch {
     return false;
@@ -723,7 +724,7 @@ async function selectActionToolAndArguments(
                     valid: false,
 
                     error:
-                      'arguments must be a small safe JSON object.',
+                      'arguments must be a plain JSON object of at most 120 KB.',
                   };
                 }
 
@@ -1287,11 +1288,11 @@ export async function prepareBusinessAction(
 
         skill: skillGuidance.skill,
 
-        referenceEvidence: input.referenceEvidence?.slice(0, 3).map((item) => ({
+        referenceEvidence: input.referenceEvidence?.map((item) => ({
           sourceRequest: item.sourceRequest,
           toolkit: item.toolkit.slice(0, 100),
           toolSlug: item.toolSlug.slice(0, 160),
-          data: item.data.slice(0, 8_000),
+          data: item.data,
         })),
         tools:
           orderedTools.map((tool) => ({ ...tool, inputSchema: schemaWithFiles(tool.inputSchema, files.map((file) => file.name)).schema as Record<string, unknown> | undefined })),
@@ -1360,7 +1361,7 @@ export async function prepareBusinessAction(
   }
 
   // A tool that runs SQL is a read by its name; the SQL it is given decides what this call is.
-  const callRisk = riskOfCall(details.risk, selected.slug, selection.arguments);
+  const callRisk = riskOfChange(details.risk, selected, selection.arguments);
   if (
     callRisk ===
     'read'
@@ -1374,7 +1375,8 @@ export async function prepareBusinessAction(
     };
   }
 
-  let chosen = selection.arguments;
+  // A change is not sent with the look-only switch on: the database would refuse what the person approved.
+  let chosen = callRisk !== details.risk && selection.arguments.read_only === true ? { ...selection.arguments, read_only: false } : selection.arguments;
   if (!input.fixedSelection) {
     const schema = selected.inputSchema ?? details.inputSchema;
     const placed = withFiles(input.userId, schema, chosen, files);
@@ -1572,7 +1574,8 @@ export async function executePreparedBusinessAction(
     ? await pinnedCustomSlugClass(input.userId, input.plan.toolSlug, metadataContext) : undefined;
   const pinnedMatch = !!pinnedClass && (input.plan.risk === 'read' || input.plan.risk === 'write') && pinnedClass.kind === input.plan.risk;
   const details = pinnedMatch ? { ...fetchedDetails, risk: input.plan.risk }
-    : { ...fetchedDetails, risk: riskOfCall(fetchedDetails.risk, input.plan.toolSlug, input.plan.arguments) };
+    : { ...fetchedDetails, risk: input.plan.risk === 'read' ? riskOfCall(fetchedDetails.risk, input.plan.toolSlug, input.plan.arguments)
+      : riskOfChange(fetchedDetails.risk, fetchedDetails, input.plan.arguments) };
 
   if (
     details.deprecated

@@ -5,7 +5,7 @@ import { isComposioConfigured, upsertComposioTriggerForUser,resolveComposioTrigg
 import { composioWebhookSecret } from './composioWebhookSecret.js';
 import {prepareComposioControl,requireComposioControl,type ComposioControlAdmission,type ComposioControlPending} from './composioControl.js';
 import { splitExplicitBusinessWorkflow, type BusinessWorkflowStep } from './businessWorkflow.js';
-import { createBusinessWorkflowRun } from './businessWorkflowRuns.js';
+import { MAX_HANDED_ON, createBusinessWorkflowRun } from './businessWorkflowRuns.js';
 
 export interface BusinessAutomationRule {
   id: string;
@@ -224,7 +224,7 @@ export async function handleBusinessAutomationTrigger(input: {
   if (error) throw new Error('Triggered automation could not be loaded.');
   if (!validRule(data)) return;
   const eventData = JSON.stringify(input.payload ?? {});
-  if (eventData.length > 8_000) throw new Error('Trigger data is too large for a bounded workflow.');
+  if (eventData.length > MAX_HANDED_ON) throw new Error('Trigger data is too large for a bounded workflow.');
   await launchRule(data, `trigger:${input.eventKey}`, { toolkit: input.triggerSlug.split('_')[0]?.toLowerCase() ?? 'app', toolSlug: input.triggerSlug, data: eventData });
 }
 
