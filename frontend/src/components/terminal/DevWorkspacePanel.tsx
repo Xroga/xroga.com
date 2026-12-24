@@ -486,7 +486,7 @@ export function DevWorkspacePanel({
           {projectFiles.length ? (
             <button
               type="button"
-              onClick={() => void downloadProject(projectName || 'project', projectFiles, buildId ? builds.view(buildId).session?.upload?.id : undefined)}
+              onClick={() => void downloadProject(projectName || 'project', projectFiles, buildId ? builds.view(buildId).session?.upload?.id : undefined, buildId ? builds.view(buildId).session?.removed : undefined)}
               className="p-1.5 rounded-md text-[var(--muted)] hover:text-[var(--foreground)]"
               aria-label="Download project as ZIP"
               title="Download project (ZIP)"

@@ -400,7 +400,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
           await keep({ files, removed: gone, written: [...new Set([...(session.written ?? []), ...Object.keys(written)])], notes: undefined, looked: undefined });
           continue;
         }
-        if (!Object.keys(files).length) { await keep({ status: 'needs_reader', question: 'No files were written. Try again, or describe the request differently.' }); return session; }
+        if (!Object.keys(files).length) { await keep({ status: 'needs_reader', question: gone?.length ? 'That would delete every file there is, so nothing was changed. Say which files should stay.' : 'No files were written. Try again, or describe the request differently.' }); return session; }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ status: 'checking', files, removed: gone, plan, unapplied, notes: undefined, looked: undefined, written: undefined });
       } else if (session.status === 'checking') {
