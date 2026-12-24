@@ -200,17 +200,19 @@ export function filesGiven(data: unknown): Array<{ url: string; name: string; mi
 
 export interface ReceivedFile { name: string; mimeType: string; text: string; id: string }
 /** Fetches what an app gave back, reads its words, and keeps it a short time for the person to download. */
-export async function receiveFiles(data: unknown, signal?: AbortSignal, get: typeof boundedPublicGet = boundedPublicGet): Promise<ReceivedFile[]> {
-  const files = await Promise.all(filesGiven(data).slice(0, 10).map(async (one): Promise<ReceivedFile | undefined> => {
+export async function receiveFiles(data: unknown, signal?: AbortSignal, get: typeof boundedPublicGet = boundedPublicGet, inside: readonly AppFile[] = []): Promise<ReceivedFile[]> {
+  const keep = async (one: AppFile): Promise<ReceivedFile> => {
+    const id = randomBytes(32).toString('base64url'), file = { ...one, name: cleanName(one.name) };
+    hold(`out:${id}`, file);
+    const read = await prepareAttachments([{ url: `data:${file.mimeType};base64,${file.bytes.toString('base64')}`, name: file.name, mimeType: file.mimeType }]);
+    return { name: file.name, mimeType: file.mimeType, id, text: read.documents[0]?.text ?? '' };
+  };
+  const files = await Promise.all([...filesGiven(data).slice(0, 10).map(async (one): Promise<ReceivedFile | undefined> => {
     try {
       const got = await get(one.url, { maxBytes: MAX_FILE, timeoutMs: 20_000, maxRedirects: 0, ...(signal ? { signal } : {}) });
-      if (got.statusCode >= 400) return undefined;
-      const bytes = Buffer.from(got.bytes), id = randomBytes(32).toString('base64url');
-      hold(`out:${id}`, { name: one.name, mimeType: one.mimeType, bytes });
-      const read = await prepareAttachments([{ url: `data:${one.mimeType};base64,${bytes.toString('base64')}`, name: one.name, mimeType: one.mimeType }]);
-      return { name: one.name, mimeType: one.mimeType, id, text: read.documents[0]?.text ?? '' };
+      return got.statusCode >= 400 ? undefined : await keep({ name: one.name, mimeType: one.mimeType, bytes: Buffer.from(got.bytes) });
     } catch { signal?.throwIfAborted(); return undefined; }
-  }));
+  }), ...inside.filter((one) => one.bytes.length <= MAX_FILE).map((one) => keep(one).catch(() => undefined))]);
   return files.flatMap((one) => one ?? []);
 }
 export const appFileAddress = (file: Pick<ReceivedFile, 'id'>): string =>

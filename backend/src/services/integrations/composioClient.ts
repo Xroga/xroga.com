@@ -3201,15 +3201,17 @@ async function executeDiscoveredComposioTool(
     });
   }
   const { receiveFiles } = await import('./appFiles.js');
-  const files = response.error ? [] : await receiveFiles(response.data, signal);
+  const { openMcpAnswer } = await import('./mcpAnswer.js');
+  const opened = response.error ? undefined : openMcpAnswer(response.data), problem = response.error || opened?.failed, answer = opened ? opened.data : response.data;
+  const files = problem ? [] : await receiveFiles(answer, signal, undefined, opened?.files);
   // Both read and write result paths can feed a user response or model prompt.
   // Whitelist the DTO and redact credential-bearing fields before either path.
   // The full response digest remains private receipt evidence, not raw content.
   return {
-    data: redactOperationsValue(response.data ?? {}, 'tool_output'),
+    data: redactOperationsValue(answer ?? {}, 'tool_output') as Record<string, unknown>,
     resultDigest: createHash('sha256').update(JSON.stringify(response.data ?? {})).digest('hex'),
     ...(files.length ? { files: files.map((file) => ({ ...file, text: String(redactOperationsValue(file.text, 'tool_output')) })) } : {}),
-    ...(response.error ? { error: typeof response.error === 'string' ? String(redactOperationsValue(response.error, 'tool_output')) : 'Provider returned an error' } : {}),
+    ...(problem ? { error: typeof problem === 'string' ? String(redactOperationsValue(problem, 'tool_output')) : 'Provider returned an error' } : {}),
     ...(typeof response.log_id === 'string' && /^[A-Za-z0-9_-]{1,160}$/.test(response.log_id)
       && redactOperationsValue(response.log_id, 'tool_output') === response.log_id ? { log_id: response.log_id } : {}),
   };
