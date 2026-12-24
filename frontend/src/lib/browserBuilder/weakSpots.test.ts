@@ -60,3 +60,24 @@ test('only what a change brings in is reported', () => {
   assert.equal(now.length, 1);
   assert.match(now[0]!, /^a\.js \(line 4\) runs a command/);
 });
+
+test('a value is followed into functions, also those of other files', () => {
+  const found = (files: Record<string, string>, base?: Record<string, string>) => newWeakSpots(files, base);
+  const net = "import { exec } from 'node:child_process';\nexport const ping = async (times: number, host: string) => {\n  const line = `ping -c ${Number(times)} ${host}`;\n  return exec(line);\n};\nexport function fixed(host) { if (!HOSTS.includes(host)) return; exec(`ping ${host}`); }";
+  const route = "import { ping as reach, fixed } from '../lib/net';\napp.get('/p', (req, res) => {\n  const { host } = req.query;\n  fixed(host);\n  reach(2, host);\n});";
+  const one = found({ 'src/routes/p.ts': route, 'src/lib/net.ts': net });
+  assert.equal(one.length, 1);
+  assert.match(one[0]!, /^src\/routes\/p\.ts \(line 5\) hands a value a person sends to reach in src\/lib\/net\.ts, which runs a command/);
+  assert.deepEqual(found({ 'src/routes/p.ts': route.replace('reach(2, host)', 'reach(host, "a.test")'), 'src/lib/net.ts': net }), [], 'the harmless value of the same function');
+  assert.equal(found({ 'src/routes/p.ts': route }, { 'src/lib/net.ts': net }).length, 1, 'the function was there before');
+  assert.deepEqual(found({ 'src/routes/p.ts': `${route}\n// more`, 'src/lib/net.ts': net }, { 'src/routes/p.ts': route, 'src/lib/net.ts': net }), [], 'not this change');
+  // Two steps, a whole module and a default export.
+  assert.equal(found({ 'a.js': "const store = require('./store');\napp.get('/f', (req, res) => res.send(store.load(req.query.name)));", 'store.js': "const { read } = require('./disk');\nfunction load(name) { return read(name); }\nmodule.exports = { load };", 'disk.js': "function read(name) {\n  return fs.readFileSync('./data/' + name);\n}\nmodule.exports = { read };" }).length, 1);
+  assert.equal(found({ 'app/api/route.ts': "import grab from '@/lib/grab';\nexport async function POST(request: Request) {\n  const { url } = await request.json();\n  return grab(url);\n}", 'src/lib/grab.ts': 'export default async function grab(address: string): Promise<Response> {\n  return fetch(address);\n}' }).length, 1);
+  assert.deepEqual(found({ 'a.ts': "import { city } from './w';\nconst x = city(req.query.city);", 'w.ts': 'export const city = (name: string) => fetch(`https://api.test/${encodeURIComponent(name)}`);' }), []);
+  // Python, and a function of the file itself.
+  assert.equal(found({ 'app/main.py': "from app.tools import convert\n\n@app.get('/c')\ndef c():\n    name = request.args.get('name')\n    return convert(name)\n", 'app/tools.py': "import os\n\ndef convert(name, size=10):\n    os.system(f'convert {name}')\n\ndef other():\n    pass\n" }).length, 1);
+  assert.equal(found({ 's.js': "function show(text) { box.innerHTML = '<b>' + text + '</b>'; }\nshow(new URLSearchParams(location.search).get('q'));" }).length, 1);
+  // A loop of files ends.
+  assert.deepEqual(found({ 'a.js': "import { b } from './b';\nexport function a(x) { return b(x); }\na(req.query.x);", 'b.js': "import { a } from './a';\nexport function b(x) { return a(x); }\nexec('ls');" }), []);
+});
