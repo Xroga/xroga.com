@@ -549,9 +549,26 @@ def read_job(job):
         stands = not answer['working'] and standing(job)
         if stands:
             answer['stands'] = stands
+        if answer['working']:
+            if not job.get('back'):
+                # A long job steps behind what the person does; on a computer nobody else uses it runs as fast as before.
+                job['back'] = True
+                with contextlib.suppress(OSError):
+                    os.setpriority(os.PRIO_PGRP, job['process'].pid, 5)
+            if time.time() - job.get('room_at', 0) >= 2:
+                job['room_at'], job['tight'] = time.time(), tight(memory())
+            if job.get('tight'):
+                answer['tight'] = job['tight']
+    notes = []
+    if code and not job.get('stopped') and (code in (137, -9) or re.search(r'(?i)out of memory|MemoryError|bad_alloc|cannot allocate memory|malloc of size \d+ failed', said)):
+        notes.append('Memory may have run out: %d of %d MB are free now. Do the same work with less of it held at once (smaller pieces, tiles or fewer workers), and the finished result at full quality.' % memory()[:2])
+    if not job.get('boxed'):
+        with contextlib.suppress(Exception):
+            notes.append(server_note(job, said))
     why = job.get('boxed') and sandbox_why(said, job.get('network'))
-    if why:
-        answer['note'] = why
+    notes = [note for note in notes + [why] if note]
+    if notes:
+        answer['note'] = ' '.join(notes)
     return answer
 
 
@@ -661,6 +678,7 @@ def wait_job(job, milliseconds):
 
 
 def stop_tree(job):
+    job['stopped'] = True
     if job['process'].poll() is None:
         try:
             os.killpg(job['process'].pid, signal.SIGKILL)
@@ -755,7 +773,137 @@ def sh(command, seconds=20):
         return ''
 
 
+def memory():
+    """Free and whole memory in MB, and whether the system itself says it is short of it."""
+    free = whole = 0
+    short = False
+    if MAC:
+        whole = int(sh(['sysctl', '-n', 'hw.memsize']) or 0) >> 20
+        said = sh(['vm_stat'])
+        page = int((re.search(r'page size of (\d+)', said) or [0, 4096])[1])
+        free = sum(int(n) for n in re.findall(r'Pages (?:free|inactive|speculative|purgeable):\s+(\d+)', said)) * page >> 20
+        short = sh(['sysctl', '-n', 'kern.memorystatus_vm_pressure_level']) in ('2', '4')
+    else:
+        try:
+            with open('/proc/meminfo') as lines:
+                rows = dict(line.split(':', 1) for line in lines)
+            free, whole = (int(rows[name].split()[0]) >> 10 for name in ('MemAvailable', 'MemTotal'))
+        except (OSError, KeyError, ValueError):
+            pass
+    return free, whole, short or bool(whole and free * 10 < whole)
+
+
+def tight(room):
+    free, whole, short = room
+    return 'Memory is nearly full: %d of %d MB free. Start nothing heavy beside this; do the rest in smaller pieces, with the finished result at full quality.' % (free, whole) if short else None
+
+
+def right_now():
+    """What is free at this moment, beside what the computer has (see Get-Now in windows.ps1)."""
+    now = {}
+    free, whole, _ = memory()
+    if whole:
+        now['freeMemoryMB'] = free
+    try:
+        now['processorPercent'] = min(100, round(100 * os.getloadavg()[0] / (os.cpu_count() or 1)))
+    except (OSError, AttributeError):
+        pass
+    charge = None
+    if MAC:
+        said = sh(['pmset', '-g', 'batt'])
+        charge = "'Battery Power'" in said and re.search(r'(\d+)%', said)
+        charge = charge and charge[1]
+    else:
+        for at in ('/sys/class/power_supply/BAT0', '/sys/class/power_supply/BAT1'):
+            try:
+                with open(at + '/status') as status, open(at + '/capacity') as capacity:
+                    if status.read().strip() == 'Discharging':
+                        charge = capacity.read().strip()
+                        break
+            except OSError:
+                pass
+    if charge:
+        now['onBatteryPercent'] = int(charge)
+    return now
+
+
+def folder_of(pid):
+    if not MAC:
+        try:
+            return os.readlink('/proc/%d/cwd' % pid)
+        except OSError:
+            return ''
+    return next((line[1:] for line in sh(['lsof', '-a', '-p', str(pid), '-d', 'cwd', '-Fn']).splitlines() if line.startswith('n')), '')
+
+
+def servers(folder=None, ports=None):
+    """The programs waiting for visitors that work in a folder or hold one of the ports, and whose they are (see Get-Servers in windows.ps1)."""
+    found = {}
+    if shutil.which('ss') and not MAC:
+        for line in sh(['ss', '-Hltnp']).splitlines():
+            for pid in re.findall(r'pid=(\d+)', line):
+                found.setdefault(int(pid), set()).add(int(line.split()[3].rpartition(':')[2]))
+    elif shutil.which('lsof'):
+        pid = 0
+        for line in sh(['lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fpn']).splitlines():
+            if line[0] == 'p':
+                pid = int(line[1:])
+            elif line[0] == 'n':
+                found.setdefault(pid, set()).add(int(line.rpartition(':')[2]))
+    mine = {str(job['process'].pid): number for number, job in STATE['jobs'].items() if job['process'].poll() is None}
+    out = []
+    for pid, held in sorted(found.items()):
+        if ports and not held & set(ports):
+            continue
+        if folder:
+            at = folder_of(pid)
+            # A server of the whole project also serves a folder inside it; one of the home folder or the system says nothing.
+            if at in ('', '/', HOME) or not (folder + '/').startswith(at.rstrip('/') + '/'):
+                continue
+        row = sh(['ps', '-o', 'pgid=,lstart=,comm=', '-p', str(pid)]).split(None, 6)
+        if len(row) == 7:
+            out.append({'ports': sorted(held), 'id': pid, 'name': os.path.basename(row[6]), 'command': mine.get(row[0]), 'group': row[0], 'since': ' '.join(row[2:5])})
+    return out
+
+
+def told_server(one):
+    return '%s on port %s (process %d, since %s, %s)' % (one['name'], ', '.join(map(str, one['ports'])), one['id'], one['since'],
+        'started by your command %d' % one['command'] if one['command'] else "not started by this connection, so it may be the person's")
+
+
+def server_note(job, text):
+    """Said once for each command: another server of the same project, or who holds the port it asked for."""
+    own = str(job['process'].pid)
+    if not job.get('port_told') and re.search(r'(?i)EADDRINUSE|address (is )?already in use|port \d+ is (already )?(in use|used|taken|allocated)', text):
+        job['port_told'] = True
+        ports = {int(n) for n in re.findall(r'(?i)(?:EADDRINUSE[^\r\n]*?:|\bport[ :]+|address already in use[^\r\n]*?:)(\d{2,5})\b', text)}
+        held = [one for one in servers(ports=ports) if one['group'] != own] if ports else []
+        if held:
+            return 'The port is held by %s. If it already serves this project, use it; otherwise take another port. Never end one that is not yours.' % '; '.join(map(told_server, held))
+    if not job.get('twin_told') and str(job.get('stands') or '').startswith('is listening'):
+        job['twin_told'] = True
+        at = next((folder for folder in (folder_of(pid) for pid in group_ids(own)) if folder not in ('', '/', HOME)), '')
+        others = [one for one in servers(at) if one['group'] != own] if at else []
+        if others:
+            return 'This project is served already by %s. Two servers of one project cost its memory twice: when they do the same work, go on with one and kill the one of yours that is not needed.' % '; '.join(map(told_server, others))
+    return None
+
+
+def group_ids(group):
+    return [int(line.split()[0]) for line in sh(['ps', '-axo', 'pid=,pgid=']).splitlines() if line.split()[1:] == [group]]
+
+
+HARDWARE = {}
+
+
 def hardware():
+    # Cannot change while this runs, and takes seconds to read on a Mac: read once.
+    if not HARDWARE:
+        HARDWARE.update(read_hardware())
+    return HARDWARE
+
+
+def read_hardware():
     cpu, cores, ram, gpus = '', os.cpu_count() or 0, 0, []
     if MAC:
         cpu = sh(['sysctl', '-n', 'machdep.cpu.brand_string']) or platform.processor()
@@ -1820,7 +1968,7 @@ def work(op, a):
         return {'system': 'macOS' if MAC else 'Linux', 'release': release, 'version': platform.release(), 'user': os.environ.get('USER', ''), 'home': HOME,
                 'mode': STATE['mode'], 'shell': 'bash', 'drives': [{'name': '/', 'freeBytes': disk.free, 'totalBytes': disk.total}],
                 'folders': {k: os.path.join(HOME, v) for k, v in names.items()},
-                'hardware': hardware(), 'note': 'Screen picture, window list, click and type work when the system tools named by selfcheck are present; recording is not available here.'}
+                'hardware': hardware(), 'now': right_now(), 'note': 'Screen picture, window list, click and type work when the system tools named by selfcheck are present; recording is not available here.'}
     if op == 'selfcheck':
         return selfcheck()
     if op == 'displays':

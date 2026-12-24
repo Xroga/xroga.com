@@ -589,6 +589,36 @@ public static int FullSpeed(System.IntPtr job) {
   }
   return done;
 }
+// While the person is using the computer, a long job steps behind what they do: the same video was made in 3.9 s instead of 3.8 s
+// and the longest hitch of a small program beside it fell from 15 ms to 7 ms (measured 2026-12-24). Only a program at the ordinary
+// place is moved, and only one that was moved is put back.
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint GetPriorityClass(System.IntPtr process);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool SetPriorityClass(System.IntPtr process, uint what);
+public static int StepBack(System.IntPtr job, bool back) {
+  int done = 0;
+  foreach (int id in JobPrograms(job)) {
+    System.IntPtr process = OpenProcess(0x1200, false, id);
+    if (process == System.IntPtr.Zero) continue;
+    try { if (GetPriorityClass(process) == (back ? 0x20u : 0x4000u) && SetPriorityClass(process, back ? 0x4000u : 0x20u)) done++; } finally { CloseHandle(process); }
+  }
+  return done;
+}
+// The most memory everything a command started has held together, in bytes.
+public static long JobPeak(System.IntPtr job) {
+  int size = System.IntPtr.Size == 8 ? 144 : 112; System.IntPtr into = System.Runtime.InteropServices.Marshal.AllocHGlobal(size);
+  try { return QueryInformationJobObject(job, 9, into, size, System.IntPtr.Zero) ? (long)System.Runtime.InteropServices.Marshal.ReadIntPtr(into, size - System.IntPtr.Size) : 0; } finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(into); }
+}
+// How the computer is doing at this moment, asked of Windows itself: takes no measurable time.
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] public struct Room { public uint size, load; public ulong total, free, pages, pagesFree, own, ownFree, more; }
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref Room into);
+// Free and whole memory, then free and whole memory with the page file, in MB.
+public static long[] Memory() { Room m = new Room(); m.size = 64; if (!GlobalMemoryStatusEx(ref m)) return null; return new long[] { (long)(m.free >> 20), (long)(m.total >> 20), (long)(m.pagesFree >> 20), (long)(m.pages >> 20) }; }
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+public static long[] Times() { long i, k, u; return GetSystemTimes(out i, out k, out u) ? new long[] { i, k + u } : null; }
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] public struct Power { public byte plugged, flag, percent, saver; public int left, full; }
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool GetSystemPowerStatus(out Power into);
+// The charge in percent while running from the battery, otherwise -1.
+public static int Battery() { Power p; return GetSystemPowerStatus(out p) && p.plugged == 0 && p.percent <= 100 ? p.percent : -1; }
 public struct Last { public uint size; public uint time; }
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref Last info);
 public static uint LastInput() { Last i = new Last(); i.size = 8; GetLastInputInfo(ref i); return i.time; }
@@ -1732,6 +1762,7 @@ function Read-Job($job) {
   }
   if (-not $job.process.HasExited -and -not $job.left) { $job.left = Get-LeftOpen $job }
   if ($job.left -and -not $job.process.HasExited) {
+    if ($job.back) { $null = [Xroga.Mouse]::StepBack($job.group, $false); $job.back = $false }
     return @{ id = $job.id; running = $false; exitCode = $null; leftOpen = @($job.left); output = (Hide-Secrets $text)
       note = "The command itself has finished. $(@($job.left) -join ', '), which it opened, is still open and keeps its last output back: check the result itself (the file it made). An open program is not unfinished work; if it is an installer still working, wait {process, gone:true}." }
   }
@@ -1747,11 +1778,27 @@ function Read-Job($job) {
   # A recording leaves notes beside the video that nobody asked for.
   if ($done -and $job.video) { foreach ($extra in '.events.jsonl', '.metadata.json') { Remove-Item -LiteralPath ($job.video + $extra) -Force -ErrorAction SilentlyContinue } }
   if ($done) { $code = $job.process.ExitCode }
+  $notes = @()
   $answer = @{ id = $job.id; running = -not $done; exitCode = $code; output = (Hide-Secrets $text) }
   # Also what it has started since: a render begun by a script is a program of its own.
   if (-not $done) { Set-FullSpeed $job }
   if (-not $done) { $answer.working = Test-Working $job; $stands = Get-Standing $job; if ($stands) { $answer.stands = $stands } }
-  if ($job.sandbox) { $why = Get-SandboxWhy $text $job.network; if ($why) { $answer.note = $why } }
+  if ($job.group) {
+    $m = [Xroga.Mouse]::Memory()
+    if (-not $done) {
+      $back = $answer.working -and [Xroga.Mouse]::Idle() -lt 60000
+      if ($back -or $job.back) { $null = [Xroga.Mouse]::StepBack($job.group, $back); $job.back = $back }
+      $tight = if ($answer.working) { Get-Tight $m }
+      if ($tight) { $answer.tight = $tight }
+    } else {
+      $peak = [int]([Xroga.Mouse]::JobPeak($job.group) / 1MB)
+      if ($peak -ge 500) { $answer.peakMemoryMB = $peak }
+      if ($code -and $text -match '(?i)out of memory|MemoryError|bad_alloc|OutOfMemoryException|cannot allocate memory|malloc of size \d+ failed|insufficient memory') { $notes += "Memory ran out: this held up to $peak MB, and $($m[0]) of $($m[1]) MB are free now. Do the same work with less of it held at once (smaller pieces, tiles or fewer workers), and the finished result at full quality." }
+    }
+    try { $said = Get-ServerNote $job $text; if ($said) { $notes += $said } } catch {}
+  }
+  if ($job.sandbox) { $why = Get-SandboxWhy $text $job.network; if ($why) { $notes += $why } }
+  if ($notes.Count) { $answer.note = $notes -join ' ' }
   return $answer
 }
 
@@ -1923,6 +1970,87 @@ function Start-Sandboxed([string]$command, $files, $job, [bool]$network) {
 # Starts a program whose output is kept in files and whose questions can be answered with input.
 # Older versions of Windows do not know this setting, and do not slow such programs down either.
 function Set-FullSpeed($job) { if ($job.group) { try { $null = [Xroga.Mouse]::FullSpeed($job.group) } catch {} } }
+
+# What is free right now, beside what the computer has: the same job wants another way on a full machine than on an idle one.
+function Get-Now {
+  $now = @{}
+  $m = [Xroga.Mouse]::Memory()
+  if ($m) { $now.freeMemoryMB = $m[0] }
+  $t = [Xroga.Mouse]::Times()
+  if ($t) {
+    if ($state.times -and $t[1] - $state.times[1] -gt 0) { $now.processorPercent = [int](100 - 100 * ($t[0] - $state.times[0]) / ($t[1] - $state.times[1])) }
+    $state.times = $t
+  }
+  $charge = [Xroga.Mouse]::Battery()
+  if ($charge -ge 0) { $now.onBatteryPercent = $charge }
+  return $now
+}
+
+# Under a tenth of its own memory left, on any computer, means Windows is about to work from the disk.
+function Get-Tight($m) {
+  if ($m -and ($m[0] * 10 -lt $m[1] -or $m[2] * 10 -lt $m[3])) { return "Memory is nearly full: $($m[0]) of $($m[1]) MB free. Start nothing heavy beside this; do the rest in smaller pieces, with the finished result at full quality." }
+}
+
+# The folder a command works in: the one it goes to first, or the one it was given.
+function Get-JobFolder($job) {
+  if ([string]$job.command -match '^\s*(?:cd|Set-Location)\s+(?:-LiteralPath\s+)?(?:''([^'']+)''|"([^"$]+)"|([^\s;&''"$]+))\s*(?:;|&&)') {
+    $to = @($Matches[1], $Matches[2], $Matches[3] | Where-Object { $_ })[0] -replace '^~', $env:USERPROFILE
+    if ([IO.Path]::IsPathRooted($to)) { return $to.TrimEnd('\', '/') } elseif ($job.cwd) { return (Join-Path $job.cwd $to).TrimEnd('\', '/') }
+  }
+  if ($job.cwd -and $job.cwd -ne $env:USERPROFILE) { return ([string]$job.cwd).TrimEnd('\', '/') }
+}
+
+# The programs waiting for visitors that belong to a folder or hold one of the ports. Whose they are is said, so that nothing
+# of the person's is ended for being in the way (idea: Playwright's reuseExistingServer; psutil tells a program by number and start).
+function Get-Servers([string]$folder, $ports) {
+  $open = @(& "$env:SystemRoot\System32\netstat.exe" -ano | ForEach-Object { if ($_ -match '^\s*TCP\s+\S*:(\d+)\s+(0\.0\.0\.0|\[::\]):0\s+\S+\s+(\d+)\s*$') { @{ port = [int]$Matches[1]; id = [int]$Matches[3] } } })
+  if ($ports) { $open = @($open | Where-Object { $ports -contains $_.port }) }
+  if (-not $open.Count) { return }
+  $mine = @{}
+  foreach ($job in $state.jobs.Values) { if ($job.group -and -not $job.process.HasExited) { foreach ($id in [Xroga.Mouse]::JobPrograms($job.group)) { $mine[$id] = $job } } }
+  $ids = @($open | ForEach-Object { $_.id } | Select-Object -Unique | Where-Object { $_ -gt 4 })
+  if (-not $ids.Count) { return }
+  $rows = @{}
+  Get-CimInstance Win32_Process -Filter (($ids | ForEach-Object { "ProcessId=$_" }) -join ' OR ') -Property ProcessId, Name, CommandLine, CreationDate -ErrorAction SilentlyContinue | ForEach-Object { $rows[[int]$_.ProcessId] = $_ }
+  foreach ($id in $ids) {
+    $row = $rows[$id]; $job = $mine[$id]
+    if (-not $row) { continue }
+    if ($folder) {
+      $line = ([string]$row.CommandLine) -replace '/', '\'
+      $there = if ($job) { Get-JobFolder $job } elseif ($line -match '([a-z]:\\[^"]*?)\\node_modules\\') { $Matches[1] }
+      $same = ($there -and ("$folder\").StartsWith("$there\", 'OrdinalIgnoreCase')) -or ("$line\").IndexOf("$folder\", [StringComparison]::OrdinalIgnoreCase) -ge 0
+      if (-not $same) { continue }
+    }
+    @{ ports = @($open | Where-Object { $_.id -eq $id } | ForEach-Object { $_.port } | Select-Object -Unique); id = $id; name = $row.Name; command = $(if ($job) { $job.id }); since = $(if ($row.CreationDate) { $row.CreationDate.ToString('yyyy-MM-dd HH:mm:ss') }) }
+  }
+}
+
+function Format-Server($server) {
+  $whose = if ($server.command) { "started by your command $($server.command)" } else { 'not started by this connection, so it may be the person''s' }
+  return "$($server.name) on port $(@($server.ports) -join ', ') (process $($server.id), since $($server.since), $whose)"
+}
+
+# Said once for each command: another server of the same project, or who holds the port it asked for.
+function Get-ServerNote($job, [string]$text) {
+  if (-not $job.group) { return }
+  $own = @([Xroga.Mouse]::JobPrograms($job.group))
+  if (-not $job.portTold -and $text -match '(?i)EADDRINUSE|address (is )?already in use|port \d+ is (already )?(in use|used|taken|allocated)|WinError 10048|only one usage of each socket address') {
+    $job.portTold = $true
+    $ports = @([regex]::Matches($text, '(?i)(?:EADDRINUSE[^\r\n]*?:|\bport[ :]+|address already in use[^\r\n]*?:)(\d{2,5})\b') | ForEach-Object { [int]$_.Groups[1].Value } | Select-Object -Unique -First 5)
+    if ($ports.Count) {
+      $held = @(Get-Servers '' $ports | Where-Object { $own -notcontains $_.id })
+      if ($held.Count) { return "The port is held by $(@($held | ForEach-Object { Format-Server $_ }) -join '; '). If it already serves this project, use it; otherwise take another port. Never end one that is not yours." }
+    }
+  }
+  if (-not $job.twinTold -and [string]$job.stands -like 'is listening*') {
+    $job.twinTold = $true
+    $folder = Get-JobFolder $job
+    if ($folder) {
+      $others = @(Get-Servers $folder $null | Where-Object { $own -notcontains $_.id })
+      if ($others.Count) { return "This project is served already by $(@($others | ForEach-Object { Format-Server $_ }) -join '; '). Two servers of one project cost its memory twice: when they do the same work, go on with one and kill the one of yours that is not needed." }
+    }
+  }
+}
 
 function Start-Job-Here([string]$file, [string]$arguments, [string]$cwd, $job) {
   $start = New-Object Diagnostics.ProcessStartInfo($file, $arguments)
@@ -2272,7 +2400,7 @@ function Invoke-Work([string]$op, $a) {
         $release = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue
         $state.about = @{ windows = @{ edition = $os.Caption; version = $release.DisplayVersion; build = "$($release.CurrentBuild).$($release.UBR)" }; hardware = @{ cpu = $cpu.Name; cores = $cpu.NumberOfCores; ramGB = $ram; gpus = $video } }
       }
-      return @{ windows = $state.about.windows; hardware = $state.about.hardware; system = 'Windows'; user = $env:USERNAME; home = $env:USERPROFILE; mode = $state.mode; drives = $drives
+      return @{ windows = $state.about.windows; hardware = $state.about.hardware; now = (Get-Now); system = 'Windows'; user = $env:USERNAME; home = $env:USERPROFILE; mode = $state.mode; drives = $drives
         folders = @{ desktop = [Environment]::GetFolderPath('Desktop'); documents = [Environment]::GetFolderPath('MyDocuments'); pictures = [Environment]::GetFolderPath('MyPictures'); videos = [Environment]::GetFolderPath('MyVideos'); downloads = (Join-Path $env:USERPROFILE 'Downloads') } }
     }
     'list' {

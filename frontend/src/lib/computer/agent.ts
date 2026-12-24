@@ -78,7 +78,7 @@ const LOOKS = /^(info|list|read|search|largest|duplicates|processes|displays)$/;
 /** How long a running command is waited on before the model is asked again: 1 minute, then twice as long, up to 10. */
 const FIRST_WAIT_MS = 60_000;
 const LONGEST_WAIT_MS = 600_000;
-type Job = { exitCode?: number | null; id?: number; running?: boolean; output?: string; /** Uses the processor or moves data, whether it speaks or not. */ working?: boolean; /** It has started and waits to be used: a server or a window. It does not end by itself. */ stands?: string };
+type Job = { exitCode?: number | null; id?: number; running?: boolean; output?: string; /** Uses the processor or moves data, whether it speaks or not. */ working?: boolean; /** It has started and waits to be used: a server or a window. It does not end by itself. */ stands?: string; /** Said by the computer while its memory is nearly full. */ tight?: string };
 const QUICK_MS = 25_000;
 /** Parts under way side by side: what needs none of them is decided this soon, while they work. */
 const PARTS_MS = 8_000;
@@ -332,6 +332,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   };
   /** What a command says, with the measurement of what it saved. A picture hides a gap of 40 mm and a render of it takes
    *  minutes (live run 2026-12-23: three full renders of a chair that measured 11 faults in 0.2 s), so nobody has to ask for it. */
+  /** The computer's memory is nearly full, as its last answer about a command said. */
+  let tight = false;
   const follow = async (name: string, args: Record<string, unknown>, first: ToolAnswer, part?: Part): Promise<ToolAnswer> => {
     const told: string[] = [];
     const id = Number((first.result as Job | undefined)?.id ?? args.id);
@@ -356,11 +358,11 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     let job = (answer.result ?? {}) as Job;
     const id = Number(job.id ?? args.id);
     if (!answer.ok || !Number.isFinite(id) || (name !== 'run' && name !== 'output') || typeof job.output !== 'string') return answer;
-    if (!job.running) { jobs.delete(id); return answer; }
+    if (!job.running) { jobs.delete(id); tight = false; return answer; }
     const began = now();
     const seen = jobs.get(id) ?? { since: began, spoke: began, worked: began, tail: '', wait: FIRST_WAIT_MS };
     jobs.set(id, seen);
-    const hear = () => { const tail = String(job.output ?? '').slice(-600); if (tail !== seen.tail) { seen.tail = tail; seen.spoke = now(); } if (job.working) seen.worked = now(); };
+    const hear = () => { tight = Boolean(job.tight); const tail = String(job.output ?? '').slice(-600); if (tail !== seen.tail) { seen.tail = tail; seen.spoke = now(); } if (job.working) seen.worked = now(); };
     hear();
     if (args.find || name !== 'run' && name !== 'output') return answer;
     // A command on another computer is watched and stopped there.
@@ -401,7 +403,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       // The rest of the command would be made from a faulty file: that is told now, and the model decides.
       if (found && faultsIn(found)) break;
     }
-    if (!job.running) { jobs.delete(id); return answer; }
+    if (!job.running) { jobs.delete(id); tight = false; return answer; }
     if (again) seen.wait = Math.min(seen.wait * 2, LONGEST_WAIT_MS);
     const minutes = (from: number) => Math.round((now() - from) / 60_000);
     return { ok: true, result: { ...job, runningForMinutes: minutes(seen.since), nothingNewForMinutes: minutes(seen.spoke), note: job.stands ? `Started: it ${job.stands} and keeps running until it is stopped. That is not unfinished work: go on and use it.` : job.working ? 'Still running and busy: it is using the processor or moving data, so silence is normal. Ask output again to go on waiting; do not start it a second time.' : 'Still running. Xroga waits for it without your help: ask output again only to go on waiting. If it has said nothing for far longer than this job should take, stop it with kill and do it another way, or tell the person.' } };
@@ -581,11 +583,16 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     deps.keep?.(open.length ? [...turns, { tool: 'info', args: {}, result: `Started and never confirmed, so it may or may not have happened: ${open.join('; ')}` }] : turns);
   };
   const begin = (head: Call, say?: string) => {
+    const before = parts.slice();
     const left = [head, ...head.after ?? []], own: Record<string, unknown> = {};
     const part = { what: describeCall(head.tool, head.args ?? {}).slice(0, 300), from: asks, ended: false, done: [] as Array<[Call, Done]>, left, run: Promise.resolve() };
     part.run = (async () => {
       while (left.length) {
         const call = left[0]!;
+        // How many commands work at once follows the memory that is really free, on any computer: with it nearly full the next
+        // one starts when those before it are done, instead of all of them working from the disk (idea: p-queue's changing concurrency).
+        while (tight && (call.tool === 'run' || call.args?.command) && before.some(part => !part.ended)) await Promise.race(before.filter(part => !part.ended).map(part => part.run));
+        signal.throwIfAborted();
         let outcome: Done;
         try {
           const args = call === head ? call.args ?? {} : fillCall(call.tool, call.args ?? {}, { ...named, ...own }, deps.posix);

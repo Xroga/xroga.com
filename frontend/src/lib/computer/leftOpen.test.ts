@@ -10,9 +10,9 @@ test('a command is over when only a program it left open remains, and not while 
   const body = `
 $ErrorActionPreference='Stop'
 $ast=[Management.Automation.Language.Parser]::ParseFile('${file}',[ref]$null,[ref]$null)
-foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in 'Start-Job-Here','Read-Job','Format-Argument','Get-LeftOpen','Test-Working','Get-Standing','Set-FullSpeed'){ Invoke-Expression $f.Extent.Text } }
+foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in 'Start-Job-Here','Read-Job','Format-Argument','Get-LeftOpen','Test-Working','Get-Standing','Set-FullSpeed','Get-Tight','Get-JobFolder','Get-Servers','Format-Server','Get-ServerNote'){ Invoke-Expression $f.Extent.Text } }
 $types=$ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Add-Type' -and $n.Extent.Text -match '-Name Mouse'},$true)[0]; Invoke-Expression $types.Extent.Text
-function Hide-Secrets($t){$t}
+function Hide-Secrets($t){$t}; $state=@{jobs=@{}}
 $dir=Join-Path $env:TEMP ('xroga-left-'+[guid]::NewGuid()); $null=New-Item -ItemType Directory $dir
 Set-Content "$dir\\opens.ps1" '$i=New-Object Diagnostics.ProcessStartInfo("ping.exe","-n 45 127.0.0.1"); $i.UseShellExecute=$false; $null=[Diagnostics.Process]::Start($i); "made"'
 $cases=[ordered]@{
@@ -81,10 +81,10 @@ test('what a command starts runs at full speed, a program begun later by its scr
   const body = `
 $ErrorActionPreference='Stop'
 $ast=[Management.Automation.Language.Parser]::ParseFile('${file}',[ref]$null,[ref]$null)
-foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in 'Start-Job-Here','Read-Job','Format-Argument','Get-LeftOpen','Test-Working','Get-Standing','Set-FullSpeed'){ Invoke-Expression $f.Extent.Text } }
+foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in 'Start-Job-Here','Read-Job','Format-Argument','Get-LeftOpen','Test-Working','Get-Standing','Set-FullSpeed','Get-Tight','Get-JobFolder','Get-Servers','Format-Server','Get-ServerNote'){ Invoke-Expression $f.Extent.Text } }
 $types=$ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Add-Type' -and $n.Extent.Text -match '-Name Mouse'},$true)[0]; Invoke-Expression $types.Extent.Text
 Add-Type -Namespace T -Name Q -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool GetProcessInformation(IntPtr p, int what, uint[] into, int size);'
-function Hide-Secrets($t){$t}
+function Hide-Secrets($t){$t}; $state=@{jobs=@{}}
 $dir=Join-Path $env:TEMP ('xroga-speed-'+[guid]::NewGuid()); $null=New-Item -ItemType Directory $dir
 $j=@{id=1;out="$dir\\1.out";err="$dir\\1.err"}
 try {
