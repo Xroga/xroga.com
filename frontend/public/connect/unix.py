@@ -3,7 +3,7 @@
 # Xroga website that holds the pairing key, and enforces the permission mode itself. Nothing is installed.
 # Same protocol and rules as connect/windows.ps1. Uses only Python's standard library.
 import contextlib, hashlib, hmac, json, os, platform, re, shutil, signal, subprocess, sys, tempfile, time, zipfile
-import fnmatch, shlex, threading
+import fnmatch, shlex, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from xml.etree import ElementTree
 
@@ -371,7 +371,7 @@ def entry(path):
             'changed': time.strftime('%Y-%m-%d %H:%M', time.localtime(info.st_mtime))}
 
 
-def walk(root, limit, state=None):
+def walk(root, limit, state=None, hidden=True):
     """The person's own folders first; hidden and program-data folders after them. state['cut'] says whether the walk
     ended before everything was seen."""
     seen, until = 0, time.time() + 120
@@ -379,6 +379,8 @@ def walk(root, limit, state=None):
         names = folders + files
         folders[:] = [n for n in folders if n not in ('node_modules', '.git', '.Trash', 'proc', 'sys', 'dev')
                       and not SECRET_PATHS.search(os.path.join(folder, n))]
+        if not hidden:
+            folders[:] = [n for n in folders if not n.startswith('.') and not (MAC and n == 'Library')]
         folders.sort(key=lambda n: n.startswith('.') or (MAC and n == 'Library'))
         for name in names:
             path = os.path.join(folder, name)
@@ -390,6 +392,70 @@ def walk(root, limit, state=None):
             if state is not None:
                 state['cut'] = True
             return
+
+
+def patterns(name):
+    """The name asked for as lower case patterns: a plain word means anything with that word in it, {a,b} means either."""
+    name = str(name or '*').lower()
+    if not re.search(r'[*?{\[]', name):
+        return ['*' + name + '*']
+    names = [name]
+    while True:
+        at = next((i for i, n in enumerate(names) if re.search(r'\{[^{}]*\}', n)), None)
+        if at is None:
+            return names
+        found = re.search(r'\{([^{}]*)\}', names[at])
+        names[at:at + 1] = [names[at][:found.start()] + part + names[at][found.end():] for part in found[1].split(',')]
+
+
+def places(root, names, everywhere, found, state):
+    """Where people keep things first; the rest of the folder only when nothing was found there, and hidden and program
+    folders only when all was asked for or the search began inside one place."""
+    likely = []
+    if not everywhere:
+        named = ('Desktop', 'Documents', 'Downloads', 'Pictures', 'Movies' if MAC else 'Videos', 'Music')
+        try:
+            with open(os.path.join(HOME, '.config/user-dirs.dirs'), encoding='utf-8') as lines:
+                named += tuple(line.split('"')[1].replace('$HOME/', '') for line in lines if line.startswith('XDG_') and '"' in line)
+        except (OSError, IndexError):
+            pass
+        inside = os.path.join(root, '')
+        likely = [p for p in dict.fromkeys(os.path.realpath(os.path.join(HOME, n)) for n in named) if p != os.path.realpath(HOME) and p.startswith(inside) and os.path.isdir(p)]
+    if likely and MAC and names != ['*']:
+        # Spotlight already knows every name.
+        for n in names:
+            for path in sh(['mdfind', '-onlyin', root, 'kMDItemFSName == "%s"cd' % n.replace('\\', '').replace('"', '')], 6).splitlines()[:200]:
+                if os.path.lexists(path) and not SECRET_PATHS.search(path) and not SECRET_PATHS.search(os.path.realpath(path)):
+                    yield path
+        if found:
+            state['looked'] = 'what Spotlight has listed'
+            return
+    seen = set()
+    for place in likely:
+        for path in walk(place, 2000000, state):
+            seen.add(path)
+            yield path
+    if found:
+        state['looked'] = 'the Desktop, Documents, Downloads, picture, video and music folders'
+        return
+    for path in walk(root, 2000000, state, hidden=not likely):
+        if path not in seen:
+            yield path
+    if likely:
+        state['looked'] = root + ' without hidden and program folders'
+
+
+def opened_lately():
+    """What the person opened, by path, from the list the desktop keeps (Linux)."""
+    when = {}
+    try:
+        for mark in ElementTree.parse(os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.join(HOME, '.local/share'), 'recently-used.xbel')).getroot().iter('bookmark'):
+            link = mark.get('href') or ''
+            if link.startswith('file://'):
+                when[urllib.parse.unquote(link[7:])] = (mark.get('visited') or mark.get('modified') or '')[:16].replace('T', ' ')
+    except (OSError, ElementTree.ParseError):
+        pass
+    return when
 
 
 def plain_files(root, limit):
@@ -549,9 +615,26 @@ def read_job(job):
         stands = not answer['working'] and standing(job)
         if stands:
             answer['stands'] = stands
+        if answer['working']:
+            if not job.get('back'):
+                # A long job steps behind what the person does; on a computer nobody else uses it runs as fast as before.
+                job['back'] = True
+                with contextlib.suppress(OSError):
+                    os.setpriority(os.PRIO_PGRP, job['process'].pid, 5)
+            if time.time() - job.get('room_at', 0) >= 2:
+                job['room_at'], job['tight'] = time.time(), tight(memory())
+            if job.get('tight'):
+                answer['tight'] = job['tight']
+    notes = []
+    if code and not job.get('stopped') and (code in (137, -9) or re.search(r'(?i)out of memory|MemoryError|bad_alloc|cannot allocate memory|malloc of size \d+ failed', said)):
+        notes.append('Memory may have run out: %d of %d MB are free now. Do the same work with less of it held at once (smaller pieces, tiles or fewer workers), and the finished result at full quality.' % memory()[:2])
+    if not job.get('boxed'):
+        with contextlib.suppress(Exception):
+            notes.append(server_note(job, said))
     why = job.get('boxed') and sandbox_why(said, job.get('network'))
-    if why:
-        answer['note'] = why
+    notes = [note for note in notes + [why] if note]
+    if notes:
+        answer['note'] = ' '.join(notes)
     return answer
 
 
@@ -661,6 +744,7 @@ def wait_job(job, milliseconds):
 
 
 def stop_tree(job):
+    job['stopped'] = True
     if job['process'].poll() is None:
         try:
             os.killpg(job['process'].pid, signal.SIGKILL)
@@ -755,7 +839,162 @@ def sh(command, seconds=20):
         return ''
 
 
+def group_room():
+    """In a container or a limited session this much is ours, whatever the whole computer has. Free and most, in MB."""
+    try:
+        with open('/proc/self/cgroup') as lines:
+            at = next(line[3:].strip() for line in lines if line.startswith('0::'))
+        best = None
+        while True:
+            folder = '/sys/fs/cgroup' + at
+            if os.path.exists(folder + '/memory.max'):
+                most, used, kept = open(folder + '/memory.max').read().strip(), int(open(folder + '/memory.current').read()), 0
+                for line in open(folder + '/memory.stat'):
+                    if line.startswith('inactive_file '):
+                        kept = int(line.split()[1])
+                if most != 'max' and (not best or int(most) >> 20 < best[1]):
+                    best = max(0, int(most) - used + kept) >> 20, int(most) >> 20
+            if at in ('/', ''):
+                return best
+            at = os.path.dirname(at)
+    except (OSError, ValueError, StopIteration):
+        return None
+
+
+def memory():
+    """Free and whole memory in MB, and whether the system itself says it is short of it."""
+    free = whole = 0
+    short = False
+    if MAC:
+        whole = int(sh(['sysctl', '-n', 'hw.memsize']) or 0) >> 20
+        said = sh(['vm_stat'])
+        page = int((re.search(r'page size of (\d+)', said) or [0, 4096])[1])
+        free = sum(int(n) for n in re.findall(r'Pages (?:free|inactive|speculative|purgeable):\s+(\d+)', said)) * page >> 20
+        short = sh(['sysctl', '-n', 'kern.memorystatus_vm_pressure_level']) in ('2', '4')
+    else:
+        try:
+            with open('/proc/meminfo') as lines:
+                rows = dict(line.split(':', 1) for line in lines)
+            free, whole = (int(rows[name].split()[0]) >> 10 for name in ('MemAvailable', 'MemTotal'))
+        except (OSError, KeyError, ValueError):
+            pass
+        room = group_room()
+        if room and room[1] < whole:
+            free, whole = min(free, room[0]), room[1]
+    return free, whole, short or bool(whole and free * 10 < whole)
+
+
+def tight(room):
+    free, whole, short = room
+    return 'Memory is nearly full: %d of %d MB free. Start nothing heavy beside this; do the rest in smaller pieces, with the finished result at full quality.' % (free, whole) if short else None
+
+
+def right_now():
+    """What is free at this moment, beside what the computer has (see Get-Now in windows.ps1)."""
+    now = {}
+    free, whole, _ = memory()
+    if whole:
+        now['freeMemoryMB'] = free
+    try:
+        now['processorPercent'] = min(100, round(100 * os.getloadavg()[0] / (os.cpu_count() or 1)))
+    except (OSError, AttributeError):
+        pass
+    charge = None
+    if MAC:
+        said = sh(['pmset', '-g', 'batt'])
+        charge = "'Battery Power'" in said and re.search(r'(\d+)%', said)
+        charge = charge and charge[1]
+    else:
+        for at in ('/sys/class/power_supply/BAT0', '/sys/class/power_supply/BAT1'):
+            try:
+                with open(at + '/status') as status, open(at + '/capacity') as capacity:
+                    if status.read().strip() == 'Discharging':
+                        charge = capacity.read().strip()
+                        break
+            except OSError:
+                pass
+    if charge:
+        now['onBatteryPercent'] = int(charge)
+    return now
+
+
+def folder_of(pid):
+    if not MAC:
+        try:
+            return os.readlink('/proc/%d/cwd' % pid)
+        except OSError:
+            return ''
+    return next((line[1:] for line in sh(['lsof', '-a', '-p', str(pid), '-d', 'cwd', '-Fn']).splitlines() if line.startswith('n')), '')
+
+
+def servers(folder=None, ports=None):
+    """The programs waiting for visitors that work in a folder or hold one of the ports, and whose they are (see Get-Servers in windows.ps1)."""
+    found = {}
+    if shutil.which('ss') and not MAC:
+        for line in sh(['ss', '-Hltnp']).splitlines():
+            for pid in re.findall(r'pid=(\d+)', line):
+                found.setdefault(int(pid), set()).add(int(line.split()[3].rpartition(':')[2]))
+    elif shutil.which('lsof'):
+        pid = 0
+        for line in sh(['lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fpn']).splitlines():
+            if line[0] == 'p':
+                pid = int(line[1:])
+            elif line[0] == 'n':
+                found.setdefault(pid, set()).add(int(line.rpartition(':')[2]))
+    mine = {str(job['process'].pid): number for number, job in STATE['jobs'].items() if job['process'].poll() is None}
+    out = []
+    for pid, held in sorted(found.items()):
+        if ports and not held & set(ports):
+            continue
+        if folder:
+            at = folder_of(pid)
+            # A server of the whole project also serves a folder inside it; one of the home folder or the system says nothing.
+            if at in ('', '/', HOME) or not (folder + '/').startswith(at.rstrip('/') + '/'):
+                continue
+        row = sh(['ps', '-o', 'pgid=,lstart=,comm=', '-p', str(pid)]).split(None, 6)
+        if len(row) == 7:
+            out.append({'ports': sorted(held), 'id': pid, 'name': os.path.basename(row[6]), 'command': mine.get(row[0]), 'group': row[0], 'since': ' '.join(row[2:5])})
+    return out
+
+
+def told_server(one):
+    return '%s on port %s (process %d, since %s, %s)' % (one['name'], ', '.join(map(str, one['ports'])), one['id'], one['since'],
+        'started by your command %d' % one['command'] if one['command'] else "not started by this connection, so it may be the person's")
+
+
+def server_note(job, text):
+    """Said once for each command: another server of the same project, or who holds the port it asked for."""
+    own = str(job['process'].pid)
+    if not job.get('port_told') and re.search(r'(?i)EADDRINUSE|address (is )?already in use|port \d+ is (already )?(in use|used|taken|allocated)', text):
+        job['port_told'] = True
+        ports = {int(n) for n in re.findall(r'(?i)(?:EADDRINUSE[^\r\n]*?:|\bport[ :]+|address already in use[^\r\n]*?:)(\d{2,5})\b', text)}
+        held = [one for one in servers(ports=ports) if one['group'] != own] if ports else []
+        if held:
+            return 'The port is held by %s. If it already serves this project, use it; otherwise take another port. Never end one that is not yours.' % '; '.join(map(told_server, held))
+    if not job.get('twin_told') and str(job.get('stands') or '').startswith('is listening'):
+        job['twin_told'] = True
+        at = next((folder for folder in (folder_of(pid) for pid in group_ids(own)) if folder not in ('', '/', HOME)), '')
+        others = [one for one in servers(at) if one['group'] != own] if at else []
+        if others:
+            return 'This project is served already by %s. Two servers of one project cost its memory twice: when they do the same work, go on with one and kill the one of yours that is not needed.' % '; '.join(map(told_server, others))
+    return None
+
+
+def group_ids(group):
+    return [int(line.split()[0]) for line in sh(['ps', '-axo', 'pid=,pgid=']).splitlines() if line.split()[1:] == [group]]
+
+
+HARDWARE = {}
+
+
 def hardware():
+    # Cannot change while this runs, and takes seconds to read on a Mac: read once.
+    if not HARDWARE:
+        HARDWARE.update(read_hardware())
+    return HARDWARE
+
+
+def read_hardware():
     cpu, cores, ram, gpus = '', os.cpu_count() or 0, 0, []
     if MAC:
         cpu = sh(['sysctl', '-n', 'machdep.cpu.brand_string']) or platform.processor()
@@ -771,7 +1010,23 @@ def hardware():
                 if line.startswith('MemTotal'): ram = round(int(line.split()[1]) / 2**20); break
         except OSError: ram = 0
         gpus = [line.split(': ', 1)[-1] for line in sh(['lspci'], 10).splitlines() if re.search('VGA|3D|Display', line)] if shutil.which('lspci') else []
-    return {'cpu': cpu or platform.processor() or platform.machine(), 'cores': cores, 'ramGB': ram, 'gpus': gpus}
+    about = {'cpu': cpu or platform.processor() or platform.machine(), 'cores': cores, 'ramGB': ram, 'gpus': gpus}
+    fast = fast_cores()
+    if fast and fast < cores:
+        about['fastCores'] = fast
+    return about
+
+
+def fast_cores():
+    """How many of the cores are the fast kind, where a processor mixes two; otherwise 0."""
+    if MAC:
+        said = sh(['sysctl', '-n', 'hw.perflevel0.logicalcpu', 'hw.perflevel1.logicalcpu']).split()
+        return int(said[0]) if len(said) == 2 and all(n.isdigit() for n in said) else 0
+    try:
+        with open('/sys/devices/cpu_core/cpus') as kinds:
+            return sum(int(b or a) - int(a) + 1 for a, _, b in (part.partition('-') for part in kinds.read().strip().split(',')))
+    except (OSError, ValueError):
+        return 0
 
 
 def displays():
@@ -1820,7 +2075,7 @@ def work(op, a):
         return {'system': 'macOS' if MAC else 'Linux', 'release': release, 'version': platform.release(), 'user': os.environ.get('USER', ''), 'home': HOME,
                 'mode': STATE['mode'], 'shell': 'bash', 'drives': [{'name': '/', 'freeBytes': disk.free, 'totalBytes': disk.total}],
                 'folders': {k: os.path.join(HOME, v) for k, v in names.items()},
-                'hardware': hardware(), 'note': 'Screen picture, window list, click and type work when the system tools named by selfcheck are present; recording is not available here.'}
+                'hardware': hardware(), 'now': right_now(), 'note': 'Screen picture, window list, click and type work when the system tools named by selfcheck are present; recording is not available here.'}
     if op == 'selfcheck':
         return selfcheck()
     if op == 'displays':
@@ -1860,10 +2115,16 @@ def work(op, a):
             return {'path': path, 'bytes': os.path.getsize(path), 'from': skipped, 'more': bool(stream.read(1)), 'text': hide(text)}
     if op == 'search':
         root = safe(a.get('path'))
-        name, needle, found = str(a.get('name') or '*'), str(a.get('text') or ''), []
+        names, needle, found = patterns(a.get('name')), str(a.get('text') or ''), []
+        since = time.time() - 86400 * float(a.get('days') or 0) if a.get('days') else 0
         state = {}
-        for path in walk(root, 2000000, state):
-            if not fnmatch.fnmatch(os.path.basename(path).lower(), name.lower()):
+        for path in places(root, names, bool(a.get('all')) or bool(needle and names == ['*']), found, state):
+            if not any(fnmatch.fnmatchcase(os.path.basename(path).lower(), n) for n in names):
+                continue
+            try:
+                if since and os.lstat(path).st_mtime < since:
+                    continue
+            except OSError:
                 continue
             if needle:
                 if not os.path.isfile(path) or os.path.getsize(path) > 200 * 1024 * 1024:
@@ -1880,7 +2141,15 @@ def work(op, a):
                 found.append(entry(path))
             if len(found) >= 200:
                 break
-        answer = {'path': root, 'matches': found, 'complete': not (state.get('cut') or len(found) >= 200)}
+        when = opened_lately() if found else {}
+        for hit in found:
+            if hit['path'] in when:
+                hit['opened'] = when[hit['path']]
+        found.sort(key=lambda hit: (hit.get('opened') or '', hit['changed']), reverse=True)
+        looked = state.get('looked')
+        answer = {'path': root, 'matches': found, 'complete': not (looked or state.get('cut') or len(found) >= 200)}
+        if looked:
+            answer['note'] = ('Found' if found else 'Nothing') + ' in ' + looked + '. For every match anywhere in the folder, hidden and program folders too, search again with all: true.'
         if state.get('cut'):
             answer['note'] = 'The search ran out of time before looking everywhere. Not finding something is not proof it is not there: search a narrower folder.'
         return answer

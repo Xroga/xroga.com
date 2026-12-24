@@ -115,15 +115,22 @@ test('the guidance explains zooming into a region before clicking small targets'
 test('the guidance matches heavy work to the hardware the computer reports', () => {
   const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'encode a video', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
   assert.ok(system.includes('graphics cards with memory'));
-  assert.ok(system.includes('no dedicated graphics card'));
+  assert.ok(system.includes('a small or busy computer gets lighter steps'));
 });
 
 import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 77);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 77);
+  assert.equal(COMPUTER_SKILLS.length, 81);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 81);
+});
+
+test('a running server is used, and nothing of the person is ended for room', () => {
+  const said = ask('add a page to my shop website');
+  assert.match(said, /go on with the one that is up/);
+  assert.match(said, /What you did not start belongs to the person: never end it/);
+  assert.ok(pickComputerSkills('render this 4k video, my old laptop has low memory and freezes', 3).some(skill => skill.id === 'light-methods'));
 });
 
 test('creative requests reach the creative playbooks', () => {
@@ -711,4 +718,54 @@ test('work of every kind finds its playbook: games, figures, robots and programs
   for (const [request, id] of [['make me a racing game with a gamepad', 'make-a-game'], ['a cartoon dragon character with a walk cycle', 'characters'],
     ['my arduino servo robot arm does not move', 'robots-and-boards'], ['make a small desktop app that converts units', 'make-a-program']] as const)
     assert.ok(pickComputerSkills(request, 3).some(skill => skill.id === id), request);
+});
+
+test('where the work is to be saved never decides which playbook comes: the work itself does', () => {
+  const folder = 'On my computer, in the new folder Documents\\Work\\job2, ';
+  for (const [request, id] of [
+    [`${folder}make a simulated robot arm with real physics that picks up a small cube from a table and puts it into a box. Give me the program and a video of it, and check that the cube really ends up in the box.`, 'robots-and-boards'],
+    [`${folder}make a 3D arcade racing game I can start with a double click, and check it can be played`, 'make-a-game'],
+    [`${folder}make a small cartoon dragon character with a walk cycle and give me a video`, 'characters'],
+    [`${folder}make a bracket as a step file for 3d print and check the holes`, 'exact-3d-and-people'],
+  ] as const) assert.equal(pickComputerSkills(request, 3)[0]?.id, id, request);
+  const wordsOfPlace = pickComputerSkills(`${folder}write a poem`, 3).map(skill => skill.id);
+  assert.ok(!wordsOfPlace.includes('windows-setup') && !wordsOfPlace.includes('file-moves'), wordsOfPlace.join());
+  assert.ok(pickComputerSkills('set up my new computer', 3).some(skill => skill.id === 'windows-setup'));
+  assert.ok(pickComputerSkills('move all pdf files on my computer into a new folder', 3).some(skill => skill.id === 'file-moves'));
+});
+
+test('a group of steps that goes round with the same results is noticed, whatever tools it is made of', async () => {
+  const { stuckNote } = await import('./computerStep.js');
+  let id = 100;
+  const pair = (said = 'target q [-0.364 1.613] wrist [0.42 -0.16 0.302]', x = '0.42'): any[] => [
+    { tool: 'write', args: { path: 'C:\\r\\debug_arm.py', text: `import mujoco\nfor (x,y,z) in [(${x},-0.16,0.302)]: print(ik(x,y,z))` }, result: '{"path":"C:\\\\r\\\\debug_arm.py","written":433}' },
+    { tool: 'run', args: { command: 'python debug_arm.py' }, result: JSON.stringify({ output: said, exitCode: 0, id: ++id }) }];
+  const before: any[] = [{ tool: 'write', args: { path: 'C:\\r\\pick_place.py', text: 'x' }, result: 'ok' }, { tool: 'run', args: { command: 'python pick_place.py' }, result: '{"output":"CUBE IS IN THE BOX","exitCode":0}' }, { tool: 'see', args: { path: 'C:\\r\\a.mp4' }, result: 'seen' }];
+  const step = (turns: any[]) => ({ request: 'make a robot arm', turns }) as any;
+  assert.equal(stuckNote([...before, ...pair()]), undefined);
+  assert.match(stuckNote([...before, ...pair(), ...pair()]) ?? '', /same results/);
+  assert.equal(computerStepEffort(step([...before, ...pair(), ...pair()])), 'none', 'being told costs nothing and comes first');
+  assert.equal(computerStepEffort(step([...before, ...pair(), ...pair(), ...pair()])), 'high');
+  assert.equal(stuckNote([...before, ...pair(), ...pair('wrist reached 0.10 0.14 0.40 now, error 3 mm', '0.10')]), undefined, 'a test that tells something new is work');
+  const wait: any = { tool: 'output', args: { id: 3 }, result: '{"running":true}' };
+  assert.equal(stuckNote([wait, wait, wait, wait]), undefined, 'waiting is not going round');
+});
+
+test('a call that lost its name is carried out though the rest of the next one hangs on it, and is never shown as the answer', async () => {
+  const { readComputerStep: read, whyUnusable } = await import('./computerStep.js');
+  const file = { path: 'C:\\r\\make_budget.py', text: 'import openpyxl\nprint("Saved", {"a": 1})\n' };
+  // As it arrived on 2026-12-24: the end of a reply of two calls, with the names and tags of both lost on the way.
+  const got = read(`${JSON.stringify(file)}}cd C:\\r; python make_budget.pyC:\\r`) as any;
+  assert.equal(got?.tool, 'write');
+  assert.deepEqual(got.args, file);
+  assert.equal(got.next, undefined, 'what is left of the next call is not guessed at');
+  // Without the bracket too many it might be an example: nothing is done, and the model is asked.
+  const example = '{"command": "Remove-Item x"} deletes the file.';
+  assert.equal(read(example), undefined);
+  assert.equal(whyUnusable(example), 'nameless');
+  // Details that fit two tools are not guessed at either.
+  assert.equal(read('{"path": "a.txt", "to": "b.txt"}}cd x'), undefined);
+  assert.equal(whyUnusable('{"path": "a.txt", "to": "b.txt"}}cd x'), 'nameless');
+  for (const answer of ['The settings are {"path": "a", "text": "b"} as you asked.', '{"name": "Anna", "age": 3} is the record.', 'Done: see [the file](C:\\r\\a.xlsx).'])
+    assert.deepEqual(read(answer), { done: answer });
 });

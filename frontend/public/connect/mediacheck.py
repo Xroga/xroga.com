@@ -2,10 +2,12 @@
 # Xroga media check: measures a finished video, sound file, picture or folder of frames in one go, and changes nothing.
 #   python3 mediacheck.py video.mp4                    pictures, sound, how they line up, black, frozen, silent and damaged places
 #   python3 mediacheck.py after.png before.png         size, transparency, blank or not, and where the two differ
+#   python3 mediacheck.py after.mp4 before.mp4         the same for a film, and how much of the picture quality is left (VMAF)
+#   python3 mediacheck.py encoders                     which hardware video encoders really work on this computer
 #   python3 mediacheck.py renders/                     a folder of numbered frames: missing, empty, repeated or odd-sized ones
 # Needs only ffmpeg and ffprobe. Every line that starts with CHECK is a measurement; what is wrong is for the person's request to say.
 # mediacheck.ps1 is the same for Windows, where Python may be missing: change both together.
-import glob, json, os, re, shutil, subprocess, sys, tempfile
+import csv, glob, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 PICTURES = ('.png', '.jpg', '.jpeg', '.webp', '.bmp', '.tif', '.tiff', '.exr', '.tga', '.psd', '.hdr', '.avif', '.heic')
@@ -146,6 +148,61 @@ def movie(path, info):
         print(f'CHECK LOOK {look}')
 
 
+def compare_movies(path, info, other, two):
+    """How good a film still looks beside the one it was made from, the way people judge it (Netflix VMAF, inside ffmpeg).
+    Both are brought to the same size, small films to 1080 lines as they are watched, so the number means the same for each."""
+    a, b = (next((s for s in i['streams'] if s['codec_type'] == 'video'), None) for i in (info, two))
+    if not a or not b:
+        return say('CHECK the two cannot be compared: one has no picture')
+    long, was = (number(i['format'].get('duration'), 0.0) for i in (info, two))
+    if abs(long - was) > 0.25:
+        return say(f'CHECK not the same length ({long:.2f} s and {was:.2f} s): the quality can only be measured on the same moments')
+    w, h = b['width'], b['height']
+    if any(abs(int(d.get('rotation') or 0)) % 180 == 90 for d in b.get('side_data_list', [])):
+        w, h = h, w
+    grow = max(1.0, 1080 / min(w, h))
+    w, h = (2 * round(n * grow / 2) for n in (w, h))
+    fps = rate(b.get('avg_frame_rate')) or 25.0
+    same = f"setpts=PTS-STARTPTS,fps={b['avg_frame_rate']},scale={w}:{h}:flags=bicubic,setsar=1,format=yuv420p"
+    model = 'model=version=vmaf_4k_v0.6.1:' if min(w, h) > 1440 else ''
+    with tempfile.TemporaryDirectory() as folder:
+        log = os.path.join(folder, 'vmaf.csv')
+        quoted = log.replace('\\', '/').replace(':', '\\:')
+        every = max(1, round(fps * max(long, 1) / 300))
+        _, _, said = run(tool('ffmpeg'), '-hide_banner', '-nostats', '-i', path, '-i', other, '-filter_complex',
+                         f'[0:v:0]{same}[x];[1:v:0]{same}[y];[x][y]libvmaf={model}n_threads={max(1, (os.cpu_count() or 2) // 2)}:n_subsample={every}:log_fmt=csv:log_path=\'{quoted}\'', '-an', '-f', 'null', '-')
+        score = re.findall(r'VMAF score:\s*([\d.]+)', said)
+        if score:
+            low = ''
+            if os.path.exists(log):
+                with open(log, newline='') as rows:
+                    worst = min(((float(r['vmaf']), int(r['Frame'])) for r in csv.DictReader(rows) if r.get('vmaf')), default=None)
+                if worst:
+                    low = f', lowest {worst[0]:.0f} at {worst[1] / fps:.2f} s'
+            return say(f'CHECK picture quality beside {os.path.basename(other)}: {float(score[-1]):.1f} of 100{low}. About 6 points less is what a viewer just notices; '
+                       f'{os.path.getsize(path) / 1048576:.1f} MB against {os.path.getsize(other) / 1048576:.1f} MB')
+    # An ffmpeg without VMAF inside still has the plain measure.
+    _, _, said = run(tool('ffmpeg'), '-hide_banner', '-nostats', '-i', path, '-i', other, '-filter_complex', f'[0:v:0]{same}[x];[1:v:0]{same}[y];[x][y]ssim', '-an', '-f', 'null', '-')
+    alike = re.findall(r'All:([\d.]+)', said)
+    say(f'CHECK the two films are {float(alike[-1]) * 100:.1f} percent alike (SSIM)' if alike else 'CHECK the two could not be compared')
+
+
+def encoders():
+    """ffmpeg lists every encoder it was built with, whether this computer has the chip or not. Only a try tells."""
+    names = re.findall(r'^ V\S+\s+((?:h264|hevc|av1)_(?:nvenc|qsv|amf|videotoolbox|vaapi))\s', run(tool('ffmpeg'), '-hide_banner', '-encoders')[1], re.M)
+
+    def works(name):
+        gpu = name.endswith('vaapi')
+        return run(tool('ffmpeg'), '-v', 'error', *(['-vaapi_device', '/dev/dri/renderD128'] if gpu else []), '-f', 'lavfi', '-i', 'testsrc2=s=1280x720:r=30:d=0.5',
+                   '-vf', 'format=nv12' + (',hwupload' if gpu else ''), '-c:v', name, '-f', 'null', '-')[0] == 0
+    with ThreadPoolExecutor(4) as pool:
+        good = [n for n, ok in zip(names, pool.map(works, names)) if ok]
+    say('CHECK hardware video encoders that work here: ' + (', '.join(good) or 'none, use libx264'))
+    bad = [n for n in names if n not in good]
+    if bad:
+        say('CHECK listed by ffmpeg but not usable here: ' + ', '.join(bad))
+
+
 def colours(path, before=''):
     _, out, _ = run(tool('ffmpeg'), '-v', 'error', '-i', path, '-vf', before + 'signalstats,metadata=print:file=-', '-frames:v', '1', '-f', 'null', '-')
     return {k: float(v) for k, v in re.findall(r'signalstats\.(\w+)=([\d.]+)', out)}
@@ -228,8 +285,10 @@ def main():
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8')
     if len(sys.argv) < 2:
-        sys.exit('mediacheck.py <file or folder> [second picture]')
+        sys.exit('mediacheck.py <file or folder> [the one before]')
     path = os.path.abspath(sys.argv[1])
+    if sys.argv[1] == 'encoders' and not os.path.exists(path):
+        return encoders()
     if os.path.isdir(path):
         return frames(path)
     if not os.path.isfile(path):
@@ -244,6 +303,9 @@ def main():
             compare(path, other, size, picture(other, probe(other)))
         return
     movie(path, info)
+    if len(sys.argv) > 2:
+        other = os.path.abspath(sys.argv[2])
+        compare_movies(path, info, other, probe(other))
 
 
 main()

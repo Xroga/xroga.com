@@ -46,7 +46,7 @@ export function rememberTurns(turns: ReadonlyArray<{ tool: string; args: Record<
 export function steadily(): (now: string, tell: () => string) => string {
   let key: string | undefined, said = '';
   return (now, tell) => {
-    const next = now.replace(/"free\w*":\s*\d+/gi, '');
+    const next = now.replace(/"free\w*":\s*\d+/gi, '').replace(/"now":\{[^}]*\}/, '');
     if (key !== next) { key = next; said = tell(); }
     return said;
   };

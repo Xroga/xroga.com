@@ -1,6 +1,8 @@
 # Xroga media check: measures a finished video, sound file, picture or folder of frames in one go, and changes nothing.
 #   mediacheck.ps1 video.mp4                  pictures, sound, how they line up, black, frozen, silent and damaged places
 #   mediacheck.ps1 after.png before.png       size, transparency, blank or not, and where the two differ
+#   mediacheck.ps1 after.mp4 before.mp4       the same for a film, and how much of the picture quality is left (VMAF)
+#   mediacheck.ps1 encoders                   which hardware video encoders really work on this computer
 #   mediacheck.ps1 renders                    a folder of numbered frames: missing, empty, repeated or odd-sized ones
 # Needs only ffmpeg and ffprobe. Every line that starts with CHECK is a measurement; what is wrong is for the person's request to say.
 # mediacheck.py is the same for Mac and Linux: change both together.
@@ -25,10 +27,11 @@ $ffmpeg = Find-Tool 'ffmpeg'; $ffprobe = Find-Tool 'ffprobe'
 if (-not $ffmpeg -or -not $ffprobe) { Say 'cannot measure: ffmpeg is not installed'; exit 1 }
 
 # started without waiting, so two can work at the same time; both outputs are read while it runs, or a full pipe would stop it
-function Start-Tool($exe, [string[]]$with) {
+function Start-Tool($exe, [string[]]$with, $in) {
     $i = New-Object Diagnostics.ProcessStartInfo
     $i.FileName = $exe
     $i.Arguments = ($with | ForEach-Object { if ($_ -match '[\s"]' -or $_ -eq '') { '"' + ($_ -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"' } else { $_ } }) -join ' '
+    if ($in) { $i.WorkingDirectory = $in }
     $i.UseShellExecute = $false; $i.CreateNoWindow = $true
     $i.RedirectStandardInput = $true; $i.RedirectStandardOutput = $true; $i.RedirectStandardError = $true
     $i.StandardOutputEncoding = [Text.Encoding]::UTF8; $i.StandardErrorEncoding = [Text.Encoding]::UTF8
@@ -37,7 +40,7 @@ function Start-Tool($exe, [string[]]$with) {
     @{ p = $p; out = $p.StandardOutput.ReadToEndAsync(); err = $p.StandardError.ReadToEndAsync() }
 }
 function Wait-Tool($t) { $t.p.WaitForExit(); @{ code = $t.p.ExitCode; out = $t.out.Result; err = $t.err.Result } }
-function Invoke-Tool($exe, [string[]]$with) { Wait-Tool (Start-Tool $exe $with) }
+function Invoke-Tool($exe, [string[]]$with, $in) { Wait-Tool (Start-Tool $exe $with $in) }
 function Get-Num($x, $else) { $d = 0.0; if ([double]::TryParse([string]$x, 'Float', [Globalization.CultureInfo]::InvariantCulture, [ref]$d)) { $d } else { $else } }
 function Join-Some($items, $most = 8) { $items = @($items); $t = ($items | Select-Object -First $most) -join ', '; if ($items.Count -gt $most) { $t += " and $($items.Count - $most) more" }; $t }
 function Get-All($text, $pattern) { , @([regex]::Matches($text, $pattern)) }
@@ -114,6 +117,47 @@ function Show-Movie($file, $info) {
     if ($sheet -and (Test-Path -LiteralPath $look)) { Write-Output "CHECK LOOK $look" }
 }
 
+# How good a film still looks beside the one it was made from, the way people judge it (Netflix VMAF, inside ffmpeg).
+# Both are brought to the same size, small films to 1080 lines as they are watched, so the number means the same for each.
+function Compare-Movies($file, $info, $other, $two) {
+    $a = $info.streams | Where-Object { $_.codec_type -eq 'video' } | Select-Object -First 1; $b = $two.streams | Where-Object { $_.codec_type -eq 'video' } | Select-Object -First 1
+    if (-not $a -or -not $b) { Say 'the two cannot be compared: one has no picture'; return }
+    $long = Get-Num $info.format.duration 0.0; $was = Get-Num $two.format.duration 0.0
+    if ([Math]::Abs($long - $was) -gt 0.25) { Say ('not the same length ({0:F2} s and {1:F2} s): the quality can only be measured on the same moments' -f $long, $was); return }
+    $w, $h = [int]$b.width, [int]$b.height
+    if (@(@($b.side_data_list) | Where-Object { $_ -and [Math]::Abs([int]$_.rotation) % 180 -eq 90 }).Count) { $w, $h = $h, $w }
+    $grow = [Math]::Max(1.0, 1080.0 / [Math]::Min($w, $h)); $w = 2 * [Math]::Round($w * $grow / 2); $h = 2 * [Math]::Round($h * $grow / 2)
+    $rate = $b.avg_frame_rate; $same = "setpts=PTS-STARTPTS,fps=$rate,scale=${w}:${h}:flags=bicubic,setsar=1,format=yuv420p"
+    $model = if ([Math]::Min($w, $h) -gt 1440) { 'model=version=vmaf_4k_v0.6.1:' } else { '' }
+    $log = 'xroga-vmaf-' + [guid]::NewGuid().ToString('N') + '.csv'; $at = Join-Path $env:TEMP $log
+    $n, $d = $rate -split '/'; $fps = (Get-Num $n 25) / [Math]::Max(1, (Get-Num $d 1)); $every = [Math]::Max(1, [Math]::Round($fps * [Math]::Max($long, 1) / 300))
+    $threads = [Math]::Max(1, [Math]::Floor([Environment]::ProcessorCount / 2))
+    try {
+        $r = Invoke-Tool $ffmpeg @('-hide_banner', '-nostats', '-i', $file, '-i', $other, '-filter_complex', "[0:v:0]$same[x];[1:v:0]$same[y];[x][y]libvmaf=${model}n_threads=${threads}:n_subsample=${every}:log_fmt=csv:log_path=$log", '-an', '-f', 'null', '-') $env:TEMP
+        $score = Get-All $r.err 'VMAF score:\s*([\d.]+)'
+        if ($score.Count) {
+            $low = ''
+            if (Test-Path -LiteralPath $at) { $worst = Import-Csv -LiteralPath $at | Where-Object { $_.vmaf } | Sort-Object { Get-Num $_.vmaf 100 } | Select-Object -First 1; if ($worst) { $low = ', lowest {0:F0} at {1:F2} s' -f (Get-Num $worst.vmaf 0), ((Get-Num $worst.Frame 0) / $fps) } }
+            Say ('picture quality beside {0}: {1:F1} of 100{2}. About 6 points less is what a viewer just notices; {3:N1} MB against {4:N1} MB' -f (Split-Path $other -Leaf), (Get-Num $score[$score.Count - 1].Groups[1].Value 0), $low, ((Get-Item -LiteralPath $file).Length / 1MB), ((Get-Item -LiteralPath $other).Length / 1MB))
+            return
+        }
+    } finally { Remove-Item -LiteralPath $at -ErrorAction SilentlyContinue }
+    # An ffmpeg without VMAF inside still has the plain measure.
+    $r = Invoke-Tool $ffmpeg @('-hide_banner', '-nostats', '-i', $file, '-i', $other, '-filter_complex', "[0:v:0]$same[x];[1:v:0]$same[y];[x][y]ssim", '-an', '-f', 'null', '-')
+    $alike = Get-All $r.err 'All:([\d.]+)'
+    if ($alike.Count) { Say ('the two films are {0:F1} percent alike (SSIM)' -f (100 * (Get-Num $alike[$alike.Count - 1].Groups[1].Value 0))) } else { Say 'the two could not be compared' }
+}
+
+# ffmpeg lists every encoder it was built with, whether this computer has the chip or not. Only a try tells.
+function Show-Encoders {
+    $r = Invoke-Tool $ffmpeg @('-hide_banner', '-encoders')
+    $names = @(foreach ($m in (Get-All $r.out '(?m)^ V\S+\s+((?:h264|hevc|av1)_(?:nvenc|qsv|amf|mf))\s')) { $m.Groups[1].Value })
+    $tries = @(foreach ($n in $names) { @{ name = $n; run = Start-Tool $ffmpeg @('-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=1280x720:r=30:d=0.5', '-pix_fmt', 'nv12', '-c:v', $n, '-f', 'null', '-') } })
+    $good = @(foreach ($t in $tries) { if ((Wait-Tool $t.run).code -eq 0) { $t.name } })
+    Say ('hardware video encoders that work here: ' + $(if ($good.Count) { $good -join ', ' } else { 'none, use libx264' }))
+    $bad = @($names | Where-Object { $good -notcontains $_ }); if ($bad.Count) { Say ('listed by ffmpeg but not usable here: ' + ($bad -join ', ')) }
+}
+
 function Get-Colours($file, $before) {
     $r = Invoke-Tool $ffmpeg @('-v', 'error', '-i', $file, '-vf', ($before + 'signalstats,metadata=print:file=-'), '-frames:v', '1', '-f', 'null', '-')
     $c = @{}; foreach ($m in (Get-All $r.out 'signalstats\.(\w+)=([\d.]+)')) { $c[$m.Groups[1].Value] = Get-Num $m.Groups[2].Value 0 }; $c
@@ -158,11 +202,16 @@ function Show-Frames($folder) {
 }
 
 $file = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+if ($Path -eq 'encoders' -and -not (Test-Path -LiteralPath $file)) { Show-Encoders; Stop-Here 0 }
 if ([IO.Directory]::Exists($file)) { Show-Frames $file; Stop-Here 0 }
 if (-not [IO.File]::Exists($file)) { Say "the file does not exist: $file"; Stop-Here 1 }
 if ((New-Object IO.FileInfo $file).Length -eq 0) { Say "the file is empty: $file"; Stop-Here 1 }
 $info = Get-Info $file
-if ($pictures -notcontains [IO.Path]::GetExtension($file).ToLower()) { Show-Movie $file $info; Stop-Here 0 }
+if ($pictures -notcontains [IO.Path]::GetExtension($file).ToLower()) {
+    Show-Movie $file $info
+    if ($With) { $other = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($With); Compare-Movies $file $info $other (Get-Info $other) }
+    Stop-Here 0
+}
 Show-Picture $file $info
 if ($With) {
     $other = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($With)
