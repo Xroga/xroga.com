@@ -185,6 +185,21 @@ These protect the server and the account's balance; each says what it left out.
   send a person's document or its references there by itself; that is the owner's decision.
 - The quotation check covers curly quotation marks. Straight ones are left alone, since code and measurements use them.
 
+## Tests on the joined code, 2026-12-24
+
+Run on `e9f52955e`, which holds the combined Workspace branch up to `298753d69`.
+
+- Backend: 6,354 tests, 6,340 pass, none fail, 14 not run by their own conditions.
+- Frontend: 2,485 tests, 2,483 pass, 2 fail. `tableResources.test.ts` must run through the repository's local runner and passes there.
+  `every library is added` expected a library that needs an installed package in a plain page; the combined branch corrected the test.
+- Both type checks pass; lint has no errors; mission check passes; no secret found in the change (three patterns are made-up test values).
+- Rewrite before and after its speed repair: the same result on 141 files of this repository, 1,374 places.
+- Real Chromium: `editPart` and the places of errors, again.
+- Read for the rest: Temporal's handling of overlap and missed times, OpenWOP 0053 and 0058, the outline of Windmill's web triggers and
+  Prefect's actions. `xroga-flow` has these already.
+- Production builds of the website and the API: both pass, from a clean install of the locked packages.
+- Not tested: real DeepSeek calls, GitHub, Supabase, a signed-in session, speed in production.
+
 ## Tests after the fourth pass
 
 Both type checks pass, lint has no errors.
