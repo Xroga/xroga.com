@@ -7,9 +7,9 @@
  */
 type Json = Record<string, unknown>;
 
-const GURU = 'https://api.apis.guru/v2/';
+export const GURU = 'https://api.apis.guru/v2/';
 const METHODS = ['get', 'put', 'post', 'patch', 'delete', 'head', 'options'] as const;
-const LARGEST_SPEC = 16_000_000;
+export const LARGEST_SPEC = 16_000_000;
 
 const obj = (value: unknown): Json | undefined => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : undefined);
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
@@ -167,7 +167,7 @@ export function digestOpenApi(spec: unknown, topic: string, size = 12_000): stri
     !matched.length && topic.trim() && `No operation mentions “${topic.trim()}”; try another word for it.`].filter(Boolean).join('\n\n');
 }
 
-async function guru(get: typeof fetch, address: string): Promise<Response | undefined> {
+export async function guru(get: typeof fetch, address: string): Promise<Response | undefined> {
   if (!address.startsWith(GURU)) return undefined;
   try {
     const response = await get(address, { signal: AbortSignal.timeout(20_000), redirect: 'error', headers: { 'User-Agent': 'xroga-builder', Accept: 'application/json' } });
@@ -176,7 +176,7 @@ async function guru(get: typeof fetch, address: string): Promise<Response | unde
 }
 
 /** A body that stops being read once it passes the limit, so one huge description cannot fill memory. */
-async function boundedText(response: Response, cap: number): Promise<string | undefined> {
+export async function boundedText(response: Response, cap: number): Promise<string | undefined> {
   const length = Number(response.headers.get('content-length'));
   if (Number.isFinite(length) && length > cap) return undefined;
   const reader = response.body?.getReader();

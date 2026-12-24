@@ -27,7 +27,9 @@ import { pauseFor, waitBeforeAskingAgain } from './askAgain.js';
 import { withoutHiddenText } from '../../ai/hiddenText.js';
 import { ASKS, MONEY } from './standingConsent.js';
 import type { BusinessActionPlan } from './businessAction.js';
+import { LARGEST_SPEC } from '../../ai/apiSpecs.js';
 import { parseExactJson, withExactNumbers } from './exactJson.js';
+import { fitDescription, fromDirectory, placesOf, type FoundDescription } from './customApiDescription.js';
 import { DESCRIBE_YOURSELF, GIVE_BACK, UNDESCRIBED, graphqlBody, graphqlOperations, looksLikeGraphql, openGraphqlAnswer, type GraphqlCall, type GraphqlOperation } from './customApiGraphql.js';
 
 export const CUSTOM_API_TOOLKIT_PREFIX = 'customapi_';
@@ -224,13 +226,13 @@ function fromGraphql(found: readonly GraphqlOperation[]): CustomApiOperation[] {
 }
 
 /** The operations of an OpenAPI 3 or Swagger 2 spec (JSON), or four generic ones without a spec. At most 60 are kept. */
-export function parseCustomApiSpec(specText: string | undefined): { operations: CustomApiOperation[]; specDigest: string } {
+export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC_BYTES): { operations: CustomApiOperation[]; specDigest: string } {
   const text = specText?.trim() ?? '';
   const specDigest = createHash('sha256').update(text).digest('hex');
   if (!text) {
     return { specDigest, operations: GENERIC.map(op => ({ ...op, ...classifyCustomOperation(op.method, wordsOf(op.key)) })) };
   }
-  if (Buffer.byteLength(text) > MAX_SPEC_BYTES) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
+  if (Buffer.byteLength(text) > most) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
   const spec = readSpec(text);
   const graphql = graphqlOperations(spec);
   if (graphql?.length) return { specDigest, operations: fromGraphql(graphql) };
@@ -455,8 +457,11 @@ export function scrubSecret(text: string, key: string): string {
 export interface CustomApiTransport {
   resolve: PublicResolver;
   open(url: URL, pinnedLookup: LookupFunction, signal: AbortSignal, method: string, headers: Record<string, string>, body?: Buffer): Promise<IncomingMessage>;
+  /** Asks the public directory of API descriptions. Without it only the API itself is asked. */
+  directory?: typeof fetch;
 }
 const defaultTransport: CustomApiTransport = {
+  directory: (...args) => fetch(...args),
   resolve: hostname => lookup(hostname, { all: true, verbatim: true }),
   open: (url, pinnedLookup, signal, method, headers, body) => new Promise((resolve, reject) => {
     const req = request(url, { method, agent: false, lookup: pinnedLookup, signal, headers: {
@@ -659,12 +664,34 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
   // For OAuth 2 the sealed value holds the client id and secret together; the plain secret is never stored.
   const sealed = input.authStyle === 'oauth2' ? JSON.stringify({ clientId: input.clientId!.trim(), clientSecret: apiKey, scope: input.scope?.trim() || undefined }) : apiKey;
   const said = !specText?.trim() && looksLikeGraphql(base) ? await askGraphqlApi(row, sealed) : undefined;
-  Object.assign(row, said ?? parseCustomApiSpec(specText));
+  const found = said || specText?.trim() ? undefined : await findDescription(row, base, sealed);
+  Object.assign(row, said ?? found ?? parseCustomApiSpec(specText));
   // A GraphQL API has one address, kept as it was typed.
-  if (!row.operations.some(op => op.graphql)) row.baseUrl = baseWithSpecPath(base, specText);
+  if (!found && !row.operations.some(op => op.graphql)) row.baseUrl = baseWithSpecPath(base, specText);
   if (input.authStyle !== 'none') row.keyCiphertext = await runtimeCredentialVault().seal(actor, vaultBinding(actor, row), sealed);
   await store.insert(row);
   return safeCustomApi(row);
+}
+
+const LOOKING_MS = 15_000;
+/** The description of an API of which only the address was given: its own first, then the public one. Without either it keeps the general operations. */
+async function findDescription(row: CustomApiRow, base: URL, sealed: string): Promise<Pick<CustomApiRow, 'baseUrl' | 'operations' | 'specDigest'> | undefined> {
+  const ready = (found: FoundDescription | undefined) => {
+    if (!found) return undefined;
+    try { const { operations, specDigest } = parseCustomApiSpec(found.specText, LARGEST_SPEC); return operations.length ? { baseUrl: publicHttpsUrl(found.baseUrl).href.replace(/\/+$/, ''), operations, specDigest } : undefined; } catch { return undefined; }
+  };
+  const late = new Promise<undefined>(resolve => { setTimeout(() => resolve(undefined), LOOKING_MS).unref(); });
+  const own = Promise.all(placesOf(base).map(async place => {
+    try {
+      // The key goes only to the address the person gave it for.
+      const asked = row.authStyle === 'oauth2' ? { url: place, headers: {} } : applyCustomApiAuth({ url: place, method: 'GET', headers: {} }, row.authStyle, row.authName, sealed);
+      const answer = await sendCustomApiRequest(asked.url, 'GET', asked.headers);
+      if (answer.statusCode !== 200 || answer.text.trimStart().startsWith('<')) return undefined;
+      return ready(fitDescription(readSpec(answer.text), answer.text, base, true));
+    } catch { return undefined; }
+  })).then(all => all.find(Boolean));
+  const listed = transport.directory ? fromDirectory(base, readSpec, transport.directory).then(ready).catch(() => undefined) : Promise.resolve(undefined);
+  return await Promise.race([own, late]) ?? await Promise.race([listed, late]);
 }
 
 /** What a GraphQL API says about itself. One that keeps it private, or cannot be reached now, gets a general read and a general change. */

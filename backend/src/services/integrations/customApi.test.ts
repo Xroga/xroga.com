@@ -581,3 +581,38 @@ test('changes that a GraphQL API groups are classed one by one, and none hides i
     assert.equal((await plan('LAMP', { id: '1', returnFields: 'id' })).risk, 'write');
   } finally { setCustomApiTransportForTests(); }
 });
+
+test('an API of which only the address is given is known by its own description, else by the public one, never by one about another host', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const spec = (url: string, paths: string[]) => JSON.stringify({ openapi: '3.0.0', info: { title: 'x', version: '1' }, servers: [{ url }],
+    paths: Object.fromEntries(paths.map(path => [path, { get: { operationId: `read ${path.split('/').pop()}`, responses: {} } }])) });
+  const asked: string[] = [];
+  const directory = (text: string): typeof fetch => async (input: unknown) => {
+    const url = String(input); asked.push(url);
+    if (url.endsWith('/providers.json')) return new Response(JSON.stringify({ data: ['example.com', 'other.org'] }));
+    if (url.endsWith('/example.com.json')) return new Response(JSON.stringify({ apis: { 'example.com': { swaggerUrl: 'https://api.apis.guru/v2/specs/example.com/1/openapi.json' } } }));
+    return new Response(text);
+  };
+  const connect = async (answer: { status: number; body: string }, listed: string, baseUrl = 'https://api.example.com') => {
+    const { io, seen } = stubTransport(answer);
+    setCustomApiTransportForTests({ ...io, directory: directory(listed) });
+    const api = await registerCustomApi(context, { name: 'Found', baseUrl, authStyle: 'bearer', apiKey: 'k-1' });
+    const row = table.find(one => one.id === api.id)!;
+    return { keys: row.operations.map(op => op.key), baseUrl: row.baseUrl, paths: row.operations.map(op => op.path), seen };
+  };
+  try {
+    const own = await connect({ status: 200, body: spec('/v2', ['/lamps']) }, '');
+    assert.deepEqual([own.keys, own.baseUrl], [['READ_LAMPS'], 'https://api.example.com/v2']);
+    assert.ok(own.seen.every(call => call.url.startsWith('https://api.example.com/')), 'the key stays with its address');
+    const listed = await connect({ status: 404, body: '' }, spec('https://api.example.com/', ['/v3/chairs', '/v1/old']), 'https://api.example.com/v3');
+    assert.deepEqual([listed.keys, listed.paths, listed.baseUrl], [['READ_CHAIRS'], ['/chairs'], 'https://api.example.com/v3']);
+    assert.ok(asked.every(url => url.startsWith('https://api.apis.guru/v2/') && !url.includes('k-1')));
+    for (const other of [spec('https://elsewhere.example.com/', ['/lamps']), spec('/', ['/lamps']), '<html>', 'not json: [']) {
+      assert.equal((await connect({ status: 404, body: '' }, other)).keys[0], 'GET_REQUEST', 'it keeps the general operations');
+    }
+    asked.length = 0;
+    await connect({ status: 404, body: '' }, '', 'https://api.private-company.test-host.net');
+    assert.deepEqual(asked, ['https://api.apis.guru/v2/providers.json'], 'an address the directory does not list is told to nobody');
+  } finally { setCustomApiTransportForTests(); }
+});
