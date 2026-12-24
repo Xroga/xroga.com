@@ -810,6 +810,15 @@ export async function takeComputerStep(messages: ChatMessage[], ask: (messages: 
   return usable(await ask([...messages, { role: 'assistant', content: (first && unreadable(first.text) ? '(unreadable characters)' : first?.text.slice(0, 4_000)) || (first ? '(cut off)' : '(no text)') }, { role: 'user', content: correction.content }], true));
 }
 
+/** Why the page sent the last answer back, for the log: a kind, never the words. A live run lost 10 s to one on 2026-12-24 and nothing said which. */
+export function sentBack(turns: ComputerStep['turns']): string | undefined {
+  const last = turns.at(-1);
+  if (last?.tool !== 'info' || Object.keys(last.args).length) return undefined;
+  const kinds: Array<[RegExp, string]> = [[/^Parts of the work were still/, 'parts'], [/^Failed: you said the person receives/, 'missing'], [/^Failed: the last measurement/, 'measured'],
+    [/^Failed: Xroga\S* record shows/, 'unread'], [/^Failed: Xroga checked your answer/, 'unproven']];
+  return kinds.find(([says]) => says.test(last.result))?.[1];
+}
+
 /** Why a step failed, for the server log: status and codes only, never the provider's message or anything of the person's. */
 export function stepFailureReceipt(error: unknown): { status: number | null; code: string | null; type: string | null } {
   const value = (error ?? {}) as { status?: unknown; code?: unknown; type?: unknown };

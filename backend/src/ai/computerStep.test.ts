@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { whyUnusable, COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, stepCallKey, stepFailureReceipt, takeComputerStep } from './computerStep.js';
+import { whyUnusable, COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, stepCallKey, stepFailureReceipt, takeComputerStep, sentBack } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -768,4 +768,12 @@ test('a call that lost its name is carried out though the rest of the next one h
   assert.equal(whyUnusable('{"path": "a.txt", "to": "b.txt"}}cd x'), 'nameless');
   for (const answer of ['The settings are {"path": "a", "text": "b"} as you asked.', '{"name": "Anna", "age": 3} is the record.', 'Done: see [the file](C:\\r\\a.xlsx).'])
     assert.deepEqual(read(answer), { done: answer });
+});
+
+test('an answer that was sent back is named by its kind, and never by its words', () => {
+  const info = (result: string, args = {}) => [{ tool: 'info' as const, args, result }];
+  assert.equal(sentBack(info('Failed: Xroga checked your answer and no successful step shows secret.xlsx. Do that step now.')), 'unproven');
+  assert.equal(sentBack(info('Failed: you said the person receives a.mp4, and it is not on the computer.')), 'missing');
+  assert.equal(sentBack(info('Windows 11', { part: 'os' })), undefined);
+  assert.equal(sentBack([]), undefined);
 });

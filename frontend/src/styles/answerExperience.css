@@ -407,6 +407,8 @@
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) { min-width: 0; max-width: 100%; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(figure, div, section, ol, ul, li, dl) { min-width: 0; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(a, code):not(pre code) { overflow-wrap: anywhere; }
+/* A file name in a table stays in one piece: its column is made wide enough for it. Longer ones still break. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table :is(td, th) code:not([data-long]) { overflow-wrap: break-word; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) pre { max-width: 100%; overflow-x: auto; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) img { max-width: 100%; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow .xv-flow-branches > div > .xv-icon { grid-row: span 2; align-self: center; }

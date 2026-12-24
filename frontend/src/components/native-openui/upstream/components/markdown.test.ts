@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement, Fragment } from 'react';
@@ -352,6 +353,12 @@ test('bound Markdown suppresses exact live readouts but keeps worked examples, s
   assert.match(html, /\$14\.40 Source link/);
   assert.match(html, /multiply \$80 by 18%/);
   assert.match(renderToStaticMarkup(createElement(MarkdownBlocks, { text })), /94\.40/);
+});
+
+test('a file name is told from a long path, so that a table keeps the name in one piece', () => {
+  assert.match(render('| File | What |\n| --- | --- |\n| `pick_place.py` | The program |'), /<code class="iui-code">pick_place\.py<\/code>/);
+  assert.match(render('Saved at `C:\\Users\\someone\\Documents\\robot\\pick_place.py`.'), /<code class="iui-code" data-long="true">/);
+  assert.match(readFileSync(new URL('../../../../styles/answerExperience.css', import.meta.url), 'utf8'), /table :is\(td, th\) code:not\(\[data-long\]\) \{ overflow-wrap: break-word; \}/);
 });
 
 test('inline Markdown preserves underscores inside identifiers', () => {
