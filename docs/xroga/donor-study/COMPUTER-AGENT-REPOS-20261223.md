@@ -294,3 +294,7 @@ No repository was read line by line from end to end. That was not tried: most ho
 | "Fix this game" after Stop went to the website builder | The first decision saw only words, and a stopped reply has none | It is told what was made on the computer. Not live |
 | The repair ended after six minutes with an empty answer and nothing corrected | A call in plain `<invoke>` tags was taken for the answer | Read as the call it is. Not live |
 | The described faults were reproduced before being corrected | Our own instruction said "measure it first" | Corrected first, measured once. Not live |
+| Repairing the same game, four more tries | All failed: numbers near the fault were changed, then up to 13 test scripts or 11 like searches | Told after three, thinks after more. Not live, and the repair is still not proven |
+| Thinking steps ("use high effort") | Four replies refused because the provider sent its token count before the end; one stall of 75 s | An early count is noted and the reply read to its end. Tested with made-up replies only. Not live |
+| A robot arm that moves a cube, real physics | Failed: right program chosen, then 19 test scripts around a formula that forgot one link; the cube flew off | The skill now carries a pick and place that ran here (2.3 mm off target). Not live, not tried by the live agent to its end |
+| Opening another chat while a task runs | The task ended, twice | It goes on, stores its reply and shows itself again. Not live |
