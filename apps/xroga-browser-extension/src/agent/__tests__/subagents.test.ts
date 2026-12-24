@@ -202,14 +202,16 @@ describe('delegate: pages a site checks first', () => {
 
 describe('delegate: plain pages without a tab', () => {
   const long = 'We build kitchens in Leeds. '.repeat(40);
-  it('reads a plain page straight from the network, with its mailto address, and opens no tab', async () => {
+  it('reads a plain page from the network, with its mailto address, while it shows the page in a tab that is then closed', async () => {
     const { layer } = layerWithPages({});
     const direct = async (url: string) => ({ url, html: `<html><head><title>Acme</title></head><body><p>${long}</p><a href="mailto:hi@acme.example">Mail</a><a href="/contact">Contact</a></body></html>` });
     const r = await runSubagents({ layer, signal: signal(), direct }, [{ url: 'https://acme.example' }]);
     expect(r.text).toContain('We build kitchens');
     expect(r.text).toContain('hi@acme.example');
     expect(r.text).toContain('https://acme.example/contact');
-    expect(layer.calls.filter(c => c.tool === 'tabs' && c.args.action === 'open')).toHaveLength(0);
+    // The person sees the page open in their browser; it does not stay open.
+    expect(layer.calls.filter(c => c.tool === 'tabs' && c.args.action === 'open')).toHaveLength(1);
+    expect(layer.calls.filter(c => c.tool === 'tabs' && c.args.action === 'close')).toHaveLength(1);
   });
 
   it('opens a tab for a page its scripts build, and for one that did not come back', async () => {

@@ -174,6 +174,8 @@ export interface SubagentDeps {
   searchGate?: <T>(work: () => Promise<T>) => Promise<T>;
   /** Admits a read when a slot is free (set by runSubagents). */
   gate?: <T>(work: () => Promise<T>) => Promise<T>;
+  /** Tab reads stopped because the network read won: the tabs close as they end, and the whole delegate call ends after them. */
+  ending?: Array<Promise<unknown>>;
   /** Told what the reads have done so far, as each page comes back. */
   progress?: (line: string) => void;
   /** Fetches a page straight from the network, without a tab (set by the extension, after its address rules): null when no page came back. */
@@ -240,11 +242,18 @@ async function readPageOnce(deps: SubagentDeps, url: string, maxChars: number): 
   // Most pages are plain HTML: read straight from the network they take about a second, many at once, with no tab. Every page used to open in a background tab,
   // eight at a time with up to 35 s each, and Chrome left many background tabs blank: a tester saw 80 of 100 pages come back blank or blocked and a 1,000-client
   // hunt found 16 in three hours (2026-12-23). A page built by its scripts, or one behind a check, still opens in a real tab below.
-  if (deps.direct && !deps.signal.aborted) {
-    const fast = await readDirect(deps, url, maxChars).catch(() => null);
-    if (fast) return fast;
-  }
-  return deps.gate ? deps.gate(() => readPageNow(deps, url, maxChars)) : readPageNow(deps, url, maxChars);
+  // Visible work: every page also opens in a real tab in the person's window (in the conversation's Xroga group, behind their own tab), so they see what is
+  // read; testers saw nothing happen in their browser while pages were read by the network alone (2026-12-24). Both run at once and the first full page
+  // wins; the tab is then closed. A page that only a browser can read (built by scripts, behind a check, needing the person's sign-in) comes from the tab.
+  const inTab = (cancel?: AbortSignal) => (deps.gate ? deps.gate(() => (cancel?.aborted ? Promise.resolve(null) : readPageNow(deps, url, maxChars, cancel))) : readPageNow(deps, url, maxChars, cancel));
+  if (!deps.direct || deps.signal.aborted) return (await inTab()) ?? { ok: false, text: 'stopped' };
+  const cancel = new AbortController();
+  const fast = readDirect(deps, url, maxChars).catch(() => null);
+  const slow = inTab(cancel.signal);
+  const won = await Promise.race([fast.then(r => r ?? slow), slow.then(r => (r?.ok ? r : fast.then(f => f ?? r)))]);
+  cancel.abort();
+  deps.ending?.push(slow);
+  return won ?? { ok: false, text: 'stopped' };
 }
 
 /** Less visible text than this from the raw HTML usually means the page is built by its scripts: it is read in a tab instead. */
@@ -272,10 +281,11 @@ async function readDirect(deps: SubagentDeps, url: string, maxChars: number): Pr
   return { ok: true, text: shorten(wrapped, maxChars, mailto.length ? `Email addresses: ${mailto.join(', ')}` : undefined) };
 }
 
-async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): Promise<{ ok: boolean; text: string }> {
+async function readPageNow(deps: SubagentDeps, url: string, maxChars: number, cancel?: AbortSignal): Promise<{ ok: boolean; text: string } | null> {
   const controller = new AbortController();
   const stop = () => controller.abort();
   deps.signal.addEventListener('abort', stop, { once: true });
+  cancel?.addEventListener('abort', stop, { once: true });
   const timer = setTimeout(stop, PAGE_TIMEOUT_MS);
   let tabId: number | undefined;
   try {
@@ -315,6 +325,7 @@ async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): P
   } finally {
     clearTimeout(timer);
     deps.signal.removeEventListener('abort', stop);
+    cancel?.removeEventListener('abort', stop);
     if (tabId !== undefined) await deps.layer.call('tabs', { action: 'close', tabId }).catch(() => undefined);
   }
 }
@@ -418,8 +429,10 @@ export async function runSubagents(
   const direct = deps.direct;
   const told = deps.progress;
   let pagesDone = 0;
+  const ending: Array<Promise<unknown>> = [];
   deps = {
     ...deps,
+    ending,
     ...(told ? { progress: (line: string) => told(`${++pagesDone} pages read · ${line}`) } : {}),
     gate: deps.gate ?? createGate(READ_CONCURRENCY),
     searchGate: deps.searchGate ?? createGate(READ_CONCURRENCY),
@@ -429,6 +442,7 @@ export async function runSubagents(
   const pagesWanted = jobs.reduce((n, j) => n + (j.follow ?? 1), 0);
   const budget = Math.max(2_500, Math.min(12_000, Math.floor(TOTAL_CHARS / Math.max(1, pagesWanted))));
   const groups = await Promise.all(jobs.map(job => runJob(deps, job, budget)));
+  await Promise.allSettled(ending);
   // A page that failed to load can leave its tab open without telling us its id: close every tab the helpers left behind.
   if (before) {
     const known = new Set(before.tabs.map(t => t.tabId));

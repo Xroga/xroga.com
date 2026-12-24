@@ -424,8 +424,10 @@ export async function openTab(ctx: ToolContext, args: TabsArgs): Promise<ToolOut
     throw new LayerError('URL_NOT_ALLOWED', `${quote(url)} is not allowed. No tab was opened.${NOT_ALLOWED_HINT}`);
   }
   // In the background unless the host shows it, next to the tab the session works in.
+  // A reader tab (one of many pages read at once) is seen in the tab strip beside the person's tab but never brought to the front: several opening together
+  // would flip the person's view from tab to tab (the visible-reads check saw it, 2026-12-24).
   const tab = await ctx.controller.host.tabs.open(SAFE_URL, {
-    active: await ctx.session.shouldReveal(null),
+    active: args.reader ? false : await ctx.session.shouldReveal(null),
     openerTabId: ctx.session.activeTabId ?? undefined,
   });
   ctx.session.shareTab(tab.tabId, 'opened');

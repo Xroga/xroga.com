@@ -35,6 +35,7 @@ import './panel-real';
 import './chaos-restore';
 import './focus-competing';
 import './direct-read';
+import './visible-reads';
 import './click-bench';
 import './panel-shot';
 import './model-outage';
