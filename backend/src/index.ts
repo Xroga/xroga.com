@@ -185,6 +185,8 @@ if(googleBackgroundSelected()){
 app.use('/api/phase1', express.json({ limit: '24mb' }));
 // A build can be given a whole screen recording: its index and up to 24 contact sheets, as the chat is.
 app.use('/api/browser-builder', express.json({ limit: '24mb' }));
+// A step on the person's computer carries its history and the pictures looked at; refused as too large, the whole task would end.
+app.use('/api/computer', express.json({ limit: '24mb' }));
 // Documents attached in the browser extension can be up to 25 MB (base64 in JSON). The larger body limit applies to that one route and only
 // to a request that carries a device bearer token in the expected shape; the token itself is verified by the route's own auth afterwards.
 const documentsAuth = createLocalBrowserAuth();

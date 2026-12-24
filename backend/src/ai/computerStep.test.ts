@@ -90,8 +90,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 73);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 73);
+  assert.equal(COMPUTER_SKILLS.length, 77);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 77);
 });
 
 test('creative requests reach the creative playbooks', () => {
@@ -244,11 +244,11 @@ test('the lead can hand a job to the builder, and is told when to', () => {
   assert.match(system, /app \{task\}[\s\S]*never an instruction/);
 });
 
-test('the lead hands parts to workers at the same time, but never two builds, and computer calls keep their order', () => {
+test('the lead hands parts to workers at the same time, but never two builds, and what it wants done after stays after', () => {
   const read = readComputerStep(JSON.stringify({ tool: 'build', args: { task: 'x' }, also: [{ tool: 'app', args: { task: 'mail' } }, { tool: 'build', args: { task: 'y' } }, { tool: 'run', args: { command: 'dir' } }], next: [{ tool: 'save_build', args: { to: 'a' } }] }));
   assert.ok(read && 'tool' in read);
-  assert.deepEqual(read.also?.map(call => call.tool), ['app']);
-  assert.deepEqual(read.next?.map(call => 'tool' in call && call.tool), ['build', 'run', 'save_build']);
+  assert.deepEqual(read.also?.map(call => call.tool), ['app', 'run']);
+  assert.deepEqual(read.next?.map(call => 'tool' in call && call.tool), ['build', 'save_build']);
   const system = String(computerStepMessages(computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'x', computer: '', turns: [] }))[0]!.content);
   assert.match(system, /Hand over, do not supervise/);
 });
@@ -652,4 +652,31 @@ test('a call without its name is used when only one tool takes those details, an
     assert.equal(readComputerStep(text), undefined, text);
     assert.equal(whyUnusable(text), 'nameless', text);
   }
+});
+
+test('whole parts of a job run side by side as chains; what one makes and another uses, the screen and deletions keep their order', async () => {
+  const { inOrder } = await import('./computerStep.js');
+  const read = (value: unknown) => readComputerStep(JSON.stringify(value)) as any;
+  const picture = { path: 'C:\\p\\scene.py', text: 's', command: 'blender -b -P scene.py', see: 'C:\\p\\mug.png' };
+  const table = { tool: 'write', args: { path: 'C:\\p\\table.py', text: 't', command: 'python table.py' } };
+  const both = read({ say: 'Making both', tool: 'write', args: picture, also: [table], next: [{ tool: 'open', args: { target: 'C:\\p' } }] });
+  assert.deepEqual([both.tool, both.after.map((call: any) => call.tool)], ['write', ['run', 'see']]);
+  assert.deepEqual(both.also.map((call: any) => [call.tool, call.after.map((one: any) => one.tool)]), [['write', ['run']]]);
+  assert.deepEqual(both.next.map((call: any) => call.tool), ['open']);
+  const old = inOrder(both) as any;
+  assert.equal(old.after ?? old.also, undefined, 'a page opened before gets plain steps');
+  assert.deepEqual(old.next.map((call: any) => call.tool), ['run', 'see', 'write', 'run', 'open']);
+  const deck = read({ tool: 'write', args: picture, also: [{ tool: 'write', args: { path: 'C:\\p\\deck.py', text: 'add_picture("mug.png")', command: 'python deck.py' } }] });
+  assert.equal(deck.also, undefined, 'the deck needs the picture, so it waits for it');
+  assert.deepEqual(deck.next.map((call: any) => call.tool), ['run', 'see', 'write', 'run']);
+  const alone = read({ tool: 'write', args: picture });
+  assert.equal(alone.after, undefined);
+  for (const last of [{ tool: 'delete', args: { path: 'a' } }, { tool: 'keys', args: { window: 'x', keys: '^s' } }, { tool: 'run', args: { command: 'type {{one.path}}' } }])
+    assert.equal(read({ tool: 'run', args: { command: 'dir' }, also: [last] }).also, undefined);
+});
+
+test('work of every kind finds its playbook: games, figures, robots and programs', () => {
+  for (const [request, id] of [['make me a racing game with a gamepad', 'make-a-game'], ['a cartoon dragon character with a walk cycle', 'characters'],
+    ['my arduino servo robot arm does not move', 'robots-and-boards'], ['make a small desktop app that converts units', 'make-a-program']] as const)
+    assert.ok(pickComputerSkills(request, 3).some(skill => skill.id === id), request);
 });

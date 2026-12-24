@@ -138,6 +138,13 @@ time.sleep(45)`);
       await pause(700);
       const { id } = (await post('/tool', { tool: 'measure', args: { id: (made.result as { id: number }).id, folders: [dir] } })).result as { id: number };
       assert.match(String(((await post('/tool', { tool: 'output', args: { id, waitMs: 20_000 } })).result as { output: string }).output), /CHECK RESULT tone\.wav: /);
+      // a film comes with nine of its moments on one picture
+      const film = await post('/tool', { tool: 'run', approved: true, args: { cwd: dir, command: 'ffmpeg -v error -f lavfi -i testsrc=d=2:s=320x180 look.mp4' } });
+      await pause(1200);
+      const seen = (await post('/tool', { tool: 'measure', args: { id: (film.result as { id: number }).id, folders: [dir] } })).result as { id: number };
+      const sheet = /CHECK LOOK (.+\.jpg)/.exec(String(((await post('/tool', { tool: 'output', args: { id: seen.id, waitMs: 20_000 } })).result as { output: string }).output))?.[1]?.trim();
+      assert.ok(sheet && existsSync(sheet));
+      rmSync(sheet, { force: true });
     }
     await post('/disconnect');
   } finally { helper.kill(); site.close(); await pause(500); rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); }

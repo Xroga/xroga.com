@@ -5,7 +5,7 @@
 #   python3 mediacheck.py renders/                     a folder of numbered frames: missing, empty, repeated or odd-sized ones
 # Needs only ffmpeg and ffprobe. Every line that starts with CHECK is a measurement; what is wrong is for the person's request to say.
 # mediacheck.ps1 is the same for Windows, where Python may be missing: change both together.
-import glob, json, os, re, shutil, subprocess, sys
+import glob, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 PICTURES = ('.png', '.jpg', '.jpeg', '.webp', '.bmp', '.tif', '.tiff', '.exr', '.tga', '.psd', '.hdr', '.avif', '.heic')
@@ -85,16 +85,25 @@ def movie(path, info):
     video = next((s for s in streams if s['codec_type'] == 'video' and not s.get('disposition', {}).get('attached_pic')), None)
     sound = next((s for s in streams if s['codec_type'] == 'audio'), None)
     total = number(info['format'].get('duration'), 0.0)
-    graph, maps = [], []
+    graph, maps, sheet = [], [], []
     if video:
-        graph.append('[0:v:0]blackdetect=d=0.1:pic_th=0.98:pix_th=0.06,freezedetect=n=0.0003:d=0.5,scdet=t=10[v]')
+        # Nine moments of the film on one picture, from the same reading, so that what no number tells can be seen: words over the subject, something cut off.
+        feed = '[0:v:0]'
+        if total > 0:
+            look = os.path.join(tempfile.gettempdir(), 'xroga-look-' + os.path.splitext(os.path.basename(path))[0] + '.jpg')
+            if os.path.exists(look):
+                os.remove(look)
+            feed = '[x]'
+            graph.append(f"[0:v:0]split=2[x][y];[y]fps=9/{total}:round=up,scale=w='if(gt(a,1),512,-2)':h='if(gt(a,1),-2,640)',tile=3x3:padding=6[t]")
+            sheet = ['-map', '[t]', '-frames:v', '1', '-update', '1', '-q:v', '3', '-y', look]
+        graph.append(feed + 'blackdetect=d=0.1:pic_th=0.98:pix_th=0.06,freezedetect=n=0.0003:d=0.5,scdet=t=10[v]')
         maps += ['-map', '[v]']
     if sound:
         graph.append('[0:a:0]silencedetect=n=-50dB:d=0.5,ebur128=peak=true:framelog=quiet[a]')
         maps += ['-map', '[a]']
     fps = rate(video.get('avg_frame_rate')) if video else 0.0
     with ThreadPoolExecutor(2) as pool:
-        whole = pool.submit(run, tool('ffmpeg'), '-hide_banner', '-nostats', '-v', 'level+info', '-i', path, '-filter_complex', ';'.join(graph), *maps, '-f', 'null', '-')
+        whole = pool.submit(run, tool('ffmpeg'), '-hide_banner', '-nostats', '-v', 'level+info', '-i', path, '-filter_complex', ';'.join(graph), *maps, '-f', 'null', '-', *sheet)
         holes = pool.submit(missing_times, path, fps) if video else None
         code, _, log = whole.result()
         frames, gaps = holes.result() if holes else (0, [])
@@ -133,6 +142,8 @@ def movie(path, info):
         say(f'CHECK damaged: {len(bad)} faults while reading, first: ' + (re.sub(r'^.*\[(error|fatal)\]\s*', '', bad[0])[:200] if bad else f'ffmpeg stopped with {code}'))
     else:
         say('CHECK every frame can be read')
+    if sheet and os.path.exists(look):
+        print(f'CHECK LOOK {look}')
 
 
 def colours(path, before=''):

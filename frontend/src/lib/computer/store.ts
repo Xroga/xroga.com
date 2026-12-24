@@ -294,8 +294,8 @@ export const computer = {
     const describeHere = () => steady(`${state.connected}|${state.mode}|${inFolder?.name ?? ''}|${state.computer}`, () => {
       const here = inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : others ? 'No computer is connected to this browser.' : noComputer();
       const files = state.connected ? describeFiles() : '';
-      const room = 3_000 - Math.min(others?.length ?? 0, 900) - Math.min(files.length, 1_500) - programs.length - 3;
-      return [here.slice(0, Math.max(room, 600)), programs, files.slice(0, 1_500), others?.slice(0, 900)].filter(Boolean).join('\n').slice(0, 3_000);
+      const room = 12_000 - (others?.length ?? 0) - files.length - programs.length - 3;
+      return [here.slice(0, Math.max(room, 600)), programs, files, others].filter(Boolean).join('\n').slice(0, 12_000);
     });
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) return named;
@@ -314,7 +314,7 @@ export const computer = {
         resume: saved?.turns,
         sketch: sketchPicture,
         keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, runId, turns: trimHistory(turns) }); },
-        step: async (turns, stepSignal, picture, clock) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...stopped, ...builtNote(link.buildId, builds)], earlier), turns, picture, ...(clock ? { clock } : {}), ...(given ? { attached: given } : {}), ...(about ? { about } : {}), ...(learned.length ? { learned } : {}) }) }); if (reply.about) about = reply.about; return reply; },
+        step: async (turns, stepSignal, picture, clock, others) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 400_000), parts: true, computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...stopped, ...builtNote(link.buildId, builds)], earlier), turns, picture, ...(others?.length ? { others } : {}), ...(clock ? { clock } : {}), ...(given ? { attached: given } : {}), ...(about ? { about } : {}), ...(learned.length ? { learned } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
           : name === 'app'

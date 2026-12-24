@@ -7,7 +7,7 @@
  *   {"each":"{{files.entries}}","do":[{"tool":"document","args":{"path":"{{item.path}}"}}]}
  *   {"tool":"write","args":{"path":"C:\\out.txt","text":"{{texts}}"}}          with "as":"texts" beside "each"
  */
-export interface Call { tool: string; args?: Record<string, unknown>; as?: string; /** Adds its result to this list, for the steps after a loop. */ into?: string; keep?: Record<string, unknown> }
+export interface Call { tool: string; args?: Record<string, unknown>; as?: string; /** Adds its result to this list, for the steps after a loop. */ into?: string; keep?: Record<string, unknown>; /** The steps that follow it in the same part, when parts run side by side. */ after?: Call[] }
 export interface Each { each: unknown; do: Array<Call | Each>; as?: string; into?: string; keep?: Record<string, unknown> }
 export type Line = Call | Each;
 

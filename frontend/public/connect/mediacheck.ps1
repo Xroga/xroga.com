@@ -52,13 +52,22 @@ function Show-Movie($file, $info) {
     $video = $info.streams | Where-Object { $_.codec_type -eq 'video' -and -not ($_.disposition -and $_.disposition.attached_pic) } | Select-Object -First 1
     $sound = $info.streams | Where-Object { $_.codec_type -eq 'audio' } | Select-Object -First 1
     $total = Get-Num $info.format.duration 0.0
-    $graph = @(); $maps = @(); $fps = 0.0
+    $graph = @(); $maps = @(); $fps = 0.0; $sheet = @()
     if ($video) {
-        $graph += '[0:v:0]blackdetect=d=0.1:pic_th=0.98:pix_th=0.06,freezedetect=n=0.0003:d=0.5,scdet=t=10[v]'; $maps += '-map', '[v]'
+        # Nine moments of the film on one picture, from the same reading, so that what no number tells can be seen: words over the subject, something cut off.
+        $feed = '[0:v:0]'
+        if ($total -gt 0) {
+            $look = Join-Path $env:TEMP ('xroga-look-' + [IO.Path]::GetFileNameWithoutExtension($file) + '.jpg')
+            Remove-Item -LiteralPath $look -ErrorAction SilentlyContinue
+            $feed = '[x]'
+            $graph += "[0:v:0]split=2[x][y];[y]fps=9/${total}:round=up,scale=w='if(gt(a,1),512,-2)':h='if(gt(a,1),-2,640)',tile=3x3:padding=6[t]"
+            $sheet = '-map', '[t]', '-frames:v', '1', '-update', '1', '-q:v', '3', '-y', $look
+        }
+        $graph += $feed + 'blackdetect=d=0.1:pic_th=0.98:pix_th=0.06,freezedetect=n=0.0003:d=0.5,scdet=t=10[v]'; $maps += '-map', '[v]'
         $a, $b = $video.avg_frame_rate -split '/'; if ((Get-Num $b 1) -ne 0) { $fps = (Get-Num $a 0) / (Get-Num $b 1) }
     }
     if ($sound) { $graph += '[0:a:0]silencedetect=n=-50dB:d=0.5,ebur128=peak=true:framelog=quiet[a]'; $maps += '-map', '[a]' }
-    $whole = Start-Tool $ffmpeg (@('-hide_banner', '-nostats', '-v', 'level+info', '-i', $file, '-filter_complex', ($graph -join ';')) + $maps + @('-f', 'null', '-'))
+    $whole = Start-Tool $ffmpeg (@('-hide_banner', '-nostats', '-v', 'level+info', '-i', $file, '-filter_complex', ($graph -join ';')) + $maps + @('-f', 'null', '-') + $sheet)
     $times = @(); $gaps = @()
     if ($video) {
         $r = Invoke-Tool $ffprobe @('-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', $file)
@@ -102,6 +111,7 @@ function Show-Movie($file, $info) {
         $first = if ($bad.Count) { $t = $bad[0] -replace '^.*\[(error|fatal)\]\s*', ''; $t.Substring(0, [Math]::Min(200, $t.Length)) } else { "ffmpeg stopped with $($done.code)" }
         Say "damaged: $($bad.Count) faults while reading, first: $first"
     } else { Say 'every frame can be read' }
+    if ($sheet -and (Test-Path -LiteralPath $look)) { Write-Output "CHECK LOOK $look" }
 }
 
 function Get-Colours($file, $before) {

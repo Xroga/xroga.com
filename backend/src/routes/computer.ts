@@ -10,7 +10,7 @@ import { stallGuard } from '../ai/stall.js';
 import { isTerminalModelFailure } from '../ai/providerRuntime.js';
 import { firstWordRace, lost, STALL_AFTER_MS } from '../workers/stallRace.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
-import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, pictureBytes, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
+import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, inOrder, computerStepSchema, pictureBytes, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
 import { supabaseDeviceStore } from '../ai/computerDeviceStore.js';
@@ -93,7 +93,7 @@ router.post('/step', (_req, res, next) => {
       inputTokens: receipt?.inputTokens, cachedTokens: receipt?.cachedInputTokens, outputTokens: receipt?.outputTokens, characters: receipt?.text.length, reasoningTokens: receipt?.reasoningTokens,
       turns: body.data.turns.length, did: !read ? 'unusable' : 'tool' in read ? read.tool : 'done' in read ? read.status ?? 'done' : 'workspace', ...(read && answers.length < 2 ? {} : { why: (read ? answers.slice(0, -1) : answers).map(answer => `${answer.finishReason}:${answer.text.length}:${whyUnusable(answer.text)}`) }), task: body.data.clock }));
     if (!read) return res.status(502).json({ error: 'The step returned nothing usable. Try it again.' });
-    return res.json(handBack(body.data, read));
+    return res.json(handBack(body.data, body.data.parts ? read : inOrder(read)));
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
     if (quiet.stalled) console.warn('[computer-step-stall]', JSON.stringify({ ...quiet.receipt(), effort: computerStepEffort(body.data), turns: body.data.turns.length, picture: Boolean(body.data.picture) }));

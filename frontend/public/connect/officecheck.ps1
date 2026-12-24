@@ -169,7 +169,7 @@ public class XrOffice {
       var layout = here.Where(l => l[1] == "slideLayout").Select(l => l[2]).FirstOrDefault(); var master = Links(layout).Where(l => l[1] == "slideMaster").Select(l => l[2]).FirstOrDefault();
       var above = new[] { layout, master }.Where(p => p != null).Select(Xml).Where(x => x != null).ToList();
       Func<string, double> based = k => { var s = above.Count == 0 ? 0 : Every(above.Last(), k).Select(Size).FirstOrDefault(d => d > 0); return s > 0 ? s : 18; };
-      var boxes = new List<KeyValuePair<string, double[]>>(); var texts = new List<string>(); var outside = new List<string>(); var full = new List<string>();
+      var boxes = new List<KeyValuePair<string, double[]>>(); var pics = new List<KeyValuePair<string, double[]>>(); var texts = new List<string>(); var outside = new List<string>(); var full = new List<string>();
       var content = First(tree, "cSld", "spTree"); var shapes = content == null ? new List<XElement>() : content.Elements().ToList();
       foreach (var shape in shapes) {
         var tag = shape.Name.LocalName; if (tag != "sp" && tag != "pic" && tag != "graphicFrame" && tag != "cxnSp") continue;
@@ -183,6 +183,8 @@ public class XrOffice {
         if (ph != null && tag == "sp" && text.Trim() == "" && ph[0] != "dt" && ph[0] != "ftr" && ph[0] != "sldNum") Say("slide " + number + ": the placeholder \"" + name + "\" is empty");
         if (at == null) continue;
         double x = at[0], y = at[1], w = at[2], h = at[3];
+        // a picture that fills the slide is a background, and words on it are meant
+        if (tag == "pic" && w * h < 0.6 * W * H) pics.Add(new KeyValuePair<string, double[]>(name, new[] { x, y, w, h }));
         if (tag != "cxnSp" && (tag != "sp" || text.Trim() != "")) {
           if (x + w <= 0 || y + h <= 0 || x >= W || y >= H) outside.Add(name + " (not on the slide at all)");
           else if (Math.Min(x, y) < -W * 0.01 || x + w > W * 1.01 || y + h > H * 1.01) outside.Add(name + " (" + F(Math.Max(Math.Max(-x, -y), Math.Max(x + w - W, y + h - H)) / 914400, "0.00") + " inches over the edge)");
@@ -209,6 +211,8 @@ public class XrOffice {
         double[] a = boxes[i].Value, b = boxes[j].Value; double wide = Math.Min(a[0] + a[2], b[0] + b[2]) - Math.Max(a[0], b[0]), high = Math.Min(a[1] + a[3], b[1] + b[3]) - Math.Max(a[1], b[1]);
         if (wide > 0 && high > 0 && wide * high > 0.25 * Math.Min(a[2] * a[3], b[2] * b[3])) clash.Add(boxes[i].Key + " and " + boxes[j].Key);
       }
+      var lies = boxes.SelectMany(a => pics.Where(b => Math.Min(a.Value[0] + a.Value[2], b.Value[0] + b.Value[2]) - Math.Max(a.Value[0], b.Value[0]) > 0.02 * W && Math.Min(a.Value[1] + a.Value[3], b.Value[1] + b.Value[3]) - Math.Max(a.Value[1], b.Value[1]) > 0.02 * H).Select(b => a.Key + " on " + b.Key)).ToList();
+      if (lies.Count > 0) Say("words lie on a picture on slide " + number + ", look whether that is meant and can be read: " + Some(lies));
       if (clash.Count > 0) Say("TEXT OVER TEXT on slide " + number + ": " + Some(clash), true);
       if (content != null && texts.Count == 0 && !shapes.Any(n => n.Name.LocalName == "pic" || n.Name.LocalName == "graphicFrame" || n.Name.LocalName == "grpSp")) Say("EMPTY slide " + number, true);
       Leftovers(string.Join("\n", texts), " on slide " + number);
