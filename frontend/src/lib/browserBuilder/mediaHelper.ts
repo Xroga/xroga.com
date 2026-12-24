@@ -256,6 +256,50 @@ async function eachTile(source, work, options) {
 }
 
 /**
+ * Changes only the marked part of a picture. marks is a canvas of the same size, painted where the change belongs. work gets
+ * { picture, mask }: the marked part with some room around it, cut out at full detail, and white on black where to change; it gives
+ * back a picture of the same shape. Outside the marks not one pixel changes, which a service that redraws the whole picture cannot promise.
+ * const made = await editPart(photo, marks, ({ picture, mask }) => service(picture, mask, 'a red door'), { sizes: [[1024, 1024], [1536, 1024]] });
+ * sizes are those the service takes; soft (8) is how many pixels inside the marks the new part blends over.
+ */
+async function editPart(source, marks, work, options) {
+  var o = options || {}, width = source.width, height = source.height;
+  if (marks.width !== width || marks.height !== height) throw new Error('The marks must be as large as the picture');
+  var canvas = function (w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; if (!c.getContext('2d')) throw new Error('This browser cannot hold a picture of ' + w + ' by ' + h); return c; };
+  var pixels = function (picture, x, y, w, h) { var c = canvas(w, h); c.getContext('2d').drawImage(picture, x, y, w, h, 0, 0, w, h); return c.getContext('2d').getImageData(0, 0, w, h); };
+  var strength = function (data, at) { return Math.max(data[at], data[at + 1], data[at + 2]) * data[at + 3] / 65025; };
+  var drawn = pixels(marks, 0, 0, width, height).data, left = width, top = height, right = 0, bottom = 0;
+  for (var y = 0; y < height; y++) for (var x = 0; x < width; x++) if (strength(drawn, (y * width + x) * 4) > 0.02) { if (x < left) left = x; if (x >= right) right = x + 1; if (y < top) top = y; if (y >= bottom) bottom = y + 1; }
+  if (right <= left) throw new Error('Nothing is marked in the picture');
+  var room = o.room === undefined ? Math.max(32, Math.round(Math.max(right - left, bottom - top) / 4)) : o.room;
+  var w = Math.min(width, right - left + room * 2), h = Math.min(height, bottom - top + room * 2), size = null;
+  (o.sizes || []).forEach(function (one) { var off = function (s) { return Math.abs(Math.log(s[0] / s[1] / (w / h))); }; if (!size || off(one) < off(size)) size = one; });
+  // Made wider or higher until it has the shape the service takes, as far as the picture goes.
+  if (size) { var shape = size[0] / size[1]; if (w / h > shape) h = Math.min(height, Math.round(w / shape)); else w = Math.min(width, Math.round(h * shape)); }
+  var px = Math.max(0, Math.min(width - w, Math.round((left + right - w) / 2))), py = Math.max(0, Math.min(height - h, Math.round((top + bottom - h) / 2)));
+  var cut = pixels(marks, px, py, w, h), far = new Float32Array(w * h), deepest = 0, i;
+  var plain = canvas(w, h), white = plain.getContext('2d').createImageData(w, h);
+  for (i = 0; i < w * h; i++) { var on = strength(cut.data, i * 4), v = Math.round(on * 255); far[i] = on > 0.02 ? 1e6 : 0; white.data[i * 4] = white.data[i * 4 + 1] = white.data[i * 4 + 2] = v; white.data[i * 4 + 3] = 255; }
+  plain.getContext('2d').putImageData(white, 0, 0);
+  var picture = canvas(size ? size[0] : w, size ? size[1] : h), mask = canvas(picture.width, picture.height);
+  picture.getContext('2d').drawImage(source, px, py, w, h, 0, 0, picture.width, picture.height);
+  mask.getContext('2d').drawImage(plain, 0, 0, w, h, 0, 0, mask.width, mask.height);
+  var back = await work({ picture: picture, mask: mask, x: px, y: py, width: w, height: h });
+  if (!back || !back.width || Math.abs(Math.log(back.width / back.height / (picture.width / picture.height))) > 0.03) throw new Error('The changed part must come back in the shape it was sent: ' + picture.width + ' by ' + picture.height);
+  // How deep each marked pixel lies, so that the new part fades in inside the marks and never beyond them.
+  for (i = 0; i < w * h; i++) if (far[i]) { if (i % w) far[i] = Math.min(far[i], far[i - 1] + 1); if (i >= w) far[i] = Math.min(far[i], far[i - w] + 1); }
+  for (i = w * h - 1; i >= 0; i--) if (far[i]) { if ((i + 1) % w) far[i] = Math.min(far[i], far[i + 1] + 1); if (i < w * (h - 1)) far[i] = Math.min(far[i], far[i + w] + 1); if (far[i] > deepest) deepest = far[i]; }
+  var soft = Math.max(1, Math.min(o.soft === undefined ? 8 : o.soft, deepest)), fitted = canvas(w, h);
+  fitted.getContext('2d').drawImage(back, 0, 0, back.width, back.height, 0, 0, w, h);
+  var made = fitted.getContext('2d').getImageData(0, 0, w, h).data, result = canvas(width, height), draw = result.getContext('2d');
+  draw.drawImage(source, 0, 0, width, height, 0, 0, width, height);
+  var part = draw.getImageData(px, py, w, h);
+  for (i = 0; i < w * h; i++) if (far[i]) { var share = Math.min(1, far[i] / soft) * Math.min(1, strength(cut.data, i * 4)); for (var c = i * 4; c < i * 4 + 4; c++) part.data[c] = Math.round(part.data[c] * (1 - share) + made[c] * share); }
+  draw.putImageData(part, px, py);
+  return result;
+}
+
+/**
  * A PNG that carries how it was made, as ComfyUI's do: save withRecipe(png, { prompt, seed, size }), and when that picture is
  * dropped on the page again, await readRecipe(file) gives the settings back, so it can be made again or varied. Of a
  * picture from another tool it gives the texts it holds ({ prompt, workflow, parameters }), and null when there are none.
@@ -311,4 +355,4 @@ async function readRecipe(file) {
   return Object.keys(found).length ? found : null;
 }
 `;
-export const MEDIA_NAMES = ['makeAll', 'memoryCache', 'browserCache', 'createJobs', 'deviceRoom', 'eachTile', 'withRecipe', 'readRecipe'] as const;
+export const MEDIA_NAMES = ['makeAll', 'memoryCache', 'browserCache', 'createJobs', 'deviceRoom', 'eachTile', 'editPart', 'withRecipe', 'readRecipe'] as const;
