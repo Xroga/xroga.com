@@ -3,6 +3,7 @@
  * the same chat request is sent again with the new pictures, at most a few times.
  * See docs/xroga/video-intelligence/RFC-BOUNDED-INSPECTION.md.
  */
+import type { EditRequest } from './edits';
 import { videoLimits } from './limits';
 import { readVideoRequests, type VideoRequest } from './requests';
 
@@ -14,28 +15,45 @@ export function describeRequest(request: VideoRequest): string {
   return `opening frames of ${request.video}`;
 }
 
-export async function continueInspection<Answer extends { response?: string }, Attachment>(first: Answer, deps: {
+export async function continueInspection<Answer extends { response?: string }, Attachment, Made extends { name: string } = never>(first: Answer, deps: {
   look: (requests: VideoRequest[]) => Promise<{ attachments: Attachment[]; notes: string[] }>;
+  /** Makes the files an answer asked for. */
+  make?: (edits: EditRequest[]) => Promise<{ files: Made[]; failed: string[] }>;
   ask: (followUp: { note: string; attachments: Attachment[] }) => Promise<Answer>;
   onLooking?: (text: string) => void;
   signal?: AbortSignal;
-}): Promise<Answer> {
+}): Promise<Answer & { madeFiles?: Made[] }> {
   let answer = first;
-  const seen: string[] = [];
+  const seen: string[] = [], files: Made[] = [];
   let gathered: Attachment[] = [];
+  const done = (response: string | undefined) => ({ ...answer, response, ...(files.length ? { madeFiles: files } : {}) });
   for (let round = 1; ; round += 1) {
-    const { requests, text } = readVideoRequests(answer.response ?? '');
-    if (!requests.length || round > videoLimits.rounds || deps.signal?.aborted) {
-      return { ...answer, response: text || (requests.length ? 'I looked at the video several times but could not finish. Ask about one moment or one part of the screen and I will look there.' : answer.response) };
+    const { requests, edits, refused, text } = readVideoRequests(answer.response ?? '');
+    if (deps.signal?.aborted) return done(text || answer.response);
+    const failed = refused.map(reason => `A file was not made: ${reason}.`);
+    if (edits.length && deps.make) {
+      const made = await deps.make(edits);
+      files.push(...made.files);
+      failed.push(...made.failed.map(reason => `Not made: ${reason}`));
     }
-    deps.onLooking?.(`Looking closer: ${requests.map(describeRequest).join(', ')}…`);
-    const evidence = await deps.look(requests);
-    seen.push(...evidence.notes);
-    gathered = [...evidence.attachments, ...gathered];
+    // Everything asked for is there and checked: the answer ends here, without another call to the assistant.
+    if (!requests.length && !failed.length) return done(text || (files.length ? 'Here is your file.' : answer.response));
+    if (round > videoLimits.rounds) {
+      return done([text, ...failed].filter(Boolean).join('\n\n') || 'I looked at the video several times but could not finish. Ask about one moment or one part of the screen and I will look there.');
+    }
+    if (requests.length) {
+      deps.onLooking?.(`Looking closer: ${requests.map(describeRequest).join(', ')}…`);
+      const evidence = await deps.look(requests);
+      seen.push(...evidence.notes);
+      gathered = [...evidence.attachments, ...gathered];
+    }
     const last = round === videoLimits.rounds;
     answer = await deps.ask({
       attachments: gathered,
-      note: `Video inspection round ${round} of ${videoLimits.rounds}. The pictures you asked for are attached.\n${seen.join('\n')}\n${last ? 'This was the last round: answer now from what you have seen.' : 'Answer now if you have seen enough, otherwise ask again.'}`,
+      note: [`Video inspection round ${round} of ${videoLimits.rounds}.${requests.length ? ' The pictures you asked for are attached.' : ''}`, ...seen, ...failed,
+        ...(files.length ? [`Already made and shown to the person: ${files.map(file => file.name).join(', ')}. Do not make these again.`] : []),
+        failed.length ? 'If the reason can be corrected, ask again with the correction. Otherwise tell the person plainly what could not be made and why; never say a file exists that is not listed as made.' : '',
+        last ? 'This was the last round: answer now from what you have seen.' : 'Answer now if you have seen enough, otherwise ask again.'].filter(Boolean).join('\n'),
     });
   }
 }

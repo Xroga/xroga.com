@@ -4,6 +4,7 @@
  * ever read frames or speech of a video the user attached in this conversation.
  */
 import { parseTime } from './analysis';
+import { readEdit, type EditRequest } from './edits';
 import { videoLimits } from './limits';
 
 export type Region = [x: number, y: number, width: number, height: number];
@@ -12,10 +13,11 @@ export type VideoRequest =
   | { tool: 'window'; video: string; start: number; end: number; fps?: number; region?: Region }
   | { tool: 'zoom'; video: string; at: number; region: Region }
   | { tool: 'compare'; a: { video: string; at: number }; b: { video: string; at: number } }
-  | { tool: 'transcript'; video: string; query?: string };
+  | { tool: 'transcript'; video: string; query?: string; lines?: boolean };
 
 const BLOCK = /(?:^|\n)[ \t]*(`{3,}|~{3,})[ \t]*xroga-video[^\n]*\n([\s\S]*?)(?:\n[ \t]*\1[ \t]*(?=\n|$)|$)/g;
-const videoId = (value: unknown) => typeof value === 'string' && /^V\d{1,3}$/i.test(value.trim()) ? value.trim().toUpperCase() : undefined;
+const idOf = (value: unknown, kind: RegExp) => typeof value === 'string' && kind.test(value.trim()) ? value.trim().toUpperCase() : undefined;
+const videoId = (value: unknown) => idOf(value, /^V\d{1,3}$/i);
 
 function region(value: unknown): Region | undefined {
   if (!Array.isArray(value) || value.length !== 4 || value.some(part => typeof part !== 'number' || !Number.isFinite(part))) return;
@@ -53,23 +55,30 @@ function one(value: unknown): VideoRequest | undefined {
   }
   if (item.tool === 'transcript') {
     const query = typeof item.query === 'string' ? item.query.slice(0, 200).trim() : '';
-    return { tool: 'transcript', video, ...(query ? { query } : {}) };
+    return { tool: 'transcript', video, ...(query ? { query } : {}), ...(item.lines === true ? { lines: true } : {}) };
   }
 }
 
-/** The valid requests in an answer, and the answer with every request block removed. */
-export function readVideoRequests(answer: string): { requests: VideoRequest[]; text: string } {
-  const requests: VideoRequest[] = [];
+/** The valid requests in an answer, the files it wants made, why any of those cannot be read, and the answer without its request blocks. */
+export function readVideoRequests(answer: string): { requests: VideoRequest[]; edits: EditRequest[]; refused: string[]; text: string } {
+  const requests: VideoRequest[] = [], edits: EditRequest[] = [], refused: string[] = [];
   const text = answer.replace(BLOCK, (_whole, _fence: string, body: string) => {
     try {
       const parsed = JSON.parse(body) as { requests?: unknown };
       const list = Array.isArray(parsed) ? parsed : parsed.requests;
       if (Array.isArray(list)) for (const item of list) {
+        if (item && typeof item === 'object' && (item as { tool?: unknown }).tool === 'edit') {
+          const edit = readEdit(item as Record<string, unknown>, { region, video: value => idOf(value, /^[VP]\d{1,3}$/i) });
+          if (typeof edit === 'string') refused.push(edit);
+          else if (edits.length < videoLimits.editsPerAnswer) edits.push(edit);
+          else refused.push(`only ${videoLimits.editsPerAnswer} files are made at a time`);
+          continue;
+        }
         const request = one(item);
         if (request && requests.length < videoLimits.requestsPerRound) requests.push(request);
       }
     } catch { /* An unfinished or malformed block is removed and asks for nothing. */ }
     return '';
   });
-  return { requests, text: text.replace(/\n{3,}/g, '\n\n').trim() };
+  return { requests, edits, refused, text: text.replace(/\n{3,}/g, '\n\n').trim() };
 }
