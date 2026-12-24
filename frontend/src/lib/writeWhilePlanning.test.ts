@@ -131,6 +131,9 @@ test('the early answer says whether its words are the whole answer', async () =>
   }).words;
   assert.equal(await run('A process has its own memory.'), true);
   assert.equal(await run('[[more]]'), false);
+  assert.equal(await run('\u200b[[more:apps]]'), false);
+  assert.deepEqual(workerIn('\u200b[[more:apps]]'), { kind: 'apps', search: [] });
+  assert.equal(wordsAreTheAnswer('\u200b'), undefined);
   assert.equal(await run('[1] is the first item.'), true);
   assert.equal(wordsAreTheAnswer('[['), undefined);
   assert.equal(await startEarlyAnswer({}, new AbortController().signal, async () => { throw new Error('down'); }).words, false);

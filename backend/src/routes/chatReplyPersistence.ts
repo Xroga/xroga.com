@@ -241,7 +241,7 @@ export async function persistChatReply(db: SupabaseClient, context: TenantContex
 export function replyFromBody(body: Record<string, unknown>, mayHandOn: boolean): ChatReply {
   const content = typeof body.response === 'string' ? body.response.trim() : '';
   // The early answer says it needs more than words by writing a marker; with the browser gone nobody can take it on.
-  if (!content || (mayHandOn && content.startsWith('[[more'))) {
+  if (!content || (mayHandOn && /^[\s\u200B\u2060\uFEFF]*\[\[more/.test(content))) {
     return { kind: 'failed', reason: 'The reply needed more steps and could not continue after you left. Send it again.' };
   }
   return { kind: 'answer', content, webSources: body.webSources, pictureUrls: body.pictureUrls, publicWebRetrieved: body.publicWebRetrieved };

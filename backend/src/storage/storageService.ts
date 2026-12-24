@@ -568,7 +568,7 @@ export class StorageService {
 
   // ---- reconciliation ----------------------------------------------------------------------------
 
-  async reconcile(opts: { limit?: number; scanOrphans?: boolean; orphanPrefix?: string } = {}): Promise<ReconcileReport> {
+  async reconcile(opts: { limit?: number; scanOrphans?: boolean; orphanPrefix?: string; checkReady?: boolean } = {}): Promise<ReconcileReport> {
     const limit = opts.limit ?? 200;
     const now = this.#now();
     const report: ReconcileReport = { expiredReservations: 0, abandonedCleaned: 0, reverified: 0, deletionsFinished: 0, missingObjects: [], orphanKeys: [], usageDrift: [], errors: [] };
@@ -595,7 +595,7 @@ export class StorageService {
       if (await this.#finishDeletion(o)) report.deletionsFinished++;
     }
 
-    for (const o of await this.#repo.listByState(['READY'], now, limit)) {
+    if (opts.checkReady !== false) for (const o of await this.#repo.listByState(['READY'], now, limit)) {
       tenants.add(o.tenantId);
       const h = await this.#store.head(o.bucket, o.objectKey).catch(() => 'ERR' as const);
       if (h === 'ERR') continue; // provider hiccup: say nothing rather than guess

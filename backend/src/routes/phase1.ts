@@ -272,6 +272,7 @@ async function businessWorkflowProgressMarkdown(context: ReturnType<typeof requi
   } else if (run.status === 'setup_required') {
     parts.push(run.failureCode === 'READ_RESULT_TOO_LARGE'
       ? 'The app returned too many records to pass safely to the next action. Narrow the request and start a new workflow.'
+      : run.failureCode === 'APP_FILE_GONE' ? 'The attached file is no longer here, so this step and those after it were not done. Attach it again and ask for the rest.'
       : 'Connect or choose the app above, then resume this saved workflow. No pending action was executed.');
   } else if (run.status === 'completed') {
     parts.push('All requested workflow steps completed.');
@@ -835,12 +836,10 @@ router.post(
       let single: { stop: () => void; prepared: ReturnType<typeof prepareBusinessAction> } | undefined;
       if (requiresBusinessAction) {
         const context = requireTenantContext(req.tenantContext);
-        const { publicWebQuery, publicWebQueries } = semanticGoal.data;
-        const queries = [publicWebQuery, ...(publicWebQueries ?? [])].filter((query): query is string => Boolean(query?.trim()));
+        const files = attachments?.length ? await (await import('../services/integrations/appFiles.js')).attachedFiles(attachments) : undefined;
         // Most messages hold one action, so it is prepared beside this question and nobody waits for it. Preparing changes nothing.
-        if (!requiresBusinessRead && !queries.length) {
+        if (!requiresBusinessRead) {
           const stop = new AbortController();
-          const files = attachments?.length ? await (await import('../services/integrations/appFiles.js')).attachedFiles(attachments) : undefined;
           const prepared = prepareBusinessAction({ userId, tenantContext: context, useCase: message.trim(), signal: stop.signal, ...(files ? { files } : {}) });
           prepared.catch(() => undefined);
           single = { stop: () => stop.abort(), prepared };
@@ -850,18 +849,20 @@ router.post(
           if (isTerminalModelFailure(error)) { single?.stop(); throw error; }
           return null;
         };
-        const [split, facts] = await Promise.all([
-          appStepsIn(context, message.trim(), talk).catch(orNothing),
-          queries.length ? (await import('../ai/subAgentService.js')).searchesFor(queries, { context, userId }).catch(orNothing) : null,
+        const split = await appStepsIn(context, message.trim(), talk, files?.map((file) => file.name)).catch(orNothing);
+        // The split says what has to be found on the web, not the first decision: that one also wrote searches for things inside the
+        // person's own apps, which are never on the web and are nobody else's business.
+        const [facts, written] = await Promise.all([
+          split?.publicFacts.length ? (await import('../ai/subAgentService.js')).searchesFor(split.publicFacts, { context, userId }).catch(orNothing) : null,
+          split?.readsFiles && files ? attachedEvidence(attachments, message).then((found) => found?.[0]?.data) : undefined,
         ]);
-        // Web findings and the conversation can hold anybody's text, so they are data, and each action made with them is shown first.
-        const known = [facts && `Found on the public web:\n${facts}`, split?.needsTalk && `Earlier in this conversation:\n${talk}`].filter(Boolean).join('\n\n');
+        // Web findings, files and the conversation can hold anybody's text, so they are data, and each action made with them is shown first.
+        const known = [facts && `Found on the public web:\n${facts}`, split?.needsTalk && `Earlier in this conversation:\n${talk}`, written && `Written in the attached files:\n${written}`].filter(Boolean).join('\n\n');
         if (split && (split.steps.length > 1 || split.steps[0]!.kind === 'read' || known || split.rest)) {
           single?.stop();
           let workflow: BusinessWorkflowProgress;
           try {
-            workflow = await createBusinessWorkflowRun(context, message.trim(), split.steps, known ? { toolkit: 'xroga', toolSlug: 'GIVEN_FACTS', data: known } : undefined,
-              attachments?.length ? await (await import('../services/integrations/appFiles.js')).attachedFiles(attachments) : undefined);
+            workflow = await createBusinessWorkflowRun(context, message.trim(), split.steps, known ? { toolkit: 'xroga', toolSlug: 'GIVEN_FACTS', data: known } : undefined, files);
           } catch (error) {
             throw businessRuntimeFailure(error, 'Xroga could not finish every step of this request. An earlier step may already be done, so check the app before asking again.');
           }

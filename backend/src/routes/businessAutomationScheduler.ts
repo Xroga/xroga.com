@@ -1,3 +1,4 @@
+import type { StorageService } from '../storage/storageService.js';
 import {verifyGoogleServiceToken} from '../lib/googleServiceToken.js';
 import { Router, type Request, type Response } from 'express';
 import { processDueBusinessAutomations } from '../services/integrations/businessAutomations.js';
@@ -9,7 +10,28 @@ const router = Router();
 export const verifyBusinessAutomationSchedulerToken=verifyGoogleServiceToken;
 
 /** What one tick of the clock does: app automations and the tasks people set in chat, at the same time. Trouble in one never holds back the other. */
-export const DUE_WORK = [processDueBusinessAutomations, processDueScheduledTasks];
+export const DUE_WORK = [processDueBusinessAutomations, processDueScheduledTasks, () => cleanStorage()];
+
+const CLEAN_EVERY_MS = 6 * 60 * 60_000;
+let cleanedAt = 0;
+/**
+ * Removes uploads that were never finished and gives back the room they held, on the first tick of a process and every six hours. A
+ * finished file is not looked at here, so a wrong reading can never hide one. Trouble is written to the log and tried again later.
+ */
+export async function cleanStorage(drive: () => Promise<Pick<StorageService, 'reconcile'> | null> = async () => (await import('../storage/runtime.js')).getStorageService(), now = Date.now()): Promise<boolean> {
+  if (now - cleanedAt < CLEAN_EVERY_MS) return false;
+  cleanedAt = now;
+  try {
+    const report = await (await drive())?.reconcile({ limit: 200, scanOrphans: false, checkReady: false });
+    if (report && (report.abandonedCleaned || report.deletionsFinished || report.expiredReservations || report.errors.length)) {
+      console.info(`[storage] clean-up: ${report.abandonedCleaned} unfinished uploads, ${report.deletionsFinished} deletions, ${report.expiredReservations} reservations, ${report.errors.length} left for later`);
+    }
+    return Boolean(report);
+  } catch (error) {
+    console.warn('[storage] clean-up failed:', error instanceof Error ? error.message : 'unknown');
+    return false;
+  }
+}
 export async function runEverythingDue(work: ReadonlyArray<() => Promise<unknown>> = DUE_WORK): Promise<void> {
   const failed = (await Promise.allSettled(work.map((run) => run()))).find((run) => run.status === 'rejected');
   if (failed) throw failed.reason;
