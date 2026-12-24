@@ -1668,10 +1668,10 @@ const stopRequestedRunIdRef =
 
 
   /** A stopped reply keeps its words and its finished steps, and says that it was stopped, at the moment Stop is pressed. */
-  const markStopped = useCallback((assistantId: string | undefined, current: ChatMessage[]): ChatMessage[] => {
-    if (!assistantId) return current;
+  const markStopped = useCallback((assistantId: string | undefined) => {
+    // Read now: the next message clears the steps before React gets to this change.
     const activity = coalesceActivity(terminalEventsRef.current);
-    return current.map((message) => message.id === assistantId && !message.stopped
+    return (current: ChatMessage[]): ChatMessage[] => current.map((message) => message.id === assistantId && !message.stopped
       ? { ...message, stopped: true, draft: undefined, replyState: undefined, ...(message.content || message.featureOutput ? {} : { content: STOPPED_REPLY }),
           ...(activity.length ? { executionActivity: mergeActivitySnapshots(message.executionActivity, activity) } : {}) }
       : message);
@@ -1871,7 +1871,7 @@ const stopRequestedRunIdRef =
     if (request) {
       interruptRef.current = true;
       const stoppedId = lastTurnRef.current?.assistantId;
-      setMessages((current) => markStopped(stoppedId, current));
+      setMessages(markStopped(stoppedId));
       // An explicit Stop cancels the answer on the server too; closing the connection alone would not.
       stopRun(request, lastTurnRef.current?.assistantId, api.phase1.cancelChat);
       return;
@@ -2442,7 +2442,7 @@ const stopRequestedRunIdRef =
       skipNextQueueRef.current = true;
       interruptRef.current = true;
       const stoppedId = lastTurnRef.current?.assistantId;
-      setMessages((current) => markStopped(stoppedId, current));
+      setMessages(markStopped(stoppedId));
       stopRun(abortRef.current, stoppedId, api.phase1.cancelChat);
       cleanupInProgressAssistant();
       setHeavyLoading(false);
@@ -2806,8 +2806,9 @@ const stopRequestedRunIdRef =
         skipNextQueueRef.current = true;
         interruptRef.current = true;
         const stoppedId = lastTurnRef.current?.assistantId;
-        thread = markStopped(stoppedId, messages);
-        setMessages((current) => markStopped(stoppedId, current));
+        const mark = markStopped(stoppedId);
+        thread = mark(messages);
+        setMessages(mark);
         stopRun(abortRef.current, stoppedId, api.phase1.cancelChat);
         cleanupInProgressAssistant();
         setHeavyLoading(false);
@@ -4924,7 +4925,7 @@ active.applyBuild({
       null;
 
     // A stopped reply stays in the conversation, saying so, with the work done up to that point.
-    setMessages((current) => markStopped(assistantId, current));
+    setMessages(markStopped(assistantId));
     cleanupInProgressAssistant();
 
     return;
