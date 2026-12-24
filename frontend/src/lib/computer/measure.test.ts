@@ -128,6 +128,11 @@ time.sleep(45)`);
     assert.ok(heard < 44_000, `told after ${heard} ms`);
     // the same model as .stl is not measured again, and a file from before the command is not its result
     assert.deepEqual((await post('/tool', { tool: 'measure', args: { id: 1, folders: [dir] } })).result, { none: true });
+    // An Office file is measured without Office and without Python
+    const wrote = await post('/tool', { tool: 'run', approved: true, args: { cwd: dir, command: "'not a workbook' | Set-Content report.xlsx" } });
+    await pause(700);
+    const book = (await post('/tool', { tool: 'measure', args: { id: (wrote.result as { id: number }).id, folders: [dir] } })).result as { id: number };
+    assert.match(String(((await post('/tool', { tool: 'output', args: { id: book.id, waitMs: 20_000 } })).result as { output: string }).output), /CHECK cannot be opened[^\n]*\r?\nCHECK RESULT report\.xlsx: 1 open/);
     if (spawnSync('where', ['ffprobe']).status === 0) {
       const made = await post('/tool', { tool: 'run', approved: true, args: { cwd: dir, command: 'ffmpeg -v error -f lavfi -i sine=d=2 tone.wav' } });
       await pause(700);

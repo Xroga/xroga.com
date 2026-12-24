@@ -529,13 +529,23 @@ test('changes not run yet, and a long run that had to be waited for, are shown t
   assert.equal(whole[1].args.edits.length, 1);
 });
 
-test('two results that measure as wrong raise the effort, and a sound one does not', () => {
+test('only a correction that did not help raises the effort: a first look that finds faults is ordinary work', () => {
   const turn = (result: string) => ({ tool: 'run' as const, args: {}, result });
   const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'make a chair', computer: '{}', earlier: [] };
   const step = (...results: string[]) => ({ ...base, turns: results.flatMap(result => [turn(result), turn('{"path":"make.py"}')]) });
-  const wrong = JSON.stringify({ measured: 'CHECK LOOSE: "Back" hangs\nCHECK RESULT chair.blend: 7 open (0.2 s)', output: '' }), right = JSON.stringify({ measured: 'CHECK RESULT chair.blend: nothing open', output: 'CHECK RESULT x: 3 open' });
-  assert.equal(computerStepEffort(step(wrong, right)), 'none');
-  assert.equal(computerStepEffort(step(wrong, wrong)), 'high');
+  const open = (count: number, file = 'chair.blend') => JSON.stringify({ measured: `CHECK 22 parts\nCHECK LOOSE: "Back" hangs\nCHECK RESULT ${file}: ${count ? `${count} open (0.2 s)` : 'nothing open'}`, output: 'CHECK RESULT x: 3 open' });
+  assert.equal(computerStepEffort(step(open(7), open(2), open(1), open(0))), 'none');
+  assert.equal(computerStepEffort(step(open(7), open(3, 'table.blend'), open(4, 'lamp.blend'))), 'none');
+  assert.equal(computerStepEffort(step(open(7), open(7))), 'none');
+  assert.equal(computerStepEffort(step(open(7), open(7), open(8))), 'high');
+});
+
+test('an invisible character is not a finished answer', async () => {
+  const { computerStepCorrection, readComputerStep: read, whyUnusable } = await import('./computerStep.js');
+  for (const text of ['\u200b', ' \u200b\n', '{"done":"\u200b","status":"complete"}', '...']) assert.equal(read(text), undefined, JSON.stringify(text));
+  assert.equal(whyUnusable('\u200b'), 'empty');
+  assert.match(computerStepCorrection('stop', '\u200b')!.content, /no text in it/);
+  for (const text of ['Готово.', '完成', '42', '✓']) assert.deepEqual(read(text), { done: text });
 });
 
 test('a reply that is clear is used however it is written, and one that is not is sent back with its exact fault', async () => {

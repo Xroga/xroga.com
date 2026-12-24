@@ -568,10 +568,11 @@ def sandbox_why(text, network):
 
 FILM = ('.mp4', '.mov', '.mkv', '.webm', '.avi', '.wav', '.mp3', '.m4a', '.flac', '.aac', '.ogg')
 MODEL = ('.blend', '.glb', '.gltf', '.obj', '.stl', '.fbx', '.ply', '.usd', '.usda', '.usdc', '.usdz')
+OFFICE = ('.xlsx', '.xlsm', '.docx', '.pptx')
 
 
 def new_results(job, folders):
-    """The 3D, video and sound files a command has saved and that were not measured yet, newest first (see Get-NewResults in windows.ps1)."""
+    """The 3D, video, sound and Office files a command has saved and that were not measured yet, newest first (see Get-NewResults in windows.ps1)."""
     found, now = {}, time.time()
     for folder in folders or []:
         try:
@@ -582,7 +583,7 @@ def new_results(job, folders):
         for place in places:
             try:
                 for e in os.scandir(place):
-                    if e.name.lower().endswith(FILM + MODEL) and e.is_file():
+                    if e.name.lower().endswith(FILM + MODEL + OFFICE) and not e.name.startswith('~$') and e.is_file():
                         at = e.stat()
                         # Nothing here says whether a program still writes to it, so it has to have been left alone for a moment.
                         if at.st_size and at.st_mtime >= job['since'] - 1 and now - at.st_mtime >= 1.5 and STATE['measured'].get(e.path) != at.st_mtime:
@@ -592,7 +593,7 @@ def new_results(job, folders):
 
     def twin(path):   # the same model saved in other forms as well is measured once, in its own
         scene = os.path.splitext(path)[0] + '.blend'
-        return scene != path and os.path.exists(scene) and os.path.getmtime(scene) >= job['since'] - 1
+        return scene != path and not path.lower().endswith(OFFICE) and os.path.exists(scene) and os.path.getmtime(scene) >= job['since'] - 1
     return sorted(((p, at) for p, at in found.items() if not twin(p)), key=lambda x: -x[1])
 
 
@@ -612,7 +613,9 @@ def measure(job, folders):
     for path, at in new_results(job, folders):
         STATE['measured'][path] = at
         try:
-            if path.lower().endswith(FILM):
+            if path.lower().endswith(OFFICE):
+                line = [sys.executable, checker('officecheck.py'), path]
+            elif path.lower().endswith(FILM):
                 if not shutil.which('ffprobe'):
                     continue
                 line = [sys.executable, checker('mediacheck.py'), path]

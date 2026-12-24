@@ -333,7 +333,11 @@ export function computerStepMessages(step: ComputerStep, notes = ''): ChatMessag
 }
 
 const FAILED = /^Failed:|\[This picture looks the same as the last time|"exit(?:Code)?":\s*-?[1-9]|\[The same call has given/;
-const MEASURED_WRONG = /^\{"measured":"(?:[^"\\]|\\.)*?CHECK RESULT (?:[^"\\]|\\[^n])*?: \d+ open/;
+/** How many places Xroga's own checker left open in each file it measured. */
+function measuredOpen(result: string): Array<[file: string, open: number]> {
+  const told = /^\{"measured":("(?:[^"\\]|\\.)*")/.exec(result)?.[1];
+  return told ? [...(JSON.parse(told) as string).matchAll(/^CHECK RESULT (.+): (?:(\d+) open|nothing open)/gm)].map(([, file, open]) => [file!, Number(open ?? 0)]) : [];
+}
 const words = (value: unknown): Set<string> => new Set((JSON.stringify(value) ?? '').toLowerCase().match(/[a-z0-9_$.\\:-]{3,}/g) ?? []);
 const alike = (x: Set<string>, y: Set<string>): number => { if (!x.size || !y.size) return 0; let both = 0; for (const word of x) if (y.has(word)) both++; return both / (x.size + y.size - both); };
 
@@ -362,8 +366,17 @@ export function stuckNote(turns: ComputerStep['turns']): string | undefined {
 export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
   const failed = step.turns.map(turn => FAILED.test(turn.result));
   const attempts = step.turns.flatMap((turn, index) => failed[index] && (index === step.turns.length - 1 || failed[index + 1]) && classifyFailure(turn.result) === 'reasoning' ? [{ id: `turn:${index}` }] : []);
-  // A result that measures as wrong is an attempt that failed, whatever was done next: writing the correction down always works.
-  const measured = step.turns.flatMap((turn, index) => MEASURED_WRONG.test(turn.result) && !attempts.some(one => one.id === `turn:${index}`) ? [{ id: `turn:${index}` }] : []);
+  // A first look that finds something to put right is ordinary work. The attempt has failed when the file, measured again after
+  // the correction, has as many open places as before (live run 2026-12-23: two first looks sent a scene to minutes of thinking).
+  const before = new Map<string, number>();
+  const measured = step.turns.flatMap((turn, index) => {
+    const stuck = measuredOpen(turn.result).filter(([file, open]) => {
+      const last = before.get(file) ?? 0;
+      before.set(file, open);
+      return last > 0 && open >= last;
+    });
+    return stuck.length && !attempts.some(one => one.id === `turn:${index}`) ? [{ id: `turn:${index}` }] : [];
+  });
   return effortAfterFailures(resolveStartEffort(step.request), [...attempts, ...measured]);
 };
 
@@ -423,7 +436,7 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
   if (value.workspace === true) return { workspace: true };
   // An answer sent along with steps belongs after them: it must never replace them.
   if (typeof value.done === 'string' && COMPUTER_TOOLS.some(name => name === value.tool) && (value.status === undefined || value.status === 'complete')) return readValue({ ...value, then: value.done, done: undefined, status: undefined });
-  if (typeof value.done === 'string' && value.done.trim()) {
+  if (typeof value.done === 'string' && says(value.done)) {
     const status = (['complete', 'partial', 'blocked', 'question'] as const).find(name => name === value.status);
     const remaining = Array.isArray(value.remaining) ? value.remaining.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map(item => item.trim()) : [];
     return { done: value.done.trim(), ...(status ? { status } : {}), ...(remaining.length ? { remaining } : {}), ...readNeeds(value.needs) };
@@ -536,8 +549,12 @@ function parseReply(text: string): unknown {
 
 const ACTION = /"(?:tool|done|next|args|arguments|check)"\s*:/;
 
+/** Whether there is anything to read. An invisible character is not a message: one closed a 66-minute job on 2026-12-23, shown as an empty answer. */
+const says = (text: string) => /[\p{L}\p{N}\p{S}]/u.test(text);
+
 /** What stands in the way of using a reply, in words the model can act on. Never holds any of the reply. */
-export function whyUnusable(text: string): 'unreadable' | 'invented' | 'backslash' | 'broken' | 'judgement' | 'unknown' {
+export function whyUnusable(text: string): 'empty' | 'unreadable' | 'invented' | 'backslash' | 'broken' | 'judgement' | 'unknown' {
+  if (!says(text)) return 'empty';
   if (unreadable(text)) return 'unreadable';
   const parts = objects(text);
   if (INVENTED.test(outside(text, parts))) return 'invented';
@@ -557,6 +574,7 @@ const outside = (text: string, parts: string[]): string => parts.reduce((left, p
 export function computerStepCorrection(finishReason: string | null | undefined, text: string): { content: string } | undefined {
   if (finishReason === 'length') return { content: 'Your reply was cut off at the length limit, so nothing happened. Reply with one smaller JSON object. Write a long file in parts: the first with write, each next part with write and "append": true.' };
   const why = finishReason === 'stop' && text.trim() ? whyUnusable(text) : undefined;
+  if (why === 'empty') return { content: EMPTY_REPLY };
   if (why === 'backslash') return { content: 'Nothing happened: your reply was not valid JSON, because a text in it holds a single backslash. Inside JSON every backslash is written twice (C:\\\\Users\\\\me). Send the same reply again with that corrected.' };
   if (why === 'broken') return { content: 'Nothing happened: your reply was not valid JSON. Look for a quote inside a text that is not written \\" or a text that is not closed. Send the same reply again with that corrected.' };
   if (why === 'judgement') return { content: 'Your judgement was read, but it came without an action or an answer, so nothing happened. Send it again together with what you do about it: {"check": ..., "tool": ..., "args": ...}, or with "done" when the work is right.' };
@@ -607,7 +625,7 @@ export function stepFailureReceipt(error: unknown): { status: number | null; cod
 const unreadable = (text: string) => (text.match(/\uFFFD/g)?.length ?? 0) > text.length / 5;
 
 export function readComputerStep(text: string): ComputerReply | undefined {
-  if (unreadable(text)) return undefined;
+  if (unreadable(text) || !says(text)) return undefined;
   if (text.includes('<｜DSML｜')) return readMarkupCall(text);
   const parts = objects(text);
   if (INVENTED.test(outside(text, parts))) return undefined;
