@@ -71,3 +71,35 @@ test('an order whose answer was lost is unknown and not ordered again', async ()
   storage.held.set('job:media:c', JSON.stringify({ id: 'c', asked: await media.mediaDigest({}), status: 'ordering' }));
   assert.deepEqual([(await jobs().run('c', {})).status, orders], ['unknown', 2], 'closed while ordering');
 });
+
+test('only the chosen way is made, and changing the choice makes only what it touches', async () => {
+  const cache = media.memoryCache(), made: string[] = [];
+  const steps = (fast: boolean, seed = 1) => ({
+    words: { make: () => { made.push('words'); return 'w'; } },
+    draft: { from: ['words'], with: { seed }, make: () => { made.push('draft'); return 'd'; } },
+    full: { from: ['words'], with: { seed }, make: () => { made.push('full'); return 'f'; } },
+    film: { with: { fast }, from: ({ with: w }: any) => (w.fast ? ['draft'] : ['full']), make: ({ from }: any) => { made.push('film'); return Object.values(from)[0]; } },
+  });
+  assert.equal((await media.makeAll(steps(true), { cache, want: ['film'] })).out.film, 'd');
+  assert.deepEqual(made.splice(0), ['words', 'draft', 'film']);
+  assert.equal((await media.makeAll(steps(false), { cache, want: ['film'] })).out.film, 'f');
+  assert.deepEqual(made.splice(0), ['full', 'film']);
+  await media.makeAll(steps(false, 2), { cache, want: ['film'] });
+  assert.deepEqual(made.splice(0), ['full', 'film']);
+});
+
+test('steps that share the graphics card take turns, also after one of them failed', async () => {
+  let now = 0, most = 0, others = 0;
+  const heavy = (bad = false) => ({ uses: 'gpu', make: async () => { most = Math.max(most, ++now); await new Promise((done) => setTimeout(done, 3)); now--; if (bad) throw new Error('bad'); return 1; } });
+  await assert.rejects(media.makeAll({ a: heavy(true), b: heavy(), c: heavy(), d: { make: () => ++others } }, { room: { gpu: 1 } }), (error: any) => error.message === 'bad' && error.made.length === 3);
+  assert.deepEqual([most, now, others], [1, 0, 1]);
+});
+
+test('a webhook ends a job once, and what comes after it is not taken', async () => {
+  const jobs = media.createJobs({ start: () => 'x', look: () => ({ status: 'working', progress: 0.1 }) }, { storage: null, everyMs: 2 });
+  const over = jobs.run('one', {});
+  for (let i = 0; i < 100 && jobs.get('one')?.status !== 'working'; i++) await new Promise((done) => setTimeout(done, 1));
+  jobs.heard('one', { status: 'working', progress: 0.6 }); jobs.heard('one', { status: 'working', progress: 0.4 });
+  assert.equal(jobs.get('one').progress, 0.6);
+  assert.deepEqual([jobs.heard('one', { status: 'done', output: 'film' }), jobs.heard('one', { status: 'failed' }), (await over).output], [true, false, 'film']);
+});

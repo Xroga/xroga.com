@@ -4,7 +4,17 @@
  * writer receives its opening and its relevant parts in their own order.
  */
 const CHUNK = 700;
-const tokens = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').match(/[\p{L}\p{N}]{2,}/gu) ?? [];
+/** Scripts written without spaces: two signs at a time stand for a word, as gpt-researcher's ranking does. */
+const JOINED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]+/gu;
+/** Words as they are compared: without accents, and one form for one thing and several. */
+export const tokens = (text: string): string[] => {
+  const plain = text.toLowerCase().normalize('NFKC'), found: string[] = [];
+  const spaced = plain.replace(JOINED, (run) => { const signs = [...run]; for (let at = 0; at < Math.max(1, signs.length - 1); at++) found.push(signs.slice(at, at + 2).join('')); return ' '; });
+  for (const word of spaced.normalize('NFKD').replace(/\p{M}+/gu, '').match(/[\p{L}\p{N}]{2,}/gu) ?? []) {
+    found.push(!/^[a-z]{5,}$/.test(word) || /(?:ss|us|is)$/.test(word) ? word : word.endsWith('ies') ? word.slice(0, -3) + 'y' : /(?:sses|xes|zes|ches|shes)$/.test(word) ? word.slice(0, -2) : word.endsWith('s') ? word.slice(0, -1) : word);
+  }
+  return found;
+};
 
 export function passages(text: string): string[] {
   const found: string[] = [];

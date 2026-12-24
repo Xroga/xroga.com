@@ -13,7 +13,8 @@ export const MEDIA = String.raw`
  *   mp4:   { from: ['film'], make: ({ from }) => toMp4(from.film) } }, { cache: browserCache('studio') });
  * Changing only the speaker makes voice, film and mp4 again, and keeps words. Steps that need nothing from each other run
  * at the same time. A file missing from the cache is made again from what is still there. version: 2 on a step whose code
- * changed makes it again; fresh: true makes it every time.
+ * changed makes it again; fresh: true makes it every time. from can be ({ with: w }) => w.fast ? ['draft'] : ['full'], and
+ * the other one is never made. uses: 'gpu' with { room: { gpu: 1 } } lets only that many such steps work at the same time.
  */
 async function mediaDigest(value) {
   var parts = [], blobs = [];
@@ -83,16 +84,24 @@ function browserCache(name, limitBytes) {
 }
 
 async function makeAll(steps, options) {
-  var o = options || {}, cache = o.cache || memoryCache(), signal = o.signal, out = {}, made = [], kept = [], doing = {}, names = Object.keys(steps);
+  var o = options || {}, cache = o.cache || memoryCache(), signal = o.signal, out = {}, made = [], kept = [], doing = {}, names = Object.keys(steps), chosen = {}, room = {}, line = {};
+  var fromOf = function (name) { return chosen[name] = chosen[name] || (typeof steps[name].from === 'function' ? steps[name].from({ with: steps[name].with }) : steps[name].from) || []; };
+  Object.keys(o.room || {}).forEach(function (kind) { room[kind] = o.room[kind]; line[kind] = []; });
+  /** Waits for its turn; whoever leaves lets exactly one in. */
+  var turn = async function (kind) {
+    if (room[kind] === undefined) return function () { /* there is no limit */ };
+    if (room[kind] > 0) room[kind]--; else await new Promise(function (go) { line[kind].push(go); });
+    return function () { var next = line[kind].shift(); if (next) next(); else room[kind]++; };
+  };
   var visit = function (name, path) {
     if (!steps[name]) throw new Error('"' + path[path.length - 1] + '" is made from "' + name + '", which is not a step');
     if (path.indexOf(name) >= 0) throw new Error('These steps go round in a circle: ' + path.slice(path.indexOf(name)).concat(name).join(' > '));
-    (steps[name].from || []).forEach(function (one) { visit(one, path.concat(name)); });
+    fromOf(name).forEach(function (one) { visit(one, path.concat(name)); });
   };
   names.forEach(function (name) { visit(name, []); });
   // A step's mark is what goes into it: its own settings, and the marks of what it is made from.
   var marks = {}, mark = function (name) {
-    return marks[name] = marks[name] || Promise.all((steps[name].from || []).map(mark)).then(function (from) {
+    return marks[name] = marks[name] || Promise.all(fromOf(name).map(mark)).then(function (from) {
       return mediaDigest([name, steps[name].version || 1, steps[name].with, from, steps[name].fresh ? Math.random() : 0]);
     });
   };
@@ -103,12 +112,16 @@ async function makeAll(steps, options) {
       var held = step.fresh ? undefined : await Promise.resolve(cache.get(key)).catch(function () { return undefined; });
       if (held) { kept.push(name); return out[name] = held.value; }
       // One that failed does not leave the others running unseen: all are waited for, then the first fault is raised.
-      var settled = await Promise.allSettled((step.from || []).map(get)), bad = settled.filter(function (one) { return one.status === 'rejected'; })[0];
+      var settled = await Promise.allSettled(fromOf(name).map(get)), bad = settled.filter(function (one) { return one.status === 'rejected'; })[0];
       if (bad) throw bad.reason;
       if (signal && signal.aborted) throw signal.reason || new Error('Stopped');
-      var from = {}; (step.from || []).forEach(function (one, i) { from[one] = settled[i].value; });
-      if (o.onStep) o.onStep(name, 'started');
-      var value = await step.make({ from: from, with: step.with, signal: signal, key: key });
+      var from = {}; fromOf(name).forEach(function (one, i) { from[one] = settled[i].value; });
+      var leave = await turn(step.uses), value;
+      try {
+        if (signal && signal.aborted) throw signal.reason || new Error('Stopped');
+        if (o.onStep) o.onStep(name, 'started');
+        value = await step.make({ from: from, with: step.with, signal: signal, key: key });
+      } finally { leave(); }
       if (signal && signal.aborted) throw signal.reason || new Error('Stopped');
       if (value === undefined) throw new Error('"' + name + '" gave nothing back');
       made.push(name); out[name] = value;
@@ -118,7 +131,7 @@ async function makeAll(steps, options) {
     })();
   };
   // Only what is wanted is made; without a list, everything that nothing else is made from.
-  var wanted = o.want || names.filter(function (name) { return !names.some(function (other) { return (steps[other].from || []).indexOf(name) >= 0; }); });
+  var wanted = o.want || names.filter(function (name) { return !names.some(function (other) { return fromOf(other).indexOf(name) >= 0; }); });
   var all = await Promise.allSettled(wanted.map(get)), fault = all.filter(function (one) { return one.status === 'rejected'; })[0];
   if (fault) throw Object.assign(fault.reason instanceof Error ? fault.reason : new Error(String(fault.reason)), { made: made, kept: kept });
   return { out: out, made: made, kept: kept };
@@ -182,6 +195,15 @@ function createJobs(service, options) {
         }
         return follow(id);
       })().finally(function () { delete going[id]; });
+    },
+    /** What the service says on its own, by a webhook or a stream, in the form look gives. The first ending stands, and progress never goes back. */
+    heard: function (id, seen) {
+      var job = read(id);
+      if (!job || OVER[job.status]) return false;
+      if (seen.status === 'done') end(id, 'done', { output: seen.output, progress: 1 });
+      else if (seen.status === 'failed' || seen.status === 'stopped') end(id, seen.status, { error: seen.error || '' });
+      else if (seen.progress > job.progress) write(Object.assign(job, { progress: seen.progress }));
+      return true;
     },
     stop: async function (id) { var job = read(id); if (!job || OVER[job.status]) return false; end(id, 'stopped'); if (job.job !== undefined && service.stop) await service.stop({ job: job.job, id: id }); return true; },
     forget: function (id) { if (kept) kept.removeItem(prefix + id); else delete memory[id]; }

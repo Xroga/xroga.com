@@ -15,7 +15,7 @@ export interface Turn { project: number | 'new'; use?: boolean }
 /** What the model asked to see before writing. */
 export interface Need { read: string[]; search: string[]; web: string[]; app?: string[]; docs?: string[]; open?: string[]; database?: string[]; /** Asked for, and not part of this lookup. */ over?: string[] }
 /** A rename or rewrite rule that also belongs in the files of the repository the model was not shown. */
-export interface Everywhere { renames: Array<[string, string]>; rewrites: Array<{ search: string; replace: string; found: number }> }
+export interface Everywhere { renames: Array<[string, string]>; rewrites: Array<{ search: string; replace: string; only?: string[]; found: number }> }
 /** What it changed there: each file before and after, what could not be done, and what is worth knowing. */
 export interface Across { before: BuildFiles; after: BuildFiles; problems: string[]; notes: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */

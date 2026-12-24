@@ -9,6 +9,7 @@
  *  xroga-media pictures, sound and video made in steps, again only where something changed (mediaHelper.ts)
  */
 import { FLOW, FLOW_NAMES } from './flowHelper';
+import { FLOW_PLANS, FLOW_PLAN_NAMES } from './flowPlans';
 import type { BuildFiles } from './loop';
 import { MEDIA, MEDIA_NAMES } from './mediaHelper';
 
@@ -628,7 +629,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-graphql': { body: CORE + GRAPHQL, names: ['graphqlApi'], global: 'xrogaGraphql', needs: { graphql: ['{ buildSchema, graphql }', '^16'] } },
   'xroga-keys': { body: KEYS, names: ['keyProxy', 'proxyRequest'], global: 'xrogaKeys' },
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
-  'xroga-flow': { body: FLOW, names: FLOW_NAMES, global: 'xrogaFlow' },
+  'xroga-flow': { body: FLOW + FLOW_PLANS, names: [...FLOW_NAMES, ...FLOW_PLAN_NAMES], global: 'xrogaFlow' },
   'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
 };
 

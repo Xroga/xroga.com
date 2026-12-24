@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { documentEvidence } from './documentText.js';
-import { citedIn, paperNotes, referencesOf, sectionsOf } from './paperStructure.js';
+import { captionsOf, citedIn, paperId, paperNotes, referencesOf, sectionsOf } from './paperStructure.js';
 
 const filler = (page: number) => Array.from({ length: 60 }, (_, line) => `Ordinary sentence ${page}.${line} about weather stations and their upkeep.`).join('\n');
 const PAPER = `[Page 1]
@@ -55,4 +55,21 @@ test('a long paper brings the entries its passages cite, says which marks have n
   assert.match(paperNotes(PAPER, 'We used [2-4], see [99].', 2_000), /\[4\] E\. Diaz\. Red soil protocol\. 2021\. \(page 4\)[\s\S]*do not name them: 99/);
   assert.match(sent!, /own list has 4 references/);
   assert.equal(documentEvidence([{ name: 'a', text: filler(1) + filler(2) }], 'x', 2_000)[0]!.includes('references'), false);
+});
+
+test('raised citation numbers, entries marked (1), and first names first are read as real papers print them', () => {
+  const raised = 'Shown before.^1,3–4 It costs 10^2 and r^2 fits.\nReferences\n(1) Goh, G. B. Deep learning. J. Chem. 2017, 38, 1291.\n(2) Ito, K. Two. 2018.\n(3) Ray, C. Three. 2019.\n(4) Li, B. Four. 2020.';
+  assert.deepEqual(referencesOf(raised).map((entry) => entry.key), ['1', '2', '3', '4']);
+  assert.deepEqual(citedIn('Shown before.^1,3–4 It costs 10^2 and r^2 fits.', true), ['1', '3', '4']);
+  assert.deepEqual(citedIn('Known [2], x.^5', true), ['2']);
+  const acl = 'References\nShubham Agarwal, Issam H Laradji, Laurent Char-\nlin, and Christopher Pal. 2024. Litllm: A toolkit\nfor review. arXiv preprint\narXiv:2402.01788.\nMarwah Alaofi, Luke Gallagher, and Paul Thomas. 2023. Can models\ncreate variants? In Proceedings, pages 1869–\n1873.\nBo Li. 2020a. One title.';
+  assert.deepEqual(referencesOf(acl).map((entry) => entry.key), ['agarwal 2024', 'alaofi 2023', 'li 2020a']);
+  assert.match(referencesOf(acl)[0]!.text, /Laurent Charlin, and Christopher Pal.*2402\.01788\.$/);
+});
+
+test('figures and tables keep their page and caption, and the paper is known by its own number', () => {
+  const text = '[Page 1]\narXiv:2501.10120v1 [cs.IR] 17 Jan 2025\nA title\n[Page 4]\nFig. 2: How it works\nas Table 1 shows, it does.\n[Page 5]\nTable 1. What it costs\nTable 1. Continued';
+  assert.deepEqual(captionsOf(text), ['Figure 2 (page 4): How it works', 'Table 1 (page 5): What it costs']);
+  assert.equal(paperId(text), 'arXiv 2501.10120v1');
+  assert.equal(paperId('See https://doi.org/10.1016/j.jmbbm.2019.07.015. More'), 'DOI 10.1016/j.jmbbm.2019.07.015');
 });

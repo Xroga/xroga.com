@@ -328,7 +328,7 @@ const everywhere = z.object({
   shown: z.array(z.string().max(300)).max(1_000),
   held: z.record(z.string().max(300), z.string().max(400_000)).refine((value) => Object.keys(value).length <= SEARCHED.files).default({}),
   renames: z.array(z.tuple([z.string().regex(/^[A-Za-z_$][\w$-]{0,120}$/), z.string().regex(/^[A-Za-z_$][\w$-]{0,120}$/)])).max(50),
-  rewrites: z.array(z.object({ search: z.string().min(1).max(4_000), replace: z.string().max(8_000), found: z.number().int().min(0) }).strict()).max(30),
+  rewrites: z.array(z.object({ search: z.string().min(1).max(4_000), replace: z.string().max(8_000), only: z.array(z.string().max(2_000)).max(10).optional(), found: z.number().int().min(0) }).strict()).max(30),
 }).strict();
 
 /** Takes a rename or a rewrite rule to the files of the repository that the model was not shown. Nothing is written to GitHub. */

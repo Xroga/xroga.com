@@ -9,7 +9,7 @@ import { renamed, SECRET_FILE } from './browserBuilderStep.js';
 import { rewriteFiles, tokenize } from './structuralRewrite.js';
 import { findSymbol } from './symbolIndex.js';
 
-export interface Everywhere { renames: Array<[string, string]>; rewrites: Array<{ search: string; replace: string; found: number }> }
+export interface Everywhere { renames: Array<[string, string]>; rewrites: Array<{ search: string; replace: string; only?: string[]; found: number }> }
 export interface Across { before: Record<string, string>; after: Record<string, string>; problems: string[]; notes: string[] }
 
 type Snapshot = ReadonlyArray<{ path: string; content: string }>;

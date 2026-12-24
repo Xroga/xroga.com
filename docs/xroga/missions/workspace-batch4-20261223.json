@@ -12,24 +12,33 @@
   ],
   "state": "IN_PROGRESS",
   "risk": "high",
-  "scope": "Workspace Batch 4 (sources 61-80): structural rewrites and renames that reach a whole repository, complete lookups that name what they leave out, repository contents read once, finished shares of a build kept, lost connections waited out, documents read with pages and ranked evidence, and know-how for workflow, media and research products.",
+  "scope": "Workspace Batch 4 (sources 61-80): structural rewrites, renames and safe removal that reach a whole repository or attached project, complete lookups, steps that are rejoined after a lost connection, finished shares kept, documents read with pages, ranked evidence, references and scanned pages, and two libraries written into built apps for durable workflows and for media made in steps.",
   "changedFiles": [
     "backend/src/ai/acrossRepository.test.ts",
     "backend/src/ai/acrossRepository.ts",
     "backend/src/ai/answerSkills.test.ts",
     "backend/src/ai/attachments.ts",
+    "backend/src/ai/browserBuilderStep.test.ts",
     "backend/src/ai/browserBuilderStep.ts",
     "backend/src/ai/builderSkills.ts",
+    "backend/src/ai/builderTurns.test.ts",
+    "backend/src/ai/builderTurns.ts",
     "backend/src/ai/documentText.test.ts",
     "backend/src/ai/documentText.ts",
     "backend/src/ai/openSource.ts",
     "backend/src/ai/packageDocs.ts",
     "backend/src/ai/pagePassages.ts",
     "backend/src/ai/pageText.ts",
+    "backend/src/ai/paperStructure.test.ts",
+    "backend/src/ai/paperStructure.ts",
+    "backend/src/ai/pdfLayout.test.ts",
+    "backend/src/ai/pdfLayout.ts",
     "backend/src/ai/pipeline.ts",
     "backend/src/ai/prompts.ts",
     "backend/src/ai/structuralRewrite.test.ts",
     "backend/src/ai/structuralRewrite.ts",
+    "backend/src/ai/turnRelay.ts",
+    "backend/src/ai/usesOfRemoved.test.ts",
     "backend/src/routes/browserBuilder.ts",
     "backend/src/routes/browserBuilderRepository.test.ts",
     "backend/src/routes/github.ts",
@@ -37,12 +46,29 @@
     "backend/src/services/integrations/repositorySnapshot.test.ts",
     "docs/xroga/donor-study/BATCH4-AUDIT-20261223.md",
     "docs/xroga/missions/workspace-batch4-20261223.json",
+    "frontend/src/lib/api.ts",
     "frontend/src/lib/browserBuilder/across.test.ts",
     "frontend/src/lib/browserBuilder/browserCheck.ts",
+    "frontend/src/lib/browserBuilder/flowHelper.test.ts",
+    "frontend/src/lib/browserBuilder/flowHelper.ts",
+    "frontend/src/lib/browserBuilder/flowMore.test.ts",
+    "frontend/src/lib/browserBuilder/flowPlans.ts",
+    "frontend/src/lib/browserBuilder/given.ts",
+    "frontend/src/lib/browserBuilder/helpers.ts",
     "frontend/src/lib/browserBuilder/loop.ts",
+    "frontend/src/lib/browserBuilder/mediaHelper.test.ts",
+    "frontend/src/lib/browserBuilder/mediaHelper.ts",
     "frontend/src/lib/browserBuilder/modelSteps.ts",
     "frontend/src/lib/browserBuilder/projects.ts",
-    "frontend/src/lib/browserBuilder/runner.ts"
+    "frontend/src/lib/browserBuilder/rejoin.test.ts",
+    "frontend/src/lib/browserBuilder/removedNames.ts",
+    "frontend/src/lib/browserBuilder/runner.ts",
+    "frontend/src/lib/browserBuilder/tables.test.ts",
+    "frontend/src/lib/browserBuilder/transport.test.ts",
+    "frontend/src/lib/browserBuilder/uploadWide.test.ts",
+    "frontend/src/lib/chatUploads.ts",
+    "frontend/src/lib/documents.ts",
+    "frontend/src/lib/uploadedProject.ts"
   ],
   "decisions": {
     "keep": [
@@ -51,16 +77,16 @@
       "DeepSeek as the only model"
     ],
     "extend": [
-      "Browser Builder loop, lookups and repository reading",
-      "Chat document reading",
-      "Builder skills"
+      "Browser Builder loop, lookups, repository and attached project reading",
+      "Chat document reading and upload",
+      "Builder skills and libraries for built apps"
     ],
     "replace": [],
     "deprecate": []
   },
   "architecture": {
     "change": "extends_canonical",
-    "reason": "Everything sits in the existing Builder loop, its routes, the document path and the skills list. No second orchestrator, scheduler, queue or model was added.",
+    "reason": "Everything sits in the existing Builder loop, its routes, the document path, the skills list and the libraries written into built apps. xroga-flow runs inside an app a person builds, never inside Xroga. No second orchestrator, scheduler, queue or model was added.",
     "rfc": null
   },
   "schemaImpact": {
@@ -72,11 +98,11 @@
   "securityImpact": {
     "auth": {
       "changed": false,
-      "description": "The new route uses the existing sign-in check."
+      "description": "The new routes /across and /step/stop use the existing sign-in check."
     },
     "tenant": {
       "changed": true,
-      "description": "Repository contents are held in memory by user, repository and Git id, and are used only after GitHub has listed the file for that user in the same request with the existing authority checks."
+      "description": "Repository contents are held in memory by user, repository and Git id, and are used only after GitHub has listed the file for that user in the same request with the existing authority checks. A running Builder step is found again only by the account that started it, with the same request."
     },
     "approval": {
       "changed": true,
@@ -92,7 +118,7 @@
     },
     "cost": {
       "changed": true,
-      "description": "One lookup may run up to three web searches (nine questions) instead of one, each through the existing reservation. Documents given to the Builder may be 118,000 characters instead of 60,000."
+      "description": "Lookups past one round run in further rounds, each through the existing reservation, while they bring something new. Documents given to the Builder may be 118,000 characters instead of 60,000, and pictures 12 instead of 4. A step whose page is gone finishes and is charged once; the page rejoins it instead of paying again."
     },
     "billing": {
       "changed": false,
@@ -135,9 +161,51 @@
       "scope": "Kept shares, failed reach, offline waits, refusals not retried, and a clash with another person’s edit.",
       "negative": true,
       "reference": "frontend/src/lib/browserBuilder/across.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/builderTurns.test.ts",
+      "scope": "A step is run once and rejoined by its owner only; another request under its id is refused; Stop ends it.",
+      "negative": true,
+      "reference": "backend/src/ai/builderTurns.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/usesOfRemoved.test.ts",
+      "scope": "A name that was taken away is found where it is still imported, and the same word elsewhere is not.",
+      "negative": true,
+      "reference": "backend/src/ai/usesOfRemoved.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/paperStructure.test.ts",
+      "scope": "References, citations and sections of a paper; text without a list gives nothing.",
+      "negative": true,
+      "reference": "backend/src/ai/paperStructure.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/browserBuilder/rejoin.test.ts",
+      "scope": "A lost connection or reload rejoins the running step; a refusal gets a new id.",
+      "negative": true,
+      "reference": "frontend/src/lib/browserBuilder/rejoin.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/browserBuilder/uploadWide.test.ts",
+      "scope": "Changes reach an attached project; what does not fit or is still used is named.",
+      "negative": true,
+      "reference": "frontend/src/lib/browserBuilder/uploadWide.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/browserBuilder/flowHelper.test.ts",
+      "scope": "One run per id, failed items only, approvals once, no second payment after a restart, cancel.",
+      "negative": true,
+      "reference": "frontend/src/lib/browserBuilder/flowHelper.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/browserBuilder/mediaHelper.test.ts",
+      "scope": "Only changed parts are made again; a paid job is ordered once and an unknown order is not repeated.",
+      "negative": true,
+      "reference": "frontend/src/lib/browserBuilder/mediaHelper.test.ts"
     }
   ],
-  "rollout": "The API first, then the website: the website calls /across and sends larger lookups, which an earlier API refuses. Owner approval is required before any push, merge or deploy.",
+  "rollout": "The API first, then the website: the website calls /across and /step/stop, sends a step id and larger lookups, which an earlier API refuses or ignores. Owner approval is required before any push, merge or deploy.",
   "rollback": "Return the website to the previous release first, then the API. No data to restore.",
   "knownGaps": [
     "No live model, GitHub, Supabase or browser session was used.",
@@ -145,7 +213,8 @@
     "Renames follow imports in JavaScript, TypeScript and Python only.",
     "A build does not go on while every device of the person is closed.",
     "Reviewed records that bind githubDeploy.ts, github.ts or pipeline.ts describe earlier versions and need a fresh security review.",
-    "Uncommitted work in the main checkout touches attachments.ts, pipeline.ts, routes/browserBuilder.ts and modelSteps.ts and must be merged by hand."
+    "xroga-flow and xroga-media were tested on their own and in Chromium, not through a live model that chooses them.",
+    "A removed name is checked in JavaScript, TypeScript and Python only."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
@@ -157,7 +226,7 @@
     "state": "BLOCKED",
     "blockers": [
       "Owner release approval.",
-      "Merge with Batch 2 and the connected-app work.",
+      "Merge with the connected-app work.",
       "Authenticated and live verification."
     ],
     "authenticatedE2e": "BLOCKED",

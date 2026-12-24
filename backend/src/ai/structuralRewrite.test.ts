@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { rewrite, rewriteFiles } from './structuralRewrite.js';
+import { readRules, rewrite, rewriteFiles } from './structuralRewrite.js';
 
 const run = (content: string, search: string, replace: string, path = 'a.ts') => {
   const done = rewrite(content, path, { search, replace });
@@ -92,4 +92,24 @@ test('a large file is searched quickly', () => {
   const done = run(source, 'call3($A, $$$REST)', 'fresh($A, $$$REST)');
   assert.equal(done.count, 2_857);
   assert.ok(performance.now() - began < 10_000);
+});
+
+test('a rule holds only where its conditions do: inside, not inside, has, and what a placeholder is', () => {
+  const source = "useEffect(() => { track(user); }, []);\nfunction save() { track(user); track('x', 1); }\nrun(track(a.b));\n";
+  const apply = (...only: string[]) => { const done = rewrite(source, 'a.ts', { search: 'track($A, $$$R)', replace: 'log($A, $$$R)', only }) as { content: string }; return done.content; };
+  const one = (...only: string[]) => { const done = rewrite(source, 'a.ts', { search: 'track($A)', replace: 'log($A)', only }); assert.ok('content' in done, JSON.stringify(done)); return done.content.split('\n').map((line) => (line.match(/log\(/g) ?? []).length).join(''); };
+  assert.equal(one(), '1110');
+  assert.equal(one('inside: useEffect($$$X)'), '1000');
+  assert.equal(one('not inside: useEffect($$$X)'), '0110');
+  assert.equal(one('not inside: useEffect($$$X)', 'inside: function $N($$$P) { $$$B }'), '0100');
+  assert.equal(one('has: $O.b'), '0010');
+  assert.equal(one('where $A is name'), '1100');
+  assert.equal(one('where $A is not "user"'), '0010');
+  assert.match(apply('where $A is string'), /log\('x', 1\)/);
+  for (const bad of ['where $B is name', 'where $A is odd', 'near: x', 'inside: f(']) assert.ok('problem' in rewrite(source, 'a.ts', { search: 'track($A)', replace: 'log($A)', only: [bad] }), bad);
+});
+
+test('the lines before each edit of a rewrite block are its conditions, and only its own', () => {
+  const body = 'inside: useEffect($$$X)\nwhere $A is name\n<<<<<<< SEARCH\na($A)\n=======\nb($A)\n>>>>>>> REPLACE\n\n<<<<<<< SEARCH\nc()\n=======\nd()\n>>>>>>> REPLACE\n';
+  assert.deepEqual(readRules(body), [{ search: 'a($A)', replace: 'b($A)', only: ['inside: useEffect($$$X)', 'where $A is name'] }, { search: 'c()', replace: 'd()' }]);
 });

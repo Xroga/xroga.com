@@ -4,10 +4,12 @@
  * comments never mislead it. The placeholder form ($NAME for one piece, $$$NAME for any number) is the one ast-grep
  * (MIT) made known; the matcher is Xroga's own, needs no parser per language, and refuses what it cannot be sure of.
  */
-import type { Edit } from './builderEdits.js';
+import { readEdits, type Edit } from './builderEdits.js';
 
 type Kind = 'word' | 'number' | 'string' | 'punct';
 interface Token { kind: Kind; text: string; start: number; end: number; /** A line break stands before it. */ line: boolean; /** The index of the bracket that closes it. */ close?: number }
+/** A rule, and what must hold for a place besides its shape. */
+export interface Rule extends Edit { only?: string[] }
 interface Piece extends Token { hole?: { name: string; many: boolean } }
 
 /** Source files whose comments and strings are understood here. Others are left alone. */
@@ -113,8 +115,28 @@ const POSTFIX = /^(?:\.|\?\.|\(|\[)$/;
 
 export interface Rewritten { content: string; count: number; /** Places that fit but were left, and why. */ left: string[] }
 
+type Condition = { inside: boolean; not: boolean; pieces: Piece[] } | { name: string; not: boolean; kinds: string[] };
+/** `inside: …`, `not inside: …`, `has: …`, `not has: …` with a pattern, and `where $A is string or "x"`. The relations are ast-grep's. */
+function conditions(lines: readonly string[], path: string, named: ReadonlySet<string>): Condition[] | { problem: string } {
+  const found: Condition[] = [];
+  for (const line of lines) {
+    const around = /^(not )?(inside|has):\s*(\S.*)$/s.exec(line), where = /^where \$+([A-Z_][A-Z0-9_]*) is (not )?(\S.*)$/s.exec(line);
+    if (around) {
+      const wanted = pieces(around[3]!, path);
+      if ('problem' in wanted) return { problem: `in “${line.slice(0, 80)}” ${wanted.problem}` };
+      found.push({ inside: around[2] === 'inside', not: !!around[1], pieces: wanted });
+    } else if (where) {
+      const kinds = where[3]!.split(/\s+or\s+/).map((kind) => kind.trim());
+      if (!named.has(where[1]!) || where[1]!.startsWith('_')) return { problem: `“${line.slice(0, 80)}” names something the pattern does not capture` };
+      if (kinds.some((kind) => !/^(?:string|number|name|"[^"]*"|'[^']*')$/.test(kind))) return { problem: `“${line.slice(0, 80)}” can ask for string, number, name or a "text"` };
+      found.push({ name: where[1]!, not: !!where[2], kinds });
+    } else return { problem: `the condition “${line.slice(0, 80)}” is not understood` };
+  }
+  return found;
+}
+
 /** Applies one rule to one file. Places inside a changed place are changed too, once. */
-export function rewrite(content: string, path: string, rule: Edit): Rewritten | { problem: string } {
+export function rewrite(content: string, path: string, rule: Rule): Rewritten | { problem: string } {
   const wanted = pieces(rule.search, path);
   if ('problem' in wanted) return wanted;
   const named = new Set(wanted.flatMap((piece) => (piece.hole ? [piece.hole.name] : [])));
@@ -122,6 +144,8 @@ export function rewrite(content: string, path: string, rule: Edit): Rewritten | 
     const name = (many ?? one)!;
     if (!named.has(name) || name.startsWith('_')) return { problem: `the new code uses $${name}, which the pattern does not capture` };
   }
+  const asked = conditions(rule.only ?? [], path, named);
+  if ('problem' in asked) return asked;
   // Most files hold nothing of the rule: they are told apart by its first plain word, without being read closely.
   const word = wanted.find((piece) => !piece.hole && piece.kind === 'word')?.text;
   if (word && !content.includes(word)) return { content, count: 0, left: [] };
@@ -146,7 +170,7 @@ export function rewrite(content: string, path: string, rule: Edit): Rewritten | 
     if (first.kind === 'punct' && first.close === undefined) return;
     return first.close === undefined ? from + 1 : first.close + 1;
   };
-  const match = (want: number, at: number, held: Found, depth: number): { end: number; held: Found } | undefined => {
+  const match = (wanted: readonly Piece[], want: number, at: number, held: Found, depth: number): { end: number; held: Found } | undefined => {
     if (++steps > 4_000_000) return;
     if (want === wanted.length) return { end: at, held };
     const piece = wanted[want]!;
@@ -154,14 +178,14 @@ export function rewrite(content: string, path: string, rule: Edit): Rewritten | 
     if (!piece.hole) {
       if (!token || token.text !== piece.text || token.kind !== piece.kind) return;
       const inner = piece.kind !== 'punct' ? 0 : PAIRS[piece.text] ? 1 : /^[)\]}]$/.test(piece.text) ? -1 : 0;
-      return match(want + 1, at + 1, held, depth + inner);
+      return match(wanted, want + 1, at + 1, held, depth + inner);
     }
     const { name, many } = piece.hole;
     if (want === 0) {
       let end = operand(at);
       while (end !== undefined) {
         const kept = keep(held, name, at, end);
-        const rest = kept && match(1, end, kept, depth);
+        const rest = kept && match(wanted, 1, end, kept, depth);
         if (rest) return rest;
         const next = tokens[end];
         if (!next || !(next.text === '.' || next.text === '?.' || ((next.text === '(' || next.text === '[') && !next.line))) return;
@@ -177,7 +201,7 @@ export function rewrite(content: string, path: string, rule: Edit): Rewritten | 
         if (first.close !== undefined) end = first.close + 1;
       }
       const kept = keep(held, name, at, end);
-      const rest = kept && match(want + 1, end, kept, depth);
+      const rest = kept && match(wanted, want + 1, end, kept, depth);
       if (rest) return rest;
       const next = tokens[end];
       if (!next || (next.kind === 'punct' && /^[)\]}]$/.test(next.text))) return;
@@ -211,6 +235,15 @@ export function rewrite(content: string, path: string, rule: Edit): Rewritten | 
     return true;
   };
 
+  /** Every place of a condition's pattern, found once for the file. */
+  const spans = asked.map((one) => ('pieces' in one ? tokens.flatMap((_, at) => { const found = match(one.pieces, 0, at, new Map(), 0); return found ? [{ from: at, to: found.end }] : []; }) : []));
+  const allowed = (from: number, end: number, held: Found) => asked.every((one, index) => {
+    if ('pieces' in one) return one.not !== spans[index]!.some((span) => (one.inside ? span.from <= from && span.to >= end : span.from >= from && span.to <= end) && !(span.from === from && span.to === end));
+    const range = held.get(one.name)!, single = range.to - range.from === 1 ? tokens[range.from]! : undefined;
+    const whole = tokens.slice(range.from, range.to).map((token) => token.text).join('');
+    return one.not !== one.kinds.some((kind) => (kind === 'string' || kind === 'number' ? single?.kind === kind : kind === 'name' ? single?.kind === 'word' && !/^(?:true|false|null|undefined|None|True|False)$/.test(single.text) : whole === kind.slice(1, -1) || (single?.kind === 'string' && whole.slice(1, -1) === kind.slice(1, -1))));
+  });
+
   const left: string[] = [];
   let count = 0;
   const lineAt = (offset: number) => content.slice(0, offset).split('\n').length;
@@ -219,8 +252,8 @@ export function rewrite(content: string, path: string, rule: Edit): Rewritten | 
     if (from >= to) return '';
     let out = '', copied = tokens[from]!.start;
     for (let at = from; at < to; ) {
-      const found = fits(at) ? match(0, at, new Map(), 0) : undefined;
-      if (!found || found.end > to || !standsAlone(at, found.end)) { at++; continue; }
+      const found = fits(at) ? match(wanted, 0, at, new Map(), 0) : undefined;
+      if (!found || found.end > to || !standsAlone(at, found.end) || !allowed(at, found.end, found.held)) { at++; continue; }
       const start = tokens[at]!.start, end = tokens[found.end - 1]!.end;
       const kept = [...found.held.values()].filter((range) => range.to > range.from).map((range) => [tokens[range.from]!.start, tokens[range.to - 1]!.end] as const);
       const lost = comments.find((note) => note.start >= start && note.end <= end && !kept.some(([a, b]) => note.start >= a && note.end <= b));
@@ -265,8 +298,16 @@ export function rewrite(content: string, path: string, rule: Edit): Rewritten | 
 /** The rules of a reply, each written like an edit inside a ```rewrite block. */
 export const rewriteBlocks = /^```rewrite[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gm;
 
+/** The rules in the body of such a block. Lines before an edit say where it holds. */
+export function readRules(body: string): Rule[] | undefined {
+  const edits = readEdits(body);
+  if (!edits) return;
+  const before = body.split(/^<{5,9} SEARCH[ \t]*$/m).slice(0, -1).map((part) => (part.split(/^>{5,9} REPLACE[ \t]*$/m).at(-1) ?? '').split('\n').map((line) => line.trim()).filter(Boolean));
+  return edits.map((edit, index) => (before[index]?.length ? { ...edit, only: before[index] } : edit));
+}
+
 /** Applies every rule, in order, to every file. A rule that fits nowhere is told, never passed over. */
-export function rewriteFiles(files: Readonly<Record<string, string>>, rules: readonly Edit[]): { changed: Record<string, string>; counts: number[]; problems: string[] } {
+export function rewriteFiles(files: Readonly<Record<string, string>>, rules: readonly Rule[]): { changed: Record<string, string>; counts: number[]; problems: string[] } {
   const changed: Record<string, string> = {}, problems: string[] = [], counts: number[] = [];
   for (const rule of rules) {
     let count = 0, refused: string | undefined;

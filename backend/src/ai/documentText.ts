@@ -10,47 +10,33 @@ import { createRequire } from 'node:module';
 import { setImmediate as othersFirst } from 'node:timers/promises';
 import { relevantPassages } from './pagePassages.js';
 import { paperNotes } from './paperStructure.js';
+import { linesOf, pagesText, type Item, type Line } from './pdfLayout.js';
 
-interface Item { str: string; width?: number; transform: number[] }
 interface Page { pageNumber: number; getTextContent(options: object): Promise<{ items: Item[] }> }
 type Parse = (data: Uint8Array, options: { max: number; pagerender: (page: Page) => Promise<string> }) => Promise<{ numpages: number }>;
 // The package root runs demo code when loaded, so its reader is loaded directly.
 const parse = createRequire(import.meta.url)('pdf-parse/lib/pdf-parse.js') as Parse;
 
-/** The lines of a page. Words set far apart on one line are cells of a table, and stay apart. */
-function linesOf(items: readonly Item[]): string {
-  let text = '', y: number | undefined, end = 0;
-  for (const item of items) {
-    const size = Math.abs(item.transform[0] || item.transform[3] || 10), x = item.transform[4]!, gap = x - end;
-    if (y !== undefined && Math.abs(item.transform[5]! - y) > size * 0.3) text += '\n';
-    else if (y !== undefined && gap > size * 1.5) text += ' | ';
-    else if (y !== undefined && gap > size * 0.15 && !/\s$/.test(text) && !/^\s/.test(item.str)) text += ' ';
-    text += item.str;
-    y = item.transform[5]!;
-    end = x + (item.width ?? 0);
-  }
-  return text.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').trim();
-}
-
 /** The text of a PDF with a mark before each page. '' when no page holds readable text, as in a scan. */
 export async function pdfText(bytes: Uint8Array, max = 0): Promise<string> {
-  const pages = new Map<number, string>();
+  const found = new Map<number, Line[]>();
   // The reader misreads a Node Buffer and reports a broken file. A plain byte array reads correctly.
   const { numpages } = await parse(Uint8Array.from(bytes), { max, pagerender: async (page) => {
     // Reading is heavy work on the thread every request shares, so other people's requests go in between pages.
     await othersFirst();
     // One page that cannot be read does not lose the others.
-    const text = await page.getTextContent({ normalizeWhitespace: false, disableCombineTextItems: false }).then((content) => linesOf(content.items), () => '');
-    pages.set(page.pageNumber, text);
+    found.set(page.pageNumber, await page.getTextContent({ normalizeWhitespace: false, disableCombineTextItems: false }).then((content) => linesOf(content.items), () => []));
     return '';
   } });
-  if (![...pages.values()].some(Boolean)) return '';
   const read = max > 0 ? Math.min(max, numpages) : numpages;
+  const { pages, every } = pagesText(Array.from({ length: read }, (_, index) => found.get(index + 1)));
+  if (!pages.some(Boolean)) return '';
   const parts: string[] = [], blank: number[] = [];
   for (let page = 1; page <= read; page++) {
-    const text = pages.get(page);
+    const text = pages[page - 1];
     if (text) parts.push(`[Page ${page}]\n${text}`); else blank.push(page);
   }
+  if (every.length) parts.push(`[every page also says: ${every.join(' / ').slice(0, 400)}]`);
   if (blank.length) parts.push(`[no readable text on ${blank.length === 1 ? 'page' : 'pages'} ${blank.slice(0, 60).join(', ')}${blank.length > 60 ? ' and others' : ''}: a picture, a scan or an empty page. Say so if the answer may be there.]`);
   if (read < numpages) parts.push(`[the file has ${numpages} pages; only the first ${read} were read]`);
   return parts.join('\n\n');

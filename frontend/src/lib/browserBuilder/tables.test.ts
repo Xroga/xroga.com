@@ -33,5 +33,5 @@ test('many versions of one build keep the table once, and each opens with all of
 test('a file too large for a build is named to the builder instead of refusing the whole build', () => {
   const given = givenWithBuild([], [{ url: 'data:,' + 'x'.repeat(7_900_000), name: 'huge.csv' }, { url: 'data:,a', name: 'small.csv' }]);
   assert.deepEqual(given!.attachments!.map((file) => file.name), ['small.csv']);
-  assert.match(given!.material!, /too large to read for a build[\s\S]*huge\.csv/);
+  assert.match(given!.material!, /too large, or too many, to read for a build[\s\S]*huge\.csv/);
 });

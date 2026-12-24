@@ -1,12 +1,19 @@
 # Workspace Batch 4 — donor audit and integration (entries 61–80)
 
 Date: 2026-12-23. Branch: `claude/workspace-batch4-20261223` (local, not pushed), cut from the Batch 2 branch at
-`4888d5b27`. All 20 repositories were checked out at the commits named in the report and their code was read, not
-only their README files. The report's text was treated as claims to check.
+`4888d5b27` and merged with that branch's later work (`7a7305a3a`) in `3aba6e79a`. The 20 repositories
+were opened at the commits named in the report. None was read from end to end: these are very large projects, and the parts
+that carry their method were read. "What was read" below lists them. The report's text was treated as claims to check.
 
 No donor code was copied and no dependency was added. Where a method was worth having, Xroga's own version was
-written. No second orchestrator, scheduler, queue or model was added: everything below sits in the existing Builder
-loop, its routes, the chat document path and the builder skills. DeepSeek stays the only model used.
+written. No second orchestrator, scheduler, queue or model was added to Xroga: everything below sits in the existing
+Builder loop, its routes, the chat document path, the builder skills, and two small libraries that are written into the
+apps people build. DeepSeek stays the only model used.
+
+The first pass left eleven entries as know-how or already met. The second pass, after the owner asked for that, built a
+working part of Xroga from each of them. The owner then said, rightly, that the reading was still shallow: for 67 to 80 it
+had been one to three files each. The third pass read further and built what was found missing; it is marked **Third pass**
+in the table.
 
 ## What changed for the person using the Workspace
 
@@ -21,38 +28,66 @@ loop, its routes, the chat document path and the builder skills. DeepSeek stays 
 | A PDF had no page numbers, and a Word file no headings, lists or tables | Both keep them, and unreadable pages are named |
 | An answer could show invented words in quotation marks | A quotation of six words or more that is not in the document loses its marks |
 | Reading a long PDF held the server for everyone: 5.7 s for 300 pages | Other requests go in between pages: longest block after the first page 75 ms, same total time |
+| Closing the page or losing the connection during a step threw its reply away, and the step was paid for again | The step goes on and the page rejoins it by its id; Stop reaches the server and ends it |
+| A project attached as a ZIP: a rename reached only the files the model saw | It reaches the whole project, as in a repository |
+| A function could be deleted while files the model never saw still used it | Those files are found through their imports and the change goes back to be repaired |
+| A scanned page inside a PDF with text was only named as unreadable; in a small PDF scans were never read | Scanned pages go to the model as pictures, up to 24 in chat and 12 per Builder step; what does not fit is named |
+| "[12]" in a paper meant nothing to the answer | Long papers bring the entries their chosen passages cite, their sections with pages, and marks that have no entry |
+| An app with a workflow got a newly written runner each time | `xroga-flow` is written into it: saved steps, retries, approvals, restarts, no double payment |
+| An app for pictures or video had only advice | `xroga-media` is written into it: only changed parts made again, paid jobs ordered once, large pictures in pieces |
 | Saving a change to GitHub was refused above 40 files | Up to 300 files in one change, still one approval |
 | A newer copy of a file outside the first look could be overwritten when saving | Every file changed here is read again first, and a clash is shown |
 
+| A rewrite rule changed every place of its shape | It can be narrowed: inside or not inside another shape, holding one, or by what a placeholder is |
+| Raised numbers in a PDF broke lines apart, two columns could mix, headers and manuscript line numbers stood between the sentences | Columns are read one after the other, `10^6` stays together, what every page repeats is said once, line numbers are left out, a table that goes on repeats its column names |
+| The reference list was found in 2 of 6 real papers tried | Found in the five looked at again (149, 37, 29, 24 and 21 entries) |
+| Questions in Chinese, Japanese or Thai matched no passage of a document | They match |
+| `xroga-flow` had no schedules, drawings, undo, rounds or shared limits | It has them; `xroga-media` makes only the chosen way, lets heavy steps take turns and hears webhooks |
+
+## What was read
+
+Code, in part, unless it says otherwise. What is not named here was not opened.
+
+- 61 relational, stop-by, referent and nth-child rules, rewriters. 62 tool list, code editor, safe delete, diagnostics
+  before and after an edit. 63 prompts, compression, final report. 64 deep research, lexical ranking, address safety; file lists of
+  the rest. 65 document structure, prompts, retraction check. 66 cells merged across pages, line grouping, a map of the
+  post-processing; its table header detection was not found in the checkout. 67 reference marker matching, callout types.
+- 68 overlap policy, schedule specs, cron backoff. 69 the failure-mode note and the lists of its specification files, not the
+  specifications themselves. 70 restart of failed items, the check of flows written by AI (both in part), file map. 71 batches and
+  loop executors. 72 durable scheduler, crash-loop recovery. 73 loop node, use of variables. 74 repeat guard, run-pass guard, stall
+  watch, checks before a run. 75 transactions. 76 active execution. 77 trigger rules, time zones of schedules.
+- 78 graph, choice of the next step, map of the caching functions. 79 prediction states, webhook sender. 80 tiled decoding with
+  blending, list of hooks.
+
 ## Outcome per repository
 
-"Built" means Xroga's own code, reachable from the Workspace. "Know-how" means a builder skill the planner picks when
-the product being built needs it. "Already met" was checked in the code.
+"Built" means Xroga's own code, reachable from the Workspace, with tests. For 68 to 80 part of it is in `xroga-flow` and
+`xroga-media` (`frontend/src/lib/browserBuilder/{flowHelper,mediaHelper}.ts`), which a build imports by name.
 
 | # | Repository, licence | Outcome | Where |
 |---|---|---|---|
-| 61 | ast-grep, MIT | **Built.** Structural search and rewrite with `$NAME` and `$$$NAME`. Donor drops comments inside a match; Xroga refuses and says so | `backend/src/ai/structuralRewrite.ts`, block read in `browserBuilderStep.ts:206` |
-| 62 | Serena, app GPL-3.0+, SolidLSP MIT | **Built, no code taken.** Rename through imports across the repository; an ambiguous name changes nothing. Language servers not used: they need an installed toolchain per language and a running process per project | `backend/src/ai/acrossRepository.ts:44`, `POST /across` in `routes/browserBuilder.ts:291`, `loop.ts:258` |
-| 63 | open_deep_research, MIT | **Built.** Overflow is told to the model. Donor ends the whole research on any exception; Xroga goes on with the other searches and names the failed one | `browserBuilderStep.ts:188`, `:328`, `routes/browserBuilder.ts:258` |
+| 61 | ast-grep, MIT | **Built.** Structural search and rewrite with `$NAME` and `$$$NAME`. Donor drops comments inside a match; Xroga refuses and says so. **Third pass:** `inside`, `not inside`, `has`, `not has` and `where` conditions. | `backend/src/ai/structuralRewrite.ts`, block read in `browserBuilderStep.ts` |
+| 62 | Serena, app GPL-3.0+, SolidLSP MIT | **Built, no code taken.** Rename through imports across a repository or an attached project; an ambiguous name changes nothing. Safe delete: a removed name that other files still import is found and repaired. Language servers not used: they need an installed toolchain per language and a running process per project | `ai/acrossRepository.ts`, `POST /across`, `browserBuilder/removedNames.ts`, `runner.ts` |
+| 63 | open_deep_research, MIT | **Built.** Lookups past one round run in further rounds by themselves; the model may look up more after it has seen the first results. One failed search does not end the others | `loop.ts` (`lookups`), `browserBuilderStep.ts`, `routes/browserBuilder.ts` |
 | 64 | gpt-researcher, Apache-2.0 | **Built / already met.** One page found by two searches is given once; a page is fetched once per request (existing) | `routes/browserBuilder.ts:258`, `ai/pageText.ts:33` |
-| 65 | paper-qa, Apache-2.0 | **Built.** Ranked evidence, copies counted as one source, quotations checked. Its extra model call to score every passage was not taken: it adds delay and cost | `ai/documentText.ts:111`, `:140`, `pipeline.ts:1127` |
-| 66 | MinerU, custom terms | **Built, no code taken.** Each page stands or fails alone; tables keep their cells. Its vision models need a GPU, so scans are named, not read | `ai/documentText.ts:35` |
-| 67 | GROBID, Apache-2.0 | **Built / know-how.** Page and heading kept as the place of a passage. The reference service is a separate Java server and was not added | `ai/documentText.ts:89`, skill `research-and-document-analysis` |
-| 68 | Temporal, MIT | **Already met / know-how.** A repeated step has one attempt id and one budget hold; a dropped answer is rejoined | `routes/browserBuilder.ts:127`, `ai/turnStore.ts`, skill `workflow-builders` |
-| 69 | OpenWOP, Apache-2.0 / CC BY 4.0 | **Already met.** Events after a cursor are replayed once, in order | `ai/eventReplay.ts:21`–`40` |
-| 70 | Windmill, AGPL and commercial parts | **Built, no code taken.** Only the shares of a build that failed are written again | `loop.ts:162` |
-| 71 | Activepieces, MIT except EE | **Already met / know-how.** Heavy capabilities load when used | `ai/universal/capabilityRegistry.ts:184`, skill `workflow-builders` |
-| 72 | n8n, Sustainable Use | **Built, no code taken.** Failures sorted before retrying; a wait ends at once on Stop. Its fixed 5 tries and 5 s were not taken | `modelSteps.ts:30`, `:35` |
-| 73 | Flowise, Apache-2.0 except EE | **Already met / know-how.** Approvals are used once and are exact. Its hard stop after 10 loops was not taken | skill `workflow-builders` |
-| 74 | FLUJO, MIT | **Built / already met.** The provider's own wait is kept. The guard against repeating the same step exists in the computer agent, which was not touched | `routes/browserBuilder.ts:47`, `frontend/src/lib/computer/agent.ts` |
-| 75 | Prefect, Apache-2.0 | **Built.** A result is reused only when all its inputs are the same: file contents by Git id, database trial by its exact SQL | `services/integrations/githubDeploy.ts:1420`, `browserCheck.ts:198` |
-| 76 | Dagster, Apache-2.0 | **Built / know-how.** Reads start as soon as a place is free instead of in groups | `githubDeploy.ts:1420`, skill `workflow-builders` |
-| 77 | Airflow, Apache-2.0 | **Already met.** Work of a dead server is taken over; budget it held is returned | `ai/turnStore.ts:94`, `ai/staleProviderHolds.ts` |
-| 78 | ComfyUI, GPL-3.0 | **Built (cache rule) / know-how, no code taken.** Not suitable as an engine: needs a GPU server | skill `ai-image-and-video-generation` |
-| 79 | Cog, Apache-2.0 | **Know-how.** First ending stands, cancel reaches the provider. Not suitable as a runtime: Xroga hosts no model | skill `ai-image-and-video-generation` |
-| 80 | Diffusers, Apache-2.0 | **Know-how.** Not suitable as a dependency: Python and GPU, and it would add a model beside DeepSeek | skill `ai-image-and-video-generation` |
+| 65 | paper-qa, Apache-2.0 | **Built.** Ranked evidence, copies counted as one source, quotations checked. Its extra model call to score every passage was not taken: it adds delay and cost. **Third pass:** a paper's own DOI or arXiv number, its figures and tables with pages; passages in scripts without spaces. | `ai/documentText.ts`, `pipeline.ts` |
+| 66 | MinerU, custom terms | **Built, no code taken.** Each page stands or fails alone; tables keep their cells; pages that are only a scan go to the model as pictures. Its own vision models need a GPU and were not used. **Third pass:** columns, raised numbers, headings by size, repeated page frames, tables that go on. | `ai/documentText.ts`, `lib/documents.ts`, `lib/chatUploads.ts` |
+| 67 | GROBID, Apache-2.0 | **Built.** Sections with pages, the reference list (numbered or by author and year), and which entry each citation means. It reads the extracted text with rules, so it is less exact than GROBID's trained models on unusual layouts; a list it cannot tell apart gives nothing. **Third pass:** entries marked (1), raised citation numbers, lists with first names first, manuscript line numbers. | `ai/paperStructure.ts`, `ai/documentText.ts` |
+| 68 | Temporal, MIT | **Built.** A step has an id and one run: a page that comes back joins it. `xroga-flow`: same id, same run; saved results; a restart goes on where it was. **Third pass:** schedules with overlap, missed starts and pause after failures. | `ai/builderTurns.ts`, `routes/browserBuilder.ts`, `modelSteps.ts`, `xroga-flow` |
+| 69 | OpenWOP, Apache-2.0 / CC BY 4.0 | **Built.** A rejoined step gives its reply once, to its owner only, and refuses an id used for another request. Chat had this already | `ai/builderTurns.ts`, `ai/eventReplay.ts` |
+| 70 | Windmill, AGPL and commercial parts | **Built, no code taken.** Only the shares of a build that failed are written again. `xroga-flow`: only the failed items of a list run again, on the original items, each result in its place. **Third pass:** items known by their own id; shared limits with priority. | `loop.ts`, `xroga-flow` |
+| 71 | Activepieces, MIT except EE | **Built.** `xroga-flow`: choices that skip the other side, steps that may fail without ending the run, waits for a person. Loading heavy parts on use was already there. **Third pass:** a flow inside a flow. | `xroga-flow`, `ai/universal/capabilityRegistry.ts` |
+| 72 | n8n, Sustainable Use | **Built, no code taken.** Failures sorted before retrying; a wait ends at once on Stop; a step starts when all it needs is ready. Its fixed 5 tries and 5 s were not taken. **Third pass:** two servers start a planned time once; a run cut off again and again stops with a reason. | `modelSteps.ts`, `xroga-flow` |
+| 73 | Flowise, Apache-2.0 except EE | **Built.** `xroga-flow`: a flow with a circle or an unknown step is refused before it runs; an answer needs its token and is good once. Its hard stop after 10 loops was not taken. **Third pass:** drawn flows checked, then run; `{{…}}` values keep their type and are never code. | `xroga-flow` |
+| 74 | FLUJO, MIT | **Built.** The provider's own wait is kept. `xroga-flow`: a payment or message cut off half way is "unknown", looked up or left to a person, never repeated by itself. The computer agent's own guard was not touched. **Third pass:** rounds stop when nothing changes any more. | `routes/browserBuilder.ts`, `xroga-flow` |
+| 75 | Prefect, Apache-2.0 | **Built.** A result is reused only when all its inputs are the same. A lost connection is checked against what the server really did before anything is called failed. **Third pass:** undo in reverse order; a result can be checked before it counts. | `services/integrations/githubDeploy.ts`, `browserCheck.ts`, `ai/builderTurns.ts` |
+| 76 | Dagster, Apache-2.0 | **Built.** Reads start as soon as a place is free. `xroga-flow` starts each step when its own needs are met, and says why a step was blocked. The page check and the database check of a build run at the same time | `githubDeploy.ts`, `runner.ts`, `xroga-flow` |
+| 77 | Airflow, Apache-2.0 | **Built.** `xroga-flow`: a run is held by one worker at a time, each save names the version it follows, and an abandoned run is taken over. Chat turns and budget holds had this already. **Third pass:** cron in a named time zone, right on the days clocks change. | `xroga-flow`, `ai/turnStore.ts`, `ai/staleProviderHolds.ts` |
+| 78 | ComfyUI, GPL-3.0 | **Built, no code taken.** `xroga-media` `makeAll`: a part is known by what goes into it, so only what depends on a change is made again, and a lost export is made from the kept cut. Its engine needs a GPU server and was not added. **Third pass:** a choice makes only its own side. | `xroga-media` |
+| 79 | Cog, Apache-2.0 | **Built.** `xroga-media` `createJobs`: ordered once, also after a reload; the first ending stands; stop reaches the provider. Not a runtime here: Xroga hosts no model. **Third pass:** `heard` takes webhooks and streams. | `xroga-media` |
+| 80 | Diffusers, Apache-2.0 | **Built.** `xroga-media` `eachTile` and `deviceRoom`: large pictures in overlapping pieces sized to the device, smaller pieces when memory runs out, never a smaller result. The library itself is Python on a GPU and would add a model beside DeepSeek. **Third pass:** steps that share a graphics card take turns. | `xroga-media` |
 
-Entries 78–80 have no live path in Xroga to improve: `backend/src/lib/{comfyui,hailuo,luma,runway}.ts` have no
+Xroga itself makes no pictures or video today, so 78 to 80 serve the apps people build: `backend/src/lib/{comfyui,hailuo,luma,runway}.ts` have no
 callers in production code. Connecting a paid media provider would add charges and needs the owner's decision.
 
 ## Where this departs from the report's wiring advice
@@ -65,16 +100,20 @@ The report's licence notes were checked and hold. These are choices, with the re
   per project. Imports are followed instead; where that is not enough, nothing is changed and the model is told.
 - 65: it advises an index per document. Passages are ranked when the question is asked, with nothing stored.
 - 68, 72, 77: it advises stored receipts, stored waits and an outbox. Chat turns, budget holds and payments already
-  have stored records (Batch 2). A Builder run is kept in the person's browser and carries on from there, so a build
-  does not go on while every device is closed. Changing that is a new control plane and needs an RFC (INV-02).
-- 78: it advises typed records for media steps. Xroga has no live media generation to attach them to.
+  have stored records (Batch 2). A Builder step now finishes on the server and is kept for a few minutes, but the next
+  step is started by the person's browser, so a build does not go on while every device is closed. Changing that is a new control plane and needs an RFC (INV-02).
+- 78: it advises typed records for media steps. They are in the library written into apps; Xroga has none of its own.
 - Fixed limits in the donors (10 loops, 5 tries, 5 s waits) were left out.
 
 ## Limits kept on purpose
 
 These protect the server and the account's balance; each says what it left out.
 
-- One lookup: 100 files, 20 searches, 9 web questions, 6 app reads, 12 documents, 6 repositories.
+- One round of lookups: 100 files, 20 searches, 9 web questions, 6 app reads, 12 documents, 6 repositories; more run in
+  further rounds.
+- An attached project is sent whole for a change everywhere up to 590 files and 8.5 MB. Files that hold the old name go
+  first, and any that still do not fit are named to the model.
+- A step whose page is gone is kept 10 minutes, and 2 minutes once its reply was delivered.
 - A search or a change everywhere reads up to 600 files or 8 MB. A single file above the existing size limit is not read.
 - Held file contents: 48 million characters per server, oldest dropped first.
 - A linked PDF: first 150 pages (was 60). An attached PDF: all pages.
@@ -82,35 +121,23 @@ These protect the server and the account's balance; each says what it left out.
 
 ## Not verified
 
-- No live run: no real model call, GitHub account, Supabase project or browser session was used. The end-to-end test
-  drives the real loop and the real routes with stand-ins for those.
+- No live run: no real model call, GitHub account, Supabase project or signed-in session was used. The end-to-end test
+  drives the real loop and the real routes with stand-ins for those. Whether DeepSeek picks `xroga-flow` and
+  `xroga-media` when it should is therefore not measured.
 - No live before and after timing. The PDF figures are from one test file on a busy computer.
-- A rename follows imports in JavaScript, TypeScript and Python. In other languages it applies only when the name is
-  defined in one place.
+- In real Chromium, with small files made for the purpose: scanned, mixed and plain PDFs through the upload path;
+  `xroga-media` with its saved parts after a reload and a 700 by 500 picture doubled in pieces with no pixel different;
+  `xroga-flow` waiting for an answer. No real scan was read, and no GPU was there.
+- `xroga-flow` was run on SQLite and on the Postgres engine the preview uses (PGlite, two workers on one run: one
+  payment, one answer taken). It was not run on a separate Postgres server.
+- A rename or a removed name follows imports in JavaScript, TypeScript and Python. In other languages a rename applies
+  only when the name is defined in one place, and a removed name is not checked.
+- Six real papers (test files of paper-qa and MinerU) were read by the document code directly, not through the upload page.
+  Citation marks with no entry found: demo1 4 of 25, influence 1 of 30, paper 1 of 149, none in pasa and demo2.
+- The addresses named to the Builder for checking references (Crossref, OpenAlex) are for apps people build. Xroga does not
+  send a person's document or its references there by itself; that is the owner's decision.
 - The quotation check covers curly quotation marks. Straight ones are left alone, since code and measurements use them.
 
 ## Tests on 2026-12-23
 
-Both type checks pass. The full suites ran on a busy computer while the code was still being finished, so every file
-that failed, and every test file of the changed parts, was run again afterwards.
-
-| Suite | Result | What failed |
-|---|---|---|
-| Frontend, all 2,279 | 2,274 passed, 4 failed | 3 need Python, which is not installed here; `tableResources.test.ts` needs the local maintenance runner (known) |
-| Backend, all in three parts | see below | All failures come from causes outside this work |
-| Builder tests again on the finished code | 134 of 134 passed | |
-| Changed backend parts again | 120 of 120 passed | |
-
-Backend failures and what became of them:
-
-- About 15 files failed because this worktree's install had not applied the project's reviewed `simple-git` patch. After
-  the project's own install step they pass.
-- Browser, golden and process suites passed the 3 minute limit on the busy computer. With a longer limit they pass.
-- `turnStore.test.ts` failed twice on two different tests and then passed. Batch 2 steadied it in `0dce74c02`, which is
-  newer than this branch's starting point.
-- Two tests that run a real Python project fail: Python is not installed here.
-- `privateR2DependencyReachability.test.ts` fails because of the computer agent's code (known, left to its developer).
-
-After those runs the repository-wide change was altered once more (files changed by an earlier rule are sent as they
-are now, so a rule is never applied twice after a save). Its unit, route and Builder tests were run again and pass; the
-full suites were not.
+Written after the last full run; see the end of this branch.
