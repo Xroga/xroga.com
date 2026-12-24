@@ -192,7 +192,7 @@ export function CustomApiManager() {
             <label className={label} htmlFor="custom-api-more-keys">Extra keys or headers (optional)</label>
             <textarea id="custom-api-more-keys" autoComplete="off" spellCheck={false} className={`${field} h-16 font-mono text-[11px]`} value={moreKeys}
               onChange={(e) => setMoreKeys(e.target.value)} placeholder={'X-App-Id: 12345\nversion=2024-07'} />
-            <p className={hint}>For an API that wants more than one. One on each line: &ldquo;Name: value&rdquo; goes in a header, &ldquo;name=value&rdquo; in the address. Saved encrypted too.</p>
+            <p className={hint}>For an API that wants more than one. One on each line: &ldquo;Name: value&rdquo; goes in a header, &ldquo;name=value&rdquo; in the address (and in the sign-in, for an API that asks for an audience). Saved encrypted too.</p>
           </div>
           <div className="flex gap-2">
             <button type="submit" disabled={busy === 'save'}

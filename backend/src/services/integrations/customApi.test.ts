@@ -655,3 +655,21 @@ test('in an API with hundreds of actions the one that was meant is among the few
     assert.equal((await top('show my latest customers'))[0], 'GET_CUSTOMERS');
   } finally { setCustomApiTransportForTests(); }
 });
+
+test('a sign-in service that reads only JSON, wants an audience and names the token its own way is signed in to', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  forgetCustomApiTokensForTests();
+  const context = ctx(owner);
+  setCustomApiTransportForTests(stubTransport({ status: 404, body: '{}' }).io);
+  const api = await registerCustomApi(context, { name: 'Fleet', baseUrl: 'https://fleet.example.com', authStyle: 'oauth2', tokenUrl: 'https://auth.example.com/login',
+    clientId: 'client-3', apiKey: 'oauth_client_secret_synthetic_3333', moreKeys: 'audience=https://fleet.example.com/' });
+  const { io, seen } = stubTransport([{ status: 415, body: '' }, { status: 200, body: '{"ok":true,"data":{"accessToken":"token_inside_synthetic","expiresIn":600}}' }, { status: 200, body: '[1]' }]);
+  setCustomApiTransportForTests(io);
+  try {
+    const got = await claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_GET_REQUEST`, arguments: { path: '/cars' }, useCase: 'read cars' }));
+    assert.deepEqual(got.data, [1]);
+    assert.match(seen[0]!.body!, /audience=https%3A%2F%2Ffleet\.example\.com%2F/);
+    assert.deepEqual(JSON.parse(seen[1]!.body!), { grant_type: 'client_credentials', client_id: 'client-3', audience: 'https://fleet.example.com/', client_secret: 'oauth_client_secret_synthetic_3333' });
+    assert.equal(seen[2]!.headers.Authorization, 'Bearer token_inside_synthetic');
+  } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
+});

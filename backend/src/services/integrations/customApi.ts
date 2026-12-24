@@ -714,7 +714,7 @@ async function keyRefused(row: CustomApiRow, sealed: string, more: readonly More
   if (row.authStyle === 'none' || !op) return false;
   const ask = async () => {
     try {
-      const key = row.authStyle === 'oauth2' ? (await oauthClientCredentialsToken(row, sealed)).token : sealed;
+      const key = row.authStyle === 'oauth2' ? (await oauthClientCredentialsToken(row, sealed, more)).token : sealed;
       const signed = applyCustomApiAuth(buildCustomApiRequest(row.baseUrl, op, {}), row.authStyle, row.authName, key, more);
       return (await sendCustomApiRequest(signed.url, 'GET', signed.headers)).statusCode === 401;
     } catch { return false; }
@@ -746,7 +746,7 @@ async function findDescription(row: CustomApiRow, base: URL, sealed: string, mor
 /** What a GraphQL API says about itself. One that keeps it private, or cannot be reached now, gets a general read and a general change. */
 async function askGraphqlApi(row: CustomApiRow, sealed: string, more: readonly MoreKey[]): Promise<{ operations: CustomApiOperation[]; specDigest: string }> {
   try {
-    const key = row.authStyle === 'oauth2' ? (await oauthClientCredentialsToken(row, sealed)).token : sealed;
+    const key = row.authStyle === 'oauth2' ? (await oauthClientCredentialsToken(row, sealed, more)).token : sealed;
     const signed = applyCustomApiAuth({ url: new URL(row.baseUrl), method: 'POST', headers: {}, contentType: 'application/json' }, row.authStyle, row.authName, key, more);
     for (const query of DESCRIBE_YOURSELF) {
       const said = (await sendCustomApiRequest(signed.url, 'POST', signed.headers, Buffer.from(JSON.stringify({ query })))).text;
@@ -857,11 +857,23 @@ export async function prepareCustomApiPlan(input: {
 }
 
 /** OAuth 2 client credentials (RFC 6749 section 4.4): a token from the token address the person saved, and for how long it says it is good. */
-async function fetchClientCredentialsToken(row: CustomApiRow, sealed: string): Promise<{ token: string; seconds: number }> {
+/** The token in an answer: services call it access_token, accessToken, token or jwt, and some put it inside another field. */
+function tokenIn(answer: unknown, depth = 0): { token?: string; seconds: number } {
+  if (!answer || typeof answer !== 'object' || depth > 4) return { seconds: 0 };
+  const entries = Object.entries(answer), plainName = (name: string) => name.toLowerCase().replace(/[^a-z]/g, '');
+  const named = (wanted: RegExp) => entries.find(([name, value]) => typeof value === 'string' && value && wanted.test(plainName(name)))?.[1] as string | undefined;
+  const token = named(/^accesstoken$/) ?? named(/^(?:token|jwt|jwttoken|authtoken|idtoken)$/);
+  if (token) return { token, seconds: Number(entries.find(([name]) => plainName(name) === 'expiresin')?.[1]) || 0 };
+  for (const [, value] of entries) { const inner = tokenIn(value, depth + 1); if (inner.token) return inner; }
+  return { seconds: 0 };
+}
+async function fetchClientCredentialsToken(row: CustomApiRow, sealed: string, more: readonly MoreKey[]): Promise<{ token: string; seconds: number }> {
   let saved: { clientId?: string; clientSecret?: string; scope?: string };
   try { saved = JSON.parse(sealed) as typeof saved; } catch { saved = {}; }
   if (!row.tokenUrl || !saved.clientId || !saved.clientSecret) throw fail('The saved sign-in for this API could not be used. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409);
   const form = new URLSearchParams({ grant_type: 'client_credentials', client_id: saved.clientId, ...(saved.scope ? { scope: saved.scope } : {}) });
+  // Some want one more thing here, such as the audience. A sign-in service leaves out what it does not know (section 3.2).
+  for (const one of more) if (one.in === 'query' && !form.has(one.name)) form.set(one.name, one.value);
   const body = Buffer.from(form.toString());
   const basic = Buffer.from(`${encodeURIComponent(saved.clientId)}:${encodeURIComponent(saved.clientSecret)}`).toString('base64');
   const type = { 'Content-Type': 'application/x-www-form-urlencoded' };
@@ -871,12 +883,13 @@ async function fetchClientCredentialsToken(row: CustomApiRow, sealed: string): P
     form.set('client_secret', saved.clientSecret);
     answer = await sendCustomApiRequest(publicHttpsUrl(row.tokenUrl), 'POST', type, Buffer.from(form.toString()));
   }
-  let token: unknown, seconds = 0;
-  try {
-    const given = JSON.parse(answer.text) as { access_token?: unknown; expires_in?: unknown };
-    token = given.access_token;
-    seconds = Number(given.expires_in) || 0;
-  } catch { token = undefined; }
+  // And some read only JSON.
+  if ([400, 401, 415, 422].includes(answer.statusCode)) {
+    form.set('client_secret', saved.clientSecret);
+    answer = await sendCustomApiRequest(publicHttpsUrl(row.tokenUrl), 'POST', { 'Content-Type': 'application/json' }, Buffer.from(JSON.stringify(Object.fromEntries(form))));
+  }
+  let token: string | undefined, seconds = 0;
+  try { ({ token, seconds } = tokenIn(JSON.parse(answer.text))); } catch { /* not JSON */ }
   if (answer.statusCode < 200 || answer.statusCode >= 300 || typeof token !== 'string' || !token || /[\r\n]/.test(token)) {
     throw fail(`The sign-in address of this API refused Xroga (${answer.statusCode}). Check the client id and secret.`, 'CUSTOM_API_OAUTH_FAILED', 502);
   }
@@ -889,7 +902,7 @@ async function fetchClientCredentialsToken(row: CustomApiRow, sealed: string): P
  */
 const tokens = new Map<string, { token: Promise<string>; until: number }>();
 export function forgetCustomApiTokensForTests(): void { tokens.clear(); }
-async function oauthClientCredentialsToken(row: CustomApiRow, sealed: string, refused?: string): Promise<{ token: string; kept: boolean }> {
+async function oauthClientCredentialsToken(row: CustomApiRow, sealed: string, more: readonly MoreKey[], refused?: string): Promise<{ token: string; kept: boolean }> {
   const name = JSON.stringify([row.userId, row.id, row.credentialRevision]), now = Date.now();
   for (const [key, one] of tokens) if (one.until <= now) tokens.delete(key);
   const known = tokens.get(name);
@@ -900,7 +913,7 @@ async function oauthClientCredentialsToken(row: CustomApiRow, sealed: string, re
   }
   // Reads made at the same time share one sign-in.
   const entry = { token: Promise.resolve(''), until: Infinity };
-  entry.token = fetchClientCredentialsToken(row, sealed).then(({ token, seconds }) => {
+  entry.token = fetchClientCredentialsToken(row, sealed, more).then(({ token, seconds }) => {
     entry.until = Date.now() + (seconds - 60) * 1000;
     return token;
   }, (error: unknown) => { if (tokens.get(name) === entry) tokens.delete(name); throw error; });
@@ -972,7 +985,7 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
   const sealed = key, secrets = [key, ...more.map(one => one.value).filter(value => value.length >= 12)];
   let kept = false;
   const signIn = async (refused?: string) => {
-    const got = await oauthClientCredentialsToken(row, sealed, refused);
+    const got = await oauthClientCredentialsToken(row, sealed, more, refused);
     secrets.push(got.token);
     ({ token: key, kept } = got);
   };
