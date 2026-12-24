@@ -56,8 +56,37 @@ const realAddress = ([, password, host]: RegExpMatchArray) => !/^(?:localhost|12
 
 export interface FoundSecret { label: string; line: number; start: number; end: number }
 
+/** What a disguised piece of code says when it runs: pieces joined with +, characters written as escapes, or base64. */
+const JOINED = /(["'`])[^"'`\n]{1,300}\1(?:\s*\+\s*(["'`])[^"'`\n]{1,300}\2){1,40}/g;
+const ESCAPED = /(?:\\x[0-9a-f]{2}|\\u[0-9a-f]{4}|\\u\{[0-9a-f]{1,6}\}|&#x[0-9a-f]{1,6};|&#\d{1,7};){8,}/gi;
+const ENCODED = /(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/_-]{24,4000}={0,2}(?![A-Za-z0-9+/=_-])/g;
+const plainOf = (text: string) => text.replace(/\\x([0-9a-f]{2})|\\u\{?([0-9a-f]{1,6})\}?|&#x([0-9a-f]{1,6});|&#(\d{1,7});/gi, (_, a, b, c, d) => { const code = d ? Number(d) : Number.parseInt(a ?? b ?? c, 16); return code < 0x11_0000 ? String.fromCodePoint(code) : ''; });
+const decoded = (text: string) => { const said = Buffer.from(text, 'base64').toString('latin1'); return /^[\t\n\r -~]+$/.test(said) ? said : ''; };
+
+/** Keys that a search for the key itself does not see, without the outer quotes. Each is looked at once, so nothing is unwrapped without end. */
+function disguised(text: string): Array<{ start: number; end: number; says: string }> {
+  const out: Array<{ start: number; end: number; says: string }> = [];
+  const add = (re: RegExp, read: (piece: string) => string) => { for (const match of text.matchAll(re)) { const says = read(match[0]); if (says.length >= 16) { const quoted = re === JOINED && match[0][0] === match[0].at(-1) ? 1 : 0; out.push({ start: match.index + quoted, end: match.index + match[0].length - quoted, says }); } } };
+  if (/["'`]\s*\+\s*["'`]/.test(text)) add(JOINED, (piece) => Array.from(piece.matchAll(/(["'`])([^"'`\n]*)\1/g), (part) => part[2]).join(''));
+  if (/\\[xu]|&#/.test(text)) add(ESCAPED, plainOf);
+  add(ENCODED, decoded);
+  return out;
+}
+
 /** Every secret in a text, by kind and place. Two rules that see the same key give one finding. */
 export function findSecrets(text: string): FoundSecret[] {
+  const found = openSecrets(text);
+  for (const { start, end, says } of disguised(text)) {
+    const inside = openSecrets(says)[0];
+    if (inside && !found.some((item) => item.start < end && start < item.end)) found.push({ label: `${inside.label}, disguised`, line: 0, start, end });
+  }
+  found.sort((a, b) => a.start - b.start);
+  let at = 0, line = 1;
+  for (const item of found) { for (; at < item.start; at += 1) if (text.charCodeAt(at) === 10) line += 1; item.line = line; }
+  return found;
+}
+
+function openSecrets(text: string): FoundSecret[] {
   const found: FoundSecret[] = [];
   const each = (label: string, re: RegExp, real: (match: RegExpMatchArray) => boolean = () => true) => {
     for (const match of text.matchAll(new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'))) {
@@ -70,9 +99,6 @@ export function findSecrets(text: string): FoundSecret[] {
   for (const { label, re } of SECRET_RULES) each(label, re);
   each('Supabase admin key', JWT, (match) => adminKey(match[0]));
   each('database address with its password', DATABASE_URL, realAddress);
-  found.sort((a, b) => a.start - b.start);
-  let at = 0, line = 1;
-  for (const item of found) { for (; at < item.start; at += 1) if (text.charCodeAt(at) === 10) line += 1; item.line = line; }
   return found;
 }
 

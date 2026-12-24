@@ -3,6 +3,8 @@
  * from the public lists (OSV.dev, jsDelivr's version lookup, PyPI); only package names and versions are sent. What
  * could not be looked up is said to be unchecked, never safe.
  */
+import { each, forgetGraph, licenceNotes, nestedProblems } from './packageGraph.js';
+
 const NPM = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i;
 
 export interface WantedPackage { kind: 'npm' | 'pypi'; name: string; wants: string; dev?: boolean }
@@ -12,6 +14,8 @@ export interface PackageReport {
   /** Problems the person should know of that a small version change does not solve. */
   notes: string[];
   checked: number;
+  /** Packages behind the asked ones that were looked up too. */
+  nested?: number;
   unchecked: string[];
 }
 
@@ -83,14 +87,6 @@ async function lookUp(item: WantedPackage, get: typeof fetch, signal: AbortSigna
   return { state: 'found', version: version!, bad };
 }
 
-/** Ten at a time: quick, without leaning on services that are free to use. */
-async function each<T, R>(items: readonly T[], run: (item: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = new Array<R>(items.length);
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.min(10, items.length) }, async () => { for (let at = next++; at < items.length; at = next++) out[at] = await run(items[at]!); }));
-  return out;
-}
-
 export async function packageReport(wanted: readonly WantedPackage[], get: typeof fetch = fetch, budgetMs = 6_000): Promise<PackageReport> {
   const report: PackageReport = { problems: [], notes: [], checked: 0, unchecked: [] };
   const signal = AbortSignal.timeout(budgetMs), now = Date.now();
@@ -123,7 +119,30 @@ export async function packageReport(wanted: readonly WantedPackage[], get: typeo
     const open = grave.filter((one) => !solved.includes(one));
     if (open.length) report.notes.push(`${name} ${value.version} has a known security problem (${open.slice(0, 3).map((one) => one.id).join(', ')}) ${open.some((one) => one.fixed) ? `that is solved only in a newer main version (${open.find((one) => one.fixed)!.fixed})` : 'with no solved version yet'}`);
   });
+  await lookBehind(wanted, found, report, get, signal);
   return report;
 }
 
-export const forgetPackages = () => kept.clear();
+/** How long the packages behind the asked ones may take; what is known about the asked ones never waits longer. */
+const BEHIND_MS = 2_500;
+async function lookBehind(wanted: readonly WantedPackage[], found: readonly Looked[], report: PackageReport, get: typeof fetch, signal: AbortSignal): Promise<void> {
+  const known = wanted.flatMap((item, i) => { const value = found[i]!; return value.state === 'found' ? [{ kind: item.kind, name: item.name, version: value.version, dev: item.dev, skip: report.problems.some((problem) => problem.startsWith(`${item.name} `) || problem.includes(`“${item.name}”`)) }] : []; });
+  if (!known.length) return;
+  const soon = AbortSignal.any([signal, AbortSignal.timeout(BEHIND_MS)]);
+  const [behind, licences] = await Promise.all([nestedProblems(known, get, soon, mendedIn as never), licenceNotes(known, get, soon)]);
+  report.notes.push(...licences);
+  if (behind.checked) report.nested = behind.checked;
+  if (behind.more) report.unchecked.push(`${behind.more} of the reports about packages behind yours`);
+  if (behind.unread.length) report.unchecked.push(`what ${behind.unread.slice(0, 4).join(', ')}${behind.unread.length > 4 ? ` and ${behind.unread.length - 4} more` : ''} ${behind.unread.length === 1 ? 'brings' : 'bring'} along`);
+  const by = new Map<string, typeof behind.problems>();
+  for (const one of behind.problems) { const key = `${one.name} ${one.version}`; by.set(key, [...(by.get(key) ?? []), one]); }
+  for (const [key, list] of by) {
+    const { name, version, by: parent, kind } = list[0]!, harmful = list.find((one) => one.malicious);
+    if (harmful) { report.problems.push(`The package “${name}” ${version}, which ${parent} brings along, is reported as malicious (${harmful.id}). Remove ${parent}.`); continue; }
+    const solved = list.filter((one) => one.fixed && fits(version, one.fixed)), to = solved.map((one) => one.fixed!).reduce((a, b) => (a && !before(a, b) ? a : b), ''), ids = (of: typeof list) => of.slice(0, 3).map((one) => `${one.id}${one.summary ? `: ${one.summary}` : ''}`).join('; ');
+    if (solved.length) report.problems.push(`${key}, which ${parent} brings along, has a known security problem (${ids(solved)}). ${kind === 'npm' ? `Add "overrides": { "${name}": "${to}" } to package.json, or use a newer ${parent}` : `Add ${name}>=${to} to requirements.txt, or use a newer ${parent}`}.`);
+    else report.notes.push(`${key}, which ${parent} brings along, has a known security problem (${list.slice(0, 3).map((one) => one.id).join(', ')}) that a small version change does not solve`);
+  }
+}
+
+export const forgetPackages = () => { kept.clear(); forgetGraph(); };

@@ -9,6 +9,8 @@ const advisory = (id: string, fixed: string | undefined, severity = 'HIGH', alia
 function lists(answers: { version?: string | null; status?: number; vulns?: unknown[]; registry?: number }) {
   const asked: string[] = [];
   const get = (async (url: string, init?: RequestInit) => {
+    // The packages behind and the licences have their own test, packageGraph.test.ts.
+    if (url.includes('deps.dev')) return json(url.endsWith(':dependencies') ? { nodes: [], error: '' } : { licenses: ['MIT'] });
     asked.push(`${url} ${typeof init?.body === 'string' ? init.body : ''}`);
     if (url.includes('jsdelivr')) return json({ version: answers.version === undefined ? '1.2.0' : answers.version }, answers.status ?? 200);
     if (url.includes('registry.npmjs')) return new Response(null, { status: answers.registry ?? 404 });
