@@ -21,3 +21,14 @@ test('workflow, media and research products get their own rules', () => {
     ['An app that reads PDFs, invoices and contracts and answers with sources', 'research-and-document-analysis'],
   ] as const) assert.ok(picked(question).includes(skill), `${question}: ${picked(question).join()}`);
 });
+
+test('experiments, AI safety, motion and settings are found by the words people use', () => {
+  for (const [question, skill] of [
+    ['Is my A/B test between two versions of the page finished, and which one is better?', 'visitors-and-funnels'],
+    ['How do I protect my chatbot from prompt injection and limit what it costs?', 'ai-features'],
+    ['Build a landing page with pinned sections, parallax and animated text', 'animated-sites'],
+    ['Check my code, packages, licences and Docker settings for security', 'security-review'],
+    ['A 3D product configurator for a chair with materials and an attached model', 'three-d'],
+  ] as const) assert.ok(picked(question).includes(skill), `${question}: ${picked(question).join()}`);
+  assert.match(answerSkillGuidance('How do I protect my chatbot from prompt injection and limit what it costs?'), /write that part out in full/);
+});

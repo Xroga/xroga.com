@@ -4,8 +4,8 @@
  * requires.
  */
 import { withHelpers } from './helpers';
-import { messageOf } from './places';
 import { withModels } from '../model3d/modelModule';
+import { messageOf } from './places';
 export type Effort = 'none' | 'high';
 export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }

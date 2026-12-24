@@ -69,3 +69,11 @@ test('the guard and the server agree on what a secret is', async () => {
   for (const [name, parts] of Object.entries(samples.secret)) assert.deepEqual(filesWithSecrets({ 'a.js': `const k = \`${parts.join('')}\`;` }), ['a.js'], name);
   for (const [name, parts] of Object.entries(samples.open)) assert.deepEqual(filesWithSecrets({ 'a.js': `const k = "${parts.join('')}";` }), [], name);
 });
+
+test('a key hidden in pieces, escapes or base64 is still a key in the code', () => {
+  const key = 'sk' + '_live_' + 'aB3dE5fG7hJ9kL1mN3pQ5rS7';
+  for (const body of [`const k = '${key.slice(0, 6)}' + "${key.slice(6)}";`, `const k = '${Array.from(key, (letter) => `\\u00${letter.charCodeAt(0).toString(16)}`).join('')}';`, `const k = atob('${btoa(key)}');`]) {
+    assert.deepEqual(filesWithSecrets({ 'a.js': body }), ['a.js'], body);
+  }
+  assert.deepEqual(filesWithSecrets({ 'a.js': `const a = 'Hello ' + 'there'; const p = 'data:image/png;base64,${'iVBORw0KGgo'.repeat(400)}';` }), []);
+});

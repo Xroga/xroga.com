@@ -62,6 +62,13 @@ in the table.
 | A table cell that wrapped onto a second line ended the table | It is put back into its row when its words show that it goes on; a list in a column stays a list | 66 |
 | A step lying unconnected beside a drawn flow would have run, and really sent or paid | The drawing is refused and the step named | 73 |
 | Built apps that send webhooks followed redirects and trusted an address checked earlier | The Builder is told to check the address when sending, follow no redirect, and never repeat a passing failure for a key | 69, 79 |
+| An app that had to notice new things at a service without a webhook got its own loop, which could repeat or miss items | `xroga-flow` looks for them: one run per item, nothing twice even when the last item is deleted there, nothing lost when a look fails | 71, 76 |
+| A schedule could not be run over a past period, and nothing warned when a run was late or a source went quiet | `plans.past`, and `within` with `late`, which warns once | 68, 75, 76, 77 |
+| Changing part of a picture sent and replaced all of it | `editPart` sends the marked part at full detail; outside the marks no pixel changes (tried in real Chromium) | 80 |
+| A media job whose service says "succeeded" was followed for ever | The usual words for finished, failed and stopped are known | 78 |
+| A rewrite that took an item out of a list left a hole: `[, 1]` | The comma goes too, and a line that is left empty | 61 |
+| A file of one long line with 20,000 matches held the server for over 100 seconds; 40,000 blank lines in a message for almost 4 | Half a second, and none; nesting without end is reported | found in the security review |
+| The same note could be saved twice in Memory | It is recognised, whatever its quotation marks, dashes and capitals | 74 |
 
 Studied and left out, on purpose: 69 wants a separate check of every result against the request (RFC 0090), and 72 has one too. The
 Builder had such a step until `f02fb2490`, where the owner's rule for speed removed it ("drop second passes"). Its server
@@ -93,6 +100,11 @@ Read after that: 66 title levels, joining of cell lines and the question it asks
 69 the binding rules of RFCs 0041, 0053, 0054, 0058, 0061, 0063, 0084, 0093, 0111 and 0115. 73 the three validation files in full. 79 webhook sender and the main part of the
 prediction states. 80 block choice and the start of the offload hook; the list of its picture functions. The models themselves in 66 and 80 were not read:
 they need a graphics card and Xroga runs none.
+
+Fifth reading: 61 indentation, letter case, strictness and fixer. 62 hooks and checks of notes. 64 choice of context, compression, choice of sources. 65 the search tool, and the start of the evidence tool.
+67 checking references against Crossref. 68 list of the update states. 71 polling in full. 72 rules for reading web addresses. 73 waits, choices and lists as they run.
+74 duplicate notes, upkeep of notes, checkpoints, each in part. 75 triggers, in part. 76 freshness; of the sensor the parts on cursors and failures. 77 deadlines and backfills, in part.
+78 client for paid services, in part. 79 outline of its service. 80 cutting out, fitting and laying back a changed part.
 
 ## Outcome per repository
 

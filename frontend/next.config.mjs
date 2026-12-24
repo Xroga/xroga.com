@@ -128,13 +128,21 @@ const runFrameHeaders = [
   { key: 'Content-Security-Policy', value: RUN_FRAME_POLICY },
 ];
 
+// Trained models run in one worker file with its own rule, so WebAssembly and the model sources are allowed there and
+// not on the Workspace page. The worker is given no sign-in and only downloads.
+const LOCAL_AI_SOURCE = '/local-ai/worker.js';
+const localAiHeaders = [
+  ...baseSecurityHeaders,
+  { key: 'Content-Security-Policy', value: "default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' blob: https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co" },
+];
+
 // Exactly one rule must match any given path, so the catch-all excludes the
 // preview paths rather than relying on header-override ordering.
 const PREVIEW_SOURCE = '/showcase/:slug/preview';
 const CRYPTO_SHOWCASE_SOURCE = '/showcase/black-hole-vinfinity-crypto';
 const CLARITY_DEMO_SOURCE = '/demos/xroga-clarity-workflow.html';
 const BROWSER_EMPLOYEES_DEMO_SOURCE = '/demos/xroga-browser-employees-exact.html';
-const NON_PREVIEW_SOURCE = '/((?!(?:$|about$|api/(?:browser-view|image-fetch)/?$|showcase/[^/]+/preview$|showcase/black-hole-vinfinity-crypto$|demos/xroga-clarity-workflow[.]html$|demos/xroga-browser-employees-exact[.]html$|run-frame[.]html$)).*)';
+const NON_PREVIEW_SOURCE = '/((?!(?:$|about$|api/(?:browser-view|image-fetch)/?$|showcase/[^/]+/preview$|showcase/black-hole-vinfinity-crypto$|demos/xroga-clarity-workflow[.]html$|demos/xroga-browser-employees-exact[.]html$|run-frame[.]html$|local-ai/worker[.]js$)).*)';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -181,6 +189,7 @@ const nextConfig = {
       { source: CLARITY_DEMO_SOURCE, headers: framableSecurityHeaders },
       { source: BROWSER_EMPLOYEES_DEMO_SOURCE, headers: framableSecurityHeaders },
       { source: RUN_FRAME_SOURCE, headers: runFrameHeaders },
+      { source: LOCAL_AI_SOURCE, headers: localAiHeaders },
       { source: NON_PREVIEW_SOURCE, headers: securityHeaders },
     ];
   },

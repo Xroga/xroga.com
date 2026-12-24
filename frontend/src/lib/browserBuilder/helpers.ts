@@ -9,12 +9,17 @@
  *  xroga-media pictures, sound and video made in steps, again only where something changed (mediaHelper.ts)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
+ *  xroga-product  fair experiments, switches, error groups and survey scores
+ *  xroga-ai    tests, attacks, spending limits, caching and fallback for AI features
  */
 import { FLOW, FLOW_NAMES } from './flowHelper';
 import { FLOW_PLANS, FLOW_PLAN_NAMES } from './flowPlans';
 import type { BuildFiles } from './loop';
 import { MEDIA, MEDIA_NAMES } from './mediaHelper';
+import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
+import { XROGA_AI } from './helpersAi';
+import { XROGA_PRODUCT } from './helpersProduct';
 
 const DATA = `
 async function fetchAll(url, options) {
@@ -633,10 +638,19 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-keys': { body: KEYS, names: ['keyProxy', 'proxyRequest'], global: 'xrogaKeys' },
   'xroga-3d': XROGA_3D,
   'xroga-motion': XROGA_MOTION,
+  'xroga-product': XROGA_PRODUCT,
+  'xroga-ai': XROGA_AI,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
   'xroga-flow': { body: FLOW + FLOW_PLANS, names: [...FLOW_NAMES, ...FLOW_PLAN_NAMES], global: 'xrogaFlow' },
+  'xroga-shop': { body: SHOP, names: SHOP_NAMES, global: 'xrogaShop' },
+  'xroga-shop3d': { body: SHOP3D, names: SHOP3D_NAMES, global: 'xrogaShop3d' },
   'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
 };
+
+/** Every library by name, longest first, so a new one is found without being listed a second time. */
+const NAMED = Object.keys(HELPERS).sort((a, b) => b.length - a.length).join('|');
+const LOADED = new RegExp(`<script\\b[^>]*\\ssrc\\s*=\\s*["']([^"']*?(${NAMED})\\.js)["']`, 'gi');
+const IMPORTED = new RegExp(`(?:\\bfrom\\s+|\\bimport\\s*\\(\\s*|\\brequire\\(\\s*)["']((?:\\.{1,2}/|@/)[^"']*?(${NAMED}))(?:\\.js)?["']`, 'g');
 
 /** The manifest with what a helper imports, so the downloaded app installs it. */
 function withDependencies(text: string, needs: Record<string, readonly [string, string]>): string {
@@ -654,18 +668,19 @@ export function withHelpers(files: BuildFiles): BuildFiles {
   let out = files;
   for (const [from, body] of Object.entries(files)) {
     if (!/\.(?:[cm]?[jt]sx?|html?)$/i.test(from)) continue;
-    const page = /\.html?$/i.test(from);
-    const asked = page ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|flow|media|3d|motion))\.js)["']/gi)
-      : body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|flow|media|3d|motion)))(?:\.js)?["']/g);
+    const html = /\.html?$/i.test(from);
+    // A page can load a library with src, or import it in a module script written into the page.
+    const asked = [...(html ? body.matchAll(LOADED) : []), ...body.matchAll(IMPORTED)];
     for (const match of asked) {
+      const page = html && match[0].startsWith('<');
       const spec = match[1]!, helper = HELPERS[match[2]!.toLowerCase()]!;
       const parts = spec.startsWith('@/') ? ['src'] : spec.startsWith('/') ? [] : from.split('/').slice(0, -1);
       for (const step of spec.replace(/^@\/|^\//, '').split('/')) { if (step === '..') parts.pop(); else if (step !== '.') parts.push(step); }
       const path = parts.join('/').replace(/\.js$/, '') + '.js';
       if (out[path] !== undefined) continue;
-      if (page && helper.needs) continue;
+      if (html && helper.needs) continue;
       const names = helper.names.join(', ');
-      const commonJs = !page && /\brequire\(\s*["']/.test(body) && !/^\s*import\s/m.test(body);
+      const commonJs = !html && /\brequire\(\s*["']/.test(body) && !/^\s*import\s/m.test(body);
       const tail = page ? `window.${helper.global} = { ${names} };\n` : commonJs ? `module.exports = { ${names} };\n` : `export { ${names} };\n`;
       const uses = Object.entries(helper.needs ?? {}).map(([name, [wanted]]) => (commonJs ? `const ${wanted} = require('${name}');\n` : `import ${wanted} from '${name}';\n`)).join('');
       out = { ...out, [path]: HEADER + uses + helper.body + tail };

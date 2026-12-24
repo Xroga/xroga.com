@@ -8,7 +8,7 @@ import type { EditRequest } from './edits';
 import { indexVideo, inspect, overviewSheets, sharedSheets } from './engine';
 import { describeVideo, mentionsVideo, sheetPlan, speechAnswer, VIDEO_INDEX_NAME } from './evidence';
 import { videoLimits } from './limits';
-import { keepPicture, keptPicture, pictureIndex, PICTURE_INDEX_NAME, wantsPictureEdit } from './pictures';
+import { keepPicture, keptPicture, pictureIndex, PICTURE_INDEX_NAME, wantsNewMedia, wantsPictureEdit } from './pictures';
 import type { VideoRequest } from './requests';
 import { createVideoSession, type VideoEntry } from './session';
 import { keepMade, type MadeCard } from './made';
@@ -117,11 +117,17 @@ export function combinedEvidence(note: string, newest: ChatAttachment[], origina
 }
 
 /** Carries out the closer looks an answer asked for. One that fails is reported; the others continue. */
-export async function lookCloser(requests: readonly VideoRequest[], signal?: AbortSignal): Promise<{ attachments: ChatAttachment[]; notes: string[] }> {
-  const notes: string[] = [], pictures: File[] = [], heard: string[] = [];
+export async function lookCloser(requests: readonly VideoRequest[], signal?: AbortSignal): Promise<{ attachments: ChatAttachment[]; notes: string[]; files: MadeCard[] }> {
+  const notes: string[] = [], pictures: File[] = [], heard: string[] = [], files: MadeCard[] = [];
   for (const request of requests) {
     try {
-      if (request.tool === 'transcript') {
+      if (request.tool === 'watch') {
+        const { watchFile } = await import('./render'), { facts, picture, table } = await watchFile(request.video, videoSession.find(request.video)?.file, request, signal);
+        const blob = await new Promise<Blob | null>(resolve => { picture.toBlob(resolve, 'image/jpeg', 0.85); });
+        if (blob) { const file = new File([blob], `movement in ${request.video}.jpg`, { type: 'image/jpeg' }); pictures.push(file); files.push(keepMade({ file, width: picture.width, height: picture.height, notes: [] }, undefined, keepPicture(file))); }
+        files.push(keepMade({ file: new File([table], `movement in ${request.video}.csv`, { type: 'text/csv' }), notes: facts }));
+        notes.push(...facts, `A picture of where things moved in ${request.video}, and a table of each one, were made and shown to the person.`);
+      } else if (request.tool === 'transcript') {
         const entry = videoSession.find(request.video);
         if (!entry) throw new Error(`${request.video} is not available in this conversation.`);
         await listen(entry, signal);
@@ -139,15 +145,18 @@ export async function lookCloser(requests: readonly VideoRequest[], signal?: Abo
   const manifest = ['Results of the closer look.', ...videoSession.entries().map(entry => `${entry.id} "${entry.file.name}"${entry.index ? `, ${entry.index.duration.toFixed(1)} seconds` : ''}`), ...notes, ...heard].join('\n');
   const attachments = [...await readyToSend(pictures.slice(0, videoLimits.videos - 1)), ...(heard.length ? [textAttachment('video speech.txt', manifest)] : [])];
   attachments.forEach(attachment => showCards(attachment, []));
-  return { attachments, notes: [...notes, ...heard] };
+  return { attachments, notes: [...notes, ...heard], files };
 }
+
+/** An edit meant for each of its parts, as one edit per part. */
+export const apart = (edit: EditRequest): EditRequest[] => !edit.each || edit.parts.length < 2 ? [edit] : edit.parts.slice(0, 60).map((part, i) => ({ ...edit, each: false, parts: [part], name: edit.name.replace(/(\.\w+)$/, ` ${i + 1}$1`) }));
 
 /** Makes the files an answer asked for, one after another. One that fails is reported; the others are still made. */
 export async function makeFiles(edits: readonly EditRequest[], onProgress?: (text: string) => void, signal?: AbortSignal): Promise<{ files: MadeCard[]; failed: string[] }> {
   const files: MadeCard[] = [], failed: string[] = [];
   // The media code is large, so it is loaded only when something is made.
   const { makeFile } = await import('./render');
-  for (const edit of edits) {
+  for (const edit of edits.flatMap(apart)) {
     onProgress?.(`Making ${edit.name}…`);
     let shown = -1;
     try {
@@ -174,6 +183,14 @@ export async function makeFiles(edits: readonly EditRequest[], onProgress?: (tex
     }
   }
   return { files, failed };
+}
+
+/** Lets the assistant make a video, picture or sound for a message that brings nothing with it. */
+export function newMediaAttachments(message: string): ChatAttachment[] {
+  if (!wantsNewMedia(message)) return [];
+  const list = textAttachment(PICTURE_INDEX_NAME, pictureIndex([]));
+  showCards(list, []);
+  return [list];
 }
 
 /**

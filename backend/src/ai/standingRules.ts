@@ -15,7 +15,7 @@ export const isRule = (text: string): boolean => ENGLISH.test(text) || ROMAN.tes
 
 /** The sentences of a message that set a rule. Code and quoted material set none, and neither does a question. */
 export function rulesIn(text: string): string[] {
-  return text.slice(0, 40_000).replace(/```[\s\S]*?(?:```|$)/g, '\n').replace(/^\s*>.*$/gm, '')
+  return text.slice(0, 40_000).replace(/```[\s\S]*?(?:```|$)/g, '\n').replace(/^[^\S\n]*>.*$/gm, '')
     .split(/\n+|(?<=[.!?।۔؟])\s+/)
     .map((sentence) => sentence.replace(/^[\s\-*•\d.)]+/, '').trim())
     .filter((sentence) => sentence.length > 5 && sentence.length <= LONGEST && !/[?؟]$/.test(sentence) && isRule(sentence));

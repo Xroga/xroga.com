@@ -137,3 +137,12 @@ test('what is taken out of a list leaves no hole, and a line it stood on alone g
   assert.equal(out('x = (1, old())\n', 'old()', 'a.py'), 'x = (1,)\n');
   assert.equal(out('if (a) old(); else b();', 'old();'), 'if (a)  else b();');
 });
+
+test('a file that is one long line, or nested without end, does not hold up the server', () => {
+  const started = performance.now();
+  const long = rewrite('[' + 'old(), '.repeat(20_000) + '1]', 'a.ts', { search: 'old()', replace: '' });
+  assert.ok('content' in long && long.content === '[1]');
+  assert.ok(performance.now() - started < 15_000, 'it once took minutes');
+  const deep = rewrite('f('.repeat(20_000) + '1' + ')'.repeat(20_000), 'a.ts', { search: 'f($A)', replace: 'g($A)' });
+  assert.ok('left' in deep && /nested too deeply/.test(deep.left[0]!));
+});

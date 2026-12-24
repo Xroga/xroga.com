@@ -1,0 +1,103 @@
+/**
+ * Every trained model Xroga can run on a person's own device: where it comes from, the exact version, its licence, and
+ * the size and SHA-256 of each file. A file that does not match is thrown away. Nothing here is loaded before it is needed.
+ */
+export const MODELS = {
+  picture: { repo: 'UtopiaIA/sana-sprint-0.6b-1024px-onnx-web', revision: '131c0f31f7607f8e92e7209dfeb968e8b7f44374', licence: 'Apache-2.0; its text part is made from Gemma and follows the Gemma terms', use: 'pictures from words', files: [
+    ['NOTICE', 552],
+    ['text_encoder/embed_tokens_q4.bin', 294912000, 'd35527833b24b6f06b81f7823cdd6c820ccd329b270e021e6d0862b6621eb6a2'],
+    ['text_encoder/embed_tokens_q4_scales.bin', 36864000, '383dbe086c9e40c573ac7289939889b95c43134f53e47776511203a6747faaf6'],
+    ['text_encoder/model_q4.onnx', 1298421504, '3f39b9db293dbaa0c504811fb4164956eddc4cb8eee09a1a22496fca6ceea90e'],
+    ['transformer/model_fp16.onnx', 1189024647, 'bfc4993efd67fd5164a8cfb981284c340a74a6b5e36deb23baea986cf0085d83'],
+    ['vae_decoder/model_fp16.onnx', 318818869, 'a1c88900bbbdc80f876ca8f7dc2735829fe16615d7acccafc4ba8eff3e6b0591'],
+  ] },
+  words: { repo: 'Efficient-Large-Model/Sana_Sprint_0.6B_1024px_diffusers', revision: 'aa76e7f4f4928f378716b6716a2130fba3caf5b1', licence: 'Apache-2.0', use: 'pictures from words', files: [
+    ['tokenizer/special_tokens_map.json', 636],
+    ['tokenizer/tokenizer.json', 34362873, '5f7eee611703c5ce5d1eee32d9cdcfe465647b8aff0c1dfb3bed7ad7dbb05060'],
+    ['tokenizer/tokenizer_config.json', 46996],
+  ] },
+  redraw: { repo: 'UtopiaIA/sana-sprint-0.6b-1024px-onnx-web', revision: '131c0f31f7607f8e92e7209dfeb968e8b7f44374', licence: 'Apache-2.0', use: 'pictures from a picture', files: [
+    ['vae_encoder/model_fp16.onnx', 306441950, '32ce0774a4a1d3eb2a41783f0062609822d05f66538e939b1c96db83e527d191'],
+  ] },
+  speak: { repo: 'Supertone/supertonic-3', revision: '3cadd1ee6394adea1bd021217a0e650ede09a323', licence: 'OpenRAIL-M', use: 'reading aloud', files: [
+    ['onnx/duration_predictor.onnx', 3700147, 'c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db'],
+    ['onnx/text_encoder.onnx', 36416150, 'c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff'],
+    ['onnx/tts.json', 8253],
+    ['onnx/unicode_indexer.json', 277676],
+    ['onnx/vector_estimator.onnx', 256534781, '883ac868ea0275ef0e991524dc64f16b3c0376efd7c320af6b53f5b780d7c61c'],
+    ['onnx/vocoder.onnx', 101424195, '085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba'],
+    ['voice_styles/F1.json', 292046],
+    ['voice_styles/F2.json', 292423],
+    ['voice_styles/F3.json', 290794],
+    ['voice_styles/F4.json', 291808],
+    ['voice_styles/F5.json', 291479],
+    ['voice_styles/M1.json', 291748],
+    ['voice_styles/M2.json', 292055],
+    ['voice_styles/M3.json', 290198],
+    ['voice_styles/M4.json', 291522],
+    ['voice_styles/M5.json', 291469],
+  ] },
+  hear: { repo: 'onnx-community/whisper-base_timestamped', revision: '608c49e61301901684bc36cac8f74b95ff6b5a8e', licence: 'Apache-2.0', use: 'writing down speech', files: [
+    ['added_tokens.json', 34604],
+    ['config.json', 2243],
+    ['generation_config.json', 3832],
+    ['merges.txt', 493869],
+    ['normalizer.json', 52666],
+    ['onnx/decoder_model_merged_quantized.onnx', 53712708, 'cf9a8d5bcddc0917a0078135b484cedcaf44f28909cd91910abd29dced9171db'],
+    ['onnx/encoder_model_quantized.onnx', 23159167, '2714484ebe1bae7c1646e8eadb768bb9d415cf11763466d21f23039a29c62e6f'],
+    ['preprocessor_config.json', 339],
+    ['quantize_config.json', 10126],
+    ['special_tokens_map.json', 2194],
+    ['tokenizer.json', 2480466],
+    ['tokenizer_config.json', 282682],
+    ['vocab.json', 1036584],
+  ] },
+  turns: { repo: 'onnx-community/pyannote-segmentation-3.0', revision: '733a93b6473d019a773298e08cefa686894b1854', licence: 'MIT', use: 'telling speakers apart', files: [
+    ['config.json', 408],
+    ['onnx/model.onnx', 5986908, '057ee564753071c0b09b5b611648b50ac188d50846bff5f01e9f7bbf1591ea25'],
+    ['preprocessor_config.json', 158],
+  ] },
+  voices: { repo: 'onnx-community/wespeaker-voxceleb-resnet34-LM', revision: '6a61a1833ff2583aabeba044f5c8221f00b67ceb', licence: 'CC-BY-4.0', use: 'telling speakers apart', files: [
+    ['config.json', 38],
+    ['onnx/model.onnx', 26535549, '3955447b0499dc9e0a4541a895df08b03c69098eba4e56c02b5603e9f7f4fcbb'],
+    ['preprocessor_config.json', 371],
+  ] },
+  stems: { repo: 'timcsy/demucs-web-onnx', revision: '92e33df61cfc9eb820272aaa62d2ef6dcf4d950d', licence: 'MIT', use: 'separating a song', files: [
+    ['htdemucs_embedded.onnx', 180534758, 'e5e425c17683f163a472462eb5f5a4ffcd11c31858d57fbd0833b012d8b88077'],
+  ] },
+  objects: { repo: 'onnx-community/rfdetr_nano-ONNX', revision: 'eae21cee0687a91bcf9fa071605c48d7705d2d91', licence: 'Apache-2.0', use: 'naming things', files: [
+    ['config.json', 3213],
+    ['onnx/model_fp16.onnx', 54356067, '6f1d349e72a484c86d419347ea1ebdc8d52da9bfa4edfe9df4d7e42bf97ad1aa'],
+    ['onnx/model_quantized.onnx', 28826010, '2981aa0a57781c0f1a5be171c3fded504c38fe8611326bc5e3d0f8a2e9a57085'],
+    ['preprocessor_config.json', 444],
+  ] },
+  pose: { repo: 'onnx-community/vitpose-base-simple', revision: 'bbebbddd612af2728539103dd5b903a4f5a2da4c', licence: 'Apache-2.0', use: 'body position', files: [
+    ['config.json', 1630],
+    ['onnx/model_quantized.onnx', 87479939, '688e70371392881176137988f3fec3e0e8da80a24ea5a82f6be3c77254db6df3'],
+    ['preprocessor_config.json', 363],
+    ['quantize_config.json', 283],
+  ] },
+  matte: { repo: 'onnx-community/BiRefNet_lite-ONNX', revision: 'de15b22ba131738a16dff04aab8bdf8dc32e3ac1', licence: 'MIT', use: 'cutting out', files: [
+    ['onnx/model_fp16.onnx', 114538221, 'd39b897ceb16ae654c1731f3dba0cf9b368d9cae74b5a57459b455cc8bfec402'],
+  ] },
+  pick: { repo: 'Xenova/slimsam-77-uniform', revision: '5850ab45f587c112167512ffef949107115e26a0', licence: 'Apache-2.0', use: 'finding outlines', files: [
+    ['config.json', 379],
+    ['onnx/prompt_encoder_mask_decoder.onnx', 16557892, 'f4514391764fbd56e08e119060d874ecd7d52994bfb1968af159e12d4943b5bb'],
+    ['onnx/vision_encoder.onnx', 23276014, '9f8433273a6750b587779baa0cf5508111001bf7e7acfcf585d370139fd366d0'],
+    ['preprocessor_config.json', 466],
+    ['quantize_config.json', 2017],
+  ] },
+  fill: { repo: 'Carve/LaMa-ONNX', revision: 'c3c0c9e468934d62e79c329e35d82dd09ff8c444', licence: 'Apache-2.0', use: 'removing things', files: [
+    ['lama_fp32.onnx', 208044816, '1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6'],
+  ] },
+  enlarge: { repo: 'CoderViking/realesr-general-x4v3-onnx', revision: 'c6a971706797c7502945a2b4c4274fce4900d4ab', licence: 'BSD-3-Clause', use: 'enlarging', files: [
+    ['realesr-general-x4v3.onnx', 4866417, '1940a93ee08283a0a7286183186357b1688fe9fa8ede74604b424586aaddf112'],
+  ] },
+  depth: { repo: 'onnx-community/depth-anything-v2-small', revision: '4472b7362082ad9968fee890ca0f1e5aca36b93d', licence: 'Apache-2.0', use: 'near and far', files: [
+    ['config.json', 38],
+    ['onnx/model_fp16.onnx', 49642442, '2df6223f206b5164e21f664ace61dabeb9bb6a49b8b5a3e00510b4807d0f5b04'],
+    ['onnx/model_quantized.onnx', 27258801, 'fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d'],
+    ['preprocessor_config.json', 461],
+    ['quantize_config.json', 3154],
+  ] },
+};

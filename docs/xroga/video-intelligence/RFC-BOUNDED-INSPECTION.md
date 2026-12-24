@@ -31,3 +31,10 @@ device (`frontend/src/lib/video/render.ts`). This adds no server route, queue or
 repeats. When every file was made and checked, the answer ends without another request. A file that could not be made
 goes back to the assistant with its reason, and is never described as made. The picture index
 (`xroga-picture-index.txt`) turns the same path on for a request to change a picture.
+
+## Addition, 23 December 2026: `watch`, and files made from nothing
+
+The block may also hold `watch`: the browser measures movement in a stretch of an attached video and returns the
+figures with the next repeat, and shows the person a heat picture and a table. It uses the same three repeats. When a
+person clearly asks for a new video, GIF, picture or music and attached nothing, an empty picture index turns the same
+path on; no other message carries it. No server route, queue or loop was added.
