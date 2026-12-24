@@ -13,6 +13,8 @@ export const CORE_TOOLS: ReadonlySet<string> = new Set([
   // Workers are offered in every parent run from the first reply: whether to split is the model's choice from the shape of the work (WORKER_RULE), never
   // the request's words. Held back, the tool and its rule were missing, so a several-service request ran as one long thread (12.7 min, 2026-12-22).
   'start_parallel_tasks', 'parallel_task_status',
+  // A worker in a pipeline (only workers have them): its instruction says to hand items on or take them, from the first reply.
+  'hand_items', 'take_items',
 ]);
 
 export const LOAD_TOOLS = 'load_tools';

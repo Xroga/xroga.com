@@ -19,6 +19,7 @@ import './two-runs';
 import './parallel-workers';
 import './batch-tool';
 import './parallel-graph';
+import './parallel-pipeline';
 import './real-model';
 import './panel-compact';
 import './local-context';
