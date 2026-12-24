@@ -101,7 +101,6 @@
     "frontend/src/components/auth/authSignupLayout.test.ts",
     "frontend/src/lib/contactPhone.test.ts",
     "frontend/src/lib/contactPhone.ts",
-    "frontend/src/lib/onboarding.test.ts",
     "frontend/src/lib/publicUrlInventory.ts",
     "frontend/src/lib/supabase/authErrors.test.ts",
     "frontend/src/lib/supabase/authErrors.ts",
@@ -227,7 +226,8 @@
     "Fresh production generation on backend 4c6319/frontend 3fce045c failed full product acceptance and the cd5541/d86c8 recovery pair was restored.",
     "Required obligation-to-answer coverage remains incomplete. The exact planner binding failure was not persisted, so its precise cause is not asserted as confirmed.",
     "The cancelled Moonshot planner reservation has a new unresolved 38282 micro-USD hold. It and the historical GLM hold remain counted. Further paid acceptance is stopped.",
-    "Workshop, research and unrelated new-chat prompts remain unrun. Full fresh streaming, Copy/Share and product-quality acceptance are incomplete."
+    "Workshop, research and unrelated new-chat prompts remain unrun. Full fresh streaming, Copy/Share and product-quality acceptance are incomplete.",
+    "frontend/src/lib/onboarding.test.ts was removed in adf7ca21b together with the onboarding flow it tested (accounts now land straight in the Workspace); this record no longer lists it as a changed file or test reference."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
