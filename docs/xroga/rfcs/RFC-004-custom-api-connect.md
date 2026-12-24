@@ -35,7 +35,11 @@ limit can be set; there is none by default.
   (eemeli/yaml, ISC, already in the lock) with a small alias cap.
 - Up to 1000 operations are kept; there is no limit on how many APIs a person connects. JSON, form and text request
   bodies and header parameters are supported (never an `Authorization` header from a spec). Without a spec, four generic operations are offered (read, create, change, delete
-  a path under the base URL).
+  a path under the base URL). Their own words say nothing about a call, so each call is classed from its method and the
+  words of its actual path, query and top-level body (`effectiveCustomOperation`), when it is prepared and again before it
+  runs: a payment, refund or transfer is refused, a GET that deletes or sends asks, and every other write asks.
+- A description is read against one budget (20,000 nodes and 256 KiB per operation, 500,000 nodes for the file, 12 MiB
+  stored), so `$ref`s that repeat into each other cannot grow without bound; a description over it is refused.
 - The key is sealed with the CredentialVault (`provider: custom-api`, `credentialType: api-key`, record and revision
   bound) before it is stored. The plain key is never returned, logged, put in a plan, a card, a model prompt or an error.
 - Registering is the person's own explicit form action on their own account, like saving a provider key; it has no
@@ -79,8 +83,9 @@ nothing because every lookup is owner-scoped. RLS is on and only `service_role` 
 6. Only then is the key opened from the vault and attached by the adapter. DNS is resolved once and pinned
    (`admitPublicTarget`); private, loopback and link-local addresses are refused; redirects are followed only on the same
    scheme, host and port, at most 5 (the key must not reach another origin); 60 s deadline; 5 MiB response, 1 MiB body.
-   For OAuth 2 a token is fetched from the saved token address (client credentials) for each call; secret and token
-   are both scrubbed from the result.
+   For OAuth 2 a token is fetched from the saved token address (client credentials) for each call; that request has its
+   own egress receipt (purpose `custom-api-oauth-token`) recorded before the permit is used; secret and token are both
+   scrubbed from the result.
 7. Any occurrence of the key in the response is replaced before the result reaches the model or the card. Errors say
    only the status code, never the URL, headers, key or body.
 

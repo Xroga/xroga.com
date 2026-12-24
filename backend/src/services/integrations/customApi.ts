@@ -33,6 +33,12 @@ const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
 const CALL_TIMEOUT_MS = 60_000;
 const MAX_REDIRECTS = 5;
+/** Repeated $refs expand every time they are used, so a small description can grow very large. These cap the work and the
+ * stored size: per operation, and for the whole description. */
+const MAX_SCHEMA_NODES_PER_OPERATION = 20_000;
+const MAX_SCHEMA_BYTES_PER_OPERATION = 256 * 1024;
+const MAX_SCHEMA_NODES_TOTAL = 500_000;
+const MAX_STORED_OPERATIONS_BYTES = 12 * 1024 * 1024;
 export const MAX_CUSTOM_API_CANDIDATES = 4;
 
 export type CustomApiAuthStyle = 'bearer' | 'header' | 'query' | 'basic' | 'oauth2' | 'none';
@@ -119,22 +125,62 @@ export function classifyCustomOperation(method: CustomApiMethod, words: string[]
 type Json = Record<string, unknown>;
 const isRecord = (value: unknown): value is Json => !!value && typeof value === 'object' && !Array.isArray(value);
 
-/** Replaces local $refs (#/components/schemas/X, #/definitions/X) up to ten levels deep, and drops anything else that points away. */
-function resolveSchema(schema: unknown, spec: Json, depth = 0, seen: Set<string> = new Set()): unknown {
+const decoded = (value: string): string => { try { return decodeURIComponent(value); } catch { return value; } };
+
+/** The words of one actual call to an API connected without a description: the path, the query names and values, and the
+ * top-level names and values of the body. */
+function callWords(args: Record<string, unknown>): string[] {
+  const parts: string[] = [];
+  if (typeof args.path === 'string') parts.push(decoded(args.path));
+  for (const group of [args.query, args.requestBody]) {
+    if (!isRecord(group)) continue;
+    for (const [name, value] of Object.entries(group).slice(0, 60)) {
+      parts.push(decoded(name));
+      if (typeof value === 'string') parts.push(decoded(value.slice(0, 200)));
+    }
+  }
+  return wordsOf(...parts);
+}
+
+/** The class of one call. An operation from a description keeps its own class. Without a description the four generic
+ * operations say nothing about what a call does, so the class comes from the method and the words of the call itself:
+ * a payment is refused, a GET that deletes or sends asks, and any other write asks, since an unknown change is never
+ * an everyday edit. Used when the plan is prepared and again before it runs. */
+export function effectiveCustomOperation(op: CustomApiOperation, args: Record<string, unknown>): CustomApiOperation {
+  if (op.path !== '*') return op;
+  const found = classifyCustomOperation(op.method, callWords(args ?? {}));
+  if (found.consent === 'everyday') return { ...op, consent: 'asks', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
+  return { ...op, ...found };
+}
+
+/** Work left for reading one description: nodes for the whole file, nodes and bytes for the current operation. */
+interface SchemaBudget { totalNodes: number; nodes: number; bytes: number }
+const newSchemaBudget = (): SchemaBudget => ({ totalNodes: MAX_SCHEMA_NODES_TOTAL, nodes: MAX_SCHEMA_NODES_PER_OPERATION, bytes: MAX_SCHEMA_BYTES_PER_OPERATION });
+const tooComplex = () => fail('The API description is too complex to read: its definitions repeat into each other too much.', 'CUSTOM_API_SPEC_TOO_COMPLEX');
+function spend(budget: SchemaBudget, bytes: number): void {
+  budget.totalNodes -= 1; budget.nodes -= 1; budget.bytes -= bytes;
+  if (budget.totalNodes < 0 || budget.nodes < 0 || budget.bytes < 0) throw tooComplex();
+}
+
+/** Replaces local $refs (#/components/schemas/X, #/definitions/X) up to ten levels deep, and drops anything else that points away.
+ * Every node and string counts against the budget, so repeated $refs cannot grow without bound. */
+function resolveSchema(schema: unknown, spec: Json, budget: SchemaBudget, depth = 0, seen: Set<string> = new Set()): unknown {
+  spend(budget, 8);
   if (depth > 10) return {};
-  if (Array.isArray(schema)) return schema.slice(0, 40).map(item => resolveSchema(item, spec, depth + 1, seen));
-  if (!isRecord(schema)) return schema;
+  if (Array.isArray(schema)) return schema.slice(0, 40).map(item => resolveSchema(item, spec, budget, depth + 1, seen));
+  if (!isRecord(schema)) { if (typeof schema === 'string') spend(budget, Math.min(schema.length, 300)); return typeof schema === 'string' ? schema.slice(0, 300) : schema; }
   const ref = schema.$ref;
   if (typeof ref === 'string') {
     if (!ref.startsWith('#/') || seen.has(ref)) return {};
     let target: unknown = spec;
     for (const part of ref.slice(2).split('/')) target = isRecord(target) ? target[part.replace(/~1/g, '/').replace(/~0/g, '~')] : undefined;
-    return resolveSchema(target, spec, depth + 1, new Set([...seen, ref]));
+    return resolveSchema(target, spec, budget, depth + 1, new Set([...seen, ref]));
   }
   const out: Json = {};
   for (const [key, value] of Object.entries(schema).slice(0, 60)) {
     if (/^x-/.test(key) || key === 'example' || key === 'examples' || key === 'externalDocs') continue;
-    out[key] = typeof value === 'string' ? value.slice(0, 300) : resolveSchema(value, spec, depth + 1, seen);
+    spend(budget, key.length);
+    out[key] = resolveSchema(value, spec, budget, depth + 1, seen);
   }
   return out;
 }
@@ -152,7 +198,8 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
   const text = specText?.trim() ?? '';
   const specDigest = createHash('sha256').update(text).digest('hex');
   if (!text) {
-    return { specDigest, operations: GENERIC.map(op => ({ ...op, ...classifyCustomOperation(op.method, wordsOf(op.key)) })) };
+    // Stored with the class of a call with no words: reads read, and every write asks (effectiveCustomOperation).
+    return { specDigest, operations: GENERIC.map(op => effectiveCustomOperation({ ...op, ...classifyCustomOperation(op.method, []) }, {})) };
   }
   if (Buffer.byteLength(text) > MAX_SPEC_BYTES) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
   let spec: unknown;
@@ -165,16 +212,18 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
   }
   const operations: CustomApiOperation[] = [];
   const used = new Set<string>();
+  const budget = newSchemaBudget();
   for (const [path, item] of Object.entries(spec.paths)) {
     if (!isRecord(item) || !path.startsWith('/') || path.length > 300 || /[?#\\]|\.\./.test(path)) continue;
     const shared = Array.isArray(item.parameters) ? item.parameters : [];
     for (const method of METHODS) {
       const op = item[method.toLowerCase()];
       if (!isRecord(op) || op.deprecated === true || operations.length >= MAX_OPERATIONS) continue;
+      budget.nodes = MAX_SCHEMA_NODES_PER_OPERATION; budget.bytes = MAX_SCHEMA_BYTES_PER_OPERATION;
       const parameters: CustomApiParameter[] = [];
       let swaggerBody: Json | undefined;
       for (const raw of [...shared, ...(Array.isArray(op.parameters) ? op.parameters : [])].slice(0, 40)) {
-        const param = resolveSchema(raw, spec) as Json;
+        const param = resolveSchema(raw, spec, budget) as Json;
         if (!isRecord(param) || typeof param.name !== 'string' || !/^[A-Za-z0-9_.-]{1,100}$/.test(param.name)) continue;
         if (param.in === 'body') { swaggerBody = param; continue; }
         if (param.in !== 'path' && param.in !== 'query' && param.in !== 'header') continue;
@@ -182,11 +231,11 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
         if (param.name === 'requestBody' || parameters.some(existing => existing.name === param.name)) continue;
         parameters.push({ name: param.name, in: param.in, required: param.in === 'path' || param.required === true,
           ...(plain(param.description, 200) ? { description: plain(param.description, 200) } : {}),
-          schema: resolveSchema(param.schema ?? (param.type ? { type: param.type } : { type: 'string' }), spec) });
+          schema: resolveSchema(param.schema ?? (param.type ? { type: param.type } : { type: 'string' }), spec, budget) });
       }
       if ([...path.matchAll(/\{([^}]+)\}/g)].some(match => !parameters.some(param => param.in === 'path' && param.name === match[1]))) continue;
       let body: CustomApiOperation['body'];
-      const requestBody = resolveSchema(op.requestBody, spec);
+      const requestBody = resolveSchema(op.requestBody, spec, budget);
       if (method !== 'GET' && isRecord(requestBody) && isRecord(requestBody.content)) {
         const content = requestBody.content as Json;
         const jsonType = Object.keys(content).find(type => /^application\/(?:[\w.+-]*\+)?json\b/i.test(type) || type === '*/*');
@@ -208,6 +257,7 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
     }
   }
   if (!operations.length) throw fail('No usable operations were found in the API description.', 'CUSTOM_API_SPEC_EMPTY');
+  if (Buffer.byteLength(JSON.stringify(operations)) > MAX_STORED_OPERATIONS_BYTES) throw tooComplex();
   return { operations, specDigest };
 }
 
@@ -608,9 +658,12 @@ export async function prepareCustomApiPlan(input: {
   const context = requireTenantContext(input.context);
   const resolved = await resolveCustomApiOperation(context, input.slug);
   if (!resolved) throw fail('That API action is not available.', 'CUSTOM_API_OPERATION_UNAVAILABLE', 404);
-  const { row, op } = resolved;
+  const { row } = resolved;
   const args = JSON.parse(JSON.stringify(input.arguments ?? {})) as Record<string, unknown>;
-  buildCustomApiRequest(row.baseUrl, op, args); // refuse a malformed request before anything is stored
+  buildCustomApiRequest(row.baseUrl, resolved.op, args); // refuse a malformed request before anything is stored
+  // The class of this exact call is bound into the plan and checked again before it runs.
+  const op = effectiveCustomOperation(resolved.op, args);
+  if (op.consent === 'money') throw fail('Payments, refunds and transfers through your own APIs are not offered yet.', 'CUSTOM_API_MONEY_NOT_OFFERED', 403);
   const { actionPlanDigest } = await import('./businessAction.js');
   const issuedAt = new Date().toISOString();
   const unsigned: Omit<BusinessActionPlan, 'planDigest'> = {
@@ -668,7 +721,8 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
   const store = storeFactory(context);
   const row = await store.get(parsed.id);
   if (!row || row.revokedAt || row.userId !== userId || scope.connectedAccountId !== customApiAccount(row)) throw denied('CUSTOM_API_ACCOUNT_CHANGED');
-  const op = row.operations.find(item => item.key === parsed.key);
+  const declared = row.operations.find(item => item.key === parsed.key);
+  const op = declared ? effectiveCustomOperation(declared, plan.arguments) : undefined;
   if (!op || op.consent === 'money' || plan.risk !== riskOf(op) || scope.actionClass !== op.actionClass
     || canonicalAuthorityJson(plan.requiredScopes) !== canonicalAuthorityJson([`customapi:${op.consent}`])) throw denied();
   const req = buildCustomApiRequest(row.baseUrl, op, plan.arguments);
@@ -677,6 +731,15 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
     destination: req.url.origin + req.url.pathname, recipient: customApiAccount(row), purpose: 'custom-api-call',
     payload: { sessionId: plan.sessionId, useCase: plan.useCase, toolSlug: plan.toolSlug, arguments: plan.arguments },
     declaredClass: 'USER_PRIVATE', toolTrust: 'SERVER_REGISTERED' }, receipt => persistReceipt(context, receipt));
+  if (row.authStyle === 'oauth2') {
+    // The client id and secret go to the saved token address, which may be another host: it gets its own receipt.
+    if (!row.tokenUrl) throw fail('The saved sign-in for this API could not be used. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409);
+    const tokenUrl = publicHttpsUrl(row.tokenUrl);
+    await enforceEgress({ context, actionClass: op.actionClass, binding, authorityPermit: permit,
+      destination: tokenUrl.origin + tokenUrl.pathname, recipient: customApiAccount(row), purpose: 'custom-api-oauth-token',
+      payload: { sessionId: plan.sessionId, useCase: plan.useCase, toolSlug: plan.toolSlug, arguments: plan.arguments },
+      declaredClass: 'USER_PRIVATE', toolTrust: 'SERVER_REGISTERED' }, receipt => persistReceipt(context, receipt));
+  }
   await consumeAuthorityPermit(permit, binding);
   let key = '';
   if (row.authStyle !== 'none') {

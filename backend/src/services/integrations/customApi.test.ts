@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
+import { createHash } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { createTenantContext, type TenantContext } from '../../security/tenantContext.js';
 import { executeAuthorizedAction } from '../../security/authority/enforce.js';
@@ -10,9 +11,9 @@ import { DevelopmentCryptoProvider } from './cryptoProvider.js';
 import { runsWithoutAsking } from './standingConsent.js';
 import { businessActionAuthorityScope } from './businessAction.js';
 import {
-  applyCustomApiAuth, buildCustomApiRequest, classifyCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
+  applyCustomApiAuth, buildCustomApiRequest, classifyCustomOperation, effectiveCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
   customApiPlannerNote, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, scrubSecret, sendCustomApiRequest, setCustomApiReceiptStoreForTests,
-  setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
+  setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiOperation, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
@@ -98,7 +99,7 @@ test('a GET only changes class with an acting verb, and words can never make an 
 
 test('without a spec there are four generic operations under the base URL', () => {
   const { operations } = parseCustomApiSpec(undefined);
-  assert.deepEqual(operations.map(op => [op.method, op.consent]), [['GET', 'read'], ['POST', 'everyday'], ['PATCH', 'everyday'], ['DELETE', 'asks']]);
+  assert.deepEqual(operations.map(op => [op.method, op.consent]), [['GET', 'read'], ['POST', 'asks'], ['PATCH', 'asks'], ['DELETE', 'asks']]);
   assert.throws(() => parseCustomApiSpec('not json'), /JSON/);
   assert.throws(() => parseCustomApiSpec('{"openapi":"3.0.0","paths":{}}'), /No usable operations/);
 });
@@ -347,6 +348,8 @@ test('OAuth 2 client credentials: the secret is sealed, a token is fetched per c
   const row = table.find(item => item.id === api.id)!;
   assert.ok(!JSON.stringify(row).includes(secret));
   const plan = await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_GET_REQUEST`, arguments: { path: '/tickets' }, useCase: 'list tickets' });
+  const receipts: Array<{ destinationDigest: string; decision: string }> = [];
+  setCustomApiReceiptStoreForTests(async (_context, receipt) => { receipts.push(receipt); });
   const token = 'access_token_synthetic_abcdef123456';
   const { io, seen } = stubTransport([
     { status: 200, body: JSON.stringify({ access_token: token, token_type: 'Bearer', expires_in: 3600 }) },
@@ -362,7 +365,11 @@ test('OAuth 2 client credentials: the secret is sealed, a token is fetched per c
     assert.equal(seen[1]!.headers.Authorization, `Bearer ${token}`);
     const text = JSON.stringify(result);
     assert.ok(!text.includes(token) && !text.includes(secret));
-  } finally { setCustomApiTransportForTests(); }
+    // The token request to the other host has its own receipt, recorded before anything is sent.
+    const sha = (value: string) => createHash('sha256').update(value).digest('hex');
+    assert.deepEqual(receipts.map(item => [item.destinationDigest, item.decision]), [
+      [sha('https://tickets.example.com/tickets'), 'ALLOW'], [sha('https://auth.example.com/oauth/token'), 'ALLOW']]);
+  } finally { setCustomApiTransportForTests(); setCustomApiReceiptStoreForTests(async () => undefined); }
 });
 
 test('there is no limit on how many APIs a person connects, and the planner learns their names', async () => {
@@ -379,4 +386,66 @@ test('there is no limit on how many APIs a person connects, and the planner lear
   delete process.env.XROGA_CUSTOM_API;
   assert.equal(await customApiPlannerNote(context), '');
   process.env.XROGA_CUSTOM_API = 'on';
+});
+
+test('without a description each call is classed by its own path and body: payments refused, deletes and sends ask', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const [get, post, patch, del] = parseCustomApiSpec(undefined).operations as [CustomApiOperation, CustomApiOperation, CustomApiOperation, CustomApiOperation];
+  const cls = (op: CustomApiOperation, args: Record<string, unknown>) => effectiveCustomOperation(op, args).consent;
+  // The probes from the security review: none of these may run without asking any more.
+  assert.equal(cls(post, { path: '/v1/charges' }), 'money');
+  assert.equal(cls(post, { path: '/v1/refunds' }), 'money');
+  assert.equal(cls(post, { path: '/v1/ch%61rges' }), 'money', 'percent-encoding does not hide a word');
+  assert.equal(cls(post, { path: '/v1/actions', requestBody: { type: 'payment' } }), 'money', 'body words count too');
+  assert.equal(cls(post, { path: '/v1/users/42/delete' }), 'asks');
+  assert.equal(cls(post, { path: '/v1/messages/send' }), 'asks');
+  assert.equal(cls(post, { path: '/v1/notes', requestBody: { title: 'x' } }), 'asks', 'an unknown write asks');
+  assert.equal(cls(patch, { path: '/v1/notes/1' }), 'asks');
+  assert.equal(cls(del, { path: '/v1/notes/1' }), 'asks');
+  assert.equal(cls(get, { path: '/v1/users/42/delete' }), 'asks');
+  assert.equal(cls(get, { path: '/v1/charges/pay' }), 'money');
+  assert.equal(cls(get, { path: '/v1/notes', query: { limit: 5 } }), 'read');
+
+  const context = ctx(owner);
+  const api = await registerCustomApi(context, { name: 'Bare', baseUrl: 'https://bare.example.com', authStyle: 'none' });
+  const slug = (key: string) => `CUSTOMAPI_${api.id}_${key}`;
+  await assert.rejects(prepareCustomApiPlan({ context, slug: slug('CREATE_REQUEST'), arguments: { path: '/v1/charges', requestBody: { amount: 5 } }, useCase: 'x' }), /not offered/);
+  await assert.rejects(prepareCustomApiPlan({ context, slug: slug('CREATE_REQUEST'), arguments: { path: '/v1/refunds' }, useCase: 'x' }), /not offered/);
+  const remove = await prepareCustomApiPlan({ context, slug: slug('CREATE_REQUEST'), arguments: { path: '/v1/users/42/delete' }, useCase: 'x' });
+  const send = await prepareCustomApiPlan({ context, slug: slug('CREATE_REQUEST'), arguments: { path: '/v1/messages/send' }, useCase: 'x' });
+  const getDelete = await prepareCustomApiPlan({ context, slug: slug('GET_REQUEST'), arguments: { path: '/v1/users/42/delete' }, useCase: 'x' });
+  for (const plan of [remove, send, getDelete]) {
+    assert.deepEqual(plan.requiredScopes, ['customapi:asks']);
+    assert.equal(runsWithoutAsking(plan, 'full_access'), false);
+  }
+  const read = await prepareCustomApiPlan({ context, slug: slug('GET_REQUEST'), arguments: { path: '/v1/notes' }, useCase: 'x' });
+  assert.deepEqual(read.requiredScopes, ['customapi:read']);
+
+  // A plan whose path is changed after approval no longer matches its bound class and is refused before any request.
+  const { actionPlanDigest } = await import('./businessAction.js');
+  const { planDigest: _old, ...unsigned } = { ...read, arguments: { path: '/v1/charges/pay' } };
+  const { io, seen } = stubTransport({ status: 200, body: '{}' });
+  setCustomApiTransportForTests(io);
+  try { await assert.rejects(claimAndRun(context, { ...unsigned, planDigest: actionPlanDigest(unsigned) }), /no longer allowed/); }
+  finally { setCustomApiTransportForTests(); }
+  assert.equal(seen.length, 0);
+});
+
+test('a small description whose definitions repeat into each other cannot grow without bound', () => {
+  // Each level refers to the one below 60 times, so expanding every use multiplies the size per level.
+  const schemas: Record<string, unknown> = { L0: { type: 'string', description: 'x'.repeat(200) } };
+  for (let level = 1; level <= 4; level += 1) {
+    schemas[`L${level}`] = { type: 'object', properties: Object.fromEntries(Array.from({ length: 60 }, (_v, i) => [`p${i}`, { $ref: `#/components/schemas/L${level - 1}` }])) };
+  }
+  const bomb = JSON.stringify({ openapi: '3.0.0', components: { schemas }, paths: { '/x': { post: { operationId: 'makeX',
+    requestBody: { content: { 'application/json': { schema: { $ref: "#/components/schemas/L4" } } } } } } } });
+  assert.ok(bomb.length < 16000, "a few kilobytes in");
+  const started = Date.now();
+  assert.throws(() => parseCustomApiSpec(bomb), /too complex/);
+  assert.ok(Date.now() - started < 2000, 'refused quickly');
+  // An ordinary description with shared definitions still reads.
+  const ok = JSON.stringify({ openapi: '3.0.0', components: { schemas: { Item: { type: 'object', properties: { title: { type: 'string' } } } } },
+    paths: Object.fromEntries(Array.from({ length: 200 }, (_v, i) => [`/items${i}`, { post: { operationId: `createItem${i}`,
+      requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/Item' } } } } } }])) });
+  assert.equal(parseCustomApiSpec(ok).operations.length, 200);
 });

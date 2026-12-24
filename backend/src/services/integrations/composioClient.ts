@@ -1493,7 +1493,9 @@ export function classifyComposioToolRisk(
 
   // Remote readOnlyHint is descriptive data. It cannot downgrade a write or
   // turn an opaque operation into a locally admitted read capability.
-  if(tokens.some(token=>READ_TOKENS.has(token)))return 'read';
+  // Word forms only ever raise risk: a read needs the slug's own word (CHECKS, LISTS and VIEWS are not CHECK, LIST and VIEW).
+  const ownWords=toolSlug.toUpperCase().split(/[^A-Z0-9]+/g).filter(Boolean);
+  if(ownWords.some(token=>READ_TOKENS.has(token)))return 'read';
 
   return 'unknown';
 }
@@ -3230,13 +3232,26 @@ export async function executeComposioActionTool(
   });
 }
 
-/** A planner-written operation description may leave the process only with no address, link, long number or code-like text. */
+/** The only words of a request that may reach app search: generic actions and kinds of things, never names or content. */
+export const DISCOVERY_WORDS: ReadonlySet<string> = new Set([
+  'get','list','find','search','read','send','create','update','delete','archive','upload','download','publish','message','email','task','issue',
+  'file','event','contact','row','record','invoice','calendar','channel','document','spreadsheet','add','append','insert','write','retrieve',
+  'fetch','query','page','database','block','heading','table','sheet','draft','comment','folder','label','note','value','cell','column',
+  'move','copy','rename','reply','forward','share','invite','schedule','reschedule','cancel','assign','close','open','merge','mark','star','tag',
+  'attach','attachment','time','date','meeting','member','user','team','project','board','card','item','order','customer','product','payment',
+  'ticket','deal','lead','post','video','image','photo','repository','branch','pull','request','commit','workflow','run','check','status',
+  'permission','view','chart','slide','presentation','form','response','survey','subscriber','campaign','template','playlist','track','thread',
+  'reminder','group','space','chat','call','transcript','summary','report','link','text','content','title','description','due','priority',
+  'subtask','checklist','comment','reaction','mention','inbox','unread','latest','recent','new','all','my','status','sprint','epic','milestone',
+]);
+
+/** A planner-written operation description reaches app search only as words from DISCOVERY_WORDS, in their order, so
+ * the search text stays a finite server vocabulary: names, subjects, addresses and numbers never leave. */
 export function searchIntent(value: unknown): string | null {
   if (typeof value !== 'string') return null;
-  const text = value.trim().replace(/\s+/g, ' ').slice(0, 200);
-  if (!text || /[^\s@]+@[^\s@]+\.[^\s@]{2,}|https?:\/\/|www\.|\d{4,}|[{}<>`$]/.test(text)) return null;
-  if (classifyOutboundData({ query: text }, 'USER_PRIVATE').classification === 'CREDENTIAL_SECRET') return null;
-  return text;
+  const kept: string[] = [];
+  for (const word of value.toLowerCase().match(/[a-z]+/g) ?? []) if (DISCOVERY_WORDS.has(word) && !kept.includes(word)) kept.push(word);
+  return kept.length ? kept.slice(0, 30).join(' ') : null;
 }
 
 /** "googlecalendar" becomes "Google Calendar", "canva_mcp" becomes "Canva". For display only. */
