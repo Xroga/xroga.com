@@ -6,7 +6,7 @@ export interface Picture { width: number; height: number; data: Uint8ClampedArra
 export type Area = [x: number, y: number, width: number, height: number];
 export interface SpokenLine { start: number; end: number; text: string }
 export interface LocalTasks {
-  picture: { input: { prompt: string; width: number; height: number; seed?: number; steps?: number; image?: Picture; strength?: number }; output: Picture };
+  picture: { input: { prompt: string; width: number; height: number; seed?: number; steps?: number; image?: Picture; strength?: number; /** Drawn before a stop; only the last step is left. */ drawn?: Float32Array; /** Uses little memory at a time. */ light?: boolean }; output: Picture };
   enlarge: { input: { image: Picture }; output: Picture };
   fill: { input: { image: Picture; mask: Uint8Array }; output: Picture };
   matte: { input: { image: Picture }; output: Uint8ClampedArray };
@@ -23,7 +23,9 @@ export interface LocalTasks {
 }
 export type LocalTask = keyof LocalTasks;
 export interface LocalDevice { gpu: boolean; half: boolean; memory: number; cores: number }
-type Progress = { step: 'download'; got: number; total: number } | { step: 'open' } | { step: 'work'; part: number; text?: string };
+type Progress = { step: 'download'; got: number; total: number } | { step: 'open' } | { step: 'work'; part: number; text?: string } | { step: 'keep'; drawn: Float32Array };
+/** The graphics chip stopped; what was done until then may be kept. */
+class ChipStopped extends Error {}
 
 let runner: Worker | undefined, counter = 0;
 const waiting = new Map<number, { done(value: unknown): void; fail(error: Error): void; progress?: (one: Progress) => void }>();
@@ -36,9 +38,11 @@ function send(task: string, input: unknown, progress?: (one: Progress) => void):
   if (typeof Worker === 'undefined') return Promise.reject(new Error('This browser cannot run models on the device.'));
   if (!runner) {
     runner = new Worker('/local-ai/worker.js', { type: 'module' });
-    runner.onmessage = ({ data }: MessageEvent<{ id: number; progress?: Progress; result?: unknown; error?: string }>) => {
+    runner.onmessage = ({ data }: MessageEvent<{ id: number; progress?: Progress; result?: unknown; error?: string; lost?: boolean }>) => {
       const one = waiting.get(data.id);
       if (data.progress) return one?.progress?.(data.progress);
+      // Nothing on that chip answers any more, so the runner is started afresh for whatever comes next.
+      if (data.lost) return stopRunner(new ChipStopped(data.error));
       waiting.delete(data.id);
       if (data.error) one?.fail(new Error(data.error)); else one?.done(data.result);
     };
@@ -88,7 +92,13 @@ export async function askLocal<Task extends LocalTask>(task: Task, input: LocalT
   const stop = () => stopRunner(new DOMException('Stopped.', 'AbortError') as Error);
   signal?.addEventListener('abort', stop, { once: true });
   try {
-    return await send(task, input, one => onProgress?.(one.step === 'download' ? `Downloading the model once: ${sizeInWords(one.got)} of ${sizeInWords(one.total)}` : one.step === 'open' ? 'Opening the model' : one.text ?? 'Working', one.step === 'work' ? one.part : undefined)) as LocalTasks[Task]['output'];
+    let drawn: Float32Array | undefined;
+    const run = (what: LocalTasks[Task]['input']) => send(task, what, one => { if (one.step === 'keep') drawn = one.drawn; else onProgress?.(one.step === 'download' ? `Downloading the model once: ${sizeInWords(one.got)} of ${sizeInWords(one.total)}` : one.step === 'open' ? 'Opening the model' : one.text ?? 'Working', one.step === 'work' ? one.part : undefined); }) as Promise<LocalTasks[Task]['output']>;
+    try { return await run(input); } catch (error) {
+      if (!(error instanceof ChipStopped) || signal?.aborted) throw error;
+      onProgress?.('The graphics chip stopped; carrying on in smaller pieces');
+      return await run({ ...input, ...(task === 'picture' ? { light: true, ...(drawn ? { drawn } : {}) } : {}) });
+    }
   } finally { signal?.removeEventListener('abort', stop); }
 }
 /** Removes every downloaded model from this device. */

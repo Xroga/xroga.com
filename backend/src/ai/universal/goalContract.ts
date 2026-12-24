@@ -205,6 +205,8 @@ export const goalContractSchema =
     publicWebQuery: z.string().trim().min(1).refine(query => [...query].length <= DEEPSEEK_QUERY_MAX).nullish(),
     /** Further public lookups the same question needs. Each passes the same checks and is priced like the first. */
     publicWebQueries: z.array(z.string().trim().min(1).refine(query => [...query].length <= DEEPSEEK_QUERY_MAX)).max(EXTRA_PUBLIC_SEARCHES).optional(),
+    /** The person wants a finished picture, sound or video: a new one, a change to one of this chat, or one about what was built here. */
+    media: z.enum(['make', 'change', 'build']).optional(),
 
     previewRequirement:
   z
@@ -320,6 +322,7 @@ const GOAL_KEYS =
     'sourcePolicy',
     'publicWebQuery',
     'publicWebQueries',
+    'media',
     'previewRequirement',
     'publicationRequirement',
     'deploymentRequirement',
@@ -785,6 +788,8 @@ export function normalizePlannerDecisionCandidate(
 
     ...(decision.publicWebQuery !== undefined ? { publicWebQuery } : {}),
     ...(publicWebQueries.length ? { publicWebQueries } : {}),
+    // Any other true value still means that a file is wanted; only how to begin is unknown.
+    ...(decision.media && decision.media !== 'none' ? { media: decision.media === 'change' || decision.media === 'build' ? decision.media : 'make' } : {}),
 
     previewRequirement:
       explicitPreviewRequirement ===

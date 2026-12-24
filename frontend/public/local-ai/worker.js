@@ -132,6 +132,18 @@ async function engine(withKit = false) {
   return ort;
 }
 
+/** A graphics chip that ran out of memory or was reset never answers again, so the page is told at once and starts afresh. */
+let working;
+function chipLost(why) { if (working !== undefined) self.postMessage({ id: working, lost: true, error: `The graphics chip of this device stopped during the work (${String(why || 'no reason given').slice(0, 160)}).` }); }
+if (typeof GPUAdapter !== 'undefined') {
+  const request = GPUAdapter.prototype.requestDevice;
+  GPUAdapter.prototype.requestDevice = async function (...how) {
+    const device = await request.apply(this, how);
+    device.lost.then(info => { if (info.reason !== 'destroyed') chipLost(info.message); });
+    device.addEventListener('uncapturederror', ({ error }) => { if (typeof GPUOutOfMemoryError !== 'undefined' && error instanceof GPUOutOfMemoryError) chipLost('out of memory'); });
+    return device;
+  };
+}
 /** Models stay ready between requests; the large picture model makes room for itself. */
 const ready = new Map();
 async function let_go(keep = []) { for (const [name, one] of ready) if (!keep.includes(name)) { ready.delete(name); try { await (await one).release?.(); await (await one).dispose?.(); } catch { /* Already gone. */ } } }
@@ -193,9 +205,11 @@ async function meaning(prompt) {
   return said;
 }
 const SCALE = 0.41407, SIGMA = 0.5;
-async function picture({ prompt, width, height, seed = 1, steps = 2, image, strength = 0.6 }) {
+async function picture({ prompt, width, height, seed = 1, steps = 2, image, strength = 0.6, drawn, light = false }) {
   const { gpu, half } = await deviceOf();
   if (!gpu || !half) throw new Error('Making a picture from a description needs a graphics chip this browser can use (WebGPU with 16-bit numbers). This device or browser does not offer it.');
+  // Drawn before the chip stopped: only the last step is left.
+  if (drawn) return finished(drawn, Math.round(width / 32), Math.round(height / 32), true);
   await let_go([...ready.keys()].filter(name => name.startsWith('picture/')));
   part(0, 1, 'Reading the description');
   const { states, mask } = await meaning(prompt), w = Math.round(width / 32), h = Math.round(height / 32), dims = [1, 32, h, w], random = noise(seed), size = 32 * w * h;
@@ -222,8 +236,31 @@ async function picture({ prompt, width, height, seed = 1, steps = 2, image, stre
   // On most computers the graphics chip shares the ordinary memory, so each part goes before the next one comes.
   await let_go();
   part(times.length, times.length + 1, 'Finishing');
-  const decoder = await session('picture', 'vae_decoder'), name = decoder.inputNames[0], out = await numbers(Object.values(await decoder.run({ [name]: tensor(decoder, name, clean.map(value => value / SIGMA / SCALE), dims) }))[0]);
-  return asImage(out, w * 32, h * 32, value => (value + 1) * 127.5);
+  tell({ step: 'keep', drawn: clean });
+  return finished(clean, w, h, light);
+}
+/** From the drawn form to points. In pieces it needs a fraction of the memory; they overlap and are blended, so no edge shows. */
+async function finished(clean, w, h, light) {
+  const decoder = await session('picture', 'vae_decoder'), name = decoder.inputNames[0];
+  const run = async (part, tw, th) => numbers(Object.values(await decoder.run({ [name]: tensor(decoder, name, part.map(value => value / SIGMA / SCALE), [1, 32, th, tw]) }))[0]);
+  if (!light) return asImage(await run(clean, w, h), w * 32, h * 32, value => (value + 1) * 127.5);
+  const size = 16, over = 6, W = w * 32, H = h * 32, sum = new Float32Array(W * H * 3), weight = new Float32Array(W * H), starts = all => all <= size ? [0] : Array.from({ length: Math.ceil((all - over) / (size - over)) }, (_, i) => Math.min(i * (size - over), all - size));
+  const xs = starts(w), ys = starts(h), tw = Math.min(size, w), th = Math.min(size, h), edge = over * 32;
+  const ramp = (at, length, first, last) => Math.min(first ? 1 : (at + 0.5) / edge, last ? 1 : (length - at - 0.5) / edge, 1);
+  let count = 0;
+  for (const y of ys) for (const x of xs) {
+    part(count++, xs.length * ys.length, 'Finishing in pieces');
+    const piece = new Float32Array(32 * tw * th);
+    for (let c = 0; c < 32; c += 1) for (let row = 0; row < th; row += 1) for (let col = 0; col < tw; col += 1) piece[(c * th + row) * tw + col] = clean[(c * h + y + row) * w + x + col];
+    const out = await run(piece, tw, th), pw = tw * 32, ph = th * 32;
+    for (let row = 0; row < ph; row += 1) for (let col = 0; col < pw; col += 1) {
+      const share = ramp(row, ph, y === 0, y + th === h) * ramp(col, pw, x === 0, x + tw === w), to = (y * 32 + row) * W + x * 32 + col, from = row * pw + col;
+      weight[to] += share;
+      for (let c = 0; c < 3; c += 1) sum[c * W * H + to] += out[c * pw * ph + from] * share;
+    }
+  }
+  for (let i = 0; i < W * H; i += 1) for (let c = 0; c < 3; c += 1) sum[c * W * H + i] /= weight[i];
+  return asImage(sum, W, H, value => (value + 1) * 127.5);
 }
 function asImage(out, width, height, value) { const n = width * height, data = new Uint8ClampedArray(n * 4); for (let i = 0; i < n; i += 1) { data[i * 4] = value(out[i]); data[i * 4 + 1] = value(out[n + i]); data[i * 4 + 2] = value(out[2 * n + i]); data[i * 4 + 3] = 255; } return { width, height, data }; }
 
@@ -463,8 +500,9 @@ self.onmessage = ({ data: { id, task, input } }) => {
       else if (task === 'forget') { await let_go(); result = await caches.delete(STORE); }
       else {
         const work = async () => {
+          working = id;
           await bring((NEEDS[task === 'picture' && input.image ? 'redraw' : task] ?? []));
-          try { return await TASKS[task](input); } finally { if (task === 'picture') await let_go([...ready.keys()].filter(name => !/^(?:picture|redraw)\//.test(name))); }
+          try { return await TASKS[task](input); } finally { if (task === 'picture') await let_go([...ready.keys()].filter(name => !/^(?:picture|redraw)\//.test(name))); working = undefined; }
         };
         result = task === 'codes' || task === 'code' || !navigator.locks ? await work() : await alone(work);
       }

@@ -43,9 +43,9 @@ A voice from `speak` plus a Blender film: make the voice with `save_to`, then le
 
 ## Requests that now reach the agent
 
-A chat message that names one of the person's programs or their computer ("make a video with Blender", "on my PC") used to get chat's
-media instructions, which kept it away from a connected agent. With a computer connected it now goes to the agent (`namesOwnComputer`
-in `pictures.ts`). Without one, chat still offers what it can make itself.
+The planner reads every message and says whether a finished picture, sound or video is wanted (`goalContract.media`), in any language
+and wording. Work inside a program on the connected computer is left out of that, so it goes to the agent. Without a connected computer,
+chat offers what it can make itself.
 
 ## Tested
 

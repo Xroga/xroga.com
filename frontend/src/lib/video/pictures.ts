@@ -30,12 +30,11 @@ export const wantsCodeRead = (message: string): boolean => /\bqr\b|bar-?code|dat
 
 // A video for a website is a video; a website with videos, or a video player, is something to build.
 const FILMS = new RegExp(String.raw`\b(?:make|create|generate|produce|compose|record|render)\b(?:(?!\b${FOR_CODE}\b)[^.\n]){0,80}?\b(?:videos?|reels?|gifs?|clips?|slideshows?|intros?|outros?|trailers?|teasers?|title cards?|background music|jingles?|beats?|tunes?|quote cards?|poster images?)\b(?!\s+(?:\w+\s+)?(?:${FOR_CODE}|player|downloader|recorder|call(?:ing)?|chat))`, 'i');
-/** Names a program of the person's own, or their computer: with that computer connected, the work is done there. */
-export const namesOwnComputer = (message: string): boolean => /\b(?:blender|photoshop|illustrator|premiere|after effects|lightroom|davinci|da vinci|gimp|inkscape|krita|audacity|obs|capcut|ffmpeg|final cut|imovie|garageband|cinema 4d|maya|houdini|unreal|unity|autocad|freecad|fusion 360|(?:on|with|using|from) (?:my|this) (?:own )?(?:pc|computer|laptop|desktop|mac|machine|graphics card|gpu|webcam|camera|microphone|usb))\b/i.test(message);
-/** Speaks of what was built in this chat. */
-export const aboutBuild = (message: string): boolean => /\b(?:my|this|the|our|its?)\b[^.\n]{0,30}\b(?:app|site|website|web ?page|page|store|shop|game|dashboard|product|project|build|tool)\b|वेबसाइट|ऐप|ویب سائٹ|ایپ/iu.test(message);
 
-/** Asked to make a clip, title or tune with nothing attached. Building a page or app about videos is not this. */
+/**
+ * A guess from words, never the decision: the plan decides, in any language. The guess only holds back a written draft while
+ * the plan is made, and stands in when no plan could be made.
+ */
 export function wantsNewMedia(message: string): boolean {
   if (wantsNewDesign(message)) return true;
   if (/\b(?:script|prompt|idea|ideas|how (?:to|do|can)|code|react|html|css|remotion|downloader|component)\b/i.test(message)) return false;

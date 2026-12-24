@@ -8,7 +8,7 @@ import type { EditRequest } from './edits';
 import { indexVideo, inspect, overviewSheets, sharedSheets } from './engine';
 import { describeVideo, mentionsVideo, sheetPlan, speechAnswer, VIDEO_INDEX_NAME } from './evidence';
 import { videoLimits } from './limits';
-import { aboutBuild, keepPicture, keptPicture, namesOwnComputer, pictureIndex, PICTURE_INDEX_NAME, wantsCodeRead, wantsNewMedia, wantsPictureEdit } from './pictures';
+import { keepPicture, keptPicture, pictureIndex, PICTURE_INDEX_NAME, wantsCodeRead, wantsPictureEdit } from './pictures';
 import type { MakeRequest, VideoRequest } from './requests';
 import { designProject } from '@/lib/design/projects';
 import { createVideoSession, type VideoEntry } from './session';
@@ -93,9 +93,9 @@ export async function videoAttachments(entries: readonly VideoEntry[], otherFile
 }
 
 /** For a follow-up that is about an earlier video: its evidence again, without listing it as a new file. */
-export async function followUpVideoAttachments(videoIds: readonly string[], message: string, signal?: AbortSignal): Promise<ChatAttachment[]> {
+export async function followUpVideoAttachments(videoIds: readonly string[], message: string, signal?: AbortSignal, meant = false): Promise<ChatAttachment[]> {
   const entries = videoIds.flatMap(id => videoSession.find(id) ?? []);
-  if (!videoIds.length || !mentionsVideo(message)) return [];
+  if (!videoIds.length || !(meant || mentionsVideo(message))) return [];
   if (!entries.length) {
     // The page was reloaded, so the videos are gone from this computer's memory: say so rather than answer from recollection.
     const note = textAttachment('video note.txt', 'The videos attached earlier are no longer open on this page and cannot be watched again. If this question needs anything not already said in the conversation, ask the user to attach the video again. Do not guess what it shows.');
@@ -229,27 +229,34 @@ export async function codeAttachments(files: readonly File[], message: string): 
   return [list];
 }
 
-/** The designs of this conversation as they stand now, so a change names only what is different. */
-export async function designAttachments(ids: readonly string[], message: string, newest: boolean): Promise<ChatAttachment[]> {
-  if (!ids.length || !(newest || wantsPictureEdit(message) || wantsNewMedia(message))) return [];
-  const found = (await Promise.all(ids.slice(-3).map(designProject))).flatMap(one => one ?? []);
-  if (!found.length) return [];
-  const list = textAttachment(PICTURE_INDEX_NAME, ['Designs made in this conversation, newest last. A change names only what is different; new files can be made here too.', ...found.map(one => `${one.id}, version ${one.revisions.length + 1}: ${JSON.stringify(one.raw)}`)].join('\n').slice(0, 60_000));
-  showCards(list, []);
-  return [list];
-}
-
+const designText = (found: ReadonlyArray<NonNullable<Awaited<ReturnType<typeof designProject>>>>) => ['Designs made in this conversation, newest last. A change names only what is different; new files can be made here too.', ...found.map(one => `${one.id}, version ${one.revisions.length + 1}: ${JSON.stringify(one.raw)}`)];
+export type MediaWish = 'make' | 'change' | 'build';
 /**
- * Lets the assistant make a video, picture or sound for a message that brings nothing with it. `built` gives a picture of
- * what this chat has built, for a video or poster about it.
+ * What the assistant needs for the media the plan says is wanted: the list that lets it make files, and, for a change, what
+ * this chat holds. `cards` are those of the conversation, oldest first; `now` those attached to this message.
  */
-export async function newMediaAttachments(message: string, onComputer = false, built?: () => Promise<File | undefined>): Promise<ChatAttachment[]> {
-  if (!wantsNewMedia(message) || (onComputer && namesOwnComputer(message))) return [];
-  const shot = aboutBuild(message) ? await built?.().catch(() => undefined) : undefined;
-  const [seen] = shot ? await readyToSend([shot]) : [];
-  const list = textAttachment(PICTURE_INDEX_NAME, pictureIndex(shot && seen ? [{ id: keepPicture(shot), name: shot.name }] : []));
-  for (const one of seen ? [list, seen] : [list]) showCards(one, []);
-  return seen ? [list, seen] : [list];
+export async function plannedMedia(wish: MediaWish, message: string, now: readonly AttachmentCard[], cards: ReadonlyArray<AttachmentCard & { designId?: string }>, built?: () => Promise<File | undefined>): Promise<ChatAttachment[]> {
+  const once = <T,>(list: readonly T[]) => [...new Set(list)], ids = (key: 'pictureId' | 'videoId' | 'designId', list: ReadonlyArray<AttachmentCard & { designId?: string }>) => once(list.flatMap(card => card[key] ?? []));
+  const shown = now.flatMap(card => card.pictureId ? [{ id: card.pictureId, name: card.name }] : []), pictures: File[] = [], lines: string[] = [], evidence: ChatAttachment[] = [];
+  if (wish === 'build') {
+    const shot = await built?.().catch(() => undefined);
+    if (shot) { shown.push({ id: keepPicture(shot), name: shot.name }); pictures.push(shot); }
+  }
+  if (wish === 'change') {
+    const designs = (await Promise.all(ids('designId', cards).slice(-3).map(designProject))).flatMap(one => one ?? []);
+    if (designs.length) lines.push(...designText(designs));
+    const newest = [...cards].reverse().find(card => card.videoId ?? card.pictureId ?? card.designId), earlier = ids('pictureId', cards).filter(id => keptPicture(id) && !shown.some(one => one.id === id)).slice(-12);
+    shown.push(...earlier.map(id => ({ id, name: keptPicture(id)!.name })));
+    // The newest are sent to be looked at; the others can be used by their id.
+    pictures.push(...earlier.slice(-2).map(id => keptPicture(id)!));
+    const videos = ids('videoId', cards).flatMap(id => videoSession.find(id) ?? []);
+    if (videos.length) lines.push(`Videos and sound of this conversation: ${videos.slice(-12).map(one => `${one.id} "${one.file.name}"${one.index?.duration ? `, ${one.index.duration.toFixed(1)} seconds` : ''}`).join('; ')}.`);
+    if (newest?.videoId) evidence.push(...await followUpVideoAttachments(ids('videoId', cards).slice(-2), message, undefined, true));
+    if (!shown.length && !lines.length && !evidence.length) lines.push('Nothing made or attached earlier in this conversation is still open on this page. If the change needs it, ask for the file again.');
+  }
+  const seen = await readyToSend(pictures), list = textAttachment(PICTURE_INDEX_NAME, [pictureIndex(shown), ...lines].join('\n').slice(0, 60_000));
+  for (const one of [list, ...seen]) showCards(one, []);
+  return [list, ...seen, ...evidence];
 }
 
 /**

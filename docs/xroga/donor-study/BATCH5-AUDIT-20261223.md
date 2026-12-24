@@ -227,3 +227,11 @@ What changed:
 | 3D viewers, clothes, rooms (92, 96, 99, 101) | Pictures of products | Yes | Builds through `build` | Unit tests, earlier browser trial | – |
 
 In all trials of this pass the model's text was written by hand; no live model and no signed-in session were used.
+
+### The photographic picture
+
+The first pictures were noise: the converted model takes no mask, and the empty rows that fill up a short description drowned it. Only the real
+words are sent now. "Make a photo of a bakery window" then gave a clear 1024×1024 photograph on the same Intel Iris Xe laptop, about three
+minutes after the download, with test suites running beside it. The 3.2 GB download took about half an hour on this connection.
+Runs in two tabs used to add up until the browser froze (19.7 GB). Each stage now frees its model, and one tab works at a time; two jobs
+started together both finished correctly, the second after waiting.

@@ -24,7 +24,8 @@ import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
 import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
-import { PICTURE_INDEX_NAME } from '@/lib/video/pictures';
+import { PICTURE_INDEX_NAME, wantsNewMedia } from '@/lib/video/pictures';
+import { MAX_CHAT_ATTACHMENTS } from '@/lib/chatUploads';
 import type { MadeCard } from '@/lib/video/made';
 import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, buildPlan, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
@@ -490,6 +491,13 @@ function earlierSources(messages: ReadonlyArray<ChatMessage>, id: string, conten
   if (!/\[\d{1,2}\]/.test(content)) return undefined;
   const end = messages.findIndex(message => message.id === id);
   return messages.slice(0, Math.max(0, end)).reverse().find(message => message.webSources?.length)?.webSources;
+}
+
+/** Names the media of a turn for the model, which cannot see the cards the person sees. */
+function mediaNote(attached?: readonly AttachmentCard[], made?: readonly MadeCard[]): string {
+  const names = (list?: ReadonlyArray<{ name: string; videoId?: string; pictureId?: string }>) => (list ?? []).filter(one => one.videoId ?? one.pictureId).slice(0, 12).map(one => one.name).join(', ');
+  const given = names(attached), files = (made ?? []).slice(0, 12).map(one => one.name).join(', ');
+  return (given ? `\n(Attached: ${given})` : '') + (files ? `\n(Xroga made these files for this message: ${files})` : '');
 }
 
 function attachedFiles(attachments?: ChatAttachment[]) {
@@ -2969,7 +2977,9 @@ const stopRequestedRunIdRef =
                     content = output.summary ?? `Built website: ${output.deployUrl ?? 'preview ready'}`;
                   }
                 }
-                return { role: m.role, content };
+                // What was attached or made is named on the person's side, so a later wish about it is understood.
+                const media = m.role === 'user' ? mediaNote(m.attachedFiles, messages[messages.findIndex((one) => one.id === m.id) + 1]?.madeFiles) : '';
+                return { role: m.role, content: content + media };
               }),
             );
         if (buildSession && isBuildAnswer) {
@@ -3074,11 +3084,12 @@ const stopRequestedRunIdRef =
         // it back costs the reader no wait. A task that is carried out leaves that answer unread.
         const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
+        const mediaGuess = wantsNewMedia(displayPrompt);
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
           hasAttachments: Boolean(attachments?.length),
           hasProject: Boolean(canonicalProjectContext),
-          isBuildWork: startingHeavyBuild || startingHeavyJob || isBuildUpdate || isBuildAnswer || Boolean(resumeRunId) || Boolean(priorSite),
+          isBuildWork: mediaGuess || startingHeavyBuild || startingHeavyJob || isBuildUpdate || isBuildAnswer || Boolean(resumeRunId) || Boolean(priorSite),
         })
           ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress, {
               // The answer is shown as it is written, without waiting for the plan. If the plan makes this turn a build
@@ -3135,7 +3146,7 @@ const stopRequestedRunIdRef =
         let leadActed = false;
         // When this chat already holds a build, a message that the planner has not read within a few seconds is taken as a
         // change to that build. Waiting minutes for a model to say so made a one-word edit slower than the edit itself.
-        const buildInChat = !incognito && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
+        const buildInChat = !incognito && !mediaGuess && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
         const sooner = (plan: ReturnType<typeof requestPlan>): ReturnType<typeof requestPlan> => (buildInChat ? new Promise((resolve, reject) => {
           const timer = setTimeout(() => { earlyAnswer?.discard(); resolve(buildPlan(displayPrompt)); }, 5_000);
           plan.then(value => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error); });
@@ -3160,7 +3171,7 @@ plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !le
           if (planningUnavailable(planError) && !controller.signal.aborted) {
             // Planned once more, since only the plan can tell something to build from something to answer: a written answer
             // in its place would print an app's code at someone who asked for the app. It is shown when planning fails twice.
-            return requestPlan().catch((again: unknown) => { if (earlyAnswer && planningUnavailable(again) && !controller.signal.aborted) return writtenAnswerPlan(displayPrompt); throw again; });
+            return requestPlan().catch((again: unknown) => { if (earlyAnswer && planningUnavailable(again) && !controller.signal.aborted) return writtenAnswerPlan(displayPrompt, mediaGuess ? 'make' : undefined); throw again; });
           }
           const allowanceHeld = planError instanceof ApiError && (planError.status === 402 || planError.status === 429);
           if (!earlyAnswer || !allowanceHeld || controller.signal.aborted) {
@@ -3196,8 +3207,12 @@ const semanticSoftwareExecution =
     semanticPlan,
   );
 
+// The plan read the message as a wish for a picture, sound or video, in whatever language and words.
+const mediaWish = !explicitResume && !semanticSoftwareExecution && semanticPlan.dispatch === 'chat' ? semanticPlan.goalContract.media : undefined;
+
 const directResponse =
   explicitResume ||
+  mediaWish ||
   semanticSoftwareExecution
     ? ''
     : semanticPlan
@@ -3211,6 +3226,15 @@ const usePhase1Engine =
   semanticPlan.dispatch ===
     'chat' &&
   !directResponse;
+
+// The lists and pictures an answer that makes media works from, instead of whatever list the message already carried.
+const withPlannedMedia = async (wish: NonNullable<typeof mediaWish>) => {
+  const { plannedMedia } = await import('@/lib/video/workspace');
+  const kept = (attachments ?? []).filter(file => file.name !== PICTURE_INDEX_NAME);
+  const added = await plannedMedia(wish, displayPrompt, attachedFiles(attachments).attachedFiles ?? [], messages.flatMap(message => [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])]),
+    async () => (await import('@/lib/browserBuilder/buildPicture')).pictureOfChatBuild(buildChatRef.current));
+  return [...added, ...kept].slice(0, MAX_CHAT_ATTACHMENTS);
+};
 
 // Nothing is sent to the earlier build engine.
 const runSwarmBuild: boolean = false;
@@ -3342,7 +3366,9 @@ if (
               kind: needsCurrentSources || semanticPlan.goalContract.requiredCapabilities.includes('research.public-web')
                 ? 'source-backed' : 'standard',
             });
-            const looksAtVideo = Boolean(attachments?.some(file => file.name === VIDEO_INDEX_NAME || file.name === PICTURE_INDEX_NAME));
+            const answerFiles = mediaWish ? await withPlannedMedia(mediaWish) : attachments;
+            if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+            const looksAtVideo = Boolean(answerFiles?.some(file => file.name === VIDEO_INDEX_NAME || file.name === PICTURE_INDEX_NAME));
             const handlers = { signal: controller.signal, onProgress: (frame: Record<string, unknown>) => pushTerminalEvent('progress', frame),
               // The answer appears while it is written; the checked reply below replaces it.
               onPartial: (text: string, written?: boolean) => {
@@ -3358,7 +3384,7 @@ if (
                 // The whole answer is on screen: the waiting line goes now, not after photos and links.
                 if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
               } };
-            let sentAttachments = attachments;
+            let sentAttachments = answerFiles;
             let sentHistory = history;
             const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history: sentHistory, ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
             const askForAnswer = () => sendAnswerRequest().catch((answerError: unknown) => {
@@ -3390,7 +3416,7 @@ if (
                   if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text);
                 }, controller.signal),
                 ask: ({ note, attachments: closer }) => {
-                  sentAttachments = combinedEvidence(note, closer, attachments ?? []);
+                  sentAttachments = combinedEvidence(note, closer, answerFiles ?? []);
                   return askForAnswer();
                 },
                 onLooking: text => {
