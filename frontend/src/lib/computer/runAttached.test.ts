@@ -6,7 +6,7 @@ test('a picture sent with "use my Blender" reaches the agent, the program is alr
   const kept = new Map<string, string>();
   const define = (name: string, value: unknown) => Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
   define('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
-  define('window', { location: { origin: 'https://xroga.test' }, setTimeout, clearTimeout, addEventListener() {}, removeEventListener() {} });
+  define('window', { location: { origin: 'https://xroga.test' }, setTimeout, clearTimeout, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => true });
   define('document', { cookie: '', visibilityState: 'visible', documentElement: { dataset: {} }, addEventListener() {}, removeEventListener() {} });
   define('navigator', { onLine: true });
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??= 'sb_publishable_test_key';
