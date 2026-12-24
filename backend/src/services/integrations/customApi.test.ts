@@ -638,3 +638,20 @@ test('what an API wants beside the key goes with every call, is sealed with it, 
     assert.equal((await registerCustomApi(context, input)).keyRefused, true);
   } finally { setCustomApiTransportForTests(); }
 });
+
+test('in an API with hundreds of actions the one that was meant is among the few shown to the model', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx('77777777-7777-4777-8777-777777777777');
+  const paths: Record<string, unknown> = {};
+  const add = (path: string, summary: string) => { paths[path] = { get: { summary, responses: {} } }; };
+  for (let n = 0; n < 150; n += 1) add(`/part${n}/{id}/of-last/month${n}`, 'Returns the last month of the list, in the order of the account');
+  for (const deeper of ['sources', 'cards', 'discount', 'tax-ids', 'balance', 'devices', 'notes', 'emails', 'visits', 'tags', 'groups', 'files', 'calls']) add(`/customers/{customer}/customer-${deeper}`, `The ${deeper} of a customer of the account`);
+  add('/invoices', 'Returns invoices'); add('/customers', 'Returns customers');
+  setCustomApiTransportForTests(stubTransport({ status: 200, body: '{}' }).io);
+  try {
+    const api = await registerCustomApi(context, { name: 'Billing', baseUrl: 'https://api.example.com', specText: JSON.stringify({ openapi: '3.0.0', info: { title: 'x', version: '1' }, paths }), authStyle: 'none' });
+    const top = async (text: string) => (await customApiCandidates(context, 'read', text)).map(tool => tool.slug.replace(`CUSTOMAPI_${api.id}_`, ''));
+    assert.equal((await top('unpaid invoices of the last month'))[0], 'GET_INVOICES');
+    assert.equal((await top('show my latest customers'))[0], 'GET_CUSTOMERS');
+  } finally { setCustomApiTransportForTests(); }
+});

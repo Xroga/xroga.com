@@ -6,6 +6,7 @@
 //
 // The key is sealed by the CredentialVault at registration and opened only in executeCustomApiPlan, after the exact permit was
 // checked, the egress receipt written and the permit consumed. It never enters a plan, a card, a model prompt, a log or an error.
+import { rankIndex, wordsIn } from '../../ai/textRank.js';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { lookup } from 'node:dns/promises';
@@ -785,21 +786,26 @@ export async function customApiCandidates(context: TenantContext, mode: 'read' |
   if (!customApiEnabled()) return [];
   const rows = await storeFactory(requireTenantContext(context)).list();
   const wanted = new Set(wordsOf(text).map(singular));
-  const scored: Array<{ tool: XrogaConnectTool; score: number }> = [];
+  const offered: Array<{ row: CustomApiRow; op: CustomApiOperation; named: boolean }> = [];
   for (const row of rows) {
     if (row.revokedAt || (row.authStyle !== 'none' && !row.keyCiphertext)) continue;
     const nameWords = wordsOf(row.name).map(singular);
     const named = nameWords.length > 0 && nameWords.every(word => wanted.has(word));
-    for (const op of row.operations) {
-      if (op.consent === 'money' || (mode === 'read') !== (op.consent === 'read')) continue;
-      const words = new Set(wordsOf(op.key, op.path === '*' ? '' : op.path, op.summary).map(singular));
-      const score = [...wanted].filter(word => words.has(word)).length + (named ? 3 : 0);
-      scored.push({ score, tool: toolOf(row, op) });
-    }
+    for (const op of row.operations) if (op.consent !== 'money' && (mode === 'read') === (op.consent === 'read')) offered.push({ row, op, named });
   }
-  // With a single operation set there is nothing to rank; otherwise only operations that share a word with the request.
-  const relevant = scored.length <= limit ? scored : scored.filter(item => item.score > 0);
-  return relevant.sort((left, right) => right.score - left.score).slice(0, limit).map(item => item.tool);
+  // One API can hold hundreds of actions, of which only a few are shown to the model: a word that few of them have ("invoice")
+  // decides, not one that most of them have ("of", "list"), and the name of an action says more than its description.
+  const names = offered.map(({ op }) => new Set(wordsIn(`${op.key} ${op.path === '*' ? '' : op.path.replace(/\{[^}]*\}/g, ' ')}`.replace(/_/g, ' '))));
+  // Each word once, and the share of the name that was asked for counts: "customers" is a better answer to "my customers" than
+  // "customers/{id}/customer_sources", however often that one says it.
+  const score = new Map(offered.length < 2 ? [] : rankIndex(offered.map(({ op }, at) => [
+    { text: [...names[at]!].join(' '), weight: 3 }, { text: [...new Set(wordsIn(op.summary))].filter(word => !names[at]!.has(word)).join(' '), weight: 1 },
+  ]))(text).map(({ at, score: found, matched }) => [at, found * (0.5 + matched.filter(word => names[at]!.has(word)).length / Math.max(1, names[at]!.size))]));
+  // With a single operation set there is nothing to leave out; otherwise only operations that share a word with the request.
+  return offered.map((item, at) => ({ ...item, score: score.get(at) ?? 0 }))
+    .filter(item => offered.length <= limit || item.named || item.score > 0)
+    .sort((left, right) => Number(right.named) - Number(left.named) || right.score - left.score)
+    .slice(0, limit).map(item => toolOf(item.row, item.op));
 }
 
 /** Whether the request names the API a tool belongs to. */
