@@ -464,7 +464,7 @@ function repaint(THREE, stage, material, changes, seconds) {
 
 /**
  * A texture made in the browser, the same for the same seed and without a seam when it repeats: grain(THREE, 'wood',
- * { colour: '#9a6b42', repeat: [2, 1] }) gives { map, bumpMap, roughnessMap } for a material. Kinds: wood, weave, knit, leather, noise,
+ * { colour: '#9a6b42', repeat: [2, 1] }) gives { map, bumpMap } for a material. Kinds: wood, weave, knit, leather, noise,
  * brushed, carbon, stone, checker.
  */
 function grain(THREE, kind, options) {

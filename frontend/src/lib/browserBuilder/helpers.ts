@@ -7,9 +7,13 @@
  *  xroga-rest  a ready API over named database tables (the idea of Hasura's instant APIs)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
+ *  xroga-product  fair experiments, switches, error groups and survey scores
+ *  xroga-ai    tests, attacks, spending limits, caching and fallback for AI features
  */
 import type { BuildFiles } from './loop';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
+import { XROGA_AI } from './helpersAi';
+import { XROGA_PRODUCT } from './helpersProduct';
 
 const DATA = `
 async function fetchAll(url, options) {
@@ -628,6 +632,8 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-keys': { body: KEYS, names: ['keyProxy', 'proxyRequest'], global: 'xrogaKeys' },
   'xroga-3d': XROGA_3D,
   'xroga-motion': XROGA_MOTION,
+  'xroga-product': XROGA_PRODUCT,
+  'xroga-ai': XROGA_AI,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
 };
 
@@ -648,8 +654,8 @@ export function withHelpers(files: BuildFiles): BuildFiles {
   for (const [from, body] of Object.entries(files)) {
     if (!/\.(?:[cm]?[jt]sx?|html?)$/i.test(from)) continue;
     const page = /\.html?$/i.test(from);
-    const asked = page ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|3d|motion))\.js)["']/gi)
-      : body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|3d|motion)))(?:\.js)?["']/g);
+    const asked = page ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|3d|motion|product|ai))\.js)["']/gi)
+      : body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|3d|motion|product|ai)))(?:\.js)?["']/g);
     for (const match of asked) {
       const spec = match[1]!, helper = HELPERS[match[2]!.toLowerCase()]!;
       const parts = spec.startsWith('@/') ? ['src'] : spec.startsWith('/') ? [] : from.split('/').slice(0, -1);
