@@ -74,3 +74,30 @@ test('python names over several lines and in a list are followed, and an import 
   for (const target of ['app/a.py', 'app/b.py', 'app/c.py']) assert.deepEqual(dependents(repo, [target])[0]?.files, ['run.py'], target);
   assert.deepEqual(dependents([file('a.ts'), file('b.ts', "// import './a';")], ['a.ts']), []);
 });
+
+test('imports through the names a project gives its own folders and packages are followed, so a used file is not called unused', async () => {
+  const { unusedFiles } = await import('./codeMap.js');
+  const repo = [
+    file('tsconfig.json', '{\n  // where things are\n  "compilerOptions": { "baseUrl": ".", "paths": { "@ui/*": ["web/components/*"], "config": ["web/settings.ts"], }, },\n}'),
+    file('web/components/button.tsx', 'export const Button = 1;'), file('web/settings.ts', 'export const a = 1;'), file('web/helpers/money.ts', 'export const m = 1;'),
+    file('packages/core/package.json', '{"name":"@acme/core","main":"dist/index.js","exports":{".":"./dist/index.js","./tax":{"import":"./dist/tax/rate.js"}}}'),
+    file('packages/core/src/index.ts', "export * from './cart';"), file('packages/core/src/cart.ts', 'export const c = 1;'), file('packages/core/src/tax/rate.ts', 'export const r = 1;'),
+    file('packages/core/src/plan/list.ts', 'export const l = 1;'), file('packages/core/src/leftover.ts', 'export const z = 1;'),
+    file('web/main.tsx', "import { Button } from '@ui/button';\nimport { a } from 'config';\nimport { m } from 'web/helpers/money';\nimport { c } from '@acme/core';\nimport { r } from '@acme/core/tax';\nimport { l } from '@acme/core/plan/list';\nimport React from 'react';"),
+  ];
+  assert.deepEqual(unusedFiles(repo), ['packages/core/src/leftover.ts']);
+  for (const path of ['web/components/button.tsx', 'web/settings.ts', 'web/helpers/money.ts', 'packages/core/src/index.ts', 'packages/core/src/tax/rate.ts']) assert.deepEqual(dependents(repo, [path], 1), [{ target: path, files: ['web/main.tsx'] }], path);
+});
+
+test('in other languages a function kept inside its file that nobody names is listed, and one a framework calls is not', async () => {
+  const { unusedNames } = await import('./codeMap.js');
+  const names = (path: string, content: string) => unusedNames([file(path, content)]).map((one) => `${one.name}:${one.line}`);
+  assert.deepEqual(names('a.go', 'package a\n\nfunc main() { run() }\nfunc run() {}\nfunc old(x int) {}\nfunc Offered() {}\nfunc (c Cart) total() {}\n'), ['old:5']);
+  assert.deepEqual(names('a.rs', 'pub fn open() { used(); }\nfn used() {}\nfn left() {}\nimpl Display for A {\n    fn fmt() {}\n}\n#[test]\nfn checks() {}\n'), ['left:3']);
+  assert.deepEqual(names('A.java', 'class A {\n  public void go() { step(); }\n  private void step() {}\n  private List<String> forgotten(int a) { return null; }\n  @PostConstruct\n  private void begin() {}\n}\n'), ['forgotten:4']);
+  assert.deepEqual(names('a.php', '<?php\nfunction gone() {}\nclass B {\n  public function shown() { $this->used(); }\n  private function used() {}\n  private static function stale() {}\n}\n'), ['gone:2', 'stale:6']);
+  assert.deepEqual(names('A.cs', 'class A {\n  public void Go() { Step(); }\n  private void Step() {}\n  private async Task<int> Rest() { }\n}\n'), ['Rest:4']);
+  assert.deepEqual(names('A.kt', 'class A {\n  fun go() = step()\n  private fun step() = 1\n  private suspend fun rest(a: Int) = 2\n}\n'), ['rest:4']);
+  assert.deepEqual(names('a.swift', 'struct A {\n  func go() { step() }\n  private func step() {}\n  fileprivate func rest() {}\n}\n'), ['rest:4']);
+  assert.deepEqual(names('a.dart', 'class A {\n  void go() { _step(); }\n  void _step() {}\n  Future<int> _rest() async { return 1; }\n}\n'), ['_rest:4']);
+});

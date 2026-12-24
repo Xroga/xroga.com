@@ -7,6 +7,7 @@
 import { rankIndex } from './textRank.js';
 
 const NPM = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i;
+const PROJECT = /^[\w-][\w.-]*\/[\w.-]+$/;
 const EACH = 6_000;
 /** One file bigger than this is not opened: it is a bundle, not something to read. */
 const LARGEST = 1_500_000;
@@ -47,7 +48,7 @@ interface Listed { name: string; size: number }
 
 async function text(get: typeof fetch, address: string, largest = LARGEST): Promise<string> {
   try {
-    const response = await get(address, { signal: AbortSignal.timeout(10_000), redirect: 'error' });
+    const response = await get(address, { signal: AbortSignal.timeout(10_000), redirect: 'error', ...(address.startsWith('https://crates.io/') ? { headers: { 'User-Agent': 'Xroga package lookup' } } : {}) });
     return response.ok && Number(response.headers.get('content-length') ?? 0) <= largest ? await response.text() : '';
   } catch { return ''; }
 }
@@ -124,6 +125,65 @@ export function exportedNames(types: string): Set<string> {
   return names;
 }
 
+const GITHUB = /github(?:\.com[/:]|:)([\w.-]+\/[\w.-]+?)(?:\.git)?(?:[#/]|$)/;
+/** A heading underlined with signs, as reStructuredText writes it, becomes a heading that starts with #. */
+const headed = (log: string) => log.replace(/^(\S[^\n]*)\n(?:=|-|~|\^){3,}[ \t]*$/gm, '# $1');
+
+/** What a project says changed between two releases: its change log, or else its GitHub releases. */
+async function saidBetween(get: typeof fetch, { name, repo, folder, own }: { name: string; repo?: string; folder?: string; own?: string }, from: string, to: string): Promise<string> {
+  const files = ['CHANGELOG.md', 'CHANGES.md', 'HISTORY.md', 'CHANGES.rst', 'CHANGELOG.rst'];
+  const logs = await Promise.all([...(own ? [own] : []), ...(repo ? [...(folder ? [`${folder}/CHANGELOG.md`] : []), ...(own ? files.slice(0, 1) : files)].map((path) => `https://raw.githubusercontent.com/${repo}/HEAD/${path}`) : [])].map((address) => text(get, address)));
+  const said = logs.map((log) => changesBetween(headed(log), from, to)).find(Boolean) ?? '';
+  if (said || !repo) return said;
+  // Some projects write their changes only as GitHub releases.
+  try {
+    const releases = JSON.parse(await text(get, `https://api.github.com/repos/${repo}/releases?per_page=100`)) as Array<{ tag_name?: string; body?: string; prerelease?: boolean }>;
+    return changesBetween(releases.filter((release) => !release.prerelease && (!/@\d/.test(release.tag_name ?? '') || release.tag_name?.startsWith(`${name}@`))).map((release) => `# ${release.tag_name}\n${release.body ?? ''}`).join('\n'), from, to);
+  } catch { return ''; }
+}
+
+/** The GitHub project a Python package or a Rust crate names as its own. */
+async function projectOf(get: typeof fetch, registry: string, name: string): Promise<string | undefined> {
+  try {
+    if (registry === 'crates') return GITHUB.exec((JSON.parse(await text(get, `https://crates.io/api/v1/crates/${name}`, 8_000_000)) as { crate?: { repository?: string } }).crate?.repository ?? '')?.[1];
+    const { info } = JSON.parse(await text(get, `https://pypi.org/pypi/${name}/json`, 40_000_000)) as { info?: { project_urls?: Record<string, string>; home_page?: string } };
+    const named = Object.entries(info?.project_urls ?? {}).sort(([a], [b]) => Number(/source|repo|code|github/i.test(b)) - Number(/source|repo|code|github/i.test(a))).map(([, address]) => address);
+    return [...named, info?.home_page ?? ''].map((address) => GITHUB.exec(address)?.[1]).find((repo) => repo && !repo.startsWith('sponsors/'));
+  } catch { return undefined; }
+}
+
+/** What has to change to move a Python package or a public GitHub project of any language from one release to another. */
+async function upgradeElsewhere(get: typeof fetch, registry: string, line: string): Promise<string> {
+  const [, name = '', from = '', to = ''] = /^(\S+?)(?:==|\s+from\s+|\s+)[~^v]?(\d[\d.]*)\s*(?:to|->|→)?\s*[~^v]?(\d[\d.]*|latest)?$/i.exec(line.trim()) ?? [];
+  if (!name || !from) return 'Write an upgrade as "upgrade pypi <package> <version in use> to <version wanted>", or with owner/repository in place of the package.';
+  const wanted = to && to !== 'latest' ? to : undefined;
+  let start = from, end = wanted ?? 'its newest release', needs: string[] = [];
+  if (registry === 'pypi') {
+    let versions: string[] = [];
+    try { versions = Object.keys((JSON.parse(await text(get, `https://pypi.org/pypi/${name}/json`, 40_000_000)) as { releases?: Record<string, unknown> }).releases ?? {}).filter((version) => /^\d+(?:\.\d+)*$/.test(version)).sort(laterRelease); } catch { return `The releases of ${name} could not be read.`; }
+    const newest = (one: string) => (versions.includes(one) ? one : versions.filter((version) => version.startsWith(`${one}.`)).at(-1));
+    const [first, last] = [newest(from), wanted ? newest(wanted) : versions.at(-1)];
+    if (!first || !last) return `${name} has no release ${first ? wanted : from}. Its newest is ${versions.at(-1) ?? 'not known'}.`;
+    [start, end] = [first, last];
+    const about = async (version: string) => {
+      try {
+        const { info } = JSON.parse(await text(get, `https://pypi.org/pypi/${name}/${version}/json`, 8_000_000)) as { info?: { requires_python?: string; requires_dist?: string[] } };
+        const uses = (info?.requires_dist ?? []).filter((one) => !/extra\s*==/.test(one)).map((one) => /^([\w.-]+)(?:\[[^\]]*\])?\s*(.*)$/.exec(one.split(';')[0]!.trim())!).filter(Boolean);
+        return { Python: info?.requires_python || 'any', ...Object.fromEntries(uses.map(([, key, range]) => [key!.toLowerCase().replace(/[-_.]+/g, '-'), range!.replace(/[()]/g, '') || 'any'])) } as Record<string, string>;
+      } catch { return undefined; }
+    };
+    const [old, now] = await Promise.all([about(start), about(end)]);
+    if (old && now) needs = Object.keys({ ...old, ...now }).filter((key) => old[key] !== now[key]).map((key) => `${key} ${old[key] ?? 'not needed'} → ${now[key] ?? 'not needed'}`);
+  }
+  const repo = registry === 'github' ? name : await projectOf(get, registry, name);
+  const said = await saidBetween(get, { name, repo }, start, wanted ?? (/^\d/.test(end) ? end : '99999'));
+  return [
+    `Moving ${name} from ${start} to ${end} (material only):`,
+    needs.length ? `What it needs changes: ${needs.join('; ')}.` : '',
+    said ? `Its change log between them:\n${said}` : `Its change log says nothing readable between these releases. Look up its migration guide with "web: ${name} ${from} to ${wanted ?? 'latest'} migration guide".`,
+  ].filter(Boolean).join('\n');
+}
+
 /** What has to change to move from one release of an npm package to another, from what the package itself publishes. */
 async function upgrade(get: typeof fetch, line: string): Promise<string> {
   const [, name = '', from = '', to = ''] = /^(\S+?)(?:\s+from)?\s+[~^v]?(\d[\d.]*)\s*(?:to|->|→)?\s*[~^v]?(\d[\d.]*|latest)?$/i.exec(line.trim()) ?? [];
@@ -137,7 +197,7 @@ async function upgrade(get: typeof fetch, line: string): Promise<string> {
   const start = newest(from), end = !to || to === 'latest' ? found['dist-tags']?.latest : newest(to);
   if (!start || !end) return `${name} has no release ${start ? to : from}. Its newest is ${found['dist-tags']?.latest ?? 'not known'}.`;
   const repository = typeof found.repository === 'string' ? { url: found.repository } : found.repository;
-  const repo = /github(?:\.com[/:]|:)([\w.-]+\/[\w.-]+?)(?:\.git)?(?:[#/]|$)/.exec(repository?.url ?? '')?.[1];
+  const repo = GITHUB.exec(repository?.url ?? '')?.[1];
   const folder = repository?.directory?.replace(/^\.?\/|\/$/g, '');
   const types = async (version: string) => {
     let files: Listed[] = [];
@@ -145,16 +205,8 @@ async function upgrade(get: typeof fetch, line: string): Promise<string> {
     const main = files.map((file) => file.name).filter((file) => /^\/(?:(?:dist|types|lib|build)\/)*(?:index|main)\.d\.[mc]?ts$/i.test(file)).sort((a, b) => a.length - b.length)[0];
     return main ? exportedNames(await text(get, `https://cdn.jsdelivr.net/npm/${name}@${version}${main}`)) : undefined;
   };
-  const [before, after, ...logs] = await Promise.all([types(start), types(end), text(get, `https://cdn.jsdelivr.net/npm/${name}@${end}/CHANGELOG.md`),
-    ...(repo ? [...(folder ? [`${folder}/CHANGELOG.md`] : []), 'CHANGELOG.md'].map((path) => text(get, `https://raw.githubusercontent.com/${repo}/HEAD/${path}`)) : [])]);
-  let said = logs.map((log) => changesBetween(log, start, to && to !== 'latest' ? to : end)).find(Boolean) ?? '';
-  if (!said && repo) {
-    // Some projects write their changes only as GitHub releases.
-    try {
-      const releases = JSON.parse(await text(get, `https://api.github.com/repos/${repo}/releases?per_page=100`)) as Array<{ tag_name?: string; body?: string; prerelease?: boolean }>;
-      said = changesBetween(releases.filter((release) => !release.prerelease && (!/@\d/.test(release.tag_name ?? '') || release.tag_name?.startsWith(`${name}@`))).map((release) => `# ${release.tag_name}\n${release.body ?? ''}`).join('\n'), start, to && to !== 'latest' ? to : end);
-    } catch { /* told below */ }
-  }
+  const [before, after, said] = await Promise.all([types(start), types(end),
+    saidBetween(get, { name, repo, folder, own: `https://cdn.jsdelivr.net/npm/${name}@${end}/CHANGELOG.md` }, start, to && to !== 'latest' ? to : end)]);
   const differs = (kind: 'peerDependencies' | 'engines') => {
     const [old, now] = [found.versions?.[start]?.[kind] ?? {}, found.versions?.[end]?.[kind] ?? {}];
     return Object.keys({ ...old, ...now }).filter((key) => old[key] !== now[key]).map((key) => `${key} ${old[key] ?? 'not needed'} → ${now[key] ?? 'not needed'}`);
@@ -171,12 +223,12 @@ async function upgrade(get: typeof fetch, line: string): Promise<string> {
   ].filter(Boolean).join('\n');
 }
 
-const CODE = /\.(?:[mc]?[jt]s|[jt]sx|py|vue|svelte)$/i, NOT_READ = /\.min\.|\.d\.[mc]?ts$|(^|\/)(?:node_modules|tests?|__tests__|umd|examples?|benchmarks?)\//i;
+const CODE = /\.(?:[mc]?[jt]s|[jt]sx|py|pyx|vue|svelte|go|rs|rb|php|java|kts?|scala|cs|swift|dart|exs?|lua|c|h|cc|cpp|hpp|m)$/i, NOT_READ = /\.min\.|\.d\.[mc]?ts$|_test\.(?:go|py|dart)$|(^|\/)(?:node_modules|tests?|spec|__tests__|umd|examples?|benchmarks?|benches|docs?|docs_src|vendor)\//i;
 
 /** The places in one file that hold what was asked, each with the lines around it; lines that make the thing come before lines that use it. */
 export function linesAbout(body: string, wanted: string, around = 14): Array<{ line: number; code: string; makes: boolean }> {
   const lines = body.split('\n'), low = wanted.toLowerCase();
-  const name = /^[\w$]+$/.test(wanted) ? new RegExp(`(?:function\\*?|class|const|let|var|def|interface|type|enum)\\s+${wanted.replace(/\$/g, '\\$&')}(?![\\w$])|^\\s*(?:async\\s+|static\\s+|#)*${wanted.replace(/\$/g, '\\$&')}\\s*[(=:]`) : undefined;
+  const name = /^[\w$]+$/.test(wanted) ? new RegExp(`(?:function\\*?|class|const|let|var|def|interface|type|enum|func(?:\\s*\\([^)]*\\))?|fn|fun|struct|trait|module|protocol|object|record|macro_rules!)\\s+${wanted.replace(/\$/g, '\\$&')}(?![\\w$])|^\\s*(?:async\\s+|static\\s+|#)*${wanted.replace(/\$/g, '\\$&')}\\s*[(=:]`) : undefined;
   const found: Array<{ line: number; code: string; makes: boolean }> = [];
   let shownTo = -1;
   lines.forEach((line, at) => {
@@ -195,22 +247,25 @@ export function linesAbout(body: string, wanted: string, around = 14): Array<{ l
  * How a package works inside, at the version in use: the places in its published code that hold a name or the words of an
  * error (the question of Context7's code tools, MIT; answered here from the published files, no code copied).
  */
-async function sourceAbout(get: typeof fetch, line: string): Promise<string> {
+async function sourceAbout(get: typeof fetch, line: string, registry = 'npm'): Promise<string> {
   const [, asked = '', wanted = ''] = /^(\S+)\s+["'`]?(.+?)["'`]?$/.exec(line.trim()) ?? [];
-  const [, name = asked, pinned] = /^(@?[^@]+)@[~^]?([\w.+-]+)$/.exec(asked) ?? [];
-  if (!NPM.test(name) || name.length > 214 || wanted.length < 2) return '';
+  const [, name = asked, pinned] = /^(@?[^@=]+)(?:@|==)[~^]?([\w.+-]+)$/.exec(asked) ?? [];
+  if (!(registry === 'github' ? PROJECT : NPM).test(name) || name.length > 214 || wanted.length < 2) return '';
+  const project = registry === 'github' ? name : registry === 'npm' ? undefined : await projectOf(get, registry, name);
+  if (registry !== 'npm' && !project) return `The project page of ${name} names no public GitHub repository, so its code was not read. Look it up with "web: ${name} ${wanted}".`;
+  const place = project ? `gh/${project}` : `npm/${name}`, short = name.split('/').at(-1)!.toLowerCase().replace(/[-.]/g, '_');
   // jsDelivr resolves "18" or "latest" to the release it names.
   const version = pinned ?? 'latest';
   let files: Listed[] = [], release = version;
   try {
-    const exact = JSON.parse(await text(get, `https://data.jsdelivr.com/v1/packages/npm/${name}/resolved?specifier=${encodeURIComponent(version)}`)) as { version?: string };
+    const exact = JSON.parse(await text(get, `https://data.jsdelivr.com/v1/packages/${place}/resolved?specifier=${encodeURIComponent(version)}`)) as { version?: string };
     if (!exact.version) return `No version ${version} of ${name} was found, so its code was not read.`;
     release = exact.version;
-    files = (JSON.parse(await text(get, `https://data.jsdelivr.com/v1/packages/npm/${name}@${release}?structure=flat`, 20_000_000)) as { files?: Listed[] }).files ?? [];
-  } catch { return `The code of ${name} could not be read.`; }
+    files = (JSON.parse(await text(get, `https://data.jsdelivr.com/v1/packages/${place}@${release}?structure=flat`, 20_000_000)) as { files?: Listed[] }).files ?? [];
+  } catch { return `The code of ${name}${project && project !== name ? ` (${project})` : ''} could not be read at ${version}.`; }
   const code = files.filter((file) => typeof file?.name === 'string' && file.size <= LARGEST && CODE.test(file.name) && !NOT_READ.test(file.name));
   // The same module is often shipped twice; the code as written comes first, then modules, then the older format.
-  const kind = (path: string) => (/^\/src\//.test(path) ? 0 : /\.mjs$|\/(?:esm?|module)\//.test(path) ? 1 : /\.cjs$|\/cjs\//.test(path) ? 3 : 2);
+  const kind = (path: string) => (/^\/src\//.test(path) || (project && path.toLowerCase().replace(/[-.]/g, '_').includes(`/${short}/`)) ? 0 : /\.mjs$|\/(?:esm?|module)\//.test(path) ? 1 : /\.cjs$|\/cjs\//.test(path) ? 3 : 2);
   code.sort((a, b) => kind(a.name) - kind(b.name) || a.size - b.size);
   const hits: Array<{ file: string; line: number; code: string; makes: boolean }> = [], bodies = new Set<string>();
   let at = 0, read = 0;
@@ -221,7 +276,7 @@ async function sourceAbout(get: typeof fetch, line: string): Promise<string> {
     while (at < code.length && read < 12_000_000 && Date.now() < until && !enough()) {
       const file = code[at++]!;
       read += file.size;
-      const body = await text(get, `https://cdn.jsdelivr.net/npm/${name}@${release}${file.name.split('/').map(encodeURIComponent).join('/')}`);
+      const body = await text(get, `https://cdn.jsdelivr.net/${place}@${release}${file.name.split('/').map(encodeURIComponent).join('/')}`);
       for (const hit of linesAbout(body, wanted)) if (!bodies.has(hit.code)) { bodies.add(hit.code); hits.push({ file: file.name, ...hit }); }
     }
   }));
@@ -239,6 +294,10 @@ async function sourceAbout(get: typeof fetch, line: string): Promise<string> {
 export async function readPackageDocs(wanted: readonly string[], get: typeof fetch = fetch): Promise<string> {
   const read = async (line: string) => {
     const moving = /^upgrade[ :]+(?:npm[ :]+)?(\S+\s.+)$/i.exec(line);
+    const elsewhere = /^(upgrade|source)[ :]+(?:(pypi|pip|python|crates?|cargo|github|go)[ :]+)?(?:https?:\/\/)?(?:github\.com\/)?(\S+\s.+)$/i.exec(line);
+    // "owner/repository" is a public GitHub project of any language; a scoped npm name begins with @.
+    const registry = !elsewhere ? undefined : PROJECT.test(elsewhere[3]!.split(/[@\s]/)[0]!) ? 'github' : /^(?:pypi|pip|python)$/i.test(elsewhere[2] ?? '') ? 'pypi' : /^c/i.test(elsewhere[2] ?? '') ? 'crates' : undefined;
+    if (elsewhere && registry) return elsewhere[1]!.toLowerCase() === 'source' ? sourceAbout(get, elsewhere[3]!, registry) : upgradeElsewhere(get, registry, elsewhere[3]!);
     if (moving) return upgrade(get, moving[1]!);
     const inside = /^source[ :]+(?:npm[ :]+)?(\S+\s.+)$/i.exec(line);
     if (inside) return sourceAbout(get, inside[1]!);

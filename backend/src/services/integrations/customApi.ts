@@ -23,8 +23,12 @@ import { admitPublicTarget, boundedPublicGet, publicHttpsUrl } from '../../secur
 import type { PublicResolver } from '../../security/boundedPublicGet.js';
 import { runtimeCredentialVault } from './credentialVaultRuntime.js';
 import { ComposioClientError, type XrogaConnectTool } from './composioClient.js';
+import { pauseFor, waitBeforeAskingAgain } from './askAgain.js';
+import { withoutHiddenText } from '../../ai/hiddenText.js';
 import { ASKS, MONEY } from './standingConsent.js';
 import type { BusinessActionPlan } from './businessAction.js';
+import { parseExactJson, withExactNumbers } from './exactJson.js';
+import { DESCRIBE_YOURSELF, GIVE_BACK, UNDESCRIBED, graphqlBody, graphqlOperations, looksLikeGraphql, openGraphqlAnswer, type GraphqlCall, type GraphqlOperation } from './customApiGraphql.js';
 
 export const CUSTOM_API_TOOLKIT_PREFIX = 'customapi_';
 const MAX_OPERATIONS = 1000;
@@ -33,14 +37,16 @@ const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
 const CALL_TIMEOUT_MS = 60_000;
 const MAX_REDIRECTS = 5;
-export const MAX_CUSTOM_API_CANDIDATES = 4;
+export const MAX_CUSTOM_API_CANDIDATES = 12;
 
 export type CustomApiAuthStyle = 'bearer' | 'header' | 'query' | 'basic' | 'oauth2' | 'none';
 export type CustomApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 /** How an operation is treated in chat: see RFC-005. "money" operations are never offered in this stage. */
 export type CustomApiConsent = 'read' | 'everyday' | 'asks' | 'money';
-export interface CustomApiParameter { name: string; in: 'path' | 'query' | 'header'; required: boolean; description?: string; schema?: unknown }
-export type CustomApiMediaType = 'application/json' | 'application/x-www-form-urlencoded' | 'text/plain';
+export interface CustomApiParameter { name: string; in: 'path' | 'query' | 'header'; required: boolean; description?: string; schema?: unknown;
+  /** How a list or an object is written in the address, where the description says so. Without it a list repeats the name. */
+  style?: 'comma' | 'space' | 'pipe' | 'deep' | 'json' }
+export type CustomApiMediaType = 'application/json' | 'application/x-www-form-urlencoded' | 'multipart/form-data' | 'text/plain';
 export interface CustomApiOperation {
   /** Upper-case words, unique within the API; the end of the tool slug. */
   key: string;
@@ -51,6 +57,8 @@ export interface CustomApiOperation {
   summary: string;
   parameters: CustomApiParameter[];
   body?: { required: boolean; schema?: unknown; mediaType?: CustomApiMediaType };
+  /** One field of a GraphQL API. The path is empty then: every call goes to the address itself, and body.schema holds the arguments. */
+  graphql?: GraphqlCall;
   consent: CustomApiConsent;
   actionClass: ActionClass;
 }
@@ -139,6 +147,54 @@ function resolveSchema(schema: unknown, spec: Json, depth = 0, seen: Set<string>
   return out;
 }
 
+/** How the description wants a list or an object written: OpenAPI 3 style and explode, Swagger 2 collectionFormat. */
+function parameterStyle(param: Json): CustomApiParameter['style'] {
+  if (isRecord(param.content)) return 'json';
+  if (typeof param.type === 'string') { // Swagger 2, where a list is written with commas unless something else is said.
+    if (param.type !== 'array') return undefined;
+    return param.collectionFormat === 'multi' ? undefined : param.collectionFormat === 'ssv' ? 'space' : param.collectionFormat === 'pipes' ? 'pipe' : 'comma';
+  }
+  if (param.style === 'deepObject') return 'deep';
+  if (param.explode === true) return undefined;
+  if (param.style === 'spaceDelimited') return 'space';
+  if (param.style === 'pipeDelimited') return 'pipe';
+  return param.explode === false || param.in !== 'query' ? 'comma' : undefined;
+}
+
+/**
+ * The start of every request. A person often gives only the host, while the description says that the API begins at /v1, and then
+ * every request would miss. The path is taken from the description only for the same host; another host is never followed.
+ */
+export function baseWithSpecPath(base: URL, specText: string | undefined): string {
+  const typed = base.href.replace(/\/+$/, '');
+  if (base.pathname !== '/' || !specText?.trim()) return typed;
+  const spec = readSpec(specText);
+  if (!isRecord(spec)) return typed;
+  const named = spec.swagger === '2.0'
+    ? [typeof spec.host === 'string' && spec.host !== base.host ? undefined : spec.basePath]
+    : (Array.isArray(spec.servers) ? spec.servers : []).map(server => {
+      if (!isRecord(server) || typeof server.url !== 'string') return undefined;
+      const variables = isRecord(server.variables) ? server.variables : {};
+      return server.url.replace(/\{([^}]+)\}/g, (whole, name: string) => { const one = variables[name]; return isRecord(one) && one.default !== undefined ? String(one.default) : whole; });
+    });
+  for (const one of named) {
+    if (typeof one !== 'string' || /[{}?#\\]/.test(one)) continue;
+    try {
+      const url = new URL(one, base);
+      if (url.origin === base.origin && url.pathname !== '/') return publicHttpsUrl(url.href).href.replace(/\/+$/, '');
+    } catch { /* not an address */ }
+  }
+  return typed;
+}
+
+function readSpec(text: string): unknown {
+  try { return JSON.parse(text); } catch {
+    // YAML through the yaml library; few aliases, so a crafted file cannot expand without bound.
+    try { return parseYaml(text, { maxAliasCount: 100, prettyErrors: false }); } catch { return undefined; }
+  }
+}
+const isFile = (schema: unknown) => isRecord(schema) && (schema.type === 'file' || schema.format === 'binary' || typeof schema.contentMediaType === 'string');
+
 const METHODS: CustomApiMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const GENERIC: Array<Omit<CustomApiOperation, 'consent' | 'actionClass'>> = [
   { key: 'GET_REQUEST', method: 'GET', path: '*', summary: 'Read data from a path of this API', parameters: [] },
@@ -146,6 +202,26 @@ const GENERIC: Array<Omit<CustomApiOperation, 'consent' | 'actionClass'>> = [
   { key: 'UPDATE_REQUEST', method: 'PATCH', path: '*', summary: 'Change something at a path of this API', parameters: [], body: { required: false } },
   { key: 'DELETE_REQUEST', method: 'DELETE', path: '*', summary: 'Delete something at a path of this API', parameters: [] },
 ];
+
+/** A name no other operation of this API has. */
+function freeKey(wanted: string, method: string, used: Set<string>): string {
+  let key = wanted.slice(0, 56).replace(/_+$/, '') || method;
+  for (let n = 2; used.has(key); n += 1) key = `${key.slice(0, 54)}_${n}`;
+  used.add(key);
+  return key;
+}
+
+/** A GraphQL query is a read by the rules of GraphQL; a mutation is classed by its own words, like any other change. */
+function fromGraphql(found: readonly GraphqlOperation[]): CustomApiOperation[] {
+  const used = new Set<string>();
+  return found.slice(0, MAX_OPERATIONS).map(({ name, description, call, schema, required }) => ({
+    key: freeKey(wordsOf(name).join('_'), call.kind.toUpperCase(), used), method: 'POST' as const, path: '', parameters: [],
+    summary: plain(description, 160) || wordsOf(name).join(' ').toLowerCase() || name, body: { required, schema, mediaType: 'application/json' as const }, graphql: call,
+    // A change that is not described, or that can hold other changes, does not say what it does, so it asks.
+    ...(call.kind === 'mutation' && (!call.field || call.open) && classifyCustomOperation('POST', wordsOf(name, plain(description, 160))).consent !== 'money' ? { consent: 'asks' as const, actionClass: 'ADMINISTRATIVE_HIGH_RISK' as const }
+      : classifyCustomOperation(call.kind === 'query' ? 'GET' : 'POST', wordsOf(name, plain(description, 160)))),
+  }));
+}
 
 /** The operations of an OpenAPI 3 or Swagger 2 spec (JSON), or four generic ones without a spec. At most 60 are kept. */
 export function parseCustomApiSpec(specText: string | undefined): { operations: CustomApiOperation[]; specDigest: string } {
@@ -155,13 +231,11 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
     return { specDigest, operations: GENERIC.map(op => ({ ...op, ...classifyCustomOperation(op.method, wordsOf(op.key)) })) };
   }
   if (Buffer.byteLength(text) > MAX_SPEC_BYTES) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
-  let spec: unknown;
-  try { spec = JSON.parse(text); } catch {
-    // YAML through the yaml library; few aliases, so a crafted file cannot expand without bound.
-    try { spec = parseYaml(text, { maxAliasCount: 100, prettyErrors: false }); } catch { spec = undefined; }
-  }
+  const spec = readSpec(text);
+  const graphql = graphqlOperations(spec);
+  if (graphql?.length) return { specDigest, operations: fromGraphql(graphql) };
   if (!isRecord(spec) || (typeof spec.openapi !== 'string' && spec.swagger !== '2.0') || !isRecord(spec.paths)) {
-    throw fail('The API description must be an OpenAPI or Swagger file (JSON or YAML).', 'CUSTOM_API_SPEC_INVALID');
+    throw fail('The API description must be an OpenAPI or Swagger file (JSON or YAML), or what a GraphQL API says about itself (JSON).', 'CUSTOM_API_SPEC_INVALID');
   }
   const operations: CustomApiOperation[] = [];
   const used = new Set<string>();
@@ -173,16 +247,20 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
       if (!isRecord(op) || op.deprecated === true || operations.length >= MAX_OPERATIONS) continue;
       const parameters: CustomApiParameter[] = [];
       let swaggerBody: Json | undefined;
+      const formFields: Json[] = [];
       for (const raw of [...shared, ...(Array.isArray(op.parameters) ? op.parameters : [])].slice(0, 40)) {
         const param = resolveSchema(raw, spec) as Json;
         if (!isRecord(param) || typeof param.name !== 'string' || !/^[A-Za-z0-9_.-]{1,100}$/.test(param.name)) continue;
         if (param.in === 'body') { swaggerBody = param; continue; }
+        if (param.in === 'formData') { formFields.push(param); continue; }
         if (param.in !== 'path' && param.in !== 'query' && param.in !== 'header') continue;
         if (param.in === 'header' && (FORBIDDEN_HEADERS.test(param.name) || /^authorization$/i.test(param.name))) continue;
         if (param.name === 'requestBody' || parameters.some(existing => existing.name === param.name)) continue;
         parameters.push({ name: param.name, in: param.in, required: param.in === 'path' || param.required === true,
           ...(plain(param.description, 200) ? { description: plain(param.description, 200) } : {}),
-          schema: resolveSchema(param.schema ?? (param.type ? { type: param.type } : { type: 'string' }), spec) });
+          ...(parameterStyle(param) ? { style: parameterStyle(param) } : {}),
+          schema: resolveSchema(param.schema ?? (isRecord(param.content) ? (Object.values(param.content).find(isRecord) as Json | undefined)?.schema : undefined)
+            ?? (param.type ? { type: param.type, ...(param.items ? { items: param.items } : {}), ...(param.enum ? { enum: param.enum } : {}) } : { type: 'string' }), spec) });
       }
       if ([...path.matchAll(/\{([^}]+)\}/g)].some(match => !parameters.some(param => param.in === 'path' && param.name === match[1]))) continue;
       let body: CustomApiOperation['body'];
@@ -192,16 +270,25 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
         const jsonType = Object.keys(content).find(type => /^application\/(?:[\w.+-]*\+)?json\b/i.test(type) || type === '*/*');
         const mediaType: CustomApiMediaType | undefined = jsonType ? 'application/json'
           : content['application/x-www-form-urlencoded'] ? 'application/x-www-form-urlencoded'
-          : content['multipart/form-data'] ? 'application/x-www-form-urlencoded'
+          : content['multipart/form-data'] ? 'multipart/form-data'
           : Object.keys(content).some(type => type.startsWith('text/')) ? 'text/plain' : undefined;
         if (!mediaType) continue; // Files and other binary bodies are not sent from chat.
         const media = content[jsonType ?? (mediaType === 'text/plain' ? Object.keys(content).find(type => type.startsWith('text/'))! : content['application/x-www-form-urlencoded'] ? 'application/x-www-form-urlencoded' : 'multipart/form-data')];
-        body = { required: requestBody.required === true, schema: isRecord(media) ? media.schema ?? {} : {}, mediaType };
+        const schema = isRecord(media) && isRecord(media.schema) ? media.schema : {};
+        // A file that must be there cannot be given from chat; the other fields of a form can.
+        if (mediaType === 'multipart/form-data' && Array.isArray(schema.required) && schema.required.some(name => isRecord(schema.properties) && isFile(schema.properties[String(name)]))) continue;
+        body = { required: requestBody.required === true, schema, mediaType };
+      } else if (method !== 'GET' && formFields.length) {
+        if (formFields.some(field => field.required === true && isFile(field))) continue;
+        const takes = [op.consumes, spec.consumes].find(Array.isArray) ?? [];
+        body = { required: formFields.some(field => field.required === true),
+          schema: { type: 'object', required: formFields.filter(field => field.required === true).map(field => field.name),
+            properties: Object.fromEntries(formFields.filter(field => !isFile(field)).map(field => [field.name, { type: field.type ?? 'string', ...(field.items ? { items: field.items } : {}),
+              ...(field.enum ? { enum: field.enum } : {}), ...(plain(field.description, 200) ? { description: plain(field.description, 200) } : {}) }])) },
+          mediaType: takes.includes('multipart/form-data') && !takes.includes('application/x-www-form-urlencoded') ? 'multipart/form-data' : 'application/x-www-form-urlencoded' };
       } else if (method !== 'GET' && swaggerBody) body = { required: swaggerBody.required === true, schema: swaggerBody.schema ?? {}, mediaType: 'application/json' };
       const operationId = typeof op.operationId === 'string' ? op.operationId : '';
-      let key = (wordsOf(operationId).join('_') || [method, ...wordsOf(path)].join('_')).slice(0, 56).replace(/_+$/, '') || method;
-      for (let n = 2; used.has(key); n += 1) key = `${key.slice(0, 54)}_${n}`;
-      used.add(key);
+      const key = freeKey(wordsOf(operationId).join('_') || [method, ...wordsOf(path)].join('_'), method, used);
       const summary = plain(op.summary, 160) || plain(op.description, 160) || wordsOf(operationId || `${method} ${path}`).join(' ').toLowerCase();
       operations.push({ key, method, path, summary, parameters, ...(body ? { body } : {}),
         ...classifyCustomOperation(method, wordsOf(operationId, path, plain(op.summary, 160))) });
@@ -220,6 +307,7 @@ export function customOperationSchema(op: CustomApiOperation): Record<string, un
       ...(op.body ? { requestBody: { type: 'object', description: 'JSON body' } } : {}),
     } };
   }
+  if (op.graphql) return isRecord(op.body?.schema) ? op.body.schema : { type: 'object' };
   const properties: Json = {};
   for (const param of op.parameters) properties[param.name] = { ...(isRecord(param.schema) ? param.schema : {}), ...(param.description ? { description: param.description } : {}) };
   if (op.body) properties.requestBody = isRecord(op.body.schema) ? op.body.schema : {};
@@ -232,12 +320,42 @@ export function customOperationSchema(op: CustomApiOperation): Record<string, un
 
 export interface CustomApiRequest { url: URL; method: CustomApiMethod; body?: Buffer; contentType?: string; headers: Record<string, string> }
 const scalar = (value: unknown): value is string | number | boolean =>
-  (typeof value === 'string' && value.length <= 2000) || (typeof value === 'number' && Number.isFinite(value)) || typeof value === 'boolean';
+  typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value)) || typeof value === 'boolean';
+
+const JOINED = { comma: ',', space: ' ', pipe: '|' } as const;
+/** The name and value pairs of one query parameter, written the way the API describes it. */
+function queryPairs(name: string, value: unknown, style: CustomApiParameter['style']): Array<[string, string]> | undefined {
+  if (style === 'json' && !scalar(value)) return [[name, JSON.stringify(value)]];
+  if (scalar(value)) return [[name, String(value)]];
+  if (Array.isArray(value)) {
+    if (!value.every(scalar)) return undefined;
+    return style === 'comma' || style === 'space' || style === 'pipe' ? [[name, value.join(JOINED[style])]] : value.map(item => [style === 'deep' ? `${name}[]` : name, String(item)]);
+  }
+  if (!isRecord(value)) return undefined;
+  const entries = Object.entries(value).filter(([, item]) => item !== undefined && item !== null);
+  if (style !== 'deep') return entries.every(([, item]) => scalar(item)) ? entries.map(([key, item]) => [key, String(item)]) : undefined;
+  const pairs = entries.map(([key, item]) => queryPairs(`${name}[${key}]`, item, 'deep'));
+  return pairs.every(pair => pair !== undefined) ? pairs.flat() as Array<[string, string]> : undefined;
+}
+
+/** The fields of a form; a list repeats its name and anything deeper is sent as JSON. */
+const formPairs = (body: Json): Array<[string, string]> => Object.entries(body).flatMap(([name, value]): Array<[string, string]> =>
+  value === undefined || value === null ? [] : Array.isArray(value) && value.every(scalar) ? value.map(item => [name, String(item)])
+    : [[name, scalar(value) ? String(value) : JSON.stringify(value)]]);
 
 /** One request from declared parameters only. The final URL must keep the base URL's origin and path. */
 export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, args: Record<string, unknown>): CustomApiRequest {
   if (!isRecord(args)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
   const base = publicHttpsUrl(baseUrl);
+  if (op.graphql) {
+    const schema = isRecord(op.body?.schema) ? op.body.schema : {};
+    const asked = graphqlBody(op.graphql, withExactNumbers(args, schema), Array.isArray(schema.required) ? schema.required.map(String) : []);
+    // Where the name of a change does not say that it moves money, the words inside it do.
+    if (!asked || (op.graphql.kind === 'mutation' && (!op.graphql.field || op.graphql.open) && wordsOf(String(args[GIVE_BACK])).some(isMoney))) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+    const body = Buffer.from(JSON.stringify(asked));
+    if (body.length > MAX_BODY_BYTES) throw fail('The request is too large (more than 1 MB).', 'CUSTOM_API_BODY_TOO_LARGE');
+    return { url: base, method: op.method, headers: {}, body, contentType: 'application/json' };
+  }
   const basePath = base.pathname.replace(/\/+$/, '');
   const allowed = op.path === '*' ? new Set(['path', 'query', ...(op.body ? ['requestBody'] : [])])
     : new Set([...op.parameters.map(param => param.name), ...(op.body ? ['requestBody'] : [])]);
@@ -252,9 +370,10 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
     path = args.path;
     if (args.query !== undefined) {
       if (!isRecord(args.query)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
-      for (const [name, value] of Object.entries(args.query).slice(0, 30)) {
-        if (!/^[A-Za-z0-9_.\-[\]]{1,100}$/.test(name) || !scalar(value)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
-        query.push([name, String(value)]);
+      for (const [name, value] of Object.entries(args.query)) {
+        const pairs = /^[A-Za-z0-9_.\-[\]]{1,100}$/.test(name) ? queryPairs(name, value, 'deep') : undefined;
+        if (!pairs) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+        query.push(...pairs);
       }
     }
   } else {
@@ -272,9 +391,9 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
         continue;
       }
       if (param.in !== 'query') continue;
-      if (Array.isArray(value) && value.length <= 30 && value.every(scalar)) value.forEach(item => query.push([param.name, String(item)]));
-      else if (scalar(value)) query.push([param.name, String(value)]);
-      else throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+      const pairs = queryPairs(param.name, value, param.style);
+      if (!pairs) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+      query.push(...pairs);
     }
   }
   const url = new URL(base.origin + basePath + path);
@@ -289,17 +408,18 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
     const mediaType = op.body.mediaType ?? 'application/json';
     if (mediaType === 'application/x-www-form-urlencoded') {
       if (!isRecord(args.requestBody)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
-      const form = new URLSearchParams();
-      for (const [name, value] of Object.entries(args.requestBody)) {
-        if (Array.isArray(value) && value.every(scalar)) value.forEach(item => form.append(name, String(item)));
-        else if (scalar(value)) form.append(name, String(value));
-        else if (value !== undefined && value !== null) form.append(name, JSON.stringify(value));
-      }
-      body = Buffer.from(form.toString());
+      body = Buffer.from(new URLSearchParams(formPairs(args.requestBody)).toString());
+    } else if (mediaType === 'multipart/form-data') {
+      if (!isRecord(args.requestBody)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+      const pairs = formPairs(args.requestBody);
+      const boundary = `xroga${createHash('sha256').update(JSON.stringify(pairs)).digest('hex').slice(0, 40)}`;
+      const quoted = (name: string) => name.replace(/"/g, '%22').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+      body = Buffer.from(`${pairs.map(([name, value]) => `--${boundary}\r\nContent-Disposition: form-data; name="${quoted(name)}"\r\n\r\n${value}\r\n`).join('')}--${boundary}--\r\n`);
+      contentType = `multipart/form-data; boundary=${boundary}`;
     } else if (mediaType === 'text/plain') {
       body = Buffer.from(typeof args.requestBody === 'string' ? args.requestBody : JSON.stringify(args.requestBody));
-    } else body = Buffer.from(JSON.stringify(args.requestBody));
-    contentType = mediaType === 'text/plain' ? 'text/plain; charset=utf-8' : mediaType;
+    } else body = Buffer.from(JSON.stringify(withExactNumbers(args.requestBody, op.body.schema)));
+    contentType ??= mediaType === 'text/plain' ? 'text/plain; charset=utf-8' : mediaType;
     if (body.length > MAX_BODY_BYTES) throw fail('The request is too large (more than 1 MB).', 'CUSTOM_API_BODY_TOO_LARGE');
   } else if (op.body?.required) throw fail('A required detail for this request is missing.', 'CUSTOM_API_ARGUMENTS_INVALID');
   return { url: publicHttpsUrl(url.href), method: op.method, headers, ...(body ? { body, contentType } : {}) };
@@ -355,7 +475,7 @@ export function setCustomApiTransportForTests(value?: CustomApiTransport): void 
  * reaches another site; a redirect elsewhere is returned unfollowed. Errors carry no URL or key.
  */
 export async function sendCustomApiRequest(url: URL, method: string, headers: Record<string, string>, body?: Buffer, io: CustomApiTransport = transport)
-  : Promise<{ statusCode: number; contentType: string; text: string }> {
+  : Promise<{ statusCode: number; contentType: string; text: string; headers?: IncomingMessage['headers'] }> {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);
   let response: IncomingMessage | undefined;
   try {
@@ -390,7 +510,7 @@ export async function sendCustomApiRequest(url: URL, method: string, headers: Re
       if (count > MAX_RESPONSE_BYTES) throw fail('Your API answered with more data than Xroga reads at once.', 'CUSTOM_API_RESPONSE_TOO_LARGE', 502);
       chunks.push(bytes);
     }
-    return { statusCode, contentType: String(response.headers['content-type'] ?? ''), text: Buffer.concat(chunks, count).toString('utf8') };
+    return { statusCode, contentType: String(response.headers['content-type'] ?? ''), text: Buffer.concat(chunks, count).toString('utf8'), headers: response.headers };
   } catch (error) {
     if (error instanceof ComposioClientError) throw error;
     if (controller.signal.aborted) throw fail('Your API did not answer in time. It may or may not have acted; check before trying again.', 'CUSTOM_API_TIMEOUT', 504);
@@ -530,18 +650,34 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
       specText = fetched.bytes.toString('utf8');
     } catch { throw fail('Xroga could not read the API description from that link.', 'CUSTOM_API_SPEC_UNREACHABLE'); }
   }
-  const { operations, specDigest } = parseCustomApiSpec(specText);
   const store = storeFactory(actor);
   const row: CustomApiRow = {
-    id: String(randomInt(1_000_000_000, 9_999_999_999)), userId: actor.userId, name, baseUrl: base.href.replace(/\/+$/, ''),
-    authStyle: input.authStyle, authName: authName || null, tokenUrl, operations, specDigest, keyCiphertext: null, credentialRevision: 1,
+    id: String(randomInt(1_000_000_000, 9_999_999_999)), userId: actor.userId, name, baseUrl: base.href,
+    authStyle: input.authStyle, authName: authName || null, tokenUrl, operations: [], specDigest: '', keyCiphertext: null, credentialRevision: 1,
     dailyCallLimit, callsDay: null, callsCount: 0, revokedAt: null,
   };
   // For OAuth 2 the sealed value holds the client id and secret together; the plain secret is never stored.
   const sealed = input.authStyle === 'oauth2' ? JSON.stringify({ clientId: input.clientId!.trim(), clientSecret: apiKey, scope: input.scope?.trim() || undefined }) : apiKey;
+  const said = !specText?.trim() && looksLikeGraphql(base) ? await askGraphqlApi(row, sealed) : undefined;
+  Object.assign(row, said ?? parseCustomApiSpec(specText));
+  // A GraphQL API has one address, kept as it was typed.
+  if (!row.operations.some(op => op.graphql)) row.baseUrl = baseWithSpecPath(base, specText);
   if (input.authStyle !== 'none') row.keyCiphertext = await runtimeCredentialVault().seal(actor, vaultBinding(actor, row), sealed);
   await store.insert(row);
   return safeCustomApi(row);
+}
+
+/** What a GraphQL API says about itself. One that keeps it private, or cannot be reached now, gets a general read and a general change. */
+async function askGraphqlApi(row: CustomApiRow, sealed: string): Promise<{ operations: CustomApiOperation[]; specDigest: string }> {
+  try {
+    const key = row.authStyle === 'oauth2' ? (await oauthClientCredentialsToken(row, sealed)).token : sealed;
+    const signed = applyCustomApiAuth({ url: new URL(row.baseUrl), method: 'POST', headers: {}, contentType: 'application/json' }, row.authStyle, row.authName, key);
+    for (const query of DESCRIBE_YOURSELF) {
+      const said = (await sendCustomApiRequest(signed.url, 'POST', signed.headers, Buffer.from(JSON.stringify({ query })))).text;
+      if (graphqlOperations(readSpec(said))?.length) return parseCustomApiSpec(said);
+    }
+  } catch { /* told below what can be done without it */ }
+  return { operations: fromGraphql(UNDESCRIBED), specDigest: createHash('sha256').update('graphql').digest('hex') };
 }
 
 export async function listCustomApis(context: TenantContext): Promise<SafeCustomApi[]> {
@@ -558,6 +694,17 @@ export async function removeCustomApi(context: TenantContext, id: string): Promi
 // ---------------------------------------------------------------------------------------------------------------------------
 // Chat: candidates, plans, dispatch
 
+const toolOf = (row: CustomApiRow, op: CustomApiOperation): XrogaConnectTool => ({
+  slug: customApiSlug(row.id, op.key), toolkit: customApiToolkit(row.id), name: `${row.name}: ${op.summary}`,
+  description: `Your own API "${row.name}" (${op.method}). ${op.summary}`, inputSchema: customOperationSchema(op),
+  risk: riskOf(op), requiresConfirmation: true,
+});
+/** One read operation by its slug, for the verified owner only. */
+export async function customApiTool(context: TenantContext, slug: string): Promise<XrogaConnectTool | undefined> {
+  const found = await resolveCustomApiOperation(context, slug);
+  return found?.op.consent === 'read' ? toolOf(found.row, found.op) : undefined;
+}
+
 /** The person's own operations for this kind of request, most relevant first. Money operations are never offered. */
 export async function customApiCandidates(context: TenantContext, mode: 'read' | 'action', text: string, limit = MAX_CUSTOM_API_CANDIDATES): Promise<XrogaConnectTool[]> {
   if (!customApiEnabled()) return [];
@@ -572,16 +719,18 @@ export async function customApiCandidates(context: TenantContext, mode: 'read' |
       if (op.consent === 'money' || (mode === 'read') !== (op.consent === 'read')) continue;
       const words = new Set(wordsOf(op.key, op.path === '*' ? '' : op.path, op.summary).map(singular));
       const score = [...wanted].filter(word => words.has(word)).length + (named ? 3 : 0);
-      scored.push({ score, tool: {
-        slug: customApiSlug(row.id, op.key), toolkit: customApiToolkit(row.id), name: `${row.name}: ${op.summary}`,
-        description: `Your own API "${row.name}" (${op.method}). ${op.summary}`, inputSchema: customOperationSchema(op),
-        risk: op.consent === 'read' ? 'read' : op.method === 'DELETE' ? 'destructive' : 'write', requiresConfirmation: true,
-      } });
+      scored.push({ score, tool: toolOf(row, op) });
     }
   }
   // With a single operation set there is nothing to rank; otherwise only operations that share a word with the request.
   const relevant = scored.length <= limit ? scored : scored.filter(item => item.score > 0);
   return relevant.sort((left, right) => right.score - left.score).slice(0, limit).map(item => item.tool);
+}
+
+/** Whether the request names the API a tool belongs to. */
+export function customApiNamed(tool: Pick<XrogaConnectTool, 'name'>, text: string): boolean {
+  const wanted = new Set(wordsOf(text).map(singular)), name = wordsOf((tool.name ?? '').split(': ')[0]!).map(singular);
+  return name.length > 0 && name.every(word => wanted.has(word));
 }
 
 /** The operation a slug names, looked up for the verified owner only. */
@@ -626,21 +775,73 @@ export async function prepareCustomApiPlan(input: {
   return { ...unsigned, planDigest: actionPlanDigest(unsigned) };
 }
 
-/** OAuth 2 client credentials (RFC 6749 section 4.4): one token per call, from the token address the person saved. */
-async function oauthClientCredentialsToken(row: CustomApiRow, sealed: string): Promise<string> {
+/** OAuth 2 client credentials (RFC 6749 section 4.4): a token from the token address the person saved, and for how long it says it is good. */
+async function fetchClientCredentialsToken(row: CustomApiRow, sealed: string): Promise<{ token: string; seconds: number }> {
   let saved: { clientId?: string; clientSecret?: string; scope?: string };
   try { saved = JSON.parse(sealed) as typeof saved; } catch { saved = {}; }
   if (!row.tokenUrl || !saved.clientId || !saved.clientSecret) throw fail('The saved sign-in for this API could not be used. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409);
   const form = new URLSearchParams({ grant_type: 'client_credentials', client_id: saved.clientId, ...(saved.scope ? { scope: saved.scope } : {}) });
   const body = Buffer.from(form.toString());
   const basic = Buffer.from(`${encodeURIComponent(saved.clientId)}:${encodeURIComponent(saved.clientSecret)}`).toString('base64');
-  const answer = await sendCustomApiRequest(publicHttpsUrl(row.tokenUrl), 'POST', { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: `Basic ${basic}` }, body);
-  let token: unknown;
-  try { token = (JSON.parse(answer.text) as { access_token?: unknown }).access_token; } catch { token = undefined; }
+  const type = { 'Content-Type': 'application/x-www-form-urlencoded' };
+  let answer = await sendCustomApiRequest(publicHttpsUrl(row.tokenUrl), 'POST', { ...type, Authorization: `Basic ${basic}` }, body);
+  // Some services take the secret only inside the form (section 2.3.1 allows both), and refuse the header.
+  if (answer.statusCode === 400 || answer.statusCode === 401) {
+    form.set('client_secret', saved.clientSecret);
+    answer = await sendCustomApiRequest(publicHttpsUrl(row.tokenUrl), 'POST', type, Buffer.from(form.toString()));
+  }
+  let token: unknown, seconds = 0;
+  try {
+    const given = JSON.parse(answer.text) as { access_token?: unknown; expires_in?: unknown };
+    token = given.access_token;
+    seconds = Number(given.expires_in) || 0;
+  } catch { token = undefined; }
   if (answer.statusCode < 200 || answer.statusCode >= 300 || typeof token !== 'string' || !token || /[\r\n]/.test(token)) {
     throw fail(`The sign-in address of this API refused Xroga (${answer.statusCode}). Check the client id and secret.`, 'CUSTOM_API_OAUTH_FAILED', 502);
   }
-  return token;
+  return { token, seconds };
+}
+
+/**
+ * Tokens in use, in this process's memory only, for as long as the service said they are good. The key holds the owner, the
+ * API and the revision of its saved secret, so a changed or removed connection never finds an earlier one.
+ */
+const tokens = new Map<string, { token: Promise<string>; until: number }>();
+export function forgetCustomApiTokensForTests(): void { tokens.clear(); }
+async function oauthClientCredentialsToken(row: CustomApiRow, sealed: string, refused?: string): Promise<{ token: string; kept: boolean }> {
+  const name = JSON.stringify([row.userId, row.id, row.credentialRevision]), now = Date.now();
+  for (const [key, one] of tokens) if (one.until <= now) tokens.delete(key);
+  const known = tokens.get(name);
+  if (known) {
+    const token = await known.token;
+    if (token !== refused) return { token, kept: true };
+    if (tokens.get(name) === known) tokens.delete(name);
+  }
+  // Reads made at the same time share one sign-in.
+  const entry = { token: Promise.resolve(''), until: Infinity };
+  entry.token = fetchClientCredentialsToken(row, sealed).then(({ token, seconds }) => {
+    entry.until = Date.now() + (seconds - 60) * 1000;
+    return token;
+  }, (error: unknown) => { if (tokens.get(name) === entry) tokens.delete(name); throw error; });
+  tokens.set(name, entry);
+  return { token: await entry.token, kept: false };
+}
+
+/** What the API itself says about a refusal, short and without secrets or hidden text; a whole web page says nothing useful. */
+function reasonGiven(text: string): string {
+  if (/^\s*</.test(text)) return '';
+  let said = text;
+  try { said = JSON.stringify(JSON.parse(text)); } catch { /* plain text */ }
+  return withoutHiddenText(said).replace(/\s+/g, ' ').trim().slice(0, 1_500);
+}
+
+/** The address of the next page when the API gives it in a header (RFC 8288), as many do for a plain list. */
+function nextInHeader(link: string | string[] | undefined): string | undefined {
+  for (const part of String(Array.isArray(link) ? link.join(',') : link ?? '').split(/,(?=\s*<)/)) {
+    const found = /<([^>]+)>[^,]*;\s*rel="?[^";]*\bnext\b/i.exec(part);
+    if (found) return found[1];
+  }
+  return undefined;
 }
 
 /** A short note for the request planner: the names of the person's own APIs, so a request about one is treated as an app task. */
@@ -685,25 +886,52 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
     try { key = await runtimeCredentialVault().open(context, vaultBinding(context, row), row.keyCiphertext); }
     catch { throw fail('The saved key for this API could not be opened. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409); }
   }
-  const secrets = [key];
-  if (row.authStyle === 'oauth2') {
-    const token = await oauthClientCredentialsToken(row, key);
-    secrets.push(token);
-    key = token;
+  const sealed = key, secrets = [key];
+  let kept = false;
+  const signIn = async (refused?: string) => {
+    const got = await oauthClientCredentialsToken(row, sealed, refused);
+    secrets.push(got.token);
+    ({ token: key, kept } = got);
+  };
+  if (row.authStyle === 'oauth2') await signIn();
+  const send = () => { const signed = applyCustomApiAuth(req, row.authStyle, row.authName, key); return sendCustomApiRequest(signed.url, req.method, signed.headers, req.body); };
+  let response = await send();
+  // A kept token can be withdrawn before its time. A 401 means that nothing was done, so the call is made with a new one.
+  if (response.statusCode === 401 && kept) { await signIn(key); response = await send(); }
+  // Only a read is asked again when the API is busy: a change is never sent twice by itself.
+  for (let tried = 1; op.consent === 'read' && (op.method === 'GET' || op.graphql?.kind === 'query'); tried += 1) {
+    const wait = waitBeforeAskingAgain(response.statusCode, response.headers ?? {}, tried);
+    if (wait === undefined || !(await store.reserveCall(row))) break;
+    await pauseFor(wait);
+    response = await send();
   }
-  const signed = applyCustomApiAuth(req, row.authStyle, row.authName, key);
-  const response = await sendCustomApiRequest(signed.url, req.method, signed.headers, req.body);
-  let text = response.text;
-  for (const secret of secrets) text = scrubSecret(text, secret);
-  if (row.authStyle === 'oauth2') { try { const saved = JSON.parse(secrets[0]!) as { clientSecret?: string }; if (saved.clientSecret) text = scrubSecret(text, saved.clientSecret); } catch { /* not JSON */ } }
+  if (row.authStyle === 'oauth2') { try { const saved = JSON.parse(sealed) as { clientSecret?: string }; if (saved.clientSecret) secrets.push(saved.clientSecret); } catch { /* not JSON */ } }
+  const clean = (value: string) => secrets.reduce((done, secret) => scrubSecret(done, secret), value);
+  const text = clean(response.text);
   key = '';
   if (response.statusCode >= 300 && response.statusCode < 400) {
     throw fail('Your API sent Xroga somewhere else, which Xroga does not follow. Check the address you saved.', 'CUSTOM_API_REDIRECT', 502);
   }
   if (response.statusCode < 200 || response.statusCode >= 300) {
-    throw fail(`Your API answered with error ${response.statusCode}.${plan.risk === 'read' ? '' : ' It may not have made the change.'}`, 'CUSTOM_API_HTTP_ERROR', 502);
+    const error = fail(`Your API answered with error ${response.statusCode}.${plan.risk === 'read' ? '' : ' It may not have made the change.'}`, 'CUSTOM_API_HTTP_ERROR', 502);
+    // The reason lets the request be corrected. For a change it also says that nothing happened, which only a plain refusal proves.
+    const refusal = response.statusCode >= 400 && response.statusCode < 500 && response.statusCode !== 408;
+    if (refusal || plan.risk === 'read') Object.assign(error, { providerMessage: `Error ${response.statusCode}. ${reasonGiven(text)}`.trim() });
+    throw error;
   }
   let data: unknown = text;
-  if (/json/i.test(response.contentType) || /^\s*[[{]/.test(text)) { try { data = JSON.parse(text); } catch { /* plain text stays */ } }
+  if (/json/i.test(response.contentType) || /^\s*[[{]/.test(text)) { try { data = parseExactJson(text); } catch { /* plain text stays */ } }
+  if (op.graphql) {
+    const opened = openGraphqlAnswer(op.graphql, data);
+    if (opened.failed) {
+      const error = fail(`Your API could not do this.${plan.risk === 'read' || opened.before ? '' : ' It may not have made the change.'}`, 'CUSTOM_API_HTTP_ERROR', 502);
+      if (plan.risk === 'read' || opened.before) Object.assign(error, { providerMessage: reasonGiven(JSON.stringify(opened.failed)) });
+      throw error;
+    }
+    data = opened.data;
+  }
+  // A plain list says only in a header that it goes on; it is put beside the list, where every other API has it.
+  const next = Array.isArray(data) ? nextInHeader(response.headers?.link) : undefined;
+  if (next) data = { items: data, next: clean(next) };
   return { statusCode: response.statusCode, data };
 }

@@ -3,7 +3,7 @@ import { argumentGate, compactSchema } from './toolArguments.js';
 import { schemaWithFiles, withFiles, type AppFile } from './appFiles.js';
 import { prepareAttachments } from '../../ai/attachments.js';
 import { connectedAppLabel, trackProgress } from '../../ai/progressChannel.js';
-import { customApiCandidates, prepareCustomApiPlan, MAX_CUSTOM_API_CANDIDATES } from './customApi.js';
+import { customApiCandidates, customApiNamed, prepareCustomApiPlan, MAX_CUSTOM_API_CANDIDATES } from './customApi.js';
 import { ownMcpTools } from './ownMcpTools.js';
 import {
   createHash,
@@ -1128,8 +1128,9 @@ export async function prepareBusinessAction(
   }
 
   // The person's own custom APIs (RFC-005, flag XROGA_CUSTOM_API) join the candidates; the model picks from their specs.
-  const customTools = input.fixedSelection || input.found ? [] :
-    await customApiCandidates(tenantContext, 'action', [useCase, input.appSearch ?? ''].join(' ')).catch(() => []);
+  const ownText = [useCase, input.appSearch ?? ''].join(' ');
+  let customTools = input.fixedSelection || input.found ? [] :
+    await customApiCandidates(tenantContext, 'action', ownText).catch(() => []);
   // The approved tools of servers the person added themselves; the app search does not list them. Each change asks the person.
   const ownSearch = input.fixedSelection || input.found ? [] : ownMcpTools(tenantContext, 'write');
   const customOnly = async (): Promise<BusinessActionPreparationOutcome> => {
@@ -1156,6 +1157,8 @@ export async function prepareBusinessAction(
     if (!customTools.length) throw error;
     return customOnly();
   }
+  // Another app was asked for by name: the person's own API is no stand-in for it.
+  if (discovery.explicitlyRequestedToolkit) customTools = customTools.filter((tool) => customApiNamed(tool, ownText));
 
   /*
    * The action lane should not choose

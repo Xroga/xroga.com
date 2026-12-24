@@ -238,3 +238,8 @@ Every ability of the batch was followed from the text the model reads to the cod
 ## Batch 3, fifth pass (2026-12-24)
 
 More of the unread parts were read. Built: why a GitHub check failed, database health and more of its errors, users of a file in 11 more languages, exact large ids, safe saves, pictures inside files kept out of the model’s request. Closed a safety gap: SQL that deletes, sent through a tool named “query”, now asks. Live since 2026-12-24 at 4f9571836. Same record, “Fifth pass”.
+
+## Batch 3, sixth pass (2026-12-25)
+
+The parts left open were read further and what helps was built: GraphQL for own web APIs, exact ids and opened answers for own tools, source and upgrade look-ups for Python, Rust and any
+public GitHub project, a better code map, more package registries, stricter SQL check. Not live yet. What stays unread is named in the same file.

@@ -71,3 +71,30 @@ test('the code of a package is searched at the version in use, what makes the na
   assert.match(await readPackageDocs(['source jar@4 "Cookie value is empty"'], get), /make\.js, line 2/);
   assert.match(await readPackageDocs(['source jar@4 nothingLikeIt'], get), /not in the published code of jar 4\.2\.1/);
 });
+
+test('Python packages, crates and GitHub projects of any language are read at their version too', async () => {
+  const asked: string[] = [];
+  const get = (async (url: string) => {
+    asked.push(url);
+    if (url === 'https://pypi.org/pypi/spoon/json') return Response.json({ info: { project_urls: { Funding: 'https://github.com/sponsors/ann', Source: 'https://github.com/ann/spoon-py' } }, releases: { '1.0': [], '2.0.0': [], '2.1.0rc1': [] } });
+    if (url === 'https://pypi.org/pypi/spoon/1.0/json') return Response.json({ info: { requires_python: '>=3.7', requires_dist: ['Jinja2>=2', 'tests; extra == "dev"'] } });
+    if (url === 'https://pypi.org/pypi/spoon/2.0.0/json') return Response.json({ info: { requires_python: '>=3.10', requires_dist: ['jinja2>=3'] } });
+    if (url === 'https://raw.githubusercontent.com/ann/spoon-py/HEAD/CHANGES.rst') return new Response('Version 2.0.0\n-------------\n\n- Removed stir()\n\nVersion 1.0\n-----------\n\n- First, removed nothing\n');
+    if (url === 'https://crates.io/api/v1/crates/fork') return Response.json({ crate: { repository: 'https://github.com/ann/fork' } });
+    if (url.includes('/resolved?specifier=')) return Response.json({ version: '1.2.3' });
+    if (url.includes('gh/ann/spoon-py@1.2.3?')) return Response.json({ files: [{ name: '/docs_src/stir.py', size: 5 }, { name: '/spoon/stir.py', size: 50 }] });
+    if (url.includes('gh/ann/fork@1.2.3?')) return Response.json({ files: [{ name: '/src/lib.rs', size: 50 }] });
+    if (url.includes('gh/bob/pot@1.2.3?')) return Response.json({ files: [{ name: '/pot.go', size: 50 }, { name: '/pot_test.go', size: 5 }] });
+    if (url.endsWith('/spoon/stir.py')) return new Response('def stir(cup):\n    return cup');
+    if (url.endsWith('/src/lib.rs')) return new Response('pub fn eat() {}');
+    if (url.endsWith('/pot.go')) return new Response('func (p *Pot) Boil() error {\n\treturn nil\n}');
+    return new Response('', { status: 404 });
+  }) as typeof fetch;
+  assert.match(await readPackageDocs(['source pypi spoon==1.2 stir'], get), /spoon 1\.2\.3[\s\S]*\/spoon\/stir\.py, line 1/);
+  assert.match(await readPackageDocs(['source crates fork@1 eat'], get), /\/src\/lib\.rs, line 1/);
+  assert.match(await readPackageDocs(['source https://github.com/bob/pot@v1.2.3 Boil'], get), /\/pot\.go, line 1/);
+  assert.ok(!asked.some((url) => /docs_src\/|_test\.go/.test(url)));
+  const said = await readPackageDocs(['upgrade pypi spoon 1.0 to 2'], get);
+  assert.match(said, /from 1\.0 to 2\.0\.0[\s\S]*Python >=3\.7 → >=3\.10; jinja2 >=2 → >=3\.[\s\S]*Removed stir\(\)/);
+  assert.doesNotMatch(said, /First|sponsors/);
+});

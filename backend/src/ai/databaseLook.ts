@@ -51,7 +51,7 @@ export function groupedErrors(rows: unknown): string[] {
 export const tablesOnly = (types: string): string => (types.split(/\n(?=type DatabaseWithoutInternals|type DefaultSchema|export type Tables<)/)[0] ?? '').trim();
 
 export type ErrorsFrom = 'database' | 'functions' | 'api' | 'signin' | 'storage';
-export interface DatabaseReads { types: () => Promise<string>; advice: (kind: 'security' | 'performance') => Promise<unknown>; errors: (from: ErrorsFrom) => Promise<unknown>; health: () => Promise<unknown>; functions: () => Promise<unknown>; source: (slug: string) => Promise<Array<{ name: string; content: string }>> }
+export interface DatabaseReads { types: () => Promise<string>; advice: (kind: 'security' | 'performance') => Promise<unknown>; errors: (from: ErrorsFrom) => Promise<unknown>; health: () => Promise<unknown>; functions: () => Promise<unknown>; buckets?: () => Promise<unknown>; migrations?: () => Promise<unknown>; source: (slug: string) => Promise<Array<{ name: string; content: string }>> }
 
 /** The server functions the project runs already, so none is overwritten or called wrongly. */
 function runningFunctions(got: unknown): string {
@@ -59,6 +59,20 @@ function runningFunctions(got: unknown): string {
   const lines = (got as Json[]).filter((one) => one && typeof one.slug === 'string')
     .map((one) => `- ${plain(one.slug)}${one.verify_jwt === false ? ' (anyone may call it, no sign-in checked)' : ' (needs a signed-in caller)'}${one.status && one.status !== 'ACTIVE' ? `, ${plain(one.status).toLowerCase()}` : ''}`);
   return lines.length ? `Its edge functions. A new one with the same name would replace the one there:\n${lines.join('\n')}` : 'It has no edge functions.';
+}
+
+/** Where files are kept already, so a new place is not made beside one that is there, and private files are not linked as public ones. */
+function keptFiles(got: unknown): string {
+  if (!Array.isArray(got)) return 'Its file buckets could not be read, so it is not known whether there are any.';
+  const lines = (got as Json[]).filter((one) => one && typeof one.id === 'string').map((one) => `- ${plain(one.id)} (${one.public === true ? 'public: anyone with the address can read a file' : 'private: a file needs a signed address or a signed-in reader'})`);
+  return lines.length ? `Its file buckets:\n${lines.join('\n')}` : 'It has no file buckets.';
+}
+
+/** The changes made to the database so far, newest first. */
+function madeChanges(got: unknown): string {
+  if (!Array.isArray(got)) return 'The list of changes made to it could not be read.';
+  const lines = (got as Json[]).filter((one) => one && one.version).map((one) => `- ${plain(one.version)}${one.name ? ` ${plain(one.name)}` : ''}`).reverse();
+  return lines.length ? `Changes (migrations) made to it so far, newest first. A new one needs a later number and does not repeat one of these:\n${lines.slice(0, 40).join('\n')}${lines.length > 40 ? `\n(and ${lines.length - 40} older ones)` : ''}` : 'No migrations are recorded in it.';
 }
 
 /** "database function send-invoice" asks for the code of that function. */
@@ -76,7 +90,8 @@ export async function describeFunctions(reads: Pick<DatabaseReads, 'source'>, na
 }
 
 export async function describeDatabase(reads: Omit<DatabaseReads, 'errors' | 'source' | 'health'>): Promise<string> {
-  const [types, security, performance, functions] = await Promise.all([reads.types().catch(() => undefined), reads.advice('security').catch(() => undefined), reads.advice('performance').catch(() => undefined), reads.functions().catch(() => undefined)]);
+  const none = async () => undefined;
+  const [types, security, performance, functions, buckets, migrations] = await Promise.all([reads.types().catch(() => undefined), reads.advice('security').catch(() => undefined), reads.advice('performance').catch(() => undefined), reads.functions().catch(() => undefined), (reads.buckets ?? none)().catch(() => undefined), (reads.migrations ?? none)().catch(() => undefined)]);
   const advice = (kind: string, got: unknown) => {
     if (got === undefined) return `${kind} advice could not be read, so it is not known.`;
     const lines = groupedAdvice(got);
@@ -85,7 +100,7 @@ export async function describeDatabase(reads: Omit<DatabaseReads, 'errors' | 'so
   return [
     'The person’s own Supabase project as it is now. Use these exact table and column names, write supabase.sql as changes to what exists (never drop or empty anything that was not asked for), and follow advice that touches what you write.',
     types === undefined ? 'Its tables could not be read.' : `Its public tables, views, functions and enums as TypeScript types:\n${tablesOnly(types).slice(0, 60_000) || 'There are none yet.'}`,
-    runningFunctions(functions), advice('Security', security), advice('Speed', performance),
+    runningFunctions(functions), keptFiles(buckets), madeChanges(migrations), advice('Security', security), advice('Speed', performance),
   ].join('\n\n');
 }
 

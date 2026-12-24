@@ -128,3 +128,9 @@ flag is off. No change to existing tables.
   spend binding for them (INV-07), and offering them without one would mislabel a payment as another action.
 - Kept on purpose (not limits but protections): the key stays sealed, each person sees only their own APIs, private and
   local addresses are refused, delete/sending/sharing always ask, and redirects never carry the key to another site.
+
+## GraphQL, 2026-12-25
+
+An address that looks like GraphQL is asked for its own actions (`customApiGraphql.ts`); no description is needed. Queries are reads. Each change is classed by its own words, also when the API groups
+changes under a name. A change that does not say what it does, because the API did not describe it or its result can hold more changes, asks as administrative,
+and is refused when it holds money words. What a change gives back may not hold fields with arguments or action names. Rollback: `XROGA_CUSTOM_API` off, as before.

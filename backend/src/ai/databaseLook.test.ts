@@ -40,3 +40,11 @@ test('errors of the project are told once each, without the addresses of its use
   const none = await describeErrors({ errors: async () => [], health: async () => { throw new Error('403'); } });
   assert.match(none, /health check could not be read/);
 });
+
+test('the file buckets and the changes made so far are told, and not read is not told as none', async () => {
+  const base = { functions: async () => [], types: async () => '', advice: async () => [] };
+  const said = await describeDatabase({ ...base, buckets: async () => [{ id: 'avatars', public: true }, { id: 'invoices', public: false }], migrations: async () => [{ version: '1', name: 'first' }, { version: '2', name: 'orders' }] });
+  assert.match(said, /- avatars \(public:[^\n]*\n- invoices \(private:/);
+  assert.match(said, /- 2 orders\n- 1 first/);
+  assert.match(await describeDatabase({ ...base, buckets: async () => { throw new Error('403'); }, migrations: async () => [] }), /buckets could not be read[\s\S]*No migrations are recorded/);
+});

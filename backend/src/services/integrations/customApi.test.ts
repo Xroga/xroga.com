@@ -1,3 +1,4 @@
+import { nextPage } from './resultData.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
@@ -10,10 +11,12 @@ import { DevelopmentCryptoProvider } from './cryptoProvider.js';
 import { runsWithoutAsking } from './standingConsent.js';
 import { businessActionAuthorityScope } from './businessAction.js';
 import {
-  applyCustomApiAuth, buildCustomApiRequest, classifyCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
+  applyCustomApiAuth, baseWithSpecPath, buildCustomApiRequest, classifyCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
   customApiPlannerNote, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, scrubSecret, sendCustomApiRequest, setCustomApiReceiptStoreForTests,
   setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
+import { forgetCustomApiTokensForTests } from './customApi.js';
+import { setPauseForTests, waitBeforeAskingAgain } from './askAgain.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
 const stranger = '22222222-2222-4222-8222-222222222222';
@@ -365,6 +368,72 @@ test('OAuth 2 client credentials: the secret is sealed, a token is fetched per c
   } finally { setCustomApiTransportForTests(); }
 });
 
+test('a token is kept for as long as it is good, is fetched again when it was withdrawn, and a service may want the secret in the form', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  forgetCustomApiTokensForTests();
+  const context = ctx(stranger);
+  const api = await registerCustomApi(context, { name: 'Ledger', baseUrl: 'https://ledger.example.com', authStyle: 'oauth2',
+    tokenUrl: 'https://auth.example.com/oauth/token', clientId: 'client-2', apiKey: 'oauth_client_secret_synthetic_2222' });
+  const plan = () => prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_GET_REQUEST`, arguments: { path: '/rows' }, useCase: 'read rows' });
+  const { io, seen } = stubTransport([
+    { status: 401, body: '{"error":"invalid_client"}' },
+    { status: 200, body: JSON.stringify({ access_token: 'token_one_synthetic', expires_in: 3600 }) },
+    { status: 200, body: '[]' }, { status: 200, body: '[]' },
+    { status: 401, body: '{}' }, { status: 200, body: JSON.stringify({ access_token: 'token_two_synthetic', expires_in: 3600 }) }, { status: 200, body: '[1]' },
+  ]);
+  setCustomApiTransportForTests(io);
+  try {
+    await claimAndRun(context, await plan());
+    assert.equal(seen[1]!.body, 'grant_type=client_credentials&client_id=client-2&client_secret=oauth_client_secret_synthetic_2222');
+    assert.equal(seen[1]!.headers.Authorization, undefined);
+    await claimAndRun(context, await plan());
+    assert.equal(seen.length, 4, 'the second read signs in with the token it already has');
+    assert.deepEqual((await claimAndRun(context, await plan())).data, [1]);
+    assert.equal(seen.at(-1)!.headers.Authorization, 'Bearer token_two_synthetic');
+  } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
+});
+
+test('a busy API is waited for on a read only, its reason comes back, and a header tells where a list goes on', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner), row = await registerCustomApi(context, { name: 'Busy Shop', baseUrl: 'https://api.example.com/v1', authStyle: 'bearer', apiKey: KEY, specText: spec });
+  const waits: number[] = [];
+  setPauseForTests(async (ms) => { waits.push(ms); });
+  try {
+    const busy = stubTransport([{ status: 429, body: '{}', headers: { 'retry-after': '3' } }, { status: 200, body: '[{"id":1}]', headers: { link: `<https://api.example.com/v1/orders?page=2&key=${KEY}>; rel="next", <https://api.example.com/v1/orders?page=9>; rel="last"` } }]);
+    setCustomApiTransportForTests(busy.io);
+    const read = await claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_LIST_ORDERS`, arguments: { limit: 1 }, useCase: 'list orders' }));
+    assert.deepEqual(waits, [3000]);
+    assert.deepEqual(read.data, { items: [{ id: 1 }], next: 'https://api.example.com/v1/orders?page=2&key=[hidden]' });
+
+    const refused = stubTransport({ status: 429, body: `{"message":"Slow down\u200b","key":"${KEY}"}`, headers: { 'retry-after': '3' } });
+    setCustomApiTransportForTests(refused.io);
+    const change = await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_CREATE_ITEM`, arguments: { requestBody: { title: 'x' } }, useCase: 'create' });
+    await assert.rejects(claimAndRun(context, change), (error: Error & { providerMessage?: string }) => {
+      assert.equal(error.providerMessage, 'Error 429. {"message":"Slow down","key":"[hidden]"}');
+      return true;
+    });
+    assert.equal(refused.seen.length, 1, 'a change is sent once');
+
+    // After a server error nobody knows whether the change happened, so nothing claims that it did not.
+    setCustomApiTransportForTests(stubTransport({ status: 500, body: '{"message":"oops"}' }).io);
+    const other = await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_CREATE_ITEM`, arguments: { requestBody: { title: 'y' } }, useCase: 'create' });
+    await assert.rejects(claimAndRun(context, other), (error: Error & { providerMessage?: string }) => error.providerMessage === undefined);
+  } finally { setCustomApiTransportForTests(); setPauseForTests(); }
+});
+
+test('how long a busy service is left alone', () => {
+  const now = Date.parse('2026-12-24T10:00:00Z');
+  assert.equal(waitBeforeAskingAgain(200, {}, 1, now), undefined);
+  assert.equal(waitBeforeAskingAgain(400, {}, 1, now), undefined);
+  assert.equal(waitBeforeAskingAgain(503, {}, 1, now), 500);
+  assert.equal(waitBeforeAskingAgain(503, {}, 2, now), 1000);
+  assert.equal(waitBeforeAskingAgain(503, {}, 3, now), undefined);
+  assert.equal(waitBeforeAskingAgain(429, new Headers({ 'Retry-After': 'Thu, 24 Dec 2026 10:00:07 GMT' }), 1, now), 7000);
+  assert.equal(waitBeforeAskingAgain(429, { 'x-ratelimit-reset': String(now / 1000 + 9) }, 1, now), 9000);
+  assert.equal(waitBeforeAskingAgain(429, { 'x-ratelimit-reset': String(now + 9000) }, 1, now), 9000);
+  assert.equal(waitBeforeAskingAgain(429, { 'retry-after': '3600' }, 1, now), undefined, 'an hour is told, not sat out');
+});
+
 test('there is no limit on how many APIs a person connects, and the planner learns their names', async () => {
   process.env.XROGA_CUSTOM_API = 'on';
   const context = ctx(stranger);
@@ -379,4 +448,136 @@ test('there is no limit on how many APIs a person connects, and the planner lear
   delete process.env.XROGA_CUSTOM_API;
   assert.equal(await customApiPlannerNote(context), '');
   process.env.XROGA_CUSTOM_API = 'on';
+});
+
+test('forms, lists and objects are written the way the API describes them', () => {
+  const swagger = parseCustomApiSpec(JSON.stringify({ swagger: '2.0', paths: {
+    '/notes': { post: { operationId: 'createNote', consumes: ['multipart/form-data'], parameters: [{ name: 'title', in: 'formData', type: 'string', required: true }, { name: 'photo', in: 'formData', type: 'file' }] } },
+    '/tokens': { post: { operationId: 'createToken', parameters: [{ name: 'text', in: 'formData', type: 'string' }] } },
+    '/upload': { post: { operationId: 'uploadFile', parameters: [{ name: 'file', in: 'formData', type: 'file', required: true }] } },
+    '/find': { get: { operationId: 'findThings', parameters: [{ name: 'tags', in: 'query', type: 'array', items: { type: 'string' } }, { name: 'ids', in: 'query', type: 'array', collectionFormat: 'multi', items: { type: 'string' } }] } },
+  } })).operations;
+  const op = (key: string) => swagger.find(item => item.key === key)!;
+  const base = 'https://api.example.com';
+  assert.deepEqual(swagger.map(item => item.key).sort(), ['CREATE_NOTE', 'CREATE_TOKEN', 'FIND_THINGS']); // a file that must be there cannot come from chat
+  const note = buildCustomApiRequest(base, op('CREATE_NOTE'), { requestBody: { title: 'Hello' } });
+  assert.match(note.contentType!, /^multipart\/form-data; boundary=(\w+)$/);
+  assert.match(note.body!.toString(), /^--xroga\w+\r\nContent-Disposition: form-data; name="title"\r\n\r\nHello\r\n--xroga\w+--\r\n$/);
+  const long = 'x'.repeat(3000);
+  assert.equal(buildCustomApiRequest(base, op('CREATE_TOKEN'), { requestBody: { text: long } }).body!.toString(), `text=${long}`);
+  assert.equal(buildCustomApiRequest(base, op('FIND_THINGS'), { tags: ['a', 'b'], ids: ['1', '2'] }).url.search, '?tags=a%2Cb&ids=1&ids=2');
+  const three = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: { '/list': { get: { operationId: 'listThings', parameters: [
+    { name: 'created', in: 'query', style: 'deepObject', schema: { type: 'object' } }, { name: 'fields', in: 'query', explode: false, schema: { type: 'array' } },
+    { name: 'filter', in: 'query', content: { 'application/json': { schema: { type: 'object' } } } }, { name: 'plain', in: 'query', schema: { type: 'array' } }] } } } })).operations[0]!;
+  assert.equal(decodeURIComponent(buildCustomApiRequest(base, three, { created: { gte: 5 }, fields: ['a', 'b'], filter: { x: 1 }, plain: ['c', 'd'] }).url.search), '?created[gte]=5&fields=a,b&filter={"x":1}&plain=c&plain=d');
+});
+
+test('the start of the address comes from the description only for the host the person gave', () => {
+  const base = new URL('https://api.example.com/'), with3 = (url: string, more = {}) => JSON.stringify({ openapi: '3.0.0', servers: [{ url, ...more }], paths: {} });
+  assert.equal(baseWithSpecPath(base, with3('https://api.example.com/v1')), 'https://api.example.com/v1');
+  assert.equal(baseWithSpecPath(base, with3('/api/{version}', { variables: { version: { default: 'v2' } } })), 'https://api.example.com/api/v2');
+  assert.equal(baseWithSpecPath(base, with3('https://evil.example.net/v1')), 'https://api.example.com');
+  assert.equal(baseWithSpecPath(base, with3('//evil.example.net/v1')), 'https://api.example.com');
+  assert.equal(baseWithSpecPath(new URL('https://api.example.com/mine'), with3('https://api.example.com/v1')), 'https://api.example.com/mine');
+  assert.equal(baseWithSpecPath(base, JSON.stringify({ swagger: '2.0', host: 'api.example.com', basePath: '/v3', paths: {} })), 'https://api.example.com/v3');
+  assert.equal(baseWithSpecPath(base, JSON.stringify({ swagger: '2.0', host: 'evil.example.net', basePath: '/v3', paths: {} })), 'https://api.example.com');
+  assert.equal(baseWithSpecPath(base, undefined), 'https://api.example.com');
+});
+
+const ref = (kind: string, name: string | null, ofType?: unknown) => ({ kind, name, ofType: ofType ?? null });
+const must = (inner: unknown) => ref('NON_NULL', null, inner), text = ref('SCALAR', 'String'), id = ref('SCALAR', 'ID');
+const listed = (inner: unknown) => ref('LIST', null, inner);
+const field = (name: string, type: unknown, args: unknown[] = [], description = '') => ({ name, type, args, description });
+const value = (name: string, type: unknown) => ({ name, type, defaultValue: null });
+const selfDescription = JSON.stringify({ data: { __schema: { queryType: { name: 'Q' }, mutationType: { name: 'M' }, types: [
+  { kind: 'OBJECT', name: 'Q', fields: [field('lamps', ref('OBJECT', 'LampConnection'), [value('first', ref('SCALAR', 'Int')), value('after', text)], 'All lamps'), field('lampCount', ref('SCALAR', 'Int'))] },
+  { kind: 'OBJECT', name: 'M', fields: [field('updateLamp', ref('OBJECT', 'LampPayload'), [value('input', must(ref('INPUT_OBJECT', 'LampInput')))]), field('deleteLamp', ref('SCALAR', 'Boolean'), [value('id', must(id))]), field('chargeCard', ref('SCALAR', 'Boolean'), [])] },
+  { kind: 'OBJECT', name: 'LampConnection', fields: [field('nodes', listed(ref('OBJECT', 'Lamp'))), field('pageInfo', must(ref('OBJECT', 'PageInfo'))), field('totalCount', ref('SCALAR', 'Int'))] },
+  { kind: 'OBJECT', name: 'PageInfo', fields: [field('hasNextPage', ref('SCALAR', 'Boolean')), field('endCursor', text)] },
+  { kind: 'OBJECT', name: 'Lamp', fields: [field('id', must(id)), field('title', text), field('maker', ref('OBJECT', 'Maker')), field('parts', listed(ref('OBJECT', 'Lamp')))] },
+  { kind: 'OBJECT', name: 'Maker', fields: [field('name', text), field('lamps', ref('OBJECT', 'LampConnection'))] },
+  { kind: 'OBJECT', name: 'LampPayload', fields: [field('lamp', ref('OBJECT', 'Lamp')), field('userErrors', listed(ref('OBJECT', 'Wrong')))] },
+  { kind: 'OBJECT', name: 'Wrong', fields: [field('message', text)] },
+  { kind: 'INPUT_OBJECT', name: 'LampInput', inputFields: [value('id', must(id)), value('color', ref('ENUM', 'Color')), value('like', ref('INPUT_OBJECT', 'LampInput'))] },
+  { kind: 'ENUM', name: 'Color', enumValues: [{ name: 'RED' }, { name: 'BLUE' }] },
+] } } });
+
+test('a GraphQL API is asked for its own actions; each is classed by its words, and a read cannot carry a change', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const { io, seen } = stubTransport([{ status: 200, body: selfDescription },
+    { status: 200, body: '{"data":{"lamps":{"nodes":[{"id":1234567890123456789,"title":"A"}],"pageInfo":{"hasNextPage":true,"endCursor":"c2"}}}}' },
+    { status: 200, body: '{"errors":[{"message":"Unknown field colour"}]}' }, { status: 200, body: '{"data":{"updateLamp":null},"errors":[{"message":"Not yours"}]}' }]);
+  setCustomApiTransportForTests(io);
+  try {
+    const api = await registerCustomApi(context, { name: 'Lamps', baseUrl: 'https://api.example.com/graphql/', authStyle: 'bearer', apiKey: KEY });
+    assert.equal(seen[0]!.headers.Authorization, `Bearer ${KEY}`);
+    assert.deepEqual(api.operations.map(op => op.kind), ['reads', 'reads', 'changes', 'asks first', 'not offered']);
+    const run = async (key: string, args: Record<string, unknown>) => claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_${key}`, arguments: args, useCase: 'lamps' }));
+    const read = await run('LAMPS', { first: 2 });
+    assert.equal(seen[1]!.url, 'https://api.example.com/graphql/');
+    assert.deepEqual(JSON.parse(seen[1]!.body!), { query: 'query ($first: Int) { lamps(first: $first) { totalCount nodes{id title maker{name}} pageInfo{hasNextPage endCursor} } }', variables: { first: 2 } });
+    assert.deepEqual(read.data, { nodes: [{ id: '1234567890123456789', title: 'A' }], pageInfo: { hasNextPage: true, endCursor: 'c2' } });
+    const tool = (await customApiCandidates(context, 'read', 'all lamps in Lamps')).find(one => one.slug.endsWith('_LAMPS'))!;
+    assert.deepEqual(nextPage(tool.inputSchema, { first: 2 }, read.data), { first: 2, after: 'c2' });
+    const refused = await run('UPDATE_LAMP', { input: { id: '1', color: 'RED' }, returnFields: '{ lamp { id } }' }).catch((error: Error & { providerMessage?: string }) => error) as Error & { providerMessage?: string };
+    assert.match(refused.providerMessage!, /Unknown field colour/);
+    assert.equal(JSON.parse(seen[2]!.body!).query, 'mutation ($input: LampInput!) { updateLamp(input: $input) { lamp { id } } }');
+    const unsure = await run('UPDATE_LAMP', { input: { id: '1' } }).catch((error: Error & { providerMessage?: string }) => error) as Error & { providerMessage?: string };
+    assert.match(unsure.message, /may not have made the change/);
+    assert.equal(unsure.providerMessage, undefined);
+    const calls = seen.length;
+    for (const sly of ['id } } mutation { deleteLamp(id: 1) { id', 'nodes { id } } #', '""" } } mutation { x } """', 'a(b: "x\\") { id', '} {']) {
+      await assert.rejects(run('LAMPS', { returnFields: sly }), /not valid/, sly);
+    }
+    await assert.rejects(run('DELETE_LAMP', {}), /not valid/);
+    await assert.rejects(run('CHARGE_CARD', {}), /not available/);
+    assert.equal(seen.length, calls);
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('a GraphQL API that keeps its description to itself can still be read, and its changes ask', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const { io, seen } = stubTransport([{ status: 413, body: '{"errors":[{"message":"too deep"}]}' }, { status: 400, body: '{"errors":[{"message":"introspection is off"}]}' }, { status: 200, body: '{"data":{"lamps":[{"id":"1"}]}}' }]);
+  setCustomApiTransportForTests(io);
+  try {
+    const api = await registerCustomApi(context, { name: 'Closed', baseUrl: 'https://graphql.example.com', authStyle: 'none' });
+    assert.deepEqual(api.operations.map(op => op.kind), ['reads', 'asks first']);
+    const plan = (key: string, returnFields: string) => prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_${key}`, arguments: { returnFields }, useCase: 'lamps' });
+    const read = await claimAndRun(context, await plan('GRAPHQL_READ', 'lamps(q: "a } b") { id }'));
+    assert.equal(JSON.parse(seen[2]!.body!).query, 'query { lamps(q: "a } b") { id } }');
+    assert.deepEqual(read.data, { lamps: [{ id: '1' }] });
+    await assert.rejects(plan('GRAPHQL_CHANGE', 'chargeCard(id: "1") { id }'), /not valid/);
+    assert.equal((await plan('GRAPHQL_CHANGE', 'renameLamp(id: "1") { id }')).risk, 'write');
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('changes that a GraphQL API groups are classed one by one, and none hides in what is given back', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const grouped = JSON.stringify({ __schema: { queryType: { name: 'Q' }, mutationType: { name: 'M' }, types: [
+    { kind: 'OBJECT', name: 'Q', fields: [field('ok', text)] },
+    { kind: 'OBJECT', name: 'M', fields: [field('lamps', must(ref('OBJECT', 'LampActions'))), field('lamp', ref('OBJECT', 'LampOne'), [value('id', must(id))]), field('renameLamp', ref('OBJECT', 'Lamp'), [value('id', must(id))])] },
+    { kind: 'OBJECT', name: 'LampActions', fields: [field('delete', ref('OBJECT', 'Lamp'), [value('id', must(id))]), field('rename', ref('OBJECT', 'Lamp'), [value('id', must(id))]), field('chargeAll', ref('SCALAR', 'Boolean'))] },
+    { kind: 'OBJECT', name: 'LampOne', fields: [field('delete', ref('SCALAR', 'Boolean')), field('refund', ref('SCALAR', 'Boolean')), field('id', id)] },
+    { kind: 'OBJECT', name: 'Lamp', fields: [field('id', id), field('near', ref('OBJECT', 'Lamp'), [value('km', text)])] },
+  ] } });
+  const { io, seen } = stubTransport({ status: 200, body: '{"data":{"lamps":{"rename":{"id":"1"}}}}' });
+  setCustomApiTransportForTests(io);
+  try {
+    const api = await registerCustomApi(context, { name: 'Grouped', baseUrl: 'https://api.example.com/graphql', specText: grouped, authStyle: 'none' });
+    const ops = table.find(one => one.id === api.id)!.operations;
+    assert.deepEqual(ops.map(op => [op.key, op.consent, op.actionClass]), [['OK', 'read', 'READ'], ['LAMPS_DELETE', 'asks', 'DELETE'], ['LAMPS_RENAME', 'everyday', 'CREATE'],
+      ['LAMPS_CHARGE_ALL', 'money', 'PURCHASE_OR_SPEND'], ['LAMP', 'asks', 'ADMINISTRATIVE_HIGH_RISK'], ['RENAME_LAMP', 'everyday', 'CREATE']]);
+    const plan = (key: string, args: Record<string, unknown>) => prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_${key}`, arguments: args, useCase: 'lamps' });
+    const done = await claimAndRun(context, await plan('LAMPS_RENAME', { id: '1' }));
+    assert.equal(JSON.parse(seen[0]!.body!).query, 'mutation ($id: ID!) { lamps { rename(id: $id) { id near{id near{id}} } } }');
+    assert.deepEqual(done.data, { id: '1' });
+    assert.equal(ops.find(op => op.key === 'LAMP')!.graphql!.select, '__typename', 'nothing inside runs unasked');
+    await assert.rejects(plan('LAMP', { id: '1', returnFields: 'refund' }), /not valid/);
+    await assert.rejects(plan('RENAME_LAMP', { id: '1', returnFields: 'id near(km: "2") { id }' }), /not valid/);
+    await assert.rejects(plan('RENAME_LAMP', { id: '1', returnFields: 'id near { delete }' }), /not valid/);
+    assert.equal((await plan('LAMP', { id: '1', returnFields: 'id' })).risk, 'write');
+  } finally { setCustomApiTransportForTests(); }
 });

@@ -16,6 +16,7 @@ import {publicHttpsUrl} from '../../security/egress/urlPolicy.js';
 import {verifyCustomMcpPin,supabaseCustomMcpPinStore,customMcpDefinitionDigest,type CustomPinDenial,type CustomPinClass} from './customMcpPins.js';
 import {prepareComposioControl,requireComposioControl,type ComposioControlAdmission,type ComposioControlPending} from './composioControl.js';
 import {intendedApps} from './appIntent.js';
+import {pauseFor,waitBeforeAskingAgain} from './askAgain.js';
 
 const COMPOSIO_API_BASE = 'https://backend.composio.dev/api/v3.1';
 
@@ -1562,7 +1563,22 @@ function validateCallbackUrl(value: string): string {
   return url.toString();
 }
 
-async function composioRequest<T>(
+/** One request; what only looks is asked again after the wait the service names, when it was too busy to answer. */
+async function composioRequest<T>(path: string, options: Parameters<typeof composioRequestOnce>[1] & { onlyLooks?: boolean } = {}, tenantContext?: TenantContext): Promise<T> {
+  const { onlyLooks, ...rest } = options;
+  for (let tried = 1; ; tried += 1) {
+    try {
+      return await composioRequestOnce<T>(path, rest, tenantContext);
+    } catch (error) {
+      const busy = (error as { busy?: { status: number; headers: Headers } } | null)?.busy;
+      const wait = busy && (onlyLooks || (rest.method ?? 'GET') === 'GET') ? waitBeforeAskingAgain(busy.status, busy.headers, tried) : undefined;
+      if (wait === undefined) throw error;
+      await pauseFor(wait, rest.signal);
+    }
+  }
+}
+
+async function composioRequestOnce<T>(
   path: string,
   options: {
     method?: string;
@@ -1697,6 +1713,7 @@ async function composioRequest<T>(
         status: response.status >= 500 ? 502 : response.status,
         code: 'COMPOSIO_UPSTREAM_ERROR',
       });
+      if (response.status === 429) Object.defineProperty(failure, 'busy', { value: { status: response.status, headers: response.headers } });
       // A rejected request (4xx) carries the provider's own short reason, so the caller can correct it. It is untrusted text.
       const reason = (payload as { error?: { message?: unknown } } | null)?.error?.message;
       if (response.status >= 400 && response.status < 500 && typeof reason === 'string' && reason.trim()) {
@@ -2109,6 +2126,7 @@ export async function searchComposioTools(
     {
       method: 'POST',
       body: payload,
+      onlyLooks: true,
     },actor
   ));
 
@@ -3139,6 +3157,7 @@ async function executeDiscoveredComposioTool(
       },
       timeoutMs: EXECUTE_TIMEOUT_MS,
       signal,
+      onlyLooks: allowedTool!.risk === 'read' && businessActionClass(toolSlug) === 'READ',
     },context
   );
   const withoutSelection = async () => {
@@ -3182,15 +3201,17 @@ async function executeDiscoveredComposioTool(
     });
   }
   const { receiveFiles } = await import('./appFiles.js');
-  const files = response.error ? [] : await receiveFiles(response.data, signal);
+  const { openMcpAnswer } = await import('./mcpAnswer.js');
+  const opened = response.error ? undefined : openMcpAnswer(response.data), problem = response.error || opened?.failed, answer = opened ? opened.data : response.data;
+  const files = problem ? [] : await receiveFiles(answer, signal, undefined, opened?.files);
   // Both read and write result paths can feed a user response or model prompt.
   // Whitelist the DTO and redact credential-bearing fields before either path.
   // The full response digest remains private receipt evidence, not raw content.
   return {
-    data: redactOperationsValue(response.data ?? {}, 'tool_output'),
+    data: redactOperationsValue(answer ?? {}, 'tool_output') as Record<string, unknown>,
     resultDigest: createHash('sha256').update(JSON.stringify(response.data ?? {})).digest('hex'),
     ...(files.length ? { files: files.map((file) => ({ ...file, text: String(redactOperationsValue(file.text, 'tool_output')) })) } : {}),
-    ...(response.error ? { error: typeof response.error === 'string' ? String(redactOperationsValue(response.error, 'tool_output')) : 'Provider returned an error' } : {}),
+    ...(problem ? { error: typeof problem === 'string' ? String(redactOperationsValue(problem, 'tool_output')) : 'Provider returned an error' } : {}),
     ...(typeof response.log_id === 'string' && /^[A-Za-z0-9_-]{1,160}$/.test(response.log_id)
       && redactOperationsValue(response.log_id, 'tool_output') === response.log_id ? { log_id: response.log_id } : {}),
   };

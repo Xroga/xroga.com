@@ -40,7 +40,7 @@ import {
 } from './composioClient.js';
 
 import { boundedComposioGuidance, rankToolsBySkill } from './composioSkillGuidance.js';
-import { customApiCandidates, prepareCustomApiPlan, MAX_CUSTOM_API_CANDIDATES } from './customApi.js';
+import { customApiCandidates, customApiNamed, customApiTool, prepareCustomApiPlan, MAX_CUSTOM_API_CANDIDATES } from './customApi.js';
 import { ownMcpTools } from './ownMcpTools.js';
 import { wantsApp } from './appIntent.js';
 
@@ -987,8 +987,8 @@ export async function readCustomApi(tenantContext: TenantContext, userId: string
 }
 
 /** One read whose tool and arguments are already chosen, with a tool that was just found: every page of it when `all` is set. */
-export async function readChosen(input: { userId: string; tenantContext: TenantContext; useCase: string; found: XrogaConnectSearchResult; read: SingleRead & { all?: boolean }; signal?: AbortSignal }): Promise<BusinessReadOutcome> {
-  const got = await readOnce({ userId: input.userId, tenantContext: input.tenantContext, useCase: input.useCase, found: input.found, fixedSelection: input.read, signal: input.signal });
+export async function readChosen(input: { userId: string; tenantContext: TenantContext; useCase: string; found?: XrogaConnectSearchResult; own?: XrogaConnectTool; read: SingleRead & { all?: boolean }; signal?: AbortSignal }): Promise<BusinessReadOutcome> {
+  const got = await readOnce({ userId: input.userId, tenantContext: input.tenantContext, useCase: input.useCase, found: input.found, own: input.own, fixedSelection: input.read, signal: input.signal });
   return got.status === 'done' ? { status: 'unavailable', message: 'This read cannot be made.' } : got;
 }
 
@@ -1093,12 +1093,14 @@ async function readOnce(
     fixedSelection?: SingleRead & { all?: boolean };
     /** What this server found for the same person moments ago, so that it is not looked for again. */
     found?: XrogaConnectSearchResult;
+    /** An operation of the person's own API that is read directly. */
+    own?: XrogaConnectTool;
     next?: NextRead;
   },
 ): Promise<OneRead> {
   const tenantContext=requireTenantContext(input.tenantContext),userId=input.userId;
   requireResourceOwner(tenantContext,userId);
-  input={userId,tenantContext,useCase:input.useCase,appSearch:input.appSearch,signal:input.signal,found:input.found && structuredClone(input.found),
+  input={userId,tenantContext,useCase:input.useCase,appSearch:input.appSearch,signal:input.signal,found:input.found && structuredClone(input.found),own:input.own && structuredClone(input.own),
     referenceEvidence:input.referenceEvidence && structuredClone(input.referenceEvidence),
     fixedSelection:input.next ? undefined : input.fixedSelection && structuredClone(input.fixedSelection),next:input.next && structuredClone(input.next)};
   const useCase =
@@ -1120,13 +1122,18 @@ async function readOnce(
   }
 
   // The person's own custom APIs (RFC-005, flag XROGA_CUSTOM_API) join the candidates; the model picks from their specs.
-  const customTools = input.found || input.next || input.fixedSelection ? [] : await customApiCandidates(tenantContext, 'read', [useCase, input.appSearch ?? ''].join(' ')).catch(() => []);
+  // A read chosen before may be one of the person's own API: it is found by its name, for this owner only.
+  if (input.fixedSelection && !input.found) input.own ??= await customApiTool(tenantContext, input.fixedSelection.toolSlug).catch(() => undefined);
+  const ownText = [useCase, input.appSearch ?? '', input.next?.step ?? ''].join(' ');
+  let customTools = input.own ? [input.own] : input.found || input.fixedSelection ? [] : await customApiCandidates(tenantContext, 'read', ownText).catch(() => []);
   // The approved tools of servers the person added themselves; the app search does not list them.
-  const ownSearch = input.found || input.next || input.fixedSelection ? [] : ownMcpTools(tenantContext, 'read');
-  const customOnly = async (): Promise<BusinessReadOutcome> => {
-    const choice = await selectToolAndArguments({ tenantContext, userId: input.userId, useCase, tools: customTools, signal: input.signal });
-    return readCustomApi(tenantContext, input.userId, useCase, choice);
+  const ownSearch = input.found || input.fixedSelection ? [] : ownMcpTools(tenantContext, 'read');
+  const customOnly = async (): Promise<OneRead> => {
+    const choice = input.own && input.fixedSelection ? input.fixedSelection : await selectToolAndArguments({ tenantContext, userId: input.userId, useCase, tools: customTools, next: input.next, signal: input.signal });
+    return readAll(choice, []);
   };
+
+  if (input.own) return customOnly();
 
   let discovery: Awaited<ReturnType<typeof searchComposioTools>>;
   try {
@@ -1145,6 +1152,8 @@ async function readOnce(
     if (!customTools.length) throw error;
     return customOnly();
   }
+  // Another app was asked for by name: the person's own API is no stand-in for it.
+  if (discovery.explicitlyRequestedToolkit) customTools = customTools.filter((tool) => customApiNamed(tool, ownText));
 
   const ownTools = (await ownSearch).filter((tool) => isLocallyApprovedReadTool(tool) && !discovery.tools.some((one) => one.slug === tool.slug)
     && (!discovery.explicitlyRequestedToolkit || normalizeToolkit(tool.toolkit) === discovery.explicitlyRequestedToolkit));
@@ -1299,12 +1308,19 @@ async function readOnce(
     );
 
   const choice: ToolChoice = selection;
-  if (customTools.some((tool) => tool.slug === choice.toolSlug)) return readCustomApi(tenantContext, input.userId, useCase, choice);
+  return readAll(choice, connectedTools, discovery.sessionId);
+
+  /** Makes the chosen reads, every page of them, from connected apps and from the person's own APIs alike. */
+  async function readAll(choice: ToolChoice, connectedTools: XrogaConnectTool[], sessionId = ''): Promise<OneRead> {
   // The same read again can only say the same thing.
   if (choice.done || input.next?.earlier.some((one) => one.toolSlug === choice.toolSlug && JSON.stringify(one.arguments) === JSON.stringify(choice.arguments))) return { status: 'done' };
   const onward = { ...(choice.then ? { then: choice.then } : {}), ...(choice.playbook ? { playbook: choice.playbook } : {}) };
 
   const page = async (one: SingleRead): Promise<Exclude<BusinessReadOutcome, { status: 'success' }> | { status: 'page'; toolkit: string; toolSlug: string; data: unknown; files?: ReceivedFile[] }> => {
+    if (customTools.some((tool) => tool.slug === one.toolSlug)) {
+      const got = await readCustomApi(tenantContext, input.userId, useCase, one).catch((error: unknown) => { throw refusedRead(error, one); });
+      return got.status === 'success' ? { status: 'page', toolkit: got.toolkit, toolSlug: got.toolSlug, data: decoded(got.data) } : got;
+    }
     const selectedTool =
       connectedTools.find(
         (tool) =>
@@ -1335,8 +1351,7 @@ async function readOnce(
         {
           tenantContext:input.tenantContext,
           signal:input.signal,
-          sessionId:
-            discovery.sessionId,
+          sessionId,
 
           useCase,
 
@@ -1381,8 +1396,16 @@ async function readOnce(
   const run = async (one: SingleRead): Promise<BusinessReadOutcome> => {
     const first = await page(one);
     if (first.status !== 'page') return first;
-    const schema = connectedTools.find((tool) => tool.slug === one.toolSlug)?.inputSchema, pages: unknown[] = [first.data];
-    let size = JSON.stringify(first.data ?? '').length, next = choice.all ? nextPage(schema, one.arguments, first.data) : undefined, missing = '';
+    const schema = [...connectedTools, ...customTools].find((tool) => tool.slug === one.toolSlug)?.inputSchema, pages: unknown[] = [first.data];
+    // An own API without a description takes its parameters in "query", and says in its answer how the list goes on.
+    const free = customTools.some((tool) => tool.slug === one.toolSlug) && typeof one.arguments.path === 'string' && (schema?.properties as { query?: { type?: string } } | undefined)?.query?.type === 'object';
+    const after = (args: Record<string, unknown>, data: unknown): Record<string, unknown> | undefined => {
+      if (!free) return nextPage(schema, args, data);
+      const given = (args.query ?? {}) as Record<string, unknown>;
+      const query = nextPage({ properties: Object.fromEntries(Object.keys(given).map((name) => [name, {}])), additionalProperties: true }, given, data);
+      return query ? { ...args, query } : undefined;
+    };
+    let size = JSON.stringify(first.data ?? '').length, next = choice.all ? after(one.arguments, first.data) : undefined, missing = '';
     const asked = new Set([JSON.stringify(one.arguments)]), seen = new Set([JSON.stringify(itemsIn(first.data) ?? '')]);
     while (next && !input.signal?.aborted) {
       const key = JSON.stringify(next);
@@ -1398,7 +1421,7 @@ async function readOnce(
       seen.add(items);
       pages.push(got.data);
       size += items.length;
-      next = nextPage(schema, next, got.data);
+      next = after(next, got.data);
     }
     if (input.signal?.aborted) throw input.signal.reason;
     const data = joinPages(pages);
@@ -1435,4 +1458,5 @@ async function readOnce(
       : got?.status === 'confirmation_required' ? 'Not read: it needs the person\u2019s approval first.' : 'This read did not succeed, so what it holds is not known.' }];
   });
   return { ...results[lead]!.got!, ...onward, beside, ...(refused ? { refused } : {}) };
+  }
 }
