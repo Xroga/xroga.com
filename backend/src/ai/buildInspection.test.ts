@@ -24,3 +24,9 @@ test('what was there before is not reported, and nothing is asked when no packag
 test('a lookup that fails is said, never taken as safe', async () => {
   assert.deepEqual(await inspectBuild([manifest({ express: '4.0.0' })], [], async () => { throw new Error('offline'); }), { problems: [], notes: ['Known security problems could not be looked up for: express'] });
 });
+
+test('a check that fails itself is said and never stops the build', async () => {
+  const odd = { path: 'package.json', content: '{"dependencies":{"a":"1.0.0"}}' };
+  const got = await inspectBuild([odd], [], () => { throw new Error('broken'); });
+  assert.deepEqual([got.problems, got.notes.length], [[], 1]);
+});

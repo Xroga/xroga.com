@@ -159,7 +159,7 @@ export function personalColumns(columns: readonly string[], rows: ReadonlyArray<
     // One private number in one note of thousands is still one too many, so here every row is read.
     const inside = new Set<string>();
     let mails = false, people = false, streets = false;
-    for (const row of rows) { const value = row[column]; if (typeof value !== 'string' || value.length < 11) continue; coverText(value, inside); if (!mails && value.includes('@') && /\s/.test(value.trim())) mails = /(?:^|[\s<(:;,])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/i.test(value); if (!people) people = PERSON.test(value); if (!streets) streets = STREET.test(value); }
+    for (const row of rows) { const value = row[column]; if (typeof value !== 'string' || value.length < 11) continue; coverText(value, inside); if (!mails && value.includes('@') && /\s/.test(value.trim())) mails = /(?:^|[\s<(:;,])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/i.test(value); if (!people) people = PERSON.test(value.slice(0, 4_000)); if (!streets) streets = STREET.test(value.slice(0, 4_000)); }
     if (inside.size) { found.push({ column, name, what: `${[...inside].join(', ')} inside the text`, grave: true, inText: true }); return; }
     if (share((value) => EMAIL.test(value)) >= MOST) { found.push({ column, name, what: 'email addresses', grave: false }); return; }
     if (/phone|mobile|cell|whatsapp|\btel\b|contact.?(?:no|num)/i.test(name.replace(/_/g, ' ')) && share((value) => PHONE.test(value)) >= MOST) { found.push({ column, name, what: 'phone numbers', grave: false }); return; }

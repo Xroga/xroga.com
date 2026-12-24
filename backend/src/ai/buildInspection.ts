@@ -15,11 +15,15 @@ const MOST = 150;
 const record = (files: Files) => Object.fromEntries(files.flatMap((file) => (typeof file.content === 'string' ? [[file.path, file.content] as const] : [])));
 
 export async function inspectBuild(files: Files, base: Files = [], look: (wanted: readonly WantedPackage[]) => Promise<PackageReport> = packageReport): Promise<BuildInspection> {
-  const now = record(files), before = record(base), wanted = packagesOf(now, before);
-  const report = wanted.length ? await look(wanted.slice(0, MOST)).catch(() => undefined) : undefined;
+  const now = record(files), before = record(base), failed: string[] = [];
+  // A check that fails on an odd file is said and never stops a build.
+  const safely = <T>(what: string, run: () => T[]): T[] => { try { return run(); } catch { failed.push(`${what} could not be checked`); return []; } };
+  const wanted = safely('Packages', () => packagesOf(now, before));
+  const report = wanted.length ? await Promise.resolve().then(() => look(wanted.slice(0, MOST))).catch(() => undefined) : undefined;
   const missed = report ? [...report.unchecked, ...wanted.slice(MOST).map((item) => item.name)] : wanted.map((item) => item.name);
+  const weak = safely('Weak places in the code', () => [...newWeakSpots(now, before), ...newPastedSql(now, before)]);
   return {
-    problems: [...newWeakSpots(now, before), ...newPastedSql(now, before), ...(report?.problems ?? [])].slice(0, 12),
-    notes: [...(report?.notes ?? []), ...(missed.length ? [`Known security problems could not be looked up for: ${missed.slice(0, 6).join(', ')}${missed.length > 6 ? ` and ${missed.length - 6} more` : ''}`] : [])],
+    problems: [...weak, ...(report?.problems ?? [])].slice(0, 12),
+    notes: [...failed, ...(report?.notes ?? []), ...(missed.length ? [`Known security problems could not be looked up for: ${missed.slice(0, 6).join(', ')}${missed.length > 6 ? ` and ${missed.length - 6} more` : ''}`] : [])],
   };
 }
