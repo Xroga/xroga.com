@@ -30,7 +30,10 @@ const APP_MODE: Record<Mode, XrogaPluginPermissionMode> = { auto: 'full_access',
 export const modeOfApps = (mode: XrogaPluginPermissionMode): Mode => mode === 'no_ask' ? 'full' : mode === 'full_access' ? 'auto' : 'ask';
 export interface ComputerState {
   connected: boolean;
+  /** "ask" until the saved choice is known: nothing runs with more access than the person is known to have given. */
   mode: Mode;
+  /** Whether `mode` is the person's own choice. Until then it is neither shown as theirs nor sent to the computer. */
+  modeKnown: boolean;
   /** An action that waits for the reader's Allow. */
   pending?: { text: string; answer: (allowed: boolean) => void };
   /** Set from the click on "Connect my computer" until the computer answers. */
@@ -42,9 +45,10 @@ export interface ComputerState {
   folder: string;
 }
 
-let state: ComputerState = { connected: false, mode: 'auto', computer: '', folder: '' };
+let state: ComputerState = { connected: false, mode: 'ask', modeKnown: false, computer: '', folder: '' };
 /** What the person chose in this browser. A later read of the saved choice (every new composer reads it) never overrides it with an older or fallback answer. */
 let chosenMode: Mode | undefined;
+let readingMode: Promise<void> | undefined;
 /** What Xroga itself notes comes first, as one item, so that it never pushes a part of the conversation out of the six the server takes. */
 export const shapeEarlier = (notes: string[], chat: string[]): string[] => [...(notes.length ? [notes.join('\n\n')] : []), ...chat.slice(-5)];
 let folder: FolderHandle | undefined;
@@ -160,7 +164,7 @@ export const computer = {
       // A helper that started again (an update, a crash, a restart of the computer) begins in "ask". Whatever the person chose is pushed
       // again whenever the helper reports a different mode, not only on the first connection, so a long task never falls back to asking.
       const reported = (answer.result as { mode?: unknown } | undefined)?.mode;
-      if (first || (typeof reported === 'string' && reported !== state.mode)) await helper('/mode', { mode: state.mode });
+      if (state.modeKnown && (first || (typeof reported === 'string' && reported !== state.mode))) await helper('/mode', { mode: state.mode });
       localStorage.setItem(READY_NAME, '1');
       change({ connected: true, waiting: undefined, problem: undefined, computer: JSON.stringify(answer.result).slice(0, 3_000) });
       if (first) { updateHelper(); void switching?.then(installedPrograms); }
@@ -217,7 +221,10 @@ export const computer = {
     return Boolean(state.folder) || (computer.paired() && await computer.check()) || (await devices(apiFetch)).some(device => device.online);
   },
   /** Reads the saved choice, so it is the same on every visit. It is asked for until it is known: never guessed, never replaced by "ask". */
-  async loadMode() {
+  loadMode(): Promise<void> {
+    return readingMode ??= computer.readMode().finally(() => { readingMode = undefined; });
+  },
+  async readMode() {
     let saved: Awaited<ReturnType<typeof xrogaConnect.permissionPolicy.get>> | undefined;
     for (const wait of [0, 1_000, 3_000, 8_000, 20_000]) {
       if (wait) await new Promise(resolve => setTimeout(resolve, wait));
@@ -226,7 +233,7 @@ export const computer = {
       if (saved) break;
     }
     if (!saved) return;
-    if (!chosenMode) change({ mode: modeOfApps(saved.mode) });
+    if (!chosenMode) change({ mode: modeOfApps(saved.mode), modeKnown: true });
     if (state.connected) await helper('/mode', { mode: state.mode }).catch(() => change({ connected: false }));
   },
   async chooseFolder() {
@@ -234,14 +241,14 @@ export const computer = {
     change({ folder: folder.name, waiting: undefined });
   },
   async setMode(mode: Mode) {
-    const before = state.mode;
+    const { mode: before, modeKnown } = state;
     chosenMode = mode;
-    change({ mode });
+    change({ mode, modeKnown: true });
     try {
       await xrogaConnect.permissionPolicy.update(APP_MODE[mode]);
     } catch (error) {
       chosenMode = before === mode ? chosenMode : undefined;
-      change({ mode: before });
+      change({ mode: before, modeKnown });
       throw error;
     }
     if (state.connected) await helper('/mode', { mode }).catch(() => change({ connected: false }));
@@ -267,6 +274,8 @@ export const computer = {
   async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request, onProgress?: (event: Progress) => void, link: BuildLink & AppLink & { attached?: Attached } = {}): Promise<string | null> {
     // The full connection, when there is one, can do everything the folder can.
     const inFolder = state.connected ? undefined : folder;
+    // A task sent right after the page opened waits a moment for the saved permission, instead of asking for things already allowed.
+    if (!state.modeKnown) await Promise.race([computer.loadMode(), new Promise(resolve => setTimeout(resolve, 5_000))]);
     const steps: string[] = [];
     const saved = savedTask(request);
     const stopped = saved ? [] : stoppedTask(request, earlier, describeCall);

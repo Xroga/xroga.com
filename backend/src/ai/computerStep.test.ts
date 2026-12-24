@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, stepCallKey, stepFailureReceipt, takeComputerStep } from './computerStep.js';
+import { whyUnusable, COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, stepCallKey, stepFailureReceipt, takeComputerStep } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -617,4 +617,23 @@ test('what earlier tasks taught reaches the model as advice', () => {
   const step = { attempt: '11111111-1111-4111-8111-111111111111', request: 'make a table', computer: '{}', earlier: [], turns: [], learned: ['"a chair" was finished in 80 s.\nWhat worked: write chair.py'] };
   const text = String(computerStepMessages(computerStepSchema.parse(step))[1]!.content);
   assert.ok(text.includes('finished in 80 s') && text.includes('for your judgement'));
+});
+
+test('the details of a call without its tool are asked for again, never shown as the answer', async () => {
+  // Word for word what closed a live job on 2026-12-24.
+  const bare = '{"path": "C:\\\\Users\\\\me\\\\chair\\\\chair.png"}{"path": "C:\\\\Users\\\\me\\\\chair2\\\\chair.png"}';
+  for (const text of [bare, '```json\n' + bare + '\n```', ` ${bare}\n`]) {
+    assert.equal(whyUnusable(text), 'nameless');
+    assert.equal(readComputerStep(text), undefined);
+  }
+  assert.match(computerStepCorrection('stop', bare)!.content, /without the tool/);
+  const said: string[] = [];
+  const reply = await takeComputerStep([{ role: 'user', content: 'look' }], async (messages, again) => {
+    said.push(messages.at(-1)!.content as string);
+    return { finishReason: 'stop', text: again ? '{"tool":"see","args":{"path":"C:/a.png"}}' : bare };
+  });
+  assert.equal(said.length, 2);
+  assert.equal((reply as { tool?: string }).tool, 'see');
+  // Words with data in them are still an answer.
+  assert.deepEqual(readComputerStep('The setting is {"path": "C:/a.png"} in that file.'), { done: 'The setting is {"path": "C:/a.png"} in that file.' });
 });
