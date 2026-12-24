@@ -325,9 +325,10 @@ export async function recordUsage(
   try {
     if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
       const supabase = getSupabaseAdmin();
-      // Three independent writes: sent together, they cost one round trip to the database instead of three.
-      await Promise.all([
-      supabase.rpc('increment_user_token_usage', {
+      // The counter write goes first and alone. At the first call of a new month it is the write that resets spend, tokens,
+      // bonuses and rollover; merge_user_model_usage also moves the row to the new month, so if it landed first the counter
+      // would see the month as current and add last month's spend into this one. The two writes after it are independent.
+      await supabase.rpc('increment_user_token_usage', {
         p_user_id: userId,
         p_input: inputTokens,
         p_output: outputTokens,
@@ -335,7 +336,8 @@ export async function recordUsage(
         p_cost_usd: costUsd,
         p_plan_budget_usd: planBudgetUsd,
         p_plan_tier: planTier,
-      }),
+      });
+      await Promise.all([
       supabase.rpc('merge_user_model_usage', {
         p_user_id: userId,
         p_delta: {

@@ -893,7 +893,7 @@
     {
       "path": "backend/src/ai/quota.ts",
       "previousCallerId": "1990f5c97beb40b8b783",
-      "currentCallerId": "5b0856b8bbdf8ca461f6",
+      "currentCallerId": "3d41f5557a132858f17a",
       "enclosing": "recordUsage",
       "kind": "RPC_CANDIDATE",
       "target": "increment_user_token_usage",
@@ -904,12 +904,16 @@
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "baee9857b82180aaf497",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261224": {
+        "previousCurrentCallerId": "5b0856b8bbdf8ca461f6",
+        "verification": "Same path, enclosing function, kind and target; the only such call in the current source. Position moved; the call itself was read in the re-review."
       }
     },
     {
       "path": "backend/src/ai/quota.ts",
       "previousCallerId": "e27b9abaf3fe02c61229",
-      "currentCallerId": "2cfc66d7ab285d2bb5d2",
+      "currentCallerId": "c90d29caffdda014c8aa",
       "enclosing": "recordUsage",
       "kind": "RPC_CANDIDATE",
       "target": "merge_user_model_usage",
@@ -920,12 +924,16 @@
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "611df8756b24bd23b167",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261224": {
+        "previousCurrentCallerId": "2cfc66d7ab285d2bb5d2",
+        "verification": "Same path, enclosing function, kind and target; the only such call in the current source. Position moved; the call itself was read in the re-review."
       }
     },
     {
       "path": "backend/src/ai/quota.ts",
       "previousCallerId": "f1aaacc8e5daf32fdba1",
-      "currentCallerId": "d0c04a1fb4d28114ae3d",
+      "currentCallerId": "dea6750a6f8cbbdbc070",
       "enclosing": "recordUsage",
       "kind": "RPC_CANDIDATE",
       "target": "insert_ai_usage_ledger",
@@ -936,6 +944,10 @@
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "fb624c5ca127ce5d4da8",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261224": {
+        "previousCurrentCallerId": "d0c04a1fb4d28114ae3d",
+        "verification": "Same path, enclosing function, kind and target; the only such call in the current source. Position moved; the call itself was read in the re-review."
       }
     },
     {
@@ -1133,7 +1145,7 @@
     {
       "path": "backend/src/ai/providerBudget.ts",
       "previousCallerId": "b5a82155e981259a207e",
-      "currentCallerId": "72838b3e50b0a2167d93",
+      "currentCallerId": "c04ba640669b786ed979",
       "enclosing": "settleProviderBudget",
       "kind": "RPC_CANDIDATE",
       "target": "settle_xroga_provider_budget",
@@ -1144,12 +1156,16 @@
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "298b5f4095b683f456b6",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261224": {
+        "previousCurrentCallerId": "72838b3e50b0a2167d93",
+        "verification": "Same path, enclosing function, kind and target; the only such call in the current source. Position moved; the call itself was read in the re-review."
       }
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
       "previousCallerId": "564673e6f6b21c690fce",
-      "currentCallerId": "53502198a107866bdd54",
+      "currentCallerId": "421f8668e8e1080a685f",
       "enclosing": "settleProviderBudget",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
@@ -1160,12 +1176,16 @@
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "e052915067b01ca6077d",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261224": {
+        "previousCurrentCallerId": "53502198a107866bdd54",
+        "verification": "Same path, enclosing function, kind and target; the only such call in the current source. Position moved; the call itself was read in the re-review."
       }
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
       "previousCallerId": "5ed8ef26b72e26561f26",
-      "currentCallerId": "cc73aacc720688126189",
+      "currentCallerId": "8dace2087c57c5f722a3",
       "enclosing": "finishFailedProviderReservation",
       "kind": "RPC_CANDIDATE",
       "target": "release_xroga_provider_budget",
@@ -1176,12 +1196,16 @@
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "54e741be8699adc0e781",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261224": {
+        "previousCurrentCallerId": "cc73aacc720688126189",
+        "verification": "Same path, enclosing function, kind and target; the only such call in the current source. Position moved; the call itself was read in the re-review."
       }
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
       "previousCallerId": "3fc72ec34d884b871909",
-      "currentCallerId": "39946f9c942d63422513",
+      "currentCallerId": "a32619f035be6f4b53c5",
       "enclosing": "finishFailedProviderReservation",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
@@ -1192,6 +1216,10 @@
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "f4a361a7bbed04369e1b",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261224": {
+        "previousCurrentCallerId": "39946f9c942d63422513",
+        "verification": "Same path, enclosing function, kind and target; the only such call in the current source. Position moved; the call itself was read in the re-review."
       }
     },
     {
@@ -1776,7 +1804,7 @@
     },
     {
       "packetId": "B1-P2-d068943836963a9c",
-      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "sourceSha256": "9db12e08d9f2ec0705e32fa8e00d4d1896939381d191b4f05bb6d23e219f97d5",
       "executionStatus": "IN_PROGRESS",
       "finding": "ALL_SIXTEEN_ISSUED_OWNER_PKCE_TOKEN_AND_STORAGE_CALLS_PROVEN_AT_7BE44030",
       "actorTrace": "index.ts authenticates GitHub, Supabase, Vercel and publishing mounts. Start/callback/disconnect producers require the original issued TenantContext and pass it unchanged to the four fixed provider PKCE wrappers. Store/consume/clear derive only its verified owner. SQL binds exact owner/provider/authorization revision, current one-use state and database expiry. Raw token/policy and shared storage primitives are separate callers and remain unresolved.",
@@ -1887,6 +1915,11 @@
         "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+        "review": "Read 272762ac9: loadProviderToken now returns a plugin permission preference row only in the exact shape setUserPluginPermissionMode writes (same user and provider, null refresh token, one of five modes matching its metadata), otherwise null or an authority error. Credential rows, PKCE sessions and their owner binding are unchanged. The consumer (autoApprovesCall) still asks for sending, publishing, deleting and paying in every mode. Progress record only; executionStatus unchanged.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -2033,7 +2066,7 @@
     },
     {
       "packetId": "B1-P2-392b9b628a9b92be",
-      "sourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+      "sourceSha256": "fd7d646d6d55f3e464bb9b058339cfa24ae469599e25baad3fccc6ff0ec85d12",
       "executionStatus": "IN_PROGRESS",
       "finding": "DORMANT_ISSUED_OWNER_AND_EXACT_BUDGET_RECEIPTS_REPAIRED_PROOF_PENDING",
       "actualVerification": {
@@ -2356,6 +2389,11 @@
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousSourceSha256": "751dbb7b995355ed7aeedb1ca2ba1326c387a8e7618b6c4d29cc56f6ef2ecb48",
         "review": "Reviewed on PR 922: adds assertActiveModelId, assertProviderEnabled and assertModelSelection before reservation and Zurelay cost accounting; the reserve and cycle RPC calls and their user binding are unchanged. The related caller review records carry the same review."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+        "review": "b762287ad reads the database error text to report a full plan. 315dcd476 adds chargedEstimate: only from finishFailedProviderReservation for a stream cut before finishing, it settles the same owner-keyed reservation with the admitted userId, amount capped at the reservation and request id marked \"estimate:\", falling back to release on any error (owner decision 2026-12-15). Reserve, release, cycle-owner checks and receipt validation are unchanged. Progress record only; executionStatus unchanged.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -2767,7 +2805,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "e562ad91494b0764b9a67b1f2fbf1b6453e2054c41c5e9c744d8aa9605548fff",
+          "sha256": "783ade2d965d50d374869e673069c54a3bb18e5684d559c2c85f7916badb25ce",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -3044,6 +3082,12 @@
             "previousSha256": "d05b77df06a005e3b3b94c60ba12e72519bc4718bd23dd61e879851cb3369737",
             "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
             "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+          },
+          "securityRereview20261224": {
+            "previousSha256": "e562ad91494b0764b9a67b1f2fbf1b6453e2054c41c5e9c744d8aa9605548fff",
+            "finding": "Read 4522048e6..HEAD (f02fb2490, 8a966451b, bdf191196, b2a36d7b0, 6bd55ab8b, 10d618b2c, 73ca9ca21, 2989b4eb7, 96d8a7d97, 103f5a3e5, 6d2a879bb). runBuildPipeline no longer loads other chats' stored session history (narrower data) and one planner call drops to reasoning none; its two Array.from conversions are unchanged. Chat gains the person's own saved notes (read with the tenant context by the route), condensed history and fixed reasoning modes, and the second answer-review call is removed. Dispatch, reservation, settlement, persistence and worker admission are unchanged.",
+            "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+            "liveAcceptance": false
           }
         },
         {
@@ -3648,7 +3692,7 @@
     },
     {
       "packetId": "B1-P2-346186bea635be22",
-      "sourceSha256": "33f0ab8cf98b74e9e1fcd3519c1a158cf20a3f0a6269a1128ea9a39e0c37e98d",
+      "sourceSha256": "7a8309dd2b48af62e1a93c38776b193502afaf316c07d36c1c32001df0471970",
       "executionStatus": "IN_PROGRESS",
       "finding": "DORMANT_ISSUED_OWNER_AND_EXACT_BUDGET_RECEIPTS_REPAIRED_PROOF_PENDING",
       "actorTrace": "All active accounting, pacing and read functions are byte-identical to accepted5722. Only the dormant export and context import change. Its callable contract now binds an original issued context and exact canonical persistence receipt. No active producer is invented or financial execution authorized.",
@@ -3699,6 +3743,11 @@
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousSourceSha256": "a2b3f404004691fd201dadcd241a46d2d33b9b33a26a09b0cdfbb0cca76a01e4",
         "review": "One line added: the two approved Zurelay model ids are accepted by the model-id normalizer. No persistence, ownership or reservation logic changed (reviewed on PR 922)."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "33f0ab8cf98b74e9e1fcd3519c1a158cf20a3f0a6269a1128ea9a39e0c37e98d",
+        "review": "82b34eb83 ran the three recordUsage RPCs in parallel; at a month change the per-model merge could move the row month before the counter reset it, carrying last month's spend forward. Fixed on this branch (fc1dc9c84): counter first, then merge and ledger together, with quota.rolloverOrder.test.ts. Owner binding, RPC targets and the dormant syncPlanBudget contract are unchanged. Progress record only; executionStatus unchanged.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -3967,7 +4016,7 @@
     },
     {
       "packetId": "B1-P2-f8cb123dcb4c4a53",
-      "sourceSha256": "c942cc2588c0ffeb77eba5c789c05b03b1158d4ef8dd4ea29dbbf1041c76d280",
+      "sourceSha256": "6b4b9f517da211f946235b31c82dcd7c4a3ea1ffcd1298018dc5a22189d93733",
       "executionStatus": "IN_PROGRESS",
       "finding": "UNAVAILABLE_REVIEW_ONLY_CONSTRUCTOR_POLICY_AND_INDEPENDENT_RECIPIENT_PROOF_PENDING",
       "originalCriteria": [
@@ -4034,6 +4083,11 @@
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousSourceSha256": "eb9fa4ddfef0a4098c061f6375f50c746820bdf070d1da7bd1d50548d56afb88",
         "review": "File is byte-identical to origin/main; the hash is main's own recorded value, replacing an older value carried by the integrated lines."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "c942cc2588c0ffeb77eba5c789c05b03b1158d4ef8dd4ea29dbbf1041c76d280",
+        "review": "2a7d1c700 registers computer_device_agent for routes/computer.ts. Checked the consumer: devices authenticate by the hash of a 256-bit key on an unrevoked row, and every later read or write is bound to that device id; creating, listing and queueing stay behind the tenant constructor. Constructors unchanged. Progress record only; executionStatus unchanged.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
