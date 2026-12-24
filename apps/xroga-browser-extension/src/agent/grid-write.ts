@@ -7,7 +7,21 @@ import type { AgentTool } from './tools';
 
 export interface GridStepResult { ok: boolean; text: string; errorCode?: string }
 export type GridCall = (tool: 'type' | 'press', input: Record<string, unknown>) => Promise<GridStepResult>;
-export interface GridArgs { rows: unknown[][]; cell?: string; tabId?: number; overwrite?: boolean }
+export interface GridArgs { rows: unknown[][]; cell?: string; tabId?: number; overwrite?: boolean; header?: unknown[] }
+
+/** Lead-book fields as sheet columns, in the order a lead list is read. */
+export const LEAD_COLUMNS: Record<string, string> = {
+  name: 'Name', company: 'Company', email: 'Email', phone: 'Phone', url: 'Post / link', website: 'Website', source: 'Source', fit: 'Need / fit',
+  budget: 'Budget', publishedAt: 'Posted', route: 'Reach by', stage: 'Stage', value: 'Value', evidence: 'Evidence',
+};
+const LEAD_DEFAULT = ['name', 'company', 'email', 'phone', 'url', 'website', 'source', 'fit', 'publishedAt'];
+
+/** The leads as a header and rows, so a whole lead list goes into a sheet without the model typing every value again (200 leads were minutes of output). */
+export function leadGrid(leads: Array<Record<string, unknown>>, fields?: unknown): { header: string[]; rows: string[][] } {
+  const wanted = Array.isArray(fields) ? fields.map(String).filter(f => f in LEAD_COLUMNS) : [];
+  const cols = wanted.length ? wanted : LEAD_DEFAULT.filter(f => leads.some(l => l[f] !== undefined && l[f] !== ''));
+  return { header: cols.map(c => LEAD_COLUMNS[c]!), rows: leads.map(l => cols.map(c => (l[c] === undefined || l[c] === null ? '' : String(l[c])))) };
+}
 
 /** The shown values of a written range (read_sheet's answer), or null when the tab cannot be read this way. */
 export type ReadBack = (range: string) => Promise<string | null>;
@@ -117,6 +131,8 @@ export async function runWriteGrid(args: GridArgs, call: GridCall, readBack?: Re
     if (row === null) return { ok: false, text: 'write_grid · nothing written: this tab cannot be read to find the last filled row. Read the sheet (read_sheet) to see where its data ends, then give that row as cell.' };
     args = { ...args, cell: `${(end[1] ?? 'A').toUpperCase()}${row}` };
   }
+  // A header goes in only at the top of an empty sheet; below existing rows the sheet already has its own.
+  if (args.header?.length && (!args.cell || /^[A-Za-z]+1$/.test(args.cell))) args = { ...args, rows: [args.header, ...args.rows] };
   const intent = 'Fill the spreadsheet';
   const at = args.cell ? /^([A-Za-z]+)(\d+)$/.exec(args.cell)! : null;
   if (at && readBack && !args.overwrite) {
@@ -189,11 +205,10 @@ export const WRITE_GRID_TOOL: AgentTool = {
   source: 'agent',
   group: 'acting',
   description:
-    'Fill a spreadsheet-like grid on the page (Excel Online, Google Sheets, any table editor) with a whole table in ONE call: rows: [[cell, …], …]; strings starting = are formulas; cell: "A1" is where to start (via the Name Box), or "end" (below the last row). Use this instead of typing cells one by one, and never paste. Existing data is kept: replacing it needs overwrite true. Look once afterwards to verify.',
+    'Fill a grid on the page (Google Sheets, Excel Online, any table editor) with a whole table in ONE call: rows [[cell, …]] (= starts a formula), or fromLeads true for the saved leads not yet written (no retyping; call it each round). cell: "A1" or "end" (below the last row). Never type cells one by one or paste. Existing data is kept unless overwrite. It checks its own result.',
   parameters: {
     type: 'object',
-    properties: { rows: { type: 'array', items: { type: 'array' } }, cell: { type: 'string' }, tabId: { type: 'number' }, overwrite: { type: 'boolean' } },
-    required: ['rows'],
+    properties: { rows: { type: 'array', items: { type: 'array' } }, fromLeads: { type: 'boolean' }, fields: { type: 'array', items: { type: 'string' } }, cell: { type: 'string' }, tabId: { type: 'number' }, overwrite: { type: 'boolean' } },
     additionalProperties: false,
   },
 };

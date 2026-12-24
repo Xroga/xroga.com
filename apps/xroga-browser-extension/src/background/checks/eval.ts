@@ -1,3 +1,4 @@
+import { getConversation } from '@src/store/conversations';
 // Evaluations with real models. Run by hand, never as a gate:
 //   NB_LIVE=1 pnpm autorun eval --args '{"kind":"anthropic","model":"claude-haiku-4-5-20251001"}'
 //   pnpm autorun eval --args '{"kind":"ollama","model":"qwen3:8b","tools":"short"}'
@@ -37,7 +38,7 @@ import { MAKE_DOCUMENT_TOOL } from '@src/agent/document-tool';
 import { DELEGATE_TOOL, parseJobs, readJsonInTab, runSubagents } from '@src/agent/subagents';
 import { CONTACTS_TOOL, findContacts } from '@src/agent/contacts';
 import { fetchHtml } from '@src/agent/contact-fast';
-import { LEADS_TOOL, manageLeads } from '@src/agent/leads';
+import { LEADS_TOOL, manageLeads, browserLeadStore } from '@src/agent/leads';
 import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
 import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/agent/prospects';
 import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
@@ -242,7 +243,7 @@ async function runOne(
     : toolsForRun({ disabled: args.tools === 'short' ? SHORT_TOOLS_OFF : [], vision: profile.vision, pointAt: true, agentTools: args.batch === false ? [PLAN_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] : [PLAN_TOOL, BATCH_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] });
   const { tools, full } = args.deferTools === false ? { tools: all, full: undefined } : startingTools(all, task.task);
   const opportunitiesShown = new Set<string>();
-  const opportunitiesWaiting = new Map<string, unknown>();
+  const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>();
   let evalSourceStats: SourceStats = {};
   const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
   const opportunityAnswers = new Map<string, unknown>();
@@ -258,6 +259,13 @@ async function runOne(
   const timer = setTimeout(() => abort.abort(), (args.runMinutes ?? 5) * 60_000);
   const timings = new RunTimings();
   const stepsFrom = Date.now();
+  // Every model turn's size and timing, as the loop logs them, kept with the result (the service worker's console is not captured by the runner).
+  const turnLog: unknown[] = [];
+  const info = console.info;
+  console.info = (...a: unknown[]) => {
+    if (a[0] === '[turn-time]' || a[0] === '[turn-size]') { try { turnLog.push({ kind: a[0], ...JSON.parse(String(a[1])) }); } catch { /* not ours */ } }
+    info(...a);
+  };
   const loop = new MeasuredLoop({
           selfCheck: true,
           pickPlaybooks: (task, signal) => neededPlaybooks(evalModel, task, playbookCatalog(), signal),
@@ -269,6 +277,10 @@ async function runOne(
     tools,
     fullTools: full,
     layer: layerPort(session),
+    leadBook: async () => {
+      const since = Date.parse((await getConversation(conversation.id))?.createdAt ?? '') || 0;
+      return (await browserLeadStore.get()).filter(l => Date.parse(l.updatedAt) >= since) as unknown as Array<Record<string, unknown>>;
+    },
     agentTool: async (call, signal, progress) => {
       if (call.toolName === 'job_alerts') return jobAlerts(call.input);
       if (call.toolName === 'leads') return manageLeads(call.input);
@@ -280,7 +292,7 @@ async function runOne(
         return findOpportunities(call.input, {
           signal,
           shown: opportunitiesShown,
-          waiting: opportunitiesWaiting,
+          waiting: opportunitiesWaiting, seen: opportunitiesSeen,
           kept: opportunityAnswers,
           refused: sourcesRefused,
           inTab: url => readJsonInTab(layerPort(session), url, signal),
@@ -408,6 +420,7 @@ async function runOne(
         }
       : undefined,
     answer: answer.slice(0, 3000),
+    turnLog,
     timing: Object.fromEntries(Object.entries(timings.summary().phases ?? {}).map(([k, v]) => [k, Math.round((v as { totalMs: number }).totalMs)])),
     plan: branch.flatMap(e => (e.type === 'message' && e.message.role === 'tool' ? e.message.parts : [])).filter(p => p.type === 'tool-result' && p.toolName === 'plan').map(p => (p.type === 'tool-result' ? p.text : '')).at(-1) ?? null,
     // What the grader's page expression returned when the run ended (the application's own state), for diagnosing a graded failure.

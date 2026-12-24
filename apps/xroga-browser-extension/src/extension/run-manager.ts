@@ -15,7 +15,7 @@ import { PYTHON_REPL_TOOL, runPythonRepl } from '@src/agent/python-repl';
 import { SITE_SCAN_TOOL, runSiteScan } from '@src/agent/site-scan';
 import { CONTACTS_TOOL, contactPagesFrom, contactsFor, findContacts } from '@src/agent/contacts';
 import { fetchHtml, isPublicHost } from '@src/agent/contact-fast';
-import { LEADS_TOOL, csvSave, enrichLeads, manageLeads } from '@src/agent/leads';
+import { LEADS_TOOL, csvSave, enrichLeads, manageLeads, browserLeadStore } from '@src/agent/leads';
 import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
 import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/agent/prospects';
 import { MEMORY_TOOL } from '@src/agent/memory';
@@ -2221,7 +2221,7 @@ export class RunManager {
         const pluginCaller = repairingPluginCaller((name, body) => pluginRun(name, body), slug => [...appTools.values()].some(info => info.slug === slug && info.kind === 'write'));
         // Posts this run has already been shown, so a repeat search brings only new ones.
         const opportunitiesShown = new Set<string>();
-        const opportunitiesWaiting = new Map<string, unknown>();
+        const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>();
         // What this run already fetched; a new run starts empty, so every client hunt brings fresh results.
         const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
         const opportunityAnswers = new Map<string, unknown>();
@@ -2279,6 +2279,10 @@ export class RunManager {
           onlineSkills: true,
           // Skill lookups: GitHub is read directly (the policy names it), every other address through the Xroga backend's public read, since this extension's own pages may not reach other sites.
           siteFetch: canonical ? skillFetch(canonical.runId, controller.signal) : undefined,
+          leadBook: async () => {
+            const since = Date.parse((await getConversation(conversationId))?.createdAt ?? '') || 0;
+            return (await browserLeadStore.get()).filter(l => Date.parse(l.updatedAt) >= since) as unknown as Array<Record<string, unknown>>;
+          },
           agentTool: async (call, signal, progress) => {
             if (call.toolName === 'start_parallel_tasks' && !isWorker) return this.#workers.start(conversationId, call.input);
             if (call.toolName === 'parallel_task_status' && !isWorker) {
@@ -2344,7 +2348,7 @@ export class RunManager {
                 signal,
                 judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
                 shown: opportunitiesShown,
-                waiting: opportunitiesWaiting,
+                waiting: opportunitiesWaiting, seen: opportunitiesSeen,
                 kept: opportunityAnswers,
                 refused: sourcesRefused,
                 inTab: url => readJsonInTab(layerPort(session, this.border), url, signal),

@@ -323,6 +323,8 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
       withEmail: { type: 'boolean', description: 'Only posts that hold an email' },
       brief: { type: 'boolean', description: 'One line per post, no excerpt: many more per call' },
       more: { type: 'boolean', description: 'The next posts already found in this task that did not fit, without searching again' },
+      recall: { type: 'boolean', description: 'The posts already shown in this task again (best first; skip pages)' },
+      skip: { type: 'number' },
       offer: { type: 'string', maxLength: 800, description: 'What the person sells: posts are judged for buyer intent' },
     },
     required: ['queries'],
@@ -401,6 +403,8 @@ export interface OpportunityDeps {
    * and showed about a hundred, and the rest were never seen again unless the same words were searched again (2026-12-24).
    */
   waiting?: Map<string, unknown>;
+  /** Every post shown in this task, for recall: an older search's list is left out of later requests (context.ts), never lost. */
+  seen?: Map<string, unknown>;
   fetch?: typeof fetch;
   /** A source address the person's settings block is not read. */
   allowed?: (url: string) => boolean;
@@ -480,6 +484,7 @@ const decodeXml = (v: string) => v.replace(/&lt;/g, '<').replace(/&gt;/g, '>').r
 export async function findOpportunities(input: unknown, deps: OpportunityDeps): Promise<{ text: string; isError: boolean }> {
   const args = obj(input);
   if (args.more === true && deps.waiting) return nextWaiting(deps, args.brief === true);
+  if (args.recall === true && deps.seen) return recallSeen(deps, args.brief === true, Number(args.skip) || 0);
   const queries = [...new Set((Array.isArray(args.queries) ? args.queries : []).map(q => str(q).trim()).filter(q => q.length >= 2))];
   if (!queries.length) return { text: 'error INVALID_ARGUMENT: give at least one query', isError: true };
   const asked = (Array.isArray(args.sources) ? args.sources.map(str) : []).filter(id => id in SOURCES);
@@ -751,8 +756,20 @@ function renderPosts(all: Shown[], brief: boolean, deps: OpportunityDeps): { lin
     size += block.length;
     shown++;
     deps.shown?.add(o.url);
+    deps.seen?.set(o.url, o);
   }
   return { lines, shown };
+}
+
+/** The posts already shown in this task again, best first, a page at a time: older lists are shortened in later requests, so this is how they come back. */
+function recallSeen(deps: OpportunityDeps, brief: boolean, skip: number): { text: string; isError: boolean } {
+  const all = ([...deps.seen!.values()] as Shown[]).sort((a, b) => (b.judged?.intent ?? 25) - (a.judged?.intent ?? 25) || b.score - a.score);
+  if (!all.length) return { text: 'find_opportunities · recall: no post has been shown in this task yet.', isError: false };
+  const page = all.slice(Math.max(0, skip));
+  const { lines, shown } = renderPosts(page, brief, { ...deps, seen: undefined });
+  const next = skip + shown;
+  const head = `find_opportunities · recall · posts ${skip + 1}-${next} of the ${all.length} shown in this task${next < all.length ? `; call again with recall:true, skip:${next} for the rest` : ''}`;
+  return { text: `${head}\n${deps.wrap(lines.join('\n'))}`, isError: false };
 }
 
 /** The next page of posts kept for this task, best first, without a new search. */

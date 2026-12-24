@@ -95,7 +95,7 @@ import { demosFor, renderDemo, saveDemo, type SavedDemo } from './demo-tool';
 import { describeHit, renderSkill, searchSkills, skillById } from './skill-catalog';
 import { didYouMean } from './suggest';
 import { runMenuPath, validateMenuPath } from './menu-path';
-import { runWriteGrid, validateGrid, type GridArgs } from './grid-write';
+import { leadGrid, runWriteGrid, validateGrid, type GridArgs } from './grid-write';
 import { identify, matchSite, renderWhy } from './site-context';
 import { SKILL_CATALOG } from './skill-catalog';
 import { TaskPlan, type PlanSnapshot } from './task-plan';
@@ -287,6 +287,8 @@ export interface LoopOptions {
   /** Extra reviewed site actions for this run, beyond the bundled ones. */
   siteActions?: import('./site-actions').VerifiedSiteAction[];
   /** Runs an agent tool (read_attachment, save_file); `done` is the loop's own. */
+  /** The leads saved in this conversation, newest last: write_grid fromLeads puts them in a sheet without the model typing them. */
+  leadBook?: () => Promise<Array<Record<string, unknown>>>;
   agentTool?: (
     call: ToolCallRequest,
     signal: AbortSignal,
@@ -1947,6 +1949,7 @@ ${ledger}` : ''),
     if (reply.reasoningDropped) await this.#noteDropped();
     if (reply.imagesDropped) await this.#noteOnce('images', IMAGES_DROPPED);
     const sent = reply.noneRefused ? noneRetry : reasoning;
+    console.info('[turn-time]', JSON.stringify({ turn: this.#turns + 1, effort: reasoning, sent: sent ?? null, first: reply.firstTokenMs, ms: reply.durationMs, in: reply.usage?.input, cached: reply.usage?.cacheRead, out: reply.usage?.output, thinking: reply.usage?.reasoning, calls: reply.toolCalls.length, text: reply.text?.length ?? 0, finish: reply.finish }));
     if (reply.usage) {
       this.#usage = addUsage(this.#usage, { ...ZERO_USAGE, ...reply.usage });
       this.#reported = { input: reply.usage.input, chars: request.chars };
@@ -1987,6 +1990,8 @@ ${ledger}` : ''),
   }
 
   #replyId = '';
+  /** Leads write_grid fromLeads has put in a sheet in this run. */
+  #leadsWritten = new Set<string>();
 
   #noted = new Set<string>();
 
@@ -3182,6 +3187,16 @@ ${renderSkill(top)}`);
 
   async #runWriteGrid(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const { emit, signal, layer } = this.options;
+    if (args.fromLeads === true) {
+      // The leads saved in this task go in from the lead book: the model does not type 200 rows of values again (minutes of output, and copies drift).
+      // Only leads not yet written in this run go in, so the sheet can be filled round by round while the search goes on, never twice.
+      const book = this.options.leadBook ? await this.options.leadBook().catch(() => []) : [];
+      const mine = book.filter(l => !this.#leadsWritten.has(String(l.id)));
+      if (!book.length) return { call, kind, isError: true, text: 'error: no lead was saved in this conversation yet. Save them with leads action save, then call write_grid with fromLeads again; or give rows.' };
+      if (!mine.length) return { call, kind, isError: false, text: `write_grid · nothing new: all ${book.length} leads saved so far are already in the sheet. Save more, then call again.` };
+      const grid = leadGrid(mine as Array<Record<string, unknown>>, args.fields);
+      args = { ...args, rows: grid.rows, header: this.#leadsWritten.size ? undefined : grid.header, cell: typeof args.cell === 'string' ? args.cell : 'end', leadIds: mine.map(l => String(l.id)) };
+    }
     const bad = validateGrid(args as Partial<GridArgs>);
     if (bad) return { call, kind, text: `error: ${bad}`, isError: true };
     if (!this.#toolNames.has('type') || !this.#toolNames.has('press')) return { call, kind, text: 'error: write_grid needs the type and press tools, which are not available in this run. Nothing was done.', isError: true };
@@ -3217,6 +3232,7 @@ ${renderSkill(top)}`);
       this.#writingGrid = false;
     }
     // Cells read back from the document are proof that something changed, which the page outline of a canvas grid cannot give.
+    if (res.ok && Array.isArray(args.leadIds)) for (const id of args.leadIds as string[]) this.#leadsWritten.add(id);
     if (res.ok && /Verified by reading|Read back /.test(res.text)) this.#progress.record({ tool: 'write_grid', args, isError: false, effect: 'changed', tabId: typeof tabId === 'number' ? tabId : this.#activeTab });
     return { call, kind, text: res.text, isError: !res.ok };
   }
