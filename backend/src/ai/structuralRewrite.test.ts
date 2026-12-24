@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { rewrite, rewriteFiles } from './structuralRewrite.js';
+
+const run = (content: string, search: string, replace: string, path = 'a.ts') => {
+  const done = rewrite(content, path, { search, replace });
+  if ('problem' in done) throw new Error(done.problem);
+  return done;
+};
+
+test('a rule changes every place of the same shape, however it is spaced', () => {
+  const source = 'fetchUser(id, { cache: true });\nconst a = fetchUser(\n  other.id,\n  options(1, 2),\n);\n';
+  const done = run(source, 'fetchUser($ID, $OPTIONS)', 'users.get({ id: $ID, ...$OPTIONS })');
+  assert.equal(done.content, 'users.get({ id: id, ...{ cache: true } });\nconst a = fetchUser(\n  other.id,\n  options(1, 2),\n);\n');
+  // A trailing comma is part of the shape, so the rule that allows more arguments takes both.
+  assert.equal(run(source, 'fetchUser($ID, $$$REST)', 'users.get($ID, $$$REST)').count, 2);
+});
+
+test('strings, comments, declarations and other objects’ methods are not touched', () => {
+  const source = [
+    '// log(old) stays', "const text = 'log(old)';", 'const t = `log(old) ${log(1)}`;', 'function log(value) { return value; }',
+    'class A { log(value) { } }', 'other.log(3);', 'const re = /log(x)/;', 'log(4);', 'if (log(5)) { go(); }',
+  ].join('\n');
+  const done = run(source, 'log($A)', 'logger.info($A)');
+  assert.equal(done.count, 2);
+  assert.ok(done.content.includes('logger.info(4);') && done.content.includes('if (logger.info(5)) {'));
+  assert.ok(done.content.startsWith(source.split('\n').slice(0, 7).join('\n')));
+});
+
+test('a place inside a changed place is changed once, and never twice', () => {
+  assert.equal(run('wrap(wrap(x), y);', 'wrap($$$A)', 'wrap(ctx, $$$A)').content, 'wrap(ctx, wrap(ctx, x), y);');
+});
+
+test('no captured arguments leaves no stray comma', () => {
+  assert.equal(run('make();', 'make($$$A)', 'make(ctx, $$$A)').content, 'make(ctx);');
+  assert.equal(run('make();', 'make($$$A)', 'make($$$A, ctx)').content, 'make(ctx);');
+});
+
+test('the same placeholder twice must be the same code', () => {
+  const done = run('a.b && a.b.c;\na.b && a.x.c;', '$A && $A.c', '$A?.c');
+  assert.equal(done.content, 'a.b?.c;\na.b && a.x.c;');
+});
+
+test('a leading placeholder takes the whole value it stands for, and not part of a sum', () => {
+  assert.equal(run('x = a.b(1).old(2);', '$O.old($$$A)', '$O.fresh($$$A)').content, 'x = a.b(1).fresh(2);');
+  assert.equal(run('if (n - m === null) {}\nif (m === null) {}', '$A === null', 'isNull($A)').content, 'if (n - m === null) {}\nif (isNull(m)) {}');
+});
+
+test('a placeholder never runs into the next statement', () => {
+  const source = 'let first\nlet second = old;\nlet third = old;';
+  assert.equal(run(source, 'let $X = old;', 'let $X = fresh;').content, 'let first\nlet second = fresh;\nlet third = fresh;');
+});
+
+test('JSX, Python, CSS and SQL are matched by their own rules', () => {
+  assert.equal(run('<p>Don’t it\'s</p>\n<Old onClick={() => go(1)} a="b">x</Old>', '<Old $$$P>', '<New $$$P>', 'a.tsx').content, '<p>Don’t it\'s</p>\n<New onClick={() => go(1)} a="b">x</Old>');
+  assert.equal(run('# print(x)\nprint(x)\nif ok(a):\n  pass', 'print($A)', 'log.info($A)', 'a.py').content, '# print(x)\nlog.info(x)\nif ok(a):\n  pass');
+  assert.equal(run('a { color: var(--old); }', 'var(--old)', 'var(--ink)', 'a.css').content, 'a { color: var(--ink); }');
+  assert.equal(run("select ifnull(a, 0) -- ifnull(b, 0)\nfrom t", 'ifnull($A, $B)', 'coalesce($A, $B)', 'a.sql').content, 'select coalesce(a, 0) -- ifnull(b, 0)\nfrom t');
+});
+
+test('several lines keep the indent of the place, and Windows line endings outside it stay', () => {
+  assert.equal(run('function a() {\n    go(x);\n}', 'go($A);', 'if ($A) {\n  go($A);\n}').content, 'function a() {\n    if (x) {\n      go(x);\n    }\n}');
+  assert.equal(run('go(1);\r\nstay();\r\n', 'go($A)', 'run($A)').content, 'run(1);\r\nstay();\r\n');
+});
+
+test('a comment that would be lost stops that place and is told', () => {
+  const done = run('go(1 /* kept */);\ngo(/* why */ 2);', 'go($A)', 'run($A)');
+  assert.equal(done.count, 0);
+  assert.equal(done.left.length, 2);
+  assert.match(done.left[0]!, /line 1 .*comment/);
+});
+
+test('a rule that cannot be used, or a broken file, is refused in plain words', () => {
+  for (const [search, replace, why] of [['return $X', 'x', /ends with a placeholder/], ['$A', 'x', /only placeholders/], ['go($A)', 'run($B)', /does not capture/], ['go($A', 'x', /do not pair/], ['', 'x', /empty/]] as const) {
+    const done = rewrite('go(1)', 'a.ts', { search, replace });
+    assert.ok('problem' in done && why.test(done.problem), search);
+  }
+  const broken = run('go(1); }', 'go($A)', 'run($A)');
+  assert.equal(broken.content, 'go(1); }');
+  assert.equal(broken.left.length, 1);
+});
+
+test('many files are changed in order, and a rule that fits nowhere counts nothing', () => {
+  const done = rewriteFiles({ 'a.ts': 'one(1);', 'b.js': 'one(2);', 'notes.md': 'one(3)' }, [{ search: 'one($A)', replace: 'two($A)' }, { search: 'two($A)', replace: 'three($A)' }, { search: 'none($A)', replace: 'x($A)' }]);
+  assert.deepEqual(done.changed, { 'a.ts': 'three(1);', 'b.js': 'three(2);' });
+  assert.deepEqual(done.counts, [2, 2, 0]);
+});
+
+test('a large file is searched quickly', () => {
+  const source = Array.from({ length: 20_000 }, (_, i) => `call${i % 7}(value${i}, { deep: [1, 2, { x: ${i} }] });`).join('\n');
+  const began = performance.now();
+  const done = run(source, 'call3($A, $$$REST)', 'fresh($A, $$$REST)');
+  assert.equal(done.count, 2_857);
+  assert.ok(performance.now() - began < 10_000);
+});

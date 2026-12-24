@@ -19,7 +19,7 @@ function pdf(pages: string[]): string {
 test('each page of a PDF is named with its own words, so an answer can cite the page', async () => {
   const { documents } = await prepareAttachments([{ url: pdf(['Rent is 900', '', 'Notice is two months']), name: 'lease.pdf' }]);
   const text = documents[0]!.text.replace(/\n+/g, '\n');
-  assert.equal(text, '[Page 1]\nRent is 900\n[Page 2]\n[Page 3]\nNotice is two months');
+  assert.equal(text, '[Page 1]\nRent is 900\n[Page 3]\nNotice is two months\n[no readable text on page 2: a picture, a scan or an empty page. Say so if the answer may be there.]');
 });
 
 test('a scan without words is still said to be a scan', async () => {

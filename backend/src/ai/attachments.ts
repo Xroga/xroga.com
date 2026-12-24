@@ -2,19 +2,12 @@
  * Chat attachments — images (Grok vision) and docs (extract text → LLM).
  */
 
-import { createRequire } from 'module';
 import type { ModelId } from './models.js';
 import { boundedPublicGet, publicHttpsUrl } from '../security/egress/urlPolicy.js';
 import { withoutCredentialLines } from './safeContext.js';
+import { documentEvidence, pdfText, wordText } from './documentText.js';
 import { dataKind, describeTable, openData, tableRows, type DataSession } from './dataFiles.js';
 import type { DataFile } from './dataEngine.js';
-
-// Import implementation directly — package root runs demo code on load in ESM
-const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const pdfParse = require('pdf-parse/lib/pdf-parse.js') as (
-  data: Buffer, options?: { pagerender(page: PdfPage): Promise<string> },
-) => Promise<{ text?: string }>;
 
 export interface ChatAttachment {
   url: string;
@@ -119,28 +112,10 @@ async function fetchAsBuffer(url: string): Promise<Buffer> {
   return (await boundedPublicGet(url,{maxBytes:16*1024*1024,timeoutMs:20_000,maxRedirects:3})).bytes;
 }
 
-interface PdfPage { getTextContent(options: object): Promise<{ items: Array<{ str: string; transform: number[] }> }> }
 /** The text of a PDF with each page named, so an answer can say on which page something stands. */
 async function extractPdfText(buf: Buffer): Promise<string> {
-  let page = 0, words = false;
-  // The reader asks for one page after another, in order.
-  const pagerender = async (data: PdfPage) => {
-    const number = page += 1;
-    const { items } = await data.getTextContent({ normalizeWhitespace: false, disableCombineTextItems: false });
-    let text = '', line: number | undefined;
-    for (const item of items) {
-      text += line === undefined || line === item.transform[5] ? item.str : `\n${item.str}`;
-      line = item.transform[5];
-    }
-    if (text.trim()) words = true;
-    return `[Page ${number}]\n${text}`;
-  };
   try {
-    // The bundled reader misreads a Node Buffer and reports a broken file. A plain byte array reads correctly.
-    const parsed = await pdfParse(new Uint8Array(buf) as unknown as Buffer, { pagerender });
-    // A scan has pages but no words, and is told apart by its empty text.
-    if (!words) return '';
-    return (parsed.text || '').trim();
+    return await pdfText(buf);
   } catch (err) {
     console.warn('[attachments] pdf-parse failed:', (err as Error).message);
     return '';
@@ -196,9 +171,9 @@ async function zipParts(buf: Buffer, wanted: RegExp): Promise<Map<string, string
 async function extractDocxText(buf: Buffer): Promise<string> {
   try {
     const packed = (await zipParts(buf, /^word\/document\.xml$/)).get('word/document.xml');
-    if (packed) return officeWords(packed);
+    if (packed) return wordText(packed);
     const plain = buf.toString('utf8');
-    return plain.includes('<w:t') ? officeWords(plain) : '';
+    return plain.includes('<w:t') ? wordText(plain) : '';
   } catch (err) {
     console.warn('[attachments] docx zip extract failed:', (err as Error).message);
     return '';
@@ -229,7 +204,7 @@ async function startOfPacked(buf: Buffer, chars: number): Promise<string> {
 
 export async function prepareAttachments(
   raw: unknown,
-  opts?: { maxImages?: number; maxDocs?: number; maxDocChars?: number; keepData?: boolean },
+  opts?: { maxImages?: number; maxDocs?: number; maxDocChars?: number; keepData?: boolean; /** What was asked, so a document too long to send whole gives the passages that matter. */ question?: string },
 ): Promise<PreparedAttachments> {
   const maxImages = opts?.maxImages ?? 25;
   const maxDocs = opts?.maxDocs ?? 25;
@@ -276,7 +251,7 @@ export async function prepareAttachments(
         documents.push({
           name,
           mimeType: 'application/pdf',
-          text: text.slice(0, maxDocChars),
+          text,
           chars: text.length,
         });
       } else if (
@@ -291,7 +266,7 @@ export async function prepareAttachments(
         documents.push({
           name,
           mimeType: mime,
-          text: text.slice(0, maxDocChars),
+          text,
           chars: text.length,
         });
       } else if (isTextishMime(mime, name)) {
@@ -300,7 +275,7 @@ export async function prepareAttachments(
         documents.push({
           name,
           mimeType: mime,
-          text: text.slice(0, maxDocChars),
+          text,
           chars: text.length,
         });
       } else if (!isImageMime(mime)) {
@@ -346,13 +321,13 @@ export async function prepareAttachments(
   }
   if (data && (!opts?.keepData || !data.tables.length)) data.close();
 
-  // When the documents are longer than the answer can read, every one keeps an equal share.
-  const allFit = documents.reduce((sum, d) => sum + d.text.length, 0) <= maxDocChars;
-  const share = allFit ? maxDocChars : Math.max(1, Math.floor(maxDocChars / documents.length) - 200);
+  // When the documents are longer than the answer can read, each gives its share of what bears on the question.
+  const heads = documents.reduce((sum, d) => sum + d.name.length + d.mimeType.length + 60, 0);
+  const evidence = documentEvidence(documents, opts?.question ?? '', Math.max(1, maxDocChars - heads));
   const documentBlock = documents
     .map(
-      (d) =>
-        `--- FILE: ${d.name} (${d.mimeType}, ${d.chars} chars) ---\n${d.text.slice(0, share) || '(empty / scanned PDF with no extractable text)'}`,
+      (d, index) =>
+        `--- FILE: ${d.name} (${d.mimeType}, ${d.chars} chars) ---\n${evidence[index] || '(empty / scanned PDF with no extractable text)'}`,
     )
     .join('\n\n')
     .slice(0, maxDocChars);

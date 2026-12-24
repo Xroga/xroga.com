@@ -197,7 +197,7 @@ test('Word tables keep their columns, slides keep their order and notes, and an 
   const slide = (text: string) => `<p:sld><a:p><a:r><a:t>${text}</a:t></a:r></a:p></p:sld>`;
   const deck = zip({ 'ppt/slides/slide10.xml': slide('Last'), 'ppt/slides/slide2.xml': slide('First'), 'ppt/slides/_rels/slide2.xml.rels': '<Relationship Target="../notesSlides/notesSlide1.xml"/>', 'ppt/notesSlides/notesSlide1.xml': slide('Say hi') });
   const { documents } = await prepareAttachments([{ url: asUrl(word, 'application/zip'), name: 'a.docx' }, { url: asUrl(deck, 'application/zip'), name: 'deck.pptx' }, { url: asUrl('x', 'application/vnd.ms-excel'), name: 'old.xls' }]);
-  assert.match(documents[0]!.text, /^Hello & welcome\nRent\t900/);
+  assert.match(documents[0]!.text, /^Hello & welcome\nRent \| 900/);
   assert.equal(documents[1]!.text, '[Slide 1]\nFirst\n[Notes]\nSay hi\n\n[Slide 2]\nLast');
   assert.match(documents[2]!.text, /old\.xls is a kind of file that cannot be read here/);
 });

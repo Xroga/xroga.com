@@ -90,6 +90,7 @@ import {
   readFileTexts,
   type ChatAttachment,
 } from './attachments.js';
+import { honestQuotes, quoteSources } from './documentText.js';
 import { answerFromData, calculateFirst, DATA_RULES, dataLinks, keptDataRule, streamWithoutBlocks } from './dataFiles.js';
 import {
   assertCanUseModel,
@@ -1044,7 +1045,7 @@ export async function runChatPipeline(opts: {
 
   // How long each real step took, in milliseconds. Numbers only; nothing about the request.
   const timing: Record<string, number> = {};
-  const prepared = await prepareAttachments([...(opts.attachments ?? []), ...links.map(({ sheet, ...link }) => ({ ...link, linked: sheet ? 'sheet' as const : 'file' as const }))], { keepData: true });
+  const prepared = await prepareAttachments([...(opts.attachments ?? []), ...links.map(({ sheet, ...link }) => ({ ...link, linked: sheet ? 'sheet' as const : 'file' as const }))], { keepData: true, question: opts.prompt });
   if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared, links));
   try { return await answerChat(opts, prepared, checkQuotaBeforePreparation, standingLookRead, startedAt, timing); }
   finally { prepared.data?.close(); }
@@ -1146,8 +1147,12 @@ async function answerChat(
 
     const answer = native ? completeNativeWorkspaceAnswer(result.text, result.finishReason, undefined, opts.prompt, diagnostic =>
       console.warn('[native-openui-validation]', diagnostic), formats) : undefined;
-    // An attached file cannot make the reader's browser load a picture address.
-    const response = resolvePictureBlocks(answer?.response ?? result.text, []);
+    // An attached file cannot make the reader's browser load a picture address, and a quotation must be in the file.
+    const written = answer?.response ?? result.text;
+    const sources = prepared.hasDocuments && !prepared.hasImages
+      ? quoteSources([...prepared.documents.map(document => document.text), opts.prompt, ...(opts.history ?? []).map(message => message.content)], prepared.data?.tables) : undefined;
+    const quoted = sources ? honestQuotes(written, sources).answer : written;
+    const response = resolvePictureBlocks(quoted, []);
     const delivery = answer && nativeDocumentDelivery(requestedDownload, missingDownloadSource, opts.prompt, response, answer.completion);
     if (native) opts.onDelta?.(response);
     return {

@@ -1,0 +1,168 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-BATCH4-20261223",
+  "baseSha": "4888d5b274f134766a7b19c8a906871041db80ba",
+  "requirementIds": [
+    "XR-ORIGINAL-F004",
+    "XR-ORIGINAL-F011",
+    "XR-ORIGINAL-F016",
+    "XR-ORIGINAL-F020",
+    "XR-FAMILY-github-coding",
+    "XR-FAMILY-file-uploads"
+  ],
+  "state": "IN_PROGRESS",
+  "risk": "high",
+  "scope": "Workspace Batch 4 (sources 61-80): structural rewrites and renames that reach a whole repository, complete lookups that name what they leave out, repository contents read once, finished shares of a build kept, lost connections waited out, documents read with pages and ranked evidence, and know-how for workflow, media and research products.",
+  "changedFiles": [
+    "backend/src/ai/acrossRepository.test.ts",
+    "backend/src/ai/acrossRepository.ts",
+    "backend/src/ai/answerSkills.test.ts",
+    "backend/src/ai/attachments.ts",
+    "backend/src/ai/browserBuilderStep.ts",
+    "backend/src/ai/builderSkills.ts",
+    "backend/src/ai/documentText.test.ts",
+    "backend/src/ai/documentText.ts",
+    "backend/src/ai/openSource.ts",
+    "backend/src/ai/packageDocs.ts",
+    "backend/src/ai/pagePassages.ts",
+    "backend/src/ai/pageText.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/prompts.ts",
+    "backend/src/ai/structuralRewrite.test.ts",
+    "backend/src/ai/structuralRewrite.ts",
+    "backend/src/routes/browserBuilder.ts",
+    "backend/src/routes/browserBuilderRepository.test.ts",
+    "backend/src/routes/github.ts",
+    "backend/src/services/integrations/githubDeploy.ts",
+    "backend/src/services/integrations/repositorySnapshot.test.ts",
+    "docs/xroga/donor-study/BATCH4-AUDIT-20261223.md",
+    "docs/xroga/missions/workspace-batch4-20261223.json",
+    "frontend/src/lib/browserBuilder/across.test.ts",
+    "frontend/src/lib/browserBuilder/browserCheck.ts",
+    "frontend/src/lib/browserBuilder/loop.ts",
+    "frontend/src/lib/browserBuilder/modelSteps.ts",
+    "frontend/src/lib/browserBuilder/projects.ts",
+    "frontend/src/lib/browserBuilder/runner.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "Model admission, budget reservation, settlement, approval and tenant checks",
+      "One approval for every save to GitHub",
+      "DeepSeek as the only model"
+    ],
+    "extend": [
+      "Browser Builder loop, lookups and repository reading",
+      "Chat document reading",
+      "Builder skills"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Everything sits in the existing Builder loop, its routes, the document path and the skills list. No second orchestrator, scheduler, queue or model was added.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "None.",
+    "rollback": "None."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "The new route uses the existing sign-in check."
+    },
+    "tenant": {
+      "changed": true,
+      "description": "Repository contents are held in memory by user, repository and Git id, and are used only after GitHub has listed the file for that user in the same request with the existing authority checks."
+    },
+    "approval": {
+      "changed": true,
+      "description": "The approval itself is unchanged. One save may now hold 300 files instead of 40, still as one approval that names the change."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "The existing GitHub connection is used. Secret files are never shown, changed or returned."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No new address. The new route reads GitHub through the existing source reader, which only allows GET."
+    },
+    "cost": {
+      "changed": true,
+      "description": "One lookup may run up to three web searches (nine questions) instead of one, each through the existing reservation. Documents given to the Builder may be 118,000 characters instead of 60,000."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test src/ai/structuralRewrite.test.ts",
+      "scope": "A rule changes code of its shape only; strings, comments, declarations and code that does not parse are left, and lost comments are refused.",
+      "negative": true,
+      "reference": "backend/src/ai/structuralRewrite.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/acrossRepository.test.ts",
+      "scope": "A rename follows imports; an ambiguous name, a clash or a secret file is left and named.",
+      "negative": true,
+      "reference": "backend/src/ai/acrossRepository.test.ts"
+    },
+    {
+      "command": "tsx --test src/routes/browserBuilderRepository.test.ts",
+      "scope": "The real loop and routes change a file the model never saw, in a repository or in an attached project; without sign-in or with a wrong shape nothing is read.",
+      "negative": true,
+      "reference": "backend/src/routes/browserBuilderRepository.test.ts"
+    },
+    {
+      "command": "tsx --test src/services/integrations/repositorySnapshot.test.ts",
+      "scope": "Contents are read once, never shared between accounts, and refused after the connection is revoked.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/repositorySnapshot.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/documentText.test.ts",
+      "scope": "Pages, headings and tables are kept; an invented quotation loses its marks; other work goes on during a long PDF.",
+      "negative": true,
+      "reference": "backend/src/ai/documentText.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/browserBuilder/across.test.ts",
+      "scope": "Kept shares, failed reach, offline waits, refusals not retried, and a clash with another person’s edit.",
+      "negative": true,
+      "reference": "frontend/src/lib/browserBuilder/across.test.ts"
+    }
+  ],
+  "rollout": "The API first, then the website: the website calls /across and sends larger lookups, which an earlier API refuses. Owner approval is required before any push, merge or deploy.",
+  "rollback": "Return the website to the previous release first, then the API. No data to restore.",
+  "knownGaps": [
+    "No live model, GitHub, Supabase or browser session was used.",
+    "No live before and after timing.",
+    "Renames follow imports in JavaScript, TypeScript and Python only.",
+    "A build does not go on while every device of the person is closed.",
+    "Reviewed records that bind githubDeploy.ts, github.ts or pipeline.ts describe earlier versions and need a fresh security review.",
+    "Batch 2 is merged here. A rename in an attached ZIP starts from the ZIP as it was attached: a name first made by a later build is not followed into files the model was not shown; they are named instead."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/donor-study/BATCH4-AUDIT-20261223.md"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner release approval.",
+      "Merge with the connected-app work.",
+      "Authenticated and live verification."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "BLOCKED",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

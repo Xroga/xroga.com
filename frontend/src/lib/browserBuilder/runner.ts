@@ -9,7 +9,7 @@ import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCh
 import { dataWarnings, staticProblems } from './guards';
 import { projectKind } from './programs';
 import { folderPlans, runPlan, runWords } from './runPlan';
-import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given, type Need } from './loop';
+import { newBuildSession, runBuild, type Across, type BuildSession, type BuilderDeps, type Everywhere, type Given, type Need } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
 import { lookInProject, openedProject, type UploadedProject } from '../uploadedProject';
 import { changeOf, chatProjects, describeProject, likelyProject, lockRule } from './projects';
@@ -30,9 +30,23 @@ export interface BuildView { session?: BuildSession; running: boolean; problem?:
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
-type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase };
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase };
 
-export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given) => Promise<Deps>, readRepository?: (repo: Repo) => Promise<{ files: Record<string, string>; outline?: string }>) {
+/** Reads files by name, asking again for those one answer had no room for. A name that never comes is not in the repository or cannot be shown. */
+export async function readNamed(names: string[], look: (names: string[]) => Promise<{ files: Record<string, string> }>): Promise<Record<string, string>> {
+  const files: Record<string, string> = {};
+  for (let left = names; left.length;) {
+    const asked = left.slice(0, 100), got = (await look(asked)).files;
+    const came = asked.filter((name) => got[name] !== undefined);
+    for (const name of came) files[name] = got[name]!;
+    // An answer that brought something may have been full, so the rest is asked for again; one that brought nothing is final.
+    const rest = came.length ? asked.filter((name) => got[name] === undefined) : [];
+    left = [...rest, ...left.slice(100)];
+  }
+  return files;
+}
+
+export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given) => Promise<Deps>, readRepository?: (repo: Repo, also?: string[]) => Promise<{ files: Record<string, string>; outline?: string }>) {
   const views = new Map<string, BuildView>();
   const stops = new Map<string, AbortController>();
   const listeners = new Set<() => void>();
@@ -221,7 +235,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       const { session, running } = view(id);
       if (running || !session?.repo || !readRepository) return undefined;
       const repo = branch ? { ...session.repo, branch } : session.repo;
-      const remote = await readRepository(repo);
+      // Every file changed here is read again, also one the first look leaves out, so another person's newer copy is never replaced unseen.
+      const remote = await readRepository(repo, Object.keys(session.files).filter((name) => session.files[name] !== session.base?.[name]));
       const got = (repo.branch === session.repo.branch ? pullMerge : switchMerge)(session.base ?? {}, session.files, remote.files);
       const next = { ...session, repo, base: got.base, files: got.files };
       saveSession(storage(), owner, next);
@@ -286,6 +301,29 @@ export async function lookInUpload(id: string, need: Need, ask: (need: Need) => 
   return { files: { ...other.files, ...files }, notes: [gone, other.notes].filter(Boolean).join('\n\n') };
 }
 
+/** The server takes ten million bytes at once; this leaves room for the rest of the message. */
+const ACROSS_BYTES = 8_000_000, ACROSS_FILES = 600;
+
+/** A rename or a rewrite rule for an attached project: its files go along, as no server holds them. What did not fit is named. */
+export async function acrossInUpload(id: string, change: Everywhere, shown: string[], held: Record<string, string>, ask: (body: object) => Promise<Across>): Promise<Across> {
+  const project = openedProject(id);
+  if (!project) throw new Error('the attached ZIP is no longer open in this page, so it has to be attached again');
+  const all = { ...project.files, ...project.rest }, seen = new Set(shown), names = change.renames.map(([from]) => from);
+  const size = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
+  const concerns = (path: string) => names.some((name) => all[path]!.includes(name));
+  // Files that hold the name come first; the others are there to follow imports through them, or for a rewrite rule.
+  const order = Object.keys(all).filter((path) => held[path] === undefined).map((path) => ({ path, first: concerns(path) })).sort((a, b) => Number(b.first) - Number(a.first));
+  const files: Record<string, string> = {}, missed: string[] = [];
+  let room = ACROSS_BYTES - size({ ...change, shown, held }), count = 0;
+  for (const { path, first } of order) {
+    const bytes = size(path) + size(all[path]) + 2;
+    if (bytes <= room && count < ACROSS_FILES) { files[path] = all[path]!; room -= bytes; count += 1; }
+    else if (!seen.has(path) && (first || change.rewrites.length)) missed.push(path);
+  }
+  const done = await ask({ ...change, files, shown, held });
+  return missed.length ? { ...done, notes: [...done.notes, `${missed.length} ${missed.length === 1 ? 'file was' : 'files were'} not checked for this change: ${missed.slice(0, 10).join(', ')}${missed.length > 10 ? ' and others' : ''}`] } : done;
+}
+
 export const builds = createRunner(
   () => window.localStorage,
   async (repository, given) => {
@@ -299,13 +337,19 @@ export const builds = createRunner(
         const ask = (what: typeof need) => apiFetch<{ files: Record<string, string>; notes: string }>('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...what, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal });
         return upload ? lookInUpload(upload, need, ask) : ask(need);
       },
+      across: async (change, repo, shown, held, signal, upload) => {
+        const ask = (body: object) => apiFetch<Across>('/api/browser-builder/across', { method: 'POST', body: JSON.stringify(body), signal });
+        return upload && !repo ? acrossInUpload(upload, change, shown, held, ask) : ask({ ...change, repo: repo!.name, branch: repo!.branch, shown, held });
+      },
       check: checkInBrowser,
       syntax: checkSyntax,
       database: checkDatabase,
     };
   },
-  async (repo) => {
+  async (repo, also = []) => {
     const { apiFetch } = await import('@/lib/api');
-    return apiFetch<{ files: Record<string, string>; outline?: string }>('/api/browser-builder/repository?' + new URLSearchParams({ repo: repo.name, branch: repo.branch }));
+    const read = await apiFetch<{ files: Record<string, string>; outline?: string }>('/api/browser-builder/repository?' + new URLSearchParams({ repo: repo.name, branch: repo.branch }));
+    return { ...read, files: { ...await readNamed(also.filter((name) => read.files[name] === undefined), (names) =>
+      apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ repo: repo.name, branch: repo.branch, read: names }) })), ...read.files } };
   },
 );

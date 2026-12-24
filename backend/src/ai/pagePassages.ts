@@ -21,8 +21,11 @@ export function passages(text: string): string[] {
   return found;
 }
 
-/** The opening of the page and its best passages for the question, within the budget, in page order. */
-export function relevantPassages(text: string, question: string, budget: number): string {
+/**
+ * The opening of the page and its best passages for the question, within the budget, in page order. With `places`, each
+ * jump says where it lands, and a question that shares no word with the text is answered from all of it, not its start.
+ */
+export function relevantPassages(text: string, question: string, budget: number, places?: (parts: readonly string[]) => string[]): string {
   if (text.length <= budget) return text;
   const parts = passages(text), words = parts.map(tokens);
   const average = words.reduce((sum, list) => sum + list.length, 0) / (words.length || 1);
@@ -39,11 +42,21 @@ export function relevantPassages(text: string, question: string, budget: number)
   const chosen = new Set<number>();
   let used = 0;
   // The opening says what the page is; with no matching words the page is read from its start.
-  for (const index of [0, ...ranked.filter(item => item.score > 0).map(item => item.index), ...parts.keys()]) {
-    if (chosen.has(index) || used + parts[index]!.length > budget) continue;
+  const found = ranked.filter(item => item.score > 0).map(item => item.index);
+  const where = places?.(parts);
+  const spread = Math.max(1, Math.ceil(text.length / Math.max(1, budget)));
+  const even = where && !found.length ? [...parts.keys()].filter(index => index % spread === 0) : [];
+  // The same words again, such as a line printed on every page, add nothing.
+  const said = new Set<string>();
+  for (const index of [0, ...found, ...even, ...parts.keys()]) {
+    const cost = parts[index]!.length + 2 + (where ? where[index]!.length + 8 : 0);
+    if (chosen.has(index) || used + (where ? cost : parts[index]!.length) > budget) continue;
+    const words_ = where && words[index]!.join(' ');
+    if (words_ && said.has(words_)) continue;
+    if (words_) said.add(words_);
     chosen.add(index);
-    used += parts[index]!.length + 2;
+    used += cost;
   }
   const ordered = [...chosen].sort((a, b) => a - b);
-  return ordered.map((index, at) => (at && index !== ordered[at - 1]! + 1 ? '[…]\n' : '') + parts[index]!).join('\n');
+  return ordered.map((index, at) => (at && index !== ordered[at - 1]! + 1 ? (where?.[index] ? `[… ${where[index]}]\n` : '[…]\n') : '') + parts[index]!).join('\n');
 }
