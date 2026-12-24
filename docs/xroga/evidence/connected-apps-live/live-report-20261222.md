@@ -132,3 +132,10 @@ Not yet tested live: the other popular apps (Notion, GitHub, Todoist, Trello, As
 - Owner signed in to ClickUp; on a fresh link I chose "ABDULLAH's Workspace" and pressed Connect Workspace (ca_9-bXL3IaRrrV).
 - Read workspace, spaces and lists, create a task, rename it, read back, delete: all PASS (about 1 to 2 s each). A first try failed only on the test's own ID parsing ("Team not authorized").
 - Fixed locally: adding a guest, user or follower to an item changes who can see it, but ran without asking under Full access (CLICKUP_ADD_GUEST_TO_TASK). GUEST, USER, TEAMMATE and FOLLOWER words now ask, for every app. Reads like ASANA_GET_CURRENT_USER are unaffected. 98/98 connected-app tests pass.
+
+## LLM-led multi-app steps (2026-12-24)
+
+- The planner (DeepSeek in production) now returns appSteps for requests with two or more app steps, in any language; each step must be an unbroken piece of the person's message. English word rules are only the fallback.
+- Read-then-act in one message ("find overdue ClickUp tasks and post them to Slack") runs as a saved workflow instead of being refused.
+- Up to 25 steps (was 12), search across every connected app (was the first 20), 2-minute hang guard per app action (was 30 s).
+- Tests: 274/274 planner and workflow, 164/165 connected-app group (phase1.quota passes alone, 100 s). Live planner output is BLOCKED locally: no DeepSeek key in the local env; verify on the deployed site.
