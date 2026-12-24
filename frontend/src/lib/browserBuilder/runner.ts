@@ -7,6 +7,8 @@ import { pullMerge, switchMerge } from './gitSync';
 import { turnTiming } from '../turnTiming';
 import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
 import { dataWarnings, staticProblems } from './guards';
+import { lookUpPackages, type AskPackages } from './packages';
+import { MODEL_FILE } from '../model3d/kinds';
 import { projectKind } from './programs';
 import { removedNames, type RemovedName } from './removedNames';
 import { folderPlans, runPlan, runWords } from './runPlan';
@@ -32,7 +34,7 @@ export interface BuildView { session?: BuildSession; running: boolean; problem?:
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
-type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase; uses?: (removed: RemovedName[], repo: BuildSession['repo'], now: Record<string, string>, signal?: AbortSignal, upload?: string) => Promise<StillUsed[]> };
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase; packages?: AskPackages; uses?: (removed: RemovedName[], repo: BuildSession['repo'], now: Record<string, string>, signal?: AbortSignal, upload?: string) => Promise<StillUsed[]> };
 /** Files that still use a name a change took away. */
 export interface StillUsed { path: string; name: string; files: string[] }
 
@@ -115,6 +117,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
         check: async (files, signal) => {
           // Only what this build touched is read, so mistakes that were already there are not its failures.
           const changed = () => Object.fromEntries(Object.entries(files).filter(([name, body]) => latest.base?.[name] !== body));
+          const packages = lookUpPackages(files, latest.base, steps.packages, signal);
           // The page and the database are tried at the same time; neither needs the other's result.
           const gone = start.repo || start.upload ? removedNames(files, latest.base) : [];
           const used = gone.length ? steps.uses?.(gone, start.repo, start.upload ? files : changed(), signal, start.upload?.id).then((found) => ({ found, missed: '' }), (error: unknown) => ({ found: [], missed: error instanceof Error ? error.message : 'it could not be read' })) : undefined;
@@ -127,6 +130,13 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           if (plan) ran.unchecked = [...ran.unchecked, runWords(plan)];
           else if (projectKind(files) === 'other') ran.unchecked = [...ran.unchecked, ...folderPlans(files).map((part) => runWords(part.plan, part.folder))];
           if (branch) { ran.failures = [...ran.failures, ...branch.failures]; ran.checked = [...ran.checked, ...branch.checked]; ran.unchecked = [...ran.unchecked, ...branch.unchecked]; }
+          const brought = await packages();
+          ran.failures = [...ran.failures, ...brought.failures]; ran.checked = [...ran.checked, ...brought.checked]; ran.unchecked = [...brought.unchecked, ...ran.unchecked];
+          const models = Object.fromEntries(Object.entries(changed()).filter(([name]) => MODEL_FILE.test(name)));
+          if (Object.keys(models).length) {
+            const read = await (await import('../model3d/attached')).writtenModels(models);
+            ran.failures = [...ran.failures, ...read.failures]; ran.checked = [...ran.checked, ...read.checked]; ran.unchecked = [...read.unchecked, ...ran.unchecked];
+          }
           const warnings = dataWarnings(files, latest.base);
           if (warnings.length) ran.unchecked = [...warnings, ...ran.unchecked];
           const found = staticProblems(files, latest.base);
@@ -346,6 +356,7 @@ export const builds = createRunner(
         return uses;
       },
       check: checkInBrowser,
+      packages: (packages, signal) => apiFetch('/api/browser-builder/packages', { method: 'POST', body: JSON.stringify({ packages }), signal }),
       syntax: checkSyntax,
       database: checkDatabase,
     };

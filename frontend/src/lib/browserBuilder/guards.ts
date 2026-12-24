@@ -4,15 +4,27 @@
  */
 import { mergesVariants, pretending } from './pretending';
 import type { BuildFiles } from './loop';
+import { wrongModelNames } from '../model3d/modelModule';
 
-const SECRETS = /sk-(?:proj-|ant-)?[A-Za-z0-9_-]{24,}|sk_live_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36,}|xox[baprs]-[A-Za-z0-9-]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|sb_secret_[A-Za-z0-9_-]{20,}|rk_live_[A-Za-z0-9]{16,}|glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36}|SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}|GOCSPX-[A-Za-z0-9_-]{24,}|https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]{6,}\/B[A-Z0-9]{6,}\/[A-Za-z0-9]{20,}|\b\d{8,10}:AA[A-Za-z0-9_-]{33}\b/g;
+/** The server's list is backend/src/security/secretRules.ts; secretSamples.json beside it holds both to the same samples. */
+const SECRETS = new RegExp('(?<![A-Za-z0-9_])(?:' + [
+  'sk-(?:proj-|ant-|or-v1-|svcacct-|admin-)?[A-Za-z0-9_-]{24,}', '[sr]k_live_[A-Za-z0-9]{16,}', 'whsec_[A-Za-z0-9+/=]{24,}', 'xai-[A-Za-z0-9]{20,}', '(?:AKIA|ASIA)[0-9A-Z]{16}',
+  'gh[pousr]_[A-Za-z0-9]{30,}', 'github_pat_[A-Za-z0-9_]{40,}', 'glpat-[A-Za-z0-9_-]{20,}', 'xox[abeprs]-[A-Za-z0-9-]{20,}', 'hooks\\.slack\\.com/services/T[A-Z0-9]{6,}/B[A-Z0-9]{6,}/[A-Za-z0-9]{20,}',
+  '-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----', 'sb_secret_[A-Za-z0-9_-]{20,}', 'sbp_[a-f0-9]{40}', 'npm_[A-Za-z0-9]{36}(?![A-Za-z0-9])', 'hf_[A-Za-z0-9]{34}(?![A-Za-z0-9])', 'r8_[A-Za-z0-9]{37}(?![A-Za-z0-9])',
+  're_[A-Za-z0-9]{8}_[A-Za-z0-9]{24}(?![A-Za-z0-9])', 'SG\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{43}', 'GOCSPX-[A-Za-z0-9_-]{24,}', '\\d{8,10}:AA[A-Za-z0-9_-]{33}(?![A-Za-z0-9_-])',
+].join('|') + ')', 'g');
+/** An address that carries the password of a database on the internet. One for this computer, or with a setting in it, is not a secret. */
+const DATABASE_URL = /(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?|amqps?):\/\/[^\s:@/'"`<>]*:([^\s@/'"`<>]+)@([^\s:/'"`?<>]+)/g;
+const openAddress = (password: string, host: string) => /^(?:localhost|127\.|0\.0\.0\.0|\[|db$|postgres$|mysql$|mongo(?:db)?$|redis$|host\b|.*\.local$|.*example\.)/i.test(host)
+  || /[${}[\]%*]|^(?:password|passwd|pass|postgres|root|admin|secret|user|changeme|example|test|x+|\.+)$|your|password\b/i.test(password);
 
 const JWT = /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g;
 /** Supabase's older admin key is a token that says its own role. */
 const adminKey = (token: string) => {
-  try { return atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')).includes('"service_role"'); } catch { return false; }
+  try { const said = atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')); return said.includes('"service_role"') && !said.includes('"supabase-demo"'); } catch { return false; }
 };
-const secretsIn = (body: string) => [...(body.match(SECRETS) ?? []), ...(body.match(JWT) ?? []).filter(adminKey)];
+const secretsIn = (body: string) => [...(body.match(SECRETS) ?? []), ...(body.match(JWT) ?? []).filter(adminKey),
+  ...(body.includes('://') ? Array.from(body.matchAll(DATABASE_URL)).filter((match) => !openAddress(match[1]!, match[2]!)).map((match) => match[0]) : [])];
 
 /** Files that hold a real secret key, so they are not sent to a repository. */
 export const filesWithSecrets = (files: BuildFiles): string[] => Object.keys(files).filter((name) => secretsIn(files[name]!).length > 0);
@@ -138,7 +150,7 @@ export function dataWarnings(files: BuildFiles, base: BuildFiles = {}): string[]
 }
 
 export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string[] {
-  const problems: string[] = [...missingRouter(files), ...missingExports(files, base)];
+  const problems: string[] = [...missingRouter(files), ...missingExports(files, base), ...wrongModelNames(files, base)];
   for (const [name, body] of Object.entries(files)) {
     if (body === base[name]) continue;
     if (/\.json$/i.test(name) && !/(^|\/)(tsconfig|jsconfig)[^/]*\.json$|(^|\/)\.vscode\//i.test(name)) {

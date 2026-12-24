@@ -62,3 +62,10 @@ test('other providers\u2019 secret keys are caught, and browser keys meant to be
   for (const value of leaked) assert.deepEqual(filesWithSecrets({ 'a.js': `const k = '${value}';` }), ['a.js'], value);
   assert.deepEqual(filesWithSecrets({ 'a.js': `const k = 'AIza${'g'.repeat(35)}'; const p = 'pk_live_${'h'.repeat(24)}';` }), []);
 });
+
+test('the guard and the server agree on what a secret is', async () => {
+  const { readFileSync } = await import('node:fs');
+  const samples = JSON.parse(readFileSync(new URL('../../../../backend/src/security/secretSamples.json', import.meta.url), 'utf8')) as Record<'secret' | 'open', Record<string, string[]>>;
+  for (const [name, parts] of Object.entries(samples.secret)) assert.deepEqual(filesWithSecrets({ 'a.js': `const k = \`${parts.join('')}\`;` }), ['a.js'], name);
+  for (const [name, parts] of Object.entries(samples.open)) assert.deepEqual(filesWithSecrets({ 'a.js': `const k = "${parts.join('')}";` }), [], name);
+});

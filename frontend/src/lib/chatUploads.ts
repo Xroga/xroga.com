@@ -3,6 +3,7 @@
  * Nothing is stored. Videos are read in the browser by lib/video.
  */
 import { documentKind, packedTable, readDocument, textFile, withScannedPages } from './documents';
+import { MODEL_FILE } from './model3d/kinds';
 import { isZip, keepProject, openZip, projectText, SOURCE_FILE, type UploadedProject } from './uploadedProject';
 
 export const MAX_CHAT_ATTACHMENTS = 25;
@@ -32,7 +33,7 @@ export function isAudioFile(file: Pick<File, 'type' | 'name'>): boolean {
 export function isChatAttachment(file: Pick<File, 'type' | 'name'>): boolean {
   return file.type.startsWith('image/') || file.type === 'application/pdf' || file.type.startsWith('text/')
     || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|log|csv|tsv|json|jsonl|ndjson|docx|xlsx|pptx)$/i.test(file.name)
-    || isZip(file) || SOURCE_FILE.test(file.name);
+    || isZip(file) || SOURCE_FILE.test(file.name) || MODEL_FILE.test(file.name);
 }
 
 function fitted(width: number, height: number, longest: number) {
@@ -105,6 +106,11 @@ export async function readyToSend(files: readonly File[], request = ''): Promise
   const notes: string[] = [];
   let free = MAX_CHAT_ATTACHMENTS - given.length;
   for (const file of given) {
+    if (MODEL_FILE.test(file.name)) {
+      const { readAttachedModel } = await import('./model3d/attached');
+      attached.push(textFile(file.name, await readAttachedModel(file), DOCUMENT_CHARS));
+      continue;
+    }
     if (!isZip(file)) {
       // The server knows documents and text by their type; source code often comes without one.
       attached.push(SOURCE_FILE.test(file.name) && !/^(text|image)\//.test(file.type) ? new File([file], file.name, { type: 'text/plain' }) : file);
