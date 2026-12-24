@@ -57,3 +57,12 @@ test('Stop is not turned into an error the lead would work around', async () => 
   controller.abort();
   await assert.rejects(runAppTool({ task: 'x' }, {}, controller.signal, fake));
 });
+
+test('an attached file goes with an action that may use it, and never with a read', async () => {
+  const attached = { files: [{ url: 'data:text/plain;base64,aGk=', name: 'a.txt' }] };
+  for (const [needs, sent] of [[['business.action'], attached.files], [['business.read'], undefined], [['business.read', 'business.action'], undefined]] as const) {
+    const { fake, calls } = apps({ response: 'ok' }, planned([...needs]));
+    await runAppTool({ task: 'Email this file to me' }, { attached }, signal(), fake);
+    assert.deepEqual((calls[1] as [string, { attachments?: unknown }])[1].attachments, sent);
+  }
+});

@@ -2,17 +2,20 @@
  * The connected-app part of a job (RFC-003). The lead hands it to the same planner and the same chat route an ordinary
  * message uses, so permissions, approvals, connection cards and billing are exactly the ones chat has.
  */
+import type { ChatAttachment } from '../api';
 import type { ToolAnswer } from './agent';
+import type { Attached } from './attached';
 
 type Turn = { role: 'user' | 'assistant'; content: string };
 
 export interface Apps {
   plan(message: string, history: Turn[], signal: AbortSignal): Promise<{ goalContract: { requiredCapabilities: string[] }; blockers?: string[] }>;
-  chat(body: { message: string; history: Turn[]; goalContract: unknown }, signal: AbortSignal): Promise<{ response?: string; intent?: string; connectRequired?: unknown; businessActionConfirmationRequired?: unknown }>;
+  chat(body: { message: string; history: Turn[]; goalContract: unknown; attachments?: ChatAttachment[] }, signal: AbortSignal): Promise<{ response?: string; intent?: string; connectRequired?: unknown; businessActionConfirmationRequired?: unknown }>;
 }
 
 export interface AppLink {
   history?: Turn[];
+  attached?: Attached;
   /** A card only the person can act on (connect, choose, approve); it is shown in the answer. */
   onCard?(markdown: string): void;
 }
@@ -29,7 +32,10 @@ export async function runAppTool(args: Record<string, unknown>, link: AppLink, s
     if (!plan.goalContract.requiredCapabilities.some(capability => capability.startsWith('business.'))) {
       return { ok: false, error: 'This was not understood as work in a connected app. Name the app and say what to read or do there.' };
     }
-    const reply = await apps.chat({ message: task, history, goalContract: plan.goalContract }, signal);
+    // What the person attached goes with an action that may send or use it; the route takes none for a read.
+    const needs = plan.goalContract.requiredCapabilities;
+    const files = needs.includes('business.action') && !needs.includes('business.read') ? link.attached?.files ?? [] : [];
+    const reply = await apps.chat({ message: task, history, goalContract: plan.goalContract, ...(files.length ? { attachments: [...files] } : {}) }, signal);
     signal.throwIfAborted();
     const response = reply.response?.trim();
     if (!response) return { ok: false, error: 'The connected app gave no answer.' };
