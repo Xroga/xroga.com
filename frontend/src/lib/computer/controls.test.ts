@@ -78,3 +78,24 @@ $r | ConvertTo-Json -Compress`;
   const asks = Object.keys(said).filter(name => said[name]).sort();
   assert.deepEqual(asks, ['altGroup', 'askMode', 'closeTheirs', 'delete', 'final', 'goneControl', 'keysWithId', 'macroKeys', 'mouseSpareNames', 'openAddress', 'openArgs', 'openBare', 'openDotted', 'openDownload', 'openMissing', 'openNetwork', 'openNewSite', 'openOddFile', 'openPadded', 'openShell', 'openTasks', 'openUnknown', 'openWww', 'run', 'scriptClick', 'scriptKeys', 'scriptMouse', 'scriptTable', 'scriptType', 'startMenu', 'theirs', 'typeInEditor', 'typeInShell', 'typeInWord', 'typeSpareMenu'], done.stderr);
 });
+
+test('a row of a long list that is not loaded yet is found by its name', { skip: process.platform !== 'win32' }, () => {
+  // The window is far outside the screen and never takes the focus.
+  const app = `Add-Type -AssemblyName PresentationFramework; $w=New-Object Windows.Window; $w.Title='xroga-long-list'; $w.Left=-9000; $w.Top=0; $w.Width=300; $w.Height=300; $w.ShowActivated=$false; $w.ShowInTaskbar=$false
+$w.WindowStartupLocation='Manual'; $l=New-Object Windows.Controls.ListBox; 1..5000 | ForEach-Object { [void]$l.Items.Add("Customer $_") }; $w.Content=$l
+$t=New-Object Windows.Threading.DispatcherTimer; $t.Interval=[TimeSpan]::FromSeconds(25); $t.add_Tick({ $w.Close() }); $t.Start(); [void]$w.ShowDialog()`;
+  const body = `$app=Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile','-STA','-EncodedCommand','${Buffer.from(app, 'utf16le').toString('base64')}'
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,WindowsBase
+$ast=[Management.Automation.Language.Parser]::ParseFile('${helper('windows.ps1').replace(/'/g, "''")}',[ref]$null,[ref]$null)
+foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in 'Find-Control','Find-Unloaded','Invoke-Press'){ Invoke-Expression $f.Extent.Text } }
+function Open-Chromium {}; function Show-Frame {}
+$is=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty,'xroga-long-list')
+for($i=0;$i -lt 60 -and -not $e;$i++){ $e=[Windows.Automation.AutomationElement]::RootElement.FindFirst('Children',$is); Start-Sleep -Milliseconds 200 }
+try {
+  $row=Find-Control @{element=$e} 'Customer 4321' ''; $null=Invoke-Press $row
+  $row.Current.Name + '|' + $row.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected
+  try { $null=Find-Control @{element=$e} 'Customer 9999' ''; 'found' } catch { 'not there' }
+} finally { Stop-Process -Id $app.Id -Force }`;
+  const out = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(body, 'utf16le').toString('base64')], { encoding: 'utf8', timeout: 60_000 });
+  assert.equal(out.stdout.trim().replace(/\r/g, ''), 'Customer 4321|True\nnot there', out.stderr.slice(0, 600));
+});

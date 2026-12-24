@@ -23,14 +23,21 @@ const web: LeaseApi = {
 const inBrowser = () => typeof window !== 'undefined';
 const short = (label: string) => label.replace(/\s+/g, ' ').trim().slice(0, 120);
 
+const here = new Set<string>();
+/** Whether this page runs that task itself: after a reload its old hold is still there for a while, under another holder. */
+export const runsHere = (resource: string): boolean => here.has(resource);
+export const RUNS_CHANGED = 'xroga-runs-changed';
+const changed = () => { if (inBrowser()) window.dispatchEvent(new Event(RUNS_CHANGED)); };
+
 /** Says that a task is running, until the returned function is called. Never delays or stops the task. */
 export function announce(id: string, label: string, api: LeaseApi | undefined = inBrowser() ? web : undefined): () => void {
   if (!api) return () => undefined;
   const resource = `run:${id}`.slice(0, 300), holder = holderId(), text = short(label);
   const beat = () => api.take(resource, holder, text).catch(() => undefined);
   const first = beat();
+  here.add(resource); changed();
   const timer = setInterval(beat, RENEW_MS);
-  return () => { clearInterval(timer); void first.then(() => api.release(resource, holder, text)).catch(() => undefined); };
+  return () => { clearInterval(timer); here.delete(resource); changed(); void first.then(() => api.release(resource, holder, text)).catch(() => undefined); };
 }
 
 /** Runs while this device holds the resource, waiting for another device to finish with it first. */
