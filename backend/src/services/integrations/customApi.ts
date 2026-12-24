@@ -7,7 +7,7 @@
 // The key is sealed by the CredentialVault at registration and opened only in executeCustomApiPlan, after the exact permit was
 // checked, the egress receipt written and the permit consumed. It never enters a plan, a card, a model prompt, a log or an error.
 import { rankIndex, wordsIn } from '../../ai/textRank.js';
-import { createHash, randomInt, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
@@ -31,6 +31,9 @@ import type { BusinessActionPlan } from './businessAction.js';
 import { LARGEST_SPEC } from '../../ai/apiSpecs.js';
 import { parseExactJson, withExactNumbers } from './exactJson.js';
 import { fitDescription, fromDirectory, placesOf, type FoundDescription } from './customApiDescription.js';
+import { answerData, askForToken, describedService, publishedService, registerApp, signInPage, type SignInService } from './customApiBrowserSignIn.js';
+import { OAUTH1_METHODS, SIGNATURE_FORMS, SIGNATURE_KINDS, SignInProblem, describedSignIn, filled, keyFile, passwordTries, signAws, signByRecipe, signInLines, signOauth1, signedJwt, tokenAnswer, type RecipeInput, type SignInLine, type SignInTry } from './customApiSignIn.js';
+import { dataToXml, looksLikeXml, xmlToData } from './customApiXml.js';
 import { DESCRIBE_YOURSELF, GIVE_BACK, UNDESCRIBED, graphqlBody, graphqlOperations, looksLikeGraphql, openGraphqlAnswer, type GraphqlCall, type GraphqlOperation } from './customApiGraphql.js';
 
 export const CUSTOM_API_TOOLKIT_PREFIX = 'customapi_';
@@ -42,14 +45,16 @@ const CALL_TIMEOUT_MS = 60_000;
 const MAX_REDIRECTS = 5;
 export const MAX_CUSTOM_API_CANDIDATES = 12;
 
-export type CustomApiAuthStyle = 'bearer' | 'header' | 'query' | 'basic' | 'oauth2' | 'none';
+/** 'password' and 'jwt' fetch a token (jwt may also be the token itself); 'aws', 'oauth1' and 'signature' sign each request; 'browser' signs in at the service. */
+export const CUSTOM_API_AUTH_STYLES = ['bearer', 'header', 'query', 'basic', 'oauth2', 'none', 'password', 'jwt', 'aws', 'oauth1', 'signature', 'browser'] as const;
+export type CustomApiAuthStyle = typeof CUSTOM_API_AUTH_STYLES[number];
 export type CustomApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 /** How an operation is treated in chat: see RFC-005. "money" operations are never offered in this stage. */
 export type CustomApiConsent = 'read' | 'everyday' | 'asks' | 'money';
 export interface CustomApiParameter { name: string; in: 'path' | 'query' | 'header'; required: boolean; description?: string; schema?: unknown;
   /** How a list or an object is written in the address, where the description says so. Without it a list repeats the name. */
   style?: 'comma' | 'space' | 'pipe' | 'deep' | 'json' }
-export type CustomApiMediaType = 'application/json' | 'application/x-www-form-urlencoded' | 'multipart/form-data' | 'text/plain';
+export type CustomApiMediaType = 'application/json' | 'application/x-www-form-urlencoded' | 'multipart/form-data' | 'text/plain' | 'application/xml';
 export interface CustomApiOperation {
   /** Upper-case words, unique within the API; the end of the tool slug. */
   key: string;
@@ -59,7 +64,7 @@ export interface CustomApiOperation {
   /** Plain words for the model and the card, from the spec, cleaned. */
   summary: string;
   parameters: CustomApiParameter[];
-  body?: { required: boolean; schema?: unknown; mediaType?: CustomApiMediaType };
+  body?: { required: boolean; schema?: unknown; mediaType?: CustomApiMediaType; /** The outermost element of a body in XML. */ xmlRoot?: string };
   /** One field of a GraphQL API. The path is empty then: every call goes to the address itself, and body.schema holds the arguments. */
   graphql?: GraphqlCall;
   consent: CustomApiConsent;
@@ -72,6 +77,8 @@ export interface CustomApiRow {
   operations: CustomApiOperation[]; specDigest: string; keyCiphertext: string | null; credentialRevision: number;
   /** No limit unless the person set one. */
   dailyCallLimit: number | null; callsDay: string | null; callsCount: number; revokedAt: string | null;
+  /** Browser sign-in: the person still has to sign in there. The revision rises with each change of the kept tokens. */
+  needsSignIn?: boolean; signInRevision?: number;
 }
 
 const fail = (message: string, code: string, status = 400) => new ComposioClientError(message, { status, code });
@@ -196,6 +203,12 @@ function readSpec(text: string): unknown {
     try { return parseYaml(text, { maxAliasCount: 100, prettyErrors: false }); } catch { return undefined; }
   }
 }
+const XML_TYPE = /^(?:application|text)\/(?:[\w.+-]*\+)?xml\b/i;
+/** The name of the outermost element: what the schema says, or the name the schema has in the description. */
+function xmlRootOf(raw: unknown, schema: unknown): string {
+  if (isRecord(schema) && isRecord(schema.xml) && typeof schema.xml.name === 'string') return schema.xml.name;
+  return /"\$ref":"#\/(?:components\/schemas|definitions)\/([A-Za-z_][\w.-]*)"/.exec(JSON.stringify(raw) ?? '')?.[1] ?? 'request';
+}
 const isFile = (schema: unknown) => isRecord(schema) && (schema.type === 'file' || schema.format === 'binary' || typeof schema.contentMediaType === 'string');
 
 const METHODS: CustomApiMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -274,13 +287,14 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
         const mediaType: CustomApiMediaType | undefined = jsonType ? 'application/json'
           : content['application/x-www-form-urlencoded'] ? 'application/x-www-form-urlencoded'
           : content['multipart/form-data'] ? 'multipart/form-data'
+          : Object.keys(content).some(type => XML_TYPE.test(type)) ? 'application/xml'
           : Object.keys(content).some(type => type.startsWith('text/')) ? 'text/plain' : undefined;
         if (!mediaType) continue; // Files and other binary bodies are not sent from chat.
-        const media = content[jsonType ?? (mediaType === 'text/plain' ? Object.keys(content).find(type => type.startsWith('text/'))! : content['application/x-www-form-urlencoded'] ? 'application/x-www-form-urlencoded' : 'multipart/form-data')];
+        const media = content[jsonType ?? (mediaType === 'application/xml' ? Object.keys(content).find(type => XML_TYPE.test(type))! : mediaType === 'text/plain' ? Object.keys(content).find(type => type.startsWith('text/'))! : content['application/x-www-form-urlencoded'] ? 'application/x-www-form-urlencoded' : 'multipart/form-data')];
         const schema = isRecord(media) && isRecord(media.schema) ? media.schema : {};
         // A file that must be there cannot be given from chat; the other fields of a form can.
         if (mediaType === 'multipart/form-data' && Array.isArray(schema.required) && schema.required.some(name => isRecord(schema.properties) && isFile(schema.properties[String(name)]))) continue;
-        body = { required: requestBody.required === true, schema, mediaType };
+        body = { required: requestBody.required === true, schema, mediaType, ...(mediaType === 'application/xml' ? { xmlRoot: xmlRootOf(op.requestBody, schema) } : {}) };
       } else if (method !== 'GET' && formFields.length) {
         if (formFields.some(field => field.required === true && isFile(field))) continue;
         const takes = [op.consumes, spec.consumes].find(Array.isArray) ?? [];
@@ -289,7 +303,10 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
             properties: Object.fromEntries(formFields.filter(field => !isFile(field)).map(field => [field.name, { type: field.type ?? 'string', ...(field.items ? { items: field.items } : {}),
               ...(field.enum ? { enum: field.enum } : {}), ...(plain(field.description, 200) ? { description: plain(field.description, 200) } : {}) }])) },
           mediaType: takes.includes('multipart/form-data') && !takes.includes('application/x-www-form-urlencoded') ? 'multipart/form-data' : 'application/x-www-form-urlencoded' };
-      } else if (method !== 'GET' && swaggerBody) body = { required: swaggerBody.required === true, schema: swaggerBody.schema ?? {}, mediaType: 'application/json' };
+      } else if (method !== 'GET' && swaggerBody) {
+        const takes = ([op.consumes, spec.consumes].find(Array.isArray) ?? []).map(String), xml = takes.some(type => XML_TYPE.test(type)) && !takes.some(type => /json/i.test(type));
+        body = { required: swaggerBody.required === true, schema: swaggerBody.schema ?? {}, mediaType: xml ? 'application/xml' : 'application/json', ...(xml ? { xmlRoot: xmlRootOf(op.parameters, swaggerBody.schema) } : {}) };
+      }
       const operationId = typeof op.operationId === 'string' ? op.operationId : '';
       const key = freeKey(wordsOf(operationId).join('_') || [method, ...wordsOf(path)].join('_'), method, used);
       const summary = plain(op.summary, 160) || plain(op.description, 160) || wordsOf(operationId || `${method} ${path}`).join(' ').toLowerCase();
@@ -419,6 +436,10 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
       const quoted = (name: string) => name.replace(/"/g, '%22').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
       body = Buffer.from(`${pairs.map(([name, value]) => `--${boundary}\r\nContent-Disposition: form-data; name="${quoted(name)}"\r\n\r\n${value}\r\n`).join('')}--${boundary}--\r\n`);
       contentType = `multipart/form-data; boundary=${boundary}`;
+    } else if (mediaType === 'application/xml') {
+      const xml = typeof args.requestBody === 'string' ? args.requestBody : dataToXml(args.requestBody, op.body.schema, op.body.xmlRoot ?? 'request');
+      if (!xml) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+      body = Buffer.from(xml);
     } else if (mediaType === 'text/plain') {
       body = Buffer.from(typeof args.requestBody === 'string' ? args.requestBody : JSON.stringify(args.requestBody));
     } else body = Buffer.from(JSON.stringify(withExactNumbers(args.requestBody, op.body.schema)));
@@ -559,6 +580,8 @@ export interface CustomApiStore {
   get(id: string): Promise<CustomApiRow | undefined>;
   insert(row: CustomApiRow): Promise<void>;
   revoke(id: string): Promise<boolean>;
+  /** Keeps new tokens of a browser sign-in; false when another process changed them first. */
+  saveSignIn(row: CustomApiRow, change: Partial<Pick<CustomApiRow, 'keyCiphertext' | 'needsSignIn' | 'operations' | 'specDigest' | 'baseUrl'>>): Promise<boolean>;
   /** Counts one call against the API's durable daily limit; false when the limit is reached. */
   reserveCall(row: CustomApiRow): Promise<boolean>;
 }
@@ -570,6 +593,7 @@ const toRow = (row: Json): CustomApiRow => ({
   keyCiphertext: row.key_ciphertext ? String(row.key_ciphertext) : null, credentialRevision: Number(row.credential_revision),
   dailyCallLimit: row.daily_call_limit === null || row.daily_call_limit === undefined ? null : Number(row.daily_call_limit), callsDay: row.calls_day ? String(row.calls_day) : null, callsCount: Number(row.calls_count),
   revokedAt: row.revoked_at ? String(row.revoked_at) : null,
+  needsSignIn: row.needs_sign_in === true, signInRevision: Number(row.sign_in_revision ?? 0),
 });
 const unavailable = () => fail('Xroga could not reach your saved APIs right now.', 'CUSTOM_API_STORE_UNAVAILABLE', 503);
 
@@ -591,7 +615,7 @@ export function supabaseCustomApiStore(context: TenantContext): CustomApiStore {
       if (row.userId !== actor.userId) throw unavailable();
       const { error } = await db().insert({ id: row.id, user_id: actor.userId, name: row.name, base_url: row.baseUrl, auth_style: row.authStyle,
         auth_name: row.authName, token_url: row.tokenUrl, operations: row.operations, spec_digest: row.specDigest, key_ciphertext: row.keyCiphertext,
-        credential_revision: row.credentialRevision, daily_call_limit: row.dailyCallLimit });
+        credential_revision: row.credentialRevision, daily_call_limit: row.dailyCallLimit, ...(row.needsSignIn ? { needs_sign_in: true } : {}) });
       if (error) throw unavailable();
     },
     async revoke(id) {
@@ -599,6 +623,14 @@ export function supabaseCustomApiStore(context: TenantContext): CustomApiStore {
         .eq('user_id', actor.userId).eq('id', id).is('revoked_at', null).select('id');
       if (error) throw unavailable();
       return Array.isArray(data) && data.length > 0;
+    },
+    async saveSignIn(row, change) {
+      const { data, error } = await db().update({ sign_in_revision: (row.signInRevision ?? 0) + 1,
+        ...(change.keyCiphertext !== undefined ? { key_ciphertext: change.keyCiphertext } : {}), ...(change.needsSignIn !== undefined ? { needs_sign_in: change.needsSignIn } : {}),
+        ...(change.operations ? { operations: change.operations, spec_digest: change.specDigest, base_url: change.baseUrl } : {}) })
+        .eq('user_id', actor.userId).eq('id', row.id).is('revoked_at', null).eq('sign_in_revision', row.signInRevision ?? 0).select('id');
+      if (error) throw unavailable();
+      return Array.isArray(data) && data.length === 1;
     },
     async reserveCall(row) {
       let current: CustomApiRow | undefined = row;
@@ -635,12 +667,29 @@ const vaultBinding = (context: TenantContext, row: Pick<CustomApiRow, 'id' | 'cr
 // ---------------------------------------------------------------------------------------------------------------------------
 // Registration and listing (the person's own Plugins page)
 
+/** As the person typed them. For lists: one on each line, "name=value" or "Name: value". */
+export interface CustomApiSignInInput {
+  /** password: the user name, what the sign-in is sent (with {username} and {password}), and where the token goes ("X-Token: {token}"). */
+  username?: string; fields?: string; tokenHeader?: string;
+  /** jwt: the id of the key and what the statement says. */
+  keyId?: string; claims?: string;
+  /** aws */
+  region?: string; service?: string; sessionToken?: string;
+  /** oauth1 */
+  token?: string; tokenSecret?: string; realm?: string; method?: string;
+  /** signature: the text that is signed, how, and where it is sent. */
+  text?: string; kind?: string; form?: string; secretInBase64?: boolean; lines?: string;
+  /** browser */
+  authorizeUrl?: string;
+}
 export interface CustomApiRegistration {
   name: string; baseUrl: string; specText?: string; specUrl?: string; authStyle: CustomApiAuthStyle; authName?: string; apiKey?: string;
   /** What the API wants beside the key on every call, one on each line: "Name: value" (header) or "name=value" (address). */
   moreKeys?: string;
   /** OAuth 2 client credentials: the token address, the client id (apiKey is the client secret) and an optional scope. */
   tokenUrl?: string; clientId?: string; scope?: string;
+  /** What the other ways of signing in want, each only for its own style. */
+  signIn?: CustomApiSignInInput;
   /** Optional: the most calls Xroga may make to this API in a day. No limit when left out. */
   dailyCallLimit?: number;
 }
@@ -649,12 +698,16 @@ export interface SafeCustomApi {
   operations: Array<{ title: string; kind: 'reads' | 'changes' | 'asks first' | 'not offered' }>;
   /** Told once, right after connecting: a first plain read was answered with "not signed in". */
   keyRefused?: true;
+  /** The person has to sign in at the service, for the first time or again. */
+  needsSignIn?: true;
+  /** Right after connecting: the page of the service where the person signs in. */
+  signInUrl?: string;
 }
 const kindOf = (consent: CustomApiConsent): SafeCustomApi['operations'][number]['kind'] =>
   consent === 'read' ? 'reads' : consent === 'everyday' ? 'changes' : consent === 'asks' ? 'asks first' : 'not offered';
 export function safeCustomApi(row: CustomApiRow): SafeCustomApi {
   return { id: row.id, toolkit: customApiToolkit(row.id), name: row.name, host: new URL(row.baseUrl).host, authStyle: row.authStyle,
-    hasKey: !!row.keyCiphertext, operations: row.operations.map(op => ({ title: op.summary, kind: kindOf(op.consent) })) };
+    hasKey: !!row.keyCiphertext, operations: row.operations.map(op => ({ title: op.summary, kind: kindOf(op.consent) })), ...(row.needsSignIn ? { needsSignIn: true as const } : {}) };
 }
 const requireEnabled = () => { if (!customApiEnabled()) throw fail('Connecting your own API is not switched on yet.', 'CUSTOM_API_OFF', 403); };
 
@@ -666,7 +719,7 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
   let base: URL;
   try { base = publicHttpsUrl(input.baseUrl.trim()); } catch { throw fail('The address must be a public https:// address.', 'CUSTOM_API_URL_INVALID'); }
   if (base.search) throw fail('The address must not contain a ? part. Add the key below instead.', 'CUSTOM_API_URL_INVALID');
-  if (!['bearer', 'header', 'query', 'basic', 'oauth2', 'none'].includes(input.authStyle)) throw fail('Choose how the key is sent.', 'CUSTOM_API_AUTH_INVALID');
+  if (!CUSTOM_API_AUTH_STYLES.includes(input.authStyle)) throw fail('Choose how the key is sent.', 'CUSTOM_API_AUTH_INVALID');
   let tokenUrl: string | null = null;
   if (input.authStyle === 'oauth2') {
     try { tokenUrl = publicHttpsUrl(input.tokenUrl?.trim() ?? '').href; } catch { throw fail('The token address must be a public https:// address.', 'CUSTOM_API_AUTH_INVALID'); }
@@ -679,7 +732,10 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
   if ((input.authStyle === 'header' && (!/^[A-Za-z0-9_.!#$%&'*+^`|~-]{1,100}$/.test(authName) || FORBIDDEN_HEADERS.test(authName)))
     || (input.authStyle === 'query' && !/^[A-Za-z0-9_.-]{1,100}$/.test(authName))) throw fail('The key name is not valid.', 'CUSTOM_API_AUTH_INVALID');
   const apiKey = input.apiKey ?? '';
-  if (input.authStyle !== 'none' && (!apiKey || apiKey.length > 8000 || /[\r\n\u0000]/.test(apiKey))) throw fail(input.authStyle === 'oauth2' ? 'Paste the client secret.' : 'Paste the API key.', 'CUSTOM_API_KEY_REQUIRED');
+  const secretName = ({ oauth2: 'client secret', password: 'password', jwt: 'private key or secret', aws: 'secret access key', oauth1: 'consumer secret', signature: 'secret' } as Record<string, string>)[input.authStyle] ?? 'API key';
+  // A private key is written on several lines.
+  const severalLines = input.authStyle === 'jwt' || input.authStyle === 'signature';
+  if (!['none', 'browser'].includes(input.authStyle) && !apiKey || apiKey.length > 8000 || (severalLines ? /\u0000/ : /[\r\n\u0000]/).test(apiKey)) throw fail(`Paste the ${secretName}.`, 'CUSTOM_API_KEY_REQUIRED');
   const more = moreKeysOf(input.moreKeys);
   let specText = input.specText;
   if (!specText?.trim() && input.specUrl?.trim()) {
@@ -694,28 +750,160 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
     authStyle: input.authStyle, authName: authName || null, tokenUrl, operations: [], specDigest: '', keyCiphertext: null, credentialRevision: 1,
     dailyCallLimit, callsDay: null, callsCount: 0, revokedAt: null,
   };
+  const asked = !specText?.trim() && looksLikeGraphql(base);
+  const looked = asked || specText?.trim() ? undefined : await findDescription(row, base, SIMPLE.has(row.authStyle) ? await signerFor(row, apiKey, more) : undefined);
+  if (!asked) { const { spec: _spec, ...about } = looked ?? { ...parseCustomApiSpec(specText), spec: undefined }; Object.assign(row, about); }
   // For OAuth 2 the sealed value holds the client id and secret together; the plain secret is never stored.
-  const sealed = input.authStyle === 'oauth2' ? JSON.stringify({ clientId: input.clientId!.trim(), clientSecret: apiKey, scope: input.scope?.trim() || undefined }) : apiKey;
-  const said = !specText?.trim() && looksLikeGraphql(base) ? await askGraphqlApi(row, sealed, more) : undefined;
-  const found = said || specText?.trim() ? undefined : await findDescription(row, base, sealed, more);
-  Object.assign(row, said ?? found ?? parseCustomApiSpec(specText));
+  const sealed = SIMPLE.has(input.authStyle) ? apiKey : input.authStyle === 'oauth2' ? JSON.stringify({ clientId: input.clientId!.trim(), clientSecret: apiKey, scope: input.scope?.trim() || undefined })
+    : JSON.stringify(await signInDetails(row, base, input, apiKey, looked?.spec ?? (specText?.trim() ? readSpec(specText) : undefined)));
+  if (asked) Object.assign(row, await askGraphqlApi(row, sealed, more));
   // A GraphQL API has one address, kept as it was typed.
-  if (!found && !row.operations.some(op => op.graphql)) row.baseUrl = baseWithSpecPath(base, specText);
+  if (!looked && !row.operations.some(op => op.graphql)) row.baseUrl = baseWithSpecPath(base, specText);
   const [refused] = await Promise.all([keyRefused(row, sealed, more), (async () => {
     if (input.authStyle !== 'none' || more.length) row.keyCiphertext = await runtimeCredentialVault().seal(actor, vaultBinding(actor, row), packKeys(sealed, more));
     await store.insert(row);
   })()]);
-  return { ...safeCustomApi(row), ...(refused ? { keyRefused: true as const } : {}) };
+  const waiting = row.authStyle === 'browser' ? detailsOf(sealed) : undefined;
+  return { ...safeCustomApi(row), ...(refused ? { keyRefused: true as const } : {}), ...(waiting ? { signInUrl: pageOf(waiting) } : {}) };
+}
+
+const SIMPLE = new Set<CustomApiAuthStyle>(['none', 'bearer', 'header', 'query', 'basic']);
+/** What is sealed for the ways of signing in that need more than one value. */
+interface SignInDetails {
+  secret: string; clientId?: string; scope?: string; username?: string; fields?: SignInLine[]; tokenLine?: SignInLine; keyId?: string; claims?: SignInLine[];
+  region?: string; service?: string; sessionToken?: string; token?: string; tokenSecret?: string; realm?: string; method?: string;
+  recipe?: Pick<RecipeInput, 'text' | 'kind' | 'form' | 'secretInBase64' | 'lines'>;
+  described?: { user: string; password: string; form: boolean }; /** Which of the usual ways this service understood. */ way?: number;
+  authorizeUrl?: string; tokenUrl?: string; issuer?: string; secretInForm?: boolean; accessToken?: string; refreshToken?: string; until?: number;
+  pending?: { state: string; verifier: string; until: number };
+}
+function detailsOf(sealed: string): SignInDetails {
+  try { return JSON.parse(sealed) as SignInDetails; } catch { throw fail('The saved sign-in for this API could not be used. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409); }
+}
+/** Runs a step that may say in plain words what is wrong with what was typed. */
+function told<T>(step: () => T): T {
+  try { return step(); } catch (error) { if (error instanceof SignInProblem) throw fail(error.message, 'CUSTOM_API_AUTH_INVALID'); throw error; }
+}
+const guarded = (url: URL, method: string, headers: Record<string, string>, body?: Buffer) => sendCustomApiRequest(url, method, headers, body);
+const RETURN_PATH = '/dashboard/integrations/api/callback';
+/** Where the service sends the person back to: always Xroga's own page, never one named in a request. */
+export function customApiReturnUrl(env: NodeJS.ProcessEnv = process.env): string {
+  const site = (env.FRONTEND_URL?.trim() || 'https://xroga.com').replace(/\/+$/, '');
+  return `${/\.vercel\.app$/i.test(site) ? 'https://xroga.com' : site}${RETURN_PATH}`;
+}
+const SIGN_IN_MS = 15 * 60_000;
+/** The state names the API, so that the page the person comes back to needs to know nothing else. */
+const freshSignIn = (id: string) => ({ state: `${id}.${randomBytes(32).toString('base64url')}`, verifier: randomBytes(48).toString('base64url'), until: Date.now() + SIGN_IN_MS });
+const pageOf = (saved: SignInDetails): string => signInPage({ authorizeUrl: saved.authorizeUrl!, tokenUrl: saved.tokenUrl! }, { clientId: saved.clientId! },
+  { returnUrl: customApiReturnUrl(), state: saved.pending!.state, verifier: saved.pending!.verifier, ...(saved.scope ? { scope: saved.scope } : {}) });
+
+/** Reads what was typed for one way of signing in, completes it from what the API says about itself, and tries it where that is possible. */
+async function signInDetails(row: CustomApiRow, base: URL, input: CustomApiRegistration, secret: string, spec: unknown): Promise<SignInDetails> {
+  const typed = input.signIn ?? {}, text = (value: string | undefined) => value?.trim() || undefined;
+  for (const value of [input.clientId, input.scope, typed.username, typed.keyId, typed.region, typed.service, typed.sessionToken, typed.token, typed.tokenSecret, typed.realm]) {
+    if (value && (value.length > 4000 || /[\r\n\u0000]/.test(value.trim()))) throw fail('One of the sign-in details is not valid.', 'CUSTOM_API_AUTH_INVALID');
+  }
+  const wants = (value: string | undefined, what: string) => { const said = text(value); if (!said) throw fail(`Enter ${what}.`, 'CUSTOM_API_AUTH_INVALID'); return said; };
+  const publicAddress = (value: string | undefined, what: string) => {
+    if (!text(value)) return undefined;
+    try { return publicHttpsUrl(value!.trim()).href; } catch { throw fail(`The ${what} must be a public https:// address.`, 'CUSTOM_API_AUTH_INVALID'); }
+  };
+  const lines = (value: string | undefined) => told(() => signInLines(value));
+  // "X-Token" alone means that the token stands there by itself.
+  const where = text(typed.tokenHeader), tokenLine = where ? lines(/[:=]/.test(where) ? where : `${where}: {token}`)[0] : undefined;
+  if (tokenLine && (!tokenLine.value.includes('{token}') && !/base64\(/.test(tokenLine.value) || tokenLine.in === 'header' && FORBIDDEN_HEADERS.test(tokenLine.name) && !/^cookie$/i.test(tokenLine.name))) {
+    throw fail('Write where the token goes like this: "X-Auth-Token: {token}".', 'CUSTOM_API_AUTH_INVALID');
+  }
+  const more = moreKeysOf(input.moreKeys);
+  let saved: SignInDetails = { secret, ...(tokenLine ? { tokenLine } : {}) };
+  if (row.authStyle === 'password') {
+    row.tokenUrl = publicAddress(input.tokenUrl, 'sign-in address') ?? wants(undefined, 'the address where the API gives a token for a user name and password');
+    const described = describedSignIn(spec, new URL(row.tokenUrl), schema => resolveSchema(schema, isRecord(spec) ? spec : {}));
+    saved = { ...saved, username: wants(typed.username, 'the user name'), fields: lines(typed.fields), ...(described ? { described } : {}) };
+    saved.way = (await fetchToken(row, saved, more)).way;
+  } else if (row.authStyle === 'jwt') {
+    const file = keyFile(secret), claims = lines(typed.claims), tokenUrl = publicAddress(input.tokenUrl, 'token address') ?? publicAddress(file?.tokenUrl, 'token address');
+    const says = (name: string, value: string | undefined) => { if (value && !claims.some(one => one.name === name)) claims.push({ name, value, in: 'query' }); };
+    says('iss', file?.issuer ?? text(input.clientId));
+    if (tokenUrl) { says('aud', tokenUrl); says('scope', text(input.scope)); says('jti', '{nonce}'); }
+    row.tokenUrl = tokenUrl ?? null;
+    saved = { ...saved, secret: file?.secret ?? secret, keyId: text(typed.keyId) ?? file?.keyId, claims, clientId: text(input.clientId), scope: text(input.scope), fields: lines(typed.fields) };
+    if (tokenUrl) saved.way = (await fetchToken(row, saved, more)).way; else told(() => signedJwt({ ...saved, claims }));
+  } else if (row.authStyle === 'aws') {
+    saved = { ...saved, keyId: wants(input.clientId, 'the access key id'), region: text(typed.region), service: text(typed.service), sessionToken: text(typed.sessionToken) };
+  } else if (row.authStyle === 'oauth1') {
+    const method = text(typed.method) ?? 'HMAC-SHA1';
+    if (!(OAUTH1_METHODS as readonly string[]).includes(method)) throw fail('Choose how the request is signed.', 'CUSTOM_API_AUTH_INVALID');
+    saved = { ...saved, clientId: wants(input.clientId, 'the consumer key'), token: text(typed.token), tokenSecret: text(typed.tokenSecret), realm: text(typed.realm), method };
+  } else if (row.authStyle === 'signature') {
+    const kind = (typed.kind || 'hmac-sha256') as RecipeInput['kind'], form = (typed.form || 'hex') as RecipeInput['form'], sent = lines(typed.lines);
+    if (!SIGNATURE_KINDS.includes(kind) || !SIGNATURE_FORMS.includes(form)) throw fail('Choose how the request is signed.', 'CUSTOM_API_AUTH_INVALID');
+    if (!typed.text?.trim() || typed.text.length > 2000) throw fail('Write what is signed, as the manual of the API says, for example {timestamp}{method}{path}{body}.', 'CUSTOM_API_AUTH_INVALID');
+    if (!sent.some(line => line.value.includes('{signature}')) || sent.some(line => line.in === 'header' && FORBIDDEN_HEADERS.test(line.name))) throw fail('Write where the signature is sent, for example "X-Signature: {signature}".', 'CUSTOM_API_AUTH_INVALID');
+    saved = { ...saved, keyId: text(input.clientId), recipe: { text: typed.text, kind, form, lines: sent, ...(typed.secretInBase64 ? { secretInBase64: true } : {}) } };
+    told(() => signByRecipe({ url: new URL(row.baseUrl), method: 'GET', headers: {} }, { ...saved.recipe!, secret, keyId: saved.keyId }));
+  } else {
+    const authorizeUrl = publicAddress(typed.authorizeUrl, 'sign-in address'), tokenUrl = publicAddress(input.tokenUrl, 'token address');
+    const named: SignInService | undefined = authorizeUrl && tokenUrl ? { authorizeUrl, tokenUrl } : describedService(spec, base);
+    const published = named && text(input.clientId) ? undefined : await publishedService(base, guarded, named ? [new URL(named.tokenUrl).origin] : []);
+    // What a service publishes counts for the described one only when it is the same service.
+    const service = named ? { ...(published && new URL(published.tokenUrl).origin === new URL(named.tokenUrl).origin ? published : {}), ...named } : published;
+    if (!service) throw fail('Xroga could not find out by itself where this API signs people in. Paste its sign-in address and its token address.', 'CUSTOM_API_SIGN_IN_UNKNOWN');
+    const app = text(input.clientId) ? { clientId: input.clientId!.trim(), ...(secret ? { clientSecret: secret } : {}) } : await registerApp(service, customApiReturnUrl(), guarded).catch(() => undefined);
+    if (!app) throw fail(`This service wants its own app first. Create one there, give it the return address ${customApiReturnUrl()} and paste its client id here.`, 'CUSTOM_API_APP_NEEDED');
+    row.tokenUrl = service.tokenUrl;
+    row.needsSignIn = true;
+    saved = { ...saved, secret: app.clientSecret ?? '', clientId: app.clientId, scope: text(input.scope) ?? service.scope, authorizeUrl: service.authorizeUrl, tokenUrl: service.tokenUrl,
+      issuer: service.issuer, secretInForm: service.secretInForm, pending: freshSignIn(row.id) };
+  }
+  return saved;
+}
+
+/** A new sign-in page for an API that is already connected. What works now goes on working until the person has signed in. */
+export async function startCustomApiSignIn(context: TenantContext, id: string): Promise<{ signInUrl: string }> {
+  requireEnabled();
+  const actor = requireTenantContext(context), store = storeFactory(actor);
+  const row = /^\d{10}$/.test(id) ? await store.get(id) : undefined;
+  if (!row || row.revokedAt || row.authStyle !== 'browser' || !row.keyCiphertext) throw fail('That API was not found.', 'CUSTOM_API_NOT_FOUND', 404);
+  const { key, more } = unpackKeys(await runtimeCredentialVault().open(actor, vaultBinding(actor, row), row.keyCiphertext));
+  const saved = { ...detailsOf(key), pending: freshSignIn(row.id) };
+  if (!await store.saveSignIn(row, { keyCiphertext: await runtimeCredentialVault().seal(actor, vaultBinding(actor, row), packKeys(JSON.stringify(saved), more)) })) throw fail('The sign-in changed at the same moment. Try again.', 'CUSTOM_API_SIGN_IN_FAILED', 409);
+  return { signInUrl: pageOf(saved) };
+}
+
+/** The person came back from the service. The state is good once, for its owner, for a quarter of an hour. */
+export async function finishCustomApiSignIn(context: TenantContext, input: { state: string; code: string; issuer?: string }): Promise<SafeCustomApi> {
+  requireEnabled();
+  const actor = requireTenantContext(context), store = storeFactory(actor), id = /^(\d{10})\./.exec(input.state)?.[1];
+  const old = () => fail('This sign-in is no longer valid. Start it again from the Plugins page.', 'CUSTOM_API_SIGN_IN_FAILED', 409);
+  const row = id ? await store.get(id) : undefined;
+  if (!row || row.revokedAt || row.authStyle !== 'browser' || !row.keyCiphertext) throw old();
+  const vault = runtimeCredentialVault(), { key, more } = unpackKeys(await vault.open(actor, vaultBinding(actor, row), row.keyCiphertext));
+  const { pending, ...saved } = detailsOf(key), digest = (text: string) => createHash('sha256').update(text).digest();
+  if (!pending || pending.until < Date.now() || !timingSafeEqual(digest(pending.state), digest(input.state)) || (saved.issuer && input.issuer && saved.issuer !== input.issuer)) throw old();
+  const answer = await askForToken({ tokenUrl: saved.tokenUrl!, secretInForm: saved.secretInForm }, { clientId: saved.clientId!, clientSecret: saved.secret || undefined },
+    { grant_type: 'authorization_code', code: input.code, redirect_uri: customApiReturnUrl(), code_verifier: pending.verifier }, guarded);
+  if (!answer.token || /[\r\n]/.test(answer.token)) throw fail(`The service did not complete the sign-in (${answer.statusCode}). Try again.`, 'CUSTOM_API_SIGN_IN_FAILED', 502);
+  const sealed = JSON.stringify({ ...saved, accessToken: answer.token, refreshToken: answer.refresh, until: answer.seconds ? Date.now() + answer.seconds * 1000 : undefined } satisfies SignInDetails);
+  row.needsSignIn = false;
+  // What the API keeps to itself until somebody is signed in can be asked for now.
+  let about: Pick<CustomApiRow, 'baseUrl' | 'operations' | 'specDigest'> | undefined;
+  if (row.operations.every(op => op.path === '*' || op.graphql && !op.graphql.field)) {
+    if (row.operations.some(op => op.graphql)) { const said = await askGraphqlApi(row, sealed, more); if (said.operations.some(op => op.graphql?.field)) about = { ...said, baseUrl: row.baseUrl }; }
+    else { const found = await findDescription(row, new URL(row.baseUrl), await signerFor(row, sealed, more)); if (found) about = { baseUrl: found.baseUrl, operations: found.operations, specDigest: found.specDigest }; }
+  }
+  if (!await store.saveSignIn(row, { keyCiphertext: await vault.seal(actor, vaultBinding(actor, row), packKeys(sealed, more)), needsSignIn: false, ...about })) throw old();
+  tokens.delete(tokenName(row));
+  return safeCustomApi({ ...row, ...about });
 }
 
 /** Whether the API says "not signed in" to one plain read, so a mistyped key is told now and not at the first request. */
 async function keyRefused(row: CustomApiRow, sealed: string, more: readonly MoreKey[]): Promise<boolean> {
   const op = row.operations.find(one => one.consent === 'read' && one.method === 'GET' && !one.graphql && !/[*{]/.test(one.path) && !one.parameters.some(parameter => parameter.required));
-  if (row.authStyle === 'none' || !op) return false;
+  if (row.authStyle === 'none' || row.needsSignIn || !op) return false;
   const ask = async () => {
     try {
-      const key = row.authStyle === 'oauth2' ? (await oauthClientCredentialsToken(row, sealed, more)).token : sealed;
-      const signed = applyCustomApiAuth(buildCustomApiRequest(row.baseUrl, op, {}), row.authStyle, row.authName, key, more);
+      const signed = (await signerFor(row, sealed, more)).sign(buildCustomApiRequest(row.baseUrl, op, {}));
       return (await sendCustomApiRequest(signed.url, 'GET', signed.headers)).statusCode === 401;
     } catch { return false; }
   };
@@ -724,16 +912,16 @@ async function keyRefused(row: CustomApiRow, sealed: string, more: readonly More
 
 const LOOKING_MS = 15_000;
 /** The description of an API of which only the address was given: its own first, then the public one. Without either it keeps the general operations. */
-async function findDescription(row: CustomApiRow, base: URL, sealed: string, more: readonly MoreKey[]): Promise<Pick<CustomApiRow, 'baseUrl' | 'operations' | 'specDigest'> | undefined> {
+async function findDescription(row: CustomApiRow, base: URL, signer: Signer | undefined): Promise<Pick<CustomApiRow, 'baseUrl' | 'operations' | 'specDigest'> & { spec: unknown } | undefined> {
   const ready = (found: FoundDescription | undefined) => {
     if (!found) return undefined;
-    try { const { operations, specDigest } = parseCustomApiSpec(found.specText, LARGEST_SPEC); return operations.length ? { baseUrl: publicHttpsUrl(found.baseUrl).href.replace(/\/+$/, ''), operations, specDigest } : undefined; } catch { return undefined; }
+    try { const { operations, specDigest } = parseCustomApiSpec(found.specText, LARGEST_SPEC); return operations.length ? { baseUrl: publicHttpsUrl(found.baseUrl).href.replace(/\/+$/, ''), operations, specDigest, spec: readSpec(found.specText) } : undefined; } catch { return undefined; }
   };
   const late = new Promise<undefined>(resolve => { setTimeout(() => resolve(undefined), LOOKING_MS).unref(); });
   const own = Promise.all(placesOf(base).map(async place => {
     try {
       // The key goes only to the address the person gave it for.
-      const asked = row.authStyle === 'oauth2' ? { url: place, headers: {} } : applyCustomApiAuth({ url: place, method: 'GET', headers: {} }, row.authStyle, row.authName, sealed, more);
+      const asked = signer ? signer.sign({ url: place, method: 'GET', headers: {} }) : { url: place, headers: {} };
       const answer = await sendCustomApiRequest(asked.url, 'GET', asked.headers);
       if (answer.statusCode !== 200 || answer.text.trimStart().startsWith('<')) return undefined;
       return ready(fitDescription(readSpec(answer.text), answer.text, base, true));
@@ -746,10 +934,11 @@ async function findDescription(row: CustomApiRow, base: URL, sealed: string, mor
 /** What a GraphQL API says about itself. One that keeps it private, or cannot be reached now, gets a general read and a general change. */
 async function askGraphqlApi(row: CustomApiRow, sealed: string, more: readonly MoreKey[]): Promise<{ operations: CustomApiOperation[]; specDigest: string }> {
   try {
-    const key = row.authStyle === 'oauth2' ? (await oauthClientCredentialsToken(row, sealed, more)).token : sealed;
-    const signed = applyCustomApiAuth({ url: new URL(row.baseUrl), method: 'POST', headers: {}, contentType: 'application/json' }, row.authStyle, row.authName, key, more);
+    if (row.needsSignIn) throw signInNeeded(row);
+    const signer = await signerFor(row, sealed, more);
     for (const query of DESCRIBE_YOURSELF) {
-      const said = (await sendCustomApiRequest(signed.url, 'POST', signed.headers, Buffer.from(JSON.stringify({ query })))).text;
+      const body = Buffer.from(JSON.stringify({ query })), signed = signer.sign({ url: new URL(row.baseUrl), method: 'POST', headers: {}, body, contentType: 'application/json' });
+      const said = (await sendCustomApiRequest(signed.url, 'POST', signed.headers, body)).text;
       if (graphqlOperations(readSpec(said))?.length) return parseCustomApiSpec(said);
     }
   } catch { /* told below what can be done without it */ }
@@ -857,16 +1046,6 @@ export async function prepareCustomApiPlan(input: {
 }
 
 /** OAuth 2 client credentials (RFC 6749 section 4.4): a token from the token address the person saved, and for how long it says it is good. */
-/** The token in an answer: services call it access_token, accessToken, token or jwt, and some put it inside another field. */
-function tokenIn(answer: unknown, depth = 0): { token?: string; seconds: number } {
-  if (!answer || typeof answer !== 'object' || depth > 4) return { seconds: 0 };
-  const entries = Object.entries(answer), plainName = (name: string) => name.toLowerCase().replace(/[^a-z]/g, '');
-  const named = (wanted: RegExp) => entries.find(([name, value]) => typeof value === 'string' && value && wanted.test(plainName(name)))?.[1] as string | undefined;
-  const token = named(/^accesstoken$/) ?? named(/^(?:token|jwt|jwttoken|authtoken|idtoken)$/);
-  if (token) return { token, seconds: Number(entries.find(([name]) => plainName(name) === 'expiresin')?.[1]) || 0 };
-  for (const [, value] of entries) { const inner = tokenIn(value, depth + 1); if (inner.token) return inner; }
-  return { seconds: 0 };
-}
 async function fetchClientCredentialsToken(row: CustomApiRow, sealed: string, more: readonly MoreKey[]): Promise<{ token: string; seconds: number }> {
   let saved: { clientId?: string; clientSecret?: string; scope?: string };
   try { saved = JSON.parse(sealed) as typeof saved; } catch { saved = {}; }
@@ -888,12 +1067,113 @@ async function fetchClientCredentialsToken(row: CustomApiRow, sealed: string, mo
     form.set('client_secret', saved.clientSecret);
     answer = await sendCustomApiRequest(publicHttpsUrl(row.tokenUrl), 'POST', { 'Content-Type': 'application/json' }, Buffer.from(JSON.stringify(Object.fromEntries(form))));
   }
-  let token: string | undefined, seconds = 0;
-  try { ({ token, seconds } = tokenIn(JSON.parse(answer.text))); } catch { /* not JSON */ }
+  const { token, seconds } = tokenAnswer(answerData(answer));
   if (answer.statusCode < 200 || answer.statusCode >= 300 || typeof token !== 'string' || !token || /[\r\n]/.test(token)) {
     throw fail(`The sign-in address of this API refused Xroga (${answer.statusCode}). Check the client id and secret.`, 'CUSTOM_API_OAUTH_FAILED', 502);
   }
   return { token, seconds };
+}
+
+/** A token for a user name and password, or for a signed statement, and which of the usual ways of asking this service understood. */
+async function fetchToken(row: CustomApiRow, saved: SignInDetails, more: readonly MoreKey[]): Promise<{ token: string; seconds: number; way: number }> {
+  const address = publicHttpsUrl(row.tokenUrl!), tries: Array<SignInTry & { headers?: Record<string, string> }> = [];
+  if (row.authStyle === 'password') {
+    tries.push(...passwordTries({ username: saved.username!, password: saved.secret, fields: saved.fields ?? [], described: saved.described }));
+    if (!saved.fields?.length && !saved.described) tries.push({ contentType: '', body: '', headers: { Authorization: `Basic ${Buffer.from(`${saved.username}:${saved.secret}`).toString('base64')}` } });
+  } else {
+    const statement = (extra: SignInLine[] = []) => told(() => signedJwt({ secret: saved.secret, keyId: saved.keyId, claims: [...(saved.claims ?? []), ...extra] }));
+    const form = (pairs: Array<[string, string]>) => ({ contentType: 'application/x-www-form-urlencoded', body: new URLSearchParams(pairs).toString() });
+    const own = (saved.fields ?? []).map(one => [one.name, filled(one.value, { jwt: '{jwt}' })] as [string, string]);
+    if (own.length) tries.push(form(own.map(([name, value]) => [name, value.replace('{jwt}', statement())])));
+    else {
+      const issuer = saved.claims?.find(one => one.name === 'iss')?.value;
+      tries.push(form([['grant_type', 'urn:ietf:params:oauth:grant-type:jwt-bearer'], ['assertion', statement()]]));
+      // The other way the standards know (RFC 7523 section 2.2): the statement proves who the app is.
+      if (issuer) tries.push(form([['grant_type', 'client_credentials'], ['client_id', issuer], ['client_assertion_type', 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'],
+        ['client_assertion', statement(saved.claims?.some(one => one.name === 'sub') ? [] : [{ name: 'sub', value: issuer, in: 'query' }])], ...(saved.scope ? [['scope', saved.scope] as [string, string]] : [])]));
+    }
+  }
+  const extra = Object.fromEntries(more.filter(one => one.in === 'header').map(one => [one.name, one.value]));
+  let last = 0;
+  for (const [way, one] of tries.entries()) {
+    if (saved.way !== undefined && saved.way !== way) continue;
+    const answer = await sendCustomApiRequest(address, 'POST', { ...extra, ...one.headers, ...(one.contentType ? { 'Content-Type': one.contentType } : {}) }, Buffer.from(one.body));
+    const { token, seconds } = answer.statusCode >= 200 && answer.statusCode < 300 ? tokenAnswer(answerData(answer)) : { token: undefined, seconds: 0 };
+    if (token && !/[\r\n]/.test(token)) return { token, seconds, way };
+    last = answer.statusCode;
+    if (last === 429 || last >= 500) break;
+  }
+  throw fail(`The sign-in address of this API did not give Xroga a token (${last}). Check the address and the details.`, 'CUSTOM_API_OAUTH_FAILED', 502);
+}
+
+const signInNeeded = (row: Pick<CustomApiRow, 'name'>) => fail(`Sign in to ${row.name} first: open Plugins, find it under "Your own API" and choose Sign in.`, 'CUSTOM_API_SIGN_IN_NEEDED', 409);
+/** What a running call needs to keep the tokens of a browser sign-in. */
+interface TokenKeeper { store: CustomApiStore; context: TenantContext }
+/** The token of a browser sign-in, renewed when it is no longer good. Only when the service itself refuses is the person asked to sign in again. */
+async function browserToken(row: CustomApiRow, sealed: string, more: readonly MoreKey[], keeper: TokenKeeper | undefined, refused?: string): Promise<{ token: string; seconds: number }> {
+  const kept = async (ciphertext: string) => detailsOf(unpackKeys(await runtimeCredentialVault().open(keeper!.context, vaultBinding(keeper!.context, row), ciphertext)).key);
+  // On a second try the tokens may have been renewed since this call began.
+  let saved = refused && keeper && row.keyCiphertext ? await kept(row.keyCiphertext) : detailsOf(sealed);
+  for (let turn = 0; ; turn += 1) {
+    if (saved.accessToken && saved.accessToken !== refused && (!saved.until || saved.until > Date.now() + 60_000)) return { token: saved.accessToken, seconds: saved.until ? (saved.until - Date.now()) / 1000 : 0 };
+    if (!keeper) throw signInNeeded(row);
+    const answer = saved.refreshToken ? await askForToken({ tokenUrl: saved.tokenUrl!, secretInForm: saved.secretInForm }, { clientId: saved.clientId!, clientSecret: saved.secret || undefined },
+      { grant_type: 'refresh_token', refresh_token: saved.refreshToken }, guarded) : { token: undefined, seconds: 0, statusCode: 401 };
+    if (answer.token) {
+      saved = { ...saved, accessToken: answer.token, refreshToken: ('refresh' in answer && answer.refresh) || saved.refreshToken, until: answer.seconds ? Date.now() + answer.seconds * 1000 : undefined };
+      const keyCiphertext = await runtimeCredentialVault().seal(keeper.context, vaultBinding(keeper.context, row), packKeys(JSON.stringify(saved), more));
+      if (await keeper.store.saveSignIn(row, { keyCiphertext })) Object.assign(row, { keyCiphertext, signInRevision: (row.signInRevision ?? 0) + 1 });
+      return { token: answer.token, seconds: answer.seconds };
+    }
+    if (answer.statusCode === 429 || answer.statusCode >= 500) throw fail(`${row.name} could not renew the sign-in right now (${answer.statusCode}). Try again shortly.`, 'CUSTOM_API_OAUTH_FAILED', 502);
+    // Another process may have renewed it a moment ago; then its token is the good one.
+    const now = turn ? undefined : await keeper.store.get(row.id);
+    if (!now?.keyCiphertext || now.revokedAt || now.signInRevision === row.signInRevision) {
+      await keeper.store.saveSignIn(row, { needsSignIn: true });
+      throw signInNeeded(row);
+    }
+    Object.assign(row, { keyCiphertext: now.keyCiphertext, signInRevision: now.signInRevision });
+    saved = await kept(now.keyCiphertext);
+  }
+}
+
+export interface Signer {
+  sign(req: CustomApiRequest): { url: URL; headers: Record<string, string> };
+  /** After a 401: true when there is a new token to try with. */
+  again(): Promise<boolean>;
+  /** Everything that must never stand in a result. */
+  secrets: string[];
+}
+/** The one place that knows how each way of signing in marks a request. */
+export async function signerFor(row: CustomApiRow, sealed: string, more: readonly MoreKey[], keeper?: TokenKeeper): Promise<Signer> {
+  const never = async () => false, others = more.map(one => one.value).filter(value => value.length >= 12);
+  if (SIMPLE.has(row.authStyle)) return { sign: req => applyCustomApiAuth(req, row.authStyle, row.authName, sealed, more), again: never, secrets: [sealed, ...others] };
+  const saved = detailsOf(sealed) as SignInDetails & { clientSecret?: string };
+  const secrets = [...others, ...[saved.secret, saved.clientSecret, saved.sessionToken, saved.token, saved.tokenSecret, saved.accessToken, saved.refreshToken].filter((one): one is string => !!one)];
+  const bare = (req: CustomApiRequest) => ({ ...applyCustomApiAuth(req, 'none', null, '', more), method: req.method, body: req.body });
+  const withToken = (req: CustomApiRequest, token: string) => {
+    const line = saved.tokenLine;
+    if (!line) return applyCustomApiAuth(req, 'bearer', null, token, more);
+    const { url, headers } = bare(req);
+    const value = filled(line.value, { token, username: saved.username ?? '', keyId: saved.keyId ?? '' }).replace(/base64\(([^()]*)\)/g, (_whole, inner: string) => Buffer.from(inner).toString('base64'));
+    if (line.in === 'query') url.searchParams.set(line.name, value);
+    else { for (const name of Object.keys(headers)) if (name.toLowerCase() === line.name.toLowerCase()) delete headers[name]; headers[line.name] = value; }
+    return { url, headers };
+  };
+  if (row.authStyle === 'aws') return { sign: req => { const plain = bare(req); return { url: plain.url, headers: signAws(plain, { keyId: saved.keyId!, secret: saved.secret, sessionToken: saved.sessionToken, region: saved.region, service: saved.service }) }; }, again: never, secrets };
+  if (row.authStyle === 'oauth1') return { sign: req => { const plain = bare(req); return { url: plain.url, headers: signOauth1(plain, { consumerKey: saved.clientId!, consumerSecret: saved.secret, token: saved.token, tokenSecret: saved.tokenSecret, realm: saved.realm, method: saved.method }) }; }, again: never, secrets };
+  if (row.authStyle === 'signature') return { sign: req => told(() => signByRecipe(bare(req), { ...saved.recipe!, secret: saved.secret, keyId: saved.keyId })), again: never, secrets };
+  if (row.authStyle === 'jwt' && !row.tokenUrl) return { sign: req => withToken(req, told(() => signedJwt({ secret: saved.secret, keyId: saved.keyId, claims: saved.claims ?? [] }))), again: never, secrets };
+  const fetchOne = (refused?: string) => row.authStyle === 'oauth2' ? fetchClientCredentialsToken(row, sealed, more) : row.authStyle === 'browser' ? browserToken(row, sealed, more, keeper, refused) : fetchToken(row, saved, more);
+  let got = await keptToken(row, fetchOne);
+  secrets.push(got.token);
+  return { secrets, sign: req => withToken(req, got.token), again: async () => {
+    // A kept token can be withdrawn before its time.
+    if (!got.kept && row.authStyle !== 'browser') return false;
+    got = await keptToken(row, fetchOne, got.token);
+    secrets.push(got.token);
+    return true;
+  } };
 }
 
 /**
@@ -902,8 +1182,9 @@ async function fetchClientCredentialsToken(row: CustomApiRow, sealed: string, mo
  */
 const tokens = new Map<string, { token: Promise<string>; until: number }>();
 export function forgetCustomApiTokensForTests(): void { tokens.clear(); }
-async function oauthClientCredentialsToken(row: CustomApiRow, sealed: string, more: readonly MoreKey[], refused?: string): Promise<{ token: string; kept: boolean }> {
-  const name = JSON.stringify([row.userId, row.id, row.credentialRevision]), now = Date.now();
+const tokenName = (row: Pick<CustomApiRow, 'userId' | 'id' | 'credentialRevision'>) => JSON.stringify([row.userId, row.id, row.credentialRevision]);
+async function keptToken(row: CustomApiRow, fetchOne: (refused?: string) => Promise<{ token: string; seconds: number }>, refused?: string): Promise<{ token: string; kept: boolean }> {
+  const name = tokenName(row), now = Date.now();
   for (const [key, one] of tokens) if (one.until <= now) tokens.delete(key);
   const known = tokens.get(name);
   if (known) {
@@ -913,7 +1194,7 @@ async function oauthClientCredentialsToken(row: CustomApiRow, sealed: string, mo
   }
   // Reads made at the same time share one sign-in.
   const entry = { token: Promise.resolve(''), until: Infinity };
-  entry.token = fetchClientCredentialsToken(row, sealed, more).then(({ token, seconds }) => {
+  entry.token = fetchOne(refused).then(({ token, seconds }) => {
     entry.until = Date.now() + (seconds - 60) * 1000;
     return token;
   }, (error: unknown) => { if (tokens.get(name) === entry) tokens.delete(name); throw error; });
@@ -967,6 +1248,7 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
   const op = row.operations.find(item => item.key === parsed.key);
   if (!op || op.consent === 'money' || plan.risk !== riskOf(op) || scope.actionClass !== op.actionClass
     || canonicalAuthorityJson(plan.requiredScopes) !== canonicalAuthorityJson([`customapi:${op.consent}`])) throw denied();
+  if (row.needsSignIn) throw signInNeeded(row);
   const req = buildCustomApiRequest(row.baseUrl, op, plan.arguments);
   if (!(await store.reserveCall(row))) throw fail(`${row.name} reached the daily limit of ${row.dailyCallLimit} calls you set for it. Try again tomorrow or raise it.`, 'CUSTOM_API_DAILY_LIMIT', 429);
   await enforceEgress({ context, actionClass: op.actionClass, binding, authorityPermit: permit,
@@ -981,19 +1263,12 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
     try { ({ key, more } = unpackKeys(await runtimeCredentialVault().open(context, vaultBinding(context, row), row.keyCiphertext))); }
     catch { throw fail('The saved key for this API could not be opened. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409); }
   }
-  // A short value, like the version of an API, is no secret, and hiding it would spoil the answer.
-  const sealed = key, secrets = [key, ...more.map(one => one.value).filter(value => value.length >= 12)];
-  let kept = false;
-  const signIn = async (refused?: string) => {
-    const got = await oauthClientCredentialsToken(row, sealed, more, refused);
-    secrets.push(got.token);
-    ({ token: key, kept } = got);
-  };
-  if (row.authStyle === 'oauth2') await signIn();
-  const send = () => { const signed = applyCustomApiAuth(req, row.authStyle, row.authName, key, more); return sendCustomApiRequest(signed.url, req.method, signed.headers, req.body); };
+  const signer = await signerFor(row, key, more, { store, context });
+  key = '';
+  const send = () => { const signed = signer.sign(req); return sendCustomApiRequest(signed.url, req.method, signed.headers, req.body); };
   let response = await send();
-  // A kept token can be withdrawn before its time. A 401 means that nothing was done, so the call is made with a new one.
-  if (response.statusCode === 401 && kept) { await signIn(key); response = await send(); }
+  // A 401 means that nothing was done, so the call is made once more with a new token.
+  if (response.statusCode === 401 && await signer.again()) response = await send();
   // Only a read is asked again when the API is busy: a change is never sent twice by itself.
   for (let tried = 1; op.consent === 'read' && (op.method === 'GET' || op.graphql?.kind === 'query'); tried += 1) {
     const wait = waitBeforeAskingAgain(response.statusCode, response.headers ?? {}, tried);
@@ -1001,10 +1276,8 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
     await pauseFor(wait);
     response = await send();
   }
-  if (row.authStyle === 'oauth2') { try { const saved = JSON.parse(sealed) as { clientSecret?: string }; if (saved.clientSecret) secrets.push(saved.clientSecret); } catch { /* not JSON */ } }
-  const clean = (value: string) => secrets.reduce((done, secret) => scrubSecret(done, secret), value);
+  const clean = (value: string) => signer.secrets.reduce((done, secret) => scrubSecret(done, secret), value);
   const text = clean(response.text);
-  key = '';
   if (response.statusCode >= 300 && response.statusCode < 400) {
     throw fail('Your API sent Xroga somewhere else, which Xroga does not follow. Check the address you saved.', 'CUSTOM_API_REDIRECT', 502);
   }
@@ -1017,6 +1290,7 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
   }
   let data: unknown = text;
   if (/json/i.test(response.contentType) || /^\s*[[{]/.test(text)) { try { data = parseExactJson(text); } catch { /* plain text stays */ } }
+  else if (looksLikeXml(response.contentType, text)) data = xmlToData(text) ?? text;
   if (op.graphql) {
     const opened = openGraphqlAnswer(op.graphql, data);
     if (opened.failed) {

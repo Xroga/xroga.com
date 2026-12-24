@@ -15,7 +15,8 @@ import {
   customApiPlannerNote, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, scrubSecret, sendCustomApiRequest, setCustomApiReceiptStoreForTests,
   setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
-import { forgetCustomApiTokensForTests } from './customApi.js';
+import { createHash } from 'node:crypto';
+import { customApiReturnUrl, finishCustomApiSignIn, forgetCustomApiTokensForTests, startCustomApiSignIn } from './customApi.js';
 import { setPauseForTests, waitBeforeAskingAgain } from './askAgain.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
@@ -36,6 +37,11 @@ function memoryStore(context: TenantContext): CustomApiStore {
     async get(id) { return mine().find(row => row.id === id); },
     async insert(row) { assert.equal(row.userId, context.userId); table.push(structuredClone(row)); },
     async revoke(id) { const row = mine().find(item => item.id === id && !item.revokedAt); if (!row) return false; row.revokedAt = 'now'; row.keyCiphertext = null; return true; },
+    async saveSignIn(row, change) {
+      const current = mine().find(item => item.id === row.id && !item.revokedAt && (item.signInRevision ?? 0) === (row.signInRevision ?? 0));
+      if (current) Object.assign(current, change, { signInRevision: (current.signInRevision ?? 0) + 1 });
+      return !!current;
+    },
     async reserveCall(row) {
       const current = mine().find(item => item.id === row.id)!;
       const today = new Date().toISOString().slice(0, 10);
@@ -672,4 +678,164 @@ test('a sign-in service that reads only JSON, wants an audience and names the to
     assert.deepEqual(JSON.parse(seen[1]!.body!), { grant_type: 'client_credentials', client_id: 'client-3', audience: 'https://fleet.example.com/', client_secret: 'oauth_client_secret_synthetic_3333' });
     assert.equal(seen[2]!.headers.Authorization, 'Bearer token_inside_synthetic');
   } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
+});
+
+/** A small made-up internet: each address answers with a function of what it was sent. Anything else is 404. */
+function net(places: Record<string, (sent: { method: string; headers: Record<string, string>; body: string; url: URL }) => Reply>) {
+  const seen: Array<{ at: string; method: string; headers: Record<string, string>; body: string; url: URL }> = [];
+  setCustomApiTransportForTests({ resolve: async () => [{ address: '93.184.216.34', family: 4 }], open: async (url, _lookup, _signal, method, headers, body) => {
+    const sent = { at: url.origin + url.pathname, method, headers, body: body?.toString() ?? '', url };
+    const reply = places[sent.at]?.(sent) ?? { status: 404, body: '{}' };
+    if (places[sent.at]) seen.push(sent);
+    return Object.assign(Readable.from([Buffer.from(reply.body)]) as unknown as IncomingMessage, { statusCode: reply.status, headers: { 'content-type': 'application/json', ...reply.headers } });
+  } });
+  return seen;
+}
+const ask = async (context: TenantContext, id: string, path: string) => claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${id}_GET_REQUEST`, arguments: { path }, useCase: 'read' }));
+
+test('a user name and password are traded for a token, in the way the service understood when it was connected', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  forgetCustomApiTokensForTests();
+  const context = ctx(owner), password = 'synthetic-pass-word-1';
+  let good = 'session_token_synthetic_1';
+  const seen = net({
+    'https://erp.example.com/login': ({ headers, body }) => (headers['Content-Type'] === 'application/json' && JSON.parse(body).password === password ? { status: 200, body: JSON.stringify({ data: { sessionId: good, expiresIn: 900 } }) } : { status: 401, body: '{}' }),
+    'https://erp.example.com/stock': ({ headers }) => (headers['X-Session'] === good ? { status: 200, body: JSON.stringify([{ note: `${good} ${password}` }]) } : { status: 401, body: '{}' }),
+  });
+  try {
+    const input = { name: 'ERP', baseUrl: 'https://erp.example.com', authStyle: 'password' as const, tokenUrl: 'https://erp.example.com/login', apiKey: password, signIn: { username: 'amina', tokenHeader: 'X-Session' } };
+    await assert.rejects(registerCustomApi(context, { ...input, apiKey: 'wrong-password' }), /did not give Xroga a token \(401\)/);
+    seen.length = 0;
+    const api = await registerCustomApi(context, input);
+    assert.ok(!JSON.stringify(table.find(row => row.id === api.id)).includes(password));
+    seen.length = 0;
+    const got = await ask(context, api.id, '/stock');
+    assert.deepEqual(got.data, [{ note: '[hidden] [hidden]' }]);
+    assert.deepEqual(seen.map(one => one.at), ['https://erp.example.com/login', 'https://erp.example.com/stock']); // no second guess
+    good = 'session_token_synthetic_2'; // withdrawn before its time
+    await ask(context, api.id, '/stock');
+    assert.equal(seen.length, 5);
+  } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
+});
+
+test('a key file of a service is enough to sign in with a signed statement', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  forgetCustomApiTokensForTests();
+  const { generateKeyPairSync } = await import('node:crypto');
+  const pem = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }) as string;
+  const seen = net({
+    'https://oauth.example.com/token': () => ({ status: 200, body: '{"access_token":"exchanged_token_synthetic","expires_in":3600}' }),
+    'https://files.example.com/list': ({ headers }) => ({ status: headers.Authorization === 'Bearer exchanged_token_synthetic' ? 200 : 401, body: '["a"]' }),
+  });
+  try {
+    const api = await registerCustomApi(ctx(owner), { name: 'Files', baseUrl: 'https://files.example.com', authStyle: 'jwt', scope: 'files.read',
+      apiKey: JSON.stringify({ type: 'service_account', client_email: 'robot@example.com', private_key: pem, private_key_id: 'kid-1', token_uri: 'https://oauth.example.com/token' }) });
+    assert.deepEqual((await ask(ctx(owner), api.id, '/list')).data, ['a']);
+    const claims = JSON.parse(Buffer.from(new URLSearchParams(seen[0]!.body).get('assertion')!.split('.')[1]!, 'base64url').toString()) as Record<string, unknown>;
+    assert.equal(claims.iss, 'robot@example.com'); assert.equal(claims.scope, 'files.read'); assert.equal(claims.aud, 'https://oauth.example.com/token');
+  } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
+});
+
+test('signed requests are signed anew for each call, as Amazon, OAuth 1 or the manual of the API wants it', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner), secret = 'signing_secret_synthetic_123456';
+  const echo = ({ headers, url }: { headers: Record<string, string>; url: URL }): Reply => ({ status: 200, body: JSON.stringify({ headers, query: url.search, secret }) });
+  net({ 'https://b.s3.eu-west-1.amazonaws.com/x': echo, 'https://ns.example.com/x': echo, 'https://pay.example.com/x': echo });
+  const read = async (id: string) => (await ask(context, id, '/x')).data as { headers: Record<string, string>; query: string; secret: string };
+  try {
+    const aws = await registerCustomApi(context, { name: 'Bucket', baseUrl: 'https://b.s3.eu-west-1.amazonaws.com', authStyle: 'aws', clientId: 'AKIDSYNTHETIC', apiKey: secret });
+    const signed = await read(aws.id);
+    assert.match(signed.headers.Authorization!, /^AWS4-HMAC-SHA256 Credential=AKIDSYNTHETIC\/\d{8}\/eu-west-1\/s3\/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=[0-9a-f]{64}$/);
+    assert.equal(signed.secret, '[hidden]');
+    const one = await registerCustomApi(context, { name: 'Books', baseUrl: 'https://ns.example.com', authStyle: 'oauth1', clientId: 'consumer', apiKey: secret, signIn: { token: 'tok', tokenSecret: 'token_secret_synthetic', realm: '12_SB', method: 'HMAC-SHA256' } });
+    assert.match((await read(one.id)).headers.Authorization!, /^OAuth realm="12_SB", oauth_consumer_key="consumer".*oauth_signature_method="HMAC-SHA256".*oauth_token="tok"/);
+    const recipe = { name: 'Own', baseUrl: 'https://pay.example.com', authStyle: 'signature' as const, clientId: 'id-1', apiKey: secret };
+    await assert.rejects(registerCustomApi(context, { ...recipe, signIn: { text: '{path}', lines: 'X-Key: {key}' } }), /where the signature is sent/);
+    const own = await registerCustomApi(context, { ...recipe, signIn: { text: '{timestamp}{method}{pathWithQuery}{body}', lines: 'X-Key: {key}\nX-Time: {timestamp}\nX-Sign: {signature}' } });
+    const sent = (await read(own.id)).headers;
+    const { createHmac } = await import('node:crypto');
+    assert.equal(sent['X-Sign'], createHmac('sha256', secret).update(`${sent['X-Time']}GET/x`).digest('hex'));
+    assert.equal(sent['X-Key'], 'id-1');
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('signing in in the browser: found by itself, good once and only for its owner, renewed by itself, and asked for again only when refused', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  forgetCustomApiTokensForTests();
+  const context = ctx(owner), day = 86_400;
+  let token = 0, refresh = 'refresh_synthetic_0', refuse = false;
+  const seen = net({
+    'https://crm.example.com/.well-known/oauth-protected-resource': () => ({ status: 200, body: '{"authorization_servers":["https://id.example.com/t1"],"scopes_supported":["people.read"]}' }),
+    'https://id.example.com/.well-known/oauth-authorization-server/t1': () => ({ status: 200, body: JSON.stringify({ issuer: 'https://id.example.com/t1', authorization_endpoint: 'https://id.example.com/authorize', token_endpoint: 'https://id.example.com/token', registration_endpoint: 'https://id.example.com/register' }) }),
+    'https://id.example.com/register': ({ body }) => ({ status: 201, body: JSON.stringify({ client_id: 'made-client', redirect_uris: JSON.parse(body).redirect_uris }) }),
+    'https://id.example.com/token': ({ body }) => {
+      const said = new URLSearchParams(body);
+      if (refuse || said.get('grant_type') === 'refresh_token' && said.get('refresh_token') !== refresh) return { status: 400, body: '{"error":"invalid_grant"}' };
+      refresh = `refresh_synthetic_${token += 1}`;
+      return { status: 200, body: JSON.stringify({ access_token: `access_synthetic_${token}`, refresh_token: refresh, expires_in: day }) };
+    },
+    'https://crm.example.com/people': ({ headers }) => (headers.Authorization === `Bearer access_synthetic_${token}` ? { status: 200, body: '["Amina"]' } : { status: 401, body: '{}' }),
+  });
+  try {
+    const api = await registerCustomApi(context, { name: 'CRM', baseUrl: 'https://crm.example.com', authStyle: 'browser' });
+    assert.equal(api.needsSignIn, true);
+    const page = new URL(api.signInUrl!);
+    assert.equal(page.origin + page.pathname, 'https://id.example.com/authorize');
+    assert.equal(page.searchParams.get('client_id'), 'made-client'); assert.equal(page.searchParams.get('scope'), 'people.read');
+    assert.equal(page.searchParams.get('redirect_uri'), customApiReturnUrl()); assert.equal(page.searchParams.get('code_challenge_method'), 'S256');
+    await assert.rejects(ask(context, api.id, '/people'), /Sign in to CRM first/);
+    const state = page.searchParams.get('state')!;
+    await assert.rejects(finishCustomApiSignIn(ctx(stranger), { state, code: 'c' }), /no longer valid/);
+    await assert.rejects(finishCustomApiSignIn(context, { state: `${state.slice(0, -1)}!`, code: 'c' }), /no longer valid/);
+    await assert.rejects(finishCustomApiSignIn(context, { state, code: 'c', issuer: 'https://evil.example.net' }), /no longer valid/);
+    assert.equal((await finishCustomApiSignIn(context, { state, code: 'c', issuer: 'https://id.example.com/t1' })).needsSignIn, undefined);
+    const traded = new URLSearchParams(seen.at(-1)!.body);
+    assert.equal(createHash('sha256').update(traded.get('code_verifier')!).digest('base64url'), page.searchParams.get('code_challenge'));
+    await assert.rejects(finishCustomApiSignIn(context, { state, code: 'c' }), /no longer valid/); // once only
+    assert.ok(!/access_synthetic|refresh_synthetic/.test(JSON.stringify(table.find(row => row.id === api.id))));
+    assert.deepEqual((await ask(context, api.id, '/people')).data, ['Amina']);
+    // The service withdraws the token: it is renewed and the new one is kept.
+    token += 1; refresh = `refresh_synthetic_${token - 1}`;
+    assert.deepEqual((await ask(context, api.id, '/people')).data, ['Amina']);
+    forgetCustomApiTokensForTests();
+    const before = seen.length;
+    await ask(context, api.id, '/people');
+    assert.equal(seen.length, before + 1); // the kept token is used, nothing is renewed
+    // Only a refusal asks the person again, and the page for it can be opened anew.
+    refuse = true; token += 1; forgetCustomApiTokensForTests();
+    await assert.rejects(ask(context, api.id, '/people'), /Sign in to CRM first/);
+    assert.equal(table.find(row => row.id === api.id)!.needsSignIn, true);
+    refuse = false;
+    await assert.rejects(startCustomApiSignIn(ctx(stranger), api.id), /not found/);
+    const again = new URL((await startCustomApiSignIn(context, api.id)).signInUrl).searchParams.get('state')!;
+    await finishCustomApiSignIn(context, { state: again, code: 'c2' });
+    assert.deepEqual((await ask(context, api.id, '/people')).data, ['Amina']);
+  } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
+});
+
+test('a service that needs its own app says where to create it, and an unknown sign-in is asked for', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  net({});
+  try {
+    await assert.rejects(registerCustomApi(ctx(owner), { name: 'A', baseUrl: 'https://a.example.com', authStyle: 'browser' }), /Paste its sign-in address/);
+    const described = JSON.stringify({ openapi: '3.0.0', paths: { '/me': { get: { operationId: 'getMe' } } }, components: { securitySchemes: { o: { type: 'oauth2', flows: { authorizationCode: { authorizationUrl: 'https://id.example.com/go', tokenUrl: '/token', scopes: { me: '' } } } } } } });
+    await assert.rejects(registerCustomApi(ctx(owner), { name: 'A', baseUrl: 'https://a.example.com', authStyle: 'browser', specText: described }), /return address https:\/\/xroga\.com\/dashboard\/integrations\/api\/callback/);
+    const api = await registerCustomApi(ctx(owner), { name: 'A', baseUrl: 'https://a.example.com', authStyle: 'browser', specText: described, clientId: 'mine' });
+    assert.match(api.signInUrl!, /^https:\/\/id\.example\.com\/go\?.*client_id=mine.*scope=me/);
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('an API that speaks XML is sent XML and its answer is read as data', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const xmlSpec = JSON.stringify({ openapi: '3.0.0', paths: { '/pets': { post: { operationId: 'createPet', requestBody: { content: { 'application/xml': { schema: { $ref: '#/components/schemas/Pet' } } } } } } },
+    components: { schemas: { Pet: { type: 'object', properties: { id: { type: 'integer', xml: { attribute: true } }, name: { type: 'string' } } } } } });
+  const { operations } = parseCustomApiSpec(xmlSpec);
+  const request = buildCustomApiRequest('https://xml.example.com', operations[0]!, { requestBody: { id: 4, name: 'Rex' } });
+  assert.equal(request.contentType, 'application/xml');
+  assert.equal(request.body!.toString(), '<?xml version="1.0" encoding="UTF-8"?><Pet id="4"><name>Rex</name></Pet>');
+  net({ 'https://xml.example.com/list': () => ({ status: 200, headers: { 'content-type': 'text/xml' }, body: '<list><item>1</item><item>2</item></list>' }) });
+  try {
+    const api = await registerCustomApi(ctx(owner), { name: 'Xml', baseUrl: 'https://xml.example.com', authStyle: 'none' });
+    assert.deepEqual((await ask(ctx(owner), api.id, '/list')).data, { list: { item: ['1', '2'] } });
+  } finally { setCustomApiTransportForTests(); }
 });
