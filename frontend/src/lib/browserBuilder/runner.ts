@@ -7,6 +7,8 @@ import { pullMerge, switchMerge } from './gitSync';
 import { turnTiming } from '../turnTiming';
 import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
 import { dataWarnings, staticProblems } from './guards';
+import { lookUpPackages, type AskPackages } from './packages';
+import { MODEL_FILE } from '../model3d/kinds';
 import { projectKind } from './programs';
 import { folderPlans, runPlan, runWords } from './runPlan';
 import { newBuildSession, runBuild, type Across, type BuildSession, type BuilderDeps, type Everywhere, type Given, type Need } from './loop';
@@ -30,7 +32,7 @@ export interface BuildView { session?: BuildSession; running: boolean; problem?:
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
-type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase };
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase; packages?: AskPackages };
 
 /** Reads files by name, asking again for those one answer had no room for. A name that never comes is not in the repository or cannot be shown. */
 export async function readNamed(names: string[], look: (names: string[]) => Promise<{ files: Record<string, string> }>): Promise<Record<string, string>> {
@@ -111,6 +113,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
         check: async (files, signal) => {
           // Only what this build touched is read, so mistakes that were already there are not its failures.
           const changed = () => Object.fromEntries(Object.entries(files).filter(([name, body]) => latest.base?.[name] !== body));
+          const packages = lookUpPackages(files, latest.base, steps.packages, signal);
           const ran = !((start.repo || start.upload) && projectKind(files) === 'other') ? await steps.check(files, signal)
             : steps.syntax ? await steps.syntax(changed(), signal) : { failures: [], checked: [], unchecked: [NOT_RUN] };
           // What cannot run in a browser is said together with how to run it on a computer.
@@ -119,6 +122,13 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           else if (projectKind(files) === 'other') ran.unchecked = [...ran.unchecked, ...folderPlans(files).map((part) => runWords(part.plan, part.folder))];
           const branch = await steps.database?.(files, latest.base, signal);
           if (branch) { ran.failures = [...ran.failures, ...branch.failures]; ran.checked = [...ran.checked, ...branch.checked]; ran.unchecked = [...ran.unchecked, ...branch.unchecked]; }
+          const brought = await packages();
+          ran.failures = [...ran.failures, ...brought.failures]; ran.checked = [...ran.checked, ...brought.checked]; ran.unchecked = [...brought.unchecked, ...ran.unchecked];
+          const models = Object.fromEntries(Object.entries(changed()).filter(([name]) => MODEL_FILE.test(name)));
+          if (Object.keys(models).length) {
+            const read = await (await import('../model3d/attached')).writtenModels(models);
+            ran.failures = [...ran.failures, ...read.failures]; ran.checked = [...ran.checked, ...read.checked]; ran.unchecked = [...read.unchecked, ...ran.unchecked];
+          }
           const warnings = dataWarnings(files, latest.base);
           if (warnings.length) ran.unchecked = [...warnings, ...ran.unchecked];
           const found = staticProblems(files, latest.base);
@@ -342,6 +352,7 @@ export const builds = createRunner(
         return upload && !repo ? acrossInUpload(upload, change, shown, held, ask) : ask({ ...change, repo: repo!.name, branch: repo!.branch, shown, held });
       },
       check: checkInBrowser,
+      packages: (packages, signal) => apiFetch('/api/browser-builder/packages', { method: 'POST', body: JSON.stringify({ packages }), signal }),
       syntax: checkSyntax,
       database: checkDatabase,
     };

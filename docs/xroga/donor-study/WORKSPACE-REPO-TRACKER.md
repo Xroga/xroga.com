@@ -105,26 +105,26 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 10 | Elfoslav/3d-virtual-store | Not read yet. |
 | 10 | AETumiApp (organization) | Not read yet. |
 | 11 | wistant/suburbia | Not read yet. |
-| 11 | malzinger/nimbus-configurator | Not read yet. |
-| 11 | gorhorvat/product-configurator-3d | Not read yet. |
-| 11 | afilahkle/3D-Clothing-Configurator | Not read yet. |
-| 11 | mechtech-star/product_studio_3D | Not read yet. |
-| 11 | mrdoob/three.js | Not read yet. |
-| 11 | pmndrs/react-three-fiber | Not read yet. |
-| 11 | pmndrs/drei | Not read yet. |
-| 11 | donmccurdy/glTF-Transform | Not read yet. |
-| 11 | greensock/GSAP | Not read yet. |
-| 12 | theatre-js/theatre | Not read yet. |
-| 12 | darkroomengineering/lenis | Not read yet. |
-| 12 | blender/blender | Not read yet. |
-| 12 | promptfoo/promptfoo | Not read yet. |
-| 12 | langfuse/langfuse | Not read yet. |
-| 12 | PostHog/posthog | Not read yet. |
-| 12 | Helicone/helicone | Not read yet. |
-| 12 | semgrep/semgrep | Read (batch 2 study). Call only, never copy. |
-| 12 | aquasecurity/trivy | Not read yet. |
-| 12 | trufflesecurity/trufflehog | Read (batch 2 study). AGPL: never copy. |
-| 13 | microsoft/presidio | Not read yet. |
+| 11 | malzinger/nimbus-configurator | Batch 6, 2026-12-23: Built: checked links, pictures. See BATCH6-AUDIT-20261223.md. |
+| 11 | gorhorvat/product-configurator-3d | Batch 6, 2026-12-23: No licence: ideas only. Built: fit, exploded view. See BATCH6-AUDIT-20261223.md. |
+| 11 | afilahkle/3D-Clothing-Configurator | Batch 6, 2026-12-23: No licence: ideas only. Built: labels kept by face. See BATCH6-AUDIT-20261223.md. |
+| 11 | mechtech-star/product_studio_3D | Batch 6, 2026-12-23: No licence: ideas only. Built: reading a person’s model. See BATCH6-AUDIT-20261223.md. |
+| 11 | mrdoob/three.js | Batch 6, 2026-12-23: Used by generated apps. See BATCH6-AUDIT-20261223.md. |
+| 11 | pmndrs/react-three-fiber | Batch 6, 2026-12-23: Guidance. See BATCH6-AUDIT-20261223.md. |
+| 11 | pmndrs/drei | Batch 6, 2026-12-23: Built: lighter on slow devices. See BATCH6-AUDIT-20261223.md. |
+| 11 | donmccurdy/glTF-Transform | Batch 6, 2026-12-23: Built: inspection, smaller pictures. See BATCH6-AUDIT-20261223.md. |
+| 11 | greensock/GSAP | Batch 6, 2026-12-23: Own timeline; not bundled. See BATCH6-AUDIT-20261223.md. |
+| 12 | theatre-js/theatre | Batch 6, 2026-12-23: Built: seekable timeline. See BATCH6-AUDIT-20261223.md. |
+| 12 | darkroomengineering/lenis | Batch 6, 2026-12-23: Built: scroll-tied timeline. See BATCH6-AUDIT-20261223.md. |
+| 12 | blender/blender | Batch 6, 2026-12-23: GPL: not copied. Guidance; not tried in Blender. See BATCH6-AUDIT-20261223.md. |
+| 12 | promptfoo/promptfoo | Batch 6, 2026-12-23: Guidance. See BATCH6-AUDIT-20261223.md. |
+| 12 | langfuse/langfuse | Batch 6, 2026-12-23: Already met; guidance. See BATCH6-AUDIT-20261223.md. |
+| 12 | PostHog/posthog | Batch 6, 2026-12-23: Already met; guidance. See BATCH6-AUDIT-20261223.md. |
+| 12 | Helicone/helicone | Batch 6, 2026-12-23: Already met. See BATCH6-AUDIT-20261223.md. |
+| 12 | semgrep/semgrep | Batch 6, 2026-12-23: Not called; guidance. See BATCH6-AUDIT-20261223.md. |
+| 12 | aquasecurity/trivy | Batch 6, 2026-12-23: Built: package check. See BATCH6-AUDIT-20261223.md. |
+| 12 | trufflesecurity/trufflehog | Batch 6, 2026-12-23: AGPL: never copy. Own key list built. See BATCH6-AUDIT-20261223.md. |
+| 13 | microsoft/presidio | Batch 6, 2026-12-23: Built: personal data in tables. See BATCH6-AUDIT-20261223.md. |
 | 13 | dsh-verify/dsh-verify | Not read yet. |
 | 13 | GoogleChrome/lighthouse | Read (batch 2 study). |
 | 13 | great-expectations/great_expectations | Not read yet. |

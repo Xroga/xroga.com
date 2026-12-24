@@ -16,6 +16,7 @@ import { prepareAttachments } from '../ai/attachments.js';
 import { documentEvidence } from '../ai/documentText.js';
 import { dataLinks } from '../ai/dataFiles.js';
 import { builderTables, withTables, type BuilderTable } from '../ai/builderTables.js';
+import { hideKeys } from '../ai/builderKeys.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { readPageLooks } from '../ai/pageLook.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
@@ -29,6 +30,7 @@ import { liveFiles, liveFilesFromWhole } from '../ai/liveFiles.js';
 import { withPartialSink } from '../ai/progressChannel.js';
 import { readOpenSource } from '../ai/openSource.js';
 import { readPackageDocs } from '../ai/packageDocs.js';
+import { packageReport } from '../ai/packageAdvisories.js';
 
 const router = Router();
 
@@ -117,7 +119,9 @@ router.post('/step', (req, res, next) => {
     await assertCanUseModel(context.userId, modelId);
     // The person's saved notes are read beside the pages and files, so they add no wait.
     const [seen, remembered] = await Promise.all([seenBy(body.data, controller.signal), body.data.step === 'plan' || body.data.step === 'write' ? loadMemoryBlock(context, 'builder', body.data.request) : '']);
-    const messages: ChatMessage[] = builderStepMessages(body.data, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
+    // The files as the model sees them, with a mark where a secret key stands; the reply gets the keys back.
+    const { step, restore } = hideKeys(body.data);
+    const messages: ChatMessage[] = builderStepMessages(step, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
     const limits = builderStepLimits(body.data);
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
     trace.mark('handler');
@@ -147,13 +151,15 @@ router.post('/step', (req, res, next) => {
         ...(live ? { onDelta: tell } : {}),
       }).finally(() => quiet.done()),
     })));
-    const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined, 'repository' in body.data && body.data.repository === true);
+    const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in step ? step.files : undefined, 'outline' in body.data ? body.data.outline : undefined, 'repository' in body.data && body.data.repository === true);
     if (!read) {
       // How the reply ended and how long it was say which fault this is; its text is not written.
       console.warn('[builder-step-unusable]', { step: body.data.step, finishReason: String(result.finishReason), characters: result.text.length });
       return answer(502, { error: 'The builder step returned nothing usable. Try it again.' });
     }
-    return answer(200, 'files' in read && seen.tables?.length ? { ...read, files: withTables(read.files, seen.tables, 'files' in body.data ? body.data.files : undefined) } : read);
+    if (!('files' in read)) return answer(200, read);
+    const written = restore(read.files);
+    return answer(200, { ...read, files: seen.tables?.length ? withTables(written, seen.tables, 'files' in body.data ? body.data.files : undefined) : written });
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
     if (quiet.stalled) return answer(504, { error: 'The model stopped answering. Asking again.' });
@@ -277,6 +283,16 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
   } catch {
     return res.status(502).json({ error: 'The lookup could not be completed.' });
   }
+});
+
+const packagesAsked = z.object({ packages: z.array(z.object({ kind: z.enum(['npm', 'pypi']), name: z.string().min(1).max(214), wants: z.string().max(100), dev: z.boolean().optional() }).strict()).min(1).max(150) }).strict();
+
+/** Known problems of the packages a build adds. Public lists are asked; only names and versions are sent. */
+router.post('/packages', open, authMiddleware, async (req: AuthRequest, res) => {
+  const body = packagesAsked.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: 'This package list is not valid.' });
+  requireTenantContext(req.tenantContext);
+  return res.json(await packageReport(body.data.packages));
 });
 
 /** How much of a repository a search or a change everywhere reads. What is past it is always named. */
