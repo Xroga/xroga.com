@@ -19,7 +19,49 @@ const join = (from: string, to: string) => {
   return parts.join('/');
 };
 
-function importsOf(file: { path: string; content: string }, paths: ReadonlySet<string>, all: readonly string[]): string[] {
+/** A settings file with comments and a comma too many, as tsconfig files are written. Text inside quotes is left alone. */
+function looseJson(text: string): Record<string, unknown> | undefined {
+  const plain = text.replace(/^\uFEFF/, '').replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_, quoted: string | undefined) => quoted ?? '')
+    .replace(/("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, (_, quoted: string | undefined) => quoted ?? '');
+  try { const value: unknown = JSON.parse(plain); return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined; } catch { return undefined; }
+}
+const record = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const texts = (value: unknown): string[] => typeof value === 'string' ? [value] : Array.isArray(value) ? value.flatMap(texts) : value && typeof value === 'object' ? Object.values(value).flatMap(texts) : [];
+
+/** Short names a project gives to its own folders: `paths` and `baseUrl` of a tsconfig, `imports` of a package, and packages of the same repository. */
+type Names = Array<{ within: string; from: string; exact: boolean; to: string[] }>;
+/** What is built is made from the source beside it: dist/cart.js comes from src/cart.ts. */
+const sources = (path: string) => [path, path.replace(/(^|\/)(?:dist|build|lib|out|esm|cjs)\//, '$1src/'), path.replace(/(^|\/)(?:dist|build|lib|out|esm|cjs)\//, '$1')];
+
+/** (The three places codeindex reads them from, MIT; written here.) */
+function projectNames(snapshot: Snapshot): Names {
+  const names: Names = [];
+  const add = (within: string, base: string, from: string, targets: string[]) => {
+    const to = targets.map((one) => join(`${base ? `${base}/` : ''}x`, one));
+    if (to.length) names.push({ within, from: from.replace(/\*.*$/, ''), exact: !from.includes('*'), to });
+  };
+  for (const file of snapshot) {
+    const at = file.path.split('/').slice(0, -1).join('/');
+    if (/(^|\/)(?:tsconfig|jsconfig)[\w.-]*\.json$/.test(file.path)) {
+      const options = record(looseJson(file.content)?.compilerOptions), base = typeof options.baseUrl === 'string' ? join(`${at ? `${at}/` : ''}x`, options.baseUrl) : undefined;
+      for (const [from, to] of Object.entries(record(options.paths))) add(at, base ?? at, from, texts(to));
+      if (base !== undefined) names.push({ within: at, from: '', exact: false, to: [base ? `${base}/*` : '*'] });
+    } else if (/(^|\/)package\.json$/.test(file.path)) {
+      const about = looseJson(file.content);
+      if (!about) continue;
+      for (const [from, to] of Object.entries(record(about.imports))) add(at, at, from, texts(to).flatMap(sources));
+      if (typeof about.name !== 'string' || !about.name) continue;
+      const outside = record(about.exports), byPart = Object.keys(outside).some((key) => key.startsWith('.'));
+      add('', at, about.name, [...texts(about.source), ...texts(byPart ? outside['.'] : about.exports), ...texts(about.types), ...texts(about.module), ...texts(about.main)].flatMap(sources).concat(['src/index', 'index', 'src/main']));
+      for (const [part, to] of Object.entries(outside)) if (part.startsWith('./')) add('', at, `${about.name}/${part.slice(2)}`, texts(to).flatMap(sources));
+      add('', at, `${about.name}/*`, ['*', 'src/*']);
+    }
+  }
+  // The settings nearest to a file speak first, then the most exact name.
+  return names.sort((a, b) => b.within.length - a.within.length || Number(b.exact) - Number(a.exact) || b.from.length - a.from.length);
+}
+
+function importsOf(file: { path: string; content: string }, paths: ReadonlySet<string>, all: readonly string[], names: Names = []): string[] {
   const found = new Set<string>();
   // An alias such as @/lib/x is matched by the end of the path; more than one match is too uncertain to report.
   const bySuffix = (names: string[]) => {
@@ -58,7 +100,12 @@ function importsOf(file: { path: string; content: string }, paths: ReadonlySet<s
       if (spec.startsWith('.')) {
         const hit = [...forms(join(file.path, spec), SCRIPT), ...forms(join(file.path, bare), SCRIPT)].find((path) => paths.has(path));
         if (hit) found.add(hit);
-      } else if (/^[@~#]\//.test(spec)) bySuffix(forms(bare.slice(2), SCRIPT));
+      } else {
+        const hit = names.filter((one) => (!one.within || file.path.startsWith(`${one.within}/`)) && (one.exact ? spec === one.from : spec.startsWith(one.from)))
+          .flatMap((one) => one.to.flatMap((to) => [spec, bare].flatMap((said) => { const path = to.replace('*', said.slice(one.from.length)); return [...forms(path, SCRIPT), ...forms(path.replace(/(?:\.d)?\.[mc]?[jt]sx?$/, ''), SCRIPT)]; })))
+          .find((path) => paths.has(path));
+        if (hit) found.add(hit); else if (/^[@~#]\//.test(spec)) bySuffix(forms(bare.slice(2), SCRIPT));
+      }
     }
   }
   found.delete(file.path);
@@ -127,8 +174,8 @@ function usesByName(snapshot: Snapshot): Array<[user: string, used: string]> {
 export function dependents(snapshot: Snapshot, targets: readonly string[], depth = 2): Array<{ target: string; files: string[] }> {
   const all = snapshot.map((file) => file.path);
   const paths = new Set(all);
-  const users = new Map<string, string[]>();
-  for (const file of snapshot) for (const imported of importsOf(file, paths, all)) users.set(imported, [...(users.get(imported) ?? []), file.path]);
+  const users = new Map<string, string[]>(), names = projectNames(snapshot);
+  for (const file of snapshot) for (const imported of importsOf(file, paths, all, names)) users.set(imported, [...(users.get(imported) ?? []), file.path]);
   for (const [user, used] of usesByName(snapshot)) if (!users.get(used)?.includes(user)) users.set(used, [...(users.get(used) ?? []), user]);
   // Those that include a C header use the source file it stands for.
   for (const path of all) {
@@ -170,8 +217,8 @@ const STARTED = /(^|\/)(index|main|app|server|cli|manage|wsgi|asgi|setup|conftes
  * in use. (The question of Ix's unused-code report, MIT; written here for whole files.)
  */
 export function unusedFiles(snapshot: Snapshot): string[] {
-  const all = snapshot.map((file) => file.path), paths = new Set(all), used = new Set<string>();
-  for (const file of snapshot) if (!TEST.test(file.path)) for (const imported of importsOf(file, paths, all)) used.add(imported);
+  const all = snapshot.map((file) => file.path), paths = new Set(all), used = new Set<string>(), names = projectNames(snapshot);
+  for (const file of snapshot) if (!TEST.test(file.path)) for (const imported of importsOf(file, paths, all, names)) used.add(imported);
   const candidates = all.filter((path) => /\.(tsx?|jsx?|mjs|cjs|vue|svelte|css|scss|py)$/.test(path) && !used.has(path) && !TEST.test(path) && !STARTED.test(path));
   // A file reached in another way (a package script, an HTML page, a path in a string) is named somewhere.
   return candidates.filter((path) => {
@@ -184,15 +231,35 @@ export function unusedFiles(snapshot: Snapshot): string[] {
 /** Names the language, a framework or a runner calls by itself. */
 const CALLED = /^(?:default|main|setup|loader|action|middleware|proxy|config|metadata|viewport|revalidate|dynamic|runtime|handler|GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|generate\w+|getServerSideProps|getStatic\w+|__\w+__|test_\w+|Test\w+|[A-Z]\w*(?:Page|Layout))$/;
 
+/** In other languages only what the language itself keeps inside its file or package is judged: the rest may be used from outside. */
+const KEPT_INSIDE: Record<string, RegExp> = {
+  go: /^func ([a-z_]\w*)[ \t]*[([]/gm,
+  rs: /^(?:async |unsafe |const )*fn (\w+)/gm,
+  php: /^(?:function (\w+)|[ \t]+(?:static )?private (?:static )?function (\w+))/gm,
+  java: /^[ \t]+private (?:static |final |synchronized )*(?:<[^>]+> )?[\w<>[\],.? ]+ (\w+)[ \t]*\(/gm,
+  cs: /^[ \t]+private (?:static |async |readonly |unsafe )*[\w<>[\],.?]+ (\w+)[ \t]*(?:<[^>]*>)?\(/gm,
+  kt: /^[ \t]*private (?:suspend |inline |tailrec )*fun (?:<[^>]+> )?(?:[\w<>?]+\.)?(\w+)[ \t]*\(/gm,
+  swift: /^[ \t]*(?:file)?private (?:static |final |mutating )*func (\w+)/gm,
+  dart: /^[ \t]*(?:static )?(?:[\w<>?,]+ )+(_\w+)[ \t]*\([^\n;]*\)[ \t]*(?:async[ \t]*)?(?:\{|=>)/gm,
+};
+const MARKED = /^[ \t]*(?:@|#?\[)[^\n]*$/;
+
 /**
  * Functions and classes that no other line of the project names, inside files that are in use (the question of codeindex's
  * unused-code report, MIT; written here). A name written anywhere else, even in a string or a test, counts as use.
  */
 export function unusedNames(snapshot: Snapshot): Array<{ path: string; line: number; name: string }> {
   const skip = new Set(unusedFiles(snapshot)), uses = new Map<string, number>();
-  const code = snapshot.filter((file) => /\.(tsx?|jsx?|mjs|cjs|vue|svelte|py|html|json|ya?ml|md|mdx)$/.test(file.path));
+  const code = snapshot.filter((file) => /\.(tsx?|jsx?|mjs|cjs|vue|svelte|py|html|json|ya?ml|md|mdx|go|rs|php|java|cs|kt|swift|dart|xml|xib|storyboard|cshtml|razor)$/.test(file.path));
   for (const file of code) for (const [word] of file.content.matchAll(/[A-Za-z_$][\w$]*/g)) uses.set(word, (uses.get(word) ?? 0) + 1);
   return code.flatMap((file) => {
+    const inside = KEPT_INSIDE[/\.(\w+)$/.exec(file.path)?.[1] ?? ''];
+    if (inside && !TEST.test(file.path)) return [...file.content.matchAll(inside)].flatMap((match) => {
+      const name = match.slice(1).find(Boolean)!, before = file.content.slice(0, match.index).split('\n');
+      // A mark above it (@PostConstruct, #[test], [Fact]) means that a framework calls it.
+      if (uses.get(name) !== 1 || CALLED.test(name) || name === 'init' || name.startsWith('__') || MARKED.test(before.at(-2) ?? '')) return [];
+      return [{ path: file.path, name, line: before.length }];
+    });
     // What a package or a started file offers may be used from outside, so its names are not judged.
     if (!/\.(tsx?|jsx?|mjs|cjs|py)$/.test(file.path) || skip.has(file.path) || TEST.test(file.path) || STARTED.test(file.path)) return [];
     const made = file.path.endsWith('.py') ? /^(?:async )?(?:def|class) ([A-Za-z_]\w*)/gm
