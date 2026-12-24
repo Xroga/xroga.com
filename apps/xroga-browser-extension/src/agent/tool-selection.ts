@@ -17,6 +17,15 @@ export const CORE_TOOLS: ReadonlySet<string> = new Set([
   'hand_items', 'take_items',
 ]);
 
+/**
+ * The tools that act on a page. A run that has gone two turns without looking at a page (a hunt with the finding tools) stops sending them until it
+ * does, or calls one: their 17,000 characters of descriptions went out with every turn of a 30-turn hunt (2026-12-24: each request's size is what the
+ * provider's first word waits on). Page tasks keep them from the first reply.
+ */
+export const PAGE_TOOLS = ['click', 'set', 'type', 'press', 'fill_form', 'form_model', 'scroll', 'wait', 'handle_dialog', 'upload'] as const;
+/** Calls that look at a page: after one, the page tools come in. */
+export const PAGE_VIEWS = new Set(['navigate', 'tabs', 'snapshot', 'read', 'find', 'extract_rows', 'screenshot', 'canvas', 'read_sheet']);
+
 export const LOAD_TOOLS = 'load_tools';
 
 function loadTool(deferred: readonly AgentTool[]): AgentTool {

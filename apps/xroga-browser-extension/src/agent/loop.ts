@@ -110,7 +110,7 @@ import { scriptConsoleSurface, validateConsoleArgs } from './command-surface-ada
 import type { ConsoleArgs } from './command-surface-adapter';
 import type { StallVerdict } from './progress-tracker';
 import type { ResolvedModel } from './run';
-import { addedGuidance, LOAD_TOOLS, namedTools } from './tool-selection';
+import { addedGuidance, LOAD_TOOLS, namedTools, PAGE_TOOLS, PAGE_VIEWS } from './tool-selection';
 import { allTools, DONE_TOOL, kindOf, PAGE_ACTIONS } from './tools';
 import type { AgentTool, ToolKind } from './tools';
 import { browserLeadStore, concentration, type Lead } from './leads';
@@ -650,7 +650,8 @@ export class AgentLoop {
         toModelMessages(branch, { vision: this.options.model.profile.vision, unverified: this.#unverified() }),
       ),
     );
-    const tools = this.options.tools;
+    // A run that has gone two turns without looking at a page does not send the tools that act on one: they stay callable and come back with the first page view.
+    const tools = !this.#pageSeen && this.#turns >= 2 ? this.options.tools.filter(t => !(PAGE_TOOLS as readonly string[]).includes(t.name)) : this.options.tools;
     const chars =
       contextChars(messages, this.options.system) +
       JSON.stringify(tools.map(t => [t.name, t.description, t.parameters])).length;
@@ -988,6 +989,7 @@ ${ledger}` : ''),
 
   /** After a call: hand-overs, guards, verification debt and the result cap. */
   async afterToolCall(given: CallOutcome): Promise<CallOutcome> {
+    if (PAGE_VIEWS.has(given.call.toolName) || (PAGE_TOOLS as readonly string[]).includes(given.call.toolName)) this.#pageSeen = true;
     let outcome = given;
     // Register only real, successful Chrome dispatch. A documentation gate or failed
     // editor-focus check must not mark code as typed; otherwise the valid retry loops.
@@ -1990,6 +1992,8 @@ ${ledger}` : ''),
   }
 
   #replyId = '';
+  /** The run has looked at or acted on a page. */
+  #pageSeen = false;
   /** Leads write_grid fromLeads has put in a sheet in this run. */
   #leadsWritten = new Set<string>();
 

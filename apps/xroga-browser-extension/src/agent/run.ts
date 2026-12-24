@@ -51,7 +51,9 @@ export function turnEffort(
  * that thinking; only what the model writes is used and paid for.
  */
 export function sideCallLimit(model: ResolvedModel, answer: number, effort: ReasoningEffort = 'none'): number {
-  const room = sentEffort(model, effort) !== undefined ? 8_192 : 0;
+  // A provider that gets no thinking setting (one that refuses the field) may think by default: without room the answer never fits (askedCount read 0 for
+  // "200 clients" and every hunt lost a turn to the count check, live 2026-12-24).
+  const room = sentEffort(model, effort) !== undefined || model.reasoningDropped ? 8_192 : 0;
   return Math.max(1, Math.min(answer + room, requestOutputLimit(model.profile)));
 }
 

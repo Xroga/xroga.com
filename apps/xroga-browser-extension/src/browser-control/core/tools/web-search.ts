@@ -11,6 +11,7 @@ import { SearchGate } from './search-gate';
 const gate = new SearchGate<SearchHit>();
 /** For tests. */
 export const searchGate = gate;
+const TRANSIENT = /context with specified id|Detached|detached|Target closed|ERR_ABORTED|Execution context was destroyed|No frame/;
 
 export const ENGINES = {
   duckduckgo: (q: string) => `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`,
@@ -116,14 +117,30 @@ async function searchOnce(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOu
     }
     hits = [];
     blocked = undefined;
+    let unreadable: string | undefined;
     try {
       const child: ToolContext = { ...ctx, tabId, tab: () => ctx.controller.tabState(tabId), attach: () => ctx.controller.attach(tabId) };
       const attachment = await child.attach();
       if (inPlace) await attachment.page.goto(target, 30_000);
-      const frame = (await attachment.topology.frames())[0];
-      const found = await child.tab().probe!.callGlobal<{ hits: SearchHit[]; blocked?: string }>(frame, 'searchResults', engine, args.limit ?? 10);
-      hits = found.hits;
-      blocked = found.blocked;
+      // A results page that redirects or reloads while it is read loses its script context ("Cannot find context with specified id", a detached frame): it is
+      // read again once it has settled, and an engine that still cannot be read is skipped for the next one instead of failing the whole search (4 live hunts, 2026-12-22..24).
+      const readHits = async () => child.tab().probe!.callGlobal<{ hits: SearchHit[]; blocked?: string }>((await attachment.topology.frames())[0], 'searchResults', engine, args.limit ?? 10);
+      let found: { hits: SearchHit[]; blocked?: string } | undefined;
+      for (let attempt = 0; attempt < 2 && !found; attempt++) {
+        try {
+          found = await readHits();
+        } catch (error) {
+          if (attempt === 1 || !TRANSIENT.test(error instanceof Error ? error.message : String(error))) {
+            unreadable = (error instanceof Error ? error.message : String(error)).slice(0, 120);
+            break;
+          }
+          await new Promise(r => setTimeout(r, 1_200));
+        }
+      }
+      hits = found?.hits ?? [];
+      blocked = found?.blocked;
+    } catch (error) {
+      unreadable = (error instanceof Error ? error.message : String(error)).slice(0, 120);
     } finally {
       if (inPlace) busy.delete(tabId);
       else {
@@ -137,7 +154,7 @@ async function searchOnce(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOu
     hits = relatedHits(query, hits);
     gate.record(engine, query, { hits, ...(blocked ? { blocked } : {}) });
     if (hits.length) break;
-    skipped.push(`${engine} ${blocked ? 'asked for a check' : found ? 'returned only unrelated pages' : 'returned nothing'}`);
+    skipped.push(`${engine} ${unreadable ? `could not be read (${unreadable})` : blocked ? 'asked for a check' : found ? 'returned only unrelated pages' : 'returned nothing'}`);
   }
   const moved = engine !== asked ? [`(${skipped.join('; ') || `${asked} is resting after a check`}, so ${engine} was used)`] : [];
   return { data: { engine, query, hits, ...(blocked ? { blocked } : {}) }, lines: [...moved, ...describeHits(engine, query, hits, blocked)] };
