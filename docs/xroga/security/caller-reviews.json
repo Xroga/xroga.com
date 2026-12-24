@@ -30698,6 +30698,408 @@
         "priorSourceSha256": "52b4445687ccae287d6c84bfefac85c463400915c5857c7d70f4b9a9a5cddfe3",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
       }
+    },
+    {
+      "path": "backend/src/ai/browserBuilderStep.ts",
+      "sourceSha256": "430436cba8cd4c983eca20fd804fd027017662de21e5882344197e11e697b697",
+      "callIds": [
+        "10fcf46e5770714c8c00",
+        "735d4c41a5d6aeb1958e",
+        "f5ebbd0e9950174b69ee",
+        "37d9b3bd78303b6a5637",
+        "15f4f8b23aa64ac7e3f0"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
+      "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/ai/browserBuilderStep.ts",
+          "marker": "Array.from(page.content.matchAll(pattern)",
+          "sha256": "430436cba8cd4c983eca20fd804fd027017662de21e5882344197e11e697b697"
+        },
+        {
+          "path": "backend/src/ai/browserBuilderStep.ts",
+          "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
+          "sha256": "430436cba8cd4c983eca20fd804fd027017662de21e5882344197e11e697b697"
+        },
+        {
+          "path": "backend/src/ai/browserBuilderStep.ts",
+          "marker": "Array.from(text.matchAll(/```rename",
+          "sha256": "430436cba8cd4c983eca20fd804fd027017662de21e5882344197e11e697b697"
+        }
+      ],
+      "dbCallReview20261225": {
+        "reviewedFrom": "572d30d83",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/services/integrations/customApi.ts",
+      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "callIds": [
+        "1e38c8653f63043e783b",
+        "230137950f4e55ac4be9",
+        "20ae107647a008554581",
+        "edb7e820aaccbbddf50a",
+        "295b8101b1cdb64fb7e8",
+        "fd1b6ffadd0893c01855",
+        "5764fef5ad18a66712de",
+        "344a1b76b8b9b3314b10"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from allocates local bytes for an outgoing request body, a Basic authorization header, the secret-scrubbing forms of a key, or a streamed response chunk. It carries no identity, database handle or storage authority.",
+      "reason": "Eight matches in buildCustomApiRequest, applyCustomApiAuth, scrubSecret, sendCustomApiRequest and oauthClientCredentialsToken are byte encodings only. Egress and credential handling of these paths are reviewed by the egress and credential audits, not by this tenant record. The static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApi.ts",
+          "marker": "body = Buffer.from(form.toString());",
+          "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+        },
+        {
+          "path": "backend/src/services/integrations/customApi.ts",
+          "marker": "headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`",
+          "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+        },
+        {
+          "path": "backend/src/services/integrations/customApi.ts",
+          "marker": "const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);",
+          "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+        }
+      ],
+      "dbCallReview20261225": {
+        "reviewedFrom": "572d30d83",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/services/integrations/customApi.ts",
+      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "callIds": [
+        "392494885fbdb5f01dba",
+        "eb2e9e2d6747c59220e7"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "supabaseCustomApiStore takes an issued TenantContext, re-checks it with requireTenantContext and builds the only custom_api_connections handle from getTenantSupabaseAdmin(actor). list, get, revoke and reserveCall all filter user_id = actor.userId; insert refuses a row whose userId differs and writes user_id from the actor, not from the row. Every caller in this file passes requireTenantContext(context), and the routes take that context from req.tenantContext set by authMiddleware.",
+      "reason": "Only the custom API store boundary is reviewed. The service key ignores row security, so the explicit owner predicate on every query is what scopes it; the existing test shows another person cannot see the API. This does not certify egress, credential vault use or the daily limit accounting.",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApi.ts",
+          "marker": "if (row.userId !== actor.userId) throw unavailable();",
+          "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+        },
+        {
+          "path": "backend/src/services/integrations/customApi.ts",
+          "marker": "db().select('*').eq('user_id', actor.userId).eq('id', id).maybeSingle()",
+          "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+        },
+        {
+          "path": "backend/src/services/integrations/customApi.test.ts",
+          "marker": "only the owner sees their API, and money operations are never offered",
+          "sha256": "764a223ac6fcaf9c8668a1754e229a04c885e01a83286a5fc695a0431dff0efd"
+        }
+      ],
+      "dbCallReview20261225": {
+        "reviewedFrom": "572d30d83",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/guards.ts",
+      "sourceSha256": "6738024f55827fce4912b40d37ece2bf8934e2df516f682f689c920d0dac52a3",
+      "callIds": [
+        "6f9890fa096bd6a80df1",
+        "8d9800890fb028ead48e"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Browser-side pure text checks over generated SQL and file text. Array.from over regular-expression matches only; no Supabase client, identity or storage authority is created in this file.",
+      "reason": "openTables collects table names from generated SQL and count counts pattern matches in comment-stripped SQL, to check files a build wrote before the person sees them. The static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/guards.ts",
+          "marker": "Array.from(bare.matchAll(pattern)",
+          "sha256": "6738024f55827fce4912b40d37ece2bf8934e2df516f682f689c920d0dac52a3"
+        },
+        {
+          "path": "frontend/src/lib/browserBuilder/guards.ts",
+          "marker": "Array.from(plainSql(text).matchAll(pattern)).length",
+          "sha256": "6738024f55827fce4912b40d37ece2bf8934e2df516f682f689c920d0dac52a3"
+        }
+      ],
+      "dbCallReview20261225": {
+        "reviewedFrom": "572d30d83",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/theme.ts",
+      "sourceSha256": "a9ded47cb27f3c9356acea170efc6693f52759f9aba07797cd0fabc0f3810c12",
+      "callIds": [
+        "655683f887c6e27e4a39"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Browser-side text processing of generated HTML. Array.from over link-tag matches only; no client, identity or storage authority.",
+      "reason": "refont finds the last linked local stylesheet in generated HTML so its font can be changed. The static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/theme.ts",
+          "marker": "Array.from(html.matchAll(/<link",
+          "sha256": "a9ded47cb27f3c9356acea170efc6693f52759f9aba07797cd0fabc0f3810c12"
+        }
+      ],
+      "dbCallReview20261225": {
+        "reviewedFrom": "572d30d83",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/supabase/googleIdentity.ts",
+      "sourceSha256": "240925a628c27ed8ba99ab050a4742e10dccd9853caebbe2b6686e2464605b25",
+      "callIds": [
+        "2898832f2b00d6c8f9f5"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Array.from converts random nonce bytes into a hex string in the browser. No database handle, table or storage call is made at this line.",
+      "reason": "newNonce encodes bytes for the Google sign-in nonce. Sign-in itself is handled by Supabase Auth and is not a privileged table caller. The static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/supabase/googleIdentity.ts",
+          "marker": "Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')",
+          "sha256": "240925a628c27ed8ba99ab050a4742e10dccd9853caebbe2b6686e2464605b25"
+        }
+      ],
+      "dbCallReview20261225": {
+        "reviewedFrom": "572d30d83",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/ai/computerDeviceStore.ts",
+      "sourceSha256": "1c1f78ff83161bb25f1e8ab135b843d94a7e3c9ef859f7f2902752458f4ccc1c",
+      "callIds": [
+        "55fad41357792d7e032a",
+        "c283dba4d210db571e14"
+      ],
+      "disposition": "NARROW_EXCEPTION",
+      "authority": "One store serves two paths. Owner routes build it from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)) behind authMiddleware, and devices, addDevice, revoke and job filter or write user_id from that identity; removeDevice and sendJob first confirm the device is in that person's own list. The computer-agent routes use the registered computer_device_agent global exception: deviceByToken looks up the sha256 of a 256-bit key on an unrevoked row, and seen, waiting and move are then bound to that device id.",
+      "reason": "The device-key methods intentionally carry no user predicate because a connected computer has no user session; the key hash selects exactly one device. Cross-person access is covered by the existing test. Not covered here: the approved flag on a queued step is set by the owner's client (an approval question, recorded as a separate follow-up in FINDINGS.md), and no staged database test exists.",
+      "evidence": [
+        {
+          "path": "backend/src/ai/computerDevices.test.ts",
+          "marker": "another person cannot see, use or remove the computer or read its steps",
+          "sha256": "b6c8208addd6dc071782638c3f9eeac9b17576e374069073d2b6d86750f57547"
+        },
+        {
+          "path": "backend/src/ai/computerDevices.ts",
+          "marker": "if (!device || device.revoked) throw new DeviceRefused('This computer was removed from Xroga.', 401);",
+          "sha256": "6baf72b85ec4a894899ef270e2be85c4300579a519a326c4ff59cd80417a0181"
+        },
+        {
+          "path": "backend/src/security/serviceRoleGuard.ts",
+          "marker": "computer_device_agent: Object.freeze(",
+          "sha256": "6b4b9f517da211f946235b31c82dcd7c4a3ea1ffcd1298018dc5a22189d93733"
+        }
+      ],
+      "dbCallReview20261225": {
+        "reviewedFrom": "572d30d83",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/routes/computer.ts",
+      "sourceSha256": "d4dd23f2ab1f68d02e53548f482206b79fa8da0e4b4eda917ea4ec174a8d346c",
+      "callIds": [
+        "97858e2996689196d03d"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
+      "reason": "Only the owner-side construction is reviewed. Request bodies are strict zod objects that carry no user id. The approved flag on a step comes from the owner's client and is tracked separately in FINDINGS.md; it is not a tenant-scope question.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/computer.ts",
+          "marker": "router.use('/devices', offline, authMiddleware, ownerRoutes(req => supabaseDeviceStore(getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)))));",
+          "sha256": "d4dd23f2ab1f68d02e53548f482206b79fa8da0e4b4eda917ea4ec174a8d346c"
+        },
+        {
+          "path": "backend/src/routes/computerDevices.ts",
+          "marker": "const { userId } = requireTenantContext(req.tenantContext);",
+          "sha256": "10127d01e1242c96933f48adcd03b9192029774c4d21ab4bd96c3c948656de5c"
+        },
+        {
+          "path": "backend/src/ai/computerDevices.test.ts",
+          "marker": "another person cannot see, use or remove the computer or read its steps",
+          "sha256": "b6c8208addd6dc071782638c3f9eeac9b17576e374069073d2b6d86750f57547"
+        }
+      ],
+      "dbCallReview20261225": {
+        "reviewedFrom": "572d30d83",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/routes/computer.ts",
+      "sourceSha256": "d4dd23f2ab1f68d02e53548f482206b79fa8da0e4b4eda917ea4ec174a8d346c",
+      "callIds": [
+        "9e655b8bc2d019cec09d"
+      ],
+      "disposition": "NARROW_EXCEPTION",
+      "authority": "getGlobalSupabaseAdmin('computer_device_agent') is the registered narrow exception for this exact source. The /agent routes accept only a Bearer xrc_ key of fixed shape; poll and finishJob authenticate it by hash on an unrevoked device and touch only that device's own queued or running steps.",
+      "reason": "A connected computer has no user session, so a global client with a device-key boundary is the design. It cannot create or list devices, queue steps, or read another computer. No staged database test of the key path exists; the unit tests use an in-memory store.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/computer.ts",
+          "marker": "getGlobalSupabaseAdmin('computer_device_agent')",
+          "sha256": "d4dd23f2ab1f68d02e53548f482206b79fa8da0e4b4eda917ea4ec174a8d346c"
+        },
+        {
+          "path": "backend/src/routes/computerDevices.ts",
+          "marker": "/^Bearer (xrc_[A-Za-z0-9_-]{43})$/",
+          "sha256": "10127d01e1242c96933f48adcd03b9192029774c4d21ab4bd96c3c948656de5c"
+        },
+        {
+          "path": "backend/src/ai/computerDevices.test.ts",
+          "marker": "a removed computer is refused and what was waiting is dropped",
+          "sha256": "b6c8208addd6dc071782638c3f9eeac9b17576e374069073d2b6d86750f57547"
+        }
+      ],
+      "dbCallReview20261225": {
+        "reviewedFrom": "572d30d83",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/ai/userMemoryStore.ts",
+      "sourceSha256": "42b631f2eb6626da5120800d71afde1fe4f968d72c4677c7aebcb3df85a27f62",
+      "callIds": [
+        "3bd6c3d66d69d108646f",
+        "77bc8fc8001e884eefaa",
+        "c00f6cf58312bc37bb0a",
+        "2edda84fe5dbd055e4e3",
+        "443f5f32fe2d28210fa1",
+        "d1ac11c4a9640f6155c5"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "memoryEnabled, listMemory and the last_used_at update in loadMemoryBlock each build the client from getTenantSupabaseAdmin(context) and filter user_id = context.userId. The update is further limited to the ids just listed for that person. Callers (routes/userMemory.ts, routes/computer.ts and the other mode routes) pass the TenantContext issued by authMiddleware.",
+      "reason": "Source review of the user memory read path only. The tables have owner row security, but the service key bypasses it, so the explicit user_id predicate is the boundary. No route-level negative test with a database exists; the existing tests cover note selection and secret refusal, not scoping.",
+      "evidence": [
+        {
+          "path": "backend/src/ai/userMemoryStore.ts",
+          "marker": ".from('user_memory_settings').select('enabled').eq('user_id', context.userId)",
+          "sha256": "42b631f2eb6626da5120800d71afde1fe4f968d72c4677c7aebcb3df85a27f62"
+        },
+        {
+          "path": "backend/src/ai/userMemoryStore.ts",
+          "marker": ".eq('user_id', context.userId).in('id', notes.map((note) => note.id))",
+          "sha256": "42b631f2eb6626da5120800d71afde1fe4f968d72c4677c7aebcb3df85a27f62"
+        },
+        {
+          "path": "supabase/migrations/20261212000000_user_memory.sql",
+          "marker": "FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);",
+          "sha256": "bf276d8b11581f6bce0ba738632a6c4d1de619ee215c9a20d46b78de82328ae8"
+        }
+      ],
+      "dbCallReview20261225": {
+        "reviewedFrom": "572d30d83",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/routes/userMemory.ts",
+      "sourceSha256": "93eee61a2bf7ce745d71225689e7b642cc2634e4c6a29e7d1c28f928b0b4a9cd",
+      "callIds": [
+        "4459231ec1164fdfefa1",
+        "2aa0ea36b39e688a4787",
+        "e3e10fe89fe4e69022db",
+        "485463224ba245b6f94a",
+        "9d01c8c901cb108e9ca5",
+        "4fc5a3c81c752a65b856",
+        "95f41b3c74ebcfa66edd",
+        "2a32f3c964bbbadd0db3",
+        "41902ba7e2d9a776eb6a",
+        "7549771d7e6adf6e7dec"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "Mounted at /api/memory behind authMiddleware, and the router refuses with 401 any request without an issued TenantContext. Insert writes user_id from context after the strict body (patch, delete, delete all) filter user_id = context.userId; the settings upsert writes user_id from context with user_id as the primary key. memoryItemSchema and memoryPatchSchema are strict and have no user_id, source or archived_at field.",
+      "reason": "Source review of the five memory routes. A body cannot name another person: strict schemas reject unknown keys and the server sets user_id itself. No route-level negative test with a database exists yet; this is a manual disposition, not a structured certificate.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/userMemory.ts",
+          "marker": "insert({ ...parsed.data, user_id: context.userId, source: 'user' })",
+          "sha256": "93eee61a2bf7ce745d71225689e7b642cc2634e4c6a29e7d1c28f928b0b4a9cd"
+        },
+        {
+          "path": "backend/src/routes/userMemory.ts",
+          "marker": ".eq('id', id.data).eq('user_id', context.userId).is('archived_at', null)",
+          "sha256": "93eee61a2bf7ce745d71225689e7b642cc2634e4c6a29e7d1c28f928b0b4a9cd"
+        },
+        {
+          "path": "backend/src/ai/userMemory.ts",
+          "marker": "export const memoryPatchSchema = memoryItemSchema.partial().strict();",
+          "sha256": "6ee799bccdc47a8f1d4dd88ab2444cafdd6be51b7790825a90a467ee58237c63"
+        },
+        {
+          "path": "backend/src/index.ts",
+          "marker": "app.use('/api/memory', authMiddleware, userMemoryRouter);",
+          "sha256": "fb983a19225d73a8445ff7f0ad55364a3ef49a19104ebbafc1251f76f85d9b4e"
+        }
+      ],
+      "dbCallReview20261225": {
+        "reviewedFrom": "572d30d83",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/routes/workLeases.ts",
+      "sourceSha256": "37dd406b42ddc2db79cda17d9a88fa037544ffab67d8efcd79ebbe0eac111e85",
+      "callIds": [
+        "e5fc20b53fcbd6a98ee7",
+        "cfdea2710ae864f02581",
+        "ccd505495b71b17e35ba",
+        "202f737bf84c7952fb35",
+        "a319ab9a0deed6466a01",
+        "56803dd530afbb5e0849"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "Mounted at /api/work behind authMiddleware; the router refuses any request without an issued TenantContext. xroga_take_work_lease receives p_user = context.userId and the function reads and writes only rows for p_user. Release and list filter user_id = context.userId. Table and function grants are revoked from anon and authenticated and granted only to service_role, so the RPC cannot be called directly with another p_user.",
+      "reason": "Source and migration review of the work-lease routes. The client-chosen holder and resource only name a lease inside that person's own rows. No route-level or database test of these routes exists; this is a manual disposition.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/workLeases.ts",
+          "marker": "{ p_user: context.userId, p_resource: resource, p_holder: holder",
+          "sha256": "37dd406b42ddc2db79cda17d9a88fa037544ffab67d8efcd79ebbe0eac111e85"
+        },
+        {
+          "path": "backend/src/routes/workLeases.ts",
+          "marker": ".eq('user_id', context.userId).eq('resource', parsed.data.resource)",
+          "sha256": "37dd406b42ddc2db79cda17d9a88fa037544ffab67d8efcd79ebbe0eac111e85"
+        },
+        {
+          "path": "supabase/migrations/20261213000000_work_leases.sql",
+          "marker": "REVOKE ALL ON FUNCTION public.xroga_take_work_lease(uuid, text, text, text) FROM PUBLIC, anon, authenticated;",
+          "sha256": "8219fbc783ee9ffd3abdad6c9d05df3dcf36adba04498b93f8978a79302f62a1"
+        },
+        {
+          "path": "backend/src/index.ts",
+          "marker": "app.use('/api/work', authMiddleware, workLeasesRouter);",
+          "sha256": "fb983a19225d73a8445ff7f0ad55364a3ef49a19104ebbafc1251f76f85d9b4e"
+        }
+      ],
+      "dbCallReview20261225": {
+        "reviewedFrom": "572d30d83",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      }
     }
   ],
   "retiredSourceReviews": [
