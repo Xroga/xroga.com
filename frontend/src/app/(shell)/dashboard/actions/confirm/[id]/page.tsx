@@ -15,6 +15,7 @@ import {
 import {
   apiFetch,
 } from '@/lib/api';
+import { rememberConfirmedReadResult } from '@/lib/connectedAppResult';
 
 type ConfirmationStatus =
   | 'pending'
@@ -312,6 +313,9 @@ export default function BusinessActionConfirmationPage() {
             : result.response || 'Action completed.',
         );
         setNextConfirmationId(result.nextConfirmationId ?? null);
+        if (result.confirmation.risk === 'read' && result.confirmation.toolkit !== 'xroga-native-research') {
+          rememberConfirmedReadResult(confirmationId, result.response);
+        }
       } catch (
         confirmError
       ) {
@@ -414,13 +418,15 @@ export default function BusinessActionConfirmationPage() {
         </p>
 
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-          {research ? 'Review research information' : 'Review action'}
+          {research ? 'Review research information' : confirmation?.risk === 'read' ? 'Review read' : 'Review action'}
         </h1>
 
         <p className="text-sm leading-6 text-[var(--text-secondary)]">
           {research
             ? 'Approve sending the information below for this research request.'
-            : 'High-risk connected-app actions run only after you approve the exact prepared action.'}
+            : confirmation?.risk === 'read'
+              ? 'Xroga reads from your app only after you approve this exact request.'
+              : 'High-risk connected-app actions run only after you approve the exact prepared action.'}
         </p>
       </div>
 
@@ -532,18 +538,19 @@ export default function BusinessActionConfirmationPage() {
 
             {!research && confirmation.receipt ? (
               <p className="break-all text-xs text-[var(--text-secondary)]">
-                Receipt {confirmation.receipt.id}: {confirmation.receipt.outcome === 'provider_reported_success'
-                  ? 'The provider reported success. This receipt is not independent verification of its external state.'
+                {confirmation.receipt.outcome === 'provider_reported_success'
+                  ? 'Done.'
                   : confirmation.receipt.outcome === 'dispatch_uncertain'
-                    ? 'The dispatch outcome is uncertain. Check the provider before preparing another action.'
-                    : 'The action was not dispatched.'}
+                    ? 'Xroga could not tell whether this finished. Check the app before trying again.'
+                    : 'Nothing was done.'}
               </p>
             ) : null}
 
             {message ? (
-              <p className="text-sm font-medium text-[var(--text-primary)]">
+              // Keep the result's own line breaks so app data reads as lines, not one paragraph.
+              <div className="max-h-[28rem] overflow-auto whitespace-pre-wrap break-words text-sm font-medium text-[var(--text-primary)]">
                 {message}
-              </p>
+              </div>
             ) : null}
 
             {nextConfirmationId ? <a className="inline-flex rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white" href={`/dashboard/actions/confirm/${encodeURIComponent(nextConfirmationId)}`}>Review next workflow step</a> : null}

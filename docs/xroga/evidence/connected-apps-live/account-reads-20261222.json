@@ -1,0 +1,83 @@
+{
+  "state": "FAIL",
+  "at": "2026-12-22T22:15:55.243Z",
+  "owner": "ff0635ef…",
+  "session": {
+    "ok": true,
+    "ms": 1646
+  },
+  "connected": [
+    "gmail",
+    "googlesheets",
+    "googledocs",
+    "canva_mcp"
+  ],
+  "parallelMs": 2870,
+  "apps": [
+    {
+      "app": "gmail",
+      "search": {
+        "ok": false,
+        "ms": 1670,
+        "error": "Security evidence unavailable.",
+        "readTools": 0,
+        "guidance": false,
+        "skill": false
+      },
+      "read": {
+        "ok": false,
+        "error": "no read tool without required arguments in the search result",
+        "tools": []
+      }
+    },
+    {
+      "app": "googlesheets",
+      "search": {
+        "ok": false,
+        "ms": 1672,
+        "error": "Security evidence unavailable.",
+        "readTools": 0,
+        "guidance": false,
+        "skill": false
+      },
+      "read": {
+        "ok": false,
+        "error": "no read tool without required arguments in the search result",
+        "tools": []
+      }
+    },
+    {
+      "app": "googledocs",
+      "search": {
+        "ok": false,
+        "ms": 1658,
+        "error": "Security evidence unavailable.",
+        "readTools": 0,
+        "guidance": false,
+        "skill": false
+      },
+      "read": {
+        "ok": false,
+        "error": "no read tool without required arguments in the search result",
+        "tools": []
+      }
+    },
+    {
+      "app": "canva_mcp",
+      "search": {
+        "ok": false,
+        "ms": 2844,
+        "error": "Security evidence unavailable.",
+        "readTools": 0,
+        "guidance": false,
+        "skill": false
+      },
+      "read": {
+        "ok": false,
+        "error": "no read tool without required arguments in the search result",
+        "tools": []
+      }
+    }
+  ],
+  "mutationRefused": true
+}

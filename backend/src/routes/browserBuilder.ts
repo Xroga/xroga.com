@@ -9,7 +9,7 @@ import { createTurnTrace, finishedTrace } from '../ai/turnTrace.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { builderStepLimits, builderStepMessages, builderStepSchema, instructionRank, lookInRepository, LOOKUP_ROOM, lookupGaps, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { builderStepLimits, builderStepMessages, builderStepSchema, instructionRank, lookInRepository, APP_WORDS, LOOKUP_ROOM, lookupGaps, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
 import { acrossRepository, usesOfRemoved } from '../ai/acrossRepository.js';
 import { dependentNotes } from '../ai/codeMap.js';
 import { prepareAttachments } from '../ai/attachments.js';
@@ -274,11 +274,11 @@ const look = z.object({
   read: z.array(z.string().max(300)).max(LOOKUP_ROOM.read).default([]),
   search: z.array(z.string().max(300)).max(LOOKUP_ROOM.search).default([]),
   web: z.array(z.string().max(300)).max(LOOKUP_ROOM.web).default([]),
-  app: z.array(z.string().min(2).max(300)).max(LOOKUP_ROOM.app).default([]),
+  app: z.array(z.string().trim().min(1).max(APP_WORDS)).max(LOOKUP_ROOM.app).default([]),
   docs: z.array(z.string().max(300)).max(LOOKUP_ROOM.docs).default([]),
   open: z.array(z.string().max(300)).max(LOOKUP_ROOM.open).default([]),
   database: z.array(z.string().max(300)).max(LOOKUP_ROOM.database).default([]),
-  over: z.array(z.string().max(320)).max(100).default([]),
+  over: z.array(z.string().max(APP_WORDS + 20)).max(100).default([]),
 }).strict();
 
 /** What the model asked to see: files of the account's own repository, and public web results. */
@@ -371,7 +371,7 @@ async function readConnectedApps(context: ReturnType<typeof requireTenantContext
   const found = await Promise.all(wanted.map(async (useCase) => {
     const result = await readBusinessData({ userId: context.userId, tenantContext: context, useCase }).catch(() => undefined);
     if (result?.status === 'success') return `From ${result.toolkit} (“${useCase}”):\n${result.evidenceText.slice(0, 12_000)}`;
-    const why = result?.status === 'connection_required' ? `${result.toolkit} is not connected; the person can connect it with Connect Apps`
+    const why = result?.status === 'connection_required' ? `${result.toolkit} is not connected; the person can connect it with Connect Apps in Xroga`
       : result?.status === 'confirmation_required' ? `it needs the person’s approval first: ${result.reviewUrl}` : 'it could not be read';
     return `“${useCase}” was not read: ${why}. Show a clearly marked place for this data and say so; never invent it.`;
   }));

@@ -145,7 +145,7 @@ async function connectionRequestResponse(userId: string, message: string, terms:
     const session = await createReadOnlyComposioSession(userId,tenantContext);
     const connected = await listConnectedComposioToolkits(userId, { sessionId: session.session_id, mode: 'read', toolkits: candidates.map((item) => item.toolkit) },tenantContext);
     if (candidates.length === 1 && connected.some((item) => item.connected && item.toolkit.toLowerCase() === candidates[0]!.toolkit)) {
-      return `${candidates[0]!.name} is already connected. [Set up a connected-app automation](/dashboard/automations#scheduled-tasks), or tell Xroga the exact email you want sent.`;
+      return `${candidates[0]!.name} is already connected. Tell Xroga what to read or do in it, or [set up a connected-app automation](/dashboard/automations#scheduled-tasks).`;
     }
   } catch(error) {
     if(isTerminalModelFailure(error))throw error;
@@ -156,7 +156,7 @@ async function connectionRequestResponse(userId: string, message: string, terms:
   return connectionCardMarkdown({
     mode: 'action', task: message,
     message: candidates.length === 1
-      ? `Connect ${candidates[0]!.name} to Xroga first. After authorization, you can set up the email workflow.`
+      ? `Connect ${candidates[0]!.name} to Xroga first. After you connect it, Xroga can carry on with your request.`
       : 'Choose the app you want to connect to Xroga.',
     candidates,
   });

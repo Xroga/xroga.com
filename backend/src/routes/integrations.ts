@@ -46,6 +46,8 @@ import {
   canUserAccessComposioToolSlug,
   canUserAccessComposioToolkit,
   createComposioConnectionLink,
+  startComposioReconnect,
+  finishComposioReconnect,
   createReadOnlyComposioSession,
   createUserCustomMcpToolkit,
   deleteUserCustomMcpToolkit,
@@ -67,6 +69,7 @@ import {
   syncUserCustomMcpToolkit,
   pinUserCustomMcpTool,
 } from '../services/integrations/composioClient.js';
+import { xrogaBrandedCode } from '../services/integrations/composioNamespace.js';
 
 const router = Router();
 
@@ -1036,7 +1039,7 @@ function sendComposioError(
   res: Response,
   error: unknown,
 ): void {
-  if(error instanceof AuthorityError||error instanceof EgressDenied){res.status(403).json({ok:false,error:'Connection access or approved scope was denied.',code:'COMPOSIO_SECURITY_DENIED'});return;}
+  if(error instanceof AuthorityError||error instanceof EgressDenied){res.status(403).json({ok:false,error:'Connection access or approved scope was denied.',code:'XROGA_CONNECT_SECURITY_DENIED'});return;}
   if (
     error instanceof
     ComposioClientError
@@ -1050,7 +1053,7 @@ function sendComposioError(
         error.message,
 
       code:
-        error.code,
+        xrogaBrandedCode(error.code),
     });
 
     return;
@@ -1615,8 +1618,7 @@ router.post(
         query: z
           .string()
           .trim()
-          .min(2)
-          .max(500),
+          .min(1),
 
         sessionId: z
           .string()
@@ -1697,7 +1699,7 @@ router.post(
     res,
   ) => {
     const schema = z.object({
-      query: z.string().trim().min(2).max(500),
+      query: z.string().trim().min(1),
       sessionId: z
         .string()
         .trim()
@@ -2119,6 +2121,30 @@ router.post(
   },
 );
 
+const reconnectToolkit=z.string().trim().min(2).max(80).regex(/^[A-Za-z0-9_-]+$/);
+
+/** Sign in again to an app that is already connected, for example with another account. */
+router.post('/xroga-connect/reconnect', async (req: AuthRequest, res) => {
+  const parsed=z.object({toolkit:reconnectToolkit}).safeParse(req.body);
+  if(!parsed.success){res.status(400).json({ok:false,error:parsed.error.flatten()});return;}
+  if(!canUserAccessComposioToolkit(req.userId!,parsed.data.toolkit)){res.status(404).json({ok:false,error:'Plugin not found.'});return;}
+  const frontendUrl=process.env.FRONTEND_URL?.trim()||'https://xroga.com';
+  try{
+    const result=await startComposioReconnect(req.userId!,{toolkit:parsed.data.toolkit,callbackUrl:`${frontendUrl.replace(/\/$/,'')}/dashboard/integrations/connect/callback`},requireTenantContext(req.tenantContext));
+    res.json({ok:true,...result});
+  }catch(error){sendComposioError(res,error);}
+});
+
+/** After the new sign-in, switch off the replaced account(s) of that app. */
+router.post('/xroga-connect/reconnect/finish', async (req: AuthRequest, res) => {
+  const parsed=z.object({toolkit:reconnectToolkit,connectedAccountId:z.string().trim().regex(/^ca_[A-Za-z0-9_-]{4,80}$/)}).safeParse(req.body);
+  if(!parsed.success){res.status(400).json({ok:false,error:parsed.error.flatten()});return;}
+  try{
+    const result=await finishComposioReconnect(req.userId!,parsed.data,requireTenantContext(req.tenantContext));
+    res.json({ok:true,...result});
+  }catch(error){sendComposioError(res,error);}
+});
+
 /**
  * Execute ONLY a tool that
  * survives the read-only session
@@ -2142,8 +2168,7 @@ router.post(
         useCase: z
           .string()
           .trim()
-          .min(2)
-          .max(500),
+          .min(1),
 
         toolSlug: z
           .string()

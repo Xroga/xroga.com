@@ -146,6 +146,7 @@ export function showDraft(text: string): void {
 /** "GMAIL_FETCH_EMAILS" becomes "Gmail: fetch emails". Built from the tool's own name, never from its data. */
 export function connectedAppLabel(toolSlug: string): string {
   const [app = 'app', ...action] = toolSlug.toLowerCase().split('_').filter(Boolean);
-  const name = app.charAt(0).toUpperCase() + app.slice(1);
+  // The connector provider is never shown by name.
+  const name = app === 'composio' ? 'Xroga Connect' : app.charAt(0).toUpperCase() + app.slice(1);
   return action.length ? `${name}: ${action.join(' ')}` : name;
 }

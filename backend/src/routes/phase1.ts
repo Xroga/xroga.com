@@ -79,9 +79,11 @@ import {
 
 import {
   splitExplicitBusinessWorkflow,
+  plannedWorkflowSteps,
 } from '../services/integrations/businessWorkflow.js';
 
 import { connectionCardMarkdown } from '../services/integrations/businessConnectionUi.js';
+import { xrogaBrandedText } from '../services/integrations/composioNamespace.js';
 
 import {
   createBusinessWorkflowRun,
@@ -335,11 +337,12 @@ function businessRuntimeFailure(
       }
     )?.code;
 
-  const message =
+  // Users see Xroga Connect, never the provider behind it, even in a raw code.
+  const message = xrogaBrandedText(
     error instanceof
     Error
       ? error.message
-      : fallbackMessage;
+      : fallbackMessage);
 
   const upstreamStatus =
     (
@@ -820,7 +823,7 @@ router.post(
           capability === 'business.read' ||
           capability === 'conversation.respond',
         )
-        ? splitExplicitBusinessWorkflow(message)
+        ? plannedWorkflowSteps(message, semanticGoal.data.appSteps) ?? splitExplicitBusinessWorkflow(message)
         : null;
 
       if (explicitWorkflow) {
@@ -933,6 +936,7 @@ router.post(
                 useCase:
                   message
                     .trim(),
+                ...(semanticGoal.data.appSearch ? { appSearch: semanticGoal.data.appSearch } : {}),
               },
             );
         } catch (error) {
@@ -1280,6 +1284,7 @@ router.post(
                 useCase:
                   message
                     .trim(),
+                ...(semanticGoal.data.appSearch ? { appSearch: semanticGoal.data.appSearch } : {}),
               },
             );
         } catch (error) {
