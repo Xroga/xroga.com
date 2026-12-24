@@ -174,7 +174,7 @@ version, and website dpl_CVncuEWEKsgPwXjCiBhq6VSCVgrv. Seen after the switch: he
 
 ## After the release: what Xroga still refused or cut short, 2026-12-24
 
-The owner asked that nothing end in "Xroga cannot support that". On the branch, not live:
+The owner asked that nothing end in "Xroga cannot support that". Live since 08:53 UTC on 2026-12-24 as 018d3e0a4:
 
 - Several app jobs in one message work again. The first decision sends such a message to read and act together, and the route refused every
   one of these, because the saved engine for it had lost its caller in ae0d54c32. The model now splits the message into steps, in any language. Up to 20 steps.
@@ -190,6 +190,10 @@ The owner asked that nothing end in "Xroga cannot support that". On the branch, 
 
 Limits that remain: files are kept in memory only, so a step after an approval no longer has them. Tools without a read-only switch are judged by
 the text of their SQL. Not run signed in: connected apps, the split by the real model, and a real approval in the middle of a run.
+
+Release: 018d3e0a4 (1b22cdcec with the computer agent's live 1b5cc91d1 merged). API revision xroga-api-build-018d3e0a, job and fence. The website stays on the
+computer agent's deployment of 1b5cc91d1, whose files are the same. Way back: revision xroga-api-build-1b5cc91d, fence 1b5cc91d1e073ba17dc540a1ea6b3291566c356d
+and the job of that version. Seen after the switch: ready, sign-in still required, pages, minute ticks 204, no server error in the first two minutes.
 
 ## Open
 
