@@ -136,6 +136,7 @@ test('a build that imports the shop parts gets them in its own module style', ()
 test('every library is added when it is imported or loaded by a page, also from another folder', () => {
   for (const name of Object.keys(HELPERS)) {
     assert.ok(withHelpers({ 'src/a.ts': `import { x } from './${name}';` })[`src/${name}.js`], name);
-    assert.ok(withHelpers({ 'index.html': `<script src="${name}.js"></script>` })[`${name}.js`], name);
+    // One that needs an installed package cannot run in a plain page, so it is not put there.
+    assert.equal(withHelpers({ 'index.html': `<script src="${name}.js"></script>` })[`${name}.js`] !== undefined, !HELPERS[name]!.needs, name);
   }
 });

@@ -408,3 +408,8 @@ Merged locally: Batch 6 (`a6fd9fdef`), Batch 4 (`4e40978bb`), Batch 5 (`54370e97
 - The ready libraries (`xroga-….js`) were listed three times by hand, and each batch had to add its own to every list. They are now found from the one list of libraries.
 - "Make a video game" was taken for a request to make a video.
 - Batch 5's on-device AI runner (`frontend/public/local-ai`) is unfinished and nothing loads it; see `LOCAL_AI_HANDOVER.md`. Its own browser rule covers only its worker file.
+
+Checked at `298753d69`: 8,830 tests, 8,814 passed, 14 skipped, 2 failed. One failure was a new test of this merge with a wrong expectation
+(`xroga-graphql` needs a package, so it is not added to a plain page); corrected, and its file passes. The other is the table test, which passes in its own runner.
+Types, lint (no errors), mission and capability checks and both production builds pass. Not checked: signed in, with a live model, or in a real browser.
+Batch 6's later commit `64dadc1d7` is not in this merge.
