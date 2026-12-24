@@ -381,9 +381,20 @@ connected apps (`3522cf539`). Where two sides changed the same thing, both were 
   such a rule is now turned back into the key (`restoreReply` in `ai/builderKeys.ts`), or the mark itself would have been written into the person's files.
 - Builder reads up to 6 connected apps in one lookup, each request up to 1,000 characters. What does not fit is still named and asked for again.
 - The package check, the page check, the database check and the search for removed names run at the same time.
-- The custom API branch (`claude/custom-api-connect`) is not part of this.
+- The custom API branch was merged afterwards; see the next section.
 - The storage fix changes the computer agent's `routes/computer.ts`, and connected apps changes `routes/localBrowser.ts` (length limits). Their developers should look them over.
 
 Checked on the combined code (`d86309760`): 8,676 tests, 8,661 pass, 14 skipped, 1 fails only because it must run inside the local
 maintenance runner, where it passes. Both type checks, lint (warnings only), the mission check, the capability check and both production
 builds pass. Not checked: signed-in use, live models and a real browser session on the combined code.
+
+## Custom API merged, 2026-12-23
+
+`claude/custom-api-connect-isolated` (`6d2a879bb`) is merged; it holds everything of `claude/custom-api-connect`. The feature stays off until
+`XROGA_CUSTOM_API=on` and its table (`20261223120000_custom_api_connections.sql`) are in place. Fixed while merging, each with a test:
+
+- An API connected without a description ran every create or change as an everyday edit, so `POST /refunds` could run without asking.
+  Its class now comes from each exact call: payments are refused, every change asks, and the card names the address.
+- Calls counted at the same moment could be refused as "daily limit of null". Without a limit nothing is counted now.
+- The plan of every chat message loaded each API's whole description; it now reads only the names. The search for a matching operation runs beside the app search.
+- When the app a person named was not connected, an unrelated API of theirs could be used instead. It no longer can.

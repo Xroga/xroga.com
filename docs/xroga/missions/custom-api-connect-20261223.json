@@ -1,0 +1,163 @@
+{
+  "version": "1.0",
+  "missionId": "CUSTOM-API-CONNECT-20261223",
+  "baseSha": "62e0e4bde1223fdafdf4dc976ea224e380d9c52f",
+  "requirementIds": [
+    "XR-FAMILY-composio-dynamic-tools",
+    "XR-FAMILY-credentials",
+    "XR-FAMILY-egress-security",
+    "XR-FAMILY-authority-approval"
+  ],
+  "state": "IN_PROGRESS",
+  "risk": "high",
+  "scope": "RFC-004: a person connects their own web API (base URL, optional OpenAPI/Swagger JSON or YAML, own key or OAuth 2 client credentials) on Plugins > Custom, and the Workspace chat can read and change it through the existing business read/action path, approval record and card. Off by default (XROGA_CUSTOM_API). No new scheduler, loop or control plane. Pushed on its own branch; not merged, not deployed.",
+  "changedFiles": [
+    "backend/package.json",
+    "backend/scripts/custom-api-live-check.ts",
+    "backend/scripts/custom-api-routes-check.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/index.ts",
+    "backend/src/routes/integrations.ts",
+    "backend/src/routes/phase1.ts",
+    "backend/src/services/integrations/businessAction.ts",
+    "backend/src/services/integrations/businessRead.ts",
+    "backend/src/services/integrations/customApi.test.ts",
+    "backend/src/services/integrations/customApi.ts",
+    "backend/src/services/integrations/standingConsent.ts",
+    "docs/xroga/evidence/custom-api/e2e-report-20261223.md",
+    "docs/xroga/evidence/custom-api/migration-check.mjs",
+    "docs/xroga/missions/custom-api-connect-20261223.json",
+    "docs/xroga/rfcs/RFC-004-custom-api-connect.md",
+    "frontend/src/components/integrations/CustomApiManager.tsx",
+    "frontend/src/components/integrations/PluginMarketplace.tsx",
+    "frontend/src/lib/customApi.test.ts",
+    "frontend/src/lib/customApi.ts",
+    "frontend/src/lib/customApiText.ts",
+    "frontend/src/lib/formatAiMarkdown.tsx",
+    "package-lock.json",
+    "supabase/migrations/20261223120000_custom_api_connections.sql"
+  ],
+  "decisions": {
+    "keep": [
+      "Business read/action selection, BusinessActionPlan, business_action_confirmations and the in-chat approval card",
+      "Plugin permission modes and the Full access rules in standingConsent",
+      "CredentialVault, egress gate and executeAuthorizedAction permits"
+    ],
+    "extend": [
+      "Custom API operations join the selector candidates next to connected apps",
+      "executePreparedBusinessAction dispatches customapi_ plans to a fixed-origin credentialed adapter",
+      "runsWithoutAsking reads the server-computed consent class bound into a custom API plan"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "schemaImpact": {
+    "changed": true,
+    "migrations": [
+      "supabase/migrations/20261223120000_custom_api_connections.sql"
+    ],
+    "rollout": "Additive table custom_api_connections with RLS enabled and service-role only access. Unused while XROGA_CUSTOM_API is off.",
+    "rollback": "Unset XROGA_CUSTOM_API: listing, registration, candidates and dispatch all refuse. Rows stay sealed and unused; the table can be dropped later, nothing references it."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No change to sign-in or sessions; routes sit behind the existing auth middleware."
+    },
+    "tenant": {
+      "changed": true,
+      "description": "Every row is read and written by the verified TenantContext user id; ids in slugs grant nothing because each lookup is owner-scoped. Tested with a second owner."
+    },
+    "approval": {
+      "changed": true,
+      "description": "Custom API calls use the existing one-use approval record and permit. Consent class is computed on the server from method and the operation's own words and bound into the plan digest; everyday changes follow Full access, delete/sending/sharing ask, money operations are not offered."
+    },
+    "credentials": {
+      "changed": true,
+      "description": "New vault credential type custom-api/api-key. Sealed at registration, opened only after the permit is asserted, the egress receipt written and the permit consumed. Never in a plan, card, model prompt, log or error; echoes in responses are replaced."
+    },
+    "egress": {
+      "changed": true,
+      "description": "New fixed-origin credentialed adapter: public https only, DNS resolved once and pinned per hop, private addresses refused, redirects followed only on the same scheme/host/port (max 5), 60 s, 5 MiB, one attempt; the final URL must keep the registered origin and path prefix. OAuth 2 token requests go only to the saved public https token address."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Model selection uses the existing reserved dispatch. No default daily cap (owner asked for no artificial limits); a person may set one, enforced durably on the row. Per-call time and size bounds protect the server."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change and no new charges; the call is on the person's own API and key."
+    }
+  },
+  "tests": [
+    {
+      "command": "npx tsx --test backend/src/services/integrations/customApi.test.ts",
+      "scope": "Flag, spec parsing and classes, request building (path escape, unknown args, size), key placement and scrubbing, Full access rules, pinned DNS and no redirects, sealed registration, owner isolation, approved dispatch, tampered plan, missing permit, daily limit, removed API",
+      "negative": true,
+      "reference": "backend/src/services/integrations/customApi.test.ts"
+    },
+    {
+      "command": "npx tsx --test \"backend/src/services/integrations/*.test.ts\" \"backend/src/routes/phase1*.test.ts\"",
+      "scope": "Existing connected-app, approval, vault and chat route behaviour unchanged (618/619; the one failure also fails on the base without these commits)",
+      "negative": true,
+      "reference": "backend/src/services/integrations/standingConsent.test.ts"
+    },
+    {
+      "command": "npx tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/customApi.test.ts",
+      "scope": "Plain labels, hidden key field, card label and Plugins mount",
+      "negative": false,
+      "reference": "frontend/src/lib/customApi.test.ts"
+    },
+    {
+      "command": "NODE_ENV=test XROGA_CUSTOM_API=on npx tsx backend/scripts/custom-api-live-check.ts",
+      "scope": "Live: real Swagger Petstore (YAML by link, header key, read, create, delete) and httpbin (key received and hidden, query, same-site redirect, off-site redirect refused, 404 text): 20/20",
+      "negative": true,
+      "reference": "backend/scripts/custom-api-live-check.ts"
+    },
+    {
+      "command": "NODE_ENV=test npx tsx backend/scripts/custom-api-routes-check.ts",
+      "scope": "Real integrations router on a live port over HTTP: flag off, sign-in required, YAML link, pasted YAML + OAuth 2, 9 MB spec, owner isolation, plain errors, no key in any answer, removal: 21/21",
+      "negative": true,
+      "reference": "backend/scripts/custom-api-routes-check.ts"
+    },
+    {
+      "command": "node docs/xroga/evidence/custom-api/migration-check.mjs supabase/migrations/20261223120000_custom_api_connections.sql (with @electric-sql/pglite installed outside the repo)",
+      "scope": "Migration in real Postgres (PGlite): re-runnable, constraints, FK cascade, compare-and-set counter, revoke clears key, anon/authenticated denied, service role allowed: 23/23",
+      "negative": true,
+      "reference": "docs/xroga/evidence/custom-api/migration-check.mjs"
+    }
+  ],
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Extends the existing business read/action path, confirmation records, permits and egress gate. No scheduler, loop or control plane is added.",
+    "rfc": "docs/xroga/rfcs/RFC-004-custom-api-connect.md"
+  },
+  "rollout": "Apply the migration, then turn the flag on in one environment with the owner's approval. Not pushed or deployed by this mission.",
+  "rollback": "Unset the flag; redeploy the previous revision if needed.",
+  "knownGaps": [
+    "Not run against the real Supabase database or with a real signed-in user; the migration was proven in PGlite and the routes with a test sign-in stand-in.",
+    "The selector model choosing an operation was not run live (no model keys locally); the live check picks the operation itself.",
+    "OAuth 2 is client credentials only, token fetched per call; no browser sign-in flow.",
+    "Money operations are excluded rather than offered with a spend binding.",
+    "Independent security review of the new egress adapter is still required."
+  ],
+  "placeholderClaimsRemaining": [],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner approval to merge, apply the migration and enable the flag.",
+      "Independent security review of the custom API egress adapter.",
+      "Authenticated check in a real environment after deploy."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "BLOCKED",
+    "liveUrl": null,
+    "deployedSha": null
+  },
+  "evidenceRefs": [
+    "docs/xroga/rfcs/RFC-004-custom-api-connect.md",
+    "docs/xroga/evidence/custom-api/e2e-report-20261223.md"
+  ]
+}

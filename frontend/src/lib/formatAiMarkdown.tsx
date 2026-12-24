@@ -43,6 +43,7 @@ import {
 import { xrogaConnect } from './xrogaConnect';
 import { compactConnectedAppConfirmationMarkdown, previewConnectedAppResult, readableActionResult, readableResultRows, readableActionSpend, takeConfirmedReadResult, workspaceReviewId } from './connectedAppResult';
 import { RESEARCH_RECEIPT_AVAILABLE } from './researchHandoff';
+import { isCustomApiToolkit } from './customApiText';
 
 function joinClasses(
   ...values:
@@ -155,6 +156,8 @@ interface SafeConfirmation {
 function toolkitLabel(
   toolkit: string,
 ): string {
+  // The person's own API (RFC-004): the card's sentence already names it.
+  if (isCustomApiToolkit(toolkit)) return 'Your API';
   return toolkit
     .split(
       /[_-]/g,

@@ -27,6 +27,7 @@ import {
   CustomMcpCreateForm,
   CustomMcpManager,
 } from '@/components/integrations/CustomMcpManager';
+import { CustomApiManager } from '@/components/integrations/CustomApiManager';
 import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
 import { InstalledPluginsShelf } from '@/components/integrations/InstalledPluginsShelf';
 import { Dialog } from '@/components/ui/Dialog';
@@ -2322,11 +2323,13 @@ export function PluginMarketplace() {
               <div>
                 <h2 className="text-lg font-semibold text-[var(--text-primary)]">Custom Plugins</h2>
                 <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">
-                  Extend Xroga with your own remote MCP server without cluttering the main app directory.
+                  Extend Xroga with your own remote MCP server or your own web API, without cluttering the main app directory.
                 </p>
               </div>
 
               <CustomMcpManager />
+
+              <CustomApiManager />
 
 
 

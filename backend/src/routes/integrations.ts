@@ -1,4 +1,5 @@
 import { supabaseCustomMcpPinStore, customMcpExecutionEnabled } from '../services/integrations/customMcpPins.js';
+import { customApiEnabled, listCustomApis, registerCustomApi, removeCustomApi } from '../services/integrations/customApi.js';
 import {AuthorityError} from '../security/authority/enforce.js';
 import {EgressDenied} from '../security/egress/egressPolicy.js';
 import {requireTenantContext,requireResourceOwner} from '../security/tenantContext.js';
@@ -1939,6 +1940,55 @@ router.post(
     }
   },
 );
+
+/**
+ * Custom APIs the person connects with their own key (RFC-004, flag XROGA_CUSTOM_API). Only safe fields come back: never the key,
+ * its ciphertext or the full address with any secret. Every row is read and written for the verified owner only.
+ */
+router.get('/custom-api', async (req: AuthRequest, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, enabled: customApiEnabled(), items: await listCustomApis(requireTenantContext(req.tenantContext)) });
+  } catch (error) {
+    sendComposioError(res, error);
+  }
+});
+
+router.post('/custom-api', async (req: AuthRequest, res) => {
+  const parsed = z.object({
+    name: z.string().trim().min(1).max(60),
+    baseUrl: z.string().trim().min(10).max(500),
+    specText: z.string().max(10 * 1024 * 1024).optional(),
+    specUrl: z.string().trim().max(1000).optional(),
+    authStyle: z.enum(['bearer', 'header', 'query', 'basic', 'oauth2', 'none']),
+    authName: z.string().trim().max(60).optional(),
+    apiKey: z.string().max(8000).optional(),
+    tokenUrl: z.string().trim().max(1000).optional(),
+    clientId: z.string().trim().max(500).optional(),
+    scope: z.string().trim().max(1000).optional(),
+    dailyCallLimit: z.number().int().positive().optional(),
+  }).strict().safeParse(req.body ?? {});
+  // The parse error never echoes the submitted values (the key is one of them).
+  if (!parsed.success) { res.status(400).json({ ok: false, error: 'Some details are missing or too long.', code: 'CUSTOM_API_INPUT_INVALID' }); return; }
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, api: await registerCustomApi(requireTenantContext(req.tenantContext), parsed.data) });
+  } catch (error) {
+    sendComposioError(res, error);
+  }
+});
+
+router.delete('/custom-api/:id', async (req: AuthRequest, res) => {
+  const id = String(req.params.id ?? '');
+  if (!/^\d{10}$/.test(id)) { res.status(404).json({ ok: false, error: 'That API was not found.', code: 'CUSTOM_API_NOT_FOUND' }); return; }
+  try {
+    const removed = await removeCustomApi(requireTenantContext(req.tenantContext), id);
+    if (!removed) { res.status(404).json({ ok: false, error: 'That API was not found.', code: 'CUSTOM_API_NOT_FOUND' }); return; }
+    res.json({ ok: true });
+  } catch (error) {
+    sendComposioError(res, error);
+  }
+});
 
 /** Custom MCP tool pins (RFC-CUSTOM-MCP-EXECUTION, stage 1). Pinning only prepares the exact review; the pin is written after the owner confirms it. */
 router.post('/xroga-connect/custom-mcp/:toolkit/pin', async (req: AuthRequest, res) => {
