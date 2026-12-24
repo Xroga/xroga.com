@@ -574,3 +574,17 @@ test('a reply that is clear is used however it is written, and one that is not i
     ['{"tool":"run","args":"{command"}', 'unknown', /not an action/],
   ] as const) { assert.equal(read(text), undefined, text); assert.equal(whyUnusable(text), why, text); assert.match(computerStepCorrection('stop', text)!.content, told); }
 });
+
+test('a reply that arrives without its beginning is asked for again, never shown and never half done', async () => {
+  const { whyUnusable } = await import('./computerStep.js');
+  // As received on 2026-12-24: 117 tokens written, only the end delivered. It was shown as the finished answer.
+  for (const tail of ['&1 | Select-Object -Last 12; Get-ChildItem $d | Select-Object Name,Length"}}', 'ce"},"next":[{"tool":"run","args":{"command":"b"}}]}', 'rked.","status":"complete"}', '| % { $_.Name }"}}']) {
+    assert.equal(readComputerStep(tail), undefined, tail);
+    assert.equal(whyUnusable(tail), 'headless', tail);
+    let asked = 0;
+    const reply = await takeComputerStep([], async messages => { asked += 1; if (asked === 2) assert.match(String(messages.at(-1)!.content), /beginning/); return { text: asked === 1 ? tail : '{"done":"Ready.","status":"complete"}', finishReason: 'stop' }; });
+    assert.deepEqual([asked, reply], [2, { done: 'Ready.', status: 'complete' }]);
+  }
+  for (const whole of ['Use arr[0] and f(x) }.', 'The list is ["a","b"].', 'Done :]']) assert.deepEqual(readComputerStep(whole), { done: whole });
+  assert.ok(readComputerStep('{"tool":"run","args":{"command":"dir"}}}'), 'one bracket too many is still clear');
+});

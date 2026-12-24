@@ -621,6 +621,9 @@ export async function chatCompletionStream(
       providerRequestId: modelTransportReceipt(endpoint).requestId,
     };
     logModelUsage(result, usage);
+    // Fewer characters than tokens written: part of the reply was lost on the way (seen 2026-12-24, twice, on replies held back
+    // and sent in one burst). Counts and field names only, to find where the missing part went.
+    if (text && text.length < result.outputTokens - (result.reasoningTokens ?? 0)) console.warn('[reply-shorter-than-billed]', JSON.stringify({ requestId: result.providerRequestId, characters: text.length, ...diagnostics.receipt() }));
     requirePublicCompletion(text, modelId, diagnostics, error => admission.recordEmptyCompletion(result, error, checkCancellation));
     admission.complete(result,()=>opts.onDelta?.(text),checkCancellation);
     recordModelExecution(modelId, { ok: true, latencyMs: Date.now() - started });

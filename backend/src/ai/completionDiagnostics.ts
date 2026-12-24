@@ -11,6 +11,8 @@ export class CompletionDiagnostics {
   reasoningCharacters = 0;
   toolCalls = 0;
   refusal = false;
+  /** Names of the fields the reply arrived in, never what they held. */
+  fields: string[] = [];
   finishReason: string | null = null;
   providerRequestId: string | null = null;
   usage: { inputTokens: number | null; outputTokens: number | null } | null = null;
@@ -22,6 +24,7 @@ export class CompletionDiagnostics {
     this.choices += choices.length;
     const choice = choices[0];
     const message = streaming ? choice?.delta : choice?.message;
+    for (const key of Object.keys(message ?? {})) if (this.fields.length < 12 && /^[a-z_]{1,40}$/.test(key) && message![key] && !this.fields.includes(key)) this.fields.push(key);
     if (typeof message?.content === 'string') this.answerCharacters += message.content.length;
     for (const key of ['reasoning_content', 'reasoning']) if (typeof message?.[key] === 'string') this.reasoningCharacters += (message[key] as string).length;
     this.toolCalls += Array.isArray(message?.tool_calls) ? message.tool_calls.length : 0;

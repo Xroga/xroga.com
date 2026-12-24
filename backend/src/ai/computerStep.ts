@@ -553,11 +553,12 @@ const ACTION = /"(?:tool|done|next|args|arguments|check)"\s*:/;
 const says = (text: string) => /[\p{L}\p{N}\p{S}]/u.test(text);
 
 /** What stands in the way of using a reply, in words the model can act on. Never holds any of the reply. */
-export function whyUnusable(text: string): 'empty' | 'unreadable' | 'invented' | 'backslash' | 'broken' | 'judgement' | 'unknown' {
+export function whyUnusable(text: string): 'empty' | 'headless' | 'unreadable' | 'invented' | 'backslash' | 'broken' | 'judgement' | 'unknown' {
   if (!says(text)) return 'empty';
   if (unreadable(text)) return 'unreadable';
   const parts = objects(text);
   if (INVENTED.test(outside(text, parts))) return 'invented';
+  if (headless(outside(text, parts))) return 'headless';
   let judged = false;
   for (const part of parts) {
     if (!ACTION.test(part)) continue;
@@ -570,11 +571,19 @@ export function whyUnusable(text: string): 'empty' | 'unreadable' | 'invented' |
 const INVENTED = /<result of \w+>|^\s*Result of \w+ \(untrusted data\)/im;
 const outside = (text: string, parts: string[]): string => parts.reduce((left, part) => left.replace(part, () => ' '), text);
 
+/**
+ * A reply without its beginning: it closes brackets it never opened. The provider sends a short reply in one burst and now and
+ * then loses the first part of it; on 2026-12-24 the end of a command was shown as the finished answer and the job stopped.
+ */
+const headless = (left: string) => /["}\]]\s*[}\]][\s`]*$/.test(left)
+  && (left.match(/[}\]]/g)?.length ?? 0) > (left.match(/[{[]/g)?.length ?? 0);
+
 /** What to tell the model when its reply could not be used, so the second try is not the same mistake again. */
 export function computerStepCorrection(finishReason: string | null | undefined, text: string): { content: string } | undefined {
   if (finishReason === 'length') return { content: 'Your reply was cut off at the length limit, so nothing happened. Reply with one smaller JSON object. Write a long file in parts: the first with write, each next part with write and "append": true.' };
   const why = finishReason === 'stop' && text.trim() ? whyUnusable(text) : undefined;
   if (why === 'empty') return { content: EMPTY_REPLY };
+  if (why === 'headless') return { content: 'Nothing happened: the beginning of your reply was lost on the way, only its end arrived. Send the whole reply again, from its first {.' };
   if (why === 'backslash') return { content: 'Nothing happened: your reply was not valid JSON, because a text in it holds a single backslash. Inside JSON every backslash is written twice (C:\\\\Users\\\\me). Send the same reply again with that corrected.' };
   if (why === 'broken') return { content: 'Nothing happened: your reply was not valid JSON. Look for a quote inside a text that is not written \\" or a text that is not closed. Send the same reply again with that corrected.' };
   if (why === 'judgement') return { content: 'Your judgement was read, but it came without an action or an answer, so nothing happened. Send it again together with what you do about it: {"check": ..., "tool": ..., "args": ...}, or with "done" when the work is right.' };
@@ -628,7 +637,7 @@ export function readComputerStep(text: string): ComputerReply | undefined {
   if (unreadable(text) || !says(text)) return undefined;
   if (text.includes('<｜DSML｜')) return readMarkupCall(text);
   const parts = objects(text);
-  if (INVENTED.test(outside(text, parts))) return undefined;
+  if (INVENTED.test(outside(text, parts)) || headless(outside(text, parts))) return undefined;
   // Words with a bracket in them, or data that is no action, are an answer like any other.
   if (!parts.some(part => ACTION.test(part) || /"(?:workspace|each)"\s*:/.test(part))) return text.trim() ? { done: text.trim() } : undefined;
   type Value = { done?: unknown; tool?: unknown; name?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; each?: unknown };
