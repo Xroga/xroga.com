@@ -70,7 +70,7 @@ import {
 } from '../../services/integrations/githubAuth.js';
 
 import {
-  splitExplicitBusinessWorkflow,
+  splitExplicitBusinessWorkflow, plannedWorkflowSteps,
 } from '../../services/integrations/businessWorkflow.js';
 
 export type UniversalDispatch =
@@ -331,7 +331,7 @@ export function enforceExplicitBusinessWorkflowControls(
     )
   ) return plan;
 
-  const steps = splitExplicitBusinessWorkflow(message);
+  const steps = plannedWorkflowSteps(message, plan.goalContract.appSteps) ?? splitExplicitBusinessWorkflow(message);
   if (!steps) return plan;
 
   const capabilities = [
