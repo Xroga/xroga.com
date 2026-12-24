@@ -53,17 +53,19 @@ test('a correction followed by nothing but new tests has missed: the agent think
   const fix = turn('edit', { path: 'game.html', old: '1', new: '2' }), probe = (text: string, more = {}) => turn('write', { path: 'probe.js', text, command: 'node probe.js', ...more }), wait = turn('output', { id: 4 });
   const effort = (...turns: never[]) => computerStepEffort({ ...base, turns });
   assert.equal(effort(fix, probe('a'), wait, probe('b')), 'none');
-  assert.equal(effort(fix, probe('a'), wait, probe('b'), wait, probe('c'), wait), 'high');
+  assert.equal(effort(fix, probe('a'), wait, probe('b'), wait, probe('c'), wait), 'none');
+  assert.equal(effort(fix, probe('a'), wait, probe('b'), wait, probe('c'), wait, probe('d'), probe('e')), 'high');
   assert.match(stuckNote([fix, probe('a'), wait, probe('b'), probe('c'), wait])!, /game\.html was corrected once.*probe\.js was written 3 times/);
   // The same search three times brings nothing new; waiting for a command that runs is no such thing.
   const look = turn('run', { command: 'Select-String -Path game.html -Pattern speed' });
-  assert.equal(effort(fix, look, look), 'none');
-  assert.equal(effort(fix, look, look, look), 'high');
+  assert.equal(effort(fix, look, look, look), 'none');
+  assert.match(stuckNote([fix, look, look, look])!, /nearly the same action/);
+  assert.equal(effort(fix, look, look, look, look), 'high');
   assert.equal(effort(fix, wait, wait, wait, wait), 'none');
   assert.equal(stuckNote([wait, wait, wait]), undefined);
   // Two thinking answers lost on the way: this one step is asked quickly.
-  assert.equal(computerStepEffort({ ...base, broken: 1, turns: [fix, look, look, look] }), 'high');
-  assert.equal(computerStepEffort({ ...base, broken: 2, turns: [fix, look, look, look] }), 'none');
+  assert.equal(computerStepEffort({ ...base, broken: 1, turns: [fix, look, look, look, look] }), 'high');
+  assert.equal(computerStepEffort({ ...base, broken: 2, turns: [fix, look, look, look, look] }), 'none');
   // A new correction starts afresh; making something, or looking at its picture, is not testing.
   assert.equal(effort(fix, probe('a'), probe('b'), probe('c'), fix), 'none');
   assert.equal(effort(probe('a'), probe('b'), probe('c'), probe('d')), 'none');

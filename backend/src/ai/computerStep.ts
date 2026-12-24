@@ -421,11 +421,12 @@ export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
     }
   });
   const measured = [...new Set([...stuck.values()].flat())].map(index => ({ id: `turn:${index}` })).filter(one => !attempts.some(other => other.id === one.id));
-  // Steps that went well and brought nothing: tests of a correction that missed, or the same look with the same result three times.
-  // Two attempts were lost. Files written again and again are work, and are measured above.
-  const last = step.turns.slice(-3);
-  const sameLook = last.length === 3 && last.every(turn => !FAILED.test(turn.result) && !measuredOpen(turn.result).length) && last[0]!.tool !== 'write' && last[0]!.tool !== 'edit' && nearlySame(last) && last.every((turn, index) => !index || alike(words(last[index - 1]!.result), words(turn.result)) >= 0.7);
-  const lost = onlyTesting(step.turns) || sameLook ? [{ id: 'lost:0' }, { id: 'lost:1' }] : [];
+  // Steps that went well and brought nothing: tests of a correction that missed, or the same look with the same result.
+  // After three the model is told so (stuckNote), which costs nothing; when it goes on all the same, two attempts were lost.
+  // Files written again and again are work, and are measured above.
+  const last = step.turns.slice(-4);
+  const sameLook = last.length === 4 && last.every(turn => !FAILED.test(turn.result) && !measuredOpen(turn.result).length) && last[0]!.tool !== 'write' && last[0]!.tool !== 'edit' && nearlySame(last) && last.every((turn, index) => !index || alike(words(last[index - 1]!.result), words(turn.result)) >= 0.7);
+  const lost = (onlyTesting(step.turns)?.times ?? 0) >= 5 || sameLook ? [{ id: 'lost:0' }, { id: 'lost:1' }] : [];
   return effortAfterFailures(resolveStartEffort(step.request), attempts.length + measured.length >= 2 ? [...attempts, ...measured] : lost.length ? lost : [...attempts, ...measured]);
 };
 
