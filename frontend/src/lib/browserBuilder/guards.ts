@@ -2,6 +2,7 @@
  * Problems that running a build does not show: unreadable settings files, and a secret key written into the code,
  * which everyone who opens the app could read.
  */
+import { mergesVariants, pretending } from './pretending';
 import type { BuildFiles } from './loop';
 
 const SECRETS = /sk-(?:proj-|ant-)?[A-Za-z0-9_-]{24,}|sk_live_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36,}|xox[baprs]-[A-Za-z0-9-]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|sb_secret_[A-Za-z0-9_-]{20,}|rk_live_[A-Za-z0-9]{16,}|glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36}|SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}|GOCSPX-[A-Za-z0-9_-]{24,}|https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]{6,}\/B[A-Z0-9]{6,}\/[A-Za-z0-9]{20,}|\b\d{8,10}:AA[A-Za-z0-9_-]{33}\b/g;
@@ -131,9 +132,9 @@ const DELETES: Array<[RegExp, string]> = [[/\bdrop\s+table\b/gi, 'removes a tabl
 
 /** What a database change will do to data already there, told to the reader, who may well have asked for it. */
 export function dataWarnings(files: BuildFiles, base: BuildFiles = {}): string[] {
-  return Object.entries(files).filter(([name, body]) => /\.sql$/i.test(name) && !/^tests\//.test(name) && body !== base[name] && Object.keys(base).length)
+  return [...pretending(files, base), ...Object.entries(files).filter(([name, body]) => /\.sql$/i.test(name) && !/^tests\//.test(name) && body !== base[name] && Object.keys(base).length)
     .flatMap(([name, body]) => DELETES.filter(([pattern]) => count(body, pattern) > count(base[name] ?? '', pattern))
-      .map(([, words]) => `${name} ${words}. Back up the data before running it.`));
+      .map(([, words]) => `${name} ${words}. Back up the data before running it.`))];
 }
 
 export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string[] {
@@ -161,6 +162,9 @@ export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string
     }
     if (/\.sql$/i.test(name) && count(body, NEEDS_DEFAULT) > count(base[name] ?? '', NEEDS_DEFAULT) && /\balter\s+table\b/i.test(body)) {
       problems.push(`${name} adds a required column with no default, which fails on a table that already has rows. Give it a default.`);
+    }
+    if (SCRIPT.test(name) && mergesVariants(body) && !mergesVariants(base[name] ?? '')) {
+      problems.push(`${name} joins cart lines by product id alone, so two sizes or colours of one product become one line and the buyer gets the wrong goods. Match on the id together with every chosen option.`);
     }
     if (PUBLIC_SECRET.test(body) && !PUBLIC_SECRET.test(base[name] ?? '')) {
       problems.push(`${name} puts a secret setting (${PUBLIC_SECRET.exec(body)![0]}) where anyone can read it. Use it only on the server, under a name with no public prefix.`);

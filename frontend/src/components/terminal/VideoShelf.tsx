@@ -1,6 +1,6 @@
 'use client';
 
-import { Film, RotateCw, Square, X } from 'lucide-react';
+import { AudioLines, Film, RotateCw, Square, X } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { formatTime } from '@/lib/video/analysis';
 import { videoSession } from '@/lib/video/workspace';
@@ -16,12 +16,12 @@ export function VideoShelf({ ids, onRemove }: { ids: readonly string[]; onRemove
     <ul aria-label="Attached videos">
       {videos.map(entry => {
         const state = entry.status === 'ready' && entry.index
-          ? `${formatTime(entry.index.duration)} · ${entry.index.shots.length} ${entry.index.shots.length === 1 ? 'scene' : 'scenes'}`
+          ? !entry.index.width ? formatTime(entry.index.duration) : `${formatTime(entry.index.duration)} · ${entry.index.shots.length} ${entry.index.shots.length === 1 ? 'scene' : 'scenes'}`
           : entry.status === 'reading' ? `Reading ${Math.round(entry.progress * 100)}%`
             : entry.status === 'queued' ? 'Waiting' : entry.status === 'stopped' ? 'Stopped' : entry.error ?? 'Could not be read';
         return <li key={entry.id} data-status={entry.status}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {entry.index ? <img src={entry.index.thumbnail} alt="" /> : <Film size={18} aria-hidden="true" />}
+          {entry.index?.thumbnail ? <img src={entry.index.thumbnail} alt="" /> : entry.index ? <AudioLines size={18} aria-hidden="true" /> : <Film size={18} aria-hidden="true" />}
           <span><strong dir="auto" title={entry.file.name}>{entry.id} · {entry.file.name}</strong><small>{state}</small></span>
           {entry.status === 'reading' || entry.status === 'queued'
             ? <button type="button" onClick={() => videoSession.stop(entry.id)} aria-label={`Stop reading ${entry.file.name}`}><Square size={13} aria-hidden="true" /></button> : null}

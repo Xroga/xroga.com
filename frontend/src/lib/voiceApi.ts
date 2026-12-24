@@ -21,7 +21,7 @@ async function drainVoiceReply(reader: ReadableStreamDefaultReader<Uint8Array>):
 }
 
 export async function transcribeVoiceAudio(audio: Blob, cancellation?: AbortSignal,
-  options?: {freeOnly: true; preparedPcm: true; expectedToken: string; language?: string; onLanguage?: (language: string) => void}): Promise<string> {
+  options?: {freeOnly: true; preparedPcm: true; expectedToken: string; language?: string; onLanguage?: (language: string) => void; onLines?: (lines: Array<{start: number; end: number; text: string}>) => void}): Promise<string> {
   const signal = voiceDeadline(60000, cancellation);
   signal.throwIfAborted();
   const token = await voiceClientAwait(getAccessToken(), signal);
@@ -39,7 +39,8 @@ export async function transcribeVoiceAudio(audio: Blob, cancellation?: AbortSign
   // Cancellation and the deadline reach the connection only until the transcript has arrived.
   const wire = new AbortController(), forward = () => wire.abort();
   signal.addEventListener('abort', forward, {once: true});
-  const spoken = options?.freeOnly && isVoiceLanguage(options.language) ? `?language=${encodeURIComponent(options.language)}` : '';
+  const query = [...(options?.freeOnly && isVoiceLanguage(options.language) ? [`language=${encodeURIComponent(options.language)}`] : []), ...(options?.onLines ? ['lines=1'] : [])];
+  const spoken = query.length ? `?${query.join('&')}` : '';
   const response = await voiceClientAwait(fetchApiResponse(`${API_URL}/api/voice/${options?.freeOnly ? 'transcribe-free' : 'transcribe'}${spoken}`, {
     method: 'POST',
     headers: {
@@ -71,7 +72,7 @@ export async function transcribeVoiceAudio(audio: Blob, cancellation?: AbortSign
   const bytes = new Uint8Array(size); let offset = 0;
   for (const chunk of chunks) {bytes.set(chunk, offset); offset += chunk.byteLength;}
   const payload = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes)) as
-    | { text?: unknown; error?: unknown; code?: unknown; language?: unknown }
+    | { text?: unknown; error?: unknown; code?: unknown; language?: unknown; lines?: unknown }
     | null;
   await current();
 
@@ -90,5 +91,7 @@ export async function transcribeVoiceAudio(audio: Blob, cancellation?: AbortSign
   const text = typeof payload?.text === 'string' ? payload.text.trim() : '';
   if (text.length > 16000 || !text && !options?.freeOnly) throw new ApiError('No verified speech was received.', 422, {code: 'VOICE_TRANSCRIPTION_DENIED'});
   if (typeof payload?.language === 'string') options?.onLanguage?.(payload.language);
+  if (options?.onLines && Array.isArray(payload?.lines)) options.onLines((payload.lines as Array<{start: number; end: number; text: string} | null>)
+    .filter((line): line is {start: number; end: number; text: string} => !!line && Number.isFinite(line.start) && Number.isFinite(line.end) && line.end > line.start && typeof line.text === 'string'));
   return text;
 }

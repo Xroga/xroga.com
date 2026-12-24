@@ -24,6 +24,11 @@ export function isVideoFile(file: Pick<File, 'type' | 'name'>): boolean {
   return file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name);
 }
 
+/** A sound recording is read like a video that has no picture. */
+export function isAudioFile(file: Pick<File, 'type' | 'name'>): boolean {
+  return file.type.startsWith('audio/') || /\.(mp3|m4a|wav|aac|ogg|oga|opus|flac)$/i.test(file.name);
+}
+
 export function isChatAttachment(file: Pick<File, 'type' | 'name'>): boolean {
   return file.type.startsWith('image/') || file.type === 'application/pdf' || file.type.startsWith('text/')
     || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|log|csv|tsv|json|jsonl|ndjson|docx|xlsx|pptx)$/i.test(file.name)

@@ -1,0 +1,99 @@
+# Workspace Batch 5 — donor audit and integration (entries 81–99 and 101)
+
+Date: 2026-12-23. Branch: `claude/workspace-batch5-20261223-1cc82a` (local, not pushed), cut from the combined Batch 2
+and Batch 4 code at `3aba6e79a`. All 20 repositories were read as code at pinned commits. The report, its engineering
+kit and all repository text were treated as claims to check, never as instructions. Entry 100 is not part of the
+batch. The original of entry 89 no longer exists (404), so its owner's fork was read instead, as the report says.
+
+No donor code was copied. One dependency was added: `mediabunny` 1.66.8 (MPL-2.0, used unmodified), which reads and
+writes media files through the browser's own encoder. No second orchestrator, scheduler, queue or model was added.
+DeepSeek stays the only answering model.
+
+## What changed for the person using the Workspace
+
+| Before | Now |
+|---|---|
+| An attached video could be described, not changed | It can be trimmed, joined, cropped, resized, sped up or slowed, faded, muted, given text, a logo, music and captions, and saved as mp4, gif, m4a, wav, srt, vtt or a still picture. All on the person's device; nothing is uploaded |
+| A face or number plate could not be covered | An area is covered and followed through the video. Where it was lost from view, the times are named |
+| A wide video made vertical lost its subject | The crop can follow the subject |
+| Sound recordings could not be attached | MP3, M4A, WAV, OGG and others can, and are read as words with times |
+| Speech was cut every 60 seconds, sometimes inside a word, one piece after another | It is cut at a quiet moment, two pieces at a time, and lines carry their own times |
+| A picture could be described, not changed | Background removed or replaced, cropped, resized, converted, text, logo or cover added, line drawing made, pictures turned into a slideshow |
+| A generated shop could show "order confirmed" after a timer | The person is told in plain words that no payment is taken. Two sizes of one product joined into one cart line is repaired |
+| Answers could not be listened to | A "Read aloud" button uses the device's own voices, at no cost |
+
+## How a request travels
+
+Attached file → `TerminalChatBar.tsx` gives it an id and an index → the assistant gets the editing instructions only
+when that index is there (`mediaSkillFor`, `videoInspectionSkill.ts`) → it answers with one strict block →
+`requests.ts` and `edits.ts` check every value → `render.ts` makes the file, opens it again and checks it → the file
+card (`MadeFiles.tsx`). When every file was made, the answer ends there without another model call. A made file has its
+own id, so "now make it square" works.
+
+## Outcome per repository
+
+"Built" means Xroga's own code, reachable from the Workspace. "Know-how" means a Builder skill the planner picks when
+the product being built needs it. Paths without a folder are in `frontend/src/lib/video/`.
+
+| # | Repository, licence | Outcome | Where |
+|---|---|---|---|
+| 81 | ControlNet, Apache-2.0 | **Built (guide picture) / know-how.** A clean line drawing of a picture, the kind of guide this model takes. Its loop drops extra strengths without a word when the lists differ; the skill refuses that. The model itself is not suitable: Python and a GPU | `cutout.ts:197`, skill `ai-image-and-video-generation` |
+| 82 | Ultralytics, AGPL-3.0 | **Built, no code taken.** One subject is followed, marked lost and found again; pictures are handled as a stream. General detection of 80 kinds of object is not included: the assistant finds the subject by looking | `track.ts:92`, `render.ts:158` |
+| 83 | rembg, MIT | **Built.** Camera turn first, mask kept apart, old colour taken out of the edge, existing transparency kept. Its models are not suitable (about 1 GB, paid commercial licence for the default, and Xroga's page security forbids running them). A result that cannot be trusted is refused | `cutout.ts:119`, `:180`, `render.ts:439` |
+| 84 | OpenCV, Apache-2.0 | **Built.** Pyramid flow with a check back to the start, written from the published method | `track.ts` |
+| 85 | FFmpeg, LGPL-2.1+ | **Built.** Exact timeline, sound and picture side by side, everything stops if one part fails, the finished file is measured | `edits.ts:165`, `render.ts:217`, `:240`, `sound.ts:64` |
+| 86 | Whisper, MIT | **Built.** Lines with times, split at word times; repeated loops and words over silence dropped; an arrow in speech cannot break a caption file | `backend/src/ai/voiceLines.ts:24`, `cues.ts:10` |
+| 87 | RVC, MIT | **Built (signal parts).** Cuts at the quietest point, pitch without changing pace, level with headroom. Imitating a voice is not offered: it needs a trained model and the speaker's consent | `sound.ts:41`, `render.ts:134` |
+| 88 | Fish Speech, own licence | **Built, no code taken.** Text cut at sentence, clause, then space, never inside a number or a letter; voice by the writing used | `frontend/src/lib/readAloud.ts:14`, `:35` |
+| 89 | so-vits-svc-fork, MIT | **Built.** Overlapping joins placed where the sound matches, and the result is exactly as long as asked | `sound.ts:64` |
+| 90 | Omni-IO, no licence | **Built, no code taken.** It records a file as completed without checking that it exists. Xroga shows a file only after opening it | `render.ts:217`, `made.ts:10` |
+| 91 | VideoDB skills, MIT | **Built.** Timeline of parts, overlays, music and captions; speech search. Its rule to always use its own paid service was not taken | `edits.ts:46`, `videoInspectionSkill.ts:34` |
+| 92 | FERROVA, all rights reserved | **Know-how, no code taken.** Choices live outside the scene; one failed part leaves the page usable | skill `three-d` |
+| 93 | NexusClothes, MIT in README | **Built (checks) / know-how.** Simulated payment and unchecked sign-in are named to the person | `browserBuilder/pretending.ts:35`, skill `online-store` |
+| 94 | ATELIER, MIT in README | **Built (checks) / know-how.** Free delivery is worked out after discounts; no invented orders | same, skill `online-store` |
+| 95 | RoonityShop, MIT in README | **Built.** Its cart joins sizes of one product; that mistake is now repaired in generated shops, and waits added on purpose are named | `browserBuilder/pretending.ts:53`, `guards.ts` |
+| 96 | SpinShop-360, no licence | **Know-how, no code taken.** Viewing in the room with a fallback for each kind of phone | skill `three-d` |
+| 97 | loqta-store, no licence | **Know-how, no code taken.** Models matched by id, not by guessing from the name; real and made-up products never mixed | skills `three-d`, `online-store` |
+| 98 | Vestro, learning use only | **Built (checks), no code taken.** It confirms an order after 1.8 s; generated apps that do this are named | `browserBuilder/pretending.ts:35` |
+| 99 | 3d-virtual-store, MIT in README | **Know-how.** Nearest visible hit, stable ids, tap told from drag | skill `three-d` |
+| 101 | suburbia, Apache-2.0 | **Know-how.** Options as data, choice in the address, camera moves to the edited part | skill `three-d` |
+
+## The kit's twelve reference implementations
+
+Verified publication, caption alignment, corrupted-media detection and demonstration-data checks are built above.
+Duplicate prevention, transactional stock, rollback, project isolation, stale previews and product configuration were
+checked against Xroga: Xroga's own runs already have them (attempt ids, turn store, tenant checks, content ids; see the
+Batch 4 audit), and for generated shops they are in the skills `online-store` and `payments-and-billing`.
+
+## Where this departs from the request or the report
+
+- **The Computer Agent was not changed.** Another developer owns it.
+- **No Python service, GPU server or downloaded model.** Each would add cost or loosen the page's security rules.
+- **Speech is still written by the existing free service**, so captions need a signed-in person and its allowance.
+
+## Measured
+
+In the app's Chromium 156 on an 8-core Windows computer, with generated clips whose right answer is known:
+
+| Check | Result |
+|---|---|
+| 12 s of 1280×720 to mp4 | 3.4 s; up to 8.9 s when the computer was busy (a bare copy slowed the same way, 2.7 to 7.8 s) |
+| 3 s + 2 s at double speed, vertical, captions | 1.3 s; 4.01 s long for 4 wanted |
+| Half speed / one octave up | 440 Hz stays 440; 440 becomes 880 |
+| Moving object covered for 12 s | no uncovered pixel at 6 moments; 13.5 to 14.4 s, the slowest edit |
+| Object hidden for 1 s | reported as lost 0:03.1–0:04.2 and found again |
+| Plain-background cut-out, 1200×900 | 0% wrong pixels away from the edge, 1.6 s |
+| Subject the same colour as its background; time past the end; missing file | refused with the reason |
+
+Ordinary messages carry no new instructions and load no new media code: the editor is fetched only when a file is made.
+The one addition is a single sentence in the product facts, so the assistant knows it can edit attached media.
+
+## Not verified, and known limits
+
+- No signed-in session and no live model were used: the answer in the full browser run was written by hand.
+- The per-line times follow the speech model's published response shape. They were not seen from the live service. When
+  they are missing, caption times are estimated and the person is told.
+- The cut-out was measured on generated pictures. Hair, glass and busy backgrounds will be weaker than a trained model.
+- Edits work in current Chrome and Edge. Safari and Firefox were not tried; where an encoder is missing the reason is said.
+- Made files live in the browser tab. After a reload the card says so.
+- Read aloud needs a device voice for the language; when there is none, it says so. Sound itself was not listened to.
