@@ -32,6 +32,7 @@ import {
   executeComposioReadTool,
   listComposioToolkits,
   searchComposioTools,
+  type XrogaConnectSearchResult,
   type XrogaConnectTool,
   type XrogaConnectToolkit,
   connectWords,
@@ -302,7 +303,7 @@ function toolTokens(
     .filter(Boolean);
 }
 
-function isLocallyApprovedReadTool(
+export function isLocallyApprovedReadTool(
   tool: XrogaConnectTool,
 ): boolean {
   const tokens =
@@ -989,8 +990,14 @@ async function connectionOutcomeForToolkits(
   };
 }
 
+/** One read whose tool and arguments are already chosen, with a tool that was just found: every page of it when `all` is set. */
+export async function readChosen(input: { userId: string; tenantContext: TenantContext; useCase: string; found: XrogaConnectSearchResult; read: SingleRead & { all?: boolean }; signal?: AbortSignal }): Promise<BusinessReadOutcome> {
+  const got = await readOnce({ userId: input.userId, tenantContext: input.tenantContext, useCase: input.useCase, found: input.found, fixedSelection: input.read, signal: input.signal });
+  return got.status === 'done' ? { status: 'unavailable', message: 'This read cannot be made.' } : got;
+}
+
 /** A long result keeps its end as well: that is where the token of its next page is. */
-const headAndTail = (text: string, size: number) => text.length <= size ? text : `${text.slice(0, size * 3 / 4)}\n[the middle is left out here]\n${text.slice(-size / 4)}`;
+export const headAndTail = (text: string, size: number) => text.length <= size ? text : `${text.slice(0, size * 3 / 4)}\n[the middle is left out here]\n${text.slice(-size / 4)}`;
 
 /** One more read for the same request, chosen with what the earlier ones returned. */
 interface NextRead {
@@ -1085,12 +1092,14 @@ async function readOnce(
      * still be a connected, read-only one found by discovery, or the request is worked out from the start.
      */
     fixedSelection?: SingleRead & { all?: boolean };
+    /** What this server found for the same person moments ago, so that it is not looked for again. */
+    found?: XrogaConnectSearchResult;
     next?: NextRead;
   },
 ): Promise<OneRead> {
   const tenantContext=requireTenantContext(input.tenantContext),userId=input.userId;
   requireResourceOwner(tenantContext,userId);
-  input={userId,tenantContext,useCase:input.useCase,signal:input.signal,
+  input={userId,tenantContext,useCase:input.useCase,signal:input.signal,found:input.found && structuredClone(input.found),
     referenceEvidence:input.referenceEvidence && structuredClone(input.referenceEvidence),
     fixedSelection:input.next ? undefined : input.fixedSelection && structuredClone(input.fixedSelection),next:input.next && structuredClone(input.next)};
   const useCase =
@@ -1110,7 +1119,7 @@ async function readOnce(
     );
   }
 
-  const discovery =
+  const discovery = input.found ??
     await searchComposioTools(
       input.userId,
       {

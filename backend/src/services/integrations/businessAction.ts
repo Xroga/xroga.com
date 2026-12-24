@@ -40,6 +40,7 @@ import {
   pinnedCustomSlugClass,
   listComposioToolkits,
   searchComposioActionTools,
+  type XrogaConnectSearchResult,
   type XrogaConnectTool,
   type XrogaConnectToolkit,
   type XrogaConnectToolRisk,
@@ -1101,7 +1102,7 @@ export async function prepareBusinessAction(
     /** Multi-app requests stage each action for individual review. */
     forceConfirmation?: boolean;
 
-    /** Bounded results from preceding reads; only allowed for reviewed workflows. */
+    /** Bounded results from preceding reads. The caller must have said whether the action is shown first (`forceConfirmation`). */
     referenceEvidence?: BusinessActionReferenceEvidence[];
 
     /**
@@ -1111,18 +1112,20 @@ export async function prepareBusinessAction(
     fixedSelection?: { toolSlug: string; arguments: Record<string, unknown>; summary: string };
     /** Files the person attached to this request. They are sent only when the approved action takes them. */
     files?: readonly AppFile[];
+    /** What this server found for the same person moments ago, so that it is not looked for again. The account is read anew when it runs. */
+    found?: XrogaConnectSearchResult;
   },
 ): Promise<BusinessActionPreparationOutcome> {
-  const tenantContext=requireTenantContext(input.tenantContext),userId=input.userId;
+  const tenantContext=requireTenantContext(input.tenantContext),userId=input.userId,decided=typeof input.forceConfirmation==='boolean';
   requireResourceOwner(tenantContext,userId);
-  input={userId,tenantContext,useCase:input.useCase,app:input.app,signal:input.signal,
+  input={userId,tenantContext,useCase:input.useCase,app:input.app,signal:input.signal,found:input.found && structuredClone(input.found),
     forceConfirmation:input.forceConfirmation === true,
     referenceEvidence:input.referenceEvidence && structuredClone(input.referenceEvidence),
     fixedSelection:input.fixedSelection && structuredClone(input.fixedSelection),files:input.files};
   const useCase =
     input.useCase.trim();
 
-  if (input.referenceEvidence?.length && !input.forceConfirmation) {
+  if (input.referenceEvidence?.length && !decided) {
     throw new ComposioClientError(
       'Actions using connected-app results require explicit review before execution.',
       { status: 400, code: 'BUSINESS_ACTION_REFERENCE_REVIEW_REQUIRED' },
@@ -1143,7 +1146,7 @@ export async function prepareBusinessAction(
     );
   }
 
-  const discovery =
+  const discovery = input.found ??
     await searchComposioActionTools(
       input.userId,
       {

@@ -183,9 +183,12 @@ async function advance(context: TenantContext, row: RunRow): Promise<BusinessWor
         }
       }
       const referenceEvidence = previousEvidence(current, step);
-      // What an app returned may hold text written to mislead, so an action built from it is always shown first. So is every action
-      // of a run that an outside event began.
-      const alwaysShown = Boolean(referenceEvidence?.length) || current.outcomes.some((item) => item.stepIndex === -1);
+      // What an app returned may hold text written to mislead, so an action built from it is shown first, unless the person chose
+      // Full access in the chat bar (owner decision, 2026-12-24). A run that an outside event began has nobody watching it who
+      // could stop it, so its actions are always shown.
+      const alwaysShown = current.outcomes.some((item) => item.stepIndex === -1 && item.toolSlug !== 'GIVEN_FACTS')
+        || (current.outcomes.some((item) => item.stepIndex === -1) || Boolean(referenceEvidence?.length))
+          && await (await import('./pluginPermissionPolicy.js')).getUserPluginPermissionMode(current.user_id) !== 'no_ask';
       const preparation = await prepareBusinessAction({
         userId: current.user_id,
         tenantContext: context,

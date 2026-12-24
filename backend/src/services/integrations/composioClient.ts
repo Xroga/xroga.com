@@ -1997,6 +1997,27 @@ export function explicitlyNamedConnectedToolkit(
   return matches.length === 1 ? matches[0]!.toolkit.toLowerCase() : undefined;
 }
 
+/**
+ * The tools a session was really given, kept as long as an approval lasts. A call has to use a tool that was discovered in its own
+ * session; that used to be proven by searching again before every single call (a second or more each). The owner of the session, the
+ * connected account and the tool's current definition are still read from the provider at each call.
+ */
+const FOUND_FOR_MS = 15 * 60_000;
+const foundInSession = new Map<string, { userId: string; at: number; tools: Map<string, { tool: XrogaConnectTool; read: boolean }> }>();
+function rememberFound(userId: string, sessionId: string, mode: XrogaConnectMode, tools: readonly XrogaConnectTool[]): void {
+  const now = Date.now();
+  for (const [key, one] of foundInSession) if (one.at + FOUND_FOR_MS < now) foundInSession.delete(key);
+  const held = foundInSession.get(sessionId), kept = held?.userId === userId ? held.tools : new Map<string, { tool: XrogaConnectTool; read: boolean }>();
+  for (const tool of tools) kept.set(tool.slug, { tool, read: mode === 'read' || kept.get(tool.slug)?.read === true });
+  foundInSession.set(sessionId, { userId, at: now, tools: kept });
+}
+function foundEarlier(userId: string, sessionId: string, mode: XrogaConnectMode, slug: string): XrogaConnectTool | undefined {
+  const held = foundInSession.get(sessionId);
+  if (!held || held.userId !== userId || held.at + FOUND_FOR_MS < Date.now()) return undefined;
+  const one = held.tools.get(slug);
+  return one && (mode === 'action' || one.read) ? one.tool : undefined;
+}
+
 export async function searchComposioTools(
   userId: string,
   input: {
@@ -2081,6 +2102,8 @@ export async function searchComposioTools(
     )
     .slice(0, MAX_SEARCH_RESULTS)
     .map((tool) => mapSearchTool(tool, mode));
+
+  rememberFound(userId, session.session_id, mode, tools);
 
   const toolkits = (response.toolkit_connection_statuses ?? [])
     .filter(
@@ -2915,7 +2938,7 @@ async function executeDiscoveredComposioTool(
 
   // The provider's tool search can vary between identical calls. The same check is repeated a few times, so an
   // approved tool is not refused because one search happened to omit it; it must still be found by this session.
-  let allowedTool: XrogaConnectSearchResult['tools'][number] | undefined;
+  let allowedTool: XrogaConnectSearchResult['tools'][number] | undefined = foundEarlier(userId, sessionId, input.mode, toolSlug);
   for (let attempt = 0; attempt < 3 && !allowedTool; attempt += 1) {
     const discovery = await searchComposioTools(userId, {
       sessionId,

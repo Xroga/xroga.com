@@ -103,6 +103,8 @@ export function writtenPlanFor(prompt: string, worker: Worker, here: { connected
       return here.connected ? plan : { ...plan, dispatch: 'blocked', blockers: [worker.kind === 'computer' ? 'COMPUTER_NOT_CONNECTED' : 'BROWSER_NOT_CONNECTED'] } as SemanticRequestPlan;
     }
     case 'app': return worker.act ? needing(prompt, ['business.action']) : needing(prompt, ['business.read'], { semanticIntent: 'INVESTIGATE' });
+    // Something built and an app: the lead brings the two together.
+    case 'team': return needing(prompt, ['software.implement', 'business.read', 'business.action']);
     case 'apps': {
       const [first, ...others] = worker.search;
       return first ? needing(prompt, ['research.public-web', 'business.action'], { freshnessRequirement: 'PREFERRED', publicWebQuery: first, ...(others.length ? { publicWebQueries: others } : {}) })
@@ -152,7 +154,7 @@ export type Worker =
   | { kind: 'build'; skills: string[]; target?: { target: 'new' | 'earlier'; ref?: number } }
   | { kind: 'computer' | 'browser' | 'schedule' }
   | { kind: 'app'; act: boolean }
-  | { kind: 'apps'; search: string[] };
+  | { kind: 'apps'; search: string[] } | { kind: 'team' };
 
 const HAND_ON = '[[more]]';
 /** The chat's own word for "this has to be done on their computer or in their browser". Taken for an answer, it cancelled the lead that
@@ -175,6 +177,7 @@ export function workerIn(reply: string): Worker | false | undefined {
     case 'computer': case 'browser': case 'schedule': return { kind: name.toLowerCase() as 'computer' | 'browser' | 'schedule' };
     case 'app': return { kind: 'app', act: !/^read\b/i.test(rest) };
     case 'apps': return { kind: 'apps', search: searchesIn(rest) };
+    case 'team': return { kind: 'team' };
     case 'build': {
       const parts = rest.split(/[\s,:]+/).filter(Boolean);
       const first = parts[0]?.toLowerCase();

@@ -95,6 +95,8 @@ test('one message that needs a build and a connected app goes to the lead, whate
   assert.equal(needsTeam(both('business.read')), true);
   assert.equal(needsTeam(plan({ goalContract: { ...plan().goalContract, requiredCapabilities: ['software.implement'] } })), false);
   assert.equal(needsTeam(plan({ goalContract: { ...plan().goalContract, requiredCapabilities: ['business.action'] } })), false);
+  // Several steps in their apps are one piece of work for the server, not for the lead.
+  assert.equal(needsTeam(plan({ goalContract: { ...plan().goalContract, requiredCapabilities: ['business.read', 'business.action'] } })), false);
   assert.equal(needsTeam(plan()), false);
 });
 

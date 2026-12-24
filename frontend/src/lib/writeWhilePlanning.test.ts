@@ -207,12 +207,13 @@ test('every worker gets a valid contract, and the lead keeps only what is its ow
   for (const marker of ['[[more:search, a | b]]', '[[more:search]]', '[[more:report, a]]', '[[more:build new]]', '[[more:computer]]', '[[more:browser]]', '[[more:app read]]', '[[more:app do]]', '[[more:apps]]', '[[more:apps, a | b]]', '[[more:schedule]]']) {
     assert.doesNotThrow(() => goalContractSchema.parse(plan(marker).goalContract), marker);
   }
-  const free = (marker: string, files = false) => leadIsFree(plan(marker), files);
-  for (const marker of ['[[more:search, a]]', '[[more:build new]]', '[[more:schedule]]', '[[more:app do]]', '[[more:apps, a]]']) assert.equal(free(marker), true, marker);
-  for (const marker of ['[[more:computer]]', '[[more:browser]]', '[[more:apps]]']) assert.equal(free(marker), false, marker);
-  assert.equal(free('[[more:app do]]', true), false);
-  assert.equal(needsTeam(plan('[[more:apps]]')), true);
-  assert.equal(searchesThenActs(plan('[[more:apps, a]]')), true);
+  const free = (marker: string) => leadIsFree(plan(marker));
+  for (const marker of ['[[more:search, a]]', '[[more:build new]]', '[[more:schedule]]', '[[more:app do]]', '[[more:apps]]', '[[more:apps, a]]']) assert.equal(free(marker), true, marker);
+  for (const marker of ['[[more:computer]]', '[[more:browser]]', '[[more:team]]']) assert.equal(free(marker), false, marker);
+  assert.doesNotThrow(() => goalContractSchema.parse(plan('[[more:team]]').goalContract));
+  assert.equal(needsTeam(plan('[[more:team]]')), true);
+  // Work in their apps alone goes to the server, with or without a fact from the web.
+  for (const marker of ['[[more:apps]]', '[[more:apps, a]]']) { assert.equal(needsTeam(plan(marker)), false); assert.equal(searchesThenActs(plan(marker)), false); }
   // A thing for a program on the person's computer is never built here instead.
   assert.equal(requiresSoftwareExecution(plan('[[more:computer]]')), false);
   assert.deepEqual(plan('[[more:computer]]', false).blockers, ['COMPUTER_NOT_CONNECTED']);

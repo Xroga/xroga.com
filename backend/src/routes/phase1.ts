@@ -1,6 +1,6 @@
 import { beginChatRun, cancelChatRun, chatRunIds, replyFromBody, storeReplyIfClientGone as storeReply, type ChatReply } from './chatReplyPersistence.js';
 import { getSupabaseAdmin as getChatReplyDb } from '../config/supabase.js';
-import { readerPlaceRule } from '../ai/readerContext.js';
+import { readerInstruction, readerPlaceRule } from '../ai/readerContext.js';
 import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
 import { publicWorkspaceResearchAnswer } from '../ai/researchAnswer.js';
 import {readModelResult} from '../services/integrations/modelResult.js';
@@ -77,6 +77,7 @@ import {
 import { appFileAddress, type ReceivedFile } from '../services/integrations/appFiles.js';
 
 import { appStepsIn, talkText, tellRead } from '../services/integrations/appSteps.js';
+import { workInApps, type AppWork } from '../services/integrations/appWork.js';
 
 import { connectionCardMarkdown } from '../services/integrations/businessConnectionUi.js';
 
@@ -279,6 +280,18 @@ async function businessWorkflowProgressMarkdown(context: ReturnType<typeof requi
   }
   parts.push(`[Open workflow](/dashboard/workflows/${encodeURIComponent(run.id)}) · Workflow ID: ${run.id}`);
   return parts.join('\n\n').replace(/^(- .*)\n\n(?=- )/gm, '$1\n');
+}
+
+/** The answer of work done in connected apps, with a card for everything that only the person can settle. */
+function appWorkMarkdown(task: string, work: AppWork): string {
+  return [
+    work.answer + downloadLines(work.files),
+    ...work.waiting.map((one) => `${one.summary}: nothing has been changed yet. [Review action](${toolUiLink({
+      version: 1, type: 'confirmation_required', task, title: 'Confirm external action', message: 'Review this connected-app action before Xroga executes it.',
+      confirmationId: one.id, summary: one.summary, toolkit: one.toolkit, risk: one.risk, expiresAt: one.expiresAt,
+    })})`),
+    ...work.connect.map((one) => connectionCardMarkdown({ ...one, task })),
+  ].join('\n\n');
 }
 
 /** The person's own files, as untrusted data for the choice of what to look up in an app. */
@@ -833,6 +846,41 @@ router.post(
        * own approval. What an app returned is handed to the next step as data, never as an instruction, and an action built
        * from it is always shown to the person before it runs.
        */
+      /*
+       * With Full access chosen in the chat bar the model does the whole job itself, with the tools of the person's apps
+       * (appWork.ts). Nobody is asked except about money and keys. The person sees each step, and Stop ends it.
+       */
+      if (requiresBusinessAction && await getUserPluginPermissionMode(userId) === 'no_ask') {
+        const context = requireTenantContext(req.tenantContext), run = chatRunIds(req.body), leaving = new AbortController();
+        detached = run ? beginChatRun(userId, run.assistantMessageId) : null;
+        // Without a saved message nobody would ever see the rest, so closing the connection is a stop, as for an answer.
+        const onClose = () => { if (!res.writableFinished) leaving.abort(); };
+        if (!detached) res.once('close', onClose);
+        const signal = detached?.signal ?? leaving.signal;
+        let work: AppWork;
+        try {
+          const given = attachments?.length ? await (await import('../services/integrations/appFiles.js')).attachedFiles(attachments) : undefined;
+          work = await workInApps({ context, request: message.trim(), talk: talkText(history), reader: readerInstruction(req.body?.reader), signal,
+            ...(given ? { files: given, filesText: (await attachedEvidence(attachments, message))?.[0]?.data } : {}) });
+        } catch (error) {
+          if (signal.aborted) return res.status(499).json({ error: 'Stopped', code: 'CANCELLED' });
+          throw businessRuntimeFailure(error, 'Xroga could not finish this work in your connected apps.');
+        } finally { res.off('close', onClose); detached?.finish(); }
+        const body = {
+          response: appWorkMarkdown(message.trim(), work),
+          intent: work.waiting.length ? 'business_action_confirmation_required' : work.connect.length ? 'business_action_connection_required' : 'business_action_completed',
+          usage: usageToTokenUsage(await getUsage(userId)),
+          webSources: [],
+          engine: 'xroga',
+          businessAction: true,
+          ...(work.done.length ? { businessActionCompleted: true } : {}),
+          ...(work.waiting.length ? { businessActionConfirmationRequired: true, businessActionConfirmationId: work.waiting[0]!.id } : {}),
+          ...(work.connect.length ? { connectRequired: true, connectToolkit: work.connect[0]!.candidates[0]?.toolkit } : {}),
+        };
+        await storeReplyIfClientGone(req, res, replyFromBody(body, false), false);
+        return res.json(body);
+      }
+
       let single: { stop: () => void; prepared: ReturnType<typeof prepareBusinessAction> } | undefined;
       if (requiresBusinessAction) {
         const context = requireTenantContext(req.tenantContext);
@@ -856,7 +904,7 @@ router.post(
           split?.publicFacts.length ? (await import('../ai/subAgentService.js')).searchesFor(split.publicFacts, { context, userId }).catch(orNothing) : null,
           split?.readsFiles && files ? attachedEvidence(attachments, message).then((found) => found?.[0]?.data) : undefined,
         ]);
-        // Web findings, files and the conversation can hold anybody's text, so they are data, and each action made with them is shown first.
+        // Web findings, files and the conversation can hold anybody's text, so they are data. An action made with them is shown first.
         const known = [facts && `Found on the public web:\n${facts}`, split?.needsTalk && `Earlier in this conversation:\n${talk}`, written && `Written in the attached files:\n${written}`].filter(Boolean).join('\n\n');
         if (split && (split.steps.length > 1 || split.steps[0]!.kind === 'read' || known || split.rest)) {
           single?.stop();
