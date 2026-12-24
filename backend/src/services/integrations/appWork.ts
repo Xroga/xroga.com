@@ -16,6 +16,7 @@ import { isTerminalModelFailure } from '../../ai/providerRuntime.js';
 import { retryProviderRefusal } from '../../ai/providerRefusalRetry.js';
 import { connectedAppLabel, filterPartial, gatePartial, startProgressStep } from '../../ai/progressChannel.js';
 import { extractJson } from '../../ai/black-hole/structuredOutput.js';
+import { parseExactJson } from './exactJson.js';
 import { withoutHiddenText } from '../../ai/hiddenText.js';
 import { todayRule } from '../../ai/answerMoment.js';
 import { firstWordRace, SHORT_CALL_STALL_MS } from '../../workers/stallRace.js';
@@ -83,9 +84,18 @@ export interface AppWork {
 const record = (value: unknown): Record<string, unknown> | undefined => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined);
 const text = (value: unknown, size: number): string => (typeof value === 'string' ? value.trim().slice(0, size) : '');
 
-/** The work a reply asks for, or null when the reply is the answer to the person. */
-export function readWork(reply: string): Reply | null {
-  const said = record(extractJson(reply));
+const plain = (value: string): string => value.replace(/[\\\s]+/g, '');
+/**
+ * The work a reply asks for, or null when the reply is the answer to the person. It has to be the end of the reply, and not a copy of
+ * something in `given`: an answer that quotes an email with such an instruction in it must never carry that instruction out.
+ */
+export function readWork(reply: string, given: readonly string[] = []): Reply | null {
+  const body = reply.trim().replace(/\s*```$/, ''), start = body.search(/\{\s*"(?:say|calls|find|search|final)"\s*:/);
+  if (start < 0) return null;
+  const written = body.slice(start);
+  let said: Record<string, unknown> | undefined;
+  try { said = record(parseExactJson(written)); } catch { return null; }
+  if (given.some((one) => plain(one).includes(plain(written)))) return null;
   if (!said || !['calls', 'find', 'search'].some((key) => Array.isArray(said[key])) && !(typeof said.say === 'string' || typeof said.final === 'string')) return null;
   const list = (key: string) => (Array.isArray(said[key]) ? (said[key] as unknown[]) : []);
   return {
@@ -283,7 +293,7 @@ export async function workInApps(input: {
       return work;
     }
     messages.push({ role: 'assistant', content: reply });
-    let wanted = readWork(reply);
+    let wanted = readWork(reply, messages.slice(1, -1).filter((one) => one.role === 'user').map((one) => String(one.content)));
     // Work that asks for nothing is the answer in the wrong form.
     const idle = wanted && !wanted.calls.length && !wanted.find.length && !wanted.search.length ? wanted.final || wanted.say : '';
     if (idle) wanted = null;

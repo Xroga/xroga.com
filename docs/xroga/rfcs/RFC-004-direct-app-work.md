@@ -36,6 +36,11 @@ A run that an outside event started (an automation) still asks, because nobody i
 **Risk that the owner accepted:** text in an email or a page can try to mislead the model, and in this mode a change made from it is no
 longer shown first. What remains against it: such text is marked as data in every turn and the model is told not to follow it; the
 account, the action class and money and keys are checked by server code; each step is visible and can be stopped.
+Work is read only from the end of a reply and never when it is a copy of what an app returned, so quoting an email cannot start an action.
+
+The automated security review of 18d454008 rates this risk high and suggests asking before sends, shares, deletes and permission changes
+once outside text is in the conversation. It was not built, because it is the question the owner decided. Should the owner want it, the
+place is the `runsWithoutAsking` check in `appWork.ts` and `alwaysShown` in `businessWorkflowRuns.ts`.
 
 ## Measured with the real model (made-up tools and data, one second per app call)
 
