@@ -4,8 +4,9 @@
  */
 import type { BuildFiles } from '../browserBuilder/loop';
 import type { ModelInfo } from './modelFile';
+import { RESTORE, type Range } from './squeeze';
 
-export interface HeldModel { name: string; info: ModelInfo; packed?: string[]; plain: boolean }
+export interface HeldModel { name: string; info: ModelInfo; packed?: string[]; plain: boolean; /** How its numbers were put in order, to be undone on loading. */ ranges?: Range[] }
 /** Models read in this page. Nothing is stored: a build keeps its own copy, and before that the file is attached again. */
 const held = new Map<string, HeldModel>();
 
@@ -22,12 +23,12 @@ function modelFiles(model: HeldModel, path: string): BuildFiles {
   const more = pieces.slice(1).map((piece, index) => [`${folder}${model.name}-${index + 2}.js`, `// 3D model ${text(info.file)}, piece ${index + 2}. Written by Xroga and kept whole: never rewrite it.\nexport default "${piece}";\n`] as const);
   const head = `// 3D model ${text(info.file)}: parts ${text(names.slice(0, 60))}, materials ${text(info.materials.slice(0, 40).map((item) => item.name))}. Written by Xroga and kept whole: import { loadModel, modelUrl, parts, materials, animations } from it, and never rewrite it.\n`;
   return Object.fromEntries([[path, `${head}${more.map((_, index) => `import piece${index + 2} from './${model.name}-${index + 2}.js';\n`).join('')}const parts = ${text(names)};\nconst names = ${text(info.names)};\nconst materials = ${text(info.materials.map((item) => item.name))};\nconst animations = ${text(info.animations.map((item) => item.name))};\nconst packed = "${pieces[0]}"${more.map((_, index) => ` + piece${index + 2}`).join('')};
-let held, address;
+${model.ranges?.length ? `const order = ${text(model.ranges)};\n/** Puts the numbers back as they were in the file. */\n${RESTORE}\n` : ''}let held, address;
 /** The file's bytes, unpacked once. */
 function loadModel() {
   return (held = held || (async () => {
     const bytes = Uint8Array.from(atob(packed), (c) => c.charCodeAt(0));
-    return ${plain ? 'bytes.buffer' : "await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()"};
+    ${model.ranges?.length ? 'const file =' : 'return'} ${plain ? 'bytes.buffer' : "await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()"};${model.ranges?.length ? '\n    return restore(new Uint8Array(file), order).buffer;' : ''}
   })());
 }
 /** An address for loaders that want one. */

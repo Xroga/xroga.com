@@ -5,7 +5,8 @@ import { isChatAttachment, readyToSend } from '../chatUploads';
 import { staticProblems } from '../browserBuilder/guards';
 import { withoutRows } from '../browserBuilder/modelSteps';
 import { XROGA_3D } from '../browserBuilder/helpers3d';
-import { readAttachedModel, withSmallerPictures } from './attached';
+import { readAttachedModel } from './attached';
+import { withSmallerPictures } from './fit';
 import { describeModel, openGlb, readModel } from './modelFile';
 import { withModels } from './modelModule';
 import { touching } from './touching';
@@ -154,13 +155,13 @@ test('a name the model does not have is a problem to mend, and its real names ar
 
 test('pictures are made smaller and the shapes stay as they were', async () => {
   const picture = new Uint8Array(5_001).fill(7), model = glb(chair(), {}, picture);
-  const smaller = (await withSmallerPictures(model, 512, async () => new Uint8Array(101).fill(9)))!;
+  const smaller = (await withSmallerPictures(model, 512, async () => ({ bytes: new Uint8Array(101).fill(9), type: 'image/jpeg' })))!;
   assert.ok(smaller.length < model.length - 4_800);
   assert.equal(new DataView(smaller.buffer).getUint32(8, true), smaller.length);
   const before = readModel(model, 'a.glb'), after = readModel(smaller, 'a.glb');
   assert.deepEqual([after.parts, after.size, after.problems], [before.parts, before.size, []]);
   assert.equal(after.textures[0]!.bytes, 101);
-  assert.equal(await withSmallerPictures(glb(chair()), 512), undefined);
+  assert.equal(await withSmallerPictures(glb(chair()), 512, async () => undefined), undefined);
   assert.ok(openGlb(smaller).binary);
 });
 
