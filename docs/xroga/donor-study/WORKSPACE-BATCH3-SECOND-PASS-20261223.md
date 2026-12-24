@@ -260,3 +260,20 @@ The owner asked whether each message reaches the model, and for no planner, an i
 Routing with the real model: 17 of 17 cases right, in English, Hindi and Urdu, among them "build muscle", "kitchen blender" and "Open Blender".
 First words came after 4 to 31 seconds with six requests at once; the provider holds requests, so 5 seconds is not certain.
 Not tried signed in, and the button was not looked at in a browser.
+
+## Closing check of batch 3, 2026-12-24
+
+Every module built for batch 3 is reached from the running API or website (imports followed from `backend/src/index.ts` and the pages).
+One gap was found: a person could add an MCP server of their own, but its tools reached only the browser extension, never the chat.
+
+- With Full access, the chat now offers them (`appWork.ts`): only tools whose exact definition the person approved. Reads run; every change shows
+  its card first, as the review page promises. Not live. In the other permission modes the chat does not offer them yet.
+- `XROGA_CUSTOM_MCP_EXECUTION` is not set in production, so nothing of a custom server runs anywhere. Its RFC asks for a security review first.
+  Turning it on is the owner's decision. The table it needs exists.
+
+Work of the other developers (branch `claude/elastic-ptolemy-912854`: Composio apps and batch 2; it left this line on 2026-12-15 and is not live):
+
+- 202 commits there and 461 here since then; a trial merge gives 25 conflicts in code outside the extension, most in connected apps and the planner.
+- Built on both sides: splitting a request over several apps, reading then acting, app choice by the model, and saved permissions that
+  production could not read. Only there: connecting an own HTTP API, Reconnect, plain read results. Not rebuilt here.
+- Both sides have an RFC-004: here `RFC-004-direct-app-work.md`, there `RFC-004-custom-api-connect.md`. One needs a new number at the merge.
