@@ -166,6 +166,10 @@ function checkDrawing(drawing, kinds) {
     if (before[edge.target].indexOf(edge.source) < 0) before[edge.target].push(edge.source);
     if (own.call(kinds, nodes[edge.source].type) && kinds[nodes[edge.source].type].choice && !edge.sourceHandle) say(edge.source, 'A line from a choice does not say which answer it is for');
   });
+  // A step left lying beside the drawing would run too, and really send or pay.
+  if ((drawing.edges || []).length) Object.keys(nodes).forEach(function (id) {
+    if (!drawing.edges.some(function (edge) { return edge.source === id || edge.target === id; })) say(id, 'No line leads to or from this step');
+  });
   var above = {}, visit = function (id, path) {
     if (path.indexOf(id) >= 0) { say(id, 'The lines go round in a circle: ' + path.slice(path.indexOf(id)).concat(id).join(' > ')); return {}; }
     if (above[id]) return above[id];

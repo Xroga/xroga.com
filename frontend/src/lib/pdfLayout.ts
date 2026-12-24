@@ -7,7 +7,8 @@
 export interface Item { str: string; width?: number; transform: number[] }
 export interface Line { text: string; size: number; /** Where each cell begins. */ at: number[] }
 
-const clean = (text: string) => text.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/[^\S\n]+/g, ' ').trim();
+/** Letters set as one piece (ﬁ, ﬂ) are the letters they stand for: nobody searches for the piece. A hyphen that shows only at a line's end is kept for joining the lines. */
+const clean = (text: string) => text.replace(/[\uFB00-\uFB06]/g, (one) => one.normalize('NFKC')).replace(/\u00AD(?=\S)/g, '').replace(/[\u200B\u2060\uFEFF]/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/[^\S\n]+/g, ' ').trim();
 
 /** The lines of a page in the order the file gives them. Words set far apart on one line are cells, and stay apart. */
 export function linesOf(items: readonly Item[]): Line[] {
@@ -35,6 +36,26 @@ export function linesOf(items: readonly Item[]): Line[] {
 }
 
 const cells = (line: Line) => line.text.split(' | ');
+
+/**
+ * A cell whose words did not fit went on below, in its own column. It is put back into its row, or the table would end
+ * there. Only when the words themselves show that they go on: a small letter first, or an open end before them. A list set
+ * in one column of a table stays a list.
+ */
+function wholeCells(lines: readonly Line[]): Line[] {
+  const out: Line[] = [];
+  for (const line of lines) {
+    const row = out.at(-1), held = row ? cells(row) : [];
+    const column = row && line.at.length === 1 && held.length > 1 && held.length === row.at.length ? row.at.findIndex((x) => Math.abs(x - line.at[0]!) <= 2) : -1;
+    const before = held[column] ?? '';
+    const goesOn = column > 0 && Math.abs(row!.size - line.size) < 0.6 && before.length >= 12 && /\s/.test(before) && !/[.!?:。]$/.test(before)
+      && (/^\p{Ll}/u.test(line.text) || /[-\u00AD,(\/&]$|\b(?:and|or|of|the|to|for|with|in)$/i.test(before));
+    if (!goesOn) { out.push(line); continue; }
+    held[column] = /\p{L}\u00AD$/u.test(before) ? before.slice(0, -1) + line.text : /\p{L}-$/u.test(before) ? before + line.text : `${before} ${line.text}`;
+    out[out.length - 1] = { ...row!, text: held.join(' | ') };
+  }
+  return out;
+}
 
 /** Two columns of prose the file gives row by row are read one after the other. A table with two columns stays a table. */
 export function columnsApart(lines: readonly Line[]): Line[] {
@@ -81,7 +102,7 @@ function withoutLineNumbers(pages: ReadonlyArray<readonly Line[] | undefined>): 
 
 /** The text of all pages. `undefined` stands for a page that gave nothing. */
 export function pagesText(given: ReadonlyArray<readonly Line[] | undefined>): { pages: Array<string | undefined>; every: string[] } {
-  const pages = withoutLineNumbers(given).map((lines) => (lines?.length ? columnsApart(lines) : undefined));
+  const pages = withoutLineNumbers(given).map((lines) => (lines?.length ? wholeCells(columnsApart(lines)) : undefined));
   const full = pages.filter((lines) => lines !== undefined);
 
   // A line at the top or bottom of most pages is the page's frame. It is said once and not between two halves of a sentence.
@@ -129,8 +150,8 @@ export function pagesText(given: ReadonlyArray<readonly Line[] | undefined>): { 
       // A heading set over two lines is one heading.
       if (big && last?.startsWith('#') && before && Math.abs(before.size - line.size) < 0.6 && last.length + line.text.length < 200) { text[text.length - 1] = `${last} ${line.text}`; return; }
       // A word broken at the end of a line is whole again when the paper writes it whole elsewhere, or no hyphen can be meant.
-      const broken = !big && last && !last.startsWith('#') && /(\p{L}{2,})-$/u.exec(last), rest = /^\p{Ll}+/u.exec(line.text)?.[0];
-      if (broken && rest && words.has((broken[1]! + rest).toLowerCase())) {
+      const broken = !big && last && !last.startsWith('#') && /(\p{L}{2,})[-\u00AD]$/u.exec(last), rest = /^\p{Ll}+/u.exec(line.text)?.[0];
+      if (broken && rest && (last!.endsWith('\u00AD') || words.has((broken[1]! + rest).toLowerCase()))) {
         const [head, ...tail] = line.text.split(' ');
         text[text.length - 1] = last!.slice(0, -1) + head!;
         if (tail.length) text.push(tail.join(' '));
@@ -138,7 +159,7 @@ export function pagesText(given: ReadonlyArray<readonly Line[] | undefined>): { 
       }
       text.push(big ? `${index === 0 && line.size >= largest * 0.97 && opening.includes(line) && !text.some((one) => one.startsWith('# ')) ? '#' : '##'} ${line.text}` : line.text);
     });
-    return text.join('\n') || undefined;
+    return text.join('\n').replace(/\u00AD/g, '-') || undefined;
   });
   return { pages: out, every };
 }

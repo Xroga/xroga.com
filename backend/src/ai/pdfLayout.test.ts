@@ -65,3 +65,18 @@ test('the line numbers of a manuscript are left out, and a table that counts its
   const table = page('Some words first.', ...Array.from({ length: 12 }, (_, n) => [String(n + 1), 'thing ' + letter(n)]), 'And after.');
   assert.match(read(table).pages[0]!, /\n12 \| thing la\n/);
 });
+
+test('letters set as one piece and hidden hyphens do not hide a word', () => {
+  const { pages } = read(page('An ef\uFB01cient \uFB02ow of co\u00ADoperation in the bio\u00AD', 'mass of the well-', 'known lake'), page('x'));
+  assert.equal(pages[0], 'An efficient flow of cooperation in the biomass\nof the well-\nknown lake');
+  assert.ok(relevantPassages(pages[0]!, 'efficient biomass', 500).includes('efficient'));
+});
+
+test('a cell that went on below is one cell, and the table goes on; a list in a column stays a list', () => {
+  const table = (...more: Item[]) => [...page(['Part', 'What it is for', 'Price'], ['Pump', 'Moves the cooling water', '40'], [''], ['Fan', 'Cools', '9']).filter((one) => one.str), ...more];
+  const sorted = (items: Item[]) => items.sort((a, b) => b.transform[5]! - a.transform[5]! || a.transform[4]! - b.transform[4]!);
+  assert.equal(read(sorted(table(item('through the engine', 200, 672))))
+    .pages[0], 'Part | What it is for | Price\nPump | Moves the cooling water through the engine | 40\nFan | Cools | 9');
+  assert.equal(read(sorted(table(item('Second use', 200, 672)))).pages[0], 'Part | What it is for | Price\nPump | Moves the cooling water | 40\nSecond use\nFan | Cools | 9');
+  assert.equal(read(page(['Fruit', 'apple']).concat(item('pear', 200, 686))).pages[0], 'Fruit | apple\npear');
+});
