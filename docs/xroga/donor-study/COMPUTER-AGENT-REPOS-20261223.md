@@ -215,3 +215,26 @@ The owner compared the chair of the afternoon with the ones of the evening. Same
 
 Open: with effort high the last reply was unusable twice (6,982 thinking tokens, 176 s); its text was not kept, so the cause is not known.
 None of this has run with the live model yet.
+
+## 2026-12-24: read further, and what live jobs showed
+
+Still not read in full: about 14,700 lines of five repositories were downloaded and their relevant parts read. No code was copied.
+
+| Repository | Read this time | Result |
+|---|---|---|
+| UFO | Excel, Word and PowerPoint clients, control receiver, evaluation agent (by function) | Nothing taken: they set a font, insert a table, save. The Office skill and the new checker do more |
+| WindowsAgentArena | document, slide, table, picture and media evaluators (by function) | The idea of judging the saved file is what `officecheck` does; its checks compare with a known answer, which a person's task does not have |
+| ayon-blender | camera key, frame range, resolution, render path, compositor input validators | Facts: Blender 5 has no `action.fcurves`; Unreal moves a camera's first key to frame 0 |
+| freemocap | One Euro filter | Fact: how to steady tracked movement |
+| FlaUI | video recorder, pointer interpolation | Nothing taken: recording the screen is not part of a task yet |
+| OpenTimelineIO | round trips run here | Fact: `.xml` and `.otio` keep an edit whole, `.edl` lost 48 of 240 frames around a transition |
+| OpenColorIO | the need, measured in Blender 5.3 | Fact: AgX shows #FF5500 as #D7602A, Standard shows it exactly |
+
+Built here, not copied: `officecheck.ps1` and `officecheck.py` (19 files, same lines from both), `mostly buried` in `scenecheck.py`.
+
+| Defect seen live | Cause | Correction |
+|---|---|---|
+| A good robot animation got 8 "comes apart" faults and was pushed to slow thinking | The same two parts were stored under two names when they crossed in x | One name for a pair; parts held through others are not reported |
+| 40 s to measure 1,194 parts | Plain Python loops | NumPy and one shared tree: 7 s, same findings |
+| A 66 minute job ended with an empty message | One invisible character counted as an answer | An answer needs a letter, a number or a symbol |
+| A launch pack stopped after 2 minutes with the end of a command as its answer (twice) | The provider delivered only the end of a short reply: 117 tokens written, 95 characters received | Recognised by brackets that close and never opened; the model is asked again |
