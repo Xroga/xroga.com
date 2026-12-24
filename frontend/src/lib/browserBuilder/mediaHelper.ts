@@ -148,6 +148,9 @@ function createJobs(service, options) {
   var read = function (id) { var text = kept ? kept.getItem(prefix + id) : memory[id]; return text ? JSON.parse(text) : null; };
   var write = function (job) { var text = JSON.stringify(job); if (kept) kept.setItem(prefix + job.id, text); else memory[job.id] = text; if (o.onChange) o.onChange(JSON.parse(text)); return job; };
   var OVER = { done: 1, failed: 1, stopped: 1 };
+  // Services say the same thing in many words; a finished job must not be followed for ever because it said "succeeded".
+  var WORDS = { done: 'done success succeed succeeded successful complete completed finished ready', failed: 'failed fail failure error errored rejected expired timeout timed_out moderated', stopped: 'stopped stop cancelled canceled aborted' };
+  var said = function (seen) { var word = String((seen && seen.status) || '').trim().toLowerCase().replace(/[\s-]+/g, '_'); return Object.keys(WORDS).filter(function (name) { return WORDS[name].split(' ').indexOf(word) >= 0; })[0] || word; };
   /** The first ending stands. Whatever is heard later is not taken. */
   var end = function (id, status, more) { var job = read(id); if (!job || OVER[job.status]) return job; return write(Object.assign(job, { status: status, ended: Date.now() }, more)); };
   var pause = function (ms) { return new Promise(function (done) { setTimeout(done, ms); }); };
@@ -165,8 +168,9 @@ function createJobs(service, options) {
         if (misses >= (o.misses || 20)) throw Object.assign(new Error('The service cannot be reached. The job may still be running; call run again to go on.'), { job: read(id) });
         await pause(Math.min(every * Math.pow(1.5, misses), 30000)); continue;
       }
-      if (seen.status === 'done') return end(id, 'done', { output: seen.output, progress: 1 });
-      if (seen.status === 'failed' || seen.status === 'stopped') return end(id, seen.status, { error: seen.error || '' });
+      var word = said(seen);
+      if (word === 'done') return end(id, 'done', { output: seen.output, progress: 1 });
+      if (word === 'failed' || word === 'stopped') return end(id, word, { error: seen.error || '' });
       job = read(id);
       if (job && !OVER[job.status] && seen.progress !== undefined && !(seen.progress < job.progress)) write(Object.assign(job, { progress: seen.progress }));
       await pause(every);
@@ -202,8 +206,9 @@ function createJobs(service, options) {
     heard: function (id, seen) {
       var job = read(id);
       if (!job || OVER[job.status]) return false;
-      if (seen.status === 'done') end(id, 'done', { output: seen.output, progress: 1 });
-      else if (seen.status === 'failed' || seen.status === 'stopped') end(id, seen.status, { error: seen.error || '' });
+      var word = said(seen);
+      if (word === 'done') end(id, 'done', { output: seen.output, progress: 1 });
+      else if (word === 'failed' || word === 'stopped') end(id, word, { error: seen.error || '' });
       else if (seen.progress > job.progress) write(Object.assign(job, { progress: seen.progress }));
       return true;
     },

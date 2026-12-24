@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { MAX_ACTIVE_ITEMS, memoryItemSchema, memoryPatchSchema, refuseSecret } from '../ai/userMemory.js';
+import { MAX_ACTIVE_ITEMS, memoryItemSchema, memoryPatchSchema, refuseSecret, sameNote } from '../ai/userMemory.js';
 import { listMemory, memoryEnabled } from '../ai/userMemoryStore.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import { getTenantSupabaseAdmin } from '../security/serviceRoleGuard.js';
@@ -32,7 +32,9 @@ router.post('/', async (req: AuthRequest, res) => {
   if (refused) return res.status(422).json({ error: refused });
   try {
     const context = tenant(req);
-    if ((await listMemory(context)).length >= MAX_ACTIVE_ITEMS) return res.status(409).json({ error: `You can keep up to ${MAX_ACTIVE_ITEMS} notes. Delete one to add another.` });
+    const items = await listMemory(context), there = sameNote(items, parsed.data.text);
+    if (there) return res.json(there);
+    if (items.length >= MAX_ACTIVE_ITEMS) return res.status(409).json({ error: `You can keep up to ${MAX_ACTIVE_ITEMS} notes. Delete one to add another.` });
     const { data, error } = await getTenantSupabaseAdmin(context).from('user_memory_items').insert({ ...parsed.data, user_id: context.userId, source: 'user' }).select(COLUMNS).single();
     if (error) throw error;
     return res.status(201).json(data);

@@ -129,3 +129,11 @@ test('a made picture carries its recipe, and one from another tool gives what it
   assert.equal(await readRecipe(new Blob(['not a picture'])), null);
   await assert.rejects(withRecipe(new Blob(['jpeg']), {}), /Only a PNG/);
 });
+
+test('a job ends in whatever words the service has for it, and a word nobody knows is still working', async () => {
+  for (const [word, ends] of [['succeeded', 'done'], ['COMPLETED', 'done'], ['Canceled', 'stopped'], ['timed-out', 'failed']]) {
+    const heard = ['in_queue', 'warming up', word];
+    const jobs = media.createJobs({ start: () => 'x', look: () => ({ status: heard.shift(), output: 'film' }) }, { storage: null, everyMs: 1 });
+    assert.equal((await jobs.run('a', 1)).status, ends, word);
+  }
+});

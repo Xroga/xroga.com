@@ -295,10 +295,20 @@ export function rewrite(content: string, path: string, rule: Rule): Rewritten | 
         continue;
       }
       const lead = /^[ \t]*/.exec(content.slice(content.lastIndexOf('\n', start - 1) + 1))![0];
-      out += content.slice(copied, start) + filled(found.held, lead);
+      const becomes = filled(found.held, lead);
+      out += content.slice(copied, start) + becomes;
       copied = end;
       count++;
+      const before = tokens[at - 1]?.text ?? '', after = tokens[found.end]?.text ?? '';
       at = found.end;
+      if (becomes.trim()) continue;
+      // An item taken out of a list takes its comma along: `[, 1]` would be a hole, which is another value.
+      if (/^[([{,]$/.test(before) && after === ',' && at < to && !content.slice(end, tokens[at]!.start).trim()) copied = tokens[at++]!.end;
+      else if (before === ',' && /^[)\]}]$/.test(after)) out = out.replace(/,\s*$/, path.endsWith('.py') ? ',' : '');
+      // And a line that held nothing else goes as a whole.
+      const row = /(?:^|\n)[ \t]*$/.exec(out), rest = /^[ \t]*(\r?\n|$)/.exec(content.slice(copied));
+      if (row && rest) { if (rest[1]) { out = out.replace(/[ \t]*$/, ''); copied += rest[0].length; } }
+      else if (copied > end) copied += /^[ \t]*/.exec(content.slice(copied))![0].length;
     }
     return out + content.slice(copied, tokens[to - 1]!.end);
   };

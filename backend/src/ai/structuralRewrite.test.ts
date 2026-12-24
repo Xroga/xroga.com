@@ -127,3 +127,13 @@ test('a captured name can be written another way, and several lines move to wher
   const wrong = rewrite('f(a);', 'a.ts', rule('let $B = shouting $A\n<<<<<<< SEARCH\nf($A);\n=======\n$B;\n>>>>>>> REPLACE\n'));
   assert.ok('problem' in wrong && /not understood/.test(wrong.problem));
 });
+
+test('what is taken out of a list leaves no hole, and a line it stood on alone goes with it', () => {
+  const out = (source: string, search: string, path = 'a.ts') => { const done = rewrite(source, path, { search, replace: '' }); assert.ok('content' in done); return done.content; };
+  assert.equal(out('[old(), 1]; [1, old(), 2]; [1, old()]; [old()]; [old(), old()]; f(a, old());', 'old()'), '[1]; [1, 2]; [1]; []; []; f(a);');
+  assert.equal(out('[1, old(), old()]', 'old()'), '[1]');
+  assert.equal(out('const z = [\n  one,\n  old(),\n  two,\n  old()\n];\n', 'old()'), 'const z = [\n  one,\n  two\n];\n');
+  assert.equal(out('a();\n  old();\nb();\n', 'old();'), 'a();\nb();\n');
+  assert.equal(out('x = (1, old())\n', 'old()', 'a.py'), 'x = (1,)\n');
+  assert.equal(out('if (a) old(); else b();', 'old();'), 'if (a)  else b();');
+});
