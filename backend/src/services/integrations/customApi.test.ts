@@ -16,7 +16,7 @@ import {
   setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
 import { createHash } from 'node:crypto';
-import { customApiReturnUrl, finishCustomApiSignIn, forgetCustomApiTokensForTests, startCustomApiSignIn } from './customApi.js';
+import { customApiReturnUrl, customOperationSchema, finishCustomApiSignIn, forgetCustomApiTokensForTests, startCustomApiSignIn } from './customApi.js';
 import { setPauseForTests, waitBeforeAskingAgain } from './askAgain.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
@@ -122,7 +122,7 @@ test('a request uses declared parameters only and never leaves the base URL', ()
   assert.equal(patch.url.pathname, '/v1/items/a%2Fb%3Fc');
   assert.equal(patch.body!.toString(), '{"title":"x"}');
   assert.throws(() => buildCustomApiRequest(base, op('UPDATE_ITEM'), { id: '..' }), /missing/);
-  assert.throws(() => buildCustomApiRequest(base, op('LIST_ORDERS'), { limit: 5, url: 'https://evil.example.net' }), /does not have/);
+  assert.throws(() => buildCustomApiRequest(base, op('LIST_ORDERS'), { limit: 5, url: 'https://evil.example.net' }), /This action has no/);
   assert.throws(() => buildCustomApiRequest(base, op('CREATE_ITEM'), {}), /missing/);
   assert.equal(buildCustomApiRequest(base, op('CREATE_ITEM'), { requestBody: { title: 'x'.repeat(40_000) } }).body!.length > 40_000, true);
   assert.throws(() => buildCustomApiRequest(base, op('CREATE_ITEM'), { requestBody: { title: 'x'.repeat(1_100_000) } }), /too large/);
@@ -821,7 +821,7 @@ test('a service that needs its own app says where to create it, and an unknown s
     const described = JSON.stringify({ openapi: '3.0.0', paths: { '/me': { get: { operationId: 'getMe' } } }, components: { securitySchemes: { o: { type: 'oauth2', flows: { authorizationCode: { authorizationUrl: 'https://id.example.com/go', tokenUrl: '/token', scopes: { me: '' } } } } } } });
     await assert.rejects(registerCustomApi(ctx(owner), { name: 'A', baseUrl: 'https://a.example.com', authStyle: 'browser', specText: described }), /return address https:\/\/xroga\.com\/dashboard\/integrations\/api\/callback/);
     const api = await registerCustomApi(ctx(owner), { name: 'A', baseUrl: 'https://a.example.com', authStyle: 'browser', specText: described, clientId: 'mine' });
-    assert.match(api.signInUrl!, /^https:\/\/id\.example\.com\/go\?.*client_id=mine.*scope=me/);
+    assert.match(api.signInUrl!, /^https:\/\/id\.example\.com\/go\?.*client_id=mine.*scope=me.*access_type=offline/);
   } finally { setCustomApiTransportForTests(); }
 });
 
@@ -838,4 +838,46 @@ test('an API that speaks XML is sent XML and its answer is read as data', async 
     const api = await registerCustomApi(ctx(owner), { name: 'Xml', baseUrl: 'https://xml.example.com', authStyle: 'none' });
     assert.deepEqual((await ask(ctx(owner), api.id, '/list')).data, { list: { item: ['1', '2'] } });
   } finally { setCustomApiTransportForTests(); }
+});
+
+const described = (path: string, method: string, op: object, more: object = {}) => parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: { [path]: { [method]: op } }, ...more })).operations[0]!;
+const at = (op: Parameters<typeof buildCustomApiRequest>[1], args: Record<string, unknown>) => buildCustomApiRequest('https://api.example.com/v1', op, args);
+
+test('details with names a tool may not use reach the API under their own name', () => {
+  const op = described('/people', 'get', { operationId: 'listPeople', parameters: ['$filter', 'page[size]', 'expand[]', 'X-Ids', 'lang'].map(name => ({ name, in: name === 'X-Ids' ? 'header' : name === 'lang' ? 'cookie' : 'query', schema: { type: 'string' } })) });
+  assert.deepEqual(Object.keys((customOperationSchema(op) as { properties: object }).properties), ['filter', 'page_size', 'expand', 'X-Ids', 'lang']);
+  const { url, headers } = at(op, { filter: 'age gt 3', page_size: 5, 'expand[]': ['a', 'b'], 'X-Ids': [1, 2], lang: 'de; x' });
+  assert.deepEqual([...url.searchParams], [['$filter', 'age gt 3'], ['page[size]', '5'], ['expand[]', 'a'], ['expand[]', 'b']]);
+  assert.deepEqual(headers, { 'X-Ids': '1,2', Cookie: 'lang=de%3B%20x' });
+});
+
+test('a detail under another spelling or one level off goes to its place, and a wrong one is named', () => {
+  const op = described('/customers/{customer_id}/notes', 'post', { operationId: 'addNote', parameters: [{ name: 'customer_id', in: 'path', required: true, schema: { type: 'string' } }],
+    requestBody: { required: true, content: { 'application/vnd.api+json': { schema: { type: 'object', required: ['id', 'text'], properties: { id: { type: 'string', readOnly: true }, text: { type: 'string' }, dueDate: { type: 'string' } } } } } } });
+  const good = at(op, { customer_id: 'c1', requestBody: { text: 'hi', dueDate: 'May' } });
+  assert.equal(good.contentType, 'application/vnd.api+json');
+  for (const args of [{ customerId: 'c1', text: 'hi', due_date: 'May' }, { requestBody: { text: 'hi', dueDate: 'May', customerId: 'c1' } }]) {
+    const got = at(op, args);
+    assert.equal(got.url.href, good.url.href); assert.deepEqual(JSON.parse(got.body!.toString()), JSON.parse(good.body!.toString()));
+  }
+  assert.deepEqual((op.body!.schema as { required: string[]; properties: object }).required, ['text']);
+  assert.throws(() => at(op, { customer_id: 'c1', colour: 'red', requestBody: { text: 'x' } }), /no "colour". It takes: customer_id, requestBody/);
+  assert.throws(() => at(op, { requestBody: { text: 'x' } }), /missing: customer_id/);
+});
+
+test('fixed queries, lists and wide values in a path are written as described and never leave the API', () => {
+  const list = described('/{ids}/show?type=short', 'get', { operationId: 'show', parameters: [{ name: 'ids', in: 'path', required: true, schema: { type: 'array' } }] });
+  assert.equal(at(list, { ids: ['a/b', 'c'] }).url.href, 'https://api.example.com/v1/a%2Fb,c/show?type=short');
+  const wide = described('/{+name}', 'get', { operationId: 'getOne', parameters: [{ name: 'name', in: 'path', required: true, schema: { type: 'string' } }] });
+  assert.equal(at(wide, { name: 'projects/p 1/items' }).url.pathname, '/v1/projects/p%201/items');
+  for (const name of ['a/../../x', '../x', 'a//b', './a']) assert.throws(() => at(wide, { name }), /missing/);
+  const own = described('/x', 'get', { operationId: 'x', parameters: [{ name: 'n', in: 'query', required: true, schema: { type: 'integer' } }] });
+  assert.equal(own.parameters[0]!.required, true);
+});
+
+test('the kinds of one thing bring their own fields', () => {
+  const op = described('/pets', 'post', { operationId: 'addPet', requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/Pet' } } } } },
+    { components: { schemas: { Pet: { type: 'object', properties: { kind: { type: 'string' } }, discriminator: { propertyName: 'kind', mapping: { cat: 'Cat', dog: '#/components/schemas/Dog' } } },
+      Cat: { allOf: [{ $ref: '#/components/schemas/Pet' }, { type: 'object', properties: { lives: { type: 'integer' } } }] }, Dog: { type: 'object', properties: { tricks: { type: 'string' } } } } } });
+  assert.match(JSON.stringify(op.body!.schema), /"lives"/); assert.match(JSON.stringify(op.body!.schema), /"tricks"/);
 });

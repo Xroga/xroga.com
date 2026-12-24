@@ -19,7 +19,7 @@ const address = (value: unknown, near?: URL): string | undefined => {
 };
 
 export type Send = (url: URL, method: string, headers: Record<string, string>, body?: Buffer) => Promise<{ statusCode: number; contentType: string; text: string }>;
-export interface SignInService { authorizeUrl: string; tokenUrl: string; registrationUrl?: string; issuer?: string; scope?: string; secretInForm?: boolean }
+export interface SignInService { authorizeUrl: string; tokenUrl: string; registrationUrl?: string; issuer?: string; scope?: string; secretInForm?: boolean; /** It gives a lasting sign-in when asked for "offline_access". */ lasting?: boolean }
 
 /** What an answer of a sign-in service says, in any of the forms such services write. */
 export function answerData(answer: { contentType: string; text: string }): unknown {
@@ -58,11 +58,13 @@ export async function publishedService(base: URL, send: Send, also: readonly str
     const said = answers.find(one => address(one.authorization_endpoint) && address(one.token_endpoint));
     if (!said) return undefined;
     const ways = words(said.token_endpoint_auth_methods_supported);
-    return { authorizeUrl: address(said.authorization_endpoint)!, tokenUrl: address(said.token_endpoint)!, registrationUrl: address(said.registration_endpoint), issuer: word(said.issuer),
+    return { authorizeUrl: address(said.authorization_endpoint)!, tokenUrl: address(said.token_endpoint)!, registrationUrl: address(said.registration_endpoint), issuer: word(said.issuer), ...(words(said.scopes_supported).includes('offline_access') ? { lasting: true } : {}),
       ...(ways.length && !ways.includes('client_secret_basic') ? { secretInForm: true } : {}) } satisfies SignInService;
   }));
   const service = found.find(Boolean);
-  const scope = [...new Set(resources.flatMap(one => words(one.scopes_supported)))].join(' ');
+  const wanted = resources.flatMap(one => words(one.scopes_supported));
+  // Without this one many services end the sign-in after an hour.
+  const scope = [...new Set([...wanted, ...(wanted.length && service?.lasting ? ['offline_access'] : [])])].join(' ');
   return service ? { ...service, ...(scope ? { scope } : {}) } : undefined;
 }
 
@@ -83,10 +85,13 @@ export async function registerApp(service: SignInService, returnUrl: string, sen
 }
 
 /** The page of the service where the person signs in. */
-export function signInPage(service: SignInService, app: SignInApp, input: { returnUrl: string; state: string; verifier: string; scope?: string }): string {
+export function signInPage(service: SignInService, app: SignInApp, input: { returnUrl: string; state: string; verifier: string; scope?: string; again?: boolean }): string {
   const url = publicHttpsUrl(service.authorizeUrl);
   const said = { response_type: 'code', client_id: app.clientId, redirect_uri: input.returnUrl, state: input.state, code_challenge: createHash('sha256').update(input.verifier).digest('base64url'), code_challenge_method: 'S256', ...(input.scope ? { scope: input.scope } : {}) };
   for (const [name, value] of Object.entries(said)) url.searchParams.set(name, value);
+  // Google gives a lasting sign-in only when asked like this, and a second one only after asking the person; services that do not know the words must ignore them.
+  if (!url.searchParams.has('access_type')) url.searchParams.set('access_type', 'offline');
+  if (input.again && !url.searchParams.has('prompt')) url.searchParams.set('prompt', 'consent');
   return url.href;
 }
 

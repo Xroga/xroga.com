@@ -51,7 +51,11 @@ export type CustomApiAuthStyle = typeof CUSTOM_API_AUTH_STYLES[number];
 export type CustomApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 /** How an operation is treated in chat: see RFC-005. "money" operations are never offered in this stage. */
 export type CustomApiConsent = 'read' | 'everyday' | 'asks' | 'money';
-export interface CustomApiParameter { name: string; in: 'path' | 'query' | 'header'; required: boolean; description?: string; schema?: unknown;
+export interface CustomApiParameter { name: string; in: 'path' | 'query' | 'header' | 'cookie'; required: boolean;
+  /** The name the API knows, where it is not one a tool may use, like $filter or page[size]. */
+  wire?: string;
+  /** A value that may hold several parts of the path. */
+  wide?: true; description?: string; schema?: unknown;
   /** How a list or an object is written in the address, where the description says so. Without it a list repeats the name. */
   style?: 'comma' | 'space' | 'pipe' | 'deep' | 'json' }
 export type CustomApiMediaType = 'application/json' | 'application/x-www-form-urlencoded' | 'multipart/form-data' | 'text/plain' | 'application/xml';
@@ -64,7 +68,7 @@ export interface CustomApiOperation {
   /** Plain words for the model and the card, from the spec, cleaned. */
   summary: string;
   parameters: CustomApiParameter[];
-  body?: { required: boolean; schema?: unknown; mediaType?: CustomApiMediaType; /** The outermost element of a body in XML. */ xmlRoot?: string };
+  body?: { required: boolean; schema?: unknown; mediaType?: CustomApiMediaType; /** The outermost element of a body in XML. */ xmlRoot?: string; /** The exact name of its kind of JSON, like application/vnd.api+json. */ sentAs?: string };
   /** One field of a GraphQL API. The path is empty then: every call goes to the address itself, and body.schema holds the arguments. */
   graphql?: GraphqlCall;
   consent: CustomApiConsent;
@@ -154,7 +158,32 @@ function resolveSchema(schema: unknown, spec: Json, depth = 0, seen: Set<string>
     if (/^x-/.test(key) || key === 'example' || key === 'examples' || key === 'externalDocs') continue;
     out[key] = typeof value === 'string' ? value.slice(0, 300) : resolveSchema(value, spec, depth + 1, seen);
   }
+  // The kinds of one thing are often named only here, and without them their own fields would stay unknown.
+  const kinds = isRecord(schema.discriminator) && isRecord(schema.discriminator.mapping) ? schema.discriminator.mapping : undefined;
+  if (kinds && !schema.oneOf && !schema.anyOf) {
+    const at = spec.swagger === '2.0' ? '#/definitions/' : '#/components/schemas/';
+    const named = [...new Set(Object.values(kinds).map(String))].slice(0, 20).map(name => resolveSchema({ $ref: name.startsWith('#') ? name : at + name }, spec, depth + 1, seen)).filter(one => isRecord(one) && Object.keys(one).length);
+    if (named.length) out.anyOf = named;
+  }
   return out;
+}
+/** What may be sent: fields that only the API itself fills in are left out. */
+function sendable(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(sendable);
+  if (!isRecord(schema)) return schema;
+  const out: Json = Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, sendable(value)]));
+  if (!isRecord(schema.properties)) return out;
+  const own = Object.keys(schema.properties).filter(name => { const one = (schema.properties as Json)[name]; return isRecord(one) && one.readOnly === true; });
+  if (!own.length) return out;
+  out.properties = Object.fromEntries(Object.entries(out.properties as Json).filter(([name]) => !own.includes(name)));
+  if (Array.isArray(schema.required)) out.required = schema.required.filter(name => !own.includes(String(name)));
+  return out;
+}
+const JSON_TYPE = /^application\/(?:[\w.+-]*\+)?json\b/i;
+/** The kind of JSON an API takes, and its exact name where plain JSON is not among them. */
+function jsonKind(types: readonly string[]): { type: string; sentAs?: string } | undefined {
+  const type = types.find(one => /^application\/json\b/i.test(one)) ?? types.find(one => JSON_TYPE.test(one)) ?? types.find(one => one === '*/*');
+  return type ? { type, ...(JSON_TYPE.test(type) && !/^application\/json\b/i.test(type) && /^[\w.+/-]+$/.test(type) ? { sentAs: type } : {}) } : undefined;
 }
 
 /** How the description wants a list or an object written: OpenAPI 3 style and explode, Swagger 2 collectionFormat. */
@@ -256,7 +285,7 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
   const operations: CustomApiOperation[] = [];
   const used = new Set<string>();
   for (const [path, item] of Object.entries(spec.paths)) {
-    if (!isRecord(item) || !path.startsWith('/') || path.length > 300 || /[?#\\]|\.\./.test(path)) continue;
+    if (!isRecord(item) || !path.startsWith('/') || path.length > 300 || /[#\\]|\.\.|\?.*[?{]/.test(path)) continue;
     const shared = Array.isArray(item.parameters) ? item.parameters : [];
     for (const method of METHODS) {
       const op = item[method.toLowerCase()];
@@ -264,26 +293,31 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
       const parameters: CustomApiParameter[] = [];
       let swaggerBody: Json | undefined;
       const formFields: Json[] = [];
-      for (const raw of [...shared, ...(Array.isArray(op.parameters) ? op.parameters : [])].slice(0, 40)) {
+      for (const raw of [...(Array.isArray(op.parameters) ? op.parameters : []), ...shared].slice(0, 60)) {
         const param = resolveSchema(raw, spec) as Json;
-        if (!isRecord(param) || typeof param.name !== 'string' || !/^[A-Za-z0-9_.-]{1,100}$/.test(param.name)) continue;
+        if (!isRecord(param) || typeof param.name !== 'string' || !/^[^\s\u0000-\u001f]{1,100}$/.test(param.name)) continue;
         if (param.in === 'body') { swaggerBody = param; continue; }
         if (param.in === 'formData') { formFields.push(param); continue; }
-        if (param.in !== 'path' && param.in !== 'query' && param.in !== 'header') continue;
-        if (param.in === 'header' && (FORBIDDEN_HEADERS.test(param.name) || /^authorization$/i.test(param.name))) continue;
-        if (param.name === 'requestBody' || parameters.some(existing => existing.name === param.name)) continue;
-        parameters.push({ name: param.name, in: param.in, required: param.in === 'path' || param.required === true,
+        if (param.in !== 'path' && param.in !== 'query' && param.in !== 'header' && param.in !== 'cookie') continue;
+        if (param.in === 'header' && (FORBIDDEN_HEADERS.test(param.name) || /^(?:authorization|accept)$/i.test(param.name) || !/^[A-Za-z0-9_.-]+$/.test(param.name))) continue;
+        // What the action itself says comes first and counts more than what its path says for all actions.
+        if (parameters.some(existing => (existing.wire ?? existing.name) === param.name && existing.in === param.in)) continue;
+        const plainName = param.name.replace(/[^A-Za-z0-9_.-]+/g, '_').replace(/^_+(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])_+$/g, '') || 'value';
+        const known = /^[A-Za-z0-9_.-]+$/.test(param.name) ? param.name : plainName, taken = (one: string) => one === 'requestBody' || parameters.some(existing => existing.name === one);
+        const name = !taken(known) ? known : `${known}_${param.in}`;
+        if (taken(name)) continue;
+        parameters.push({ name, in: param.in, ...(name !== param.name ? { wire: param.name } : {}), ...(param.in === 'path' && (param.allowReserved === true || path.includes(`{+${param.name}}`)) ? { wide: true as const } : {}), required: param.in === 'path' || param.required === true,
           ...(plain(param.description, 200) ? { description: plain(param.description, 200) } : {}),
           ...(parameterStyle(param) ? { style: parameterStyle(param) } : {}),
           schema: resolveSchema(param.schema ?? (isRecord(param.content) ? (Object.values(param.content).find(isRecord) as Json | undefined)?.schema : undefined)
             ?? (param.type ? { type: param.type, ...(param.items ? { items: param.items } : {}), ...(param.enum ? { enum: param.enum } : {}) } : { type: 'string' }), spec) });
       }
-      if ([...path.matchAll(/\{([^}]+)\}/g)].some(match => !parameters.some(param => param.in === 'path' && param.name === match[1]))) continue;
+      if ([...path.matchAll(/\{([^}]+)\}/g)].some(match => !parameters.some(param => param.in === 'path' && (param.wire ?? param.name) === match[1]!.replace(/^\+/, '')))) continue;
       let body: CustomApiOperation['body'];
       const requestBody = resolveSchema(op.requestBody, spec);
       if (method !== 'GET' && isRecord(requestBody) && isRecord(requestBody.content)) {
         const content = requestBody.content as Json;
-        const jsonType = Object.keys(content).find(type => /^application\/(?:[\w.+-]*\+)?json\b/i.test(type) || type === '*/*');
+        const json = jsonKind(Object.keys(content)), jsonType = json?.type;
         const mediaType: CustomApiMediaType | undefined = jsonType ? 'application/json'
           : content['application/x-www-form-urlencoded'] ? 'application/x-www-form-urlencoded'
           : content['multipart/form-data'] ? 'multipart/form-data'
@@ -291,10 +325,10 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
           : Object.keys(content).some(type => type.startsWith('text/')) ? 'text/plain' : undefined;
         if (!mediaType) continue; // Files and other binary bodies are not sent from chat.
         const media = content[jsonType ?? (mediaType === 'application/xml' ? Object.keys(content).find(type => XML_TYPE.test(type))! : mediaType === 'text/plain' ? Object.keys(content).find(type => type.startsWith('text/'))! : content['application/x-www-form-urlencoded'] ? 'application/x-www-form-urlencoded' : 'multipart/form-data')];
-        const schema = isRecord(media) && isRecord(media.schema) ? media.schema : {};
+        const schema = isRecord(media) && isRecord(media.schema) ? sendable(media.schema) as Json : {};
         // A file that must be there cannot be given from chat; the other fields of a form can.
         if (mediaType === 'multipart/form-data' && Array.isArray(schema.required) && schema.required.some(name => isRecord(schema.properties) && isFile(schema.properties[String(name)]))) continue;
-        body = { required: requestBody.required === true, schema, mediaType, ...(mediaType === 'application/xml' ? { xmlRoot: xmlRootOf(op.requestBody, schema) } : {}) };
+        body = { required: requestBody.required === true, schema, mediaType, ...(json?.sentAs ? { sentAs: json.sentAs } : {}), ...(mediaType === 'application/xml' ? { xmlRoot: xmlRootOf(op.requestBody, schema) } : {}) };
       } else if (method !== 'GET' && formFields.length) {
         if (formFields.some(field => field.required === true && isFile(field))) continue;
         const takes = [op.consumes, spec.consumes].find(Array.isArray) ?? [];
@@ -305,7 +339,7 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
           mediaType: takes.includes('multipart/form-data') && !takes.includes('application/x-www-form-urlencoded') ? 'multipart/form-data' : 'application/x-www-form-urlencoded' };
       } else if (method !== 'GET' && swaggerBody) {
         const takes = ([op.consumes, spec.consumes].find(Array.isArray) ?? []).map(String), xml = takes.some(type => XML_TYPE.test(type)) && !takes.some(type => /json/i.test(type));
-        body = { required: swaggerBody.required === true, schema: swaggerBody.schema ?? {}, mediaType: xml ? 'application/xml' : 'application/json', ...(xml ? { xmlRoot: xmlRootOf(op.parameters, swaggerBody.schema) } : {}) };
+        body = { required: swaggerBody.required === true, schema: sendable(swaggerBody.schema ?? {}), mediaType: xml ? 'application/xml' : 'application/json', ...(!xml && jsonKind(takes)?.sentAs ? { sentAs: jsonKind(takes)!.sentAs } : {}), ...(xml ? { xmlRoot: xmlRootOf(op.parameters, swaggerBody.schema) } : {}) };
       }
       const operationId = typeof op.operationId === 'string' ? op.operationId : '';
       const key = freeKey(wordsOf(operationId).join('_') || [method, ...wordsOf(path)].join('_'), method, used);
@@ -343,6 +377,39 @@ const scalar = (value: unknown): value is string | number | boolean =>
   typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value)) || typeof value === 'boolean';
 
 const JOINED = { comma: ',', space: ' ', pipe: '|' } as const;
+/** The parts of a value that is written with commas, as in a path or a header. */
+function listed(value: unknown): string[] | undefined {
+  const parts = scalar(value) ? [value] : Array.isArray(value) ? value : isRecord(value) ? Object.entries(value).filter(([, item]) => item !== undefined && item !== null).flat() : undefined;
+  return parts?.length && parts.every(scalar) ? parts.map(String) : undefined;
+}
+const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+/**
+ * What was asked, with each detail where this action wants it. A detail under another spelling (customerId for customer_id), or one level
+ * too high or too low, goes to its place when only one place fits. Anything else is refused by name, so that the next try can be right.
+ */
+function fitted(op: CustomApiOperation, args: Json): Json {
+  const out: Json = {}, names = op.parameters.map(param => param.name), schema = isRecord(op.body?.schema) ? op.body.schema : {};
+  const fields = isRecord(schema.properties) ? Object.keys(schema.properties) : [];
+  const like = (all: readonly string[], key: string) => { const found = all.filter(one => bare(one) === bare(key)); return found.length === 1 ? found[0] : undefined; };
+  const inside: Json = isRecord(args.requestBody) ? { ...args.requestBody } : {};
+  let moved = false;
+  for (const [key, value] of Object.entries(args)) {
+    if (names.includes(key) || (key === 'requestBody' && op.body)) { out[key] = value; continue; }
+    const param = op.parameters.find(one => one.wire === key)?.name ?? like(names, key);
+    if (param && args[param] === undefined && out[param] === undefined) { out[param] = value; continue; }
+    const field = fields.includes(key) ? key : like(fields, key);
+    if (field && (args.requestBody === undefined || isRecord(args.requestBody)) && inside[field] === undefined) { inside[field] = value; moved = true; continue; }
+    throw fail(`This action has no "${key.slice(0, 80)}". It takes: ${[...names, ...(op.body ? ['requestBody'] : [])].join(', ') || 'nothing'}.`, 'CUSTOM_API_ARGUMENTS_INVALID');
+  }
+  for (const param of op.parameters) {
+    if (!param.required || out[param.name] !== undefined || fields.some(field => bare(field) === bare(param.name))) continue;
+    const key = like(Object.keys(inside), param.name);
+    if (key && inside[key] !== undefined) { out[param.name] = inside[key]; delete inside[key]; moved = true; }
+  }
+  if (moved && (Object.keys(inside).length || op.body?.required)) out.requestBody = inside; else if (moved) delete out.requestBody;
+  return out;
+}
+
 /** The name and value pairs of one query parameter, written the way the API describes it. */
 function queryPairs(name: string, value: unknown, style: CustomApiParameter['style']): Array<[string, string]> | undefined {
   if (style === 'json' && !scalar(value)) return [[name, JSON.stringify(value)]];
@@ -353,6 +420,7 @@ function queryPairs(name: string, value: unknown, style: CustomApiParameter['sty
   }
   if (!isRecord(value)) return undefined;
   const entries = Object.entries(value).filter(([, item]) => item !== undefined && item !== null);
+  if (style === 'comma') { const parts = listed(value); return parts && [[name, parts.join(',')]]; }
   if (style !== 'deep') return entries.every(([, item]) => scalar(item)) ? entries.map(([key, item]) => [key, String(item)]) : undefined;
   const pairs = entries.map(([key, item]) => queryPairs(`${name}[${key}]`, item, 'deep'));
   return pairs.every(pair => pair !== undefined) ? pairs.flat() as Array<[string, string]> : undefined;
@@ -377,9 +445,9 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
     return { url: base, method: op.method, headers: {}, body, contentType: 'application/json' };
   }
   const basePath = base.pathname.replace(/\/+$/, '');
-  const allowed = op.path === '*' ? new Set(['path', 'query', ...(op.body ? ['requestBody'] : [])])
-    : new Set([...op.parameters.map(param => param.name), ...(op.body ? ['requestBody'] : [])]);
-  for (const key of Object.keys(args)) if (!allowed.has(key)) throw fail('The request used an argument this API does not have.', 'CUSTOM_API_ARGUMENTS_INVALID');
+  if (op.path !== '*') args = fitted(op, args);
+  else for (const key of Object.keys(args)) if (!['path', 'query', ...(op.body ? ['requestBody'] : [])].includes(key)) throw fail(`This action has no "${key.slice(0, 80)}". It takes: path, query${op.body ? ', requestBody' : ''}.`, 'CUSTOM_API_ARGUMENTS_INVALID');
+  const missing = (name: string) => fail(`A required detail for this request is missing: ${name}.`, 'CUSTOM_API_ARGUMENTS_INVALID');
   let path: string;
   const query: Array<[string, string]> = [];
   const headers: Record<string, string> = {};
@@ -397,21 +465,31 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
       }
     }
   } else {
-    path = op.path.replace(/\{([^}]+)\}/g, (_match, name: string) => {
-      const value = args[name];
-      if (!scalar(value) || value === '' || value === '.' || value === '..') throw fail('A required detail for this request is missing.', 'CUSTOM_API_ARGUMENTS_INVALID');
-      return encodeURIComponent(String(value));
+    const [route = '', fixed = ''] = op.path.split('?');
+    query.push(...new URLSearchParams(fixed));
+    path = route.replace(/\{\+?([^}]+)\}/g, (_match, name: string) => {
+      const param = op.parameters.find(one => one.in === 'path' && (one.wire ?? one.name) === name), parts = listed(args[param?.name ?? name]);
+      const pieces = parts?.flatMap(part => (param?.wide ? part.split('/') : [part]));
+      if (!pieces || pieces.some(piece => piece === '' || piece === '.' || piece === '..')) throw missing(param?.name ?? name);
+      return parts!.map(part => (param?.wide ? part.split('/').map(encodeURIComponent).join('/') : encodeURIComponent(part))).join(',');
     });
     for (const param of op.parameters) {
       const value = args[param.name];
-      if (value === undefined || value === null) { if (param.required) throw fail('A required detail for this request is missing.', 'CUSTOM_API_ARGUMENTS_INVALID'); continue; }
+      if (value === undefined || value === null) { if (param.required) throw missing(param.name); continue; }
       if (param.in === 'header') {
-        if (!scalar(value) || /[\r\n]/.test(String(value))) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
-        headers[param.name] = String(value);
+        const said = listed(value)?.join(',');
+        if (said === undefined || /[\r\n]/.test(said)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+        headers[param.wire ?? param.name] = said;
+        continue;
+      }
+      if (param.in === 'cookie') {
+        const said = listed(value)?.map(encodeURIComponent).join(',');
+        if (said === undefined || !/^[\w.$-]+$/.test(param.wire ?? param.name)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+        headers.Cookie = [headers.Cookie, `${param.wire ?? param.name}=${said}`].filter(Boolean).join('; ');
         continue;
       }
       if (param.in !== 'query') continue;
-      const pairs = queryPairs(param.name, value, param.style);
+      const pairs = queryPairs(param.wire ?? param.name, value, param.style);
       if (!pairs) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
       query.push(...pairs);
     }
@@ -443,9 +521,9 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
     } else if (mediaType === 'text/plain') {
       body = Buffer.from(typeof args.requestBody === 'string' ? args.requestBody : JSON.stringify(args.requestBody));
     } else body = Buffer.from(JSON.stringify(withExactNumbers(args.requestBody, op.body.schema)));
-    contentType ??= mediaType === 'text/plain' ? 'text/plain; charset=utf-8' : mediaType;
+    contentType ??= mediaType === 'text/plain' ? 'text/plain; charset=utf-8' : op.body.sentAs ?? mediaType;
     if (body.length > MAX_BODY_BYTES) throw fail('The request is too large (more than 1 MB).', 'CUSTOM_API_BODY_TOO_LARGE');
-  } else if (op.body?.required) throw fail('A required detail for this request is missing.', 'CUSTOM_API_ARGUMENTS_INVALID');
+  } else if (op.body?.required) throw missing('requestBody');
   return { url: publicHttpsUrl(url.href), method: op.method, headers, ...(body ? { body, contentType } : {}) };
 }
 
@@ -794,8 +872,8 @@ export function customApiReturnUrl(env: NodeJS.ProcessEnv = process.env): string
 const SIGN_IN_MS = 15 * 60_000;
 /** The state names the API, so that the page the person comes back to needs to know nothing else. */
 const freshSignIn = (id: string) => ({ state: `${id}.${randomBytes(32).toString('base64url')}`, verifier: randomBytes(48).toString('base64url'), until: Date.now() + SIGN_IN_MS });
-const pageOf = (saved: SignInDetails): string => signInPage({ authorizeUrl: saved.authorizeUrl!, tokenUrl: saved.tokenUrl! }, { clientId: saved.clientId! },
-  { returnUrl: customApiReturnUrl(), state: saved.pending!.state, verifier: saved.pending!.verifier, ...(saved.scope ? { scope: saved.scope } : {}) });
+const pageOf = (saved: SignInDetails, again = false): string => signInPage({ authorizeUrl: saved.authorizeUrl!, tokenUrl: saved.tokenUrl! }, { clientId: saved.clientId! },
+  { returnUrl: customApiReturnUrl(), state: saved.pending!.state, verifier: saved.pending!.verifier, again, ...(saved.scope ? { scope: saved.scope } : {}) });
 
 /** Reads what was typed for one way of signing in, completes it from what the API says about itself, and tries it where that is possible. */
 async function signInDetails(row: CustomApiRow, base: URL, input: CustomApiRegistration, secret: string, spec: unknown): Promise<SignInDetails> {
@@ -868,7 +946,7 @@ export async function startCustomApiSignIn(context: TenantContext, id: string): 
   const { key, more } = unpackKeys(await runtimeCredentialVault().open(actor, vaultBinding(actor, row), row.keyCiphertext));
   const saved = { ...detailsOf(key), pending: freshSignIn(row.id) };
   if (!await store.saveSignIn(row, { keyCiphertext: await runtimeCredentialVault().seal(actor, vaultBinding(actor, row), packKeys(JSON.stringify(saved), more)) })) throw fail('The sign-in changed at the same moment. Try again.', 'CUSTOM_API_SIGN_IN_FAILED', 409);
-  return { signInUrl: pageOf(saved) };
+  return { signInUrl: pageOf(saved, true) };
 }
 
 /** The person came back from the service. The state is good once, for its owner, for a quarter of an hour. */
@@ -1157,7 +1235,11 @@ export async function signerFor(row: CustomApiRow, sealed: string, more: readonl
     const { url, headers } = bare(req);
     const value = filled(line.value, { token, username: saved.username ?? '', keyId: saved.keyId ?? '' }).replace(/base64\(([^()]*)\)/g, (_whole, inner: string) => Buffer.from(inner).toString('base64'));
     if (line.in === 'query') url.searchParams.set(line.name, value);
-    else { for (const name of Object.keys(headers)) if (name.toLowerCase() === line.name.toLowerCase()) delete headers[name]; headers[line.name] = value; }
+    else {
+      const cookies = /^cookie$/i.test(line.name) ? headers.Cookie : undefined;
+      for (const name of Object.keys(headers)) if (name.toLowerCase() === line.name.toLowerCase()) delete headers[name];
+      headers[line.name] = cookies ? `${cookies}; ${value}` : value;
+    }
     return { url, headers };
   };
   if (row.authStyle === 'aws') return { sign: req => { const plain = bare(req); return { url: plain.url, headers: signAws(plain, { keyId: saved.keyId!, secret: saved.secret, sessionToken: saved.sessionToken, region: saved.region, service: saved.service }) }; }, again: never, secrets };

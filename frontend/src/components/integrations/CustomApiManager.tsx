@@ -25,6 +25,13 @@ const hint = 'mt-1 text-[11px] leading-4 text-[var(--text-muted)]';
  * Connect your own API (RFC-005). The person gives an address, an optional API description and their key; after that the
  * Workspace chat can use the API like a connected app. The key goes to the server once and is never shown again.
  */
+/** Only a web page is opened, whatever the address says. */
+function openSignIn(address: string) {
+  const page = new URL(address);
+  if (page.protocol !== 'https:') throw new Error('The sign-in page of this service is not safe to open.');
+  window.location.assign(page.href);
+}
+
 export function CustomApiManager() {
   const [items, setItems] = useState<SafeCustomApi[] | null>(null);
   const [enabled, setEnabled] = useState(false);
@@ -105,7 +112,7 @@ export function CustomApiManager() {
       });
       if (result.api.signInUrl) {
         // The service sends the person back to Xroga, which finishes the connection by itself.
-        window.location.assign(result.api.signInUrl);
+        openSignIn(result.api.signInUrl);
         return;
       }
       if (result.api.keyRefused) toast.error(`${result.api.name} is saved, but it did not accept the key. Remove it and connect it again with the right key.`);
@@ -125,7 +132,7 @@ export function CustomApiManager() {
     if (busy) return;
     setBusy(api.id);
     try {
-      window.location.assign((await customApi.signIn(api.id)).signInUrl);
+      openSignIn((await customApi.signIn(api.id)).signInUrl);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not open the sign-in page.');
       setBusy(null);
