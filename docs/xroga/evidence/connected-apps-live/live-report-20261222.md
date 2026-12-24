@@ -126,3 +126,9 @@ Not yet tested live: the other popular apps (Notion, GitHub, Todoist, Trello, As
 - Read workspaces and tasks, create a task, edit it (rename and complete), read back, delete: all PASS (about 1 to 2 s each). The first try's task was left by the test's own wrong ID parsing and was found and deleted.
 - Sorting under Full access is right: reads and create/edit/duplicate run; delete asks.
 - The first Asana link expired while waiting for the owner's OK (links last 10 minutes); a fresh link went straight to Allow.
+
+## ClickUp (2026-12-24, owner signed in; Todoist skipped by the owner)
+
+- Owner signed in to ClickUp; on a fresh link I chose "ABDULLAH's Workspace" and pressed Connect Workspace (ca_9-bXL3IaRrrV).
+- Read workspace, spaces and lists, create a task, rename it, read back, delete: all PASS (about 1 to 2 s each). A first try failed only on the test's own ID parsing ("Team not authorized").
+- Fixed locally: adding a guest, user or follower to an item changes who can see it, but ran without asking under Full access (CLICKUP_ADD_GUEST_TO_TASK). GUEST, USER, TEAMMATE and FOLLOWER words now ask, for every app. Reads like ASANA_GET_CURRENT_USER are unaffected. 98/98 connected-app tests pass.

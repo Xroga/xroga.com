@@ -95,3 +95,10 @@ test('plural and past verb forms are sorted like the base word', async () => {
   assert.equal(auto('NOTION_UPDATES_PAGE'), true);
   assert.equal(auto('SLACK_DELETES_A_MESSAGE_FROM_A_CHAT'), false);
 });
+
+test('adding a guest, user or follower changes who can see the item, so Full access still asks', () => {
+  for (const toolSlug of ['CLICKUP_ADD_GUEST_TO_TASK', 'ASANA_ADD_FOLLOWERS_TO_TASK', 'CLICKUP_ADD_USER_TO_LIST']) {
+    assert.equal(runsWithoutAsking({ toolkit: toolSlug.split('_')[0].toLowerCase(), toolSlug, risk: 'write', arguments: { task_id: 'abc', guest_id: 42 } }, 'full_access'), false, toolSlug);
+  }
+  assert.equal(runsWithoutAsking({ toolkit: 'clickup', toolSlug: 'CLICKUP_UPDATE_TASK', risk: 'write', arguments: { task_id: 'abc', name: 'x' } }, 'full_access'), true);
+});
