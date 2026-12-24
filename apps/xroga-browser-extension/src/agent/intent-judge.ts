@@ -121,24 +121,57 @@ async function place(): Promise<() => void> {
 }
 
 /** Every batch, through the shared places; a batch that fails or leaves posts unread is asked once more for just those posts. */
+/** Recent judging times, for when a request counts as slow. */
+const recent: number[] = [];
+/**
+ * When a batch is asked again: twice the usual time of the last ones, and never before 10 s. One search waits for its slowest batch, and a few batches take
+ * many times the usual (live, 2026-12-24: 94 batches, half answered within 8 s, one of 2 posts took 49 s and one of 25 took 54 s, same model and size).
+ */
+function hedgeAfter(): number {
+  if (recent.length < 4) return 12_000;
+  const sorted = [...recent].sort((a, b) => a - b);
+  return Math.max(10_000, 2 * sorted[Math.floor(sorted.length / 2)]!);
+}
+
 export async function judgeIntent(model: ResolvedModel, offer: string, posts: PostForJudge[], signal?: AbortSignal, shape: { batch?: number } = {}): Promise<Array<Judged | null>> {
   const size = shape.batch ?? BATCH;
+  const ask = async (batch: PostForJudge[], stop: AbortSignal): Promise<Array<Judged | null> | null> => {
+    const reply = await streamTurn({
+      chat: model.chat,
+      system: intentSystem(offer),
+      messages: [{ role: 'user', content: [{ type: 'text', text: intentPrompt(batch) }] } as ModelMessage],
+      maxOutputTokens: sideCallLimit(model, 40 * batch.length + 200),
+      ...turnEffort(model, 'none'),
+      signal: stop,
+    });
+    if (stop.aborted) return null;
+    learnFrom(model, reply);
+    return reply.error ? null : parseJudged(reply.text, batch.length);
+  };
   const one = async (batch: PostForJudge[]): Promise<Array<Judged | null>> => {
     const free = await place();
+    const began = Date.now();
+    const first = new AbortController();
+    const second = new AbortController();
+    const outer = () => { first.abort(); second.abort(); };
+    signal?.addEventListener('abort', outer, { once: true });
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const reply = await streamTurn({
-        chat: model.chat,
-        system: intentSystem(offer),
-        messages: [{ role: 'user', content: [{ type: 'text', text: intentPrompt(batch) }] } as ModelMessage],
-        maxOutputTokens: sideCallLimit(model, 40 * batch.length + 200),
-        ...turnEffort(model, 'none'),
-        signal,
+      // The same request again when the first is slow; the first answer is used and the other is stopped. The second takes no place of its own.
+      const late = new Promise<Array<Judged | null> | null>(resolve => {
+        timer = setTimeout(() => void ask(batch, second.signal).then(resolve, () => resolve(null)), hedgeAfter());
       });
-      learnFrom(model, reply);
-      return reply.error ? new Array<Judged | null>(batch.length).fill(null) : parseJudged(reply.text, batch.length);
-    } catch {
-      return new Array<Judged | null>(batch.length).fill(null);
+      const early = ask(batch, first.signal).catch(() => null);
+      const got = await Promise.race([early.then(v => v ?? late), late.then(v => v ?? early)]);
+      const took = Date.now() - began;
+      recent.push(took);
+      if (recent.length > 40) recent.shift();
+      return got ?? new Array<Judged | null>(batch.length).fill(null);
     } finally {
+      clearTimeout(timer);
+      first.abort();
+      second.abort();
+      signal?.removeEventListener('abort', outer);
       free();
     }
   };

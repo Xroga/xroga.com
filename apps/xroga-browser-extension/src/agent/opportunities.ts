@@ -529,9 +529,19 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   // (UK tenders, about 12 s) and only then start judging (about 13 s more for 200 posts), measured 2026-12-24. Verdicts are kept by address and reused below.
   const offer = str(args.offer).trim() || (deps.request ?? '').trim();
   const early = new Map<string, Promise<Judged | null>>();
+  const earlySame = new Set<string>();
   const judgeEarly = (posts: Opportunity[]): void => {
     if (!offer || !deps.judge) return;
-    const todo = posts.filter(o => !early.has(o.url) && !deps.shown?.has(o.url) && closeness(o.tags ? `${o.title} ${o.tags}` : o.title, o.text, (o as Opportunity & { query: string }).query).score >= A_WORD);
+    // The same bar as the final list below (a client board's posts need one word, any other source most of them) and the same test for copies, so a post
+    // is judged only if it can be shown: judged by a looser bar, half of 2,121 judged posts were then left out (one hunt-sized search, 2026-12-24).
+    const todo = posts.filter(o => {
+      if (early.has(o.url) || deps.shown?.has(o.url)) return false;
+      const same = `${o.author ?? ''} ${(o.text || o.title).slice(0, 160)}`.toLowerCase();
+      if (earlySame.has(same)) return false;
+      const ok = closeness(o.tags ? `${o.title} ${o.tags}` : o.title, o.text, (o as Opportunity & { query: string }).query).score >= (sourceOf(o.source).clients ? A_WORD : CLOSE_ENOUGH);
+      if (ok) earlySame.add(same);
+      return ok;
+    });
     if (!todo.length) return;
     const all = deps.judge(offer, todo.map(o => ({ source: o.source, title: o.title, text: o.text, ...(o.posted ? { posted: o.posted } : {}) }))).catch(() => todo.map(() => null));
     todo.forEach((o, i) => early.set(o.url, all.then(v => v[i] ?? null)));
