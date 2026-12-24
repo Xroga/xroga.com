@@ -5,7 +5,7 @@
  * approval record, so the audit trail and the exact-action binding are unchanged.
  * A reader who picks "Full access" in the chat bar (owner decision, 2026-12-08) is asked only about money.
  */
-import type { PluginPermissionMode } from './pluginPermissionPolicy.js';
+import type { PluginPermissionMode, ToolPermission } from './pluginPermissionPolicy.js';
 import { verbForms } from './composioClient.js';
 
 const EVERYDAY = new Set(['CREATE', 'UPDATE', 'PATCH', 'PUT', 'RESTORE', 'UNTRASH', 'EDIT', 'MODIFY', 'ADD', 'SET', 'SAVE', 'RENAME', 'MOVE', 'UPLOAD', 'WRITE', 'DUPLICATE', 'COPY', 'APPEND', 'INSERT', 'DRAFT', 'MARK', 'STAR', 'PIN', 'LABEL']);
@@ -40,9 +40,15 @@ export function reachesOthers(value: unknown, depth = 0): boolean {
 
 export function runsWithoutAsking(
   plan: { toolkit: string; toolSlug: string; risk: string; arguments: Record<string, unknown>; forceConfirmation?: boolean; requiredScopes?: readonly string[] },
-  mode: PluginPermissionMode,
+  appMode: PluginPermissionMode,
+  /** The person's own setting for this one tool, from the app's Permissions tab. */
+  toolPermission?: ToolPermission,
 ): boolean {
   if (plan.forceConfirmation) return false;
+  if (toolPermission === 'ask' || toolPermission === 'block') return false;
+  // "Always allow" on one tool is "Never ask" for that tool alone: payments, Xroga's own paid steps and custom API calls Xroga
+  // cannot recognise still ask, exactly as below.
+  const mode: PluginPermissionMode = toolPermission === 'allow' ? 'no_ask' : appMode;
   if (mode !== 'no_ask' && (mode !== 'full_access' || plan.risk !== 'write')) return false;
   // A custom API the person connected (RFC-004): the operation's class was set on the server from its spec and is bound into
   // the plan. Money never runs (it is not even offered); "asks" runs only when the reader chose to be asked about money alone;

@@ -187,6 +187,9 @@ export type XrogaPluginPermissionMode =
   | 'full_access'
   | 'no_ask';
 
+/** allow: runs without asking (payments still ask). ask: always asks first. block: never runs. */
+export type XrogaToolPermission = 'allow' | 'ask' | 'block';
+
 function queryString(
   input: Record<string, string | number | undefined>,
 ): string {
@@ -235,6 +238,19 @@ export const xrogaConnect = {
           ...(toolkit ? { toolkit } : {}),
         }),
       }),
+  },
+
+  /** One app's own tool settings (the app's Permissions tab). A tool with no setting follows the app's setting. */
+  toolPermissions: {
+    get: (toolkit: string) =>
+      apiFetch<{ ok: boolean; toolkit: string; tools: Record<string, XrogaToolPermission> }>(
+        `/api/integrations/xroga-connect/tool-permissions${queryString({ toolkit })}`,
+      ),
+    update: (toolkit: string, tools: string[], permission: XrogaToolPermission | null) =>
+      apiFetch<{ ok: boolean; toolkit: string; tools: Record<string, XrogaToolPermission> }>(
+        '/api/integrations/xroga-connect/tool-permissions',
+        { method: 'PATCH', body: JSON.stringify({ toolkit, tools, permission }) },
+      ),
   },
 
   session: () =>

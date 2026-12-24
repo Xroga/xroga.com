@@ -107,7 +107,7 @@ import {
 } from '../services/integrations/businessActionConfirmations.js';
 import { confirmedReadResultMarkdown } from '../services/integrations/businessActionResultUi.js';
 import { runsWithoutAsking } from '../services/integrations/standingConsent.js';
-import { getUserPluginPermissionMode } from '../services/integrations/pluginPermissionPolicy.js';
+import { getUserPluginPermissionMode, getUserToolPermission } from '../services/integrations/pluginPermissionPolicy.js';
 
 const router =
   Router();
@@ -1105,7 +1105,8 @@ router.post(
         // With full access, an everyday create or edit uses its one-use approval record at once.
         if (
           execution.status === 'confirmation_required' &&
-          runsWithoutAsking(execution.plan, await getUserPluginPermissionMode(userId, execution.plan.toolkit))
+          runsWithoutAsking(execution.plan, await getUserPluginPermissionMode(userId, execution.plan.toolkit),
+            await getUserToolPermission(userId, execution.plan.toolkit, execution.plan.toolSlug))
         ) {
           try {
             const standing = await createBusinessActionConfirmation(userId, execution.plan);

@@ -115,3 +115,21 @@ test('adding a guest, user or follower changes who can see the item, so Full acc
   }
   assert.equal(runsWithoutAsking({ toolkit: 'clickup', toolSlug: 'CLICKUP_UPDATE_TASK', risk: 'write', arguments: { task_id: 'abc', name: 'x' } }, 'full_access'), true);
 });
+
+test("one tool's own setting: Always allow runs it without asking, but never a payment", () => {
+  assert.equal(runsWithoutAsking(plan('GMAIL_SEND_EMAIL', { to: 'a@example.com' }), 'full_access', 'allow'), true);
+  assert.equal(runsWithoutAsking(plan('SUPABASE_DELETE_BRANCH'), 'always_ask', 'allow'), true);
+  for (const slug of ['STRIPE_CREATE_REFUND', 'SHOPIFY_CREATE_ORDER', 'ACME_CREATE_PAYMENT']) {
+    assert.equal(runsWithoutAsking(plan(slug), 'full_access', 'allow'), false, slug);
+  }
+  assert.equal(runsWithoutAsking(plan('XROGA_CREATE_CHECKOUT', {}, { toolkit: 'xroga-native-billing' }), 'no_ask', 'allow'), false);
+  assert.equal(runsWithoutAsking(plan('GMAIL_SEND_EMAIL', {}, { forceConfirmation: true }), 'no_ask', 'allow'), false);
+});
+
+test("one tool's own setting: Needs approval and Blocked always stop it, whatever the app allows", () => {
+  for (const setting of ['ask', 'block'] as const) {
+    assert.equal(runsWithoutAsking(plan('NOTION_UPDATE_PAGE', { title: 'x' }), 'full_access', setting), false, setting);
+    assert.equal(runsWithoutAsking(plan('NOTION_UPDATE_PAGE', { title: 'x' }), 'no_ask', setting), false, setting);
+  }
+  assert.equal(runsWithoutAsking(plan('NOTION_UPDATE_PAGE', { title: 'x' }), 'full_access', undefined), true);
+});

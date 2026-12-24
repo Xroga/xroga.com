@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "8f0f44b5dd89ceb73d955fb6156ed56296713d0ab75d9f029ce801e54891fed9",
+  "reviewRegistrySha256": "ee5bedc77d8a7d20fd150127e8b049ba27be8c8184fc2887a0f34310250995f8",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -5092,7 +5092,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "3fe01c883232a02f62cd"
+        "id": "393cb219b42c35dbae09"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9620,7 +9620,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "3fe01c883232a02f62cd"
+        "id": "393cb219b42c35dbae09"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -21418,7 +21418,7 @@
       }
     },
     {
-      "id": "3fe01c883232a02f62cd",
+      "id": "393cb219b42c35dbae09",
       "path": "backend/src/routes/phase1.ts",
       "line": 203,
       "enclosing": "toolUiLink",
@@ -21426,7 +21426,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "c55384b3d2bf26272a449175ba021d5dbe171c12b0f76a74825336926cacb4ec",
+      "sourceSha256": "7b39c3755d8898627753b3f2160add842dbab4569edd656f109bd4da0872189c",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in toolUiLink. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
