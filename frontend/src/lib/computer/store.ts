@@ -7,6 +7,7 @@ import { runTask, trimHistory, describeCall, type Reply, type ToolAnswer } from 
 import { learnedHints, rememberRun } from './learned';
 import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
 import { stayAwake } from './awake';
+import { journal } from './history';
 import { beginGoal, dropTask, interruptedTask, stoppedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
 import { sketchPicture } from './sketch';
@@ -280,6 +281,8 @@ export const computer = {
     const saved = savedTask(request);
     const stopped = saved ? [] : stoppedTask(request, earlier, describeCall);
     const runId = saved?.runId ?? globalThis.crypto.randomUUID();
+    // A task carried on goes on in the same record, after what may have been written and not yet noted here.
+    const received = Date.now(), log = journal(runId, body => apiFetch('/api/computer/history', { method: 'POST', body: JSON.stringify(body) }), Date.now, saved ? (saved.logged ?? 0) + 100 : 0);
     beginGoal(saved?.request ?? goal);
     link.asked ??= goal;
     // Made ready once, while the first step is being prepared, and sent the same way with each step.
@@ -309,11 +312,13 @@ export const computer = {
     try { learned = learnedHints(saved?.request ?? request); } catch { /* storage may be unavailable */ }
     // While a task runs, the helper is asked every 10 seconds which mode it holds, and told again if it restarted and fell back to "ask".
     const keepMode = state.connected ? setInterval(() => void computer.check(), 10_000) : undefined;
+    log.add('user.request_received', (saved?.request ?? request).replace(/\s+/g, ' ').slice(0, 200), 'done', received);
     try {
       const answer = await runTask({
         resume: saved?.turns,
         sketch: sketchPicture,
-        keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, runId, turns: trimHistory(turns) }); },
+        keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, runId, logged: log.count(), turns: trimHistory(turns) }); },
+        trace: (name, what, stateOf, from) => log.add(name, what, stateOf, from),
         step: async (turns, stepSignal, picture, clock, others) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 400_000), parts: true, computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...stopped, ...builtNote(link.buildId, builds)], earlier), turns, picture, ...(others?.length ? { others } : {}), ...(clock ? { clock } : {}), ...(given ? { attached: given } : {}), ...(about ? { about } : {}), ...(learned.length ? { learned } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
@@ -370,8 +375,10 @@ export const computer = {
         learn: (turns, took, said) => { try { rememberRun(saved?.request ?? request, turns, took); if (said && state.connected) saveRoutine(request, turns); } catch { /* storage may be unavailable */ } },
       }, signal);
       dropTask(saved?.request ?? request);
+      log.add('workspace.response_delivered', '', 'done', received);
       return answer;
     } catch (error) {
+      log.add('workspace.response_delivered', '', signal.aborted ? 'stopped' : 'failed', received);
       // Stop only stops: the steps are kept for "continue", and it does not start again by itself.
       if (signal.aborted) { pauseTask(); throw error; }
       // A lost connection is not an ending: the task carries on by itself once it is back.
@@ -381,6 +388,7 @@ export const computer = {
       return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}\n\nSay "continue" and Xroga will pick up from here.`;
     } finally {
       if (keepMode) clearInterval(keepMode);
+      void log.flush();
       release();
       void awake.then(rest => rest());
       installed = undefined;   // a task may have installed something

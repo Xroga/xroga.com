@@ -11,6 +11,7 @@ import { looksSame } from './sketch';
 import { changedPaths, whileHolding } from './fileLock';
 import { stepEvidence, stepLabel, type Progress, type StepLabel } from './narration';
 import { faultsIn, linesOf, placesOf } from './measure';
+import { plainStep } from './history';
 import { NOTHING_CHANGED, provenAhead, unchanged, unproven, unread, unsettled } from './proof';
 
 interface Done { name: string; args: Record<string, unknown>; answer: ToolAnswer }
@@ -49,6 +50,8 @@ export interface AgentDeps {
   posix?: boolean;
   /** Told where the time went, when the task ends in any way. */
   timed?(clock: Clock): void;
+  /** Told each decision, step and wait as it ends, with when it began: the lasting record of the task. */
+  trace?(name: string, what: string, state: 'done' | 'failed' | 'stopped', from: number): void;
   /** Told the steps after each one, so they outlive the page. */
   keep?(turns: Turn[]): void;
 }
@@ -298,7 +301,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         const allowed = await deps.approve(name, more ? { ...args, changes: more + 1 } : args, signal);
         answered = { what, left: more, allowed };
         return allowed;
-      } finally { clock.person += now() - from; }
+      } finally { clock.person += now() - from; deps.trace?.('approval.wait', plainStep(name, args), signal.aborted ? 'stopped' : 'done', from); }
     });
     asking = answer.catch(() => undefined);
     return answer;
@@ -431,6 +434,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     deps.onStep(say ? `${say} — ${describeCall(name, args)}` : describeCall(name, args));
     const job = SPECIALISTS.includes(name) ? JSON.stringify([name, args]) : '';
     let answer: ToolAnswer;
+    const since = now();
+    const orStopped = () => { if (signal.aborted) deps.trace?.(`tool.${name}`, plainStep(name, args), 'stopped', since); signal.throwIfAborted(); };
     if (job && receipts.has(job)) {
       answer = { ok: true, result: { alreadyDone: 'This was already done earlier in this task and was not run again. Use its result.', result: receipts.get(job) } };
     } else {
@@ -455,7 +460,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         answer = await follow(name, args, answer, part);
         if (name === 'wait') answer = await waitOut(args, answer);
       } catch (error) {
-        signal.throwIfAborted();
+        orStopped();
         // The action is never sent again by itself: it may have happened before the answer was lost.
         // Nothing is asked of the model while the computer is away: it is called again quietly until it answers.
         await waitForComputer(deps, signal);
@@ -463,7 +468,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       }
       if (job && answer.ok) receipts.set(job, answer.result);
     }
-    signal.throwIfAborted();
+    orStopped();
+    deps.trace?.(`tool.${name}`, plainStep(name, args), answer.ok && !(answer.result as Job | undefined)?.exitCode ? 'done' : 'failed', since);
     const seenNow = stepEvidence(name, args, answer.result, answer.ok ? undefined : answer.error ?? 'unknown reason');
     const evidence = seenNow && watched?.command ? { ...seenNow, command: watched.command } : seenNow;
     const started = (answer.result as { id?: unknown } | undefined)?.id;
@@ -622,7 +628,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     // A whole scene or document takes a minute or more to write: the person is told that it is being written.
     const writing = queued || early ? undefined : setTimeout(() => deps.onProgress?.({ phase: 'thinking', writing: true }), 15_000);
     const reply: Reply = queued ?? early ?? await askStep(deps, parts.length ? [...turns, { tool: 'info', args: {}, result: `Under way side by side, each reported to you by itself as it ends: ${underWay().join('; ')}. Do not start them again and do not ask for their output. Go on with anything that does not need them. When nothing is left to do until one ends, reply {"tool":"wait","args":{"parts":true}}.` }] : turns, signal, picture, undefined, { ...clock, total: asked - began }, others).finally(() => clearTimeout(writing));
-    if (!queued && !early) { clock.asks += 1; asks += 1; clock.model += now() - asked; picture = undefined; others = []; }
+    if (!queued && !early) { deps.trace?.(asks ? 'agent.decision' : 'agent.first_decision', '', 'done', asked); clock.asks += 1; asks += 1; clock.model += now() - asked; picture = undefined; others = []; }
     signal.throwIfAborted();
     if (reply.tool === 'wait' && reply.args?.parts && !queued) {
       if (parts.length) await settle('next'); else turns.push({ tool: 'info', args: {}, result: 'Nothing is under way: every part has ended and its result is above. Go on, or answer.' });

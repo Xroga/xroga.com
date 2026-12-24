@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { SettingsCard, SettingsPanelHeader, SettingsStack } from '@/components/settings/SettingsPrimitives';
+import { ComputerActivityCard } from '@/components/settings/ComputerActivityCard';
 
 export function DataAiSettingsPanel({ email }: { email: string }) {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -79,6 +80,8 @@ export function DataAiSettingsPanel({ email }: { email: string }) {
           <Download className="h-3.5 w-3.5" aria-hidden="true" /> Export data
         </Button>
       </SettingsCard>
+
+      {email && <ComputerActivityCard />}
 
       <SettingsCard tone="danger">
         <div className="flex items-start gap-2">
