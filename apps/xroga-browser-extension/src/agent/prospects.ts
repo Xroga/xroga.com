@@ -7,6 +7,7 @@ import type { AgentTool } from './tools';
 const OUTPUT_CHARS = 24_000;
 const TIMEOUT_MS = 25_000;
 const COMPANY_CONCURRENCY = 6;
+import { resilientFetch } from './source-health';
 const ROLES_SHOWN = 8;
 const MAP_PAGES = 4;
 /** How long the query servers get before the map's own search is used instead. */
@@ -17,6 +18,7 @@ export const MAP_SERVERS = [
   'https://overpass.private.coffee/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 
 export const BUSINESSES_TOOL: AgentTool = {
@@ -95,13 +97,11 @@ function spaced(signal: AbortSignal): Promise<void> {
 async function getJson(url: string, deps: ProspectDeps, init: RequestInit = {}): Promise<unknown> {
   if (deps.allowed && !deps.allowed(url)) throw new Error('blocked in Settings');
   const limited = url.includes(SPACED_HOST) && !deps.fetch;
-  for (let attempt = 0; ; attempt++) {
-    if (limited) await spaced(deps.signal);
-    const response = await (deps.fetch ?? fetch)(url, { ...init, credentials: 'omit', signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]) });
-    if (response.ok) return response.json();
-    if (!limited || ![429, 503, 629].includes(response.status) || attempt >= 3) throw new Error(`HTTP ${response.status}`);
-    await new Promise(resolve => setTimeout(resolve, 2_000 * (attempt + 1)));
-  }
+  if (limited) await spaced(deps.signal);
+  // Each server keeps its own health (source-health.ts): a 504 or a dropped connection is asked again after a pause, and a server that keeps failing
+  // rests while the other servers answer, instead of failing the whole list.
+  const response = await resilientFetch(url, { ...init, credentials: 'omit', signal: deps.signal }, { timeoutMs: TIMEOUT_MS, ...(deps.fetch ? { fetcher: deps.fetch } : {}), wait: limited });
+  return response.json();
 }
 
 function fit(lines: string[]): string {
@@ -230,18 +230,39 @@ export async function findBusinesses(input: unknown, deps: ProspectDeps): Promis
   }
 }
 
-async function findBusinessesFresh(input: unknown, deps: ProspectDeps): Promise<Result> {
-  const args = (input ?? {}) as Json;
-  const place = str(args.place);
-  const kinds = Array.isArray(args.kinds) ? args.kinds.map(str).filter(Boolean) : [];
-  if (!place || !kinds.length) return { text: 'error INVALID_ARGUMENT\nplace and kinds are needed.', isError: true };
+/** The map's businesses of these kinds in a place, as data (the lead hunt reads them in code; find_businesses words them for the model). */
+export async function businessesIn(place: string, kinds: string[], deps: ProspectDeps): Promise<{ area: string; list: Business[]; partial: boolean } | { error: string }> {
+  const r = await mapLookup(place, kinds, deps);
+  return 'text' in r ? { error: r.text.replace(/^error /, '') } : { area: r.area.display_name, list: businesses(r.elements), partial: r.partial };
+}
+
+/** A country's (or region's) towns and cities, largest first, from the map: the places a hunt walks through when it was given a whole country. */
+export async function townsIn(region: string, deps: ProspectDeps): Promise<string[]> {
+  const area = ((await getJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(region)}`, deps).catch(() => [])) as Array<{ osm_type?: string; osm_id?: number; addresstype?: string; display_name?: string }>)[0];
+  if (!area?.osm_id || area.osm_type !== 'relation' || !['country', 'state', 'region', 'province', 'county'].includes(area.addresstype ?? '')) return [];
+  const query = `[out:json][timeout:25];area(${3_600_000_000 + area.osm_id})->.a;node(area.a)[place~"^(city|town)$"][name];out tags;`;
+  const race = new AbortController();
+  const stopAll = AbortSignal.any([deps.signal, race.signal, AbortSignal.timeout(QUERY_WAIT_MS * 2)]);
+  try {
+    const answer = await Promise.any(MAP_SERVERS.map(server => getJson(server, { ...deps, signal: stopAll }, { method: 'POST', body: new URLSearchParams({ data: query }) }) as Promise<{ elements?: { tags?: Record<string, string> }[] }>));
+    const country = (area.display_name ?? region).split(',').pop()!.trim();
+    const towns = (answer.elements ?? []).map(e => ({ name: e.tags?.name ?? '', people: Number(String(e.tags?.population ?? '0').replace(/[^\d]/g, '')) || 0, city: e.tags?.place === 'city' }));
+    return [...new Map(towns.filter(t => t.name).sort((a, b) => Number(b.city) - Number(a.city) || b.people - a.people).map(t => [t.name, `${t.name}, ${country}`])).values()];
+  } catch {
+    return [];
+  } finally {
+    race.abort();
+  }
+}
+
+async function mapLookup(place: string, kinds: string[], deps: ProspectDeps): Promise<{ text: string } | { area: { boundingbox: string[]; display_name: string }; elements: { tags?: Record<string, string> }[]; partial: boolean }> {
   let area: { boundingbox: string[]; display_name: string } | undefined;
   try {
     area = ((await getJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(place)}`, deps)) as (typeof area)[])[0];
   } catch (error) {
-    return { text: `error PLACE_LOOKUP_FAILED\n${(error as Error).message}`, isError: true };
+    return { text: `error PLACE_LOOKUP_FAILED\n${(error as Error).message}` };
   }
-  if (!area) return { text: `error PLACE_NOT_FOUND\nThe map knows no place called "${place}"; add the country or use a nearby town.`, isError: true };
+  if (!area) return { text: `error PLACE_NOT_FOUND\nThe map knows no place called "${place}"; add the country or use a nearby town.` };
 
   const query = mapQuery(kinds, area.boundingbox);
   let elements: { tags?: Record<string, string> }[] | undefined;
@@ -267,9 +288,19 @@ async function findBusinessesFresh(input: unknown, deps: ProspectDeps): Promise<
   if (!elements) {
     elements = await searchMap(kinds, place, deps);
     partial = businesses(elements).length > 0;
-    if (!partial) return { text: `error MAP_UNAVAILABLE\nThe public map servers are busy or unreachable (${why.slice(0, 160)}). Try again shortly, or search the web for the list.`, isError: true };
+    if (!partial) return { text: `error MAP_UNAVAILABLE\nThe public map servers are busy or unreachable (${why.slice(0, 160)}). Try again shortly, or search the web for the list.` };
   }
+  return { area, elements, partial };
+}
 
+async function findBusinessesFresh(input: unknown, deps: ProspectDeps): Promise<Result> {
+  const args = (input ?? {}) as Json;
+  const place = str(args.place);
+  const kinds = Array.isArray(args.kinds) ? args.kinds.map(str).filter(Boolean) : [];
+  if (!place || !kinds.length) return { text: 'error INVALID_ARGUMENT\nplace and kinds are needed.', isError: true };
+  const looked = await mapLookup(place, kinds, deps);
+  if ('text' in looked) return { text: looked.text, isError: true };
+  const { area, elements, partial } = looked;
   const all = businesses(elements);
   const found = args.without_website ? all.filter(b => !b.website) : all;
   if (!found.length) {

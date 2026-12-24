@@ -8,7 +8,7 @@ import type { AgentTool } from './tools';
 /** On every turn: seeing, acting, searching, finishing, and the small tools the loop itself leans on. */
 export const CORE_TOOLS: ReadonlySet<string> = new Set([
   'tabs', 'navigate', 'snapshot', 'read', 'find', 'click', 'set', 'type', 'press', 'fill_form', 'form_model', 'scroll', 'wait', 'handle_dialog', 'upload', 'batch',
-  'done', 'ask_user', 'plan', 'web_search', 'find_opportunities', 'find_contacts', 'leads', 'outreach', 'job_alerts', 'find_businesses', 'find_hiring', 'http_get', 'extract_rows', 'calculate', 'delegate', 'read_sheet', 'write_grid', 'find_skill', 'read_skill',
+  'done', 'ask_user', 'plan', 'web_search', 'find_opportunities', 'find_contacts', 'leads', 'outreach', 'job_alerts', 'find_businesses', 'find_hiring', 'http_get', 'extract_rows', 'calculate', 'delegate', 'hunt_leads', 'read_sheet', 'write_grid', 'find_skill', 'read_skill',
   'plugin_search',
   // Workers are offered in every parent run from the first reply: whether to split is the model's choice from the shape of the work (WORKER_RULE), never
   // the request's words. Held back, the tool and its rule were missing, so a several-service request ran as one long thread (12.7 min, 2026-12-22).

@@ -121,6 +121,28 @@ export async function askedCount(model: ResolvedModel, task: string, signal?: Ab
   }
 }
 
+export const WORK_SYSTEM = 'You read one request a person gave a browser agent that can search, open sites and posts in tabs, read, collect, fill and save. Reply with only "work" if doing it needs that (finding, collecting, checking, opening or changing things on the web or in their apps, delivering items) or only "answer" if a written reply from knowledge fully does it (an explanation, advice, a draft text).';
+
+/** Whether a request needs work with the tools or only a written answer; read by a tool-less call, null when it fails (nothing is then assumed). */
+export async function needsWork(model: ResolvedModel, task: string, signal?: AbortSignal): Promise<boolean | null> {
+  try {
+    const reply = await streamTurn({
+      chat: model.chat,
+      system: WORK_SYSTEM,
+      messages: [{ role: 'user', content: [{ type: 'text', text: cut(task, 8_000) }] } as ModelMessage],
+      maxOutputTokens: sideCallLimit(model, 10),
+      ...turnEffort(model, 'none'),
+      signal,
+    });
+    learnFrom(model, reply);
+    if (reply.error) return null;
+    const word = reply.text.trim().toLowerCase();
+    return word.startsWith('work') ? true : word.startsWith('answer') ? false : null;
+  } catch {
+    return null;
+  }
+}
+
 const PLAYBOOK_SYSTEM = `You read a person's request to a browser agent, in any language, and name the playbooks from the list that the work will need.
 Reply with their ids separated by commas, or "none". Nothing else.`;
 

@@ -36,11 +36,12 @@ import { EDIT_XLSX_TOOL } from '@src/agent/xlsx-edit';
 import { READ_SHEET_TOOL } from '@src/agent/sheet-read';
 import { MAKE_DOCUMENT_TOOL } from '@src/agent/document-tool';
 import { DELEGATE_TOOL, parseJobs, readJsonInTab, runSubagents } from '@src/agent/subagents';
-import { CONTACTS_TOOL, findContacts } from '@src/agent/contacts';
+import { CONTACTS_TOOL, contactsFor, findContacts } from '@src/agent/contacts';
 import { fetchHtml } from '@src/agent/contact-fast';
 import { LEADS_TOOL, manageLeads, browserLeadStore } from '@src/agent/leads';
 import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
-import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/agent/prospects';
+import { BUSINESSES_TOOL, HIRING_TOOL, businessesIn, findBusinesses, findHiring, townsIn } from '@src/agent/prospects';
+import { HUNT_TOOL, huntLeads } from '@src/agent/hunt-job';
 import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
 import type { SourceStats } from '@src/agent/opportunities';
 import { judgeIntent } from '@src/agent/intent-judge';
@@ -238,7 +239,7 @@ async function runOne(
       : {},
   );
   // `product`: the whole catalogue the product offers, so its size and the on-demand loading are measured as a person meets them.
-  const listed = args.catalogue === 'product' ? toolsForRun({ vision: profile.vision, pointAt: true, agentTools: [DELEGATE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL, ...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL, ...PARALLEL_TOOLS] as never }) : undefined;
+  const listed = args.catalogue === 'product' ? toolsForRun({ vision: profile.vision, pointAt: true, agentTools: [DELEGATE_TOOL, HUNT_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL, ...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL, ...PARALLEL_TOOLS] as never }) : undefined;
   const all = listed ? [...listed, ...ON_DEMAND_TOOLS.filter(t => !listed.some(have => have.name === t.name))].filter(t => t.name !== 'http_get') // needs the panel's server connection, which this harness has not
     : toolsForRun({ disabled: args.tools === 'short' ? SHORT_TOOLS_OFF : [], vision: profile.vision, pointAt: true, agentTools: args.batch === false ? [PLAN_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] : [PLAN_TOOL, BATCH_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] });
   const { tools, full } = args.deferTools === false ? { tools: all, full: undefined } : startingTools(all, task.task);
@@ -288,6 +289,41 @@ async function runOne(
       if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session), signal, fetchHtml });
       if (call.toolName === 'find_businesses') return findBusinesses(call.input, { signal, kept: businessLists, wrap: text => session.wrap(text, { site: 'OpenStreetMap' }) });
       if (call.toolName === 'find_hiring') return findHiring(call.input, { signal, wrap: text => session.wrap(text, { site: 'public job boards' }) });
+      const oppDeps = (seen: Map<string, unknown>) => ({
+          signal,
+          shown: opportunitiesShown,
+          waiting: opportunitiesWaiting, seen,
+          kept: opportunityAnswers,
+          refused: sourcesRefused,
+          inTab: (url: string) => readJsonInTab(layerPort(session), url, signal),
+          progress,
+          request: task.task,
+          judge: (offer: string, posts: Parameters<typeof judgeIntent>[2]) => judgeIntent(evalModel, offer, posts, signal),
+          stats: { read: async () => evalSourceStats, write: async (next: typeof evalSourceStats) => void (evalSourceStats = next) },
+          wrap: (text: string) => session.wrap(text, { site: 'public posts and job boards' }),
+        });
+      if (call.toolName === 'hunt_leads') {
+        const pd = { signal, kept: businessLists, wrap: (text: string) => text };
+        return huntLeads(call.input, {
+          signal,
+          progress,
+          businesses: (place, kinds) => businessesIn(place, kinds, pd),
+          towns: region => townsIn(region, pd),
+          contacts: sites => contactsFor(sites, { layer: layerPort(session), signal, fetchHtml }),
+          posts: async (queries, offer, sinceDays) => {
+            const seen = new Map<string, unknown>();
+            const od = oppDeps(seen);
+            await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, perSource: 100, sinceDays }, od);
+            for (let size = -1; seen.size !== size; ) {
+              size = seen.size;
+              await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, more: true }, od);
+            }
+            return [...seen.values()].filter(p => !['seller', 'closed', 'suspicious', 'unrelated'].includes(String((p as { judged?: { kind?: unknown } }).judged?.kind ?? ''))) as never;
+          },
+          save: async leads => Number((await manageLeads({ action: 'save', leads })).text.match(/· (\d+) added/)?.[1] ?? 0),
+          known: async () => new Set<string>(),
+        });
+      }
       if (call.toolName === 'find_opportunities')
         return findOpportunities(call.input, {
           signal,

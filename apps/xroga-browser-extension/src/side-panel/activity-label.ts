@@ -49,6 +49,7 @@ const LABELS: Record<string, MessageKey> = {
   find_opportunities: 'act.webSearch',
   find_contacts: 'act.webSearch',
   find_businesses: 'act.webSearch',
+  hunt_leads: 'act.webSearch',
   find_hiring: 'act.webSearch',
   leads: 'act.table',
   job_alerts: 'act.table',
@@ -93,6 +94,7 @@ const LIVE_TOOL_LABELS = new Map<string, MessageKey>([
   ['find_opportunities', 'activity.webSearch'],
   ['find_contacts', 'activity.webSearch'],
   ['find_businesses', 'activity.webSearch'],
+  ['hunt_leads', 'activity.webSearch'],
   ['find_hiring', 'activity.webSearch'],
   ['delegate', 'activity.delegate'],
   ['http_get', 'activity.httpGet'],
@@ -212,7 +214,7 @@ export function activityLine(row: ToolRow): ActivityLine {
 
 const GROUPS: Record<string, string> = {
   navigate: 'opened', tabs: 'opened', snapshot: 'looked', read: 'looked', find: 'looked', screenshot: 'looked', opened: 'looked',
-  web_search: 'searched', find_opportunities: 'searched', find_contacts: 'searched', find_businesses: 'searched', find_hiring: 'searched', click: 'clicked', type: 'typed', set: 'typed', press: 'typed', fill_form: 'typed', save_file: 'saved',
+  web_search: 'searched', find_opportunities: 'searched', find_contacts: 'searched', find_businesses: 'searched', hunt_leads: 'searched', find_hiring: 'searched', click: 'clicked', type: 'typed', set: 'typed', press: 'typed', fill_form: 'typed', save_file: 'saved',
 };
 
 /** The steps under one update, counted by what they did, the way the Workspace names a group. */
@@ -234,7 +236,7 @@ export function groupLabel(rows: ToolRow[]): string {
 export function familyOfTool(tool: string | undefined): 'research' | 'browser' | 'command' | 'verify' | 'write' | 'data' | 'connected' | 'other' {
   switch (tool) {
     case 'snapshot': case 'find': case 'read': case 'screenshot': case 'wait': case 'scroll': case 'hover': case 'http_get': case 'find_skill': case 'read_skill':
-    case 'read_file': case 'read_pdf': case 'site_scan': case 'knowledge': case 'site_map': case 'find_opportunities': case 'find_contacts': case 'find_businesses': case 'find_hiring':
+    case 'read_file': case 'read_pdf': case 'site_scan': case 'knowledge': case 'site_map': case 'find_opportunities': case 'find_contacts': case 'find_businesses': case 'hunt_leads': case 'find_hiring':
       return 'research';
     case 'click': case 'set': case 'type': case 'press': case 'navigate': case 'tabs': case 'fill_form': case 'drag': case 'canvas': case 'upload': case 'handle_dialog': case 'menu_path':
       return 'browser';

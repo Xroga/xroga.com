@@ -85,7 +85,7 @@ import { checkUserSkill, describeUserSkill, listUserSkills, matchUserSkills, ren
 import { describeImageHits, FIND_IMAGE_TOOL, findTemplate } from './template-match';
 import { decodeImage, describeHits, diffPictures, FIND_COLOR_TOOL, scanColor, viewOfChange } from './pixels';
 import { learnFrom, turnEffort } from './run';
-import { askedCount, judgeTask } from './task-judge';
+import { askedCount, needsWork, judgeTask } from './task-judge';
 import { PaintedInputDeliveryGuard } from './painted-input-delivery';
 import { ProgressTracker } from './progress-tracker';
 import { DeadSpots } from './dead-spots';
@@ -1411,6 +1411,8 @@ ${ledger}` : ''),
   #zeroAskedRefused = false;
   /** The count the person's request asks for, read once by a separate call (0 when none or unreadable). */
   #targetCount: number | undefined;
+  /** An answer with no work done was sent back once. */
+  #nothingDoneSent = false;
   async #judgeDone(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const requested = (['success', 'partial', 'failed'] as const).find(o => o === args.outcome) ?? 'partial';
     let outcomeArg: 'success' | 'partial' | 'failed' = this.#recoveryReadOnly && requested === 'success' ? 'partial' : requested;
@@ -1641,7 +1643,19 @@ ${ledger}` : ''),
       const open = this.#mutated ? unverifiedLines(this.#debt) : [];
       // After work, an answer in plain text is a finish like done and gets the same checks: a live hunt answered "7 of 200" in text and the run counted as a
       // success, with no count check and no self-check (2026-12-24). A reply to a plain question, with no tool used, is not checked.
-      if (this.options.selfCheck && this.#workCalls > 0 && !open.length && reply.text?.trim()) {
+      // An answer before any tool ran is not the end of a task that needs work: a 200-client hunt was answered in one turn with "not achievable" and
+      // no search at all, and a 600-lead run showed a plan and stopped with advice, "Tools used: none" (live, 2026-12-24). It is sent back once to do the
+      // work; what is then found is reported as it is. A plain question (whether it needs work is read by a separate tool-less call) is answered as before.
+      if (this.#workCalls === 0 && reply.text?.trim() && !this.#nothingDoneSent && this.#askedText && (this.#plan.active || (await needsWork(this.options.model, this.#askedText, this.options.signal)) === true)) {
+        this.#nothingDoneSent = true;
+        await this.writer.appNote(
+          'Nothing has been done yet: no tool ran, so that reply does not do the task. Do the work now, without asking or explaining first: use the tools (for many leads hunt_leads with the count, ' +
+            'find_opportunities and web_search with site: for posts, delegate or start_parallel_tasks to read communities and sites in tabs at once), keep going until the task is done, ' +
+            'and judge what is reachable only from what the searches actually return. Then answer with what was found.',
+        );
+        return null;
+      }
+      if (this.options.selfCheck && (this.#workCalls > 0 || this.#nothingDoneSent) && !open.length && reply.text?.trim()) {
         const call = { toolCallId: `answer-${this.#turns}`, toolName: 'done', input: { outcome: 'success', summary: reply.text } };
         const judged = await this.#judgeDone(call, 'control', { outcome: 'success', summary: reply.text });
         if (judged.isError && !judged.done) {

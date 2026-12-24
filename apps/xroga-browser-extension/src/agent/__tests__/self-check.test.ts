@@ -60,7 +60,9 @@ describe('the run checks itself before it says done', () => {
 
   it('a plain answer with no tool used is not checked', async () => {
     const { end, scripted } = await run([{ text: 'Hello.' }]);
-    expect(scripted.calls.length).toBe(1);
+    // One model turn; the only other call is the tool-less read of whether the request needed work (loop.ts, nothing done yet), which a plain answer passes.
+    const { WORK_SYSTEM } = await import('../task-judge');
+    expect(scripted.calls.filter(c => !JSON.stringify(c.prompt).includes(WORK_SYSTEM.slice(0, 60))).length).toBe(1);
     expect(end.outcome).toBe('success');
   });
 

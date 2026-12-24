@@ -39,7 +39,7 @@ const KEEP_ENDED_MS = 24 * 3_600_000;
  * only exists so a worker that went silent (a stuck page, a lost tab) cannot hold the whole task: that worker alone is failed with a
  * clear reason, its window is closed, and the others and the queue carry on. An operator can change it with `deadlineMs`.
  */
-const WORKER_DEADLINE_MS = 60 * 60_000;
+const WORKER_DEADLINE_MS = 20 * 60_000;
 const LABEL = /^[a-z][a-z0-9_-]{0,23}$/i;
 const RESOURCE = /^[a-z0-9][a-z0-9:_./-]{0,59}$/i;
 
@@ -226,6 +226,13 @@ export class ParallelWorkers {
   }
 
   /** Whether a conversation is a worker's. The run manager also remembers the ones it is opening, before their ids are recorded here. */
+  /** When each worker's run last did something (any step of its loop). */
+  #active = new Map<string, number>();
+  /** A worker's run did something: it is not silent. */
+  touch(conversationId: string): void {
+    this.#active.set(conversationId, this.deps.now());
+  }
+
   async isWorker(conversationId: string): Promise<boolean> {
     return Object.values(await this.#jobs()).some(j => j.conversationId === conversationId);
   }
@@ -414,7 +421,9 @@ export class ParallelWorkers {
       let changed = false;
       for (const job of Object.values(jobs)) {
         if (job.parentId !== parentId || !isActive(job.state)) continue;
-        if (this.deps.now() - (job.startedAt ?? job.createdAt) <= limit) continue;
+        // A worker is stopped only when it has gone silent for the whole limit, never for working long: a 10,000-lead worker that is still saving leads
+        // was failed at 60 minutes from its start (2026-12-24). A worker resumed after a browser restart reports its first step within seconds.
+        if (this.deps.now() - Math.max(job.startedAt ?? job.createdAt, this.#active.get(job.conversationId ?? '') ?? 0) <= limit) continue;
         job.state = 'failed';
         job.outcome = 'failed';
         job.endedAt = this.deps.now();

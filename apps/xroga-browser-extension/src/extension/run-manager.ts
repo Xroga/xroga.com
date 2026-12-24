@@ -17,7 +17,8 @@ import { CONTACTS_TOOL, contactPagesFrom, contactsFor, findContacts } from '@src
 import { fetchHtml, isPublicHost } from '@src/agent/contact-fast';
 import { LEADS_TOOL, csvSave, enrichLeads, manageLeads, browserLeadStore } from '@src/agent/leads';
 import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
-import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/agent/prospects';
+import { BUSINESSES_TOOL, HIRING_TOOL, businessesIn, findBusinesses, findHiring, townsIn } from '@src/agent/prospects';
+import { HUNT_TOOL, huntLeads } from '@src/agent/hunt-job';
 import { MEMORY_TOOL } from '@src/agent/memory';
 import { LIGHTHOUSE_TOOL } from '@src/agent/lighthouse-tool';
 import { runLighthouse } from './lighthouse';
@@ -59,7 +60,7 @@ import { agentSystemPrompt, canvasRules, LAZY_CANVAS_RULES } from '@src/agent/pr
 import { toolsForRun } from '@src/agent/tools';
 import { skillFetch } from '@src/xroga/skill-fetch';
 import { DELEGATE_TOOL, parseJobs, readJsonInTab, runSubagents } from '@src/agent/subagents';
-import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
+import { OPPORTUNITIES_TOOL, findOpportunities, type OpportunityDeps } from '@src/agent/opportunities';
 import type { SourceStats } from '@src/agent/opportunities';
 import { judgeIntent } from '@src/agent/intent-judge';
 import { neededPlaybooks } from '@src/agent/task-judge';
@@ -2179,8 +2180,8 @@ export class RunManager {
           pointAt,
           vision: model.profile.vision, localScreenshots: !!canonical,
           agentTools: isWorker
-            ? [DELEGATE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL] : []), ...PIPELINE_TOOLS]
-            : [DELEGATE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL] : []), ...(canonical?.plugins ? [...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL] : []), ...PARALLEL_TOOLS],
+            ? [DELEGATE_TOOL, HUNT_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL] : []), ...PIPELINE_TOOLS]
+            : [DELEGATE_TOOL, HUNT_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL] : []), ...(canonical?.plugins ? [...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL] : []), ...PARALLEL_TOOLS],
         });
         const baseToolList = noSkills ? allTools.filter(t => !skillTool.has(t.name)) : allTools;
         // The picture tools (ocr, find_image, find_color, parse_screen) are in every run: any request may turn out to need them, and nothing should have to guess that first.
@@ -2261,7 +2262,10 @@ export class RunManager {
             : layerPort(session, this.border),
           host: this.#host(conversationId, session),
           signal: controller.signal,
-          emit: (event, entry) => this.emit(conversationId, event, entry),
+          emit: (event, entry) => {
+            if (isWorker) this.#workers.touch(conversationId);
+            return this.emit(conversationId, event, entry);
+          },
           turnCap: canonical?.remainingTurns ?? settings.turnCap,
           extendTurns: canonical
             ? async () => {
@@ -2341,16 +2345,16 @@ export class RunManager {
                 wrap: text => session.wrap(text, { site: 'OpenStreetMap and public job boards' }),
               });
             }
-            if (call.toolName === 'find_opportunities') {
+            const opportunityDeps = async (seen: Map<string, unknown>): Promise<OpportunityDeps> => {
               // The person's latest request: the yardstick for buyer intent when the call names no offer.
               const said = (await activeBranch(conversationId).catch(() => [])).findLast(e => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
               const request = said?.type === 'message' ? said.message.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('\n') : '';
-              return findOpportunities(call.input, {
+              return {
                 request,
                 signal,
                 judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
                 shown: opportunitiesShown,
-                waiting: opportunitiesWaiting, seen: opportunitiesSeen,
+                waiting: opportunitiesWaiting, seen,
                 kept: opportunityAnswers,
                 refused: sourcesRefused,
                 inTab: url => readJsonInTab(layerPort(session, this.border), url, signal),
@@ -2361,6 +2365,32 @@ export class RunManager {
                 },
                 allowed: url => !isBlockedSite(url, this.permissions.blockedSites()),
                 wrap: text => session.wrap(text, { site: 'public posts and job boards' }),
+              };
+            };
+            if (call.toolName === 'find_opportunities') return findOpportunities(call.input, await opportunityDeps(opportunitiesSeen));
+            if (call.toolName === 'hunt_leads') {
+              const deps = contactDeps();
+              const prospectDeps = { signal, kept: businessLists, allowed: (url: string) => !isBlockedSite(url, this.permissions.blockedSites()), wrap: (text: string) => text };
+              return huntLeads(call.input, {
+                signal,
+                progress,
+                businesses: (place, kinds) => businessesIn(place, kinds, prospectDeps),
+                towns: region => townsIn(region, prospectDeps),
+                contacts: sites => contactsFor(sites, deps),
+                posts: async (queries, offer, sinceDays) => {
+                  // Every post the sources give for these words, read in pages until none is left, judged against the offer; buyers only.
+                  const seen = new Map<string, unknown>();
+                  const od = await opportunityDeps(seen);
+                  await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, perSource: 100, sinceDays }, od);
+                  for (let size = -1; seen.size !== size; ) {
+                    size = seen.size;
+                    await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, more: true }, od);
+                  }
+                  const buyer = (j: unknown) => !j || !['seller', 'closed', 'suspicious', 'unrelated'].includes(String((j as { kind?: unknown }).kind));
+                  return [...seen.values()].filter(p => buyer((p as { judged?: unknown }).judged)) as never;
+                },
+                save: async leads => Number((await manageLeads({ action: 'save', leads })).text.match(/· (\d+) added/)?.[1] ?? 0),
+                known: async () => new Set((await browserLeadStore.get()).flatMap(l => [l.email, l.website, l.url].filter(Boolean).map(v => String(v).trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '')))),
               });
             }
             const wrapApp = (text: string, source: string) => session.wrap(text, { connectedApp: source });
