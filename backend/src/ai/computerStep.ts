@@ -355,10 +355,29 @@ const words = (value: unknown): Set<string> => new Set((JSON.stringify(value) ??
 const alike = (x: Set<string>, y: Set<string>): number => { if (!x.size || !y.size) return 0; let both = 0; for (const word of x) if (y.has(word)) both++; return both / (x.size + y.size - both); };
 
 /**
+ * A file was corrected, and since then only a script that tests it was written again and again. Every run ends well, so nothing counts as
+ * failed, yet the correction has missed: live on 2026-12-24 a game got one correction and then nine different tests in 14 minutes. A
+ * script whose picture is looked at is work on that picture, not a test.
+ */
+function onlyTesting(turns: ComputerStep['turns']): { corrected: string; test: string; times: number } | undefined {
+  let test = '', times = 0;
+  for (const turn of [...turns].reverse()) {
+    if (turn.tool === 'see' || turn.args.see) return undefined;
+    if ((turn.tool !== 'write' && turn.tool !== 'edit') || typeof turn.args.path !== 'string') continue;
+    test ||= turn.args.path;
+    if (turn.args.path !== test) return times >= 3 ? { corrected: turn.args.path, test, times } : undefined;
+    if (!turn.args.append) times++;
+  }
+  return undefined;
+}
+
+/**
  * Looks at what was already tried, with no word lists: three failures in a row, or three near-identical actions in a row, mean the
  * way itself is wrong. Returns a note for the model naming those attempts, so it changes the method instead of the wording.
  */
 export function stuckNote(turns: ComputerStep['turns']): string | undefined {
+  const testing = onlyTesting(turns);
+  if (testing) return `[Xroga check: ${testing.corrected} was corrected once, and since then ${testing.test} was written ${testing.times} times to test it, without a change to ${testing.corrected}. Another test will not tell more. The correction missed the cause, and the results already show what is still wrong. Read in ${testing.corrected} everything that sets, limits or covers that value, find the line that gives exactly this result, and correct it in the next reply together with one short check.]`;
   const last = turns.slice(-3);
   if (last.length < 3) return undefined;
   const failing = last.every(turn => FAILED.test(turn.result));
@@ -396,7 +415,8 @@ export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
     }
   });
   const measured = [...new Set([...stuck.values()].flat())].map(index => ({ id: `turn:${index}` })).filter(one => !attempts.some(other => other.id === one.id));
-  return effortAfterFailures(resolveStartEffort(step.request), [...attempts, ...measured]);
+  const tests = Array.from({ length: Math.max(0, (onlyTesting(step.turns)?.times ?? 0) - 1) }, (_, index) => ({ id: `test:${index}` }));
+  return effortAfterFailures(resolveStartEffort(step.request), [...attempts, ...measured, ...tests.slice(0, 2)]);
 };
 
 /** What stands before a name in tool-call markup. The model writes it with its own mark, or as plain tags. */

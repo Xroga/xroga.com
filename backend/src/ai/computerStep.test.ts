@@ -46,6 +46,21 @@ test('actions sent together are read, unknown ones dropped, and two failures in 
   assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":0}'), same, turn('Failed: no')] }), 'high');
 });
 
+test('a correction followed by nothing but new tests has missed: the agent thinks and is told where to look', async () => {
+  const { stuckNote } = await import('./computerStep.js');
+  const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'fix the slow cars', computer: '{}', earlier: [] };
+  const turn = (tool: string, args: Record<string, unknown>) => ({ tool, args, result: '{"exit":0}' }) as never;
+  const fix = turn('edit', { path: 'game.html', old: '1', new: '2' }), probe = (text: string, more = {}) => turn('write', { path: 'probe.js', text, command: 'node probe.js', ...more }), wait = turn('output', { id: 4 });
+  const effort = (...turns: never[]) => computerStepEffort({ ...base, turns });
+  assert.equal(effort(fix, probe('a'), wait, probe('b')), 'none');
+  assert.equal(effort(fix, probe('a'), wait, probe('b'), wait, probe('c'), wait), 'high');
+  assert.match(stuckNote([fix, probe('a'), wait, probe('b'), probe('c'), wait])!, /game\.html was corrected once.*probe\.js was written 3 times/);
+  // A new correction starts afresh; making something, or looking at its picture, is not testing.
+  assert.equal(effort(fix, probe('a'), probe('b'), probe('c'), fix), 'none');
+  assert.equal(effort(probe('a'), probe('b'), probe('c'), probe('d')), 'none');
+  assert.equal(effort(fix, probe('a', { see: 'a.png' }), probe('b', { see: 'a.png' }), probe('c', { see: 'a.png' })), 'none');
+});
+
 test('imitated results are never shown as an answer', () => {
   assert.equal(readComputerStep('<result of list>'), undefined);
 });
