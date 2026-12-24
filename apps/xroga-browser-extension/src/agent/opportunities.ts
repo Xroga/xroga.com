@@ -18,6 +18,10 @@ export interface Opportunity {
   tags?: string;
   /** ISO day it was posted, when the source says. */
   posted?: string;
+  /** Replies, comments or bids it already has, when the source says: how many others have reached this buyer. */
+  replies?: number;
+  /** The author's own page on the site, when the page linked it beside the post. */
+  authorPage?: string;
 }
 
 interface Source {
@@ -74,13 +78,14 @@ function day(v: unknown): string | undefined {
   return Number.isNaN(t.getTime()) ? undefined : t.toISOString().slice(0, 10);
 }
 
-const item = (source: string, title: unknown, text: unknown, url: unknown, author: unknown, posted: unknown): Opportunity => ({
+const item = (source: string, title: unknown, text: unknown, url: unknown, author: unknown, posted: unknown, replies?: unknown): Opportunity => ({
   source,
   title: plain(str(title)).slice(0, 200),
   text: plain(str(text)),
   url: str(url),
   ...(str(author) ? { author: str(author) } : {}),
   ...(day(posted) ? { posted: day(posted) } : {}),
+  ...(typeof replies === 'number' && replies >= 0 ? { replies } : {}),
 });
 
 /** Comments of Hacker News's monthly "who is hiring" or "freelancer" thread that match the words. */
@@ -121,7 +126,7 @@ export const SOURCES: Record<string, Source> = {
         `https://hn.algolia.com/api/v1/search_by_date?query=${enc(q)}&tags=(story,comment)&numericFilters=created_at_i>${Math.floor(since.getTime() / 1000)}&hitsPerPage=${limit}`,
       );
       return rows(obj(found).hits).map(h =>
-        item('hackernews', h.title ?? h.story_title, h.comment_text ?? h.story_text, `https://news.ycombinator.com/item?id=${str(h.objectID)}`, h.author, h.created_at),
+        item('hackernews', h.title ?? h.story_title, h.comment_text ?? h.story_text, `https://news.ycombinator.com/item?id=${str(h.objectID)}`, h.author, h.created_at, h.num_comments),
       );
     },
   },
@@ -144,7 +149,7 @@ export const SOURCES: Record<string, Source> = {
       const found = await ask(`https://www.reddit.com/search.json?q=${enc(q)}&sort=new&t=${t}&limit=${Math.min(limit, 100)}&raw_json=1`, undefined, true);
       return rows(obj(obj(found).data).children).map(c => {
         const p = obj(obj(c).data);
-        return item('reddit', p.title, `${str(p.subreddit_name_prefixed)} · ${str(p.selftext)}`, `https://www.reddit.com${str(p.permalink)}`, p.author, Number(p.created_utc));
+        return item('reddit', p.title, `${str(p.subreddit_name_prefixed)} · ${str(p.selftext)}`, `https://www.reddit.com${str(p.permalink)}`, p.author, Number(p.created_utc), p.num_comments);
       });
     },
   },
@@ -154,7 +159,7 @@ export const SOURCES: Record<string, Source> = {
       const found = await ask(`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${enc(q)}&sort=latest&since=${enc(since.toISOString())}&limit=${Math.min(limit, 100)}`);
       return rows(obj(found).posts).map(p => {
         const handle = str(obj(p.author).handle);
-        return item('bluesky', '', obj(p.record).text, `https://bsky.app/profile/${handle}/post/${str(p.uri).split('/').pop()}`, handle, p.indexedAt);
+        return item('bluesky', '', obj(p.record).text, `https://bsky.app/profile/${handle}/post/${str(p.uri).split('/').pop()}`, handle, p.indexedAt, p.replyCount);
       });
     },
   },
@@ -162,7 +167,7 @@ export const SOURCES: Record<string, Source> = {
     about: 'Mastodon hashtag timelines (#hiring, #forhire, #freelance)',
     read: async (_q, ask) => {
       const lists = await Promise.all(['hiring', 'forhire', 'freelance'].map(tag => ask(`https://mastodon.social/api/v1/timelines/tag/${tag}?limit=40`)));
-      return lists.flatMap(list => rows(list).map(p => item('mastodon', '', p.content, p.url, obj(p.account).acct, p.created_at)));
+      return lists.flatMap(list => rows(list).map(p => item('mastodon', '', p.content, p.url, obj(p.account).acct, p.created_at, p.replies_count)));
     },
   },
   lemmy: {
@@ -171,7 +176,7 @@ export const SOURCES: Record<string, Source> = {
       const found = await ask(`https://lemmy.world/api/v3/search?q=${enc(q)}&sort=New&type_=Posts&limit=${Math.min(limit, 50)}`);
       return rows(obj(found).posts).map(p => {
         const post = obj(p.post);
-        return item('lemmy', post.name, post.body, post.ap_id, obj(p.creator).name, post.published);
+        return item('lemmy', post.name, post.body, post.ap_id, obj(p.creator).name, post.published, obj(p.counts).comments);
       });
     },
   },
@@ -181,7 +186,7 @@ export const SOURCES: Record<string, Source> = {
       const found = await ask(
         `https://api.github.com/search/issues?q=${enc(`${q} is:open created:>${since.toISOString().slice(0, 10)}`)}&sort=created&per_page=${Math.min(limit, 100)}`,
       );
-      return rows(obj(found).items).map(i => item('github', i.title, i.body, i.html_url, obj(i.user).login, i.created_at));
+      return rows(obj(found).items).map(i => item('github', i.title, i.body, i.html_url, obj(i.user).login, i.created_at, i.comments));
     },
   },
   stackexchange: {
@@ -190,7 +195,7 @@ export const SOURCES: Record<string, Source> = {
       const found = await ask(
         `https://api.stackexchange.com/2.3/search/advanced?site=stackoverflow&q=${enc(q)}&sort=creation&order=desc&filter=withbody&fromdate=${Math.floor(since.getTime() / 1000)}&pagesize=${Math.min(limit, 100)}`,
       );
-      return rows(obj(found).items).map(i => item('stackexchange', i.title, i.body, i.link, obj(i.owner).display_name, i.creation_date));
+      return rows(obj(found).items).map(i => item('stackexchange', i.title, i.body, i.link, obj(i.owner).display_name, i.creation_date, i.answer_count));
     },
   },
   uktenders: {

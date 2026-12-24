@@ -2,7 +2,7 @@
 // Each site opens in its own background tab of the person's browser, so pages built by scripts are read and no server is
 // asked; the home page is read first, then its contact and about pages. It only reads: nothing is clicked or sent.
 // Which pages hold contacts, and reading technology beside them, follow Houseofmvps/opentechalyzer (MIT); written here.
-import { extractPeople } from './people';
+import { extractPeople, titleRank } from './people';
 import type { LayerPort } from './ports';
 import type { AgentTool } from './tools';
 import { createGate, readTextInTab } from './subagents';
@@ -400,8 +400,13 @@ export interface SiteContacts {
   read: string[];
   /** The page each address was read on, where known. */
   emailPages?: Record<string, string>;
+  /** People the site itself names with a role, the one who most surely decides first. */
+  people?: Array<{ name: string; title: string }>;
   problem?: string;
 }
+
+const whoDecides = (people: Map<string, string>) =>
+  [...people.keys()].map(k => ({ name: k.slice(0, k.indexOf(', ')), title: k.slice(k.indexOf(', ') + 2) })).filter(p => titleRank(p.title) >= 40).sort((a, b) => titleRank(b.title) - titleRank(a.title));
 
 /**
  * Contacts for many entries at once, as data (for the lead book's enrich): a home address is read as it is; a deeper page (a post, a job ad) is read through
@@ -444,7 +449,7 @@ export async function contactsFor(rawEntries: string[], deps: ContactDeps): Prom
         if ((await mail.get(domain)) !== false) emails.push(e);
       }
       emails.sort((a, b) => Number(!(b.split('@')[1] ?? '').endsWith(own)) - Number(!(a.split('@')[1] ?? '').endsWith(own)));
-      return { entry, site: origin.href, ...(via ? { via } : {}), emails, phones: [...r.found.phones], read: r.read, ...(r.found.pages ? { emailPages: Object.fromEntries(r.found.pages) } : {}), ...(r.problem ? { problem: r.problem } : {}) };
+      return { entry, site: origin.href, ...(via ? { via } : {}), emails, phones: [...r.found.phones], read: r.read, ...(r.found.people?.size ? { people: whoDecides(r.found.people) } : {}), ...(r.found.pages ? { emailPages: Object.fromEntries(r.found.pages) } : {}), ...(r.problem ? { problem: r.problem } : {}) };
     }),
   );
 }

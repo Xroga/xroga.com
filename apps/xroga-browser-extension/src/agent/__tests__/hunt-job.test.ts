@@ -1,3 +1,4 @@
+import type { HuntMemory } from '../hunt-memory';
 import { describe, expect, it } from 'vitest';
 import { huntLeads, type HuntDeps } from '../hunt-job';
 import { manageLeads, type Lead, type LeadStore } from '../leads';
@@ -185,6 +186,59 @@ describe('hunt_leads', () => {
     const named = deps({ posts });
     await huntLeads({ target: 5, queries: ['need a web developer'], needEmail: false, accept, sources: ['freelancer'] }, named);
     expect(named.saved[0]!.source).toBe('freelancer');
+  });
+
+  it('reads the sites\' own pages named for the request, and says by name which need an account', async () => {
+    const pages: string[][] = [];
+    const d = deps({
+      posts: async () => [],
+      widen: async s => ({ queries: [], communities: [], pages: s.pages?.length ? [] : ['https://net.test/search?q=x', 'https://club.test/new'] }),
+      pages: async (q, _seen, stats) => { pages.push(q.pages); stats.opened += 2; stats.signIn.add('club.test'); return [ask(1, { replies: 2 }), ask(2, { replies: 40 })]; },
+    });
+    const out = await huntLeads({ target: 5, queries: ['need help'], needEmail: false, maxReplies: 5 }, d);
+    expect(pages).toEqual([['https://net.test/search?q=x', 'https://club.test/new']]);
+    expect(out.text).toMatch(/Sign-in needed: club\.test\..*ask the person now.*up to the password; they type the password/s);
+    expect(out.text).toMatch(/1 of 5 new leads/);
+    expect(d.saved.find(l => (l.tags as string[] | undefined)?.includes('pending'))).toMatchObject({ note: 'already has more than 5 replies or bids' });
+  });
+
+  it('stays longer with places that give buyers, even when none has shown an address yet', async () => {
+    let round = 0;
+    const found = await huntLeads({ target: 1, queries: ['need help'], offer: 'ads', needEmail: true }, deps({
+      posts: async () => [],
+      widen: async () => ({ queries: [`phrase ${++round}`], communities: [], pages: round <= 5 ? [`https://s${round}.test/new`] : [] }),
+      pages: async q => q.pages.map(p => ({ source: 's', title: 'need ads', text: p.includes('s5.') ? 'need ads, zoe@shop.test' : 'need ads', url: `${p}/1`, author: p, posted: new Date().toISOString().slice(0, 10), judged: { kind: 'explicit_request', intent: 9 } }) as never),
+    }));
+    expect(found.text).toMatch(/1 new lead|1 of 1/);
+  });
+
+  it('goes on where a hunt that was cut short had stopped, and starts afresh for another offer', async () => {
+    let kept: HuntMemory | undefined;
+    const memory = { get: async () => kept, set: async (m: HuntMemory) => void (kept = m) };
+    const opened: string[] = [];
+    const run = (offer: string) => huntLeads({ target: 9, queries: ['need help'], offer, needEmail: false }, deps({
+      memory, posts: async () => [],
+      widen: async s => ({ queries: [], communities: [], pages: ['https://a.test/new', 'https://b.test/new'].filter(p => !s.pages?.includes(p)) }),
+      pages: async (q, seen, stats) => { for (const p of q.pages) if (!seen.has(p)) { opened.push(p); if (!p.includes('b.test') || opened.length > 2) { stats.handled.push(p); seen.add(p); } } return []; },
+    }));
+    await run('Google Ads management for local shops');
+    expect(opened).toEqual(['https://a.test/new', 'https://b.test/new']);
+    const again = await run('managing Google Ads for local shops');
+    expect(opened).toEqual(['https://a.test/new', 'https://b.test/new', 'https://b.test/new']);
+    expect(again.text).toMatch(/went on from the hunt already under way/);
+    await run('wedding photography');
+    expect(opened).toHaveLength(5);
+  });
+
+  it('reaches people who asked for nothing from pages that list them, and never calls them buyers who asked', async () => {
+    let round = 0;
+    const d = deps({
+      widen: async s => { expect(s.people).toBe('marketing directors in Leeds'); return { queries: [], communities: [], pages: round++ ? [] : ['https://net.test/people?q=x'] }; },
+      pages: async () => [{ ...ask(1), judged: undefined, cold: true, posted: undefined }],
+    });
+    const out = await huntLeads({ target: 3, people: 'marketing directors in Leeds', needEmail: false }, d);
+    expect(out.isError).toBe(false);
+    expect(d.saved).toMatchObject([{ intent: 'weak_inferred' }]);
   });
 
   it('saves nothing after the person stopped', async () => {

@@ -10,6 +10,8 @@ export interface AuthorPost {
   source: string;
   author?: string;
   url: string;
+  /** The author's own page on the site, when it is known from where the post was read. */
+  authorPage?: string;
 }
 
 export interface AuthorContact {
@@ -201,7 +203,31 @@ export async function authorContact(post: AuthorPost, get: JsonGet, getHtml?: Ht
     const u = obj(obj(await get(`${origin}/u/${enc(name)}.json`)).user);
     return result(`${origin}/u/${enc(name)}`, `${str(u.bio_raw) || str(u.bio_cooked)}\n${str(u.website)}\n${str(u.location)}`, [str(u.website)].filter(Boolean), [new URL(origin).hostname]);
   }
+  // Any other site: the author's own page there, as the person sees it. Its head holds the name, the bio and the link; other people's posts come after.
+  if (post.authorPage && getText) {
+    const text = await getText(post.authorPage);
+    const head = text?.slice(0, 2_500) ?? '';
+    const host = new URL(post.authorPage).hostname.replace(/^www\./, '');
+    const c = head ? result(post.authorPage, head.replace(/\]\([^)]*\)/g, ']'), bioLinks(head, host), [host]) : undefined;
+    if (c && (c.emails.length || c.sites.length)) return c;
+  }
   return getHtml ? fromPage(post, get, getHtml) : undefined;
+}
+
+/** The websites a profile links, read from its markdown: a network's own redirect is opened up, and a shortened link is taken from the address it shows. */
+export function bioLinks(markdown: string, host: string): string[] {
+  const out: string[] = [];
+  const base = host.split('.').slice(-2).join('.');
+  for (const m of markdown.matchAll(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)/g)) {
+    let u: URL;
+    try { u = new URL(m[2]!); } catch { continue; }
+    const inner = [...u.searchParams.values()].find(v => /^https?:\/\/[^/]+\.[a-z]{2,}/i.test(v));
+    const shown = /^(?:https?:\/\/)?((?:[\w-]+\.)+[a-z]{2,}(?:\/[\w./-]*)?)$/i.exec(m[1]!.trim().replace(/…$/, ''))?.[1];
+    const link = inner ?? (shown && !shown.startsWith('@') ? `https://${shown}` : undefined);
+    if (link) out.push(link);
+    else if (!u.hostname.endsWith(base)) out.push(u.href);
+  }
+  return [...new Set(out)].filter(l => { try { return !new URL(l).hostname.endsWith(base); } catch { return false; } });
 }
 
 /** A page's HTML, or null. */

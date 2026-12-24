@@ -35,7 +35,15 @@ describe('pointer stress', () => {
 
   it('runs 25 drags, each pressed once at the start, released once at the end, with the button held in between', async () => {
     const { ctx, sent } = fake();
-    for (let i = 0; i < 25; i++) await dispatchDrag(ctx, { x: 100 + i, y: 100 }, { x: 300 + i, y: 260 });
+    // On a simulated clock: with real waits the length depended on the PC's timer (8 ms took 22 ms on 2026-12-25) and passed the test's own time limit.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] });
+    try {
+      const drags = (async () => { for (let i = 0; i < 25; i++) await dispatchDrag(ctx, { x: 100 + i, y: 100 }, { x: 300 + i, y: 260 }); })();
+      await vi.runAllTimersAsync();
+      await drags;
+    } finally {
+      vi.useRealTimers();
+    }
     const m = mouse(sent);
     expect(m.filter(p => p.type === 'mousePressed')).toHaveLength(25);
     expect(m.filter(p => p.type === 'mouseReleased')).toHaveLength(25);

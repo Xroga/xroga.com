@@ -318,3 +318,73 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 - **Reached by:** run_code
 - **Checked live:** earlier evals
 - **Missing:** Its Node runtime is not used: programs run in a sandboxed page
+
+## 31. [Crawlee](https://github.com/apify/crawlee)
+
+- **Revision:** `07d815304ad14d317a6f75fcf64129e531450583` · **Licence:** Apache-2.0
+- **Read:** `basic-crawler/src/internals/session-pool/session.ts`, `autoscaling/autoscaled-pool.ts` (parts), the request queue's rules
+- **Capability:** A page counts as handled only once it was really read, so an interrupted hunt goes on; a site that refuses is left while the others continue
+- **Runs in:** `src/agent/hunt-memory.ts`, `src/agent/hunt-pages.ts` (`closedTo`)
+- **Reached by:** hunt_leads
+- **Checked live:** the page reading and leaving refused sites ran live on 25 Dec 2026; going on after an interruption is proven by tests only
+- **Missing:** Not a package here: it needs Node. Its browser-fingerprint and proxy rotation are left out on purpose, because they disguise automation
+
+## 32. [Mozilla Readability](https://github.com/mozilla/readability)
+
+- **Revision:** `ab4027a8b37669745016869a37a504727992b2ba` · **Licence:** Apache-2.0
+- **Read:** Already in the bundle
+- **Capability:** The readable text of an article without menus and adverts
+- **Runs in:** `src/browser-control/core/vendor/readability-source.ts`, `page-data.ts`
+- **Reached by:** read (article format)
+- **Checked live:** earlier evals
+- **Missing:** Nothing added this time
+
+## 33. [Robots Parser](https://github.com/samclarke/robots-parser)
+
+- **Revision:** `bcd8417ba1a1cc67f1e739e9e6a9f9701417c6ca` · **Licence:** MIT
+- **Read:** `Robots.js`
+- **Capability:** Reading robots.txt rules and site maps
+- **Runs in:** Already covered by the site scan and site map tools
+- **Reached by:** the site scan and site map tools
+- **Checked live:** earlier evals
+- **Missing:** Nothing taken: it repeats what exists
+
+## 34. [NetBird](https://github.com/netbirdio/netbird)
+
+- **Revision:** `5aa4de77655d4901cb08bd182e85abf5b0902276` · **Licence:** BSD-3-Clause; `management/`, `signal/`, `relay/` and `combined/` are AGPL-3.0
+- **Read:** README and licence only
+- **Capability:** A private network between a company's own computers
+- **Runs in:** Not integrated
+- **Reached by:** nothing
+- **Checked live:** not applicable
+- **Missing:** A browser extension cannot run a network interface, and it does not help to find clients
+
+## 35. [ZeroOmega](https://github.com/zero-peak/ZeroOmega)
+
+- **Revision:** `b288dbe0087c4e90a8393f0eec8e57ca69c90e36` · **Licence:** GPL-3.0
+- **Read:** README and licence only
+- **Capability:** Switching Chrome between proxies
+- **Runs in:** Not integrated
+- **Reached by:** nothing
+- **Checked live:** not applicable
+- **Missing:** GPL code cannot go into this product, and changing address to get past a site's block is not something Xroga does
+
+## 36. [p-queue](https://github.com/sindresorhus/p-queue)
+
+- **Revision:** `7f272ab5ff2254c0dc2537b7977e88ede1cd55e8` · **Licence:** MIT
+- **Read:** `source/index.ts`
+- **Capability:** A limit on how much runs at once
+- **Runs in:** Already covered by `createGate` and the per-site pacer
+- **Reached by:** hunt_leads and every parallel read
+- **Checked live:** earlier evals
+- **Missing:** Nothing taken: it repeats what exists
+
+## 37. [IDB](https://github.com/jakearchibald/idb)
+
+- **Revision:** `654c746bef13f9fe7f5871e03ac58015cebace5a` · **Licence:** ISC
+- **Read:** `src/`
+- **Capability:** Promises over the browser's database
+- **Runs in:** Already a dependency (`idb` 8); the hunt's memory is small enough for `chrome.storage.local`
+- **Reached by:** saved chats, tables and leads
+- **Checked live:** earlier evals
+- **Missing:** Nothing added this time

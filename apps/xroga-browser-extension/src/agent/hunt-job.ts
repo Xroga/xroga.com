@@ -9,9 +9,11 @@ import type { Business } from './prospects';
 import type { SiteContacts } from './contacts';
 import type { FoundAddress, Seeker } from './email-finder';
 import type { WebStats } from './hunt-web';
+import { closedTo, deeper, pageStats, type PagePost, type PageStats } from './hunt-pages';
 import type { HuntAsk, Opportunity } from './opportunities';
 import { kindsFor } from './opportunities';
 import type { Wider, WidenState } from './hunt-widen';
+import { recall, remember, type MemoryStore } from './hunt-memory';
 
 export const HUNT_TOOL: AgentTool = {
   name: 'hunt_leads',
@@ -20,6 +22,7 @@ export const HUNT_TOOL: AgentTool = {
   description:
     'Find many leads in ONE call that works until the count is reached. With queries it finds people who asked: it searches the public sources, then keeps ' +
     'going in rounds with new phrasings and new communities it works out for this business, and reads each author\'s profile and own site for the e-mail they publish. ' +
+    'It also opens the search and newest-post pages of many sites at once in the person\'s own Chrome, with the accounts they are signed in to, and names the sites that need an account. ' +
     'With places and kinds it walks the map (a country or region is opened into its towns) and reads each business\'s own site. Every lead is saved as it is found. ' +
     'Only leads that meet the request count: with needEmail, a buyer without a published e-mail is saved apart as pending (with the way to reach them) and never fills the count. ' +
     'Use it for any hunt of more than a handful of leads, then write_grid fromLeads true for a sheet. Nothing is guessed: only addresses a site, profile or post publishes.',
@@ -53,6 +56,9 @@ export const HUNT_TOOL: AgentTool = {
       communities: { type: 'array', items: { type: 'string', maxLength: 300 }, description: 'Addresses of forums, communities or blogs where these buyers talk, if you know some: searched from the first round' },
       sinceDays: { type: 'integer', minimum: 1, description: 'Demand posts this recent, in days. Left out, the window the person named in their request is used (30 when they named none)' },
       accept: ACCEPT_PARAM,
+      people: { type: 'string', maxLength: 600, description: 'When the person wants to reach certain people or companies who have not asked for anything (decision makers by role, recruiters, partners, firms of a kind): who they are, with role, trade and place. Pages that list them are found and read' },
+      decisionMaker: { type: 'boolean', description: 'With places and kinds: only businesses whose own site names an owner, founder, director or other person who decides count; the lead carries that name and role' },
+      maxReplies: { type: 'integer', minimum: 0, description: 'When the person wants buyers few others have reached: the most replies, comments or bids a post may already have. Posts that show no number still count' },
       onlyAsking: {
         type: 'boolean',
         description: 'Only people who asked (posts), no map businesses. True by default when queries are given: a business on a map has not asked for anything. Set false when the person also accepts businesses that only fit (cold outreach, local prospects)',
@@ -75,6 +81,8 @@ export interface HuntDeps {
   posts?: (ask: HuntAsk) => Promise<Array<Opportunity & { email?: string; judged?: Judged | null }>>;
   /** Buyers found on the open web in the person's own browser: searched, judged and read (hunt-web.ts). `seen` is this hunt's memory of pages read. */
   web?: (ask: { queries: string[]; boards?: string[]; offer: string; sinceDays: number; accept: ReturnType<typeof kindsFor> }, seen: Set<string>, stats: WebStats) => Promise<Array<Opportunity & { judged?: Judged | null }>>;
+  /** Buyers on sites' own search and newest-post pages, many open at once in the person's signed-in Chrome (hunt-pages.ts). */
+  pages?: (ask: { pages: string[]; offer: string; people?: string; sinceDays: number; accept: ReturnType<typeof kindsFor> }, seen: Set<string>, stats: PageStats) => Promise<PagePost[]>;
   /** New phrasings and communities for the next round, worked out from what was searched and what it gave (hunt-widen.ts). Without it one round is searched. */
   widen?: (state: WidenState) => Promise<Wider>;
   /** Communities that gave this device reachable buyers before, best first, and where this hunt's yields are added. */
@@ -87,6 +95,8 @@ export interface HuntDeps {
   lookUp?: (seekers: Seeker[], enough: () => boolean) => Promise<Map<string, FoundAddress>>;
   /** Saves leads; returns how many were new to the book. */
   save: (leads: Array<Record<string, unknown>>) => Promise<number>;
+  /** What this conversation's hunt has read so far, so one cut short goes on (hunt-memory.ts). */
+  memory?: MemoryStore;
   /** Websites and e-mails already in the lead book, so a second hunt brings new ones. */
   known: () => Promise<Set<string>>;
 }
@@ -119,16 +129,18 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
   const needEmail = args.needEmail !== false;
   const withoutWebsite = args.withoutWebsite === true;
   const sources = strs(args.sources);
-  const onlyAsking = args.onlyAsking === true || (args.onlyAsking !== false && queries.length > 0);
+  const people = String(args.people ?? '').trim();
+  const maxReplies = args.maxReplies === undefined || args.maxReplies === null ? undefined : Math.max(0, Math.floor(Number(args.maxReplies) || 0));
+  const onlyAsking = args.onlyAsking === true || (args.onlyAsking !== false && queries.length > 0 && !people);
   const named = windowDays(deps.request);
   const sinceDays = Math.max(1, Math.floor(Number(args.sinceDays) || named || 30));
   const accept = kindsFor(args.accept, sources);
   const firstDay = new Date(Date.now() - sinceDays * 86_400_000).toISOString().slice(0, 10);
   if (!Number(args.target))
     return { text: 'error INVALID_ARGUMENT\ntarget (how many leads) is needed.', isError: true };
-  if (!(places.length && kinds.length) && !queries.length)
+  if (!(places.length && kinds.length) && !queries.length && !people)
     return {
-      text: 'error INVALID_ARGUMENT\nGive places and kinds (businesses on the map), queries (demand posts), or both.',
+      text: 'error INVALID_ARGUMENT\nGive places and kinds (businesses on the map), queries (demand posts), people (who to reach), or several of them.',
       isError: true,
     };
 
@@ -144,7 +156,7 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
   let pending = 0;
   const pendingWhy = new Map<string, number>();
   const yields = new Map<string, { asks: number; mail: number }>();
-  type Post = Opportunity & { email?: string; judged?: Judged | null };
+  type Post = Opportunity & { email?: string; judged?: Judged | null; cold?: boolean };
   const reserve: Post[] = [];
   // The person named the platforms, or wants only such projects: then they are the hunt itself.
   const wantsMarketplace = sources.length > 0 || accept.every(k => k === 'marketplace_project');
@@ -152,6 +164,7 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
   let reserved = 0;
   const notes: string[] = [];
   let fromReserve = 0;
+  const pageInfo = pageStats();
   const webStats: WebStats = { searches: 0, results: 0, opened: 0, buyers: 0 };
   const done = () => saved + reserved >= target || deps.signal.aborted;
   const tell = (where: string) => deps.progress?.(`${saved} of ${target} leads saved · ${where}`);
@@ -201,22 +214,29 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
     source: p.source,
     fit: p.title.slice(0, 160) || p.text.slice(0, 160),
     published_at: p.posted,
-    intent: p.judged && !EXPLICIT.has(p.judged.kind) ? 'strong_inferred' : 'explicit',
+    intent: p.cold ? 'weak_inferred' : p.judged && !EXPLICIT.has(p.judged.kind) ? 'strong_inferred' : 'explicit',
     evidence: p.text.slice(0, 300) || p.title,
+    ...(p.replies !== undefined ? { signals: [`${p.replies} replies or bids when read`] } : {}),
     ...extra,
   });
 
   /** One round's buyers: the address in the post, then the author's profile, then the author's own sites; whoever has none is set aside with the route. */
+  /** Everyone found so far, each once: a source that shows the same people again has brought nothing new. */
+  const met = new Set<string>();
   const reach = async (found: Post[], last = false): Promise<number> => {
     let counted = 0;
+    for (const p of found) met.add(p.url);
     // On a marketplace the buyer is reached only by bidding there. Unless the hunt is for those, those projects wait until direct buyers have been searched
     // for, and fill only what is still missing then (live, 2026-12-24: 21 of 25 were Freelancer projects, saved before anyone else was read).
     const spare = found.filter(p => !last && !wantsMarketplace && p.judged?.kind === 'marketplace_project');
     reserve.push(...spare);
-    const posts = found.filter(p => !spare.includes(p));
+    // A buyer many have already answered is set aside when the person asked for ones few have reached, and only then.
+    const crowded = maxReplies === undefined ? [] : found.filter(p => !spare.includes(p) && (p.replies ?? 0) > maxReplies);
+    await setAside(crowded.map(p => lead(p, { route: routeFor(p) })), `already has more than ${maxReplies} replies or bids`);
+    const posts = found.filter(p => !spare.includes(p) && !crowded.includes(p));
     // A window the person named holds only posts whose date is shown and inside it.
-    const dated = named ? posts.filter(p => p.posted && p.posted >= firstDay) : posts;
-    if (named) await setAside(posts.filter(p => !p.posted).map(p => lead(p, { route: routeFor(p) })), 'the post shows no date, so it cannot be counted in the days asked for');
+    const dated = named ? posts.filter(p => p.cold || (p.posted && p.posted >= firstDay)) : posts;
+    if (named) await setAside(posts.filter(p => !p.cold && !p.posted).map(p => lead(p, { route: routeFor(p) })), 'the post shows no date, so it cannot be counted in the days asked for');
     const mailed = new Set<Post>();
     const row = async (list: Array<[Post, Record<string, unknown>]>) => {
       for (const [p, extra] of list) if (extra.email) mailed.add(p);
@@ -292,19 +312,53 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
   let rounds = 0;
   const usedQueries: string[] = [];
   const usedPlaces: string[] = [];
+  const usedPages: string[] = [];
   const list = () => [...yields].map(([place, y]) => ({ place, ...y })).sort((x, y) => (needEmail ? y.mail - x.mail : 0) || y.asks - x.asks);
+  const about0 = `${people} ${offer || queries.join(' ')}`.trim();
+  const before = await recall(deps.memory, about0);
+  usedQueries.push(...(before?.queries ?? []));
+  usedPages.push(...(before?.pages ?? []));
+  const readPosts = new Set<string>([...(before?.pages ?? []), ...(before?.posts ?? [])]);
+  const keepPlace = () => remember(deps.memory, { offer: about0, queries: usedQueries, pages: [...(before?.pages ?? []), ...pageInfo.handled], posts: [...readPosts].filter(u => !usedPages.includes(u)) });
+  const closedSites = () => closedTo(pageInfo);
+  const siteGave = () => [...pageInfo.gave].sort((a, b) => b[1].fit - a[1].fit).map(([site, g]) => `${site} ${g.fit}/${g.pages}`);
+  /** The sites' own pages of one plan, read apart from everything else so none of them holds the hunt. */
+  const readPages = async (pages: string[] | undefined, about: string, read: Set<string>, who?: string): Promise<number> => {
+    if (!deps.pages || !pages?.length || sources.length) return 0;
+    usedPages.push(...pages);
+    tell(`opening ${pages.length} pages on ${new Set(pages.map(p => p.split('/')[2])).size} sites`);
+    const found = await deps.pages({ pages, offer: about, sinceDays, accept, ...(who ? { people: who } : {}) }, read, pageInfo);
+    let counted = await reach(found);
+    await keepPlace();
+    // A site that gave people is asked the hunt's other phrases at once, for as long as that brings more.
+    if (found.length && !done()) counted += await readPages(deeper(pageInfo.good, [...queries, ...usedQueries], [...usedPages, ...read]), about, read, who);
+    return counted;
+  };
+  // People and companies to reach who asked for nothing: their listings are planned, opened and read round after round, by the same rule for when it ends.
+  const listed = (async () => {
+    if (!people || !deps.pages || !deps.widen) return;
+    const about = `${offer || (deps.request ?? '')}${places.length ? `\nWanted in: ${places.join(', ')}` : ''}`;
+    const read = readPosts;
+    for (let dry = 0; !done() && dry < DRY_ROUNDS; ) {
+      const next = await deps.widen({ request: deps.request ?? '', offer, queries: [], communities: [], yields: list(), needEmail, people, pages: usedPages, closed: closedSites(), gave: siteGave() }).catch(() => null);
+      const pages = next?.pages?.filter(p => !read.has(p)) ?? [];
+      if (!pages.length) break;
+      dry = (await readPages(pages, about, read, people)) ? 0 : dry + 1;
+    }
+  })();
   const demand = (async () => {
     if (!queries.length || !deps.posts) return;
     const where = places.length ? `\nBuyers are wanted in: ${places.join(', ')}` : '';
     let next: Wider = { queries, communities: [...strs(args.communities), ...(sources.length ? [] : await deps.places?.best().catch(() => []) ?? [])] };
     const past = (await deps.places?.past?.().catch(() => [])) ?? [];
-    const read = new Set<string>();
-    const plan = (): Promise<Wider> => deps.widen!({ request: deps.request ?? '', offer, queries: usedQueries.length ? usedQueries : queries, communities: usedPlaces, yields: list(), needEmail, ...(past.length ? { past } : {}) });
+    const read = readPosts;
+    const plan = (): Promise<Wider> => deps.widen!({ request: deps.request ?? '', offer, queries: usedQueries.length ? usedQueries : queries, communities: usedPlaces, pages: usedPages, closed: closedSites(), gave: siteGave(), yields: list(), needEmail, ...(past.length ? { past } : {}) });
     // The first round's open-web searches are planned while the public sources are read; the rest of that plan is the second round, so nothing is asked twice.
-    let early: Promise<Wider | null> | null = deps.web && deps.widen && !sources.length ? Promise.resolve().then(plan).catch(() => null) : null;
+    let early: Promise<Wider | null> | null = (deps.web || deps.pages) && deps.widen && !sources.length ? Promise.resolve().then(plan).catch(() => null) : null;
     const reaching: Array<Promise<number>> = [];
     let dry = 0;
-    while (!done() && (next.queries.length || next.communities.length || next.web?.length)) {
+    let metBefore = 0;
+    while (!done() && (next.queries.length || next.communities.length || next.web?.length || next.pages?.length)) {
       rounds++;
       const ask = next.queries.length ? next.queries : usedQueries.slice(-6);
       tell(`searching, round ${rounds}: ${ask.slice(0, 3).join(', ')}${next.communities.length ? ` · ${next.communities.length} communities` : ''}`);
@@ -317,6 +371,7 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
         usedQueries.push(...(said ?? []));
         return reach(await deps.web({ queries: queriesNow, offer: about, sinceDays, accept }, read, webStats));
       })().catch((e: unknown) => (notes.push(`web round: ${(e as Error).message}`), 0));
+      const onPages = (async () => readPages(next.pages ?? (await planned)?.pages, about, read))().catch((e: unknown) => (notes.push(`site pages: ${(e as Error).message}`), 0));
       // Communities with no open search or feed are read from their own list of newest topics, apart from the searches so a slow engine never holds them.
       const onBoards = deps.web && !sources.length && next.communities.length
         ? deps.web({ queries: [], boards: next.communities, offer: about, sinceDays, accept }, read, webStats).then(p => reach(p)).catch((e: unknown) => (notes.push(`boards: ${(e as Error).message}`), 0))
@@ -327,10 +382,12 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
         .catch((e: unknown) => (notes.push(`round ${rounds}: ${(e as Error).message}`), [] as Post[]));
       usedQueries.push(...next.queries);
       usedPlaces.push(...next.communities);
-      reaching.push(Promise.all([reach(found).catch((e: unknown) => (notes.push(`contacts: ${(e as Error).message}`), 0)), onWeb, onBoards]).then(([a, b, c]) => a + b + c));
+      reaching.push(Promise.all([reach(found).catch((e: unknown) => (notes.push(`contacts: ${(e as Error).message}`), 0)), onWeb, onBoards, onPages]).then(all => all.reduce((a, b) => a + b, 0)));
       // The round before the last is settled by now: whether it brought anything decides if these routes still give.
       const settled = reaching.length > 1 ? await reaching[reaching.length - 2]! : 1;
-      dry = settled ? 0 : dry + 1;
+      // A round that met new buyers, though none with an address, is only half dry: these places give, so the hunt stays with them twice as long.
+      dry = settled ? 0 : dry + (met.size > metBefore ? 0.5 : 1);
+      metBefore = met.size;
       if (done() || dry >= DRY_ROUNDS || !deps.widen || sources.length) {
         // The buyers still being reached may meet the count, or, when the person named the platforms, are all there is to search with these phrases.
         await Promise.all(reaching);
@@ -393,7 +450,7 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
       const list = got.list.filter(b => (withoutWebsite ? !b.website : true));
       await keep(
         list
-          .filter(b => b.email || (withoutWebsite && b.phone && !needEmail))
+          .filter(b => (b.email && !(args.decisionMaker === true && b.website)) || (withoutWebsite && b.phone && !needEmail))
           .map(b => ({
             name: b.name,
             company: b.name,
@@ -407,18 +464,19 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
             intent: 'weak_inferred',
           })),
       );
-      const toRead = withoutWebsite ? [] : list.filter(b => b.website && !b.email && !seen.has(keyOf(b.website)));
+      const toRead = withoutWebsite ? [] : list.filter(b => b.website && (!b.email || args.decisionMaker === true) && !seen.has(keyOf(b.website)));
       for (let i = 0; i < toRead.length && !done(); i += SITES_AT_ONCE) {
         const chunk = toRead.slice(i, i + SITES_AT_ONCE);
         const found = await deps.contacts(chunk.map(b => b.website!)).catch(() => []);
         const byEntry = new Map(found.map(c => [c.entry, c]));
         await keep(
-          chunk.map(b => {
+          chunk.filter(b => args.decisionMaker !== true || byEntry.get(b.website!)?.people?.length).map(b => {
             const c = byEntry.get(b.website!);
             return {
               name: b.name,
               company: b.name,
               email: c?.emails[0],
+              ...(c?.people?.[0] ? { name: c.people[0].name, signals: [`${c.people[0].name}, ${c.people[0].title} (named on the company's own site)`] } : {}),
               phone: b.phone ?? c?.phones[0],
               website: b.website,
               ...(c?.emails[0] ? { email_source: c.read[0] ?? c.site, email_verification: 'published_on_official_site' } : {}),
@@ -468,12 +526,15 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
     else deps.signal.addEventListener('abort', soon, { once: true });
   });
   await Promise.race([stopped, Promise.all([
+    listed.catch((e: unknown) => void notes.push(`people: ${(e as Error).message}`)),
     demand.catch((e: unknown) => void notes.push(`posts: ${(e as Error).message}`)),
     map.catch((e: unknown) => void notes.push(`map: ${(e as Error).message}`)),
   ])]);
 
+  await keepPlace();
   await deps.places?.add(list()).catch(() => undefined);
   const left = queue.length;
+  const walls = [...pageInfo.check].filter(s => !pageInfo.gave.get(s)?.fit);
   const what = needEmail ? 'leads with a published e-mail' : 'leads';
   const end = deps.signal.aborted
     ? `Stopped: ${saved} of ${target} new ${what} are saved.`
@@ -489,6 +550,10 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
       authorStats.read ? `Of ${authorStats.read} buyers whose posts held no address, ${authorStats.profileMail} publish one in their profile and ${authorStats.siteMail} on their own website.` : '',
       authorStats.lookedUp ? `${authorStats.lookedUp} more were looked up on the web by who they are: ${authorStats.lookedMail} have a published address there.` : '',
       webStats.searches ? `Searched the open web in the person's Chrome: ${webStats.searches} searches, ${webStats.results} results, ${webStats.opened} pages opened, ${webStats.buyers} buyers there.${webStats.blocked ? ` ${webStats.blocked}` : ''}` : '',
+      before ? `This went on from the hunt already under way in this chat: ${before.pages.length} pages and ${before.posts.length} posts read then were not read again.` : '',
+      pageInfo.opened ? `Opened ${pageInfo.opened} pages of sites themselves in the person's Chrome, up to ${pageInfo.atOnce} at once: ${pageInfo.posts} posts, ${pageInfo.buyers} that fit.` : '',
+      pageInfo.signIn.size ? `Sign-in needed: ${[...pageInfo.signIn].join(', ')}. The hunt chose these because this person's clients are likely there, and they show their posts, or more of them, only to someone signed in. Never pass over this: ask the person now, by site name and in their own language: "This site is asking me to sign in. Sign in here, or tell me to create the account, and I will bring you clients from it too." Open the site's sign-in page in their tab for it. With no account, open its sign-up page and fill in everything up to the password; they type the password, any code or human check, and accept the terms. When they say it is done, call hunt_leads again: it goes on from here and opens those sites.` : '',
+walls.length ? `These sites asked for a human check: ${walls.join(', ')}. Ask the person to pass it in their own tab when they want clients from there; the next hunt opens them again.` : '',
       fromReserve ? `${fromReserve} are marketplace projects, used only to fill what direct buyers left open: say so.` : '',
       pending ? `Pending, not counted: ${pending} more buyers who asked (${[...pendingWhy].map(([w, n]) => `${n}: ${w}`).join('; ')}). They are in the lead book tagged pending, each with their post link and how to reach them. Tell the person, and offer to reach them in their own signed-in tabs (a reply, a direct message, a contact form), at the permission level they set.` : '',
       yields.size ? `What each place gave (buyers / with e-mail): ${list().slice(0, 12).map(y => `${y.place} ${y.asks}/${y.mail}`).join(', ')}.` : '',

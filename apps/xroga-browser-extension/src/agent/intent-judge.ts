@@ -53,7 +53,7 @@ For each post decide what its author wants, from the author's own words, in any 
 - asks_recommendation: asks who or which provider to use for it.
 - asks_quote: asks what it would cost or for proposals.
 - replacing_vendor: unhappy with their current provider of it.
-- urgent_problem: has a broken or failing thing this work fixes and needs help.
+- urgent_problem: has a broken or failing thing this work fixes, in their own business or project, and would plausibly have someone fix it. A learner's or developer's how-to question about their own code, and a report written by a bot, is unrelated.
 - outsourcing: a business needing outside capacity, a contract, or its own request for proposals for it.
 - public_tender: a council, government or other public body's formal tender for it.
 - marketplace_project: a project or gig listed on a freelance marketplace or bidding site, where providers answer through that site (judge by its source and form, whatever it asks for).
@@ -63,7 +63,7 @@ For each post decide what its author wants, from the author's own words, in any 
 - closed: already hired someone, filled, expired or removed.
 - suspicious: asks providers to pay a fee to apply, asks for passwords or account access, collects many providers' e-mails in public, poses as a known company, or copies another brief with different contacts. A solo person or a new account without a website is not suspicious by that alone.
 - other_place: a buyer, but the person names where buyers must be and the author's words show they are somewhere else. When the post does not say where they are, judge it as if it fits.
-- unrelated: anything else, and any post about a different kind of work than the person sells, whatever its form (a tender, a hire, a request).
+- unrelated: anything else, a feed or bot that passes on other people's requests without naming the client, and any post about a different kind of work than the person sells, whatever its form (a tender, a hire, a request).
 intent is 0-100: how strongly the author wants to buy what the person sells right now (asks_for_service with a clear fit 80-100; asks_recommendation, asks_quote, replacing_vendor, urgent_problem, outsourcing, marketplace_project 60-95 by fit; hiring_staff 30-60; business_change 20-50; seller, closed, suspicious, other_place, unrelated 0-15).
 Reply with one line per post and nothing else: number|intent|kind|reason (reason under 15 words). When the author names a website as their own, add |site=its address, copied exactly from the post; never a site they only mention, admire or complain about.`;
 }

@@ -51,6 +51,7 @@ import { sandboxRunner } from '@src/extension/program-runner';
 import { OPPORTUNITIES_TOOL, collectPosts, findOpportunities, placeMemory } from '@src/agent/opportunities';
 import { sayWith, widen } from '@src/agent/hunt-widen';
 import { webHits, webPosts } from '@src/agent/hunt-web';
+import { readFeedInTab, sitePagePosts } from '@src/agent/hunt-pages';
 import { browserFinder } from '@src/agent/email-finder';
 import type { SourceStats } from '@src/agent/opportunities';
 import { judgeIntent } from '@src/agent/intent-judge';
@@ -259,8 +260,8 @@ async function runOne(
   const opportunitiesShown = new Set<string>();
   const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>(); const authorsRead = new Map<string, AuthorContact | null>();
         const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => {
-          const tabs = createGate(3);
-          return authorContacts(posts, jsonOrTab(layerPort(session), signal, url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 15_000, attempts: 2 })), 12, signal, authorsRead, async url => (await fetchHtml(url, signal))?.html ?? null, url => tabs(() => readTextInTab(layerPort(session), url, signal)));
+          const tabs = createGate(8);
+          return authorContacts(posts, jsonOrTab(layerPort(session), signal, url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 15_000, attempts: 2 })), 12, signal, authorsRead, async url => (await fetchHtml(url, signal))?.html ?? null, url => tabs(() => readTextInTab(layerPort(session), url, signal, 'markdown')));
         };
         const lookUp = (signal: AbortSignal, progress?: (line: string) => void) => browserFinder({ layer: layerPort(session), signal, say: async () => sayWith(evalModel, signal), contacts: sites => contactsFor(sites, { layer: layerPort(session), signal, fetchHtml }), html: fetchHtml, allowed: () => true, ...(progress ? { progress } : {}) });
   let evalSourceStats: SourceStats = {};
@@ -342,7 +343,8 @@ async function runOne(
           lookUp: lookUp(signal, progress),
           request: task.task,
           posts: ask => collectPosts(ask, oppDeps(new Map())),
-          web: (ask, seen, stats) => (stats.log = webLog, webPosts(ask, { signal, search: webHits(layerPort(session), signal), html: fetchHtml, tab: url => readTextInTab(layerPort(session), url, signal), judge: (offer, posts) => judgeIntent(evalModel, offer, posts, signal), allowed: () => true, progress }, seen, stats)),
+          web: (ask, seen, stats) => (stats.log = webLog, webPosts(ask, { signal, search: webHits(layerPort(session), signal), html: fetchHtml, tab: url => readTextInTab(layerPort(session), url, signal), list: url => readFeedInTab(layerPort(session), url, signal), judge: (offer, posts) => judgeIntent(evalModel, offer, posts, signal), allowed: () => true, progress }, seen, stats)),
+          pages: (ask, seen, stats) => (stats.log = webLog, sitePagePosts(ask, { signal, page: url => readFeedInTab(layerPort(session), url, signal), say: sayWith(evalModel, signal), judge: (offer, posts) => judgeIntent(evalModel, offer, posts, signal), allowed: () => true, progress }, seen, stats)),
           places: placeMemory({ read: async () => evalSourceStats, write: async next => void (evalSourceStats = next) }),
           widen: state => widen(state, sayWith(evalModel, signal), url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 12_000, attempts: 2 }).then(r => r.json())),
           save: async leads => Number((await manageLeads({ action: 'save', leads })).text.match(/· (\d+) added/)?.[1] ?? 0),

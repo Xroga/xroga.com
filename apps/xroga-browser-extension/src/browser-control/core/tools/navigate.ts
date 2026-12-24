@@ -188,6 +188,12 @@ function policyError(events: PolicyEvent[], currentUrl: string): LayerError {
   });
 }
 
+/** Whether the tab shows Chrome's own error page instead of the address. */
+async function unreachable(attachment: TabAttachment): Promise<boolean> {
+  const tree = await attachment.cdp.send<{ frameTree?: { frame?: { unreachableUrl?: string } } }>(undefined, 'Page.getFrameTree').catch(() => undefined);
+  return !!tree?.frameTree?.frame?.unreachableUrl;
+}
+
 /** Runs a navigation, waits for readiness, and turns policy events into URL_NOT_ALLOWED. */
 async function runNavigation(
   ctx: ToolContext,
@@ -223,8 +229,12 @@ async function runNavigation(
         // The same step the user takes in the address bar: Chrome loads the address itself, with no debugger command.
         try {
           await ctx.controller.host.tabs.load(tab.tabId, browserUrl, NAVIGATION_TIMEOUT_MS);
-          failure = undefined;
-          viaBrowser = true;
+          // Chrome also reports "complete" for its own error page, so the page is asked whether it really came.
+          if (await unreachable(attachment)) browserAlsoFailed = true;
+          else {
+            failure = undefined;
+            viaBrowser = true;
+          }
         } catch {
           browserAlsoFailed = true;
         }
@@ -416,6 +426,9 @@ async function navigateFromRestricted(
   });
 }
 
+/** How long Chrome's own load of a page gets after the first way left the tab blank. */
+const BLANK_RETRY_MS = 15_000;
+
 /** `tabs open`: the tab starts blank and is attached before its first request, so layer 3 covers it from the start. */
 export async function openTab(ctx: ToolContext, args: TabsArgs): Promise<ToolOutcome<TabsData & { opened: number }>> {
   const url = args.url ? parseUrl(args.url) : SAFE_URL;
@@ -432,14 +445,37 @@ export async function openTab(ctx: ToolContext, args: TabsArgs): Promise<ToolOut
   });
   ctx.session.shareTab(tab.tabId, 'opened');
   if (args.reader) ctx.controller.tabState(tab.tabId).reader = true;
-  const attachment = await ctx.controller.attach(tab.tabId);
+  const { tabs } = ctx.controller.host;
   const child: ToolContext = {
     ...ctx,
     tabId: tab.tabId,
     tab: () => ctx.controller.tabState(tab.tabId),
     attach: () => ctx.controller.attach(tab.tabId),
   };
-  if (url !== SAFE_URL) await runNavigation(child, attachment, () => attachment.page.goto(url, NAVIGATION_TIMEOUT_MS), url);
+  let attachment: TabAttachment | undefined;
+  try {
+    attachment = await child.attach();
+    const { page } = attachment;
+    if (url !== SAFE_URL) await runNavigation(child, attachment, () => page.goto(url, NAVIGATION_TIMEOUT_MS), url);
+  } catch (error) {
+    // The tab was opened blank for this page. When the page never came, Chrome opens the address itself, as when the person types it; a tab still
+    // blank after that is closed, so a failed page never leaves an empty tab behind.
+    const blank = async () => {
+      const now = await tabs.get(tab.tabId).catch(() => undefined);
+      return !now?.url || now.url === SAFE_URL || (!!attachment && (await unreachable(attachment)));
+    };
+    const refused = error instanceof LayerError && error.code === 'URL_NOT_ALLOWED';
+    if (await blank()) {
+      if (!refused && tabs.load && !(error instanceof LayerError && error.code === 'NAVIGATION_FAILED')) await tabs.load(tab.tabId, url, BLANK_RETRY_MS).catch(() => undefined);
+      // The debugger may not have watched that load, so where it ended is judged here.
+      const landed = (await tabs.get(tab.tabId).catch(() => undefined))?.url ?? '';
+      if ((await blank()) || !allows(ctx.session.urlPolicy, landed)) {
+        await tabs.close(tab.tabId).catch(() => undefined);
+        await ctx.session.unshareTab(tab.tabId).catch(() => undefined);
+        throw error;
+      }
+    } else throw error;
+  }
   const data = { ...(await sessionTabs(ctx)), opened: tab.tabId };
   return { data, lines: [`tabs open · tab ${tab.tabId} · ${quote(url)}`] };
 }

@@ -58,5 +58,5 @@ export const ACCEPT_PARAM = {
   type: 'array',
   items: { type: 'string', enum: [...INTENT_KINDS] },
   description:
-    'Which kinds of post count for this request (default: people asking for the service: asks_for_service, asks_recommendation, asks_quote, replacing_vendor, urgent_problem, outsourcing). Add hiring_staff when the person also wants job posts, business_change for businesses that just opened, launched or expanded, public_tender when public contracts suit them, marketplace_project when projects on freelance marketplaces suit them (they want projects to bid on, name such a platform, or need no direct contact: the buyer there is reached only through the site, never by e-mail).',
+    'Which kinds of post count for this request (default: people asking for the service: asks_for_service, asks_recommendation, asks_quote, replacing_vendor, urgent_problem, outsourcing). Add hiring_staff when the person also wants job posts, business_change for businesses that just opened, launched or expanded, public_tender when public contracts suit them, marketplace_project only when the person asks for projects to bid on or names such a marketplace (most people have no profile there, so never add it on your own).',
 } as const;

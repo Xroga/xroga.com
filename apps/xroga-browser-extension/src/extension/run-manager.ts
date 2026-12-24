@@ -67,6 +67,8 @@ import { DELEGATE_TOOL, parseJobs, createGate, jsonOrTab, readJsonInTab, readTex
 import { OPPORTUNITIES_TOOL, collectPosts, findOpportunities, placeMemory, type OpportunityDeps } from '@src/agent/opportunities';
 import { sayWith, widen } from '@src/agent/hunt-widen';
 import { webHits, webPosts } from '@src/agent/hunt-web';
+import { readFeedInTab, sitePagePosts } from '@src/agent/hunt-pages';
+import { conversationMemory } from '@src/agent/hunt-memory';
 import { browserFinder } from '@src/agent/email-finder';
 import type { SourceStats } from '@src/agent/opportunities';
 import { judgeIntent } from '@src/agent/intent-judge';
@@ -170,7 +172,7 @@ import { startXrogaModelRun } from '@src/xroga/model';
 import { EffortControl, startingEffort } from '@src/xroga/effort';
 import { fetchPublicRaw, HTTP_GET_TOOL, PLUGIN_CONNECT_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, runRepositoryTool, changeRepositoryTool, nativeAppCall, nativeAppTool, rankAppTools, runPluginConnect, runPluginTool, runPublicGet, PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, runPluginChain, type AppToolInfo } from '@src/xroga/plugins';
 import { repairingPluginCaller, type PluginToolName } from '@src/xroga/plugin-repair';
-import { SEARCH_HOME, browserTarget } from '@src/xroga/navigation';
+import { SEARCH_HOME, browserTarget, recordedSite } from '@src/xroga/navigation';
 import { XROGA_PRODUCT } from '@src/xroga/product';
 
 export interface PanelConnection {
@@ -270,7 +272,7 @@ export class RunManager {
       closeTab: tabId => closeTabKeepingPanel(tabId),
       inPersonWindow: detectPlatform().windows,
       refuse: url => {
-        if (!isStartUrl(url) || (XROGA_PRODUCT && !browserTarget(url))) return 'the start page must be an https page.';
+        if (!isStartUrl(url) || (XROGA_PRODUCT && !browserTarget(url))) return 'the start page must be a web page (http or https).';
         return isBlockedSite(url, this.permissions.blockedSites()) ? 'that site is blocked in Settings.' : null;
       },
       wait: (ms, signal) =>
@@ -2102,12 +2104,12 @@ export class RunManager {
             target = url && browserTarget(url);
           }
           if (!goal || !target || isBlockedSite(target, this.permissions.blockedSites()))
-            throw new ModelUnavailable('Chrome could not open an allowed HTTPS page for this task.');
+            throw new ModelUnavailable('Chrome could not open a web page for this task.');
           const attachmentCount =
             user?.type === 'message' ? user.message.parts.filter(part => part.type === 'attachment').length : 0;
           canonical = await startXrogaModelRun(
             goal,
-            new URL(target).origin,
+            recordedSite(target),
             controller.signal,
             attachmentCount,
             restore?.canonicalBrowserRunId,
@@ -2233,8 +2235,8 @@ export class RunManager {
         const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => {
           const open = (url: string) => !isBlockedSite(url, this.permissions.blockedSites());
           const json = jsonOrTab(layerPort(session, this.border), signal, url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 15_000, attempts: 2 }));
-          const tabs = createGate(3);
-          return authorContacts(posts, async url => { if (!open(url)) throw new Error('blocked'); return json(url); }, 12, signal, authorsRead, async url => (open(url) ? ((await fetchHtml(url, signal))?.html ?? null) : null), async url => (open(url) ? tabs(() => readTextInTab(layerPort(session, this.border), url, signal)) : null));
+          const tabs = createGate(8);
+          return authorContacts(posts, async url => { if (!open(url)) throw new Error('blocked'); return json(url); }, 12, signal, authorsRead, async url => (open(url) ? ((await fetchHtml(url, signal))?.html ?? null) : null), async url => (open(url) ? tabs(() => readTextInTab(layerPort(session, this.border), url, signal, 'markdown')) : null));
         };
         // What this run already fetched; a new run starts empty, so every client hunt brings fresh results.
         const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
@@ -2409,12 +2411,22 @@ export class RunManager {
                   search: webHits(layerPort(session, this.border), signal),
                   html: pageHtml,
                   tab: url => readTextInTab(layerPort(session, this.border), url, signal),
+                  list: url => readFeedInTab(layerPort(session, this.border), url, signal),
+                  judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
+                  allowed: reachable,
+                  progress,
+                }, seen, stats),
+                pages: async (ask, seen, stats) => sitePagePosts(ask, {
+                  signal,
+                  page: url => readFeedInTab(layerPort(session, this.border), url, signal),
+                  say: sayWith(await resolveModel(await livePair(conversationId)), signal),
                   judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
                   allowed: reachable,
                   progress,
                 }, seen, stats),
                 widen: async state => widen(state, sayWith(await resolveModel(await livePair(conversationId)), signal), url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 12_000, attempts: 2 }).then(r => r.json())),
                 places: placeMemory(sourceStats),
+                memory: conversationMemory(conversationId),
                 save: async leads => Number((await manageLeads({ action: 'save', leads })).text.match(/· (\d+) added/)?.[1] ?? 0),
                 known: async () => new Set((await browserLeadStore.get()).flatMap(l => [l.email, l.website, l.url].filter(Boolean).map(v => String(v).trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '')))),
               });

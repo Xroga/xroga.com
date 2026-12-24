@@ -68,6 +68,7 @@ import './live-new-tools';
 import './snapshot-rows';
 import './observe-timing';
 import './navigation-policy';
+import './open-pages';
 import './scenarios';
 import './probe';
 import './record-layout';

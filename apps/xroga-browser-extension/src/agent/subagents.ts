@@ -207,7 +207,7 @@ function clip(text: string, max: number): string {
 }
 
 /** The text between the untrusted-content markers, which is the page itself. */
-function pageBody(text: string): string {
+export function pageBody(text: string): string {
   const open = text.indexOf('<<<page-content');
   if (open < 0) return text;
   const from = text.indexOf('\n', open) + 1;
@@ -374,13 +374,13 @@ export function jsonOrTab(layer: LayerPort, signal: AbortSignal, fetchIt: (url: 
 }
 
 /** The drawn text of a page, read in a tab of the person's browser with their session and closed again; null when it could not be read. */
-export async function readTextInTab(layer: LayerPort, url: string, signal: AbortSignal): Promise<string | null> {
+export async function readTextInTab(layer: LayerPort, url: string, signal: AbortSignal, format: 'text' | 'markdown' = 'text'): Promise<string | null> {
   let tabId: number | undefined;
   try {
     const opened = await layer.call('tabs', { action: 'open', url, reader: true }, signal);
     tabId = (opened.data as { opened?: number } | undefined)?.opened;
     if (!opened.ok || tabId === undefined) return null;
-    const page = await layer.call('read', { tabId, format: 'text', maxChars: 12_000 }, signal);
+    const page = await layer.call('read', { tabId, format, maxChars: 12_000 }, signal);
     return page.ok ? pageBody(page.text) || null : null;
   } catch {
     return null;

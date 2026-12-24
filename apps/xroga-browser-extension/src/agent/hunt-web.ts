@@ -24,6 +24,8 @@ export interface WebDeps {
   html: (url: string, signal: AbortSignal) => Promise<{ url: string; html: string } | null>;
   /** The page's drawn text, read in a tab of the person's browser with their session; null when it could not be read. */
   tab: (url: string) => Promise<string | null>;
+  /** The same with its links, for a page that lists topics; `tab` when left out. */
+  list?: (url: string) => Promise<string | null>;
   judge: (offer: string, posts: PostForJudge[]) => Promise<Array<Judged | null>>;
   allowed: (url: string) => boolean;
   progress?: (line: string) => void;
@@ -126,7 +128,7 @@ export function topicLinks(html: string, base: string): WebHit[] {
  * The newest topics of communities that have neither an open search nor a feed (those two are read in opportunities.ts), from the list the community itself
  * shows its visitors. Live, 2026-12-24: six of ten communities the model chose were given up as "no feed" while their newest discussions were a public page.
  */
-export async function boardTopics(places: string[], deps: Pick<WebDeps, 'html' | 'tab' | 'signal' | 'allowed'>): Promise<WebHit[]> {
+export async function boardTopics(places: string[], deps: Pick<WebDeps, 'html' | 'tab' | 'list' | 'signal' | 'allowed'>): Promise<WebHit[]> {
   const all: WebHit[] = [];
   await pool(places.filter(p => deps.allowed(p)), PAGES_AT_ONCE, async place => {
     const page = await deps.html(place, deps.signal);
@@ -141,7 +143,7 @@ export async function boardTopics(places: string[], deps: Pick<WebDeps, 'html' |
       return;
     }
     // Refused in the background: the person's own tab may show it. Its text comes as markdown, links included.
-    const text = await within(deps.tab(place), TAB_MS);
+    const text = await within((deps.list ?? deps.tab)(place), TAB_MS);
     if (!text || detectChallenge({ title: '', text })) return;
     all.push(...topicLinks(text.replace(/\[([^\]]{15,220})\]\(([^)\s]+)[^)]*\)/g, '<a href="$2">$1</a>'), place));
   }, deps.signal);

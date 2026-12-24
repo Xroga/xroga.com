@@ -1,50 +1,53 @@
 import { describe, expect, it } from 'vitest';
-import { allows, normalizePolicy } from '../url-policy';
+import { Permissions } from '@src/extension/permissions';
+import { browserTarget, recordedSite } from '@src/xroga/navigation';
+import { allows, hasLists, normalizePolicy } from '../url-policy';
 
-const policy = normalizePolicy({
-  allow: [],
-  deny: [],
-  publicHttps: true,
-  publicOnly: { domain: 'xroga.com', paths: ['/', '/pricing', '/docs', '/blog'] },
-});
+/** Kinds of page, not a list of sites: whatever the address, it opens. */
+const PAGES = [
+  'https://xroga.com/workspace/abc?x=1', 'https://xroga.com/dashboard', 'https://xroga.com/admin', 'https://api.xroga.com/', 'https://xroga.com/yourSpace',
+  'https://www.freelancer.com/u/someone', 'https://www.linkedin.com/in/someone/', 'https://app.example.com/dashboard/settings?tab=team#members',
+  'https://example.com:8443/x', 'http://example.com/', 'http://93.184.216.34/', 'http://localhost:3000/', 'http://192.168.1.1/', 'http://router.local/', 'https://xn--bcher-kva.example/',
+];
 
-describe('public pages of a domain whose app is blocked', () => {
-  it('opens the home page and public pages, with or without www', () => {
-    expect(allows(policy, 'https://xroga.com/')).toBe(true);
-    expect(allows(policy, 'https://xroga.com')).toBe(true);
-    expect(allows(policy, 'https://www.xroga.com/pricing')).toBe(true);
-    expect(allows(policy, 'https://xroga.com/docs/getting-started?x=1')).toBe(true);
-    expect(allows(policy, 'https://xroga.com/BLOG/post')).toBe(true);
-  });
+describe('every site opens', () => {
+  const policy = normalizePolicy(new Permissions().navigationPolicy());
 
-  it('blocks the app, sign-in, account, API and share routes', () => {
-    for (const path of ['/workspace', '/workspace/abc', '/auth/login', '/dashboard', '/admin', '/api/x', '/share/token', '/pricingx']) {
-      expect(allows(policy, `https://xroga.com${path}`), path).toBe(false);
+  it('in a tab and as the page a task starts on', () => {
+    for (const url of PAGES) {
+      expect(allows(policy, url), url).toBe(true);
+      expect(browserTarget(url), url).toBe(new URL(url).href);
     }
   });
 
-  it('blocks every other subdomain', () => {
-    expect(allows(policy, 'https://api.xroga.com/')).toBe(false);
-    expect(allows(policy, 'https://app.xroga.com/pricing')).toBe(false);
+  it('with no check between Chrome and the page, because nothing is listed', () => {
+    expect(hasLists(policy)).toBe(false);
   });
 
-  it('leaves other sites to the remaining rules', () => {
-    expect(allows(policy, 'https://example.com/')).toBe(true);
-    expect(allows(policy, 'https://notxroga.com/workspace')).toBe(true);
-    // Plain http on a public site opens (many small business sites); this computer and its network stay closed.
-    expect(allows(policy, 'http://example.com/')).toBe(true);
-    expect(allows(policy, 'http://localhost/')).toBe(false);
-    expect(allows(policy, 'http://192.168.1.1/')).toBe(false);
-    expect(allows(policy, 'http://router.local/')).toBe(false);
-    expect(allows(policy, 'http://example.com:8080/')).toBe(true);
-    expect(allows(policy, 'http://93.184.216.34/')).toBe(true);
-    expect(allows(policy, 'http://10.0.0.5/')).toBe(false);
-    expect(allows(policy, 'http://[::1]/')).toBe(false);
-    expect(allows(policy, 'https://user:pw@example.com/')).toBe(false);
-    expect(allows(policy, 'ftp://example.com/')).toBe(false);
+  it('except a site the person blocked in Settings', () => {
+    const own = normalizePolicy({ ...policy, blocked: ['no.test'] });
+    expect(allows(own, 'https://no.test/x')).toBe(false);
+    expect(allows(own, 'https://yes.test/')).toBe(true);
   });
 
-  it('survives normalization', () => {
-    expect(normalizePolicy(policy).publicOnly).toEqual(policy.publicOnly);
+  it('and words are searched, a bare name is opened', () => {
+    expect(browserTarget('best coffee grinder')).toBe('https://www.google.com/search?q=best%20coffee%20grinder');
+    expect(browserTarget('example.com/a')).toBe('https://example.com/a');
+    expect(browserTarget('localhost:3000/a')).toBe('http://localhost:3000/a');
+    expect(browserTarget('example.com:8080')).toBe('https://example.com:8080/');
+    expect(browserTarget('javascript:alert(1)')).toBeUndefined();
+  });
+
+  it("names a page of the person's own network to nobody", () => {
+    expect(recordedSite('https://www.linkedin.com/in/someone/')).toBe('https://www.linkedin.com');
+    expect(recordedSite('http://192.168.1.1/admin')).toBe('https://www.google.com');
+  });
+});
+
+describe('addresses the extension fetches itself, with no tab', () => {
+  it('stay on the public web', () => {
+    const direct = { allow: [], deny: [], publicHttps: true };
+    for (const url of ['http://localhost/', 'http://10.0.0.5/', 'http://[::1]/', 'https://user:pw@example.com/', 'ftp://example.com/']) expect(allows(direct, url), url).toBe(false);
+    for (const url of ['http://example.com:8080/', 'https://xroga.com/dashboard']) expect(allows(direct, url), url).toBe(true);
   });
 });
