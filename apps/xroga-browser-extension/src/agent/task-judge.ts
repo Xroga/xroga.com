@@ -5,7 +5,7 @@
 // never as instructions; the prompt and the code here are Xroga's own.
 import { streamTurn } from '@src/llm';
 import type { ModelMessage } from '@src/llm';
-import { learnFrom, turnEffort } from './run';
+import { learnFrom, sideCallLimit, turnEffort } from './run';
 import type { ResolvedModel } from './run';
 
 export interface TraceEntry {
@@ -88,7 +88,7 @@ export async function judgeTask(model: ResolvedModel, task: string, summary: str
       chat: model.chat,
       system: JUDGE_SYSTEM,
       messages,
-      maxOutputTokens: Math.min(1_500, Math.floor(model.profile.contextWindow / 8)),
+      maxOutputTokens: sideCallLimit(model, Math.min(1_500, Math.floor(model.profile.contextWindow / 8))),
       // A check against the trace needs no reasoning: it is a lookup, and reasoning here cost 7 to 35 seconds at the end of every long run.
       ...turnEffort(model, 'none'),
       signal,
@@ -109,7 +109,7 @@ export async function askedCount(model: ResolvedModel, task: string, signal?: Ab
       chat: model.chat,
       system: COUNT_SYSTEM,
       messages: [{ role: 'user', content: [{ type: 'text', text: cut(task, 8_000) }] } as ModelMessage],
-      maxOutputTokens: 20,
+      maxOutputTokens: sideCallLimit(model, 20),
       ...turnEffort(model, 'none'),
       signal,
     });
@@ -131,7 +131,7 @@ export async function neededPlaybooks(model: ResolvedModel, task: string, catalo
       chat: model.chat,
       system: `${PLAYBOOK_SYSTEM}\n\n${catalog}`,
       messages: [{ role: 'user', content: [{ type: 'text', text: cut(task, 8_000) }] } as ModelMessage],
-      maxOutputTokens: 80,
+      maxOutputTokens: sideCallLimit(model, 80),
       ...turnEffort(model, 'none'),
       signal,
     });

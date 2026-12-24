@@ -34,7 +34,7 @@ import { WRITE_GRID_TOOL } from '@src/agent/grid-write';
 import { EDIT_XLSX_TOOL } from '@src/agent/xlsx-edit';
 import { READ_SHEET_TOOL } from '@src/agent/sheet-read';
 import { MAKE_DOCUMENT_TOOL } from '@src/agent/document-tool';
-import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
+import { DELEGATE_TOOL, parseJobs, readJsonInTab, runSubagents } from '@src/agent/subagents';
 import { CONTACTS_TOOL, findContacts } from '@src/agent/contacts';
 import { fetchHtml } from '@src/agent/contact-fast';
 import { LEADS_TOOL, manageLeads } from '@src/agent/leads';
@@ -242,6 +242,7 @@ async function runOne(
     : toolsForRun({ disabled: args.tools === 'short' ? SHORT_TOOLS_OFF : [], vision: profile.vision, pointAt: true, agentTools: args.batch === false ? [PLAN_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] : [PLAN_TOOL, BATCH_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] });
   const { tools, full } = args.deferTools === false ? { tools: all, full: undefined } : startingTools(all, task.task);
   const opportunitiesShown = new Set<string>();
+  const opportunitiesWaiting = new Map<string, unknown>();
   let evalSourceStats: SourceStats = {};
   const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
   const opportunityAnswers = new Map<string, unknown>();
@@ -268,7 +269,7 @@ async function runOne(
     tools,
     fullTools: full,
     layer: layerPort(session),
-    agentTool: async (call, signal) => {
+    agentTool: async (call, signal, progress) => {
       if (call.toolName === 'job_alerts') return jobAlerts(call.input);
       if (call.toolName === 'leads') return manageLeads(call.input);
       if (call.toolName === 'outreach') return manageOutreach(call.input);
@@ -279,8 +280,11 @@ async function runOne(
         return findOpportunities(call.input, {
           signal,
           shown: opportunitiesShown,
+          waiting: opportunitiesWaiting,
           kept: opportunityAnswers,
           refused: sourcesRefused,
+          inTab: url => readJsonInTab(layerPort(session), url, signal),
+          progress,
           request: task.task,
           judge: (offer, posts) => judgeIntent(evalModel, offer, posts, signal),
           // Each eval run starts from an empty memory, as a fresh install would, and keeps it for the run.
@@ -289,7 +293,7 @@ async function runOne(
         });
       if (call.toolName !== 'delegate') return { text: `${call.toolName} is not available in this test`, isError: true };
       const { jobs, problems } = parseJobs(call.input);
-      return jobs.length ? runSubagents({ layer: layerPort(session), signal }, jobs, problems) : { text: problems.join(' '), isError: true };
+      return jobs.length ? runSubagents({ layer: layerPort(session), signal, progress }, jobs, problems) : { text: problems.join(' '), isError: true };
     },
     host,
     signal: abort.signal,

@@ -58,7 +58,7 @@ import type { Session, UserStepDetails } from '@src/browser-control';
 import { agentSystemPrompt, canvasRules, LAZY_CANVAS_RULES } from '@src/agent/prompt';
 import { toolsForRun } from '@src/agent/tools';
 import { skillFetch } from '@src/xroga/skill-fetch';
-import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
+import { DELEGATE_TOOL, parseJobs, readJsonInTab, runSubagents } from '@src/agent/subagents';
 import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
 import type { SourceStats } from '@src/agent/opportunities';
 import { judgeIntent } from '@src/agent/intent-judge';
@@ -2221,6 +2221,7 @@ export class RunManager {
         const pluginCaller = repairingPluginCaller((name, body) => pluginRun(name, body), slug => [...appTools.values()].some(info => info.slug === slug && info.kind === 'write'));
         // Posts this run has already been shown, so a repeat search brings only new ones.
         const opportunitiesShown = new Set<string>();
+        const opportunitiesWaiting = new Map<string, unknown>();
         // What this run already fetched; a new run starts empty, so every client hunt brings fresh results.
         const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
         const opportunityAnswers = new Map<string, unknown>();
@@ -2278,7 +2279,7 @@ export class RunManager {
           onlineSkills: true,
           // Skill lookups: GitHub is read directly (the policy names it), every other address through the Xroga backend's public read, since this extension's own pages may not reach other sites.
           siteFetch: canonical ? skillFetch(canonical.runId, controller.signal) : undefined,
-          agentTool: async (call, signal) => {
+          agentTool: async (call, signal, progress) => {
             if (call.toolName === 'start_parallel_tasks' && !isWorker) return this.#workers.start(conversationId, call.input);
             if (call.toolName === 'parallel_task_status' && !isWorker) {
               return this.#workers.status(conversationId, (call.input as { waitSeconds?: unknown } | null)?.waitSeconds, signal);
@@ -2299,7 +2300,7 @@ export class RunManager {
                 }
                 return fetchHtml(url, sig);
               };
-              return runSubagents({ layer: layerPort(session, this.border), signal, direct }, jobs, problems);
+              return runSubagents({ layer: layerPort(session, this.border), signal, direct, progress }, jobs, problems);
             }
             if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session, this.border), signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml, allowed: url => !isBlockedSite(url, this.permissions.blockedSites()) });
             if (call.toolName === 'outreach') return manageOutreach(call.input);
@@ -2343,8 +2344,11 @@ export class RunManager {
                 signal,
                 judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
                 shown: opportunitiesShown,
+                waiting: opportunitiesWaiting,
                 kept: opportunityAnswers,
                 refused: sourcesRefused,
+                inTab: url => readJsonInTab(layerPort(session, this.border), url, signal),
+                progress,
                 stats: {
                   read: async () => ((await chrome.storage.local.get('xroga.sourceStats'))['xroga.sourceStats'] ?? {}) as SourceStats,
                   write: async next => chrome.storage.local.set({ 'xroga.sourceStats': next }),

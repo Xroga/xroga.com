@@ -93,6 +93,8 @@ export interface ToolRow {
   allowedBy?: 'user' | 'site-rule' | 'auto';
   /** A screenshot's thumbnail, as a data URL. */
   thumbnail?: string;
+  /** While the tool runs: what it has done so far, from its own events ("6 of 14 sources answered · 212 posts"). */
+  progress?: string;
   /**
    * The causal identity of the action, the same in the panel, the stored record and the layer's receipt: `actionId` (run and call), `seq` (rises with every event of a run,
    * so a late or replayed event can be told from the current one), the tab it ran on and the page revision it was decided on (`epoch`). Absent on rows stored before this.

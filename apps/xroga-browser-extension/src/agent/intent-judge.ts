@@ -5,7 +5,7 @@
 // code are Xroga's own.
 import { streamTurn } from '@src/llm';
 import type { ModelMessage } from '@src/llm';
-import { learnFrom, turnEffort } from './run';
+import { learnFrom, sideCallLimit, turnEffort } from './run';
 import type { ResolvedModel } from './run';
 
 export const INTENT_KINDS = [
@@ -79,49 +79,76 @@ const KIND_INTENT: Record<IntentKind, number> = {
  */
 export function parseJudged(reply: string, count: number): Array<Judged | null> {
   const out: Array<Judged | null> = new Array(count).fill(null);
+  const lines: Array<{ n: number; judged: Judged }> = [];
   for (const raw of reply.split(/\r?\n/)) {
     const line = raw.replace(/^[\s*#>-]+/, '');
     const m = /^(\d{1,4})\s*[|.):]\s*(.*)$/.exec(line);
     if (!m) continue;
-    const n = Number(m[1]) - 1;
-    if (n < 0 || n >= count || out[n]) continue;
     const fields = m[2]!.split('|').map(f => f.trim()).filter(Boolean);
     const kind = fields.map(f => f.toLowerCase().replace(/[\s-]+/g, '_')).find((f): f is IntentKind => (INTENT_KINDS as readonly string[]).includes(f));
     if (!kind) continue;
     const num = fields.find(f => /^\d{1,3}$/.test(f));
     const reason = fields.filter(f => f !== num && f.toLowerCase().replace(/[\s-]+/g, '_') !== kind).sort((a, b) => b.length - a.length)[0] ?? '';
-    out[n] = { intent: num === undefined ? KIND_INTENT[kind] : Math.max(0, Math.min(100, Number(num))), kind, reason: reason.slice(0, 160) };
+    lines.push({ n: Number(m[1]), judged: { intent: num === undefined ? KIND_INTENT[kind] : Math.max(0, Math.min(100, Number(num))), kind, reason: reason.slice(0, 160) } });
+  }
+  if (!lines.length) return out;
+  // The model does not always count from 1: a reply may start at 0, or go on from an earlier batch (50, 51, ...). Measured live, 2026-12-24: a quarter of the
+  // posts came back unjudged that way. The numbers are shifted so the lowest is 1 when they cannot be this batch's own (a 0, or past the end).
+  const low = Math.min(...lines.map(l => l.n));
+  const high = Math.max(...lines.map(l => l.n));
+  const shift = low === 0 || high > count ? low - 1 : 0;
+  for (const { n, judged } of lines) {
+    const i = n - shift - 1;
+    if (i >= 0 && i < count && !out[i]) out[i] = judged;
   }
   return out;
 }
 
-/** All batches at once; a batch whose call fails leaves its posts unjudged, and the tool shows them as before. */
-export async function judgeIntent(model: ResolvedModel, offer: string, posts: PostForJudge[], signal?: AbortSignal): Promise<Array<Judged | null>> {
-  const batches: PostForJudge[][] = [];
-  for (let i = 0; i < posts.length; i += BATCH) batches.push(posts.slice(i, i + BATCH));
-  // Eight batches at a time: all of them run, without flooding the provider with fifty calls at once.
-  let next = 0;
-  const results: Array<Array<Judged | null>> = new Array(batches.length);
+/**
+ * Judging calls in flight across the whole extension. Each source's posts are judged as soon as it answers, and several searches can run together, so
+ * without a shared number one search could start a hundred calls at once. Calls past it wait for a free place; nothing is dropped.
+ */
+const IN_FLIGHT = 24;
+let flying = 0;
+const waiting: Array<() => void> = [];
+async function place(): Promise<() => void> {
+  if (flying >= IN_FLIGHT) await new Promise<void>(resolve => waiting.push(resolve));
+  flying++;
+  return () => {
+    flying--;
+    waiting.shift()?.();
+  };
+}
+
+/** Every batch, through the shared places; a batch that fails or leaves posts unread is asked once more for just those posts. */
+export async function judgeIntent(model: ResolvedModel, offer: string, posts: PostForJudge[], signal?: AbortSignal, shape: { batch?: number } = {}): Promise<Array<Judged | null>> {
+  const size = shape.batch ?? BATCH;
   const one = async (batch: PostForJudge[]): Promise<Array<Judged | null>> => {
-    {
-      try {
-        const reply = await streamTurn({
-          chat: model.chat,
-          system: intentSystem(offer),
-          messages: [{ role: 'user', content: [{ type: 'text', text: intentPrompt(batch) }] } as ModelMessage],
-          maxOutputTokens: 40 * batch.length + 200,
-          ...turnEffort(model, 'none'),
-          signal,
-        });
-        learnFrom(model, reply);
-        return reply.error ? new Array<Judged | null>(batch.length).fill(null) : parseJudged(reply.text, batch.length);
-      } catch {
-        return new Array<Judged | null>(batch.length).fill(null);
-      }
+    const free = await place();
+    try {
+      const reply = await streamTurn({
+        chat: model.chat,
+        system: intentSystem(offer),
+        messages: [{ role: 'user', content: [{ type: 'text', text: intentPrompt(batch) }] } as ModelMessage],
+        maxOutputTokens: sideCallLimit(model, 40 * batch.length + 200),
+        ...turnEffort(model, 'none'),
+        signal,
+      });
+      learnFrom(model, reply);
+      return reply.error ? new Array<Judged | null>(batch.length).fill(null) : parseJudged(reply.text, batch.length);
+    } catch {
+      return new Array<Judged | null>(batch.length).fill(null);
+    } finally {
+      free();
     }
   };
-  await Promise.all(Array.from({ length: Math.min(8, batches.length) }, async () => {
-    while (next < batches.length) { const i = next++; results[i] = await one(batches[i]!); }
-  }));
-  return results.flat();
+  const batches: PostForJudge[][] = [];
+  for (let i = 0; i < posts.length; i += size) batches.push(posts.slice(i, i + size));
+  const results = (await Promise.all(batches.map(one))).flat();
+  const missed = results.flatMap((r, i) => (r ? [] : [i]));
+  if (missed.length && !signal?.aborted) {
+    const again = await Promise.all(Array.from({ length: Math.ceil(missed.length / size) }, (_, k) => one(missed.slice(k * size, (k + 1) * size).map(i => posts[i]!))));
+    again.flat().forEach((r, k) => { if (r) results[missed[k]!] = r; });
+  }
+  return results;
 }

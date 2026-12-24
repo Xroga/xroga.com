@@ -174,6 +174,8 @@ export interface SubagentDeps {
   searchGate?: <T>(work: () => Promise<T>) => Promise<T>;
   /** Admits a read when a slot is free (set by runSubagents). */
   gate?: <T>(work: () => Promise<T>) => Promise<T>;
+  /** Told what the reads have done so far, as each page comes back. */
+  progress?: (line: string) => void;
   /** Fetches a page straight from the network, without a tab (set by the extension, after its address rules): null when no page came back. */
   direct?: (url: string, signal: AbortSignal) => Promise<{ url: string; html: string } | null>;
 }
@@ -229,6 +231,12 @@ export function shorten(text: string, max: number, found = ''): string {
 
 /** Opens one page in its own tab, reads it, and closes the tab. A failure is text, never a throw. */
 async function readPage(deps: SubagentDeps, url: string, maxChars: number): Promise<{ ok: boolean; text: string }> {
+  const got = await readPageOnce(deps, url, maxChars);
+  deps.progress?.(`${host(url)} ${got.ok ? 'read' : 'not read'}`);
+  return got;
+}
+
+async function readPageOnce(deps: SubagentDeps, url: string, maxChars: number): Promise<{ ok: boolean; text: string }> {
   // Most pages are plain HTML: read straight from the network they take about a second, many at once, with no tab. Every page used to open in a background tab,
   // eight at a time with up to 35 s each, and Chrome left many background tabs blank: a tester saw 80 of 100 pages come back blank or blocked and a 1,000-client
   // hunt found 16 in three hours (2026-12-23). A page built by its scripts, or one behind a check, still opens in a real tab below.
@@ -311,6 +319,30 @@ async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): P
   }
 }
 
+/**
+ * A data address (a site's JSON search) read in a real tab of the person's browser, with their session, when the site refused a request made without
+ * one ("asked us to slow down", 403). The tab opens beside their work, is read and is closed. Null when the tab shows no data (a sign-in page, a check).
+ */
+export async function readJsonInTab(layer: LayerPort, url: string, signal: AbortSignal): Promise<unknown> {
+  let tabId: number | undefined;
+  try {
+    const opened = await layer.call('tabs', { action: 'open', url, reader: true }, signal);
+    tabId = (opened.data as { opened?: number } | undefined)?.opened;
+    if (!opened.ok || tabId === undefined) return null;
+    const page = await layer.call('read', { tabId, format: 'text', maxChars: 400_000 }, signal);
+    if (!page.ok) return null;
+    const body = pageBody(page.text);
+    const from = body.search(/[[{]/);
+    const to = Math.max(body.lastIndexOf('}'), body.lastIndexOf(']'));
+    if (from < 0 || to <= from) return null;
+    return JSON.parse(body.slice(from, to + 1));
+  } catch {
+    return null;
+  } finally {
+    if (tabId !== undefined) await layer.call('tabs', { action: 'close', tabId }).catch(() => undefined);
+  }
+}
+
 const host = (url: string) => {
   try {
     return new URL(url).host;
@@ -384,8 +416,11 @@ export async function runSubagents(
 ): Promise<{ text: string; isError: boolean }> {
   const directGate = createGate(DIRECT_CONCURRENCY);
   const direct = deps.direct;
+  const told = deps.progress;
+  let pagesDone = 0;
   deps = {
     ...deps,
+    ...(told ? { progress: (line: string) => told(`${++pagesDone} pages read · ${line}`) } : {}),
     gate: deps.gate ?? createGate(READ_CONCURRENCY),
     searchGate: deps.searchGate ?? createGate(READ_CONCURRENCY),
     ...(direct ? { direct: (url: string, sig: AbortSignal) => directGate(() => direct(url, sig)) } : {}),

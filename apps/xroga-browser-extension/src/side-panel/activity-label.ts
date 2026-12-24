@@ -119,6 +119,7 @@ export function liveToolLabel(row: ToolRow): string {
     return t('activity.tabs');
   }
   const known = LIVE_TOOL_LABELS.get(row.tool);
+  if (row.progress) return `${known ? t(known) : row.tool.replace(/_/g, ' ')} · ${row.progress}`;
   // Any other tool is named, so a failed step says which tool failed (a tester saw only "Running a tool · failed", several times, 2026-12-22).
   return known ? t(known) : `${t('activity.working')} · ${row.tool.replace(/_/g, ' ')}`;
 }

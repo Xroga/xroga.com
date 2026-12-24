@@ -290,6 +290,8 @@ export interface LoopOptions {
   agentTool?: (
     call: ToolCallRequest,
     signal: AbortSignal,
+    /** The tool's own live line while it runs, shown on its row. */
+    progress?: (line: string) => void,
   ) => Promise<AgentToolResult>;
 }
 
@@ -2013,6 +2015,25 @@ ${ledger}` : ''),
 
   /** Every row event of the run takes the next number: a later event of an action always outranks an earlier one (ui/protocol.ts ToolRow). */
   #rowSeq = 0;
+  /** Sends a running tool's own progress line to its row, at most about four times a second; the last line always goes. */
+  #progressOf(call: ToolCallRequest): (line: string) => void {
+    let sent = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let last = '';
+    const send = () => {
+      timer = undefined;
+      sent = Date.now();
+      this.options.emit({ type: 'tool_execution_update', messageId: this.#replyId, row: { ...this.#row(call, 'running'), progress: last } });
+    };
+    return line => {
+      last = line;
+      if (timer) return;
+      const wait = 250 - (Date.now() - sent);
+      if (wait <= 0) send();
+      else timer = setTimeout(send, wait);
+    };
+  }
+
   #row(call: ToolCallRequest, status: ToolRow['status'], outcome?: CallOutcome): ToolRow {
     const page = outcome?.result?.page;
     const args = (call.input ?? {}) as Record<string, unknown>;
@@ -3807,7 +3828,7 @@ If the file was not found, tell the person you could not find it: they did not a
       outcome = await this.#runScriptConsole(call, kind, args);
     } else if (this.options.tools.find(t => t.name === call.toolName)?.source === 'agent') {
       const r = this.options.agentTool
-        ? await this.#steerable(kind, sig => this.options.agentTool!(call, sig))
+        ? await this.#steerable(kind, sig => this.options.agentTool!(call, sig, this.#progressOf(call)))
         : { text: `error: ${call.toolName} is not available.`, isError: true };
       outcome = { call, kind, text: this.#decidedNote ? `${r.text}
 ${this.#decidedNote}` : r.text, isError: r.isError };

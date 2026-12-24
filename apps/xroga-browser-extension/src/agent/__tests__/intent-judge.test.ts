@@ -67,3 +67,14 @@ describe('judging without an offer', () => {
     expect(out.text).toContain('intent 88');
   });
 });
+
+describe('reading the numbers the model gives', () => {
+  it('takes a reply counted from 0, or counted on from an earlier batch, as this batch in order', () => {
+    const fromZero = parseJudged('0|90|asks_for_service|wants a site\n1|5|seller|offers sites\n2|5|unrelated|other', 3);
+    expect(fromZero.map(j => j?.kind)).toEqual(['asks_for_service', 'seller', 'unrelated']);
+    const goesOn = parseJudged('51|90|asks_for_service|wants a site\n52|5|seller|offers sites\n53|5|unrelated|other', 3);
+    expect(goesOn.map(j => j?.kind)).toEqual(['asks_for_service', 'seller', 'unrelated']);
+    const normal = parseJudged('2|5|seller|offers sites\n1|90|asks_for_service|wants a site', 3);
+    expect(normal.map(j => j?.kind)).toEqual(['asks_for_service', 'seller', undefined]);
+  });
+});

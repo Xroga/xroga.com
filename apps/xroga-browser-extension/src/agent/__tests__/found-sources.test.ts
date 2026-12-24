@@ -65,6 +65,48 @@ describe('places found for the business', () => {
     expect(scriptOf('हमें एक वेबसाइट चाहिए')).toBe('Devanagari');
   });
 
+  it('reads a source that refused the plain request in a real tab of the person\'s browser', async () => {
+    const fetch = vi.fn(async () => new Response('', { status: 429 }));
+    const opened: string[] = [];
+    const inTab = async (url: string) => {
+      opened.push(url);
+      return { data: { children: [{ data: { title: 'Need a web developer for my bakery', selftext: 'Budget 2k, email me at sam@bakery.example', subreddit_name_prefixed: 'r/forhire', permalink: '/r/forhire/1', author: 'sam', created_utc: Date.parse('2026-12-16T00:00:00Z') / 1000 } }] } };
+    };
+    const out = await findOpportunities({ queries: ['web developer'], sources: ['reddit'] }, { ...base(fetch), inTab });
+    expect(opened[0]).toContain('reddit.com/search.json');
+    expect(out.text).toContain('sam@bakery.example');
+    expect(out.text).not.toContain('not read: reddit');
+  });
+
+  it('says what the search has done as each source answers', async () => {
+    const lines: string[] = [];
+    const fetch = vi.fn(async () => new Response('', { status: 500 }));
+    await findOpportunities({ queries: ['web developer'], sources: ['reddit', 'hackernews'] }, { ...base(fetch), progress: line => lines.push(line) });
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toMatch(/^2 of 2 searches answered · 0 posts · /);
+  });
+
+  it('keeps every post that did not fit and shows the rest with more, without searching again', async () => {
+    const hits = Array.from({ length: 100 }, (_, i) => ({ objectID: String(i), title: `Need a shopify developer for store ${i}`, story_text: `We need a shopify developer to rebuild store number ${i}. ${'Details of the work. '.repeat(30)}`, author: `a${i}`, created_at: '2026-12-15T00:00:00Z' }));
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ hits }), { status: 200 }));
+    const deps = { ...base(fetch), shown: new Set<string>(), waiting: new Map<string, unknown>() };
+    const first = await findOpportunities({ queries: ['shopify developer'], sources: ['hackernews'], perSource: 100 }, deps);
+    const shownFirst = deps.shown.size;
+    expect(shownFirst).toBeGreaterThan(0);
+    expect(shownFirst).toBeLessThan(100);
+    expect(first.text).toContain(`${100 - shownFirst} more found are kept for this task`);
+    const calls = fetch.mock.calls.length;
+    const seen = new Set<string>();
+    for (let page = 0; page < 20 && deps.shown.size < 100; page++) {
+      const more = await findOpportunities({ more: true }, deps);
+      for (const m of more.text.matchAll(/item\?id=(\d+)/g)) seen.add(m[1]!);
+    }
+    expect(fetch.mock.calls.length).toBe(calls);
+    expect(deps.shown.size).toBe(100);
+    expect(seen.size).toBe(100 - shownFirst);
+    expect((await findOpportunities({ more: true }, deps)).text).toContain('every post found in this task has been shown');
+  });
+
   it('reads the suspicious kind', () => {
     expect(parseJudged('1|4|suspicious|asks applicants to pay a fee', 1)[0]?.kind).toBe('suspicious');
   });

@@ -71,10 +71,11 @@ describe('find_opportunities', () => {
     expect(out.text).toContain('Budget 250-750 USD fixed. Build it');
   });
 
-  it('leaves the freelance marketplace out unless it is named', async () => {
+  it('searches the freelance marketplace with the rest when no source is named, and leaves it out when other sources are named', async () => {
     answers['freelancer.com/api'] = { result: { projects: [{ title: 'Shop website', seo_url: 'php/shop', time_submitted: Date.parse('2026-12-16T00:00:00Z') / 1000, description: 'Build it' }] } };
-    const out = await run({ queries: ['website'] });
-    expect(out.text).not.toContain('freelancer.com/projects');
+    expect((await run({ queries: ['website'] })).text).toContain('freelancer.com/projects');
+    resetOpportunityCache();
+    expect((await run({ queries: ['website'], sources: ['hackernews'] })).text).not.toContain('freelancer.com/projects');
   });
 
   it('counts words near each other, and a rare word for more than a common one', () => {
@@ -98,7 +99,7 @@ describe('find_opportunities', () => {
     expect(fl).toBeGreaterThanOrEqual(5);
     expect(fl).toBeLessThan(order.length);
     expect(out.text.length).toBeLessThan(26_000);
-    expect(out.text).toContain('closest shown');
+    expect(out.text).toMatch(/\d+ shown/);
     answers['hn.algolia.com'] = { hits: [{ objectID: '1', title: 'Need a web designer', story_text: '<p>for my shop</p>', author: 'bo', created_at: '2026-12-10T00:00:00Z' }] };
   });
 

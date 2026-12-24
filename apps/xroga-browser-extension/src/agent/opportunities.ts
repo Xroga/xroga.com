@@ -25,7 +25,7 @@ interface Source {
   clients?: boolean;
   /** How an author is reached when the source never publishes an address. */
   reach?: string;
-  /** A marketplace where the buyer is reached only through the site (an account there, no published address): searched only when named. */
+  /** A marketplace where the buyer is reached only through the site (an account there, no published address): searched like any other place; its posts carry no buyer e-mail. */
   marketplace?: boolean;
   read(query: string, ask: Ask, since: Date, limit: number): Promise<Opportunity[]>;
 }
@@ -315,13 +315,14 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
     type: 'object',
     properties: {
       queries: { type: 'array', minItems: 1, items: { type: 'string', minLength: 2, maxLength: 200 }, description: 'Short searches, each a few words' },
-      sources: { type: 'array', items: { type: 'string', enum: Object.keys(SOURCES) }, description: 'Which sources; leave out for all but marketplaces (freelancer only when the person\'s request names it)' },
+      sources: { type: 'array', items: { type: 'string', enum: Object.keys(SOURCES) }, description: 'Which sources; leave out for all. Pick by the person\'s goal; places they name or exclude come first' },
       sinceDays: { type: 'integer', minimum: 1, description: 'How far back to look (default 45)' },
       forums: { type: 'array', items: { type: 'string', maxLength: 300 }, description: 'Any Discourse forums found for this business (address): searched too' },
       feeds: { type: 'array', items: { type: 'string', maxLength: 300 }, description: 'Any sites or RSS/Atom feeds found for this business: their newest posts are read too' },
       perSource: { type: 'integer', minimum: 1, maximum: 100, description: 'Results asked of each source per query (default 25)' },
       withEmail: { type: 'boolean', description: 'Only posts that hold an email' },
       brief: { type: 'boolean', description: 'One line per post, no excerpt: many more per call' },
+      more: { type: 'boolean', description: 'The next posts already found in this task that did not fit, without searching again' },
       offer: { type: 'string', maxLength: 800, description: 'What the person sells: posts are judged for buyer intent' },
     },
     required: ['queries'],
@@ -395,6 +396,11 @@ export function scriptOf(text: string): string | null {
 
 export interface OpportunityDeps {
   signal: AbortSignal;
+  /**
+   * Posts found in this task that did not fit in the result they were found in, kept in order for `more`. Without it they were lost: a hunt found 645 posts
+   * and showed about a hundred, and the rest were never seen again unless the same words were searched again (2026-12-24).
+   */
+  waiting?: Map<string, unknown>;
   fetch?: typeof fetch;
   /** A source address the person's settings block is not read. */
   allowed?: (url: string) => boolean;
@@ -408,6 +414,10 @@ export interface OpportunityDeps {
   stats?: { read(): Promise<SourceStats>; write(next: SourceStats): Promise<void> };
   /** Buyer intent for many posts at once against what the person sells (see intent-judge.ts); without it posts are only ranked by their words. */
   judge?: (offer: string, posts: PostForJudge[]) => Promise<Array<Judged | null>>;
+  /** Told what the search has done so far, as each source answers and as posts are judged. */
+  progress?: (line: string) => void;
+  /** Reads a data address in a real tab of the person's browser, with their session: used when a site refuses the plain request. */
+  inTab?: (url: string) => Promise<unknown>;
   /** Addresses already shown in this run. A later search leaves them out, so it only brings new ones. */
   shown?: Set<string>;
   /**
@@ -469,11 +479,12 @@ const decodeXml = (v: string) => v.replace(/&lt;/g, '<').replace(/&gt;/g, '>').r
 
 export async function findOpportunities(input: unknown, deps: OpportunityDeps): Promise<{ text: string; isError: boolean }> {
   const args = obj(input);
+  if (args.more === true && deps.waiting) return nextWaiting(deps, args.brief === true);
   const queries = [...new Set((Array.isArray(args.queries) ? args.queries : []).map(q => str(q).trim()).filter(q => q.length >= 2))];
   if (!queries.length) return { text: 'error INVALID_ARGUMENT: give at least one query', isError: true };
   const asked = (Array.isArray(args.sources) ? args.sources.map(str) : []).filter(id => id in SOURCES);
   const skipped = asked.length ? [] : [...(deps.refused ?? new Map<string, string>())].filter(([id]) => id in SOURCES);
-  const ids = asked.length ? asked : Object.keys(SOURCES).filter(id => !SOURCES[id]!.marketplace && !deps.refused?.has(id));
+  const ids = asked.length ? asked : Object.keys(SOURCES).filter(id => !deps.refused?.has(id));
   const now = deps.now?.() ?? Date.now();
   const sinceDays = Number(args.sinceDays) >= 1 ? Math.floor(Number(args.sinceDays)) : 45;
   const since = new Date(now - sinceDays * 86_400_000);
@@ -493,7 +504,18 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
         signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]),
         ...(post === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(post) }),
       });
-      if (!response.ok) throw new Error(response.status === 403 || response.status === 429 ? 'asked us to slow down' : `answered ${response.status}`);
+      if (!response.ok) {
+        // A site that refuses a request made without the person's session often answers the same address in their own browser (Reddit's search refused
+        // every plain request in live hunts, 2026-12-24): it is read there, in a tab beside their work, before it is counted as refused.
+        if (post === undefined && deps.inTab && [401, 403, 429].includes(response.status)) {
+          const seen = await deps.inTab(url).catch(() => null);
+          if (seen !== null && seen !== undefined) {
+            deps.kept?.set(key, seen);
+            return seen;
+          }
+        }
+        throw new Error(response.status === 403 || response.status === 429 ? 'asked us to slow down' : `answered ${response.status}`);
+      }
       const value: unknown = await response.json();
       deps.kept?.set(key, value);
       return value;
@@ -503,6 +525,27 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   };
 
   const failed = new Map<string, string>();
+  // Each source's posts are judged as soon as that source answers, while slower sources are still being read: a search used to wait for the slowest source
+  // (UK tenders, about 12 s) and only then start judging (about 13 s more for 200 posts), measured 2026-12-24. Verdicts are kept by address and reused below.
+  const offer = str(args.offer).trim() || (deps.request ?? '').trim();
+  const early = new Map<string, Promise<Judged | null>>();
+  const judgeEarly = (posts: Opportunity[]): void => {
+    if (!offer || !deps.judge) return;
+    const todo = posts.filter(o => !early.has(o.url) && !deps.shown?.has(o.url) && closeness(o.tags ? `${o.title} ${o.tags}` : o.title, o.text, (o as Opportunity & { query: string }).query).score >= A_WORD);
+    if (!todo.length) return;
+    const all = deps.judge(offer, todo.map(o => ({ source: o.source, title: o.title, text: o.text, ...(o.posted ? { posted: o.posted } : {}) }))).catch(() => todo.map(() => null));
+    todo.forEach((o, i) => early.set(o.url, all.then(v => v[i] ?? null)));
+  };
+  const reads = ids.length * queries.length;
+  let answered = 0;
+  let posts = 0;
+  const heard: string[] = [];
+  const tell = (id: string, n: number | string) => {
+    answered++;
+    if (typeof n === 'number') posts += n;
+    heard.push(`${id} ${n}`);
+    deps.progress?.(`${answered} of ${reads} searches answered · ${posts} posts · ${heard.slice(-3).join(', ')}`);
+  };
   const groups = await Promise.all(
     ids.flatMap(id =>
       queries.map(async query => {
@@ -510,12 +553,16 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
           const source = SOURCES[id];
           // A board of clients' own projects is read deeply: it costs one request and ranking finds the fitting ones.
           const found = await source.read(query, ask, since, source.clients ? 100 : limit);
-          return found
+          const kept = found
             .filter(o => /^https?:\/\//.test(o.url) && (!o.posted || o.posted >= since.toISOString().slice(0, 10) || id.startsWith('hn_')))
             .map(o => ({ ...o, query }));
+          judgeEarly(kept);
+          tell(id, kept.length);
+          return kept;
         } catch (error) {
           const why = deps.signal.aborted ? 'stopped' : error instanceof Error && error.name !== 'TimeoutError' ? error.message : 'no answer in time';
           failed.set(id, why);
+          tell(id, why);
           if (!deps.signal.aborted) deps.refused?.set(id, why);
           return [];
         }
@@ -559,16 +606,23 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     return Math.log(1 + corpus.length / (1 + n));
   };
   const seen = new Set<string>();
+  let weak = 0;
+  let copies = 0;
   const unique = candidates
     .flatMap(o => {
       const { score, at } = closeness(o.tags ? `${o.title} ${o.tags}` : o.title, o.text, o.query, weight);
-      return score >= (sourceOf(o.source).clients ? A_WORD : CLOSE_ENOUGH) ? [{ ...o, score, at }] : [];
+      if (score >= (sourceOf(o.source).clients ? A_WORD : CLOSE_ENOUGH)) return [{ ...o, score, at }];
+      weak++;
+      return [];
     })
     // The closest first, so of two copies of a post the better match is the one kept.
     .sort((a, b) => b.score - a.score || (b.posted ?? '').localeCompare(a.posted ?? ''))
     .filter(o => {
       const same = `${o.author ?? ''} ${(o.text || o.title).slice(0, 160)}`.toLowerCase();
-      if (seen.has(o.url) || seen.has(same)) return false;
+      if (seen.has(o.url) || seen.has(same)) {
+        copies++;
+        return false;
+      }
       seen.add(o.url);
       seen.add(same);
       return true;
@@ -579,11 +633,13 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   // offer: every new post is judged for buyer intent against what the person sells. Buyers come first, by intent; sellers, closed and unrelated posts are set
   // aside and counted by kind, so a hunt that read 800 posts knows why each was kept or dropped.
   // Without an offer the person's own request is the yardstick: every search is judged for buyers, not only those where the model remembered to say it.
-  const offer = str(args.offer).trim() || (deps.request ?? '').trim();
   const setAside = new Map<string, number>();
   let judgedCount = 0;
   if (offer && deps.judge && fresh.length) {
-    const verdicts = await deps.judge(offer, fresh.map(o => ({ source: o.source, title: o.title, text: o.text, ...(o.posted ? { posted: o.posted } : {}) })));
+    const rest = fresh.filter(o => !early.has(o.url));
+    const late = rest.length ? deps.judge(offer, rest.map(o => ({ source: o.source, title: o.title, text: o.text, ...(o.posted ? { posted: o.posted } : {}) }))) : Promise.resolve([]);
+    const lateBy = late.then(v => new Map(rest.map((o, i) => [o.url, v[i] ?? null] as const)));
+    const verdicts = await Promise.all(fresh.map(o => early.get(o.url) ?? lateBy.then(m => m.get(o.url) ?? null)));
     fresh = fresh.map((o, i) => ({ ...o, judged: verdicts[i] ?? null }));
     judgedCount = verdicts.filter(Boolean).length;
     // Set-aside posts are counted, never listed: a switch to list them was turned on by habit in live runs and undid the sorting (2026-12-23).
@@ -605,26 +661,9 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   if (judgedCount) all.push(...fresh);
   else for (let round = 0; all.length < fresh.length; round++) for (const id of order) { const o = bySource.get(id)![round]; if (o) all.push(o); }
 
-  const lines: string[] = [];
-  let size = 0;
-  let shown = 0;
-  for (const o of all) {
-    // The addresses of the whole post are listed, so cutting its text does not lose them.
-    const emails = [...new Set(o.text.match(EMAIL) ?? [])].slice(0, 5);
-    const block = [
-      `${shown + 1}. [${o.source}${o.posted ? ` · ${o.posted}` : ''}${o.author ? ` · ${o.author}` : ''}] ${o.title}`.trim(),
-      ...(o.judged ? [`   intent ${o.judged.intent} · ${o.judged.kind.replace(/_/g, ' ')}: ${o.judged.reason}`] : []),
-      `   ${o.url}`,
-      ...(emails.length ? [`   emails: ${emails.join(', ')}`] : sourceOf(o.source).reach ? [`   contact: ${sourceOf(o.source).reach}`] : []),
-      // A long post is shown around the words that matched.
-      ...(o.text && !brief ? [`   ${o.text.slice(Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)), Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)) + TEXT_CHARS)}`] : []),
-    ].join('\n');
-    if (size + block.length > OUTPUT_CHARS) break;
-    lines.push(block);
-    size += block.length;
-    shown++;
-    deps.shown?.add(o.url);
-  }
+  const { lines, shown } = renderPosts(all, brief, deps);
+  // What did not fit is kept for `more`, not dropped.
+  for (const o of all.slice(shown)) if (!deps.waiting?.has(o.url)) deps.waiting?.set(o.url, o);
 
   const count = new Map<string, number>();
   for (const o of all) count.set(o.source, (count.get(o.source) ?? 0) + 1);
@@ -659,7 +698,9 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     }
   }
   const head = [
-    `find_opportunities · ${all.length} found${shown < all.length ? `, the ${shown} closest shown (the rest match less well)` : ''} · last ${sinceDays} days`,
+    `find_opportunities · ${all.length} found${shown < all.length ? `, ${shown} shown` : ''} · last ${sinceDays} days`,
+    ...(shown < all.length && deps.waiting ? [`${all.length - shown} more found are kept for this task, best first (nothing is lost): call find_opportunities with more:true to see the next ones without searching again (${deps.waiting.size} kept in all).`] : []),
+    ...(weak || copies ? [`left out: ${[weak ? `${weak} whose words did not match the searches` : '', copies ? `${copies} copies of the same post` : ''].filter(Boolean).join(', ')}`] : []),
     ...(earlier ? [`${earlier} already shown earlier, left out`] : []),
     ...(judgedCount ? [`judged for buyer intent: ${judgedCount}; set aside: ${[...setAside].map(([k, n]) => `${n} ${k.replace(/_/g, ' ')}`).join(', ') || 'none'}`] : []),
     ...(count.size ? [`by source: ${[...count].map(([id, n]) => `${id} ${n}`).join(', ')}`] : []),
@@ -675,4 +716,43 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   // This used to say that no e-mail could be found anywhere else, so the model dropped every buyer whose post had none (2026-12-23).
   const end = 'The emails listed are all a post itself gives. For a buyer that names its company or site, that site often publishes an address: find_contacts reads many sites in one call. Otherwise its link is the way to reach them. Call again for the next posts: those shown are left out.';
   return { text: `${head.join('\n')}\n${deps.wrap(lines.join('\n'))}\n${end}`, isError: false };
+}
+
+type Shown = Opportunity & { at: number; score: number; judged?: Judged | null };
+
+/** The posts as the model reads them, best first, until the result is full; the shown ones are marked as shown for the task. */
+function renderPosts(all: Shown[], brief: boolean, deps: OpportunityDeps): { lines: string[]; shown: number } {
+  const lines: string[] = [];
+  let size = 0;
+  let shown = 0;
+  for (const o of all) {
+    // The addresses of the whole post are listed, so cutting its text does not lose them.
+    const emails = [...new Set(o.text.match(EMAIL) ?? [])].slice(0, 5);
+    const block = [
+      `${shown + 1}. [${o.source}${o.posted ? ` · ${o.posted}` : ''}${o.author ? ` · ${o.author}` : ''}] ${o.title}`.trim(),
+      ...(o.judged ? [`   intent ${o.judged.intent} · ${o.judged.kind.replace(/_/g, ' ')}: ${o.judged.reason}`] : []),
+      `   ${o.url}`,
+      ...(emails.length ? [`   emails: ${emails.join(', ')}`] : sourceOf(o.source).reach ? [`   contact: ${sourceOf(o.source).reach}`] : []),
+      // A long post is shown around the words that matched.
+      ...(o.text && !brief ? [`   ${o.text.slice(Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)), Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)) + TEXT_CHARS)}`] : []),
+    ].join('\n');
+    if (size + block.length > OUTPUT_CHARS) break;
+    lines.push(block);
+    size += block.length;
+    shown++;
+    deps.shown?.add(o.url);
+  }
+  return { lines, shown };
+}
+
+/** The next page of posts kept for this task, best first, without a new search. */
+function nextWaiting(deps: OpportunityDeps, brief: boolean): { text: string; isError: boolean } {
+  const kept = [...deps.waiting!.values()] as Shown[];
+  const ready = kept.filter(o => !deps.shown?.has(o.url)).sort((a, b) => (b.judged?.intent ?? 25) - (a.judged?.intent ?? 25) || b.score - a.score);
+  if (!ready.length) return { text: 'find_opportunities · more: every post found in this task has been shown. Search with other words or other places for new ones.', isError: false };
+  const { lines, shown } = renderPosts(ready, brief, deps);
+  for (const o of ready.slice(0, shown)) deps.waiting!.delete(o.url);
+  const left = ready.length - shown;
+  const head = `find_opportunities · more · ${shown} of the ${ready.length} kept posts shown${left ? `; ${left} still kept: call again with more:true` : '; that was the last of them'}`;
+  return { text: `${head}\n${deps.wrap(lines.join('\n'))}`, isError: false };
 }

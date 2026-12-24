@@ -4,7 +4,7 @@
 // Healthy runs are never touched. Idea: browser-use's judge and the planner/executor split of other agents; the prompt and code are Xroga's own.
 import { streamTurn } from '@src/llm';
 import type { ModelMessage } from '@src/llm';
-import { learnFrom, turnEffort } from './run';
+import { learnFrom, sideCallLimit, turnEffort } from './run';
 import type { ResolvedModel } from './run';
 import { renderTrace } from './task-judge';
 import type { TraceEntry } from './task-judge';
@@ -126,7 +126,7 @@ export class Coach {
         chat: model.chat,
         system: COACH_SYSTEM,
         messages,
-        maxOutputTokens: Math.min(1_200, Math.floor(model.profile.contextWindow / 8)),
+        maxOutputTokens: sideCallLimit(model, Math.min(1_200, Math.floor(model.profile.contextWindow / 8)), model.reasoning),
         ...turnEffort(model),
         signal,
       });
