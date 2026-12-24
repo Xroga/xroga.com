@@ -39,8 +39,8 @@ account, the action class and money and keys are checked by server code; each st
 Work is read only from the end of a reply and never when it is a copy of what an app returned, so quoting an email cannot start an action.
 
 The automated security review of 18d454008 rates this risk high and suggests asking before sends, shares, deletes and permission changes
-once outside text is in the conversation. It was not built, because it is the question the owner decided. Should the owner want it, the
-place is the `runsWithoutAsking` check in `appWork.ts` and `alwaysShown` in `businessWorkflowRuns.ts`.
+once outside text is in the conversation. The owner was shown this risk and that middle way on 2026-12-24 and decided to keep Full access
+as it is: "Keep it as is".
 
 ## Measured with the real model (made-up tools and data, one second per app call)
 
