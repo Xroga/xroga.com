@@ -9,9 +9,12 @@
 /** Minutes a saved "running" reply is still believed to be running. */
 export const RUNNING_REPLY_MINUTES = 10;
 
+/** Why the connection was let go: the chat was left, nothing was stopped. */
+export const LEFT = new DOMException('The chat was left.', 'AbortError');
+
 /** Let go of the connection only. The server keeps working and stores the reply; nothing is cancelled. */
 export function leaveRun(controller: AbortController | null | undefined): void {
-  controller?.abort();
+  controller?.abort(LEFT);
 }
 
 /** The person pressed Stop (or replaced the question): cancel the server run, then close the connection. */

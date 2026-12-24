@@ -6,7 +6,7 @@ import { runPlan, runWords } from '@/lib/browserBuilder/runPlan';
 import type { ToolAnswer } from './agent';
 import type { BuildSession, Given } from '../browserBuilder/loop';
 import { projectZip } from '../projectZip';
-import { addArtifact, markDone } from './checkpoint';
+import { addArtifact, markDone, type Notes } from './checkpoint';
 
 export interface Builder {
   start(id: string, request: string, earlier?: string, repo?: NonNullable<BuildSession['repo']>, given?: Given): Promise<void>;
@@ -23,6 +23,8 @@ export interface BuildLink {
   given?: Given;
   /** Told as soon as a build starts, so the answer shows its work while it runs. */
   onBuild?(id: string): void;
+  /** The notes of the chat this work belongs to, which may no longer be the one open. */
+  notes?: Notes;
 }
 
 export async function runBuildTool(args: Record<string, unknown>, link: BuildLink, signal: AbortSignal, builder: Builder, newId: () => string = () => crypto.randomUUID()): Promise<ToolAnswer> {
@@ -51,8 +53,8 @@ export async function runBuildTool(args: Record<string, unknown>, link: BuildLin
     return { ok: false, error: problem ?? session?.question ?? 'The build did not finish.' };
   }
   const files = Object.keys(session.files).sort();
-  markDone(`Builder made: ${task.slice(0, 300)}`);
-  addArtifact(`Build in this chat with ${files.join(', ').slice(0, 500)}`);
+  markDone(`Builder made: ${task.slice(0, 300)}`, undefined, link.notes);
+  addArtifact(`Build in this chat with ${files.join(', ').slice(0, 500)}`, link.notes);
   return { ok: true, result: { files, checked: session.check?.checked ?? [], notChecked: session.check?.unchecked ?? [] } };
 }
 

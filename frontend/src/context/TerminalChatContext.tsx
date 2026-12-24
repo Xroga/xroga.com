@@ -50,7 +50,7 @@ import {
 import { addMediaItem, removeMediaByUrl, removeMediaByMessageId, purgeMediaUrls } from '@/lib/mediaStorage';
 import { collectVariantUrlsFromOutput } from '@/lib/mediaHelpers';
 import { archiveChatTurn, removeChatArchiveEntry } from '@/lib/chatArchive';
-import { attachCloudProjectId, saveTerminalHistorySession } from '@/lib/terminalHistory';
+import { attachCloudProjectId, loadTerminalHistory, saveTerminalHistorySession } from '@/lib/terminalHistory';
 import { clearActiveSidebarProject, getActiveSidebarProject } from '@/lib/sidebarProjectTask';
 import { registerRepoSession } from '@/lib/repoSessionsIndex';
 import { tokenUsageFromSummary } from '@/lib/tokenUsageFromSummary';
@@ -85,6 +85,7 @@ import { CLIENT_READ, READING, STOPPED_REPLY, thoughtDone, thoughtFrame, thought
 import { computer } from '@/lib/computer/store';
 import { computerWorkNote, stoppedWork } from '@/lib/computer/chatNote';
 import { setCheckpointOwner } from '@/lib/computer/checkpoint';
+import { KeptWork, stopKeptWork, withReply, workIn } from '@/lib/computer/keptWork';
 import { setFilesOwner } from '@/lib/computer/files';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
 import { useWorkspaceAuthGate } from '@/components/workspace/WorkspaceAuthGate';
@@ -962,6 +963,7 @@ const stopRequestedRunIdRef =
   useEffect(() => {
     if (activityOwner.current === workspaceIdentity.userId) return;
     activityOwner.current = workspaceIdentity.userId;
+    stopKeptWork();
     activeRunIdRef.current = null;
     terminalSeqRef.current = 0;
     terminalEventsRef.current = [];
@@ -1387,6 +1389,24 @@ const stopRequestedRunIdRef =
     });
   }, [incognito, setSessionId]);
 
+  /** A task that went on while its chat was closed is shown again as it runs, with a Stop that ends it. */
+  const showKeptWork = useCallback((sessionId: string) => {
+    const work = workIn(sessionId);
+    if (!work || work.shown || sessionIdRef.current !== sessionId) return;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    startTerminalRun();
+    thinkingSinceRef.current = work.startedAt;
+    readingRef.current = false;
+    setLightLoading(true);
+    setAnimatingId(work.assistantId);
+    work.show({
+      event: pushTerminalEvent,
+      thought: workOnThought,
+      content: content => setMessages((current) => current.map((message) => message.id === work.assistantId ? { ...message, content, agent: 'Xroga AI' } : message)),
+    }, controller.signal);
+  }, [pushTerminalEvent, startTerminalRun, workOnThought]);
+
   const restoreTerminalSession = useCallback(
     async (opts: {
       sessionId: string;
@@ -1435,7 +1455,11 @@ const stopRequestedRunIdRef =
 
       setSessionId(opts.sessionId);
       const { rehydratePersistedMessages } = await import('@/lib/rehydratePersistedMessages');
-      const hydrated = closeUnanswered(await rehydratePersistedMessages(opts.messages, opts.githubRepoName));
+      const restored = await rehydratePersistedMessages(opts.messages, opts.githubRepoName);
+      const goingOn = workIn(opts.sessionId);
+      const hydrated = goingOn
+        ? withReply<ChatMessage>(restored, { id: goingOn.assistantId, role: 'assistant', content: goingOn.text, createdAt: goingOn.startedAt, replyState: 'running' })
+        : closeUnanswered(restored);
       setMessages(hydrated);
       await restoreProjectWorkspaceFromMessages(hydrated, opts.githubRepoName);
       setPrompt(composerDraft);
@@ -1455,8 +1479,9 @@ const stopRequestedRunIdRef =
       window.dispatchEvent(new CustomEvent('xroga-resume-workspace'));
       restoringRef.current = false;
       setSessionRestoring(false);
+      showKeptWork(opts.sessionId);
     },
-    [incognito, setSwarmRunning, setSessionId, prompt, projectId, sessionRestoring, workspaceIdentity.status, workspaceIdentity.userId]
+    [incognito, setSwarmRunning, setSessionId, prompt, projectId, sessionRestoring, showKeptWork, workspaceIdentity.status, workspaceIdentity.userId]
   );
 
   useEffect(() => {
@@ -3021,8 +3046,15 @@ const stopRequestedRunIdRef =
           // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
           let steps = 0;
           const kinds: StepKind[] = [];
+          // Leaving this chat does not end the work: it goes on, and what it shows waits for the chat to be opened again.
+          const work = new KeptWork(originatingSessionId, assistantId, controller.signal, {
+            event: pushTerminalEvent,
+            thought: workOnThought,
+            content: content => setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content, agent: 'Xroga AI' } : message)),
+          }, !incognito);
           const row = (status: 'running' | 'completed' | 'failed', text: string, id = `computer-step-${steps}`, icon?: string, evidence?: StepEvidence & { step?: StepKind }) => {
-            pushTerminalEvent('progress', { ...thoughtFrame(status, text, {}, id), ...(icon ? { icon } : {}), ...(evidence ? { evidence } : {}) });
+            work.event('progress', { ...thoughtFrame(status, text, {}, id), ...(icon ? { icon } : {}), ...(evidence ? { evidence } : {}) });
+            if (!work.shown) return;
             // Kept on the message as the work goes, so a reload still shows what was done.
             const activity = coalesceActivity(terminalEventsRef.current);
             setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, executionActivity: activity } : message)));
@@ -3035,7 +3067,7 @@ const stopRequestedRunIdRef =
           // A plan appears only for a complex task. Each line is ticked off as the work moves to the next step.
           let plan: string[] = [];
           let planAt = 0;
-          const planRow = (index: number, planStatus: 'pending' | 'active' | 'done' | 'failed') => pushTerminalEvent('progress', {
+          const planRow = (index: number, planStatus: 'pending' | 'active' | 'done' | 'failed') => work.event('progress', {
             agent: 'session', status: 'reasoning_summary', activityId: `computer-plan-${index}`,
             message: plan[index], swarmActivity: plan[index], planStep: true, planStatus,
           });
@@ -3045,27 +3077,53 @@ const stopRequestedRunIdRef =
           let built = '';
           // Cards from the connected apps (connect, choose, approve) are for the person, so they stay in the answer.
           const cards: string[] = [];
-          const showWork = () => {
-            const content = [built, ...cards].filter(Boolean).join('\n\n');
-            setMessages((current) => current.map((message) =>
-              message.id === assistantId ? { ...message, content, agent: 'Xroga AI' } : message
-            ));
+          const showWork = () => work.content([built, ...cards].filter(Boolean).join('\n\n'));
+          const stop = handedOver ? AbortSignal.any([work.signal, handedOver]) : work.signal;
+          // The end of work whose chat was left: the reply goes into the saved conversation, and on screen if it is open again.
+          const settleKept = (reply: string | null, stopped: boolean) => {
+            work.end();
+            const here = work.shown && sessionIdRef.current === originatingSessionId;
+            const summary = summarizeSteps(kinds);
+            if (reply !== null && summary) row('completed', summary, 'computer-summary');
+            if (here) {
+              if (stopped) stopThinking(); else finishThinking();
+              dispatchTerminalRun({ type: 'stream-closed' });
+              abortRef.current = null;
+              interruptRef.current = false;
+              setLightLoading(false);
+              setAnimatingId(null);
+              setTimeout(processNextInQueue, 50);
+            }
+            const words = [built, reply ?? (stopped ? STOPPED_REPLY : ''), ...cards].filter(Boolean).join('\n\n');
+            if (!words || activityOwner.current !== workspaceIdentity.userId) return;
+            const kept = loadTerminalHistory().find((entry) => entry.id === originatingSessionId)?.messages;
+            const saved = kept?.some((message) => message.id === userMessageId) ? kept : threadForMemory;
+            // Words alone, for a message the ordinary answer has meanwhile answered on the server, add nothing.
+            if (!steps && saved.find((message) => message.id === assistantId)?.content?.trim()) return;
+            const rows = work.frames.reduce<TerminalEvent[]>((all, [name, payload]) => [...all, ...adaptTerminalEvent(name, payload, { fromSeq: all[all.length - 1]?.seq ?? 0 })], []);
+            const done: ChatMessage = { id: assistantId, role: 'assistant', content: words, agent: 'Xroga AI', createdAt: work.startedAt, replyState: undefined, executionActivity: coalesceActivity(rows) };
+            const messagesNow = withReply(saved, done);
+            saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: originatingSessionId, prompt: displayPrompt, messages: messagesNow, flushSidebar: true });
+            if (here) {
+              setMessages((current) => withReply(current, done));
+              saveWorkspaceSession({ prompt: latestPromptRef.current, messages: messagesNow, sessionId: originatingSessionId });
+            } else if (!stopped) toast.success(`Finished: ${displayPrompt.replace(/\s+/g, ' ').slice(0, 80)}`);
+            refreshTokenUsage();
           };
-          const stop = handedOver ? AbortSignal.any([controller.signal, handedOver]) : controller.signal;
           // A video travels as its frames; the file itself is still in this page, for a program on the computer to use.
           const originals = attachedHere?.videoIds.length
             ? await import('@/lib/video/workspace').then(({ videoSession }) => attachedHere.videoIds.flatMap(id => videoSession.find(id)?.file ?? [])).catch(() => [])
             : [];
           if (attachedHere?.earlier) earlier.push('Fact: the attached files came with an earlier message of this chat, not with this one.');
           if (handedBack) earlier.push('Fact: the ordinary chat could not answer the latest message because it needs their computer or browser, which only you can use.');
-          const reply = await computer.run(displayPrompt, earlier, stop, () => undefined, displayPrompt, event => {
+          const run = computer.run(displayPrompt, earlier, stop, () => undefined, displayPrompt, event => {
             if (event.phase === 'plan') { plan = event.items; planAt = Math.max(1, planAt); showPlan(planAt); }
             else if (event.phase === 'planStep') { planAt = event.index; showPlan(planAt); }
             else if (event.phase === 'planEnd') { if (plan.length) showPlan(event.complete ? plan.length + 1 : planAt, event.complete ? undefined : 'failed'); }
-            else if (event.phase === 'say') pushTerminalEvent('progress', { agent: 'session', status: 'reasoning_summary', activityId: `computer-say-${steps}`, message: event.text, swarmActivity: event.text });
-            else if (event.phase === 'waiting') workOnThought(event.what === 'computer' ? 'Waiting for your computer to answer' : steps ? 'Working out the next step' : 'Understanding your request');
-            else if (event.phase === 'thinking') workOnThought(event.writing ? 'Writing the next piece of work. A large one takes a minute or two' : steps ? 'Working out the next step' : 'Understanding your request');
-            else if (event.phase === 'doing') { steps += 1; leadActed = true; workOnThought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
+            else if (event.phase === 'say') work.event('progress', { agent: 'session', status: 'reasoning_summary', activityId: `computer-say-${steps}`, message: event.text, swarmActivity: event.text });
+            else if (event.phase === 'waiting') work.thought(event.what === 'computer' ? 'Waiting for your computer to answer' : steps ? 'Working out the next step' : 'Understanding your request');
+            else if (event.phase === 'thinking') work.thought(event.writing ? 'Writing the next piece of work. A large one takes a minute or two' : steps ? 'Working out the next step' : 'Understanding your request');
+            else if (event.phase === 'doing') { steps += 1; leadActed = true; work.thought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
             else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
           }, {
             buildId: lastBuildId(buildChatRef.current),
@@ -3079,7 +3137,9 @@ const stopRequestedRunIdRef =
             },
             history,
             onCard: card => { cards.push(card); showWork(); },
-          }).catch((error: unknown) => { if (handedOver?.aborted && !controller.signal.aborted) return null; throw error; });
+          });
+          run.then((answer) => { if (work.wasLeft) settleKept(answer, false); else work.end(); }, () => { if (work.wasLeft) settleKept(null, true); else work.end(); });
+          const reply = await work.whileOpen(run).catch((error: unknown) => { if (handedOver?.aborted && !controller.signal.aborted) return null; throw error; });
           if (handedOver?.aborted && !steps && !controller.signal.aborted) return false;
           // Words alone from the lead cannot schedule anything: when the plan says this is a scheduled task, its own path answers.
           if (handedOver && !steps && !built && !controller.signal.aborted && (await plannedAlongside?.catch(() => undefined))?.goalContract.scheduledTask === true) return false;
@@ -3172,7 +3232,7 @@ const stopRequestedRunIdRef =
         const plannedAlongside = connected ? requestPlan() : undefined;
         // A plan that failed is no reason to keep waiting on the lead, which can take over a minute to give up: nothing has been
 // done on the computer, so the lead is let go and the plan is asked again below.
-plannedAlongside?.then(plan => { if (leadIsFree(plan, Boolean(attachments?.length)) && !leadActed) handOver.abort(); }, () => { if (!leadActed) handOver.abort(); });
+plannedAlongside?.then(plan => { if (leadIsFree(plan, Boolean(attachments?.length)) && !leadActed) handOver.abort(); }, () => { if (!leadActed && !controller.signal.aborted) handOver.abort(); });
         if (connected && await leadHere(handOver.signal).catch((error: unknown) => { earlyAnswer?.discard(); throw error; })) {
           earlyAnswer?.discard();
           return;
@@ -5073,6 +5133,8 @@ active.applyBuild({
             return current;
           });
         }
+        // Work that went on after its chat was left is on screen again: the screen is its own now, not this message's.
+        if (abortRef.current !== controller && workIn(sessionIdRef.current)?.shown) return;
         lastTurnRef.current = null;
         activeRunIdRef.current = null;
         abortRef.current = null;

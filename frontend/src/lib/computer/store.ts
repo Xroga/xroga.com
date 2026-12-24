@@ -8,7 +8,7 @@ import { learnedHints, rememberRun } from './learned';
 import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
 import { stayAwake } from './awake';
 import { journal } from './history';
-import { beginGoal, dropTask, interruptedTask, stoppedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
+import { beginGoal, dropTask, holdNotes, interruptedTask, stoppedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining, type Notes } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
 import { sketchPicture } from './sketch';
 import { describeAttached, saveAttached, type Attached } from './attached';
@@ -128,9 +128,9 @@ const apps: Apps = {
 };
 
 /** What the builder made in this chat is zipped here and written to the computer by its helper. */
-async function saveBuiltFiles(buildId: string | undefined, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer> {
+async function saveBuiltFiles(buildId: string | undefined, args: Record<string, unknown>, approved: boolean, signal: AbortSignal, notes?: Notes): Promise<ToolAnswer> {
   const built = await buildArchive(buildId, builds);
-  return saveBuild(built ? buildId! : null, args, approved, (tool, toolArgs, ok) => helper('/tool', { tool, args: toolArgs, approved: ok }, signal), { download: async () => built! });
+  return saveBuild(built ? buildId! : null, args, approved, (tool, toolArgs, ok) => helper('/tool', { tool, args: toolArgs, approved: ok }, signal), { download: async () => built! }, notes);
 }
 
 /**
@@ -278,12 +278,15 @@ export const computer = {
     // A task sent right after the page opened waits a moment for the saved permission, instead of asking for things already allowed.
     if (!state.modeKnown) await Promise.race([computer.loadMode(), new Promise(resolve => setTimeout(resolve, 5_000))]);
     const steps: string[] = [];
-    const saved = savedTask(request);
-    const stopped = saved ? [] : stoppedTask(request, earlier, describeCall);
+    // The person may open another chat while this goes on: its notes stay those of the chat it was asked in.
+    const { notes, release: letGo } = holdNotes();
+    link.notes = notes;
+    const saved = savedTask(request, notes);
+    const stopped = saved ? [] : stoppedTask(request, earlier, describeCall, notes);
     const runId = saved?.runId ?? globalThis.crypto.randomUUID();
     // A task carried on goes on in the same record, after what may have been written and not yet noted here.
     const received = Date.now(), log = journal(runId, body => apiFetch('/api/computer/history', { method: 'POST', body: JSON.stringify(body) }), Date.now, saved ? (saved.logged ?? 0) + 100 : 0);
-    beginGoal(saved?.request ?? goal);
+    beginGoal(saved?.request ?? goal, notes);
     link.asked ??= goal;
     // Made ready once, while the first step is being prepared, and sent the same way with each step.
     const attached = describeAttached(link.attached).catch(() => link.attached?.files.map((file, at) => ({ name: file.name || `attachment-${at + 1}` })));
@@ -301,7 +304,7 @@ export const computer = {
       return [here.slice(0, Math.max(room, 600)), programs, files, others].filter(Boolean).join('\n').slice(0, 12_000);
     });
     const named = state.connected ? nameRoutine(request) : undefined;
-    if (named) return named;
+    if (named) { letGo(); return named; }
     const over = announce(`computer-${runId}`, goal);
     if (state.connected && !inFolder) await switching;
     let release = () => {};
@@ -317,11 +320,11 @@ export const computer = {
       const answer = await runTask({
         resume: saved?.turns,
         sketch: sketchPicture,
-        keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, runId, logged: log.count(), turns: trimHistory(turns) }); },
+        keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, runId, logged: log.count(), turns: trimHistory(turns) }, notes); },
         trace: (name, what, stateOf, from) => log.add(name, what, stateOf, from),
-        step: async (turns, stepSignal, picture, clock, others, broken) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 400_000), parts: true, computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...stopped, ...builtNote(link.buildId, builds)], earlier), turns, picture, ...(others?.length ? { others } : {}), ...(clock ? { clock } : {}), ...(broken ? { broken } : {}), ...(given ? { attached: given } : {}), ...(about ? { about } : {}), ...(learned.length ? { learned } : {}) }) }); if (reply.about) about = reply.about; return reply; },
+        step: async (turns, stepSignal, picture, clock, others, broken) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 400_000), parts: true, computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(notes), ...stopped, ...builtNote(link.buildId, builds)], earlier), turns, picture, ...(others?.length ? { others } : {}), ...(clock ? { clock } : {}), ...(broken ? { broken } : {}), ...(given ? { attached: given } : {}), ...(about ? { about } : {}), ...(learned.length ? { learned } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
-          ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
+          ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved }, notes)
           : name === 'app'
           ? runAppTool(args, link, toolSignal, apps)
           : name === 'build'
@@ -341,7 +344,7 @@ export const computer = {
           : name === 'save_build'
           ? (inFolder
             ? { ok: false, error: 'Saving a build needs the full computer connection, not a shared folder. Use Download ZIP in the build.' }
-            : saveBuiltFiles(link.buildId, args, approved, toolSignal))
+            : saveBuiltFiles(link.buildId, args, approved, toolSignal, notes))
           : name === 'transfer'
           ? (inFolder
             ? { ok: false, error: 'Sending files between computers needs the full computer connection, not a shared folder.' }
@@ -369,20 +372,20 @@ export const computer = {
         routineFailed: () => forgetRoutine(request),
         finish: reply => {
           const line = (reply.done ?? '').replace(/^\{=[^}]*\}\s*/, '').split(/\n\s*\n/)[0]!.trim();
-          if (reply.status === 'complete') { markDone(line); setRemaining([]); }
-          else if (reply.status === 'partial' || reply.status === 'blocked') { forgetRoutine(request); setRemaining(reply.remaining ?? []); markBlocked(line); }
+          if (reply.status === 'complete') { markDone(line, undefined, notes); setRemaining([], notes); }
+          else if (reply.status === 'partial' || reply.status === 'blocked') { forgetRoutine(request); setRemaining(reply.remaining ?? [], notes); markBlocked(line, notes); }
         },
         learn: (turns, took, said) => { try { rememberRun(saved?.request ?? request, turns, took); if (said && state.connected) saveRoutine(request, turns); } catch { /* storage may be unavailable */ } },
       }, signal);
-      dropTask(saved?.request ?? request);
+      dropTask(saved?.request ?? request, notes);
       log.add('workspace.response_delivered', '', 'done', received);
       return answer;
     } catch (error) {
       log.add('workspace.response_delivered', '', signal.aborted ? 'stopped' : 'failed', received);
       // Stop only stops: the steps are kept for "continue", and it does not start again by itself.
-      if (signal.aborted) { pauseTask(); throw error; }
+      if (signal.aborted) { pauseTask(notes); throw error; }
       // A lost connection is not an ending: the task carries on by itself once it is back.
-      if (!(error instanceof TypeError) && navigator.onLine !== false) pauseTask();
+      if (!(error instanceof TypeError) && navigator.onLine !== false) pauseTask(notes);
       if (!steps.length) return null;
       const done = steps.slice(-8).map(step => `- ${step}`).join('\n');
       return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}\n\nSay "continue" and Xroga will pick up from here.`;
@@ -390,6 +393,7 @@ export const computer = {
       if (keepMode) clearInterval(keepMode);
       void log.flush();
       release();
+      letGo();
       void awake.then(rest => rest());
       installed = undefined;   // a task may have installed something
       if (state.connected && !inFolder) setTimeout(updateHelper, 1_000);
