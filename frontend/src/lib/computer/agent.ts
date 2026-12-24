@@ -126,7 +126,7 @@ export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSigna
       // Each one is paid for by the person, so a model that cannot be read at all is not asked for ever: the steps are kept for "continue".
       if (/nothing usable/i.test(error instanceof Error ? error.message : '') && (unusable += 1) >= 8) throw error;
       // The service lost this answer or fell silent. Told how often, so that the next try can be a simpler one.
-      else if (status >= 500) broken += 1;
+      if (status >= 500 && !/nothing usable/i.test(error instanceof Error ? error.message : '')) broken += 1;
       const wait = status === 402 ? unfunded * 5_000 : STEP_WAITS[Math.min(attempt, STEP_WAITS.length - 1)]!;
       deps.onProgress?.({ phase: 'waiting', what: 'connection' });
       await (deps.pause ?? sleep)(wait, signal);
