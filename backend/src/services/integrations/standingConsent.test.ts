@@ -55,3 +55,50 @@ test('Full access chosen in the chat bar asks only about money and forced confir
   assert.equal(runsWithoutAsking(plan('shopify', 'SHOPIFY_CREATE_ORDER'), 'no_ask'), false);
   assert.equal(runsWithoutAsking(plan('gmail', 'GMAIL_SEND_EMAIL', { forceConfirmation: true }), 'no_ask'), false);
 });
+
+// Real action names from a live create/edit/delete run on Gmail, Calendar, Docs, Sheets and Drive (2026-12-23).
+test('real Google edit actions run under Full access; trash, delete and send still ask', async () => {
+  const { classifyComposioToolRisk } = await import('./composioClient.js');
+  const auto = (slug: string, args: Record<string, unknown> = {}) =>
+    runsWithoutAsking({ toolkit: slug.split('_')[0]!.toLowerCase(), toolSlug: slug, risk: classifyComposioToolRisk(slug), arguments: args }, 'full_access');
+  for (const slug of ['GOOGLECALENDAR_PATCH_EVENT', 'GOOGLEDOCS_INSERT_TEXT_ACTION', 'GMAIL_CREATE_EMAIL_DRAFT', 'GMAIL_UPDATE_DRAFT',
+    'GOOGLESHEETS_VALUES_UPDATE', 'GOOGLEDRIVE_UPDATE_FILE_METADATA_PATCH', 'GOOGLEDRIVE_UNTRASH_FILE']) assert.equal(auto(slug), true, slug);
+  for (const slug of ['GOOGLEDRIVE_TRASH_FILE', 'GOOGLEDRIVE_EMPTY_TRASH', 'GOOGLESHEETS_CLEAR_VALUES', 'GOOGLECALENDAR_DELETE_EVENT',
+    'GMAIL_DELETE_DRAFT', 'GMAIL_SEND_EMAIL', 'GMAIL_SEND_DRAFT', 'GOOGLEDRIVE_CREATE_PERMISSION']) assert.equal(auto(slug), false, slug);
+  assert.equal(classifyComposioToolRisk('GOOGLEDRIVE_TRASH_FILE'), 'destructive');
+  // A draft already addressed to someone, or a calendar edit that notifies guests, still asks.
+  assert.equal(auto('GMAIL_CREATE_EMAIL_DRAFT', { recipient_email: 'someone@example.com' }), false);
+  assert.equal(auto('GOOGLECALENDAR_PATCH_EVENT', { attendees: ['someone@example.com'] }), false);
+});
+
+test('the planner app description reaches app search only without private detail', async () => {
+  const { searchIntent } = await import('./composioClient.js');
+  const { appSearchFrom } = await import('../../ai/universal/goalContract.js');
+  for (const check of [searchIntent, appSearchFrom]) {
+    assert.equal(check('move an event to a new time in Google Calendar'), 'move an event to a new time in Google Calendar');
+    assert.equal(check('send a message to someone@example.com in Gmail'), null);
+    assert.equal(check('open https://example.com in Notion'), null);
+    assert.equal(check('find invoice 20261223 in Stripe'), null);
+    assert.equal(check('run ${secret}'), null);
+    assert.equal(check(42), null);
+  }
+});
+
+// Real Slack names from the live run (2026-12-23): plural verbs must read like their base word.
+test('plural and past verb forms are sorted like the base word', async () => {
+  const { classifyComposioToolRisk, verbForms } = await import('./composioClient.js');
+  assert.equal(classifyComposioToolRisk('SLACK_DELETES_A_MESSAGE_FROM_A_CHAT'), 'destructive');
+  assert.equal(classifyComposioToolRisk('SLACK_UPDATES_A_SLACK_MESSAGE'), 'write');
+  assert.ok(verbForms('UPDATES').includes('UPDATE') && verbForms('DELETED').includes('DELETE') && verbForms('ADDED').includes('ADD'));
+  assert.deepEqual(verbForms('ACCESS'), ['ACCESS']);
+  const auto = (slug: string) => runsWithoutAsking({ toolkit: slug.split('_')[0]!.toLowerCase(), toolSlug: slug, risk: classifyComposioToolRisk(slug), arguments: {} }, 'full_access');
+  assert.equal(auto('NOTION_UPDATES_PAGE'), true);
+  assert.equal(auto('SLACK_DELETES_A_MESSAGE_FROM_A_CHAT'), false);
+});
+
+test('adding a guest, user or follower changes who can see the item, so Full access still asks', () => {
+  for (const toolSlug of ['CLICKUP_ADD_GUEST_TO_TASK', 'ASANA_ADD_FOLLOWERS_TO_TASK', 'CLICKUP_ADD_USER_TO_LIST']) {
+    assert.equal(runsWithoutAsking({ toolkit: toolSlug.split('_')[0].toLowerCase(), toolSlug, risk: 'write', arguments: { task_id: 'abc', guest_id: 42 } }, 'full_access'), false, toolSlug);
+  }
+  assert.equal(runsWithoutAsking({ toolkit: 'clickup', toolSlug: 'CLICKUP_UPDATE_TASK', risk: 'write', arguments: { task_id: 'abc', name: 'x' } }, 'full_access'), true);
+});

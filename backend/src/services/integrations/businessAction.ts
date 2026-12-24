@@ -1058,6 +1058,9 @@ export async function prepareBusinessAction(
 
     useCase: string;
 
+    /** The planner's plain description of the app operation; finds the right action among all apps. */
+    appSearch?: string;
+
     signal?: AbortSignal;
 
     /** Multi-app requests stage each action for individual review. */
@@ -1075,7 +1078,7 @@ export async function prepareBusinessAction(
 ): Promise<BusinessActionPreparationOutcome> {
   const tenantContext=requireTenantContext(input.tenantContext),userId=input.userId;
   requireResourceOwner(tenantContext,userId);
-  input={userId,tenantContext,useCase:input.useCase,signal:input.signal,
+  input={userId,tenantContext,useCase:input.useCase,appSearch:input.appSearch,signal:input.signal,
     forceConfirmation:input.forceConfirmation === true,
     referenceEvidence:input.referenceEvidence && structuredClone(input.referenceEvidence),
     fixedSelection:input.fixedSelection && structuredClone(input.fixedSelection)};
@@ -1106,7 +1109,7 @@ export async function prepareBusinessAction(
 
   // The person's own custom APIs (RFC-004, flag XROGA_CUSTOM_API) join the candidates; the model picks from their specs.
   const customTools = input.fixedSelection ? [] :
-    await customApiCandidates(tenantContext, 'action', useCase).catch(() => []);
+    await customApiCandidates(tenantContext, 'action', [useCase, input.appSearch ?? ''].join(' ')).catch(() => []);
   const customOnly = async (): Promise<BusinessActionPreparationOutcome> => {
     const choice = await selectActionToolAndArguments({ tenantContext, userId: input.userId, useCase, tools: customTools, signal: input.signal,
       referenceEvidence: input.referenceEvidence?.slice(0, 3).map((item) => ({ sourceRequest: item.sourceRequest.slice(0, 500), toolkit: item.toolkit.slice(0, 100),
@@ -1123,6 +1126,7 @@ export async function prepareBusinessAction(
       {
         query:
           useCase,
+        ...(input.appSearch ? { intent: input.appSearch } : {}),
       },input.tenantContext
     );
   } catch (error) {

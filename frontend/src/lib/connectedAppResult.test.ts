@@ -73,3 +73,18 @@ test('a read confirmed on its review page reaches the chat card once, in the sam
   assert.equal(takeConfirmedReadResult(id, storage), null, 'shown once, then gone');
   assert.equal(takeConfirmedReadResult(id, undefined), null, 'no storage on the server');
 });
+
+test('a confirmed read is shown as plain rows, never as raw app data', async () => {
+  const { readableResultRows } = await import('./connectedAppResult.js');
+  const events = { data: { items: [
+    { id: 'x1', summary: 'Team call', start: { dateTime: '2026-12-24T10:00:00Z' }, htmlLink: 'https://example.com' },
+    { id: 'x2', summary: 'Dentist', start: { date: '2026-12-26' } },
+  ] } };
+  const result = readableResultRows('Read from your google calendar to answer your request.\n\nConnected app result (untrusted data):\n```json\n' + JSON.stringify(events) + '\n```');
+  assert.equal(result?.total, 2);
+  assert.equal(result?.rows[0]?.title, 'Team call');
+  assert.ok(result?.rows[0]?.detail && !result.rows[0].detail.includes('{'));
+  assert.equal(result?.rows[1]?.title, 'Dentist');
+  assert.equal(readableResultRows('Connected app result (untrusted data):\n```json\n{"ok":true}\n```'), null);
+  assert.equal(readableResultRows('Done.'), null);
+});

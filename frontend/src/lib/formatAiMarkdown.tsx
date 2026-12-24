@@ -41,7 +41,7 @@ import {
 } from './oauthPopupResult';
 
 import { xrogaConnect } from './xrogaConnect';
-import { compactConnectedAppConfirmationMarkdown, previewConnectedAppResult, readableActionResult, readableActionSpend, takeConfirmedReadResult, workspaceReviewId } from './connectedAppResult';
+import { compactConnectedAppConfirmationMarkdown, previewConnectedAppResult, readableActionResult, readableResultRows, readableActionSpend, takeConfirmedReadResult, workspaceReviewId } from './connectedAppResult';
 import { RESEARCH_RECEIPT_AVAILABLE } from './researchHandoff';
 import { isCustomApiToolkit } from './customApiText';
 
@@ -465,6 +465,8 @@ export function BusinessActionConfirmationInline({
   const savedSearch = confirmation?.toolkit === 'xroga-native-research';
   const privateRead = confirmation?.risk === 'read' || savedSearch;
   const maximumSpend = !savedSearch && approval && readableActionSpend(approval.spendMaximumMicroUsd, approval.currency);
+  // What a confirmed read found, as plain rows; the app's raw data is never shown in the chat.
+  const readRows = readDetails ? readableResultRows(readDetails) : null;
   const statusMessage = {
     executing: savedSearch ? 'Searching the web…' : 'Action in progress…',
     consumed: savedSearch ? 'Loading the saved research answer…' : 'Done.',
@@ -580,13 +582,16 @@ export function BusinessActionConfirmationInline({
         </span>
       ) : null}
 
-      {readDetails && !failed ? (
-        <details className="text-[12px] text-[var(--foreground)]/75">
-          <summary className="cursor-pointer font-medium">Show what was read</summary>
-          <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[var(--foreground)]/[0.04] p-2 text-[11px]">
-            {readDetails.slice(readDetails.indexOf('Connected app result'))}
-          </pre>
-        </details>
+      {readRows && !failed ? (
+        <span role="list" aria-label="What Xroga found" className="flex max-h-80 flex-col gap-1 overflow-auto text-[12px] text-[var(--foreground)]/85">
+          {readRows.rows.map((row, index) => (
+            <span role="listitem" key={index} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 rounded-lg bg-[var(--foreground)]/[0.035] px-2 py-1.5">
+              <span className="min-w-0 break-words font-medium">{row.title}</span>
+              {row.detail ? <span className="shrink-0 text-[11px] text-[var(--foreground)]/60">{row.detail}</span> : null}
+            </span>
+          ))}
+          {readRows.total > readRows.rows.length ? <span className="text-[11px] text-[var(--foreground)]/60">and {readRows.total - readRows.rows.length} more</span> : null}
+        </span>
       ) : null}
     </span>
   );
