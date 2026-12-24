@@ -2,6 +2,7 @@
  * One model step of the browser builder (RFC-001): what the model is asked and how its reply is read. It holds no
  * authority; the route that calls it owns identity, spending and the model call.
  */
+import { EMBEDDED_ASK, withEmbedded, withoutEmbedded } from './embeddedData.js';
 import { rankedBySymbol, rankedByUse } from './symbolIndex.js';
 import { closest, rankIndex } from './textRank.js';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
@@ -54,18 +55,21 @@ const CHANGE = 'For a file that already exists, return only the lines that chang
 
 const PLAN_ASK = 'Begin the reply with a line that says PLAN: and then 2 to 5 lines that each start with "- ". Each line is one real step of THIS request, in the order you will do it, in the person\u2019s own terms (for example the parts they asked for), never a generic step such as "write the code" or "test it". Then a blank line, then your answer and the files.';
 const REPORT = 'Before the files, write your answer to the person as you would answer any request: choose its depth and form yourself from what they asked. It is run and checked after you reply, so do not say it was tested. The person may not be technical: use everyday words first and keep technical terms for where they help. Report everything that matters, without cutting it short: what you made, how to use it, what it cannot do yet and what to do next. Think for them as a senior builder would: when what they ask would cause trouble later (cost, security, lost data, something that will not scale), say so plainly and name the better way; when they have no clear idea or ask for yours, propose your strongest concrete ideas. Present it as every Xroga answer is presented, with nothing cut. The first time you name a real company, product, service, library or other thing that has an official website you are sure of, write it as a Markdown link to that site, **[Name](https://its-site)**, so its logo is shown; never guess an address. By these rules:\n' + readingShapeRule + '\n' + drawingCatalogue;
-const NEED = 'Look things up whenever current facts, documentation or real examples would make the result better. To see more before writing, reply with only one fenced block whose language is need, one request per line: "web: <search words>" to look up current public documentation or facts, "docs: <package name> <what you need to know>" to read the current documentation and types of an npm package (write name@version when the project uses an older one; or "docs: pypi <name> <what you need to know>"), "docs: api <provider such as stripe or github.com> <what you need>" to read the exact paths, parameters and fields of a published web API (use it before you call any web API that is not your own, and write only the paths and fields it shows), "docs: database" to read the tables and columns the person’s own connected Supabase project already has, with Supabase’s advice on it (use it when the work changes or relies on a database they already have), "docs: database function <name>" to read the code of an edge function that project runs, "docs: database logs" to read the errors that project had in the last day (use it when something that uses it does not work), "docs: source <package>@<version in use> <one exact name or piece of an error text>" to read the published code of an npm package where it says that (use it when an error comes from inside a package, or its documentation does not say how something behaves), "docs: upgrade <package> <version in use> to <version wanted>" to read what breaks and what changed between two releases of an npm package (use it before you raise a version, and for an error that began after one), "open: <two to four keywords>" to find open-source repositories and read how the best one works, "open: api <what it should do>" to find a real public API, "open: skill <kind of work>" to read the best published working rules for it, "open: mcp <topic>" to find an MCP server, "open: compare <owner/name> <owner/name>" to put several repositories side by side, or "open: owner/name" (or "open: owner/name/path") to read a repository the person named or one found (use this when the task is a known kind of problem that good projects already solve, or the person asks to use a repository or its skills), "app: <what to read, naming the app>" to read the person’s own data in an app they connected (only when the request asks for that data)';
+const NEED = 'Look things up whenever current facts, documentation or real examples would make the result better. To see more before writing, reply with only one fenced block whose language is need, one request per line: "web: <search words>" to look up current public documentation or facts, "docs: <package name> <what you need to know>" to read the current documentation and types of an npm package (write name@version when the project uses an older one; or "docs: pypi <name> <what you need to know>"), "docs: api <provider such as stripe or github.com> <what you need>" to read the exact paths, parameters and fields of a published web API (use it before you call any web API that is not your own, and write only the paths and fields it shows), "docs: database" to read the tables and columns the person’s own connected Supabase project already has, with Supabase’s advice on it (use it when the work changes or relies on a database they already have), "docs: database function <name>" to read the code of an edge function that project runs, "docs: database logs" to read the errors that project had in the last day, in its database, functions, API, sign-in and file storage, with Supabase’s health check (use it when something that uses it does not work), "docs: source <package>@<version in use> <one exact name or piece of an error text>" to read the published code of an npm package where it says that (use it when an error comes from inside a package, or its documentation does not say how something behaves), "docs: upgrade <package> <version in use> to <version wanted>" to read what breaks and what changed between two releases of an npm package (use it before you raise a version, and for an error that began after one), "open: <two to four keywords>" to find open-source repositories and read how the best one works, "open: api <what it should do>" to find a real public API, "open: skill <kind of work>" to read the best published working rules for it, "open: mcp <topic>" to find an MCP server, "open: compare <owner/name> <owner/name>" to put several repositories side by side, or "open: owner/name" (or "open: owner/name/path") to read a repository the person named or one found (use this when the task is a known kind of problem that good projects already solve, or the person asks to use a repository or its skills), "app: <what to read, naming the app>" to read the person’s own data in an app they connected (only when the request asks for that data)';
 /** Shares are written at the same time, so one of them asks for data from the person’s apps on behalf of all. */
 const NEED_APP = 'Only if the request asks to use the person’s own data from an app they connected, reply with just one fenced block whose language is need, holding "app: <what to read, naming the app>", and write nothing else.';
 /** A write with no planned skills sees every kind of work Xroga has full rules for, and reads any that fit, instead of only those its words happen to match. */
 const SKILL_NEED = `, or "skill: <name>" to read the full working rules for a kind of work before writing, from this list:\n${skillCatalog()}\n`;
-const NEED_FILES = ', "read: <path>" for a listed file, or "search: <text>" to find the files that contain it (for a function, class, component or style name you also get where it is defined and where it is used; "search: unused files" lists the files nothing in the project imports and the functions and classes nothing uses)';
+const NEED_FILES = ', "docs: checks" to read what failed when GitHub last tested, built or deployed this branch, with the part of each log that says why (use it when the person says a check, test, build or deployment fails there), "read: <path>" for a listed file, or "search: <text>" to find the files that contain it (for a function, class, component or style name you also get where it is defined and where it is used; "search: unused files" lists the files nothing in the project imports and the functions and classes nothing uses)';
 // A change to something already built is answered in proportion: a one-word edit gets a sentence, not a full report, which
 // the model would otherwise write out in full before the files and the person would wait for.
 const REPORT_CHANGE = 'Before the files, say in plain words what you changed, in as many sentences as the change deserves (one for a small edit, more for a large one). It is run and checked after you reply, so do not say it was tested. If the change would cause trouble later, say so and name the better way.';
 const TESTS = 'When the app has behaviour that can be tried (adding, calculating, filtering, scoring), also write xroga.test.js: a few calls of check("what should work", async () => { ... }) that use the real page through document queries, element.click(), await type(element or selector, "text") to fill a field (never set .value yourself), await wait(ms) after every action, look each element up again after an action (the page may have redrawn it, so one held from before is stale), await see("text") to wait until that text is on screen (use it for anything that arrives later), and expect(condition, "what was wrong"). Each check works on its own, whatever earlier checks left behind. On a site with several pages a check runs on one page only: give that page as the third argument, check("...", async () => { ... }, "contact.html"), and never press a link to another page inside a check. Test only what the request asks for. Keep the file short: the two or three behaviours that matter.';
 
-const listing = (value: Record<string, string>) => Object.entries(value).map(([name, body]) => `### ${name}\n\`\`\`\n${body}\n\`\`\``).join('\n\n');
+const listing = (value: Record<string, string>) => {
+  const shown = Object.entries(value).map(([name, body]) => `### ${name}\n\`\`\`\n${withoutEmbedded(body)}\n\`\`\``).join('\n\n');
+  return shown.includes(';base64,[embedded-') ? `${EMBEDDED_ASK}\n\n${shown}` : shown;
+};
 
 const earlier = (items?: readonly string[]) => (items?.length ? `Earlier requests for this build, oldest first (already done unless the files show otherwise):\n${items.map((item) => '- ' + item).join('\n')}\n\n` : '');
 
@@ -231,6 +235,7 @@ export function readBuilderStep(step: BuilderStep['step'], text: string, current
     const findings = lines(900).safeParse(json(text, /\[[\s\S]*\]/));
     return findings.success ? { findings: findings.data.slice(0, 50) } : undefined;
   }
+  text = withEmbedded(text, current);
   const pairs = renames(text);
   text = text.replace(/```rename[ \t]*\n[\s\S]*?```/g, '');
   const need = needed(text);
@@ -302,6 +307,9 @@ const DEFINITION = /^(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function|class
  * overview of Serena, without a language server). */
 const MEMBER = /^[ \t]*(?:(?:public|private|protected|internal|static|final|abstract|sealed|override|virtual|async)\s+)+(?:class|interface|enum|record|function|[\w<>\[\],?]+)\s+[A-Za-z_$][\w$]*\s*(?:\(|\{|extends|implements|:|$)[^\n]*|^[ \t]*(?:def|module)\s+(?:self\.)?[A-Za-z_]\w*[?!]?[^\n]*/gm;
 
+/** The web addresses a file answers: router calls, decorators and annotations (what repo-to-skill reads as a service's operations, MIT; written here). */
+const ADDRESS = /\b(?:app|\w*[rR]outer?s?|server|api|fastify|bp|blueprint|r|e|mux)\.(?:get|post|put|patch|delete|all|route|use|websocket|GET|POST|PUT|PATCH|DELETE|HandleFunc|Handle)\(\s*['"`]\/[^'"`\n]*['"`]|@(?:Get|Post|Put|Patch|Delete|All|Request)(?:Mapping)?\((?:value\s*=\s*|path\s*=\s*)?['"`][^'"`\n]*['"`]|\bRoute::\w+\(\s*['"][^'"\n]*['"]|^\s*(?:re_)?path\(\s*r?['"][^'"\n]*['"]/gm;
+
 /** A short map of the files that did not fit (the idea of Aider's repository map): names and what they define. */
 function outlineOf(files: ReadonlyArray<{ path: string; content: string }>, limit = 20_000, names = 60_000): string {
   // Names come first: a file left off this list is one the model does not know about and may write over. What a
@@ -311,6 +319,8 @@ function outlineOf(files: ReadonlyArray<{ path: string; content: string }>, limi
   let room = limit;
   return files.slice(0, listed).map((file) => {
     const defined = room > 0 ? Array.from(file.content.matchAll(/\.(java|cs|php|rb)$/i.test(file.path) ? MEMBER : DEFINITION), (match) => '  ' + match[0].trim().replace(/\s*[{=:]\s*$/, '').slice(0, 120)).slice(0, 8) : [];
+    const answers = room > 0 ? [...new Set(Array.from(file.content.matchAll(ADDRESS), (match) => match[0].trim().replace(/\(\s*/, ' ').replace(/['"`]/g, '')))] : [];
+    if (answers.length) defined.push('  answers: ' + answers.slice(0, 20).join(', ').slice(0, 900) + (answers.length > 20 ? ` and ${answers.length - 20} more` : ''));
     const added = defined.join('\n').length;
     const shown = added <= room ? defined : [];
     room -= shown.length ? added : 0;
@@ -394,14 +404,15 @@ export function lookInRepositoryWithNotes(snapshot: ReadonlyArray<{ path: string
   for (const file of wanted) {
     if (files[file.path] !== undefined || told.has(file.path)) continue;
     if (containsCredentialSecretText(file.content)) { told.add(file.path); notes.push(`${file.path} was left out because its text holds a secret key. Do not rewrite it.`); continue; }
-    if (used + file.content.length > budget) {
+    const size = withoutEmbedded(file.content).length;
+    if (used + size > budget) {
       told.add(file.path);
       const part = excerpts(file, search.length ? search : [file.path.split('/').at(-1)!.replace(/\.[^.]+$/, '')], 12_000);
       notes.push(`${file.path} is too long to show whole with the rest.${part ? ` The parts about it:\n${part}` : ' Ask for it on its own.'}`);
       continue;
     }
     files[file.path] = file.content;
-    used += file.content.length;
+    used += size;
   }
   return { files, notes: notes.length ? `About what you asked to see:\n${notes.map((note) => `- ${note}`).join('\n')}` : '' };
 }
@@ -423,9 +434,10 @@ export function repositoryForBuilder(snapshot: ReadonlyArray<{ path: string; con
     // One file holding a key would have the whole request refused, so it is left out and named instead.
     if (SECRET_FILE.test(file.path)) continue;
     if (!GENERATED.test(file.path) && safePath(file.path) && containsCredentialSecretText(file.content)) { left++; unseen.push({ path: file.path, content: '' }); continue; }
-    if (GENERATED.test(file.path) || !safePath(file.path) || used + file.content.length > budget || Object.keys(files).length >= 100) { left++; if (!GENERATED.test(file.path) && safePath(file.path)) unseen.push(file); continue; }
+    const size = withoutEmbedded(file.content).length;
+    if (GENERATED.test(file.path) || !safePath(file.path) || used + size > budget || Object.keys(files).length >= 100) { left++; if (!GENERATED.test(file.path) && safePath(file.path)) unseen.push(file); continue; }
     files[file.path] = file.content;
-    used += file.content.length;
+    used += size;
   }
   return { files, left, outline: outlineOf(unseen) };
 }

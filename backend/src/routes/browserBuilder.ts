@@ -43,6 +43,7 @@ import { withoutCredentialLines } from '../ai/safeContext.js';
 import { readPackageDocs } from '../ai/packageDocs.js';
 import { isApiLine, readApiSpecs } from '../ai/apiSpecs.js';
 import { isDatabaseLine, readDatabase } from '../ai/databaseLook.js';
+import { isChecksLine, readRepositoryChecks } from '../services/integrations/githubChecks.js';
 
 const router = Router();
 
@@ -395,7 +396,7 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       const found = await searchWeb(apiLines.slice(0, 2).map((line) => `${line.trim().replace(/^api(?:\s*:\s*|\s+)/i, '')} API documentation current base URL endpoint`));
       return [specs, found && `No published description exists for it, so this is what the web says now. Current addresses may differ from what you remember:\n${found}`].filter(Boolean).join('\n\n');
     };
-    const notes = (await Promise.all([symbols, searchWeb(), readPackageDocs(docs.filter((line) => !isApiLine(line) && !isDatabaseLine(line))), apiNotes(), docs.some(isDatabaseLine) ? readDatabase(context, docs.filter(isDatabaseLine)).catch(() => 'The person’s database could not be read. Do not guess at its tables.') : '', app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories), skill.length ? skillGuidance(skill) : ''])).filter(Boolean).join('\n\n');
+    const notes = (await Promise.all([symbols, searchWeb(), readPackageDocs(docs.filter((line) => !isApiLine(line) && !isDatabaseLine(line) && !isChecksLine(line))), docs.some(isChecksLine) ? repo ? readRepositoryChecks(context.userId, repo, branch ?? 'main', context).catch(() => 'The checks on GitHub could not be read. Do not guess what failed; say so.') : 'This project is not connected to a repository on GitHub, so there are no checks to read.' : '', apiNotes(), docs.some(isDatabaseLine) ? readDatabase(context, docs.filter(isDatabaseLine)).catch(() => 'The person’s database could not be read. Do not guess at its tables.') : '', app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories), skill.length ? skillGuidance(skill) : ''])).filter(Boolean).join('\n\n');
     // Only how many of each kind were asked for and how much came back, so a lookup that never helps can be traced; no text.
     console.log('[builder-look]', JSON.stringify({ read: read.length, search: search.length, web: web.length, app: app.length, docs: docs.length, apiDocs: docs.filter(isApiLine).length, open: repositories?.length ?? 0, files: Object.keys(files).length, noteChars: notes.length, ms: Date.now() - startedAt }));
     // Documentation is full of sample keys, and one of them would have the next step refused; the words around it stay.

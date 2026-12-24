@@ -1,3 +1,5 @@
+import { parseExactJson, withExactNumbers } from './exactJson.js';
+import { argumentsChangeData } from './sqlChange.js';
 import { xrogaCustomUserToken, xrogaCustomToolkitPrefix, canUserAccessComposioToolkit, canUserAccessComposioToolSlug } from './composioNamespace.js';
 import { createHash,randomUUID } from 'node:crypto';
 import { redactOperationsValue } from '../../operations/operationsEngine.js';
@@ -1604,7 +1606,7 @@ async function composioRequest<T>(
 
     if (text) {
       try {
-        payload = JSON.parse(text);
+        payload = parseExactJson(text);
       } catch {
         throw new ComposioClientError(
           'External integration returned invalid data.',
@@ -2997,8 +2999,10 @@ async function executeDiscoveredComposioTool(
   }
 
   // Only now, with the approval used, do the files themselves leave Xroga: for this tool and this app alone.
-  const sentArguments = attached ? await attached.send({ toolkit: allowedTool!.toolkit, toolSlug, signal,
+  const readyArguments = attached ? await attached.send({ toolkit: allowedTool!.toolkit, toolSlug, signal,
     place: (request) => composioRequest('/files/upload/request', { method: 'POST', body: request, signal }, context) }) : input.arguments;
+  // An id too large for a JavaScript number was kept as text; it goes out as the number the tool asks for.
+  const sentArguments = withExactNumbers(readyArguments, allowedTool!.inputSchema);
   signal?.throwIfAborted();
   // A project can refuse the `account` field even when the session says multi-account selection is on ("Multi-account selection is
   // not enabled"), before anything runs. Only that refusal is answered: after proving the approved account is the sole active one,
@@ -3163,6 +3167,12 @@ export async function executeComposioReadTool(
   },
 ): Promise<ComposioExecuteResponse> {
   const toolSlug = cleanToolSlug(input.toolSlug);
+
+  // SQL that changes something is not a read, whatever the tool is called.
+  if (argumentsChangeData(toolSlug, input.arguments)) {
+    throw Object.assign(new ComposioClientError('This SQL changes data, so it runs only as a change the person approves, not as a read.', { status: 403, code: 'COMPOSIO_MUTATION_BLOCKED' }),
+      { providerMessage: 'This SQL changes data, so it cannot run as a read. Read with a SELECT here; the change itself is a separate request that the person approves.' });
+  }
 
   // A tool name needs a reading word to count as a read. A custom MCP tool the owner pinned as a read (flag on, definition unchanged,
   // name not a change) is the one exception: its name says nothing, the owner's reviewed pin does.

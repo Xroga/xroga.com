@@ -55,3 +55,22 @@ test('functions nobody names are listed, and one that is named anywhere is not',
   assert.deepEqual(unusedNames(project), [{ path: 'src/cart.ts', name: 'oldTotal', line: 3 }, { path: 'lib/tax.py', name: '_old', line: 4 }]);
   assert.match(unusedNotes(project), /oldTotal in src\/cart\.ts, line 3/);
 });
+
+test('files of other languages are followed by their imports, their type names and their package', () => {
+  const used = (repo: Array<{ path: string; content: string }>, target: string) => dependents(repo, [target])[0]?.files ?? [];
+  assert.deepEqual(used([file('go.mod', 'module shop.io/app\n'), file('cart/total.go', 'package cart\nfunc Total() int { return tax() }'), file('cart/tax.go', 'package cart\nfunc tax() int { return 1 }'),
+    file('api/serve.go', 'package api\nimport (\n\t"net/http"\n\t"shop.io/app/cart"\n)\nfunc Serve() { cart.Total() }'), file('api/other.go', 'package api\nfunc x() { y.Total() }')], 'cart/tax.go'), ['cart/total.go', 'api/serve.go']);
+  assert.deepEqual(used([file('src/Pay.java', 'package a;\npublic final class Pay {}'), file('src/Shop.java', '// Pay is old\nclass Shop {}'), file('src/Desk.kt', 'class Desk(val pay: Pay)')], 'src/Pay.java'), ['src/Desk.kt']);
+  assert.deepEqual(used([file('app/models/order.rb', 'class Order < Base\nend'), file('app/jobs/mail.rb', 'class Mail\n  Order.find(1)\nend')], 'app/models/order.rb'), ['app/jobs/mail.rb']);
+  assert.deepEqual(used([file('app/Models/User.php', '<?php\nclass User {}'), file('app/Http/Home.php', '<?php\nuse App\\Models\\User;\nclass Home {}')], 'app/Models/User.php'), ['app/Http/Home.php']);
+  assert.deepEqual(used([file('A.cs', 'public class Node {}'), file('B.cs', 'internal class Node {}'), file('C.cs', 'class Tree { Node n; }')], 'A.cs'), []);
+  assert.deepEqual(used([file('src/main.rs', 'mod shop;\nuse crate::shop::cart::Cart;'), file('src/shop/mod.rs', 'pub mod cart;'), file('src/shop/cart.rs', 'pub struct Cart;')], 'src/shop/cart.rs').sort(), ['src/main.rs', 'src/shop/mod.rs']);
+  assert.deepEqual(used([file('lib/math.h'), file('lib/math.c', '#include "math.h"'), file('main.c', '#include "lib/math.h"')], 'lib/math.c'), ['main.c']);
+  assert.deepEqual(used([file('lib/ui/card.dart'), file('lib/main.dart', "import 'package:shop/ui/card.dart';")], 'lib/ui/card.dart'), ['lib/main.dart']);
+});
+
+test('python names over several lines and in a list are followed, and an import that is commented out is not', () => {
+  const repo = [file('app/a.py'), file('app/b.py'), file('app/c.py'), file('run.py', 'from app import (\n    a,  # first\n    b,\n)\nimport os, app.c as c')];
+  for (const target of ['app/a.py', 'app/b.py', 'app/c.py']) assert.deepEqual(dependents(repo, [target])[0]?.files, ['run.py'], target);
+  assert.deepEqual(dependents([file('a.ts'), file('b.ts', "// import './a';")], ['a.ts']), []);
+});

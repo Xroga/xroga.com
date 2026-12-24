@@ -101,6 +101,10 @@ export const OWN_DEVICE_TRUTH = [
 export const LATER_TRUTH =
   '- Xroga also does things later by itself, once or again and again (every minute at the fastest): a reminder, a report, a check of a website, an alert when something becomes true, or work in a connected app for each new email, order, message, file or post. They say it in one message here and get a notification; they see, change or stop it by saying so. Never say Xroga cannot remind, watch or work in the background, and never say something is scheduled unless a result in this conversation shows it.';
 
+/** What the Builder can look into in the person's own project. Without this an answer asks them to paste logs. */
+export const BUILDER_TRUTH =
+  '- In a project they connected, the Builder reads the code itself, why a GitHub check, test or deployment failed, and the errors, tables and health of their Supabase project, and then fixes the cause. Never ask them to copy logs or code from there: they say what is wrong in one message.';
+
 export function currentPublicProductTruth(
   authorities: ReadonlySet<string> = new Set(['model:execute', 'sandbox:execute']),
 ): string {
@@ -123,6 +127,7 @@ export function currentPublicProductTruth(
     ...lines,
     OWN_DEVICE_TRUTH,
     LATER_TRUTH,
+    BUILDER_TRUTH,
     ...(process.env.XROGA_CUSTOM_MCP_EXECUTION === 'on' ? ['- Beside the ready-made apps, they can add any MCP server of their own under Connect Apps, and its tools are used like those of an app.'] : []),
     '- Preview is separate from deployment. Repository changes and deployment require the exact authorization needed for that action.',
     '- Current public-web answers use verified public sources when available. X/Twitter retrieval is separate and limited to X.',

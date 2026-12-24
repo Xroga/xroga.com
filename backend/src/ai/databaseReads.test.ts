@@ -12,6 +12,10 @@ test('the project is read through the real transport, in the shapes Supabase ans
   t.mock.method(globalThis, 'fetch', withSupabaseSourceFixture(t, context, async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
     const url = new URL(String(input)), path = url.pathname.replace('/v1/projects/abcdefgh/', '');
     asked.push(path);
+    if (url.pathname === '/v2/projects/abcdefgh/advisors/run') {
+      assert.equal(init?.method, 'POST');
+      return Response.json({ data: { type: 'project_advisors', attributes: { lints: [{ name: 'log_auth_error_rate_high', level: 'ERROR', title: 'Sign-in fails often', description: 'why' }] } } });
+    }
     assert.equal(init?.method ?? 'GET', 'GET');
     if (path === 'types/typescript') return Response.json({ types: 'export type Database = { public: { Tables: { orders: { Row: { id: string } } } } }' });
     if (path.startsWith('advisors/')) return Response.json({ lints: [{ name: 'rls', level: 'ERROR', title: 'RLS disabled', description: 'Open table', metadata: { schema: 'public', name: 'orders' } }] });
@@ -33,7 +37,10 @@ test('the project is read through the real transport, in the shapes Supabase ans
   assert.match(told, /RLS disabled \(public\.orders\)/);
   assert.match(told, /send-invoice \(needs a signed-in caller\)/);
   assert.doesNotMatch(told, /could not be read/);
-  assert.match(await describeErrors(reads), /relation "carts" does not exist/);
+  const errors = await describeErrors(reads);
+  assert.match(errors, /relation "carts" does not exist/);
+  assert.match(errors, /ERROR: Sign-in fails often/);
+  assert.doesNotMatch(errors, /could not be read/);
 
   const source = await describeFunctions(reads, ['send-invoice', 'missing-one']);
   assert.match(source, /new Response\("sent"\)/);

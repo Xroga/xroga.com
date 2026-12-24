@@ -234,3 +234,7 @@ What the second pass left open was read further and built: whole app lists with 
 ## Batch 3, fourth pass (2026-12-24)
 
 Every ability of the batch was followed from the text the model reads to the code that does it. Repaired: answers did not know about tasks, reminders and alerts; instant alerts needed a key set by hand; a task could answer its own entries for ever; hidden characters from connected apps reached the model. On the branch, not released. See WORKSPACE-BATCH3-SECOND-PASS-20261223.md, "Fourth pass".
+
+## Batch 3, fifth pass (2026-12-24)
+
+More of the unread parts were read. Built: why a GitHub check failed, database health and more of its errors, users of a file in 11 more languages, exact large ids, safe saves, pictures inside files kept out of the model’s request. Closed a safety gap: SQL that deletes, sent through a tool named “query”, now asks. On the branch, not released. Same record, “Fifth pass”.

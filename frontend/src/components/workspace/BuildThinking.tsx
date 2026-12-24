@@ -15,6 +15,15 @@ const LOOKED = {
   web: ['research', 'Searched the web for'], docs: ['research', 'Read the documentation for'], open: ['research', 'Opened'],
   read: ['read', 'Read'], search: ['read', 'Searched the code for'], app: ['connected', 'Read from the connected app:'], skill: ['read', 'Read the working rules for'],
 } as const;
+/** The look-ups that read the person's own project, not published documentation. */
+const OWN: Array<[RegExp, string]> = [
+  [/^(github )?checks$/i, 'Read the checks on GitHub'], [/^database logs?\b.*/i, 'Read the errors and health of the database'],
+  [/^database function (.+)$/i, 'Read the database function $1'], [/^database$/i, 'Read the tables of the database'],
+];
+const lookedText = (kind: string, said: string, what: string) => {
+  const own = kind === 'docs' ? OWN.find(([form]) => form.test(what)) : undefined;
+  return own ? what.replace(own[0], own[1]) : `${said} ${what}`;
+};
 const NOW_DOING = { planning: 'Thinking', writing: 'Writing the files', checking: 'Running and checking it', repairing: 'Fixing what failed' } as const;
 
 /** What one check looked at and what it found, in words, from the check's own report. */
@@ -71,7 +80,7 @@ export default function BuildThinking({ session, running }: { session: BuildSess
     const [kind, ...rest] = line.split(': ');
     const what = rest.join(': ');
     const said = LOOKED[kind as keyof typeof LOOKED] ?? LOOKED.web;
-    stream.push({ type: 'step', id: `look:${index}:${row}`, family: said[0], state: 'done', text: `${said[1]} ${what}`, evidence: { notes: lookup.found || 'Nothing was found.' } });
+    stream.push({ type: 'step', id: `look:${index}:${row}`, family: said[0], state: 'done', text: lookedText(kind!, said[1], what), evidence: { notes: lookup.found || 'Nothing was found.' } });
   }));
   // Short updates between the rows, saying what the rows under each one are for.
   const say = (id: string, text: string) => stream.push({ type: 'note', id: 'say:' + id, text });

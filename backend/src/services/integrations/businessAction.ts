@@ -1,3 +1,4 @@
+import { riskOfCall, takesSql } from './sqlChange.js';
 import { argumentGate, compactSchema } from './toolArguments.js';
 import { schemaWithFiles, withFiles, type AppFile } from './appFiles.js';
 import { prepareAttachments } from '../../ai/attachments.js';
@@ -1166,7 +1167,7 @@ export async function prepareBusinessAction(
       .filter(
         (tool) =>
           tool.risk !==
-          'read',
+          'read' || takesSql(tool),
       )
       .filter((tool) => !discovery.explicitlyRequestedToolkit ||
         normalizeToolkit(tool.toolkit) === discovery.explicitlyRequestedToolkit)
@@ -1358,8 +1359,10 @@ export async function prepareBusinessAction(
     );
   }
 
+  // A tool that runs SQL is a read by its name; the SQL it is given decides what this call is.
+  const callRisk = riskOfCall(details.risk, selected.slug, selection.arguments);
   if (
-    details.risk ===
+    callRisk ===
     'read'
   ) {
     return {
@@ -1380,7 +1383,7 @@ export async function prepareBusinessAction(
   }
 
   const risk =
-    details.risk;
+    callRisk;
 
   const requiresConfirmation = true;
   const account = toolkitMetadata.find(item => normalizeToolkit(item.toolkit) === normalizeToolkit(selected.toolkit));
@@ -1568,7 +1571,8 @@ export async function executePreparedBusinessAction(
   const pinnedClass = fetchedDetails.risk !== input.plan.risk && !!metadataContext
     ? await pinnedCustomSlugClass(input.userId, input.plan.toolSlug, metadataContext) : undefined;
   const pinnedMatch = !!pinnedClass && (input.plan.risk === 'read' || input.plan.risk === 'write') && pinnedClass.kind === input.plan.risk;
-  const details = pinnedMatch ? { ...fetchedDetails, risk: input.plan.risk } : fetchedDetails;
+  const details = pinnedMatch ? { ...fetchedDetails, risk: input.plan.risk }
+    : { ...fetchedDetails, risk: riskOfCall(fetchedDetails.risk, input.plan.toolSlug, input.plan.arguments) };
 
   if (
     details.deprecated

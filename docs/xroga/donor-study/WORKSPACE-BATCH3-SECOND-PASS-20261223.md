@@ -120,6 +120,52 @@ Still not read: 41 and 50 most tool definitions; 42 most of its sign-in; 43 sign
 and inspector; 46 its web, terminal and command-line programs; 47 most tool bodies; 48 app views; 49 most of its host; 55 its website; 56 the language
 parsers; 57 most language readers; 59 publishing; 60 the SDK and admin server. 51 and 53 are lists of links to other projects.
 
+## Fifth pass, 2026-12-24: reading on, and what it showed
+
+**On the branch, not released.** Everything here was written for Xroga; no code was copied.
+
+Built and wired:
+
+- **47, GitHub MCP server (MIT), its job-log tools:** the Builder can ask for `docs: checks` and gets what failed when GitHub last tested, built or
+  deployed the branch, with the part of each log that says why (`githubChecks.ts`). The log is fetched without the person’s token, from GitHub’s two
+  log hosts only. Tried on a real failed commit of a public project through the `gh` program: this showed that projects with more than 100
+  checks hid the real failure on a later page, now read. Not tried with a person’s own GitHub connection.
+- **48, Supabase MCP server (Apache-2.0):** `docs: database logs` also reads sign-in and storage errors and the health check. The log queries were
+  accepted by the real service; the health check was tried only against a stand-in.
+- **48, its destructive SQL check. A safety gap of ours:** a connected database is asked through one tool whose name says “query”, so it counted
+  as a read, and reads run without asking. SQL that deletes would have run without a question, unless the provider marked the tool as destructive.
+  Now the SQL decides (`sqlChange.ts`): a change is refused as a read and goes to the approval of a change, where it was not possible before.
+  The check reads the text once, so very long or broken SQL cannot hold the server up. A SELECT that calls a function which changes data cannot be seen from its text.
+- **46, MCP Inspector (MIT):** ids above 2^53, as adverts and messages have, were rounded, so the next step used a wrong id. They stay exact both
+  ways (`exactJson.ts`).
+- **49, executor, its call log:** text cut in the middle of an emoji, or holding a null character, made the database refuse the whole save (confirmed
+  on Postgres). Repaired where every save leaves (`config/supabase.ts`).
+- **55, repomix (MIT):** pictures and fonts kept inside a file filled the model’s request. The model now sees a short name, and its reply gets the
+  data back, so no edit loses the picture (`embeddedData.ts`). Repomix only cuts it off.
+- **56, codeindex (MIT):** what uses a file is found for 11 more kinds of language, not only JavaScript and Python (`codeMap.ts`).
+- **57, repo-to-skill:** the outline of a repository names the web addresses each file answers.
+- Both the answers and the Builder are told of these, tied by `abilitiesTold.test.ts`. The build panel names these look-ups for what they are.
+
+Looked at and not built: 44 and 45 code mode, because model-written scripts do not run on our server. 56 change coupling, because it needs one GitHub
+request per commit. 44 and 47 server plumbing, 45 client plumbing, 60 its trial of instruction texts, 43 connect screens and 46 terminal forms, because
+Xroga has its own or has no use for them.
+
+Read in this pass, in whole or in part: 41 MCP tools. 43 failure screen, texts and fields of its connect screens. 44 response limits, client and server
+caches, part of authorization; its proxies by outline only. 45 connector, manager, session, HTTP transport, request queue. 46 forms, form schema,
+arguments. 47 job logs, find duplicate, issue status, lockdown, code quality, dependencies; its tool list. 48 advisories, logs, secrets, issues, SQL
+check. 49 schedules, webhooks, part of approvals, half of its call log. 55 tech stack, base64, part of file handling. 56 imports, test map, coupling.
+57 effects, web, JVM, workflow and infrastructure readers; patterns of Go and Rust. 59 prompts, part of suggest. 60 half of its API, prompts, half of
+its instruction trial.
+
+Still not read: 41 and 50 most provider definitions; 42 most of its sign-in; 43 most of its services; 44 sign-in proxy and client in full; 45 its
+React parts and inspector; 46 its web and terminal programs and daemon; 47 most tool bodies and its inventory; 48 notebooks, branching and app views;
+49 most of its host and its packages; 55 its website; 56 the language parsers; 57 command-line and Python readers; 59 publishing; 60 the SDK and
+admin server. **So the batch is covered repository by repository, but it is not true that every line was read.**
+
+Checks: type check clean for the server and the website. All 835 backend test files ran. The 73 that touch connected apps, tasks and routes ran again
+after the last edit of the SQL check. Failing names are those that fail without this change too, for example because the production key service is not set up on this
+computer. One more file, `existingSource/change/golden.test.ts`, needs 70 seconds alone and was cut off by the time limit under load; it passed three times out of three with enough time.
+
 ## Open
 
 - Model-written scripts do not run on Xroga’s server, by the owner’s rule and INV-02. Code in an answer runs on the reader’s own device in the
