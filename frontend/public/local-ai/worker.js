@@ -259,7 +259,7 @@ async function fill({ image, mask }) {
 async function matte({ image }) {
   const model = await session('matte', '.onnx'), S = 1024, name = model.inputNames[0];
   part(0, 1);
-  const results = await model.run({ [name]: tensor(model, name, planes(sized(image, [0, 0, image.width, image.height], S, S), S, S, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]), [1, 3, S, S]) }), out = await numbers(results[model.outputNames[model.outputNames.length - 1]]), low = out.reduce((a, b) => Math.min(a, b), 9), high = out.reduce((a, b) => Math.max(a, b), -9), sure = low >= 0 && high <= 1;
+  const results = await model.run({ [name]: tensor(model, name, planes(sized(image, [0, 0, image.width, image.height], S, S), S, S, [0.5, 0.5, 0.5]), [1, 3, S, S]) }), out = await numbers(results[model.outputNames[0]]), low = out.reduce((a, b) => Math.min(a, b), 9), high = out.reduce((a, b) => Math.max(a, b), -9), sure = low >= 0 && high <= 1;
   const map = Float32Array.from(out.subarray(0, S * S), value => (sure ? value : 1 / (1 + Math.exp(-value))) * 255);
   return Uint8ClampedArray.from(sized({ width: S, height: S, data: map }, [0, 0, S, S], image.width, image.height, 1));
 }
@@ -269,19 +269,41 @@ async function kitModel(id, make) {
   if (!ready.has(name)) { await engine(true); const { gpu } = await deviceOf(), model = MODELS[id], fast = gpu && (await filesOf(id)).some(([path]) => path.includes('_fp16')), making = make(model.repo, { revision: model.revision, device: fast ? 'webgpu' : 'wasm', dtype: fast ? 'fp16' : 'q8' }, model); ready.set(name, making); making.catch(() => ready.delete(name)); }
   return ready.get(name);
 }
+let names;
 async function objects({ image, sure = 0.45 }) {
-  const find = await kitModel('objects', (repo, options) => kit.pipeline('object-detection', repo, options));
+  // On graphics chips this model gives a regular pattern instead of answers, so it runs on the processor.
+  const model = await session('objects', '.onnx', { plain: true }), S = 384, name = model.inputNames[0];
+  names ??= JSON.parse(await (await blobOf(address(MODELS.objects, 'config.json'), MODELS.objects.files.find(([path]) => path === 'config.json')[1])).text()).id2label;
   part(0, 1);
-  const found = await find(raw(image), { threshold: sure, percentage: true });
-  return found.map(one => ({ name: one.label, sure: +one.score.toFixed(2), region: [one.box.xmin, one.box.ymin, one.box.xmax - one.box.xmin, one.box.ymax - one.box.ymin].map(value => +Math.max(0, Math.min(1, value)).toFixed(4)) })).sort((a, b) => b.sure - a.sure);
+  const out = await model.run({ [name]: tensor(model, name, planes(sized(image, [0, 0, image.width, image.height], S, S), S, S), [1, 3, S, S]) }), logits = await numbers(out.logits), boxes = await numbers(out.pred_boxes), count = out.logits.dims[1], kinds = out.logits.dims[2], found = [];
+  for (let i = 0; i < count; i += 1) {
+    let best = 0;
+    for (let k = 1; k < kinds; k += 1) if (logits[i * kinds + k] > logits[i * kinds + best]) best = k;
+    const score = 1 / (1 + Math.exp(-logits[i * kinds + best])), [x, y, w, h] = boxes.subarray(i * 4, i * 4 + 4), left = Math.max(0, x - w / 2), top = Math.max(0, y - h / 2);
+    if (score >= sure && names[best]) found.push({ name: names[best], sure: +score.toFixed(2), region: [left, top, Math.min(1 - left, w), Math.min(1 - top, h)].map(value => +value.toFixed(4)) });
+  }
+  return found.sort((one, other) => other.sure - one.sure);
 }
 const JOINTS = ['nose', 'left eye', 'right eye', 'left ear', 'right ear', 'left shoulder', 'right shoulder', 'left elbow', 'right elbow', 'left wrist', 'right wrist', 'left hip', 'right hip', 'left knee', 'right knee', 'left ankle', 'right ankle'];
 async function pose({ image, boxes }) {
   const persons = (boxes ?? (await objects({ image, sure: 0.4 })).filter(one => one.name === 'person').map(one => one.region)).slice(0, 12);
   if (!persons.length) return [];
-  const model = await kitModel('pose', async (repo, options) => { const [run, read] = await Promise.all([kit.VitPoseForPoseEstimation.from_pretrained(repo, options), kit.AutoProcessor.from_pretrained(repo, options)]); return { run, read, dispose: () => run.dispose() }; });
-  const areas = persons.map(([x, y, w, h]) => [x * image.width, y * image.height, w * image.width, h * image.height]), input = await model.read(raw(image), areas), out = await model.run(input), [found] = model.read.post_process_pose_estimation(out.heatmaps, [areas]);
-  return found.map((one, i) => ({ region: persons[i], joints: one.keypoints.map(([x, y], k) => ({ name: JOINTS[one.labels?.[k] ?? k], x: +(x / image.width).toFixed(4), y: +(y / image.height).toFixed(4), sure: +one.scores[k].toFixed(2) })) }));
+  const model = await session('pose', '.onnx', { plain: true }), name = model.inputNames[0], W = 192, H = 256, out = [];
+  for (const [i, region] of persons.entries()) {
+    part(i, persons.length);
+    // The person with some room around, in the upright shape the model was taught with.
+    const [x, y, w, h] = [region[0] * image.width, region[1] * image.height, region[2] * image.width, region[3] * image.height], tall = Math.max(h, w * H / W) * 1.25, wide = tall * W / H, left = x + w / 2 - wide / 2, top = y + h / 2 - tall / 2;
+    const result = await model.run({ [name]: tensor(model, name, planes(sized(image, [left, top, wide, tall], W, H), W, H, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]), [1, 3, H, W]) }), maps = result[model.outputNames[0]], heat = await numbers(maps), [, , mh, mw] = maps.dims;
+    out.push({ region, joints: JOINTS.map((joint, k) => {
+      const map = heat.subarray(k * mw * mh, (k + 1) * mw * mh);
+      let best = 0;
+      for (let n = 1; n < map.length; n += 1) if (map[n] > map[best]) best = n;
+      const u = best % mw, v = (best / mw) | 0, lean = (one, other) => Math.max(-0.5, Math.min(0.5, (one - other) / Math.max(1e-6, map[best])));
+      const du = u > 0 && u < mw - 1 ? lean(map[best + 1], map[best - 1]) : 0, dv = v > 0 && v < mh - 1 ? lean(map[best + mw], map[best - mw]) : 0;
+      return { name: joint, x: +((left + (u + 0.5 + du) / mw * wide) / image.width).toFixed(4), y: +((top + (v + 0.5 + dv) / mh * tall) / image.height).toFixed(4), sure: +Math.max(0, Math.min(1, map[best])).toFixed(2) };
+    }) });
+  }
+  return out;
 }
 /** The exact outline of the thing inside a box. */
 async function pick({ image, box }) {
@@ -332,6 +354,11 @@ async function speak({ text, language = 'en', voice = 'F1', speed = 1, steps = 8
   for (const one of out) { samples.set(one, to); to += one.length; }
   return { samples, rate: RATE, lines };
 }
+/** The language spoken, so the words are written down in it and not turned into English. */
+async function tongueOf(listen, piece) {
+  const { input_features } = await listen.processor(piece), known = listen.model.generation_config.lang_to_id, { logits } = await listen.model({ input_features, decoder_input_ids: new kit.Tensor('int64', [BigInt(listen.model.generation_config.decoder_start_token_id)], [1, 1]) }), last = logits.data.subarray(logits.data.length - logits.dims.at(-1));
+  return Object.entries(known).reduce((best, one) => last[one[1]] > last[best[1]] ? one : best)[0].replace(/\W/g, '');
+}
 async function hear({ samples, language }) {
   const listen = await kitModel('hear', (repo, options) => kit.pipeline('automatic-speech-recognition', repo, { revision: options.revision, device: 'wasm', dtype: 'q8' }));
   const RATE = 16000, step = 28 * RATE, lines = [];
@@ -339,6 +366,7 @@ async function hear({ samples, language }) {
     part(from, samples.length);
     const piece = samples.subarray(from, Math.min(samples.length, from + step + 2 * RATE));
     if (piece.length < RATE / 5 || piece.reduce((sum, value) => sum + value * value, 0) / piece.length < 1e-7) continue;
+    language ??= await tongueOf(listen, piece);
     const { chunks = [] } = await listen(piece, { return_timestamps: 'word', task: 'transcribe', ...(language ? { language } : {}) });
     for (const { text, timestamp: [start, end] } of chunks) { const at = from / RATE + start; if (start * RATE < step && text.trim()) lines.push({ start: at, end: Math.max(at + 0.05, from / RATE + (end ?? start + 0.4)), text }); }
   }

@@ -11,7 +11,7 @@
   ],
   "state": "IN_PROGRESS",
   "risk": "medium",
-  "scope": "Workspace Batch 5 (sources 81-99 and 101): files made on the person's device from attached videos, sound recordings and pictures (cut, join, crop, speed, captions, text, cover that follows, background removal, sound), checked before they are shown; timed speech; honest notes about simulated orders and sign-ins in generated apps; repair of cart lines that join variants; read aloud; know-how for 3D, shops and media products; and in the second pass picture, sound, movement and shop engines.",
+  "scope": "Workspace Batch 5 (sources 81-99 and 101): files made on the person's device from attached videos, sound recordings and pictures (cut, join, crop, speed, captions, text, cover that follows, background removal, sound), checked before they are shown; timed speech; honest notes about simulated orders and sign-ins in generated apps; repair of cart lines that join variants; read aloud; know-how for 3D, shops and media products; and in the second pass picture, sound, movement and shop engines; and in the third pass a layered design engine, a 3D product studio, codes, and models that run on the device.",
   "changedFiles": [
     "backend/src/ai/builderSkills.ts",
     "backend/src/ai/pipeline.ts",
@@ -22,20 +22,31 @@
     "backend/src/ai/voiceLines.test.ts",
     "backend/src/ai/voiceLines.ts",
     "backend/src/routes/voiceFree.ts",
+    "docs/xroga/LOCAL_AI_HANDOVER.md",
     "docs/xroga/donor-study/BATCH5-AUDIT-20261223.md",
     "docs/xroga/mediabunny-attribution.md",
     "docs/xroga/missions/workspace-batch5-20261223.json",
     "docs/xroga/video-intelligence/RFC-BOUNDED-INSPECTION.md",
+    "frontend/next.config.mjs",
     "frontend/package-lock.json",
     "frontend/package.json",
+    "frontend/public/local-ai/maths.js",
+    "frontend/public/local-ai/models.js",
+    "frontend/public/local-ai/worker.js",
+    "frontend/public/local-ai/zxing-LICENSE.txt",
+    "frontend/public/local-ai/zxing.js",
+    "frontend/public/local-ai/zxing.wasm",
     "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx",
     "frontend/src/components/terminal/AttachedFiles.tsx",
     "frontend/src/components/terminal/ChatBarActionsMenu.tsx",
     "frontend/src/components/terminal/MadeFiles.tsx",
+    "frontend/src/components/terminal/ModelDownloadDialog.tsx",
     "frontend/src/components/terminal/SwarmMessageLog.tsx",
     "frontend/src/components/terminal/TerminalChatBar.tsx",
     "frontend/src/components/terminal/VideoShelf.tsx",
     "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/browserBuilder/codeHelper.test.ts",
+    "frontend/src/lib/browserBuilder/codeHelper.ts",
     "frontend/src/lib/browserBuilder/guards.ts",
     "frontend/src/lib/browserBuilder/helpers.ts",
     "frontend/src/lib/browserBuilder/pretending.test.ts",
@@ -43,14 +54,27 @@
     "frontend/src/lib/browserBuilder/shopHelper.test.ts",
     "frontend/src/lib/browserBuilder/shopHelper.ts",
     "frontend/src/lib/chatUploads.ts",
+    "frontend/src/lib/design/design.test.ts",
+    "frontend/src/lib/design/design.ts",
+    "frontend/src/lib/design/draw.ts",
+    "frontend/src/lib/design/gl.ts",
+    "frontend/src/lib/design/make.ts",
+    "frontend/src/lib/design/png.ts",
+    "frontend/src/lib/design/projects.ts",
+    "frontend/src/lib/design/studio.ts",
+    "frontend/src/lib/design/textures.ts",
+    "frontend/src/lib/local/ai.ts",
+    "frontend/src/lib/local/maths.test.ts",
     "frontend/src/lib/readAloud.test.ts",
     "frontend/src/lib/readAloud.ts",
     "frontend/src/lib/sanitizeChatMessages.ts",
+    "frontend/src/lib/userScopedCache.ts",
     "frontend/src/lib/video/cards.ts",
     "frontend/src/lib/video/compose.ts",
     "frontend/src/lib/video/continuation.ts",
     "frontend/src/lib/video/cues.ts",
     "frontend/src/lib/video/cutout.ts",
+    "frontend/src/lib/video/designWords.test.ts",
     "frontend/src/lib/video/editing.test.ts",
     "frontend/src/lib/video/edits.ts",
     "frontend/src/lib/video/effects.ts",
@@ -58,6 +82,7 @@
     "frontend/src/lib/video/engines.test.ts",
     "frontend/src/lib/video/evidence.ts",
     "frontend/src/lib/video/gif.ts",
+    "frontend/src/lib/video/hearing.ts",
     "frontend/src/lib/video/limits.ts",
     "frontend/src/lib/video/made.ts",
     "frontend/src/lib/video/pictures.ts",
@@ -65,6 +90,7 @@
     "frontend/src/lib/video/recordScreen.ts",
     "frontend/src/lib/video/render.ts",
     "frontend/src/lib/video/requests.ts",
+    "frontend/src/lib/video/seeing.ts",
     "frontend/src/lib/video/session.ts",
     "frontend/src/lib/video/sound.ts",
     "frontend/src/lib/video/speech.ts",
@@ -111,7 +137,7 @@
     },
     "tenant": {
       "changed": false,
-      "description": "Media stays in the memory of the person's own browser tab."
+      "description": "Media stays in the memory of the browser tab. Designs are kept in this browser and emptied when another person signs in."
     },
     "approval": {
       "changed": false,
@@ -122,12 +148,12 @@
       "description": "Timed speech lines pass the same secret check as the text."
     },
     "egress": {
-      "changed": false,
-      "description": "No new address. Speech pieces go to the existing route."
+      "changed": true,
+      "description": "Model files are downloaded from huggingface.co and their engine from cdn.jsdelivr.net by an isolated worker with its own policy; typefaces come from Google Fonts by name. No content of the person is sent."
     },
     "cost": {
       "changed": true,
-      "description": "Up to two speech pieces run at once instead of one, within the existing limit of two and the existing budget. Editing instructions of at most 7,800 characters travel only with attached media or a clear request for a new media file. A made file ends the answer without another model call."
+      "description": "Up to two speech pieces run at once instead of one, within the existing limit of two and the existing budget. Editing and design instructions of at most 16,000 characters travel only with attached media or a clear request for a new media file. A made file ends the answer without another model call."
     },
     "billing": {
       "changed": false,
@@ -176,6 +202,30 @@
       "scope": "Cart, filter, search and 3D shop parts behave and are written only into a build that uses them.",
       "negative": true,
       "reference": "frontend/src/lib/browserBuilder/shopHelper.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/design/design.test.ts",
+      "scope": "A change touches only the named layer; sizes are met; markup and addresses are refused; a PNG written in strips is exact.",
+      "negative": true,
+      "reference": "frontend/src/lib/design/design.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/local/maths.test.ts",
+      "scope": "Checksums match; every model is pinned and names its licence.",
+      "negative": true,
+      "reference": "frontend/src/lib/local/maths.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/browserBuilder/codeHelper.test.ts",
+      "scope": "QR codes of every size are read back by an independent reader.",
+      "negative": true,
+      "reference": "frontend/src/lib/browserBuilder/codeHelper.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/video/designWords.test.ts",
+      "scope": "A design request is told apart from building an app about designs.",
+      "negative": true,
+      "reference": "frontend/src/lib/video/designWords.test.ts"
     }
   ],
   "rollout": "The API first, then the website: the website asks for timed lines and sends the picture index, which an earlier API ignores safely. Owner approval is required before any push, merge or deploy.",
@@ -183,14 +233,17 @@
   "knownGaps": [
     "No signed-in session, live model or live speech service was used.",
     "Safari and Firefox were not tried.",
-    "The cut-out is weaker than a trained model on hair, glass and busy backgrounds.",
     "Made files are kept only while the browser tab is open.",
     "The Computer Agent was not changed because another developer owns it.",
-    "Reviewed records that bind pipeline.ts, voiceFree.ts or semanticRequestPlanner.ts describe earlier versions."
+    "Reviewed records that bind pipeline.ts, voiceFree.ts or semanticRequestPlanner.ts describe earlier versions.",
+    "Phones, other graphics chips, Safari and Firefox were not tried.",
+    "Voice copying, film generation, native phone apps and webcam scanning are not included.",
+    "Design projects are kept in one browser and do not follow the account."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
-    "docs/xroga/donor-study/BATCH5-AUDIT-20261223.md"
+    "docs/xroga/donor-study/BATCH5-AUDIT-20261223.md",
+    "docs/xroga/LOCAL_AI_HANDOVER.md"
   ],
   "claimsFullProductCompletion": false,
   "claimsAllBatchCommandsComplete": false,

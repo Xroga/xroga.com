@@ -7,9 +7,11 @@
  *  xroga-rest  a ready API over named database tables (the idea of Hasura's instant APIs)
  *  xroga-flow  work in steps that survives a restart, asks a person and never pays twice (flowHelper.ts)
  *  xroga-media pictures, sound and video made in steps, again only where something changed (mediaHelper.ts)
+ *  xroga-code  QR codes drawn by the app itself, and reading them (codeHelper.ts)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
  */
+import { CODE, CODE_NAMES } from './codeHelper';
 import { FLOW, FLOW_NAMES } from './flowHelper';
 import { FLOW_PLANS, FLOW_PLAN_NAMES } from './flowPlans';
 import type { BuildFiles } from './loop';
@@ -638,6 +640,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-flow': { body: FLOW + FLOW_PLANS, names: [...FLOW_NAMES, ...FLOW_PLAN_NAMES], global: 'xrogaFlow' },
   'xroga-shop': { body: SHOP, names: SHOP_NAMES, global: 'xrogaShop' },
   'xroga-shop3d': { body: SHOP3D, names: SHOP3D_NAMES, global: 'xrogaShop3d' },
+  'xroga-code': { body: CODE, names: CODE_NAMES, global: 'xrogaCode' },
   'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
 };
 
@@ -658,8 +661,8 @@ export function withHelpers(files: BuildFiles): BuildFiles {
   for (const [from, body] of Object.entries(files)) {
     if (!/\.(?:[cm]?[jt]sx?|html?)$/i.test(from)) continue;
     const page = /\.html?$/i.test(from);
-    const asked = page ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|flow|media|3d|motion|shop3d|shop))\.js)["']/gi)
-      : body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|flow|media|3d|motion|shop3d|shop)))(?:\.js)?["']/g);
+    const asked = page ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|flow|media|3d|motion|code|shop3d|shop))\.js)["']/gi)
+      : body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|flow|media|3d|motion|code|shop3d|shop)))(?:\.js)?["']/g);
     for (const match of asked) {
       const spec = match[1]!, helper = HELPERS[match[2]!.toLowerCase()]!;
       const parts = spec.startsWith('@/') ? ['src'] : spec.startsWith('/') ? [] : from.split('/').slice(0, -1);

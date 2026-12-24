@@ -106,7 +106,9 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
       ...(oneOf(part.move, ['in', 'out', 'left', 'right', 'up', 'down'] as const) ? { move: part.move as Move } : {}) });
   }
   if (!parts.length) return 'it names no part of a video or picture';
-  const asked = typeof item.format === 'string' ? item.format.toLowerCase().replace(/^\./, '') : raw.length === 1 && isPicture(parts[0]!.video) ? 'png' : 'mp4';
+  // The kind asked for, else the one the name ends in. One picture alone stays a picture, unless it is to last or to sound.
+  const ending = typeof item.name === 'string' ? /\.(\w{3,4})$/.exec(item.name)?.[1]?.toLowerCase() : undefined, moves = Boolean(item.music) || Number((raw[0] as { seconds?: unknown } | undefined)?.seconds) > 0;
+  const asked = typeof item.format === 'string' ? item.format.toLowerCase().replace(/^\./, '') : ending && (ending === 'jpeg' || FORMATS.some(one => one === ending)) ? ending : raw.length === 1 && isPicture(parts[0]!.video) && !moves ? 'png' : 'mp4';
   const format = FORMATS.find(one => one === (asked === 'jpeg' ? 'jpg' : asked));
   if (!format) return `${asked} files cannot be made here; mp4, webm, mov, gif, m4a, wav, ogg, srt, vtt, txt, csv, jpg, png and webp can`;
   let shape: number | undefined, size: [number, number] | undefined;

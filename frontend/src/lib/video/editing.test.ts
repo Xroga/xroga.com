@@ -36,6 +36,10 @@ test('an edit is read strictly and a bad one is refused with its reason', () => 
   assert.match(refused({ parts: [{ video: 'P1' }], background: 'url(x)' }), /background/);
   assert.match(refused({ parts: [{ video: 'V1' }], overlay: [{ picture: 'V2' }] }), /overlay/);
   assert.equal(read({ parts: [{ video: 'P1' }], cutout: true }).format, 'png');
+  // A picture that is to last, to sound or to be a film becomes one; alone it stays a picture.
+  assert.equal(read({ name: 'ad.mp4', parts: [{ video: 'P1', seconds: 4 }] }).format, 'mp4');
+  assert.equal(read({ parts: [{ video: 'P1', seconds: 4 }] }).format, 'mp4');
+  assert.equal(read({ name: 'small.webp', parts: [{ video: 'P1' }] }).format, 'webp');
 });
 
 test('looks, cards, layers and sound changes are read strictly too', () => {

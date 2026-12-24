@@ -1,23 +1,33 @@
-# On-device AI and design engine: unfinished work
+# On-device AI, design engine and studio
 
-Not reachable from chat or Builder yet. Nothing in the Workspace loads these files.
+Chat answers ask for these through the same `xroga-video` block as media edits. There is no server route, queue or extra model call.
 
-Built: `frontend/public/local-ai/` (`worker.js` runner, `maths.js`, `models.js` pinned register, `zxing.js`/`zxing.wasm` 3.1.9 MIT) and its own header rule in `next.config.mjs`.
+| Request | Does | Code |
+|---|---|---|
+| `design` | Layers (shape, text, image, code, texture, 3D scene) to PNG, JPG, WebP, SVG or PDF, up to 8192 a side. Kept in this browser with 30 earlier versions; a follow-up names only what differs | `frontend/src/lib/design/` |
+| `picture` | Picture from words, redraw, enlarge, cut out | `design/make.ts`, `public/local-ai/worker.js` |
+| `code` | QR and 13 other codes, read back before they are offered | same |
+| `see` | Codes, 80 kinds of thing, body position, near and far, speakers | `video/seeing.ts` |
+| `speak`, `split` | Reading aloud in 31 languages; singer, drums, bass and instruments | `video/hearing.ts` |
 
-Checked in a desktop browser with Intel Iris Xe, on a plain test page:
-- QR made and read back in about 80 ms. Code128, DataMatrix, PDF417, Aztec, EAN13, UPC-A and Micro QR were made but not read back.
-- Enlarging 240x200 to 960x800 on the graphics chip: 12 s including the first download.
-- Checksum matches Node's; spectrum and back differ by less than 0.00001.
+The runner is one Web Worker with its own header rule (`next.config.mjs`). It has no sign-in and only downloads pinned files, each large one checked by SHA-256. More than 250 MB, or more than 10 MB on a metered connection, is asked about first (`ModelDownloadDialog.tsx`). The 3D studio (`design/studio.ts`) is Xroga's own light tracer and needs no model.
 
-Known fault: `objects` returned nothing for a street photo; cause not found.
+Builder: `xroga-code` (`browserBuilder/codeHelper.ts`) gives a built app its own QR codes.
 
-Written but never run to the end: picture, redraw, fill, matte, pick, depth, pose, speak, hear, speakers, stems. The picture model is 3.2 GB.
+## Models and their terms
 
-Left to do:
-1. Fix `objects`; run each untested task.
-2. `lib/local/ai.ts` client: one worker, stop, progress, and asking before large downloads.
-3. Design engine: layers (shape, text, image, code, texture, scene), saved projects with revisions in IndexedDB (add the database to `USER_SCOPED_DATABASES`), 8K PNG written in bands, SVG and PDF.
-4. Studio 3D products: WebGL2 path tracer.
-5. Requests `design`, `picture`, `code`, `speak`, `see` in `lib/video/requests.ts`; the assistant's instructions, planner note and `productTruth.ts`.
-6. Codes: decode after making and compare the text; show an address before opening it.
-7. Notices: Gemma terms (picture), OpenRAIL limits (speech), CC-BY credit (WeSpeaker). Browser trial, full tests.
+| Use | Model | Licence |
+|---|---|---|
+| Pictures | Sana Sprint 0.6B (3.1 GB) | Apache-2.0. Its text part comes from Gemma 2: [Gemma terms](https://ai.google.dev/gemma/terms) and [prohibited uses](https://ai.google.dev/gemma/prohibited_use_policy) apply |
+| Reading aloud | Supertonic 3 (401 MB) | OpenRAIL: the use limits in its licence apply |
+| Listening | Whisper base (81 MB) | Apache-2.0 |
+| Speakers | pyannote segmentation 3.0; WeSpeaker ResNet34-LM | MIT; CC-BY-4.0, credit: WeSpeaker, trained on VoxCeleb |
+| Song parts | Demucs for the web (181 MB) | MIT code; the converted files state no licence of their own |
+| Things, body position | RF-DETR nano; ViTPose base | Apache-2.0 |
+| Cut-out, outline | ISNet; SlimSAM | MIT; Apache-2.0 |
+| Filling in | LaMa (208 MB) | Apache-2.0 |
+| Enlarging | Real-ESRGAN general x4v3 | BSD-3-Clause |
+| Near and far | Depth Anything V2 Small | Apache-2.0 |
+| Codes | zxing-wasm 3.1.9, shipped with the site | MIT (`public/local-ai/zxing-LICENSE.txt`) |
+
+Before release the owner should settle the Demucs file licence and show the Gemma and OpenRAIL limits in the product's terms.

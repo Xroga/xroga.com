@@ -4,11 +4,12 @@ import { builds } from '@/lib/browserBuilder/runner';
 import { isAudioFile, isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
 import { pastedTextFile } from '@/lib/pastedText';
 import { canRecordScreen, recordScreen, type Recording } from '@/lib/video/recordScreen';
-import { followUpVideoAttachments, newMediaAttachments, pictureAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
+import { codeAttachments, designAttachments, followUpVideoAttachments, newMediaAttachments, pictureAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
 import ComputerCard from './ComputerCard';
 import ModeMenu, { ComputerButton } from './ModeMenu';
 import { computer } from '@/lib/computer/store';
 import { VideoShelf } from './VideoShelf';
+import { ModelDownloadDialog } from './ModelDownloadDialog';
 import { isLocalChromeRequest, useWorkspaceBrowserOperator, WorkspaceBrowserProgress } from '@/components/browser/WorkspaceBrowserOperator';
 
 import { useSyncExternalStore, useEffect, useRef, useState, useCallback } from 'react';
@@ -326,8 +327,9 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     const earlierFiles = messages.flatMap(message => [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])]);
     const earlierVideos = [...new Set(earlierFiles.flatMap(file => file.videoId ? [file.videoId] : []))];
     const earlierPictures = [...new Set(earlierFiles.flatMap(file => file.pictureId ? [file.pictureId] : []))];
+    const earlierDesigns = [...new Set(messages.flatMap(message => (message.madeFiles ?? []).flatMap(file => file.designId ? [file.designId] : [])))], justDesigned = Boolean([...messages].reverse().find(message => message.role === 'assistant')?.madeFiles?.some(file => file.designId));
     const newVideos = videoIds.flatMap(id => videoSession.find(id) ?? []);
-    if (uploadable.length > 0 || newVideos.length > 0 || earlierVideos.length > 0 || earlierPictures.length > 0) {
+    if (uploadable.length > 0 || newVideos.length > 0 || earlierVideos.length > 0 || earlierPictures.length > 0 || earlierDesigns.length > 0) {
       setUploading(true);
       try {
         const own = uploadable.length ? await readyToSend(uploadable, text) : [];
@@ -335,7 +337,8 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
           ? await videoAttachments(newVideos, own.length + (uploadable.some(file => file.type.startsWith('image/')) ? 1 : 0), text)
           : await followUpVideoAttachments(earlierVideos, text);
         const pictures = own.length >= MAX_CHAT_ATTACHMENTS ? [] : await pictureAttachments(uploadable, own, earlierPictures, text, video.length > 0);
-        const all = [...video, ...pictures, ...own].slice(0, MAX_CHAT_ATTACHMENTS);
+        const [designs, codes] = await Promise.all([designAttachments(earlierDesigns, text, justDesigned), codeAttachments(uploadable, text)]);
+        const all = [...designs, ...codes, ...video, ...pictures, ...own].slice(0, MAX_CHAT_ATTACHMENTS);
         if (all.reduce((size, attachment) => size + attachment.url.length, 0) > 21_000_000) {
           throw new Error('These files are too large to send together. Send fewer or smaller files.');
         }
@@ -593,6 +596,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   return (
     <>
       <WorkingElsewhere />
+      <ModelDownloadDialog />
       <ProjectsQuickPopover open={projectsQuickOpen} onClose={() => setProjectsQuickOpen(false)} anchorRef={projectsButtonRef} />
       <IntegrationsModal open={integrationsOpen} onClose={() => setIntegrationsOpen(false)} anchorRef={pluginsButtonRef}
         onSelect={(plugin) => {

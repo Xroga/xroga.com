@@ -157,3 +157,30 @@ The two backend failures and three of the frontend failures need Python, and `ta
 maintenance runner, as before. The stopped one, `browserReadOnlyTransport.security.test.ts`, passes when run alone (3 of 3).
 Two texts changed while the suites ran, the product facts and the guest check in `TerminalChatBar.tsx`: the tests that
 read the product facts were run again and pass; the guest check has no test of its own.
+
+## Third pass, 24 December 2026: designs, codes, speech and models on the device
+
+Asked for by the owner from four further lists of about 80 projects. What each part does, its code and the models with their
+licences are in `docs/xroga/LOCAL_AI_HANDOVER.md`. Where a project's licence or size did not allow use, the part was
+written in-house: the layered design engine, the 3D product studio, the QR maker for built apps and the PNG writer for very large pictures.
+
+Tried in Edge's engine on a laptop with Intel Iris Xe graphics, through the real chat code with answers written by hand:
+
+| Request | Result |
+|---|---|
+| Poster with title, texture and QR code, then "change the title" | 20 s with first downloads, then 1.3 s; nothing else moved |
+| The same poster in 8K (6144×7680), PDF, SVG, earlier version | 8 s, 2 s, 2 s, 2 s |
+| Wi-Fi QR code and EAN-13 barcode | 2.6 s, read back before being shown |
+| Reading codes from a picture and from a PDF | 0.3 s, 0.7 s |
+| Product poster with a 3D bottle | 26 to 37 s |
+| Things and body positions in a street photo | 17 s |
+| Reading a sentence aloud in English | 20 s with the model already downloaded |
+| Poster, spoken line and a 4 s video of both in one request | 19 s, length and sound checked |
+| Declining a large download | nothing is downloaded and the answer is told why |
+
+Four faults found and corrected: a PDF was not scanned while another tab was in front; a video asked for from one picture
+came out as a picture; a product filled the page and lay under the title; the first cut-out and body-position models did not work on this graphics chip.
+
+Not included: film generation and other models of many gigabytes, copying a person's voice, native phone apps, and scanning
+with the camera, which the page's rules block. Not tried: phones, other graphics chips, Safari, Firefox, a signed-in
+session and a live model. The app refuses a test sign-in outside its own test service, so the answers were written by hand on a test page.

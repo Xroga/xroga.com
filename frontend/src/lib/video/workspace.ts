@@ -8,12 +8,15 @@ import type { EditRequest } from './edits';
 import { indexVideo, inspect, overviewSheets, sharedSheets } from './engine';
 import { describeVideo, mentionsVideo, sheetPlan, speechAnswer, VIDEO_INDEX_NAME } from './evidence';
 import { videoLimits } from './limits';
-import { keepPicture, keptPicture, pictureIndex, PICTURE_INDEX_NAME, wantsNewMedia, wantsPictureEdit } from './pictures';
-import type { VideoRequest } from './requests';
+import { keepPicture, keptPicture, pictureIndex, PICTURE_INDEX_NAME, wantsCodeRead, wantsNewMedia, wantsPictureEdit } from './pictures';
+import type { MakeRequest, VideoRequest } from './requests';
+import { designProject } from '@/lib/design/projects';
 import { createVideoSession, type VideoEntry } from './session';
 import { keepMade, type MadeCard } from './made';
+import type { MadeFile } from './render';
 import { quietSpans } from './sound';
 import { indexSound, monoAudio, SPEECH_RATE, transcribeSamples } from './speech';
+import type { SpokenLine } from '@/lib/local/ai';
 
 export const videoSession = createVideoSession((file, options) => isAudioFile(file) ? indexSound(file) : indexVideo(file, options));
 
@@ -56,6 +59,9 @@ async function listen(entry: VideoEntry, signal?: AbortSignal) {
     videoSession.keepSpeech(entry.id, speech);
   } catch (error) {
     if (signal?.aborted) throw error;
+    // Without the speech service, a small model on this device listens instead.
+    const heard = await import('./hearing').then(({ hearLocally }) => hearLocally(entry.file, signal)).catch((failure: unknown) => { if (signal?.aborted) throw failure; return undefined; });
+    if (heard?.length) { videoSession.keepSpeech(entry.id, { segments: heard }); return; }
     videoSession.keepSpeech(entry.id, { segments: [], note: error instanceof Error ? error.message : 'Speech could not be read.' });
   }
 }
@@ -121,7 +127,13 @@ export async function lookCloser(requests: readonly VideoRequest[], signal?: Abo
   const notes: string[] = [], pictures: File[] = [], heard: string[] = [], files: MadeCard[] = [];
   for (const request of requests) {
     try {
-      if (request.tool === 'watch') {
+      if (request.tool === 'see') {
+        const file = videoSession.find(request.video)?.file ?? keptPicture(request.video);
+        if (!file) throw new Error(`${request.video} is not available in this conversation.`);
+        const { seen } = await import('./seeing'), result = await seen(request, file, signal);
+        notes.push(...result.notes); pictures.push(...result.pictures);
+        for (const picture of result.pictures) files.push(keepMade({ file: picture, notes: [] }, undefined, keepPicture(picture)));
+      } else if (request.tool === 'watch') {
         const { watchFile } = await import('./render'), { facts, picture, table } = await watchFile(request.video, videoSession.find(request.video)?.file, request, signal);
         const blob = await new Promise<Blob | null>(resolve => { picture.toBlob(resolve, 'image/jpeg', 0.85); });
         if (blob) { const file = new File([blob], `movement in ${request.video}.jpg`, { type: 'image/jpeg' }); pictures.push(file); files.push(keepMade({ file, width: picture.width, height: picture.height, notes: [] }, undefined, keepPicture(file))); }
@@ -152,18 +164,39 @@ export async function lookCloser(requests: readonly VideoRequest[], signal?: Abo
 export const apart = (edit: EditRequest): EditRequest[] => !edit.each || edit.parts.length < 2 ? [edit] : edit.parts.slice(0, 60).map((part, i) => ({ ...edit, each: false, parts: [part], name: edit.name.replace(/(\.\w+)$/, ` ${i + 1}$1`) }));
 
 /** Makes the files an answer asked for, one after another. One that fails is reported; the others are still made. */
-export async function makeFiles(edits: readonly EditRequest[], onProgress?: (text: string) => void, signal?: AbortSignal): Promise<{ files: MadeCard[]; failed: string[] }> {
-  const files: MadeCard[] = [], failed: string[] = [];
-  // The media code is large, so it is loaded only when something is made.
-  const { makeFile } = await import('./render');
-  for (const edit of edits.flatMap(apart)) {
-    onProgress?.(`Making ${edit.name}…`);
+export async function makeFiles(edits: readonly MakeRequest[], onProgress?: (text: string) => void, signal?: AbortSignal): Promise<{ files: MadeCard[]; failed: string[] }> {
+  const files: MadeCard[] = [], failed: string[] = [], earlier = new Map<string, File>(), spoken = new Map<string, readonly SpokenLine[]>();
+  // A later request of the same answer may use a file made just before it, by its name.
+  const fileOf = (id: string) => { const name = /^[VP]?@(.+)$/.exec(id)?.[1]; return name ? earlier.get(name.toLowerCase()) : videoSession.find(id)?.file ?? keptPicture(id); };
+  const keep = (made: MadeFile, designId?: string) => {
+    const { type } = made.file;
+    earlier.set(made.file.name.toLowerCase(), made.file);
+    files.push(keepMade(made, /^(video|audio)\//.test(type) ? videoSession.keep(made.file) : undefined, type.startsWith('image/') && type !== 'image/gif' && type !== 'image/svg+xml' ? keepPicture(made.file) : undefined, designId));
+  };
+  for (const edit of edits.flatMap((one): MakeRequest[] => one.tool === 'edit' ? apart(one) : [one])) {
+    const name = edit.name || 'the design';
+    onProgress?.(`Making ${name}…`);
     let shown = -1;
     try {
-      const made = await makeFile(edit, {
-        signal,
-        fileOf: id => videoSession.find(id)?.file ?? keptPicture(id),
+      if (edit.tool === 'design') {
+        const { makeDesign } = await import('@/lib/design/make'), { designId, ...made } = await makeDesign(edit, { fileOf, signal, onProgress });
+        keep(made, designId);
+        continue;
+      }
+      if (edit.tool === 'speak' || edit.tool === 'split') {
+        const { spokenFile, splitFiles } = await import('./hearing'), tools = { fileOf, signal, onProgress };
+        if (edit.tool === 'split') for (const made of await splitFiles(edit, tools)) keep(made);
+        else { const { lines, ...made } = await spokenFile(edit, tools); spoken.set(made.file.name.toLowerCase(), lines); keep(made); }
+        continue;
+      }
+      // The media code is large, so it is loaded only when something is made.
+      const { makeFile } = await import('./render');
+      keep(await makeFile(edit, {
+        signal, fileOf,
         async cuesOf(id) {
+          // What was read aloud here is known word for word and need not be listened to.
+          const known = spoken.get(id.replace(/^V@/, '').toLowerCase());
+          if (known) return { cues: evenLines(known.map(line => ({ ...line }))).lines };
           const entry = videoSession.find(id);
           if (!entry) return { cues: [] };
           onProgress?.(`Listening to ${id} for ${edit.name}…`);
@@ -172,17 +205,38 @@ export async function makeFiles(edits: readonly EditRequest[], onProgress?: (tex
           const notes = [speech?.note, cues.estimated ? `The caption times of ${id} are estimated, because the speech service gave none for each line.` : undefined].filter(Boolean);
           return { cues: cues.lines, ...(notes.length ? { note: notes.join(' ') } : {}) };
         },
-        quietOf: async id => { const entry = videoSession.find(id); return entry ? quietSpans(await monoAudio(entry.file), SPEECH_RATE) : []; },
+        quietOf: async id => { const file = fileOf(id); return file ? quietSpans(await monoAudio(file), SPEECH_RATE) : []; },
         onProgress(part) { const percent = Math.floor(part * 20) * 5; if (percent > shown) { shown = percent; onProgress?.(`Making ${edit.name}… ${percent}%`); } },
-      });
-      const media = /^(video|audio)\//.test(made.file.type);
-      files.push(keepMade(made, media ? videoSession.keep(made.file) : undefined, made.file.type.startsWith('image/') && made.file.type !== 'image/gif' ? keepPicture(made.file) : undefined));
+      }));
     } catch (error) {
       if (signal?.aborted) throw error;
-      failed.push(`${edit.name}: ${error instanceof Error ? error.message : 'it could not be made.'}`);
+      failed.push(`${name}: ${error instanceof Error ? error.message : 'it could not be made.'}`);
     }
   }
   return { files, failed };
+}
+
+/** Codes in attached pictures and PDF pages, read on the device before the question is sent, so the answer is exact at once. */
+export async function codeAttachments(files: readonly File[], message: string): Promise<ChatAttachment[]> {
+  if (!wantsCodeRead(message)) return [];
+  const notes: string[] = [];
+  for (const file of files.filter(one => one.type.startsWith('image/') || one.type === 'application/pdf').slice(0, 8)) {
+    try { const { codesOfFile } = await import('./seeing'); notes.push(...await codesOfFile(file)); } catch { notes.push(`Codes in "${file.name}" could not be read here.`); }
+  }
+  if (!notes.length) return [];
+  const list = textAttachment('xroga-codes.txt', notes.join('\n').slice(0, 40_000));
+  showCards(list, []);
+  return [list];
+}
+
+/** The designs of this conversation as they stand now, so a change names only what is different. */
+export async function designAttachments(ids: readonly string[], message: string, newest: boolean): Promise<ChatAttachment[]> {
+  if (!ids.length || !(newest || wantsPictureEdit(message) || wantsNewMedia(message))) return [];
+  const found = (await Promise.all(ids.slice(-3).map(designProject))).flatMap(one => one ?? []);
+  if (!found.length) return [];
+  const list = textAttachment(PICTURE_INDEX_NAME, ['Designs made in this conversation, newest last. A change names only what is different; new files can be made here too.', ...found.map(one => `${one.id}, version ${one.revisions.length + 1}: ${JSON.stringify(one.raw)}`)].join('\n').slice(0, 60_000));
+  showCards(list, []);
+  return [list];
 }
 
 /** Lets the assistant make a video, picture or sound for a message that brings nothing with it. */
