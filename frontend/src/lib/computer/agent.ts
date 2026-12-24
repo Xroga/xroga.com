@@ -19,6 +19,8 @@ interface Done { name: string; args: Record<string, unknown>; answer: ToolAnswer
 interface Part { next?: Call }
 /** How many further pictures go to the model with the latest one. */
 const MORE_PICTURES = 5;
+/** How many earlier looks at other files are shown again with a new one. */
+const EARLIER_LOOKS = 3;
 
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
@@ -68,6 +70,7 @@ const MAY_REPEAT = ['output', 'wait'];
  *  long task is not limited by it. */
 const STUCK_WARN = 6, STUCK_REPORT = 10, STUCK_END = 16;  // only ever more firmly worded: no count ends a task
 /** The server counts a step with these words as an attempt that failed (computerStep.ts). */
+const baseName = (path: string) => path.split(/[\\/]/).pop() || path;
 /** Tools that change a file, after which a command run before may give something new. */
 const FILE_CHANGES = ['write', 'edit', 'move', 'copy', 'delete', 'undo', 'unzip'];
 export const SAME_PICTURE = 'This picture looks the same as the last time';
@@ -274,6 +277,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let picture: string | undefined;
   /** Taken before it since the model was last asked, when several parts each made one. */
   let others: string[] = [];
+  /** The last look at each picture file. One look at a time, the model forgot the menu while it judged the race and looked at both
+   *  again and again, with nothing changed between (live run 2026-12-24: seven rounds). */
+  const album = new Map<string, { image: string; at: number }>();
   /** What each file or window looked like last time, and whether something was done since. */
   const looked = new Map<string, { sketch: number[]; at: number }>();
   let planAt = 0;
@@ -477,6 +483,11 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     deps.onProgress?.({ phase: 'did', ok: answer.ok, id, ...label, ...(evidence ? { evidence } : {}) });
     return { name, args, answer };
   };
+  /** The picture itself is gone after one step: what the model said of it stays. */
+  const noteSeen = (say?: string) => {
+    const look = picture && say?.trim() ? turns.findLast(turn => turn.tool === 'see') : undefined;
+    if (look) look.result += `\n[What you said on seeing it: ${say!.replace(/\s+/g, ' ').trim().slice(0, 600)}]`;
+  };
   /** Writes one finished call into the history, with what its result means for the steps after it. */
   const record = async (call: Call, { name, args, answer }: Done, replayed = false, beside = false) => {
     // A picture travels beside the history, with the next step only.
@@ -502,6 +513,17 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       const acted = before && turns.slice(before.at).some(turn => turn.tool !== 'see' && !LOOKS.test(turn.tool));
       if (acted && sketch && looksSame(before.sketch, sketch)) result += `\n[${SAME_PICTURE}: what was changed since then had no visible effect. The cause is somewhere else. Name what is wrong in the picture, find the exact lines or settings that make it so, and change those.]`;
       if (sketch) looked.set(what, { sketch, at: turns.length + 1 });
+      if (args.path && !args.region) {
+        const path = String(args.path);
+        album.delete(path);
+        const again = [...album].filter(([, look]) => !others.includes(look.image)).slice(-Math.min(EARLIER_LOOKS, MORE_PICTURES - others.length));
+        if (again.length) {
+          others = [...again.map(([, look]) => look.image), ...others];
+          const since = (at: number) => [...new Set(turns.slice(at).filter(turn => FILE_CHANGES.includes(turn.tool) && turn.args.path).map(turn => baseName(String(turn.args.path))))];
+          result += `\n[Shown again with it, so you can judge them together: ${again.map(([file, look]) => { const later = since(look.at); return `${baseName(file)}${later.length ? ` (looked at before you changed ${later.join(', ')})` : ''}`; }).join(', ')}. Look again only at what you have changed.]`;
+        }
+        album.set(path, { image, at: turns.length + 1 });
+      }
     }
     // What follows a failure, or needs a look at a picture first, is decided again.
     if (beside) { /* what another part showed does not end these steps */ }
@@ -628,7 +650,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     // A whole scene or document takes a minute or more to write: the person is told that it is being written.
     const writing = queued || early ? undefined : setTimeout(() => deps.onProgress?.({ phase: 'thinking', writing: true }), 15_000);
     const reply: Reply = queued ?? early ?? await askStep(deps, parts.length ? [...turns, { tool: 'info', args: {}, result: `Under way side by side, each reported to you by itself as it ends: ${underWay().join('; ')}. Do not start them again and do not ask for their output. Go on with anything that does not need them. When nothing is left to do until one ends, reply {"tool":"wait","args":{"parts":true}}.` }] : turns, signal, picture, undefined, { ...clock, total: asked - began }, others).finally(() => clearTimeout(writing));
-    if (!queued && !early) { deps.trace?.(asks ? 'agent.decision' : 'agent.first_decision', '', 'done', asked); clock.asks += 1; asks += 1; clock.model += now() - asked; picture = undefined; others = []; }
+    if (!queued && !early) { deps.trace?.(asks ? 'agent.decision' : 'agent.first_decision', '', 'done', asked); clock.asks += 1; asks += 1; clock.model += now() - asked; noteSeen(reply.say); picture = undefined; others = []; }
     signal.throwIfAborted();
     if (reply.tool === 'wait' && reply.args?.parts && !queued) {
       if (parts.length) await settle('next'); else turns.push({ tool: 'info', args: {}, result: 'Nothing is under way: every part has ended and its result is above. Go on, or answer.' });
