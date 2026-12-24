@@ -1222,7 +1222,7 @@ async function answerChat(
         workspaceSearch: opts.workspaceSearch && { ...opts.workspaceSearch, missing: (found, asked) => missingFrom(opts.workspaceSearch?.prompt ?? '', asked, found, looked => callBuilderStream(route.builder, looked, {
           userId: opts.userId, tenantContext: opts.tenantContext, databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt,
           modelRepository: opts.modelScope?.repository, modelConnectedAccountId: 'platform', modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
-          modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0, maxTokens: 300, reasoningMode: 'none',
+          modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0, maxTokens: 16_384, reasoningMode: 'none',
           signal: AbortSignal.any([AbortSignal.timeout(6_000), ...(opts.workspaceSearch?.signal ? [opts.workspaceSearch.signal] : [])]),
         })) },
         decision,

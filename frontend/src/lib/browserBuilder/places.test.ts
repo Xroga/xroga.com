@@ -23,10 +23,10 @@ test('an error in compiled TypeScript is followed back to the line as it was wri
   const load = (name: string, need: (spec: string) => unknown) => {
     const out = ts.transpileModule(files[name]!, { fileName: name, compilerOptions: { sourceMap: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } });
     (window.__maps as Record<string, string>)[name] = JSON.parse(out.sourceMapText!).mappings;
-    const module = { exports: {} as Record<string, (props?: unknown) => unknown> };
+    const made = { exports: {} as Record<string, (props?: unknown) => unknown> };
     const make = vm.runInContext('(function(code){return new Function("require","module","exports",code)})', page) as (code: string) => (...given: unknown[]) => void;
-    make(out.outputText.replace(/\/\/# sourceMappingURL=.*\s*$/, '') + (window.__mark as (name: string) => string)(name))(need, module, module.exports);
-    return module.exports;
+    make(out.outputText.replace(/\/\/# sourceMappingURL=.*\s*$/, '') + (window.__mark as (name: string) => string)(name))(need, made, made.exports);
+    return made.exports;
   };
   const list = load('src/List.tsx', () => ({}));
   const app = load('src/App.tsx', () => list);
