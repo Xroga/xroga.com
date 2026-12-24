@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { setImmediate as othersFirst } from 'node:timers/promises';
 import { relevantPassages } from './pagePassages.js';
+import { paperNotes } from './paperStructure.js';
 
 interface Item { str: string; width?: number; transform: number[] }
 interface Page { pageNumber: number; getTextContent(options: object): Promise<{ items: Item[] }> }
@@ -123,7 +124,14 @@ export function documentEvidence(documents: readonly ReadDocument[], question: s
     const index = waiting[0]!, share = Math.floor(room / waiting.length), text = out[index]!;
     if (text.length > share) {
       const note = `[Part of a long document: its opening and the passages closest to the question, with where they stand. Other parts are not shown; say so if the answer may be there.]\n`;
-      out[index] = share > note.length * 2 ? note + relevantPassages(text, question, share - note.length, placesOf) : text.slice(0, Math.max(0, share));
+      if (share > note.length * 2) {
+        // A paper keeps some room for the works its passages cite.
+        const extra = Math.min(12_000, Math.floor(share * 0.15));
+        const paper = paperNotes(text, '', extra) !== '';
+        const passages = relevantPassages(text, question, share - note.length - (paper ? extra : 0), placesOf);
+        const works = paper ? paperNotes(text, passages, extra - 2) : '';
+        out[index] = note + passages + (works && '\n\n' + works);
+      } else out[index] = text.slice(0, Math.max(0, share));
     }
     room -= out[index]!.length;
     waiting = waiting.slice(1);

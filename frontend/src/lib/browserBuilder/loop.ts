@@ -109,7 +109,7 @@ export interface BuilderDeps {
   turnTo?(turn: Turn): Partial<BuildSession> | undefined;
   look?(need: Need, repo: BuildSession['repo'], signal?: AbortSignal, upload?: string): Promise<{ files: BuildFiles; notes: string }>;
   /** Takes a rename or a rewrite rule to the files of the repository that are not among `shown`. `held` are those an earlier rule changed, as they are now. */
-  across?(change: Everywhere, repo: NonNullable<BuildSession['repo']>, shown: string[], held: BuildFiles, signal?: AbortSignal): Promise<Across>;
+  across?(change: Everywhere, repo: BuildSession['repo'], shown: string[], held: BuildFiles, signal?: AbortSignal, upload?: string): Promise<Across>;
   check(files: BuildFiles, signal?: AbortSignal): Promise<CheckResult>;
   save(session: BuildSession): Promise<void>;
   onChange?(session: BuildSession): void;
@@ -189,7 +189,6 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
   const titles = session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title);
   // A share that was finished before a reload or a lost connection is kept: only the missing ones are written.
   const files: BuildFiles = Object.fromEntries(parts.flat().flatMap((path) => (session.files[path] === undefined ? [] : [[path, session.files[path]!]])));
-  let report: string | undefined;
   let fault: unknown;
   let need: Need | undefined;
   const missing = () => parts.map((share) => share.filter((path) => files[path] === undefined));
@@ -220,7 +219,7 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
     }
   })).finally(() => signal?.removeEventListener('abort', end));
   if (need) return { files: {}, whole: false, need };
-  report = reports.find(Boolean);
+  const report = reports.find(Boolean);
   // Nothing at all came back: the refusal or fault is the reader's to see.
   if (!Object.keys(files).length && fault) throw fault;
   return { files, report, whole: missing().every((share) => !share.length) };
@@ -308,21 +307,23 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
   const near = (files: BuildFiles) => (session.far?.length ? Object.fromEntries(Object.entries(files).filter(([name]) => !session.far!.includes(name))) : files);
   /** Takes a rule to the rest of the repository. When that cannot be done the change is not whole, and that is said. */
   const spread = async (change: Everywhere | undefined, files: BuildFiles): Promise<{ files: BuildFiles; problems: string[] }> => {
-    if (!change || !session.repo || !deps.across) return { files, problems: [] };
+    if (!change || !(session.repo || session.upload) || !deps.across) return { files, problems: [] };
     const shown = [...new Set([...Object.keys(session.base ?? {}), ...Object.keys(files)])].filter((name) => !session.far?.includes(name));
     let done: Across;
     // What an earlier rule changed is sent as it is now: the branch may hold it from before that rule, or from after a save.
-    const held = Object.fromEntries((session.far ?? []).flatMap((name) => { const now = session.files[name] ?? session.base?.[name]; return now === undefined ? [] : [[name, now]]; }));
-    try { done = await deps.across(change, session.repo, shown, held, signal); }
+    // The files the model saw go along as they were before this step, when an earlier request changed them: that is where the old name is defined now.
+    const earlier = shown.filter((name) => session.upload || (session.files[name] !== undefined && session.files[name] !== session.base?.[name]));
+    const held = Object.fromEntries([...(session.far ?? []), ...earlier].flatMap((name) => { const now = session.files[name] ?? session.base?.[name]; return now === undefined ? [] : [[name, now]]; }));
+    try { done = await deps.across(change, session.repo, shown, held, signal, session.upload?.id); }
     catch (error) {
       signal?.throwIfAborted();
-      return { files, problems: ['The same change was not made in the rest of the repository: ' + (error instanceof Error ? error.message : 'it could not be read') + '. Ask to search for the old name and change those files.'] };
+      return { files, problems: [`The same change was not made in the rest of the ${session.repo ? 'repository' : 'project'}: ` + (error instanceof Error ? error.message : 'it could not be read') + '. Ask to search for the old name and change those files.'] };
     }
     const names = Object.keys(done.after);
     await keep({
       base: { ...done.before, ...session.base },
       far: [...new Set([...(session.far ?? []), ...names])],
-      reach: [...new Set([...(session.reach ?? []), ...(names.length ? [`The same change was made in ${names.length} more ${names.length === 1 ? 'file' : 'files'} of the repository: ${names.slice(0, 8).join(', ')}${names.length > 8 ? ' and others' : ''}`] : []), ...done.notes])],
+      reach: [...new Set([...(session.reach ?? []), ...(names.length ? [`The same change was made in ${names.length} more ${names.length === 1 ? 'file' : 'files'} of the ${session.repo ? 'repository' : 'project'}: ${names.slice(0, 8).join(', ')}${names.length > 8 ? ' and others' : ''}`] : []), ...done.notes])],
     });
     return { files: { ...files, ...done.after }, problems: done.problems };
   };

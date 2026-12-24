@@ -41,7 +41,7 @@ test('a rule reaches the rest of the repository, and those files are part of the
   }));
   assert.equal(done.status, 'done');
   assert.deepEqual(seen, [['a.ts']]);
-  assert.deepEqual(sent, [{}, { 'far.ts': 'sum' }], 'the second rule works on what the first left');
+  assert.deepEqual(sent, [{}, { 'far.ts': 'sum', 'a.ts': 'sum' }], 'the second rule works on what the first left, in every file');
   assert.deepEqual([done.files['far.ts'], done.base!['far.ts'], done.files['a.ts']], ['sum again', 'total', 'fixed']);
   assert.match(done.check!.unchecked.join(), /1 more file of the repository: far\.ts[\s\S]*also appears in x\.ts/);
 });

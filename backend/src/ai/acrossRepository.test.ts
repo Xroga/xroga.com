@@ -66,7 +66,8 @@ test('lookups past the room of one round are named, never dropped', () => {
 test('what a lookup could not give is said, with where the file really is', () => {
   const said = lookupGaps(repo, ['big.ts'], {}, ['.env', 'big.ts', 'lib/cart.ts', 'src/far.ts'], ['absent']);
   for (const part of [/\.env may hold secret keys/, /big\.ts is too large/, /lib\/cart\.ts is not in the repository; there is src\/cart\.ts/, /src\/far\.ts did not fit/, /nothing contains “absent”/, /1 more were not read/]) assert.match(said, part);
-  assert.equal(lookupGaps(repo, [], { 'src/far.ts': '' }, ['src/far.ts'], ['total']), '');
+  assert.equal(lookupGaps(repo, [], { 'src/far.ts': '' }, ['src/far.ts'], []), '');
+  assert.match(lookupGaps(repo, [], { 'src/money.ts': '' }, [], ['total']), /“total” is also in src\/cart\.ts, .*not shown/, 'a match that was not given is named');
 });
 
 test('files that were not read are listed by name, and a list that is cut says so', () => {

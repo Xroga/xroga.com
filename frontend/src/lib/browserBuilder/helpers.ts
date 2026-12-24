@@ -5,8 +5,12 @@
  *  xroga-data  reads paged APIs and CSV, checks rows and merges updates (the ideas of Airbyte's loaders and dbt's tests)
  *  xroga-sql   analytical SQL over files and rows in the browser (DuckDB, MIT)
  *  xroga-rest  a ready API over named database tables (the idea of Hasura's instant APIs)
+ *  xroga-flow  work in steps that survives a restart, asks a person and never pays twice (flowHelper.ts)
+ *  xroga-media pictures, sound and video made in steps, again only where something changed (mediaHelper.ts)
  */
+import { FLOW, FLOW_NAMES } from './flowHelper';
 import type { BuildFiles } from './loop';
+import { MEDIA, MEDIA_NAMES } from './mediaHelper';
 
 const DATA = `
 async function fetchAll(url, options) {
@@ -624,6 +628,8 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-graphql': { body: CORE + GRAPHQL, names: ['graphqlApi'], global: 'xrogaGraphql', needs: { graphql: ['{ buildSchema, graphql }', '^16'] } },
   'xroga-keys': { body: KEYS, names: ['keyProxy', 'proxyRequest'], global: 'xrogaKeys' },
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
+  'xroga-flow': { body: FLOW, names: FLOW_NAMES, global: 'xrogaFlow' },
+  'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
 };
 
 /** The manifest with what a helper imports, so the downloaded app installs it. */
@@ -643,8 +649,8 @@ export function withHelpers(files: BuildFiles): BuildFiles {
   for (const [from, body] of Object.entries(files)) {
     if (!/\.(?:[cm]?[jt]sx?|html?)$/i.test(from)) continue;
     const page = /\.html?$/i.test(from);
-    const asked = page ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models))\.js)["']/gi)
-      : body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models)))(?:\.js)?["']/g);
+    const asked = page ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|flow|media))\.js)["']/gi)
+      : body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|flow|media)))(?:\.js)?["']/g);
     for (const match of asked) {
       const spec = match[1]!, helper = HELPERS[match[2]!.toLowerCase()]!;
       const parts = spec.startsWith('@/') ? ['src'] : spec.startsWith('/') ? [] : from.split('/').slice(0, -1);

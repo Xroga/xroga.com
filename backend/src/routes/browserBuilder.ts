@@ -10,7 +10,7 @@ import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
 import { builderStepLimits, builderStepMessages, builderStepSchema, instructionRank, lookInRepository, LOOKUP_ROOM, lookupGaps, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
-import { acrossRepository } from '../ai/acrossRepository.js';
+import { acrossRepository, usesOfRemoved } from '../ai/acrossRepository.js';
 import { dependentNotes } from '../ai/codeMap.js';
 import { prepareAttachments } from '../ai/attachments.js';
 import { documentEvidence } from '../ai/documentText.js';
@@ -56,12 +56,16 @@ export function retryAfterMs(error: unknown, now = Date.now()): number | undefin
   return Number.isFinite(ms) && ms > 0 && ms <= 3_600_000 ? Math.ceil(ms) : undefined;
 }
 
+/** The pictures one step looks at. A scanned document sends one for each page. */
+const PICTURES = 12;
+
 /** Reads what the request points at: the attached files, and the pages whose addresses the person wrote. */
 async function seenBy(step: BuilderStep, signal: AbortSignal): Promise<BuilderSeen & { tables?: BuilderTable[] }> {
   if (step.step === 'repair') return {};
   const screenshot = step.step === 'review' ? step.picture : undefined;
   const links = step.step === 'review' ? [] : dataLinks(step.request).map(({ sheet, ...link }) => ({ ...link, linked: sheet ? 'sheet' as const : 'file' as const }));
-  const prepared = step.attachments?.length || links.length ? await prepareAttachments([...(step.attachments ?? []), ...links], { maxImages: 4, maxDocs: 8, keepData: true }) : undefined;
+  const prepared = step.attachments?.length || links.length ? await prepareAttachments([...(step.attachments ?? []), ...links], { maxImages: PICTURES, maxDocs: 24, keepData: true }) : undefined;
+  const pictured = (step.attachments ?? []).filter((file) => file.url.startsWith('data:image/')).length - PICTURES;
   const tables = prepared?.data ? await builderTables(prepared.data, containsCredentialSecretText).finally(() => prepared.data!.close()) : [];
   // A long file gives the parts of it that bear on the request, from its whole length.
   const files = prepared?.documents ?? [];
@@ -71,7 +75,7 @@ async function seenBy(step: BuilderStep, signal: AbortSignal): Promise<BuilderSe
   const linked = step.step !== 'review' && process.env.XROGA_PAGE_READING !== '0';
   const [words, looks] = linked ? await Promise.all([readPageNotes(step.request, [], read, signal).catch(() => ''), readPageLooks(step.request, read, signal)]) : ['', ''];
   const pages = [words, looks].filter(Boolean).join('\n\n');
-  return { tables, text: [documents.join('\n\n').slice(0, 120_000), tables.map((table) => table.note).join('\n'), pages].filter(Boolean).join('\n\n'), images: prepared?.images.map((image) => image.url), ...(screenshot ? { screenshot } : {}) };
+  return { tables, text: [pictured > 0 ? `${pictured} more attached pictures were not looked at. Say so when it matters, and do not guess what they show.` : '', documents.join('\n\n').slice(0, 120_000), tables.map((table) => table.note).join('\n'), pages].filter(Boolean).join('\n\n'), images: prepared?.images.map((image) => image.url), ...(screenshot ? { screenshot } : {}) };
 }
 /** Open to every signed-in account, paid from its own plan balance. `XROGA_BROWSER_BUILDER=off` closes it. */
 const closed = () => process.env.XROGA_BROWSER_BUILDER?.trim().toLowerCase() === 'off';
@@ -317,8 +321,10 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
 const SEARCHED = { files: 600, bytes: 8_000_000 };
 
 const everywhere = z.object({
-  repo: z.string().regex(/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/),
-  branch: z.string().min(1).max(100),
+  // Without a repository, `held` is the whole project: one attached as a ZIP, whose files are only in the person's browser.
+  repo: z.string().regex(/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/).optional(),
+  branch: z.string().min(1).max(100).optional(),
+  removed: z.array(z.object({ path: z.string().min(1).max(300), name: z.string().regex(/^[A-Za-z_$][\w$]{0,120}$/) }).strict()).max(50).default([]),
   shown: z.array(z.string().max(300)).max(1_000),
   held: z.record(z.string().max(300), z.string().max(400_000)).refine((value) => Object.keys(value).length <= SEARCHED.files).default({}),
   renames: z.array(z.tuple([z.string().regex(/^[A-Za-z_$][\w$-]{0,120}$/), z.string().regex(/^[A-Za-z_$][\w$-]{0,120}$/)])).max(50),
@@ -329,14 +335,14 @@ const everywhere = z.object({
 router.post('/across', open, authMiddleware, async (req: AuthRequest, res) => {
   const body = everywhere.safeParse(req.body);
   if (!body.success) return res.status(400).json({ error: 'This change is not valid.' });
-  const { repo, branch, shown, held, renames, rewrites } = body.data;
+  const { repo, branch, shown, held, renames, rewrites, removed } = body.data;
   try {
     const context = requireTenantContext(req.tenantContext);
     const { readRepositorySnapshot } = await import('../services/integrations/githubDeploy.js');
-    const { files, unread, partial } = await readRepositorySnapshot(context.userId, repo, branch, context, SEARCHED);
+    const { files, unread, partial } = repo ? await readRepositorySnapshot(context.userId, repo, branch ?? 'main', context, SEARCHED) : { files: [], unread: [], partial: false };
     const done = acrossRepository(files, { renames, rewrites }, new Set(shown), held);
     if (partial || unread.length) done.notes.push(partial ? 'the repository has more files than GitHub lists at once, so some were not checked for this change' : `${unread.length} files were not checked for this change: ${unread.slice(0, 10).join(', ')}${unread.length > 10 ? ' and others' : ''}`);
-    return res.json(done);
+    return res.json(removed.length ? { ...done, uses: usesOfRemoved(files, removed, held) } : done);
   } catch {
     return res.status(502).json({ error: 'The rest of the repository could not be read. Check the GitHub connection.' });
   }

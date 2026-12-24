@@ -40,6 +40,26 @@ const takesName = (content: string, name: string) => {
   return new RegExp(`(?:^|\\n)[ \\t]*(?:import|export)\\b[^;'"]*?${n}|(?:^|\\n)[ \\t]*from[ \\t]+[\\w.]+[ \\t]+import[^\\n]*(?:\\n[ \\t]+[^\\n]*)*?${n}|\\{[^{}]*${n}[^{}]*\\}\\s*=\\s*(?:await\\s+)?(?:require|import)\\s*\\(|\\.${escape(name)}(?![\\w$])`).test(content);
 };
 
+/** An import or export that carries the name, or everything of a file. */
+const carries = (content: string, path: string, name: string) => {
+  const n = new RegExp(`(?<![\\w$])${escape(name)}(?![\\w$])`);
+  const found = path.endsWith('.py') ? content.match(/^[ \t]*(?:from[ \t]+\S+[ \t]+import[ \t]+(?:\([^)]*\)|[^\n]+)|import[ \t]+[^\n]+)/gm)
+    : content.match(/\b(?:import|export)\b[^;'"]*?\bfrom\s*['"][^'"\n]+['"]|(?:const|let|var)\s*[^=;]+=\s*(?:await\s+)?(?:require|import)\s*\(\s*['"][^'"\n]+['"]\s*\)/g);
+  return (found ?? []).filter((line) => n.test(line.replace(/(?:from\s*)?['"][^'"]*['"]\)?$/, '')) || /\*/.test(line) || (path.endsWith('.py') ? /^\s*import\b/.test(line) : /^(?:const|let|var)\s+[\w$]+\s*=/.test(line))).join('\n');
+};
+
+/** Files that still bring in a name a change took away. Each is found through its imports, so the same word elsewhere is not one. */
+export function usesOfRemoved(snapshot: Snapshot, removed: ReadonlyArray<{ path: string; name: string }>, held: Readonly<Record<string, string>> = {}): Array<{ path: string; name: string; files: string[] }> {
+  const open = [...snapshot.filter((file) => held[file.path] === undefined), ...Object.entries(held).map(([path, content]) => ({ path, content }))].filter((file) => !SECRET_FILE.test(file.path));
+  return removed.flatMap(({ path, name }) => {
+    if (!open.some((file) => file.content.includes(name) && file.path !== path)) return [];
+    const thin = open.map((file) => ({ path: file.path, content: /package\.json$/.test(file.path) || !IMPORTS.test(file.path) ? file.content : carries(file.content, file.path, name) }));
+    const users = new Set(dependents(thin, [path]).flatMap((item) => item.files));
+    const files = open.filter((file) => users.has(file.path) && takesName(file.content, name)).map((file) => file.path);
+    return files.length ? [{ path, name, files }] : [];
+  });
+}
+
 /** `held` are files this build already changed, as they are now: they stand in for what the branch still has. */
 export function acrossRepository(snapshot: Snapshot, change: Everywhere, shown: ReadonlySet<string>, held: Readonly<Record<string, string>> = {}): Across {
   const open = [...snapshot.filter((file) => held[file.path] === undefined), ...Object.entries(held).map(([path, content]) => ({ path, content }))].filter((file) => !SECRET_FILE.test(file.path));

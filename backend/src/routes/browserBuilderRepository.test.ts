@@ -80,6 +80,13 @@ test('one rename and one rewrite reach a file the model never saw, after it look
   // Nobody reaches a repository without signing in, and a change of the wrong shape is refused.
   await assert.rejects(call('/api/browser-builder/across', { repo: 'owned/repository', branch: 'main', shown: [], renames: [['a', 'b']], rewrites: [] }, {}), { status: 401 });
   await assert.rejects(call('/api/browser-builder/across', { repo: 'owned/repository', branch: 'main', shown: [], renames: [['a b', '../c']], rewrites: [] }), { status: 400 });
+  // A project attached as a ZIP is changed without GitHub, and a name that was taken away is found where it is still used.
+  const zip = { 'a.ts': 'export function sum() {}', 'b.ts': 'import { total } from "./a";\ntotal();', 'own.ts': 'const total = 1;' };
+  const reach = await call('/api/browser-builder/across', { shown: ['a.ts'], held: { ...zip, 'a.ts': 'export function total() {}' }, renames: [['total', 'sum']], rewrites: [] }) as { after: Record<string, string> };
+  assert.deepEqual(reach.after, { 'b.ts': 'import { sum } from "./a";\nsum();' });
+  const lost = await call('/api/browser-builder/across', { shown: [], held: zip, renames: [], rewrites: [], removed: [{ path: 'a.ts', name: 'total' }] });
+  assert.deepEqual(lost.uses, [{ path: 'a.ts', name: 'total', files: ['b.ts'] }]);
+  await assert.rejects(call('/api/browser-builder/across', { shown: [], held: zip, renames: [], rewrites: [] }, {}), { status: 401 });
   assert.equal(blobReads, 0);
 
   // The addresses are worked out here so that this server project does not take the website's files into its own build.

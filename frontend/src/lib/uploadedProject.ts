@@ -188,6 +188,48 @@ export function lookInProject(files: Files, read: readonly string[], search: rea
   return found;
 }
 
+/** What a lookup in the project should say beside the files it gives: where names stand, what else matched and what did not fit. */
+export function lookupNotes(files: Files, found: Files, read: readonly string[], search: readonly string[]): string {
+  const said: string[] = [], list = (paths: string[]) => paths.slice(0, 40).join(', ') + (paths.length > 40 ? ` and ${paths.length - 40} more` : '');
+  for (const path of read) {
+    if (found[path] !== undefined) continue;
+    const near = Object.keys(files).filter((other) => other.split('/').at(-1) === path.split('/').at(-1)).slice(0, 5);
+    said.push(files[path] !== undefined ? `${path} did not fit in this lookup; ask for it again with fewer files` : `${path} is not in the project, or is a kind that is not read${near.length ? `; there is ${near.join(', ')}` : ''}`);
+  }
+  for (const text of search) {
+    const low = text.toLowerCase(), all = Object.keys(files).filter((path) => path.toLowerCase().includes(low) || files[path]!.toLowerCase().includes(low));
+    const defined = all.flatMap((path) => files[path]!.split('\n').flatMap((line, index) => (new RegExp(DEFINITION.source).test(line) && line.toLowerCase().includes(low) ? [`${path}:${index + 1} ${line.trim().slice(0, 160)}`] : []))).slice(0, 8);
+    const also = all.filter((path) => found[path] === undefined);
+    if (!all.length) said.push(`nothing contains “${text}”`);
+    if (defined.length) said.push(`“${text}” is defined at ${defined.join('; ')}`);
+    if (also.length) said.push(`“${text}” is also in ${list(also)}, which are not shown; read those that matter`);
+  }
+  return said.length ? `About this lookup:\n${said.map((item) => '- ' + item).join('\n')}` : '';
+}
+
+/** What the server takes in one request, as it is sent. */
+const SENT_BYTES = 8_500_000;
+const SENT_FILES = 590;
+/** Files a tool writes, and tables of data, are not code to rename in. */
+const WRITTEN = /\.min\.(js|css)$|\.map$|(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$|(^|\/)(dist|build|vendor|node_modules)\/|(^|\/)xroga-table-/i;
+/**
+ * The project as it is now, for a change that has to reach all of it. Files that hold one of the words come first; those
+ * that hold one and still do not fit are named, so nothing is called checked that was not.
+ */
+export function wholeProject(project: UploadedProject, now: Files, words: readonly string[]): { files: Files; left: string[] } {
+  const all: Files = { ...project.files, ...project.rest, ...now };
+  const holds = (path: string) => words.some((word) => all[path]!.includes(word));
+  const files: Files = {}, left: string[] = [], size = new TextEncoder();
+  let used = 0;
+  for (const path of Object.keys(all).filter((path) => !WRITTEN.test(path)).sort((a, b) => Number(holds(b)) - Number(holds(a)) || a.localeCompare(b))) {
+    const cost = size.encode(JSON.stringify(all[path])).length + path.length + 4;
+    if (all[path]!.length > FILE_CHARS || path.length > 300 || used + cost > SENT_BYTES || Object.keys(files).length >= SENT_FILES) { if (holds(path)) left.push(path); continue; }
+    files[path] = all[path]!;
+    used += cost;
+  }
+  return { files, left };
+}
+
 /** Projects opened in this page. Nothing is stored: after a reload the ZIP has to be attached again. */
 const opened = new Map<string, UploadedProject>();
 const sent = new WeakMap<object, UploadedProject>();

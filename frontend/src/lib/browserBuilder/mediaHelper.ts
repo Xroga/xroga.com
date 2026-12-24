@@ -1,0 +1,234 @@
+/**
+ * xroga-media, written into a build that imports it: making pictures, sound and video in steps without paying or waiting
+ * twice. From ComfyUI: a step is known by what goes into it, so only what depends on a change is made again. From Cog: a
+ * job has one ending, and what arrives after it does not count. From Diffusers: work is cut to the memory there is. The
+ * code is Xroga's; none of those run here, and no model comes with it.
+ */
+export const MEDIA = String.raw`
+/**
+ * const { out, made } = await makeAll({
+ *   words: { with: { text } , make: ({ with: w }) => writeScript(w.text) },
+ *   voice: { from: ['words'], with: { speaker: 'Ada' }, make: ({ from }) => speak(from.words) },
+ *   film:  { from: ['words', 'voice'], make: ({ from, signal }) => render(from) },
+ *   mp4:   { from: ['film'], make: ({ from }) => toMp4(from.film) } }, { cache: browserCache('studio') });
+ * Changing only the speaker makes voice, film and mp4 again, and keeps words. Steps that need nothing from each other run
+ * at the same time. A file missing from the cache is made again from what is still there. version: 2 on a step whose code
+ * changed makes it again; fresh: true makes it every time.
+ */
+async function mediaDigest(value) {
+  var parts = [], blobs = [];
+  var walk = function (v) {
+    if (v === undefined) { parts.push('u'); return; }
+    if (v && typeof v === 'object' && typeof v.arrayBuffer === 'function') { parts.push('b' + (v.type || '') + '#' + blobs.length); blobs.push(v.arrayBuffer()); return; }
+    if (v instanceof ArrayBuffer) { parts.push('a#' + blobs.length); blobs.push(Promise.resolve(v)); return; }
+    if (ArrayBuffer.isView(v)) { parts.push('a#' + blobs.length); blobs.push(Promise.resolve(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength))); return; }
+    if (v instanceof Date) { parts.push('d' + v.getTime()); return; }
+    if (Array.isArray(v)) { parts.push('['); v.forEach(function (one) { walk(one); parts.push(','); }); parts.push(']'); return; }
+    if (v && typeof v === 'object') { parts.push('{'); Object.keys(v).sort().forEach(function (k) { parts.push(JSON.stringify(k) + ':'); walk(v[k]); parts.push(','); }); parts.push('}'); return; }
+    parts.push(typeof v + JSON.stringify(v));
+  };
+  walk(value);
+  var hash = async function (bytes) {
+    // A page opened over plain http has no crypto.subtle; four mixed lanes tell parts apart well enough there.
+    if (!crypto.subtle) return [1, 2, 3, 4].map(function (lane) { var b = new Uint8Array(bytes), h = 2166136261 ^ Math.imul(lane, 2654435761); for (var i = 0; i < b.length; i++) { h = Math.imul(h ^ b[i], 16777619 + lane * 2); h ^= h >>> 13; } return ((h ^ b.length) >>> 0).toString(16).padStart(8, '0'); }).join('');
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  };
+  var inside = [];
+  for (var i = 0; i < blobs.length; i++) inside.push(await hash(await blobs[i]));
+  return hash(new TextEncoder().encode(parts.join('') + inside.join('')));
+}
+
+function memoryCache(limitBytes) {
+  var held = new Map(), limit = limitBytes || 200e6, size = 0;
+  var weigh = function (v) { return v && v.size !== undefined && typeof v.size === 'number' ? v.size : v && v.byteLength !== undefined ? v.byteLength : 1000; };
+  return {
+    get: async function (key) { if (!held.has(key)) return undefined; var one = held.get(key); held.delete(key); held.set(key, one); return one; },
+    set: async function (key, value) {
+      if (held.has(key)) size -= weigh(held.get(key).value);
+      held.delete(key); held.set(key, { value: value }); size += weigh(value);
+      // What was not used for longest goes first.
+      while (size > limit && held.size > 1) { var first = held.keys().next().value; size -= weigh(held.get(first).value); held.delete(first); }
+    }
+  };
+}
+
+/** Kept in this browser (IndexedDB), so finished parts are still there after a reload. */
+function browserCache(name, limitBytes) {
+  var limit = limitBytes || 500e6, opened;
+  var open = function () {
+    opened = opened || new Promise(function (done, fail) {
+      var asked = indexedDB.open('media-' + (name || 'app'), 1);
+      asked.onupgradeneeded = function () { asked.result.createObjectStore('parts'); asked.result.createObjectStore('uses'); };
+      asked.onsuccess = function () { done(asked.result); }; asked.onerror = function () { opened = null; fail(asked.error); };
+    });
+    return opened;
+  };
+  var result = function (request) { return new Promise(function (done, fail) { request.onsuccess = function () { done(request.result); }; request.onerror = function () { fail(request.error); }; }); };
+  var weigh = function (v) { return v && typeof v.size === 'number' ? v.size : v && v.byteLength !== undefined ? v.byteLength : 1000; };
+  return {
+    get: async function (key) {
+      var t = (await open()).transaction(['parts', 'uses'], 'readwrite'), one = await result(t.objectStore('parts').get(key));
+      if (one) t.objectStore('uses').put({ at: Date.now(), size: weigh(one.value) }, key);
+      return one;
+    },
+    set: async function (key, value) {
+      var db = await open(), t = db.transaction(['parts', 'uses'], 'readwrite'), uses = t.objectStore('uses'), parts = t.objectStore('parts');
+      parts.put({ value: value }, key); uses.put({ at: Date.now(), size: weigh(value) }, key);
+      var keys = await result(uses.getAllKeys()), all = await result(uses.getAll()), total = all.reduce(function (sum, one) { return sum + one.size; }, 0);
+      keys.map(function (k, i) { return { key: k, at: all[i].at, size: all[i].size }; }).filter(function (one) { return one.key !== key; }).sort(function (a, b) { return a.at - b.at; })
+        .forEach(function (one) { if (total > limit) { parts.delete(one.key); uses.delete(one.key); total -= one.size; } });
+      return new Promise(function (done, fail) { t.oncomplete = function () { done(); }; t.onerror = t.onabort = function () { fail(t.error); }; });
+    }
+  };
+}
+
+async function makeAll(steps, options) {
+  var o = options || {}, cache = o.cache || memoryCache(), signal = o.signal, out = {}, made = [], kept = [], doing = {}, names = Object.keys(steps);
+  var visit = function (name, path) {
+    if (!steps[name]) throw new Error('"' + path[path.length - 1] + '" is made from "' + name + '", which is not a step');
+    if (path.indexOf(name) >= 0) throw new Error('These steps go round in a circle: ' + path.slice(path.indexOf(name)).concat(name).join(' > '));
+    (steps[name].from || []).forEach(function (one) { visit(one, path.concat(name)); });
+  };
+  names.forEach(function (name) { visit(name, []); });
+  // A step's mark is what goes into it: its own settings, and the marks of what it is made from.
+  var marks = {}, mark = function (name) {
+    return marks[name] = marks[name] || Promise.all((steps[name].from || []).map(mark)).then(function (from) {
+      return mediaDigest([name, steps[name].version || 1, steps[name].with, from, steps[name].fresh ? Math.random() : 0]);
+    });
+  };
+  var get = function (name) {
+    return doing[name] = doing[name] || (async function () {
+      var step = steps[name], key = await mark(name);
+      // A cache that cannot be read or is full costs time, never the result.
+      var held = step.fresh ? undefined : await Promise.resolve(cache.get(key)).catch(function () { return undefined; });
+      if (held) { kept.push(name); return out[name] = held.value; }
+      // One that failed does not leave the others running unseen: all are waited for, then the first fault is raised.
+      var settled = await Promise.allSettled((step.from || []).map(get)), bad = settled.filter(function (one) { return one.status === 'rejected'; })[0];
+      if (bad) throw bad.reason;
+      if (signal && signal.aborted) throw signal.reason || new Error('Stopped');
+      var from = {}; (step.from || []).forEach(function (one, i) { from[one] = settled[i].value; });
+      if (o.onStep) o.onStep(name, 'started');
+      var value = await step.make({ from: from, with: step.with, signal: signal, key: key });
+      if (signal && signal.aborted) throw signal.reason || new Error('Stopped');
+      if (value === undefined) throw new Error('"' + name + '" gave nothing back');
+      made.push(name); out[name] = value;
+      await Promise.resolve(cache.set(key, value)).catch(function (error) { if (o.onStep) o.onStep(name, 'not kept: ' + error.message); });
+      if (o.onStep) o.onStep(name, 'done');
+      return value;
+    })();
+  };
+  // Only what is wanted is made; without a list, everything that nothing else is made from.
+  var wanted = o.want || names.filter(function (name) { return !names.some(function (other) { return (steps[other].from || []).indexOf(name) >= 0; }); });
+  var all = await Promise.allSettled(wanted.map(get)), fault = all.filter(function (one) { return one.status === 'rejected'; })[0];
+  if (fault) throw Object.assign(fault.reason instanceof Error ? fault.reason : new Error(String(fault.reason)), { made: made, kept: kept });
+  return { out: out, made: made, kept: kept };
+}
+
+/**
+ * Work a paid service does while you wait. const jobs = createJobs({ start: ({ input, key }) => post(input, key), // gives the service's own id
+ *   look: ({ job }) => ({ status: 'working', progress: 0.4 }) | { status: 'done', output } | { status: 'failed', error }, stop: ({ job }) => ... });
+ * await jobs.run('film-3', input) asks once. After a reload the same call looks at the job there is and does not order it
+ * again. An order whose answer was lost is "unknown", never ordered twice on its own: jobs.forget(id) allows a new one.
+ */
+function createJobs(service, options) {
+  var o = options || {}, prefix = 'job:' + (o.name || 'media') + ':', kept = o.storage || (typeof localStorage === 'undefined' ? null : localStorage), memory = {}, going = {};
+  var read = function (id) { var text = kept ? kept.getItem(prefix + id) : memory[id]; return text ? JSON.parse(text) : null; };
+  var write = function (job) { var text = JSON.stringify(job); if (kept) kept.setItem(prefix + job.id, text); else memory[job.id] = text; if (o.onChange) o.onChange(JSON.parse(text)); return job; };
+  var OVER = { done: 1, failed: 1, stopped: 1 };
+  /** The first ending stands. Whatever is heard later is not taken. */
+  var end = function (id, status, more) { var job = read(id); if (!job || OVER[job.status]) return job; return write(Object.assign(job, { status: status, ended: Date.now() }, more)); };
+  var pause = function (ms) { return new Promise(function (done) { setTimeout(done, ms); }); };
+  var follow = async function (id) {
+    var every = o.everyMs || 2000, misses = 0;
+    for (;;) {
+      var job = read(id);
+      if (!job || OVER[job.status]) return job;
+      var seen;
+      try { seen = await service.look({ job: job.job, id: id }); misses = 0; }
+      catch (error) {
+        // Not reaching the service says nothing about the job, so it is not called failed.
+        if (error && (error.status === 404 || error.status === 410)) return end(id, 'failed', { error: 'The service no longer knows this job' });
+        misses++;
+        if (misses >= (o.misses || 20)) throw Object.assign(new Error('The service cannot be reached. The job may still be running; call run again to go on.'), { job: read(id) });
+        await pause(Math.min(every * Math.pow(1.5, misses), 30000)); continue;
+      }
+      if (seen.status === 'done') return end(id, 'done', { output: seen.output, progress: 1 });
+      if (seen.status === 'failed' || seen.status === 'stopped') return end(id, seen.status, { error: seen.error || '' });
+      job = read(id);
+      if (job && !OVER[job.status] && seen.progress !== undefined && !(seen.progress < job.progress)) write(Object.assign(job, { progress: seen.progress }));
+      await pause(every);
+    }
+  };
+  return {
+    get: read,
+    run: function (id, input) {
+      return going[id] = going[id] || (async function () {
+        var asked = await mediaDigest(input), job = read(id);
+        if (job && job.asked !== asked) throw new Error('The job "' + id + '" was already ordered with other input. Use another name for a new one.');
+        if (job && job.status === 'ordering') job = write(Object.assign(job, { status: 'unknown', error: 'The order was sent and its answer was lost. Look at the service before ordering again.' }));
+        if (job && job.status !== 'working') return job;
+        if (!job) {
+          write({ id: id, asked: asked, status: 'ordering', progress: 0, started: Date.now() });
+          var given;
+          try { given = await service.start({ input: input, key: id + '-' + asked.slice(0, 16) }); }
+          catch (error) {
+            // A clear refusal is an ending; a lost answer is not.
+            var status = Number(error && error.status) || 0;
+            return status >= 400 && status < 500 && status !== 408 ? end(id, 'failed', { error: String(error.message || error) }) : write(Object.assign(read(id), { status: 'unknown', error: 'The order was sent and its answer was lost: ' + String((error && error.message) || error) }));
+          }
+          job = read(id);
+          if (OVER[job.status]) { if (service.stop) await Promise.resolve(service.stop({ job: given, id: id })).catch(function () { /* told, not waited on */ }); return job; }
+          write(Object.assign(job, { status: 'working', job: given }));
+        }
+        return follow(id);
+      })().finally(function () { delete going[id]; });
+    },
+    stop: async function (id) { var job = read(id); if (!job || OVER[job.status]) return false; end(id, 'stopped'); if (job.job !== undefined && service.stop) await service.stop({ job: job.job, id: id }); return true; },
+    forget: function (id) { if (kept) kept.removeItem(prefix + id); else delete memory[id]; }
+  };
+}
+
+/** What this device can do, measured and not guessed. gpu is false when there is none that can be used. */
+async function deviceRoom() {
+  var gpu = false, side = 4096;
+  try { var adapter = navigator.gpu && await navigator.gpu.requestAdapter(); if (adapter) { side = adapter.limits.maxTextureDimension2D; gpu = { side: side, buffer: adapter.limits.maxBufferSize, half: adapter.features.has('shader-f16') }; } } catch (e) { /* no gpu to use */ }
+  var memory = navigator.deviceMemory || 0;
+  // A tile that is small enough for the device: more memory, larger tiles, fewer seams to work across.
+  return { gpu: gpu, memoryGb: memory, cores: navigator.hardwareConcurrency || 1, tile: Math.min(side, gpu ? (memory >= 8 ? 1024 : 768) : memory >= 8 ? 512 : 256) };
+}
+
+/**
+ * A large picture worked on in pieces, so it does not have to be made smaller to fit. work gets a canvas and gives back one
+ * of the same shape (or larger by the same factor everywhere, as an upscaler does). Pieces overlap and only their middles are kept, which
+ * hides the seams. When the device runs out of memory the pieces get smaller and it goes on; the size of the result never does.
+ */
+async function eachTile(source, work, options) {
+  var o = options || {}, width = source.width, height = source.height, tile = o.tile || (await deviceRoom()).tile, smallest = o.smallest || 64, retries = 0;
+  var canvas = function (w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; if (!c.getContext('2d')) throw new Error('This browser cannot hold a picture of ' + w + ' by ' + h); return c; };
+  var full = function (error) { return error instanceof RangeError || /out of memory|memory|allocation|device.*lost|OOM/i.test(String((error && error.message) || error)); };
+  for (;;) {
+    var overlap = Math.min(o.overlap === undefined ? 32 : o.overlap, Math.floor(tile / 4)), step = tile - overlap * 2, result = null, factor = 1, done = 0, count = Math.ceil(width / step) * Math.ceil(height / step);
+    try {
+      for (var y = 0; y < height; y += step) for (var x = 0; x < width; x += step) {
+        if (o.signal && o.signal.aborted) throw o.signal.reason || new Error('Stopped');
+        var left = Math.max(0, x - overlap), top = Math.max(0, y - overlap), right = Math.min(width, x + step + overlap), bottom = Math.min(height, y + step + overlap);
+        var piece = canvas(right - left, bottom - top);
+        piece.getContext('2d').drawImage(source, left, top, piece.width, piece.height, 0, 0, piece.width, piece.height);
+        var back = await work(piece, { x: left, y: top, index: done, count: count });
+        if (!result) { factor = back.width / piece.width; result = canvas(Math.round(width * factor), Math.round(height * factor)); }
+        if (Math.abs(back.width - piece.width * factor) > 1 || Math.abs(back.height - piece.height * factor) > 1) throw new Error('Every piece must come back at the same scale');
+        var w = Math.min(step, width - x), h = Math.min(step, height - y);
+        result.getContext('2d').drawImage(back, (x - left) * factor, (y - top) * factor, w * factor, h * factor, x * factor, y * factor, w * factor, h * factor);
+        done++;
+        if (o.onProgress) o.onProgress(done / count);
+      }
+      return { canvas: result, tile: tile, retries: retries };
+    } catch (error) {
+      if (!full(error) || tile / 2 < smallest) throw full(error) ? Object.assign(new Error('This device does not have the memory for it, even in pieces of ' + tile + '. Nothing was made smaller.'), { cause: error }) : error;
+      tile = Math.floor(tile / 2); retries++;
+      if (o.onSmaller) o.onSmaller(tile);
+    }
+  }
+}
+`;
+export const MEDIA_NAMES = ['makeAll', 'memoryCache', 'browserCache', 'createJobs', 'deviceRoom', 'eachTile'] as const;

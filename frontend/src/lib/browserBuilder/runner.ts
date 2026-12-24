@@ -8,11 +8,12 @@ import { turnTiming } from '../turnTiming';
 import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
 import { dataWarnings, staticProblems } from './guards';
 import { projectKind } from './programs';
+import { removedNames, type RemovedName } from './removedNames';
 import { folderPlans, runPlan, runWords } from './runPlan';
 import { storedStepIds, type StepIds } from './modelSteps';
-import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given, type Need } from './loop';
+import { newBuildSession, runBuild, type Across, type BuildSession, type BuilderDeps, type Given, type Need } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
-import { lookInProject, openedProject, type UploadedProject } from '../uploadedProject';
+import { lookInProject, lookupNotes, openedProject, wholeProject, type UploadedProject } from '../uploadedProject';
 import { changeOf, chatProjects, describeProject, likelyProject, lockRule } from './projects';
 
 /** Every build named in a chat, oldest first. */
@@ -31,7 +32,9 @@ export interface BuildView { session?: BuildSession; running: boolean; problem?:
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
-type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase };
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase; uses?: (removed: RemovedName[], repo: BuildSession['repo'], now: Record<string, string>, signal?: AbortSignal, upload?: string) => Promise<StillUsed[]> };
+/** Files that still use a name a change took away. */
+export interface StillUsed { path: string; name: string; files: string[] }
 
 /** Reads files by name, asking again for those one answer had no room for. A name that never comes is not in the repository or cannot be shown. */
 export async function readNamed(names: string[], look: (names: string[]) => Promise<{ files: Record<string, string> }>): Promise<Record<string, string>> {
@@ -113,8 +116,12 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           // Only what this build touched is read, so mistakes that were already there are not its failures.
           const changed = () => Object.fromEntries(Object.entries(files).filter(([name, body]) => latest.base?.[name] !== body));
           // The page and the database are tried at the same time; neither needs the other's result.
-          const [ran, branch] = await Promise.all([!((start.repo || start.upload) && projectKind(files) === 'other') ? steps.check(files, signal)
-            : steps.syntax ? steps.syntax(changed(), signal) : { failures: [], checked: [], unchecked: [NOT_RUN] }, steps.database?.(files, latest.base, signal)]);
+          const gone = start.repo || start.upload ? removedNames(files, latest.base) : [];
+          const used = gone.length ? steps.uses?.(gone, start.repo, start.upload ? files : changed(), signal, start.upload?.id).then((found) => ({ found, missed: '' }), (error: unknown) => ({ found: [], missed: error instanceof Error ? error.message : 'it could not be read' })) : undefined;
+          const [ran, branch, uses] = await Promise.all([!((start.repo || start.upload) && projectKind(files) === 'other') ? steps.check(files, signal)
+            : steps.syntax ? steps.syntax(changed(), signal) : { failures: [], checked: [], unchecked: [NOT_RUN] }, steps.database?.(files, latest.base, signal), used]);
+          if (uses?.missed) ran.unchecked = [...ran.unchecked, `Whether other files still use ${gone.slice(0, 5).map((item) => item.name).join(', ')}, which this change took away: ${uses.missed}`];
+          if (uses?.found.length) ran.failures = [...uses.found.map(({ path, name, files: users }) => `“${name}” was taken out of ${path}, but ${users.slice(0, 12).join(', ')}${users.length > 12 ? ` and ${users.length - 12} more` : ''} still ${users.length === 1 ? 'uses' : 'use'} it. Keep the name working there, or change those files too.`), ...ran.failures];
           // What cannot run in a browser is said together with how to run it on a computer.
           const plan = projectKind(files) === 'other' ? runPlan(files) : undefined;
           if (plan) ran.unchecked = [...ran.unchecked, runWords(plan)];
@@ -295,11 +302,20 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
 export async function lookInUpload(id: string, need: Need, ask: (need: Need) => Promise<{ files: Record<string, string>; notes: string }>): Promise<{ files: Record<string, string>; notes: string }> {
   const project = openedProject(id);
   const own = need.read.length || need.search.length;
-  const files = project && own ? lookInProject({ ...project.files, ...project.rest }, need.read, need.search) : {};
+  const all = project && own ? { ...project.files, ...project.rest } : {};
+  const files = project && own ? lookInProject(all, need.read, need.search) : {};
+  const about = project && own ? lookupNotes(all, files, need.read, need.search) : '';
   const elsewhere = [need.web, need.app, need.docs, need.open, need.database].some((list) => list?.length);
   const other = elsewhere ? await ask({ ...need, read: [], search: [] }) : { files: {}, notes: '' };
   const gone = own && !project ? 'The attached ZIP is no longer open in this page, so its other files cannot be read. If one is needed, ask for the ZIP to be attached again.' : '';
-  return { files: { ...other.files, ...files }, notes: [gone, other.notes].filter(Boolean).join('\n\n') };
+  return { files: { ...other.files, ...files }, notes: [gone, about, other.notes].filter(Boolean).join('\n\n') };
+}
+
+/** An attached project as the server needs it for a change that reaches all of it. */
+function uploaded(id: string, now: Record<string, string>, words: readonly string[]) {
+  const project = openedProject(id);
+  if (!project) throw new Error('the attached ZIP is no longer open in this page, so it has to be attached again');
+  return wholeProject(project, now, words);
 }
 
 export const builds = createRunner(
@@ -316,7 +332,19 @@ export const builds = createRunner(
         const ask = (what: typeof need) => apiFetch<{ files: Record<string, string>; notes: string }>('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...what, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal });
         return upload ? lookInUpload(upload, need, ask) : ask(need);
       },
-      across: (change, repo, shown, held, signal) => apiFetch('/api/browser-builder/across', { method: 'POST', body: JSON.stringify({ ...change, repo: repo.name, branch: repo.branch, shown, held }), signal }),
+      across: async (change, repo, shown, held, signal, upload) => {
+        const words = [...change.renames.map(([from]) => from), ...change.rewrites.map((rule) => /[A-Za-z_][\w]{2,}/.exec(rule.search.replace(/\$+[A-Z_]+/g, ''))?.[0] ?? '')].filter(Boolean);
+        const whole = !repo && upload ? uploaded(upload, held, words) : undefined;
+        const done = await apiFetch<Across>('/api/browser-builder/across', { method: 'POST', body: JSON.stringify({ ...change, ...(repo ? { repo: repo.name, branch: repo.branch } : {}), shown, held: whole?.files ?? held }), signal });
+        return whole?.left.length ? { ...done, problems: [...done.problems, `These files hold the old form and were too many to change at once: ${whole.left.slice(0, 40).join(', ')}. Read them and change them.`] } : done;
+      },
+      uses: async (removed, repo, now, signal, upload) => {
+        const whole = !repo && upload ? uploaded(upload, now, removed.map((item) => item.name)) : undefined;
+        const held = whole?.files ?? now;
+        const uses = (await apiFetch<{ uses?: StillUsed[] }>('/api/browser-builder/across', { method: 'POST', body: JSON.stringify({ renames: [], rewrites: [], removed, shown: [], held, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal })).uses ?? [];
+        if (!uses.length && whole?.left.length) throw new Error(`these files were too many to check at once: ${whole.left.slice(0, 20).join(', ')}`);
+        return uses;
+      },
       check: checkInBrowser,
       syntax: checkSyntax,
       database: checkDatabase,

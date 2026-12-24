@@ -2,7 +2,7 @@
  * What can be attached to a message, and how a large picture or a video is made small enough to send.
  * Nothing is stored. Videos are read in the browser by lib/video.
  */
-import { documentKind, packedTable, readDocument, textFile } from './documents';
+import { documentKind, packedTable, readDocument, textFile, withScannedPages } from './documents';
 import { isZip, keepProject, openZip, projectText, SOURCE_FILE, type UploadedProject } from './uploadedProject';
 
 export const MAX_CHAT_ATTACHMENTS = 25;
@@ -121,7 +121,13 @@ export async function readyToSend(files: readonly File[], request = ''): Promise
   let pageSlots = Math.max(0, MAX_CHAT_ATTACHMENTS - attached.length - projects.length - (notes.length ? 1 : 0));
   // One document at a time: each may be hundreds of megabytes while it is being read.
   for (const file of attached) {
-    if (!large.includes(file)) { chosen.push(file); continue; }
+    if (!large.includes(file)) {
+      if (documentKind(file) !== 'pdf') { chosen.push(file); continue; }
+      const read = await withScannedPages(file, pageSlots + (large.length ? 0 : 1));
+      pageSlots -= read.length - 1;
+      chosen.push(...read);
+      continue;
+    }
     const table = await packedTable(file, Math.floor(MAX_SEND_BYTES * 0.8 / readers));
     if (table) { chosen.push(table); continue; }
     const read = await readDocument(file, documentKind(file)!, Math.floor(DOCUMENT_CHARS / readers), 1 + Math.floor(pageSlots / large.length));

@@ -46,7 +46,10 @@ test('chosen skills, earlier requests and looked-up notes reach the model; unkno
   const asked = builderStepMessages(step)[1]!.content as string;
   assert.match(asked, /make a cart/);
   assert.match(asked, /docs here/);
-  assert.doesNotMatch(asked, /language is need/);
+  assert.match(asked, /docs here[\s\S]*have not looked up yet/);
+  assert.doesNotMatch(asked, /Look things up whenever/, 'the long explanation is not sent twice');
+  const share = builderStepSchema.parse({ step: 'write', attempt, request: 'x', plan: [], notes: 'docs here', part: { files: ['a.js'], others: ['b.js'], agreement: 'x', first: false } });
+  assert.doesNotMatch(builderStepMessages(share)[1]!.content as string, /language is need/);
   assert.equal(skillGuidance(['nope']), '');
   assert.equal(builderStepLimits(builderStepSchema.parse({ step: 'review', attempt, request: 'x', files: {} })).reasoningMode, 'none');
 });
