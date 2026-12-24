@@ -232,7 +232,7 @@ function readsErrorLogs(path: string): boolean {
   const asked = new URLSearchParams(query);
   return [...asked.keys()].join() === 'sql,iso_timestamp_start,iso_timestamp_end' && (Object.values(ERROR_LOGS) as string[]).includes(asked.get('sql')!);
 }
-const READ_ONLY_LOOK = /^\/projects\/[a-z0-9]{1,63}\/(?:types\/typescript\?included_schemas=public|advisors\/(?:security|performance)|functions)$/;
+const READ_ONLY_LOOK = /^\/projects\/[a-z0-9]{1,63}\/(?:types\/typescript\?included_schemas=public|advisors\/(?:security|performance)|functions|storage\/buckets|database\/migrations)$/;
 /** The code of one function, which Supabase sends as a form of files. */
 const FUNCTION_SOURCE = /^\/projects\/[a-z0-9]{1,63}\/functions\/[A-Za-z][\w-]{0,99}\/body$/;
 
@@ -337,6 +337,8 @@ export function supabaseProjectReads(accessToken: string, projectUrl: string, co
     types: async () => String((await read<{ types?: unknown }>('types/typescript?included_schemas=public')).types ?? ''),
     advice: async (kind: 'security' | 'performance') => (await read<{ lints?: unknown }>(`advisors/${kind}`)).lints ?? [],
     functions: () => read<unknown>('functions'),
+    buckets: () => read<unknown>('storage/buckets'),
+    migrations: () => read<unknown>('database/migrations'),
     source: (slug: string) => read<Array<{ name: string; content: string }>>(`functions/${slug}/body`),
     errors: async (from: keyof typeof ERROR_LOGS) => {
       const now = Date.now();

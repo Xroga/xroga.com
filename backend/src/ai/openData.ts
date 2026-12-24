@@ -26,6 +26,55 @@ const q = encodeURIComponent;
 type Reader = { json: ReadJson; text: ReadText; now: Date };
 type Service = { how: string; read: (terms: string, io: Reader) => Promise<OpenDataResult[]> };
 
+/** Where each language keeps its packages. Every address below is fixed; only the name of the package is put in. */
+type Registry = { site: string; named: RegExp; notices?: string; page: (name: string) => string; read: (name: string, io: Reader) => Promise<{ version: string; licence?: string; summary?: string; needs?: string }> };
+const words = (value: unknown): string => Array.isArray(value) ? value.map(say).filter(Boolean).join(', ') : say(value);
+const REGISTRIES: Record<string, Registry> = {
+  npm: { site: 'npm', named: /^(?:@[\w.-]+\/)?[\w.-]+$/, notices: 'npm', page: (name) => `https://www.npmjs.com/package/${name}`, async read(name, io) {
+    const info = obj(await io.json(`https://registry.npmjs.org/${name.replace('/', '%2F')}/latest`));
+    return { version: say(info.version), licence: say(info.license), summary: say(info.description) };
+  } },
+  pypi: { site: 'PyPI', named: /^[\w.-]+$/, notices: 'pip', page: (name) => `https://pypi.org/project/${name}/`, async read(name, io) {
+    const info = obj(obj(await io.json(`https://pypi.org/pypi/${q(name)}/json`)).info), python = say(info.requires_python);
+    return { version: say(info.version), licence: say(info.license_expression ?? info.license), summary: say(info.summary), ...(python ? { needs: `Needs Python ${python}` } : {}) };
+  } },
+  crates: { site: 'crates.io', named: /^[\w-]+$/, notices: 'rust', page: (name) => `https://crates.io/crates/${name}`, async read(name, io) {
+    const got = obj(await io.json(`https://crates.io/api/v1/crates/${q(name)}`)), about = obj(got.crate), version = say(about.max_stable_version) || say(about.max_version);
+    const one = list(got.versions).find((entry) => entry.num === version), rust = say(one?.rust_version);
+    return { version, licence: say(one?.license), summary: say(about.description), ...(rust ? { needs: `Needs Rust ${rust}` } : {}) };
+  } },
+  rubygems: { site: 'RubyGems', named: /^[\w.-]+$/, notices: 'rubygems', page: (name) => `https://rubygems.org/gems/${name}`, async read(name, io) {
+    const info = obj(await io.json(`https://rubygems.org/api/v1/gems/${q(name)}.json`));
+    return { version: say(info.version), licence: words(info.licenses), summary: say(info.info) };
+  } },
+  packagist: { site: 'Packagist', named: /^[\w.-]+\/[\w.-]+$/, notices: 'composer', page: (name) => `https://packagist.org/packages/${name}`, async read(name, io) {
+    const info = list(obj(obj(await io.json(`https://repo.packagist.org/p2/${name.toLowerCase()}.json`)).packages)[name.toLowerCase()])[0] ?? {}, php = say(obj(info.require).php);
+    return { version: say(info.version), licence: words(info.license), summary: say(info.description), ...(php ? { needs: `Needs PHP ${php}` } : {}) };
+  } },
+  nuget: { site: 'NuGet', named: /^[\w.-]+$/, notices: 'nuget', page: (name) => `https://www.nuget.org/packages/${name}`, async read(name, io) {
+    const info = list(obj(await io.json(`https://azuresearch-usnc.nuget.org/query?q=packageid:${q(name)}&take=1&semVerLevel=2.0.0`)).data)[0] ?? {};
+    return { version: say(info.version), summary: say(info.description) };
+  } },
+  maven: { site: 'Maven Central', named: /^[\w.-]+:[\w.-]+$/, notices: 'maven', page: (name) => `https://central.sonatype.com/artifact/${name.replace(':', '/')}`, async read(name, io) {
+    // The search service of Maven Central runs months behind; this file is written with each release.
+    const [group = '', artifact = ''] = name.split(':'), told = await io.text(`https://repo1.maven.org/maven2/${group.replace(/\./g, '/')}/${artifact}/maven-metadata.xml`);
+    return { version: plain(/<release>([^<]+)</.exec(told)?.[1] ?? /<latest>([^<]+)</.exec(told)?.[1], 80) };
+  } },
+  go: { site: 'Go packages', named: /^[\w.~-]+(?:\/[\w.~-]+)+$/, notices: 'go', page: (name) => `https://pkg.go.dev/${name}`, async read(name, io) {
+    // The Go proxy writes a capital letter as "!" and the small one.
+    return { version: say(obj(await io.json(`https://proxy.golang.org/${name.replace(/[A-Z]/g, (letter) => `!${letter.toLowerCase()}`)}/@latest`)).Version) };
+  } },
+  pub: { site: 'pub.dev', named: /^\w+$/, notices: 'pub', page: (name) => `https://pub.dev/packages/${name}`, async read(name, io) {
+    const latest = obj(obj(await io.json(`https://pub.dev/api/packages/${q(name)}`)).latest), spec = obj(latest.pubspec), dart = say(obj(spec.environment).sdk);
+    return { version: say(latest.version), summary: say(spec.description), ...(dart ? { needs: `Needs Dart ${dart}` } : {}) };
+  } },
+  docker: { site: 'Docker Hub', named: /^(?:[\w.-]+\/)?[\w.-]+$/, page: (name) => name.includes('/') ? `https://hub.docker.com/r/${name}` : `https://hub.docker.com/_/${name}`, async read(name, io) {
+    const tags = list(obj(await io.json(`https://hub.docker.com/v2/repositories/${name.includes('/') ? name : `library/${name}`}/tags?page_size=25`)).results);
+    return { version: tags.length ? `tags, last pushed first: ${tags.map((tag) => `${say(tag.name)} (${day(tag.last_updated) ?? 'no date'})`).join(', ')}` : '' };
+  } },
+};
+const KINDS: Record<string, string> = { ...Object.fromEntries(Object.keys(REGISTRIES).map((kind) => [kind, kind])), pip: 'pypi', python: 'pypi', cargo: 'crates', rust: 'crates', gem: 'rubygems', ruby: 'rubygems', composer: 'packagist', php: 'packagist', dotnet: 'nuget', gradle: 'maven', java: 'maven', golang: 'go', dart: 'pub', flutter: 'pub' };
+
 /** A place by its name; the terms of OpenStreetMap allow single look-ups like this one. */
 async function placeOf(name: string, io: Reader) {
   const [place] = list(await io.json(`https://nominatim.openstreetmap.org/search?q=${q(name)}&format=json&limit=1&accept-language=en`));
@@ -78,11 +127,19 @@ const SERVICES: Record<string, Service> = {
     },
   },
   doi: {
-    how: 'doi 10.1038/nature14539 (one publication by its DOI)',
+    how: 'doi 10.1038/nature14539 (one publication or data set by its DOI)',
     async read(terms, io) {
       const doi = /10\.\d{4,9}\/\S+/.exec(terms)?.[0];
       if (!doi) return [];
-      const work = obj(obj(await io.json(`https://api.crossref.org/works/${doi.split('/').map(q).join('/')}`)).message);
+      const at = doi.split('/').map(q).join('/');
+      // Data sets, software and theses are mostly registered with DataCite, which Crossref does not know.
+      const work = obj(obj(await io.json(`https://api.crossref.org/works/${at}`).catch(() => undefined)).message);
+      if (!Object.keys(work).length) {
+        const about = obj(obj(obj(await io.json(`https://api.datacite.org/dois/${at}`)).data).attributes), named = plain(list(about.titles)[0]?.title, 300);
+        return named ? [{ title: named, url: `https://doi.org/${doi}`, site_name: 'DataCite', excerpts: [plain(join(list(about.creators).slice(0, 8).map((person) => say(person.name)).join(', '),
+          say(about.publisher) || say(obj(about.publisher).name), say(obj(about.types).resourceTypeGeneral), say(about.publicationYear) && `Published ${say(about.publicationYear)}`, say(about.version) && `Version ${say(about.version)}`,
+          say(list(about.rightsList)[0]?.rights) && `Licence: ${say(list(about.rightsList)[0]?.rights)}`, plain(list(about.descriptions)[0]?.description)))] }] : [];
+      }
       const title = plain(Array.isArray(work.title) ? work.title[0] : '', 300);
       const when = (obj(work.issued)['date-parts'] as unknown[][] | undefined)?.[0]?.map(say).join('-');
       return title ? [{ title, url: `https://doi.org/${doi}`, site_name: 'Crossref', excerpts: [plain(join(
@@ -183,18 +240,17 @@ const SERVICES: Record<string, Service> = {
     },
   },
   package: {
-    how: 'package npm react (newest version, licence and known security notices; npm or pypi)',
+    how: 'package npm react (newest version, licence and known security notices; npm, pypi, crates, rubygems, packagist, nuget, maven group:artifact, go, pub, or docker for the newest tags of an image)',
     async read(terms, io) {
-      const pypi = /^(?:pypi|pip|python)\b/i.test(terms), name = terms.replace(/^(?:npm|pypi|pip|python)\s+/i, '').trim().split(/\s+/)[0] ?? '';
-      if (!/^(?:@[\w.-]+\/)?[\w.-]+$/.test(name)) return [];
-      const [about, notices] = await Promise.allSettled([
-        io.json(pypi ? `https://pypi.org/pypi/${q(name)}/json` : `https://registry.npmjs.org/${name.replace('/', '%2F')}/latest`),
-        io.json(`https://api.github.com/advisories?ecosystem=${pypi ? 'pip' : 'npm'}&affects=${q(name)}&per_page=5`)]);
-      if (about.status === 'rejected') return [];
-      const info = pypi ? obj(obj(about.value).info) : obj(about.value);
-      const page = pypi ? `https://pypi.org/project/${name}/` : `https://www.npmjs.com/package/${name}`;
-      return [{ title: `${name} ${say(info.version)}`, url: page, site_name: pypi ? 'PyPI' : 'npm', excerpts: [join(`Newest version ${say(info.version)}`,
-        say(info.license_expression ?? info.license) && `Licence: ${plain(info.license_expression ?? info.license, 80)}`, plain(info.summary ?? info.description, 300), pypi && say(info.requires_python) && `Needs Python ${say(info.requires_python)}`)] },
+      const [, first = '', rest = ''] = /^\s*([a-z.]+)\s+(\S+)/i.exec(terms) ?? [], known = KINDS[first.toLowerCase()] ?? (rest ? undefined : 'npm');
+      const kind = known ?? 'npm', name = known && rest ? rest : terms.trim().split(/\s+/)[0] ?? '', registry = REGISTRIES[kind]!;
+      if (!registry.named.test(name) || name.includes('..')) return [];
+      const [about, notices] = await Promise.allSettled([registry.read(name, io),
+        registry.notices ? io.json(`https://api.github.com/advisories?ecosystem=${registry.notices}&affects=${q(name)}&per_page=5`) : Promise.resolve([])]);
+      if (about.status === 'rejected' || !about.value.version) return [];
+      const { version, licence, summary, needs } = about.value;
+      return [{ title: `${name} ${version}`, url: registry.page(name), site_name: registry.site, excerpts: [join(`Newest version ${version}`,
+        licence && `Licence: ${plain(licence, 80)}`, plain(summary, 300), needs)] },
       ...(notices.status === 'fulfilled' ? list(notices.value) : []).map((one) => ({ title: plain(one.summary, 200), url: say(one.html_url), site_name: 'GitHub Advisory Database', ...dated(one.published_at),
         excerpts: [plain(join(`${say(one.severity)} severity, ${say(one.cve_id) || say(one.ghsa_id)}`, list(one.vulnerabilities).map((hit) => `Affected ${say(hit.vulnerable_version_range)}, fixed in ${say(hit.first_patched_version) || 'no version yet'}`).slice(0, 4).join('; '), plain(one.description, 500)))] }))];
     },

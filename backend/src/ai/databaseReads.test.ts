@@ -19,6 +19,8 @@ test('the project is read through the real transport, in the shapes Supabase ans
     assert.equal(init?.method ?? 'GET', 'GET');
     if (path === 'types/typescript') return Response.json({ types: 'export type Database = { public: { Tables: { orders: { Row: { id: string } } } } }' });
     if (path.startsWith('advisors/')) return Response.json({ lints: [{ name: 'rls', level: 'ERROR', title: 'RLS disabled', description: 'Open table', metadata: { schema: 'public', name: 'orders' } }] });
+    if (path === 'storage/buckets') return Response.json([{ id: 'invoices', name: 'invoices', public: false }]);
+    if (path === 'database/migrations') return Response.json([{ version: '20260101', name: 'orders' }]);
     if (path === 'functions') return Response.json([{ slug: 'send-invoice', status: 'ACTIVE', verify_jwt: true }]);
     if (path === 'analytics/endpoints/logs') return Response.json({ result: [{ timestamp: 1, event_message: 'relation "carts" does not exist' }] });
     if (path === 'functions/send-invoice/body') {
@@ -36,6 +38,7 @@ test('the project is read through the real transport, in the shapes Supabase ans
   assert.match(told, /orders: \{ Row/);
   assert.match(told, /RLS disabled \(public\.orders\)/);
   assert.match(told, /send-invoice \(needs a signed-in caller\)/);
+  assert.match(told, /invoices \(private:[\s\S]*20260101 orders/);
   assert.doesNotMatch(told, /could not be read/);
   const errors = await describeErrors(reads);
   assert.match(errors, /relation "carts" does not exist/);
