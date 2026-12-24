@@ -64,6 +64,9 @@ SECRET_PATHS = re.compile(
 SECRET_LINE = re.compile(r'(?im)^(\s*(?:export\s+)?[\w.-]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|CONNECTION_STRING)[\w.-]*\s*[=:]\s*)\S.*$')
 
 
+CODE = re.compile(r'\.(html?|css|scss|m?jsx?|tsx?|vue|svelte|py|php|rb|go|rs|java|kt|cs|c|h|cpp|hpp|swift|lua|gd|ino|sql|sh|ps1|bat|md)$', re.I)
+
+
 def hide(text):
     return SECRET_LINE.sub(r'\1[hidden]', text)
 
@@ -596,6 +599,20 @@ def left_open(job):
     return sorted({name for pid, parent, _, name in rows if pid != shell and parent not in alive}) or None
 
 
+def behind(job):
+    """The programs a command that has ended started and that are still running."""
+    if job.get('boxed') or job.get('clean'):
+        return []
+    names = []
+    for line in subprocess.run(['ps', '-axo', 'pgid=,stat=,comm='], capture_output=True, text=True, timeout=20).stdout.splitlines():
+        part = line.split(None, 2)
+        if len(part) == 3 and part[0] == str(job['process'].pid) and not part[1].startswith('Z'):
+            names.append(os.path.basename(part[2]))
+    # Once empty it stays so: later its number may belong to somebody else's programs.
+    job['clean'] = not names
+    return ['%s (%d)' % (name, names.count(name)) if names.count(name) > 1 else name for name in sorted(set(names))]
+
+
 def read_job(job):
     text = b''
     for name in (job['out'], job['err']):
@@ -631,6 +648,12 @@ def read_job(job):
     if not job.get('boxed'):
         with contextlib.suppress(Exception):
             notes.append(server_note(job, said))
+    if code and not job.get('stopped'):
+        # A test that failed left its server and its hidden browser running, three times over (live run 2026-12-24).
+        with contextlib.suppress(Exception):
+            left = behind(job)
+            if left:
+                notes.append('It ended with an error and left running what it had started: %s. If nothing needs them, end them with kill {id:%d} beside your next step.' % (', '.join(left), job['id']))
     why = job.get('boxed') and sandbox_why(said, job.get('network'))
     notes = [note for note in notes + [why] if note]
     if notes:
@@ -751,6 +774,10 @@ def stop_tree(job):
         except OSError:
             pass
         job['process'].wait()
+    elif behind(job):
+        # What it started and left behind when it ended by itself. While one of them lives, the group's number is not given out again.
+        with contextlib.suppress(OSError):
+            os.killpg(job['process'].pid, signal.SIGKILL)
 
 
 def job_of(a):
@@ -2100,7 +2127,19 @@ def work(op, a):
         path = safe(a.get('path'))
         names = sorted(os.listdir(path))
         start = int(a.get('from') or 0)
-        return {'path': path, 'total': len(names), 'from': start, 'entries': [entry(os.path.join(path, n)) for n in names[start:start + 500]]}
+        answer = {'path': path, 'total': len(names), 'from': start, 'entries': [entry(os.path.join(path, n)) for n in names[start:start + 500]]}
+        # A small project comes with the text of its code, so that changing it does not take one more round for every file.
+        code = [n for n in names if CODE.search(n) and os.path.isfile(os.path.join(path, n)) and os.path.getsize(os.path.join(path, n))]
+        if len(names) <= 20 and code and sum(os.path.getsize(os.path.join(path, n)) for n in code) <= 24000:
+            answer['texts'] = {}
+            for n in code:
+                # Each file passes the same check as reading it: a link here may lead to a place that holds keys.
+                try:
+                    with open(safe(os.path.join(path, n)), encoding='utf-8-sig', errors='replace', newline='') as stream:
+                        answer['texts'][n] = hide(stream.read())
+                except (OSError, ValueError):
+                    pass
+        return answer
     if op == 'read':
         path = safe(a.get('path'))
         start = int(a.get('from') or 0)

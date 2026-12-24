@@ -93,3 +93,15 @@ test('the person stopping the answer stops both requests and starts no second on
   await new Promise(resolve => setTimeout(resolve, 50));
   assert.equal(sent, 1);
 });
+
+test('when the second copy is held too, a third one is sent, never a fourth, and one answer is used', async () => {
+  const signals: AbortSignal[] = []; const shown: string[] = [];
+  const answer = await firstWordRace((index, signal, claim) => {
+    signals.push(signal);
+    return writer(index === 2 ? 60 : 5000, 10, String(index), signal, claim, shown);
+  }, undefined, 20, undefined, 3);
+  assert.equal(answer, '2');
+  assert.equal(signals.length, 3);
+  assert.deepEqual(shown, ['2']);
+  assert.deepEqual(signals.map(signal => signal.aborted), [true, true, false]);
+});

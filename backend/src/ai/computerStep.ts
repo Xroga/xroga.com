@@ -102,7 +102,7 @@ Reply with ONE JSON object and nothing else:
 Tools (paths may start with ~ for the user folder):
 info {}                                   drives, personal folders and the hardware (CPU, RAM, graphics cards with memory; now: free memory, processor load, and the charge when on battery)
 map {name?}                               installed programs with their place, project folders and main folders matching name. A named program is found with this in one step, wherever it is installed: never spend several steps on whether or where it is. When they name a folder or a file, go straight there, and never open files one by one to find one
-list {path, from?}                        what is in a folder, 500 at a time
+list {path, from?}                        what is in a folder, 500 at a time. A small project comes with the text of its code files under "texts": they are read already, so go straight to the change
 read {path, from?}                        text of a file of any size, 60000 characters at a time
 search {path, name?, text?, days?, all?}   find files by a word or pattern in the name ("*.{mp4,mkv}" for kinds), by text inside, or changed in the last days. Likely personal folders are searched first. People describe things, they do not know names or places: turn the description into a few likely words, kinds and an age, start at ~ , and try another word before asking them anything. Standard folders, Windows itself and installed programs are asked from the system (info, map), never searched for
 largest {path}                            total size and the biggest files
@@ -678,8 +678,8 @@ export function whyUnusable(text: string): 'empty' | 'headless' | 'summary' | 'u
   if (unreadable(text)) return 'unreadable';
   const parts = objects(text);
   if (INVENTED.test(outside(text, parts))) return 'invented';
-  if (cutCall(text, parts)) return 'nameless';
-  if (headless(outside(text, parts))) return 'headless';
+  if (cutCall(text, parts) || barePaths(text).length) return 'nameless';
+  if (headless(outside(text, parts)) || tailOfCall(text)) return 'headless';
   if (summary(outside(text, parts))) return 'summary';
   if (nameless(text, parts)) return 'nameless';
   let judged = false;
@@ -698,8 +698,28 @@ const outside = (text: string, parts: string[]): string => parts.reduce((left, p
  * A reply without its beginning: it closes brackets it never opened. The provider sends a short reply in one burst and now and
  * then loses the first part of it; on 2026-12-24 the end of a command was shown as the finished answer and the job stopped.
  */
-const headless = (left: string) => /["}\]]\s*[}\]][\s`]*$/.test(left)
+const headless = (left: string) => /(?:["}\]]\s*[}\]]|:\s+})[\s`]*$/.test(left)
   && (left.match(/[}\]]/g)?.length ?? 0) > (left.match(/[{[]/g)?.length ?? 0);
+
+/**
+ * The same loss inside a long text, where the brackets of the text itself hide it. It is recognised by what it is: put a beginning
+ * before it and it is one whole call. On 2026-12-24 the end of a game's page was taken for the answer; the person saw an empty one.
+ */
+const tailOfCall = (text: string) => /}\s*$/.test(text) && [0, 1, 2, 3].some(depth =>
+  // Lost up to inside a text, half of a \\ pair, inside or before a name, or before what follows a name or a value.
+  ['{"a":"', '{"a":"\\', '{"', '{', '{"a"', '{"a":1', ...(text.trimStart().startsWith('{') ? [] : ['{"a":'])]
+    .some(start => { try { parseReply('{"a":'.repeat(depth) + start + text); return true; } catch { return false; } }));
+
+/**
+ * A call that lost only what stood before its name: `name="run","args":{...}}`, shown as a finished answer on the same day. Its name and
+ * its details are whole, so it is carried out, and approved like any other.
+ */
+function beheadedCall(text: string, parts: string[]): string | undefined {
+  const [first] = parts, at = first ? text.indexOf(first) : -1;
+  if (!first || parts.length > 1 || !/^\s*}[\s}]*$/.test(text.slice(at + first.length))) return undefined;
+  const [, name] = /^[\s{<"']*(?:tool|name)["']?\s*[=:]\s*["'](\w+)["']\s*,\s*"(?:args|arguments)"\s*:\s*$/.exec(text.slice(0, at)) ?? [];
+  return COMPUTER_TOOLS.some(tool => tool === name) ? `{"tool":"${name}","args":${first}}` : undefined;
+}
 
 /**
  * The summary an agent program asks for when a conversation is shortened, recognised by that format's own headings. Nothing in
@@ -763,6 +783,16 @@ function cutCall(text: string, parts: string[]): { call?: string } | undefined {
   return call ? {} : undefined;
 }
 
+/**
+ * Files named and nothing said about them: `C:\\a\\1.pngC:\\a\\2.png` was all that arrived of two calls on 2026-12-24, and it was shown as
+ * the finished answer. Several run together are calls that lost their frame, and looking at them changes nothing. One alone may be
+ * meant as the answer, so the model is asked.
+ */
+function barePaths(text: string): string[] {
+  const paths = text.trim().split(/(?<=\.\w{1,8})\s*(?=[A-Za-z]:[\\/])/);
+  return paths.every(path => /^(?:[A-Za-z]:[\\/]|~?\/)[^<>:"|?*\r\n]+\.\w{1,8}$/.test(path)) ? paths : [];
+}
+
 /** What to tell the model when its reply could not be used, so the second try is not the same mistake again. */
 export function computerStepCorrection(finishReason: string | null | undefined, text: string): { content: string } | undefined {
   if (finishReason === 'length') return { content: 'Your reply was cut off at the length limit, so nothing happened. Reply with one smaller JSON object. Write a long file in parts: the first with write, each next part with write and "append": true.' };
@@ -783,7 +813,7 @@ export function computerStepCorrection(finishReason: string | null | undefined, 
  * ledger's column is a UUID, so `<attempt>:retry` was refused by the database and every correction failed before it was
  * sent, reported as "capacity could not be reserved" (found 2026-12-22).
  */
-export function stepCallKey(attempt: string, call: '' | 'second' | 'retry' | 'retry:second'): string {
+export function stepCallKey(attempt: string, call: '' | 'second' | 'third' | 'retry' | 'retry:second' | 'retry:third'): string {
   if (!call) return attempt;
   const hex = createHash('sha256').update(`computer-step:${attempt}:${call}`).digest('hex');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
@@ -810,6 +840,15 @@ export async function takeComputerStep(messages: ChatMessage[], ask: (messages: 
   return usable(await ask([...messages, { role: 'assistant', content: (first && unreadable(first.text) ? '(unreadable characters)' : first?.text.slice(0, 4_000)) || (first ? '(cut off)' : '(no text)') }, { role: 'user', content: correction.content }], true));
 }
 
+/** Why the page sent the last answer back, for the log: a kind, never the words. A live run lost 10 s to one on 2026-12-24 and nothing said which. */
+export function sentBack(turns: ComputerStep['turns']): string | undefined {
+  const last = turns.at(-1);
+  if (last?.tool !== 'info' || Object.keys(last.args).length) return undefined;
+  const kinds: Array<[RegExp, string]> = [[/^Parts of the work were still/, 'parts'], [/^Failed: you said the person receives/, 'missing'], [/^Failed: the last measurement/, 'measured'],
+    [/^Failed: Xroga\S* record shows/, 'unread'], [/^Failed: Xroga checked your answer/, 'unproven']];
+  return kinds.find(([says]) => says.test(last.result))?.[1];
+}
+
 /** Why a step failed, for the server log: status and codes only, never the provider's message or anything of the person's. */
 export function stepFailureReceipt(error: unknown): { status: number | null; code: string | null; type: string | null } {
   const value = (error ?? {}) as { status?: unknown; code?: unknown; type?: unknown };
@@ -826,9 +865,14 @@ export function readComputerStep(text: string): ComputerReply | undefined {
   const parts = objects(text);
   if (isMarkup(outside(text, parts)) || (/^\s*</.test(text) && isMarkup(text))) return readMarkupCall(text);
   if (INVENTED.test(outside(text, parts))) return undefined;
+  const files = barePaths(text);
+  if (files.length > 1) return readComputerStep(files.map(path => JSON.stringify({ path })).join('\n'));
+  if (files.length) return undefined;
   const cut = cutCall(text, parts);
   if (cut) return cut.call ? readComputerStep(cut.call) : undefined;
-  if (headless(outside(text, parts)) || summary(outside(text, parts))) return undefined;
+  const beheaded = beheadedCall(text, parts);
+  if (beheaded) return readComputerStep(beheaded);
+  if (headless(outside(text, parts)) || tailOfCall(text) || summary(outside(text, parts))) return undefined;
   if (nameless(text, parts)) { const calls = withNames(parts); return calls ? readComputerStep(calls) : undefined; }
   // Words with a bracket in them, or data that is no action, are an answer like any other.
   if (!parts.some(part => ACTION.test(part) || /"(?:workspace|each)"\s*:/.test(part))) return text.trim() ? { done: text.trim() } : undefined;

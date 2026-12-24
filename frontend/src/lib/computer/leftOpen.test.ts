@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { runTask, type Reply } from './agent';
@@ -100,4 +101,58 @@ try {
   // Controlled by us, and not slowed.
   assert.equal(r.POWERSHELL, '1,0', ran.stderr + ran.stdout);
   assert.equal(r.PING, '1,0', ran.stderr + ran.stdout);
+});
+
+const helper = (name: string) => fileURLToPath(new URL(`../../../public/connect/${name}`, import.meta.url));
+
+// Live run 2026-12-24: three tests that failed left three servers and three hidden browsers running for hours.
+test('Windows: a command that fails and leaves programs running says so, and kill ends them; one that went well is left alone', { skip: process.platform !== 'win32' }, () => {
+  const body = `
+$ErrorActionPreference='Stop'
+$ast=[Management.Automation.Language.Parser]::ParseFile('${helper('windows.ps1').replace(/'/g, "''")}',[ref]$null,[ref]$null)
+$want='Start-Job-Here','Read-Job','Format-Argument','Get-LeftOpen','Get-Behind','Test-Working','Get-Standing','Set-FullSpeed','Get-Tight','Get-JobFolder','Get-Servers','Format-Server','Get-ServerNote','Stop-Tree'
+foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in $want){ Invoke-Expression $f.Extent.Text } }
+$types=$ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Add-Type' -and $n.Extent.Text -match '-Name Mouse'},$true)[0]; Invoke-Expression $types.Extent.Text
+$clause=$ast.FindAll({param($n) $n -is [Management.Automation.Language.SwitchStatementAst]},$true) | ForEach-Object { $_.Clauses } | Where-Object { $_.Item1.Extent.Text -eq "'kill'" } | Select-Object -First 1
+$kill=[scriptblock]::Create($clause.Item2.Extent.Text.Trim().TrimStart('{').TrimEnd('}'))
+function Hide-Secrets($t){$t}; $state=@{jobs=@{}}
+$dir=Join-Path $env:TEMP ('xroga-behind-'+[guid]::NewGuid()); $null=New-Item -ItemType Directory $dir
+$start='$i=New-Object Diagnostics.ProcessStartInfo("ping.exe","-n 40 127.0.0.1"); $i.UseShellExecute=$true; $i.WindowStyle="Hidden"; $null=[Diagnostics.Process]::Start($i); '
+try {
+  $shell="$env:SystemRoot\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"; $r=@{}; $n=0
+  foreach($k in 'fails','works'){ $n++; $j=@{id=$n;out="$dir\\$n.out";err="$dir\\$n.err"}; Start-Job-Here $shell "-NoProfile -Command $(Format-Argument ($start + $(if($k -eq 'fails'){'exit 3'}else{'exit 0'})))" $dir $j; $state.jobs[$n]=$j }
+  foreach($n in 1,2){ $j=$state.jobs[$n]; $null=$j.process.WaitForExit(20000); $said=Read-Job $j; $before=@(Get-Behind $j); $a=@{id=$n}; if($n -eq 1){ $null=& $kill; Start-Sleep -Milliseconds 500 }; $r["$n"]=@{exit=$said.exitCode; note=[string]$said.note; before=$before; after=@(Get-Behind $j | Where-Object {$_})} }
+  $r | ConvertTo-Json -Compress -Depth 4
+} finally { foreach($j in $state.jobs.Values){ foreach($id in [Xroga.Mouse]::JobPrograms($j.group)){ Stop-Process -Id $id -Force -ErrorAction SilentlyContinue } }; Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue }`;
+  const ran = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', '-'], { input: `& {${body}\n}\n\n`, encoding: 'utf8', timeout: 60_000 });
+  const r = JSON.parse(ran.stdout.trim().split('\n').at(-1) || '{}');
+  assert.match(r['1']?.note ?? '', /left running what it had started: PING\. .*kill \{id:1\}/i, ran.stderr + ran.stdout);
+  assert.deepEqual([r['1'].exit, r['1'].after], [3, []]);
+  assert.doesNotMatch(r['2'].note, /left running/);
+  assert.equal(r['2'].after.length, 1, 'a server started on purpose stays');
+});
+
+const linux = process.platform === 'win32' ? ['wsl', '-d', 'Ubuntu', '--', 'python3', '-'] : ['python3', '-'];
+test('Mac and Linux: the same', { skip: spawnSync(linux[0]!, [...linux.slice(1, -1), '--version']).status !== 0 }, () => {
+  const program = `
+import base64, json, subprocess, tempfile, time
+code = base64.b64decode('${Buffer.from(readFileSync(helper('unix.py'))).toString('base64')}').decode()
+space = {'__name__': 'helper', '__file__': 'unix.py'}
+exec(compile(code[:code.rindex('main()')], 'unix.py', 'exec'), space)
+said = []
+for number, end in ((1, 3), (2, 0)):
+    out, err = tempfile.mkstemp()[1], tempfile.mkstemp()[1]
+    job = {'id': number, 'out': out, 'err': err, 'process': subprocess.Popen(['sh', '-c', 'sleep 30 >/dev/null 2>&1 & exit %d' % end], start_new_session=True)}
+    job['process'].wait(); read = space['read_job'](job); before = space['behind'](job)
+    if number == 1: space['stop_tree'](job); time.sleep(.3)
+    said.append({'exit': read['exitCode'], 'note': read.get('note', ''), 'before': before, 'after': space['behind'](job)})
+    if number == 2: space['stop_tree'](job)
+print(json.dumps(said))
+`;
+  const ran = spawnSync(linux[0]!, linux.slice(1), { input: program, encoding: 'utf8', timeout: 60_000 });
+  const [fails, works] = JSON.parse(ran.stdout.trim().split('\n').at(-1) || '[]');
+  assert.match(fails?.note ?? '', /left running what it had started: sleep\. .*kill \{id:1\}/, ran.stderr);
+  assert.deepEqual([fails.exit, fails.after], [3, []]);
+  assert.doesNotMatch(works.note, /left running/);
+  assert.deepEqual(works.after, ['sleep']);
 });

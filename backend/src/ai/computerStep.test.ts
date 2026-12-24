@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { whyUnusable, COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, stepCallKey, stepFailureReceipt, takeComputerStep } from './computerStep.js';
+import { whyUnusable, COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, stepCallKey, stepFailureReceipt, takeComputerStep, sentBack } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -432,9 +432,9 @@ test('stuckNote names three failures or three near-identical steps and stays qui
 
 test('every further call for a step has its own ledger key, and it is a UUID the database accepts', () => {
   const attempt = '3f2b8c1e-0000-4000-8000-000000000000';
-  const keys = (['', 'second', 'retry', 'retry:second'] as const).map(call => stepCallKey(attempt, call));
+  const keys = (['', 'second', 'retry', 'retry:second', 'third', 'retry:third'] as const).map(call => stepCallKey(attempt, call));
   assert.equal(keys[0], attempt);
-  assert.equal(new Set(keys).size, 4);
+  assert.equal(new Set(keys).size, 6);
   for (const key of keys) assert.match(key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.equal(stepCallKey(attempt, 'retry'), keys[2]);
   assert.notEqual(stepCallKey('3f2b8c1e-0000-4000-8000-000000000001', 'retry'), keys[2]);
@@ -768,4 +768,38 @@ test('a call that lost its name is carried out though the rest of the next one h
   assert.equal(whyUnusable('{"path": "a.txt", "to": "b.txt"}}cd x'), 'nameless');
   for (const answer of ['The settings are {"path": "a", "text": "b"} as you asked.', '{"name": "Anna", "age": 3} is the record.', 'Done: see [the file](C:\\r\\a.xlsx).'])
     assert.deepEqual(read(answer), { done: answer });
+});
+
+test('an answer that was sent back is named by its kind, and never by its words', () => {
+  const info = (result: string, args = {}) => [{ tool: 'info' as const, args, result }];
+  assert.equal(sentBack(info('Failed: Xroga checked your answer and no successful step shows secret.xlsx. Do that step now.')), 'unproven');
+  assert.equal(sentBack(info('Failed: you said the person receives a.mp4, and it is not on the computer.')), 'missing');
+  assert.equal(sentBack(info('Windows 11', { part: 'os' })), undefined);
+  assert.equal(sentBack([]), undefined);
+});
+
+test('the end of a call whose beginning was lost is never the answer, also with whole brackets in it', () => {
+  // Live 2026-12-24: both ended a game task half done. The first showed the person an empty answer, the second a raw command.
+  const page = '<!doctype html>\n<style>\n:root{--a:#fff}\nbody{margin:0}\n</style>\n<script>const s={"x":[1,2]};\nif(a){b("}")}</script>\n</html>\n';
+  const whole = JSON.stringify({ say: 'I write the page.', tool: 'write', args: { path: 'index.html', text: page } });
+  const tail = whole.slice(whole.indexOf('<!doctype'));
+  assert.equal(readComputerStep(tail), undefined);
+  assert.equal(whyUnusable(tail), 'headless');
+  assert.match(computerStepCorrection('stop', tail)!.content, /beginning/i);
+  // Wherever it was cut, what is left is not an answer. Before this, one cut in three was shown as one.
+  for (const call of [whole, JSON.stringify({ tool: 'run', args: { command: "$d='C:\\a'; type \"$d\\b.json\" | % { $_.Name }" } }), JSON.stringify({ tool: 'write', args: { path: 'a.js', text: 'f({x:[1]})\n' }, next: [{ tool: 'see', args: { path: 'p.png' } }] })])
+    for (let at = 1; at < call.length - 3; at += 1) assert.ok(!('done' in (readComputerStep(call.slice(at)) ?? {})), call.slice(at));
+  // Name and details are both whole: the call is carried out, not asked for again.
+  assert.deepEqual(readComputerStep('name="run","args":{"command":"dir \\"$d\\\\x\\""}}'), { tool: 'run', args: { command: 'dir "$d\\x"' }, say: '' });
+  assert.deepEqual(readComputerStep('tool":"read","args":{"path":"a.txt"}}'), { tool: 'read', args: { path: 'a.txt' }, say: '' });
+  assert.equal(readComputerStep('name="nosuch","args":{"command":"x"}}'), undefined);
+  // Only the pictures' paths arrived, run together: both are looked at. One path alone is asked about.
+  assert.deepEqual(readComputerStep('C:\\game one\\shots\\02-playing.pngC:\\game one\\shots\\03-after.png'), readComputerStep('{"tool":"see","args":{"path":"C:\\\\game one\\\\shots\\\\02-playing.png"}}{"tool":"see","args":{"path":"C:\\\\game one\\\\shots\\\\03-after.png"}}'));
+  assert.equal(readComputerStep('C:\\a\\report.pdf'), undefined);
+  assert.equal(whyUnusable('C:\\a\\report.pdf'), 'nameless');
+  assert.ok('done' in readComputerStep('It is in C:\\a\\report.pdf')!);
+  assert.ok('done' in readComputerStep('{"done":"C:\\\\a\\\\report.pdf"}')!);
+  // Answers that only talk about such things stay answers.
+  for (const words of ['Your settings are now {"theme":{"name":"dark"}}', 'I set name="run" in the file and it works.', 'The page ends with:\n```html\n</html>\n```', 'Use `{"a":"b"}}` never: it has one bracket too many.'])
+    assert.ok('done' in (readComputerStep(words) ?? {}), words);
 });
