@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hasUnfinishedAssistant, keepFinishedReplies, leaveRun, replyStillRunning, stopRun, unfinishedReplyText } from './chatRunControl';
+import { connectionLost, serverStillWriting, withoutDrafts, hasUnfinishedAssistant, keepFinishedReplies, leaveRun, replyStillRunning, stopRun, unfinishedReplyText } from './chatRunControl';
 
 test('leaving a chat never cancels the answer on the server', () => {
   const cancelled: string[] = [];
@@ -46,4 +46,28 @@ test('the browser autosave never replaces a stored finished reply with its empty
   assert.equal(keepFinishedReplies([{ id: 'a1', role: 'assistant', content: 'Browser copy' }], stored)[0]!.content, 'Browser copy');
   assert.equal(keepFinishedReplies([{ id: 'zz', role: 'assistant', content: '' }], stored)[0]!.content, '');
   assert.deepEqual(keepFinishedReplies(snapshot, null), snapshot);
+});
+
+test('a cut line is told from a Stop and from a refusal by the server', () => {
+  assert.equal(connectionLost(new TypeError('network error')), true);
+  assert.equal(connectionLost({ status: 0, data: { code: 'NETWORK_ERROR' } }), true);
+  assert.equal(connectionLost({ status: 502, data: {} }), true);
+  assert.equal(connectionLost({ status: 502, data: { code: 'PROVIDER_FAILED' } }), false);
+  assert.equal(connectionLost({ status: 402, data: {} }), false);
+  assert.equal(connectionLost(new DOMException('Stopped', 'AbortError')), false);
+});
+
+test('the server is asked again until the network is back', async () => {
+  let asked = 0;
+  const ask = async () => { asked += 1; if (asked < 3) throw new TypeError('offline'); return { running: true }; };
+  assert.equal(await serverStillWriting(ask, new AbortController().signal, [0, 1, 1, 1]), true);
+  assert.equal(asked, 3);
+  assert.equal(await serverStillWriting(async () => { throw new TypeError('offline'); }, new AbortController().signal, [0, 1]), null);
+});
+
+test('half-written words are never saved as the reply', () => {
+  const saved = withoutDrafts([{ id: 'a', content: 'done' }, { id: 'b', content: 'half a sen', draft: true }] as Array<{ id: string; content: string; draft?: boolean }>);
+  assert.equal(saved[0]!.content, 'done');
+  assert.equal(saved[1]!.content, '');
+  assert.equal(saved[1]!.draft, undefined);
 });

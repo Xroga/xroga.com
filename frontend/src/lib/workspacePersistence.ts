@@ -1,3 +1,4 @@
+import { withoutDrafts } from '@/lib/chatRunControl';
 import type { ChatMessage } from '@/context/TerminalChatContext';
 import { rehydrateMessagesWithMedia } from '@/lib/messageRehydration';
 import { sanitizeChatMessages } from '@/lib/sanitizeChatMessages';
@@ -170,6 +171,7 @@ export function saveWorkspaceSession(session: Omit<WorkspaceSession, 'updatedAt'
   if (typeof window === 'undefined') return;
   if (!session.messages?.length && !session.prompt?.trim()) return;
 
+  session = { ...session, messages: withoutDrafts(session.messages ?? []) };
   const payload: WorkspaceSession = {
     ...session,
     githubRepoName:

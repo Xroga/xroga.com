@@ -53,7 +53,21 @@ export function beginChatRun(userId: string, assistantMessageId: string): { sign
   runs.get(key)?.abort();
   const controller = new AbortController();
   runs.set(key, controller);
-  return { signal: controller.signal, finish: () => { if (runs.get(key) === controller) runs.delete(key); } };
+  return { signal: controller.signal, finish: () => {
+    if (runs.get(key) !== controller) return;
+    runs.delete(key);
+    if (controller.signal.aborted) return;
+    // The reply is stored just after its run ends; a browser that asks in between is told that it is coming.
+    justFinished.add(key);
+    setTimeout(() => justFinished.delete(key), 20_000).unref();
+  } };
+}
+
+const justFinished = new Set<string>();
+/** For a browser that lost its connection: whether this user's reply is being written, or was finished a moment ago. */
+export function chatRunIsActive(userId: string, assistantMessageId: string): boolean {
+  const key = runKey(userId, assistantMessageId);
+  return runs.has(key) || justFinished.has(key);
 }
 
 /** The person pressed Stop. Only their own run can be cancelled: the key includes the verified user. */

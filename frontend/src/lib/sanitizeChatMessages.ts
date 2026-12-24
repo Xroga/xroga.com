@@ -112,7 +112,9 @@ const isRecord = (value: unknown) => Boolean(value) && typeof value === 'object'
 const ALSO_SAVED: Array<[keyof ChatMessage, (value: unknown) => boolean]> = [
   ['attachedFiles', isList], ['modelReceiptId', isText], ['buildStopped', value => value === true], ['stoppedRunId', isText],
   ['stoppedTodos', isList], ['stoppedPhase', value => typeof value === 'number'], ['stoppedActivityLog', isList],
-  ['originalBuildPrompt', isText], ['githubRepoName', isText],
+  ['originalBuildPrompt', isText], ['githubRepoName', isText], ['stopped', value => value === true],
+  // Without these a reload forgot that the server was still writing the reply, and never asked for it.
+  ['replyState', value => value === 'running' || value === 'failed'], ['replyError', isText],
   ['capacityUnavailable', value => isRecord(value) && isText((value as { prompt?: unknown }).prompt)],
   ['updateTrail', value => isRecord(value) && Array.isArray((value as { files?: unknown }).files)],
 ];

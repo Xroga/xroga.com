@@ -27,7 +27,42 @@ export function stopRun(
   controller?.abort();
 }
 
+/** The connection ended before the reply did. A refusal by the server, or a Stop, is not a lost connection. */
+export function connectionLost(error: unknown): boolean {
+  if (error instanceof DOMException && error.name === 'AbortError') return false;
+  if (error instanceof TypeError) return true;
+  const { status, data } = (error ?? {}) as { status?: unknown; data?: { code?: unknown } };
+  // A 502 with a code is the server saying what went wrong, not a cut line.
+  return status === 0 || ((status === 502 || status === 504) && !data?.code);
+}
+
+/**
+ * After a lost connection: is the server still writing this reply? Asked again for a few seconds while the network comes
+ * back. Null when the server could not be reached at all.
+ */
+export async function serverStillWriting(ask: () => Promise<{ running: boolean }>, signal: AbortSignal, waits = [0, 700, 1500, 3000]): Promise<boolean | null> {
+  for (const wait of waits) {
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    if (signal.aborted) return null;
+    const said = await ask().catch(() => null);
+    if (said) return said.running === true;
+  }
+  return null;
+}
+
+/** Thrown in place of a lost connection when the server goes on with the reply: the page waits for it instead of asking twice. */
+export class ReplyStillComing extends Error {}
+
 export type SavedReply = { role: string; content?: string; replyState?: 'running' | 'failed'; replyError?: string; createdAt?: number };
+
+/**
+ * For every save: words that are still being written are not saved as the reply. Once saved they counted as the finished
+ * answer, and the server then did not store the whole one.
+ */
+export function withoutDrafts<T extends { draft?: boolean; content?: string }>(messages: T[]): T[] {
+  return messages.some((message) => message.draft)
+    ? messages.map((message) => (message.draft ? { ...message, content: '', draft: undefined } : message)) : messages;
+}
 
 /** True when a saved assistant message is a reply the server may still be writing. */
 export function replyStillRunning(message: SavedReply, now = Date.now()): boolean {

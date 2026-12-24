@@ -1,4 +1,4 @@
-import { beginChatRun, cancelChatRun, chatRunIds, replyFromBody, storeReplyIfClientGone as storeReply, type ChatReply } from './chatReplyPersistence.js';
+import { beginChatRun, cancelChatRun, chatRunIds, chatRunIsActive, replyFromBody, storeReplyIfClientGone as storeReply, type ChatReply } from './chatReplyPersistence.js';
 import { getSupabaseAdmin as getChatReplyDb } from '../config/supabase.js';
 import { readerInstruction, readerPlaceRule } from '../ai/readerContext.js';
 import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
@@ -1814,6 +1814,15 @@ router.post('/chat/cancel', (req: AuthRequest, res) => {
   const ids = chatRunIds({ sessionId: 'placeholder-session', assistantMessageId: id });
   if (!ids) return res.status(400).json({ error: 'assistantMessageId required', code: 'INVALID_REQUEST' });
   return res.json({ cancelled: cancelChatRun(userId, ids.assistantMessageId) });
+});
+
+/** A browser that lost its connection asks this before it asks for the same answer a second time. */
+router.post('/chat/running', (req: AuthRequest, res) => {
+  const userId = requireUserId(req);
+  if (!userId) return res.status(401).json({ error: 'Sign in required', code: 'UNAUTHORIZED' });
+  const ids = chatRunIds({ sessionId: 'placeholder-session', assistantMessageId: req.body?.assistantMessageId });
+  if (!ids) return res.status(400).json({ error: 'assistantMessageId required', code: 'INVALID_REQUEST' });
+  return res.json({ running: chatRunIsActive(userId, ids.assistantMessageId) });
 });
 
 /**

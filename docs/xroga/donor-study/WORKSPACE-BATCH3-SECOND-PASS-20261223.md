@@ -239,3 +239,24 @@ step shown so that it can be stopped. Design, risk and measurements: `docs/xroga
 - Full access asks only about payments, keys, passwords and card details. Runs started by an outside event still ask.
 
 Not tried signed in: all of the above.
+
+### Released 2026-12-24 as 5047ec379
+
+- API `xroga-api-build-5047ec37`, job and fence on the same commit; website `dpl_3tq2YuxiWdouZbLNL3MYBE4QscEf`. Way back, both together: API `xroga-api-build-fd83f1ea` with website `dpl_7nVyX6JsW7VSyENy24uRYxMDNunK`.
+- Seen after the switch: ready on every check, sign-in still required, pages answer, no server error. Direct app work is not tried signed in.
+
+## From the chat bar to the model, 2026-12-24 (built, not live)
+
+The owner asked whether each message reaches the model, and for no planner, an instant Stop, and "continue" from the same place. Traced in the code:
+
+- A message goes to the model first, and that call answers it or names the worker. The separate planner ran first only with a project open. Now the
+  first call handles that too (`[[more:repo]]`), and is asked once more when it broke off. The planner is the last resort after that.
+- **Lost messages:** a message sent before the one before it was answered dropped the earlier one from what the model read. Both stay now.
+- **Stop and continue:** the model saw only "You stopped this reply." It now gets the words so far and the finished steps, and is told not to repeat them.
+- **Lost connection:** the page said "Request could not start" while the server went on. It now waits for that reply, looking every 2 seconds.
+  Half-written words are no longer saved as the answer, and a reload no longer calls a running reply stopped.
+- **Send button:** while something runs it is Stop, and it is the arrow as soon as a next message is written. No button was added.
+
+Routing with the real model: 17 of 17 cases right, in English, Hindi and Urdu, among them "build muscle", "kitchen blender" and "Open Blender".
+First words came after 4 to 31 seconds with six requests at once; the provider holds requests, so 5 seconds is not certain.
+Not tried signed in, and the button was not looked at in a browser.

@@ -20,13 +20,21 @@ export const pressedWebSearch = (prompt: string): boolean => prompt.search(PRESS
 
 export function canWriteWhilePlanning(turn: {
   prompt: string;
-  hasProject: boolean;
   /** A resumed run. */
   isBuildWork: boolean;
 }): boolean {
   const prompt = turn.prompt.trim();
-  return Boolean(prompt) && !prompt.startsWith('/') && !turn.hasProject && !turn.isBuildWork;
+  return Boolean(prompt) && !asksForBuild(prompt) && !turn.isBuildWork;
 }
+
+/** The person typed the build command itself, so nobody has to decide anything. */
+export const asksForBuild = (prompt: string): boolean => /^\/build\b/i.test(prompt.trim());
+
+export type OpenProject = { repo: string; branch: string; projectRoot?: string };
+
+/** Tells the first call which project is open. What it then does with it is its own decision. */
+export const openProjectNote = (project: OpenProject): string =>
+  `Xroga note: the person has their project ${project.repo} (branch ${project.branch}) open in this chat. You have not seen its files.`;
 
 /** The plain read-only answer that most turns are planned as. It grants nothing beyond writing text. */
 export function provisionalGoal(prompt: string) {
@@ -91,8 +99,11 @@ const needing = (prompt: string, requiredCapabilities: string[], more: Record<st
 } as unknown as SemanticRequestPlan);
 
 /** The plan for the worker the first call named. What a worker may do is still decided by the server, not by this. */
-export function writtenPlanFor(prompt: string, worker: Worker, here: { connected: boolean }): SemanticRequestPlan {
+export function writtenPlanFor(prompt: string, worker: Worker, here: { connected: boolean; project?: OpenProject | null }): SemanticRequestPlan {
   switch (worker.kind) {
+    // Without an open project there are no files to read, so it is an ordinary answer.
+    case 'repo': return here.project ? needing(prompt, ['repository.read', 'conversation.respond'], { semanticIntent: 'INVESTIGATE', requiredAuthorities: ['model:execute', 'repository:read'],
+      projectContext: { repo: here.project.repo, branch: here.project.branch, projectRoot: here.project.projectRoot || '/' } }) : writtenAnswerPlan(prompt);
     case 'build': return writtenBuildPlan(prompt, worker.target);
     case 'search': return writtenSearchPlan(prompt, worker.search);
     case 'schedule': return writtenSchedulePlan(prompt);
@@ -146,13 +157,15 @@ export type EarlyAnswer = {
   words: Promise<boolean>;
   /** Who has to do it, when words are not the whole job; false when the first call gave no decision, or failed. */
   worker: Promise<Worker | false>;
+  /** Why the first call failed, once it did. */
+  failure: () => unknown;
 };
 
 export type Worker =
   | { kind: 'search' | 'report'; search: string[] }
   /** `skills`: ways of working the model chose for the build. */
   | { kind: 'build'; skills: string[]; target?: { target: 'new' | 'earlier'; ref?: number } }
-  | { kind: 'computer' | 'browser' | 'schedule' }
+  | { kind: 'computer' | 'browser' | 'schedule' | 'repo' }
   | { kind: 'app'; act: boolean }
   | { kind: 'apps'; search: string[] } | { kind: 'team' };
 
@@ -174,7 +187,7 @@ export function workerIn(reply: string): Worker | false | undefined {
   const [, name = '', rest = ''] = /^([a-z]*)\b[\s,:]*([\s\S]*)$/i.exec(marker[1]!.trim()) ?? [];
   switch (name.toLowerCase()) {
     case 'search': case 'report': return { kind: name.toLowerCase() as 'search' | 'report', search: searchesIn(rest) };
-    case 'computer': case 'browser': case 'schedule': return { kind: name.toLowerCase() as 'computer' | 'browser' | 'schedule' };
+    case 'computer': case 'browser': case 'schedule': case 'repo': return { kind: name.toLowerCase() as 'computer' | 'browser' | 'schedule' | 'repo' };
     case 'app': return { kind: 'app', act: !/^read\b/i.test(rest) };
     case 'apps': return { kind: 'apps', search: searchesIn(rest) };
     case 'team': return { kind: 'team' };
@@ -230,7 +243,8 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
       else progress.push(frame);
     },
   }));
-  const settled = answer.then((result) => { read(result?.response ?? ''); decide(wordsAreTheAnswer(result?.response ?? '') === true); name(false); }, () => { decide(false); name(false); })
+  let failed: unknown;
+  const settled = answer.then((result) => { read(result?.response ?? ''); decide(wordsAreTheAnswer(result?.response ?? '') === true); name(false); }, (error: unknown) => { failed = error; decide(false); name(false); })
     .finally(() => signal.removeEventListener('abort', stop));
   return {
     adopt: (handlers) => {
@@ -243,8 +257,13 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
     settled,
     words,
     worker,
+    failure: () => failed,
   };
 }
+
+/** The first call broke off or named nobody, so the same question is worth one more try. A refusal, such as a used-up allowance, is not. */
+export const worthDecidingAgain = (failure: unknown): boolean =>
+  failure === undefined || planningUnavailable(failure) || failure instanceof TypeError;
 
 /** What the reader is told when the plan is blocked: the reason in plain words, and what to do about it where there is something to do. */
 export function blockedReply(blockers: readonly string[]): string {

@@ -181,6 +181,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [sendState, setSendState] = useState<SendButtonState>('idle');
+  const nextWritten = (loading || building) && sendState !== 'sending' && Boolean(draft.trim());
   const [composerSignal, setComposerSignal] = useState(true);
   const composerSignalTimer = useRef<number | null>(null);
   const triggerComposerSignal = useCallback((duration = 1200) => {
@@ -753,8 +754,9 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
               onTranscript={handleVoiceDraft}
               surface={incognito ? 'incognito' : 'dashboard'}
               compactGo={!!draft.trim()}
-              sendState={sendState}
-              stopping={loading || building}
+              // One button: while something runs it is Stop, and as soon as a next message is written it is the arrow that sends it.
+              sendState={nextWritten ? 'idle' : sendState}
+              stopping={(loading || building) && !nextWritten}
               onStop={() => {
                 stop();
                 builds.stopAll();
