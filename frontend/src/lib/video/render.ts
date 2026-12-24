@@ -369,6 +369,7 @@ export async function makeFile(edit: EditRequest, help: RenderHelp): Promise<Mad
         if ('note' in heard && heard.note) { notes.push(heard.note); unread ??= heard.note; }
       }
       cues.sort((a, b) => a.start - b.start);
+      if (!cues.length && plan.parts.every(part => part.card || part.hold || part.reverse)) throw new Error('Captions need a part that plays forwards.');
       if (!cues.length) throw new Error(unread ? `The speech could not be read for captions: ${unread}` : 'No speech was heard in this part, so there is nothing to write as captions.');
     }
     if (isWords(edit.format)) {
@@ -390,6 +391,7 @@ export async function makeFile(edit: EditRequest, help: RenderHelp): Promise<Mad
     const layered = pictures && Boolean(edit.turn || edit.flip || edit.look || edit.key || edit.steady || edit.place || edit.transition || edit.style || edit.withs.length || edit.background === 'blur' || plan.parts.some(part => part.move));
     const [px, py, pw, ph] = edit.place ?? [0, 0, 1, 1], room = { width: Math.max(2, Math.round(pw * plan.width)), height: Math.max(2, Math.round(ph * plan.height)) };
     const stage = edit.turn % 180 ? { width: room.height, height: room.width } : room, look = edit.look && { ...edit.look };
+    const haze = drawing(edit.background === 'blur' ? canvasOf(128 * Math.min(1, plan.width / plan.height), 128 * Math.min(1, plan.height / plan.width)) : small);
     const touched = Boolean(edit.key || edit.style || look?.sharpen || look?.calm), layer = layered ? drawing(canvasOf(stage.width, stage.height), touched) : context;
     if (look && !('filter' in context)) throw new Error('This browser cannot change colours. Chrome, Edge or Firefox can.');
     const hidden = pictures ? await followed(edit.hide, plan, sources, signal) : { paths: [], notes: [] };
@@ -508,15 +510,16 @@ export async function makeFile(edit: EditRequest, help: RenderHelp): Promise<Mad
             for (const other of others) if (other.next) { const got = await other.next.next(); if (!got.done && got.value) other.picture = got.value; }
             if (layered) beside(true);
             const nth = frame - opened;
-            if (part.card) drawCard(context, plan, part.card, nth / plan.fps, (part.frames - nth) / plan.fps);
+            if (part.card) drawCard(context, plan, part.card, edit.transition && index ? 9 : nth / plan.fps, edit.transition && next ? 9 : (part.frames - nth) / plan.fps);
             else if (picture) {
               const loose = Boolean(path?.length || source.picture);
               if (edit.background === 'blur') {
                 // The same picture, large and soft, fills what the whole picture leaves free.
                 const aspect = w * W / (h * H), wide = Math.min(1, aspect * stage.height / stage.width), tall = Math.min(1, stage.width / aspect / stage.height);
-                context.filter = `blur(${Math.round(plan.width / 40)}px) brightness(.7)`;
-                fitted(context, picture, loose ? part.region : [(1 - wide) / 2, (1 - tall) / 2, wide, tall], { width: plan.width * 1.1, height: plan.height * 1.1 }, 'crop', -plan.width * 0.05, -plan.height * 0.05);
-                context.filter = 'none';
+                // Softened on a tiny copy and then enlarged: it looks the same and costs a fraction.
+                haze.filter = 'blur(3px) brightness(.7)';
+                fitted(haze, picture, loose ? part.region : [(1 - wide) / 2, (1 - tall) / 2, wide, tall], { width: haze.canvas.width * 1.2, height: haze.canvas.height * 1.2 }, 'crop', -haze.canvas.width * 0.1, -haze.canvas.height * 0.1);
+                context.drawImage(haze.canvas, 0, 0, plan.width, plan.height);
               }
               if (layered) layer.clearRect(0, 0, stage.width, stage.height);
               if (loose) fitted(layer, picture, windowAt(time), stage, fit); else layer.drawImage(picture, 0, 0);

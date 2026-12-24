@@ -218,7 +218,7 @@ function makeGarment(THREE, ask) {
   var tube = function (name, half, deep, tall, folds, material) {
     var across = 40, down = 36, spots = [], uv = [], index = [];
     for (var j = 0; j <= down; j++) for (var i = 0; i <= across; i++) {
-      var v = j / down, turn = i / across * Math.PI * 2, w = half(v), d = deep(v), c = Math.cos(turn), s = Math.sin(turn), fold = noise(c * 1.6 + (s > 0 ? 0 : 4), v * 2) * folds * v;
+      var v = j / down, turn = i / across * Math.PI * 2, w = half(v), d = deep(v), c = Math.cos(turn), s = Math.sin(turn), fold = noise(c * 1.6 + s * 0.9, v * 2 + s * 0.7) * folds * v;
       spots.push(c * w * (1 + fold * 0.25), -v * tall, s * d * (1 + fold)); uv.push(s >= 0 ? (1 + c) / 2 : (1 - c) / 2, 1 - v);
     }
     for (var y = 0; y < down; y++) for (var x = 0; x < across; x++) { var a = y * (across + 1) + x, b = a + across + 1; index.push(a, a + 1, b, a + 1, b + 1, b); }
@@ -233,12 +233,13 @@ function makeGarment(THREE, ask) {
     tube('Body', function (v) { return v < 0.12 ? mix(0.13, chest, Math.sqrt(v / 0.12)) : kind === 'dress' ? (v < 0.42 ? mix(chest, 0.25, (v - 0.12) / 0.3) : mix(0.25, flare, (v - 0.42) / 0.58)) : mix(chest, flare, (v - 0.12) / 0.88); }, function (v) { return v < 0.12 ? mix(0.07, 0.13, v / 0.12) : kind === 'dress' ? mix(0.13, 0.3, (v - 0.4) / 0.6) : 0.135; }, tall, kind === 'dress' ? 0.55 : 0.28);
     var neck = new THREE.Mesh(new THREE.TorusGeometry(0.125, kind === 'hoodie' ? 0.03 : 0.014, 10, 40), rib); neck.name = 'Neck'; neck.rotation.x = Math.PI / 2 - 0.12; neck.scale.set(1, 0.62, 1); neck.position.y = -0.004; group.add(neck);
     if (kind !== 'tank') [-1, 1].forEach(function (side) {
-      var long = kind === 'longsleeve' || kind === 'hoodie', length = long ? 0.78 : 0.3, sleeve = tube(side < 0 ? 'SleeveLeft' : 'SleeveRight', function (v) { return mix(0.105, long ? 0.062 : 0.1, v); }, function (v) { return mix(0.105, long ? 0.056 : 0.088, v); }, length, 0.22);
-      sleeve.position.set(side * chest * 0.8, -0.1, 0); sleeve.rotation.z = side * (long ? 0.3 : 0.62);
+      var long = kind === 'longsleeve' || kind === 'hoodie', length = long ? 0.82 : 0.36, sleeve = tube(side < 0 ? 'SleeveLeft' : 'SleeveRight', function (v) { var y = v * length; return y < 0.1 ? 0.1 * Math.sqrt(1 - Math.pow(1 - y / 0.1, 2)) : mix(0.1, long ? 0.06 : 0.108, (y - 0.1) / (length - 0.1)); }, function (v) { var y = v * length; return y < 0.1 ? 0.1 * Math.sqrt(1 - Math.pow(1 - y / 0.1, 2)) : mix(0.1, long ? 0.055 : 0.094, (y - 0.1) / (length - 0.1)); }, length, 0.16);
+      // A rounded top that starts inside the shoulder, so no edge stands open.
+      sleeve.position.set(side * chest * 0.68, -0.035, 0); sleeve.rotation.z = side * (long ? 0.24 : 0.5);
       if (long) { var cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.056, 0.06, 24, 1, true), rib); cuff.name = side < 0 ? 'CuffLeft' : 'CuffRight'; cuff.position.y = -length; sleeve.add(cuff); }
     });
     if (kind === 'hoodie') {
-      var hood = new THREE.Mesh(new THREE.SphereGeometry(0.17, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), cloth); hood.name = 'Hood'; hood.rotation.x = -1.15; hood.position.set(0, 0.02, -0.075); hood.scale.set(1, 1, 0.8); group.add(hood);
+      var hood = new THREE.Mesh(new THREE.SphereGeometry(0.17, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), cloth); hood.name = 'Hood'; hood.rotation.x = -1.15; hood.position.set(0, 0.0, -0.07); hood.scale.set(1, 1, 0.8); group.add(hood);
       var pocket = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.17, 12, 1), rib); pocket.name = 'Pocket'; pocket.position.set(0, -0.66, 0.163); group.add(pocket);
     }
     if (ask.print) {
@@ -252,7 +253,7 @@ function makeGarment(THREE, ask) {
     if (kind === 'skirt') tube('Body', function (v) { return mix(0.22, 0.46, v); }, function (v) { return mix(0.136, 0.32, v); }, 0.62, 0.6);
     else {
       tube('Hips', function (v) { return mix(0.22, 0.25, v); }, function (v) { return mix(0.136, 0.155, v); }, 0.3, 0.1);
-      [-1, 1].forEach(function (side) { var leg = tube(side < 0 ? 'LegLeft' : 'LegRight', function (v) { return mix(0.132, 0.088, v); }, function (v) { return mix(0.145, 0.088, v); }, 0.82, 0.2); leg.position.set(side * 0.118, -0.24, 0); leg.rotation.z = side * 0.035; });
+      [-1, 1].forEach(function (side) { var leg = tube(side < 0 ? 'LegLeft' : 'LegRight', function (v) { return mix(0.126, 0.088, v); }, function (v) { return mix(0.15, 0.088, v); }, 0.82, 0.12); leg.position.set(side * 0.123, -0.285, 0); leg.rotation.z = side * 0.02; });
     }
   }
   group.name = 'Garment';

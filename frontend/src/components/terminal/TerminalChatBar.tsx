@@ -350,8 +350,8 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
       }
       setUploading(false);
     }
-    // A video, picture or sound asked for out of nothing is made from words, colours and composed music.
-    if (!attachments?.length) { const list = newMediaAttachments(text); if (list.length) attachments = list; }
+    // A video, picture or sound asked for out of nothing is made from words, colours and composed music. A guest is simply answered: an index counts as an upload, which needs an account.
+    if (!isGuest && !attachments?.length) { const list = newMediaAttachments(text); if (list.length) attachments = list; }
 
     const hasAttach = Boolean(attachments?.length);
     const promptText =

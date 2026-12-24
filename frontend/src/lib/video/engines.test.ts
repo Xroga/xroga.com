@@ -114,6 +114,13 @@ test('a photographed page is found, straightened and made white', () => {
   assert.equal(pageCorners(paint(200, 200, (x, y) => [((x * 31 + y * 17) % 200) + 20, 90, 90])), undefined);
 });
 
+test('a page seen at an angle gets back its true proportions', () => {
+  // An A4 sheet turned on two axes before a camera.
+  const place = ([x, y]: readonly [number, number]): [number, number] => { const a = 0.5, b = 0.45, x1 = x * Math.cos(b), z1 = x * Math.sin(b), y1 = y * Math.cos(a) - z1 * Math.sin(a), z2 = y * Math.sin(a) + z1 * Math.cos(a), depth = 3.4 + z2; return [0.5 + x1 / depth * 1.1, 0.5 + y1 / depth * 1.1]; };
+  const seen = ([[-0.7071, -1], [0.7071, -1], [0.7071, 1], [-0.7071, 1]] as const).map(place) as Corners, page = flattened(paint(400, 400, () => [200, 200, 200]), seen);
+  assert.ok(Math.abs(page.height / page.width - Math.SQRT2) < 0.02, String(page.height / page.width));
+});
+
 test('something taken out is replaced by its surroundings, down to the pattern', () => {
   const wall = (x: number, y: number) => (Math.floor(x / 10) + Math.floor(y / 10)) % 2 ? [200, 180, 150] : [120, 100, 90];
   const image = paint(240, 180, (x, y) => x >= 100 && x < 130 && y >= 70 && y < 100 ? [255, 0, 0] : wall(x, y));

@@ -91,10 +91,26 @@ export function pageCorners(image: Rgba): Corners | undefined {
   return [0, 1, 2, 3].map(i => { const [x, y] = four![(first + i) % 4]!; return [x / (width - 1), y / (height - 1)]; }) as Corners;
 }
 
+/** Width to height of the sheet itself, worked out from how its sides run together, or nothing when it was seen almost straight on. */
+function shapeOf([a, b, d, c]: Corner[]): number | undefined {
+  const cross = (p: number[], q: number[]) => [p[1]! * q[2]! - p[2]! * q[1]!, p[2]! * q[0]! - p[0]! * q[2]!, p[0]! * q[1]! - p[1]! * q[0]!], dot = (p: number[], q: number[]) => p[0]! * q[0]! + p[1]! * q[1]! + p[2]! * q[2]!;
+  const [m1, m2, m3, m4] = [a!, b!, c!, d!].map(([x, y]) => [x, y, 1]) as [number[], number[], number[], number[]];
+  const k2 = dot(cross(m1, m4), m3) / dot(cross(m2, m4), m3), k3 = dot(cross(m1, m4), m2) / dot(cross(m3, m4), m2);
+  const n2 = m2.map((value, i) => k2 * value - m1[i]!), n3 = m3.map((value, i) => k3 * value - m1[i]!), long = Math.max(...[a!, b!, c!, d!].flat().map(Math.abs));
+  // Sides that hardly run together say nothing reliable.
+  if (Math.abs(n2[2]!) < 0.03 || Math.abs(n3[2]!) < 0.03) return;
+  const focal = -(n2[0]! * n3[0]! + n2[1]! * n3[1]!) / (n2[2]! * n3[2]!);
+  if (!(focal > (0.8 * long) ** 2 && focal < (12 * long) ** 2)) return;
+  const ratio = Math.sqrt(((n2[0]! ** 2 + n2[1]! ** 2) / focal + n2[2]! ** 2) / ((n3[0]! ** 2 + n3[1]! ** 2) / focal + n3[2]! ** 2));
+  return ratio > 0.2 && ratio < 5 ? ratio : undefined;
+}
+
 /** The page seen straight from the front. */
 export function flattened(image: Rgba, corners: Corners): Rgba {
   const at = corners.map(([x, y]) => [x * (image.width - 1), y * (image.height - 1)] as Corner), far = (a: number, b: number) => Math.hypot(at[a]![0] - at[b]![0], at[a]![1] - at[b]![1]);
   let width = Math.round(Math.max(far(0, 1), far(3, 2))), height = Math.round(Math.max(far(0, 3), far(1, 2)));
+  const real = shapeOf(corners.map(([x, y]) => [(x - 0.5) * image.width, (y - 0.5) * image.height] as Corner));
+  if (real) { if (width / height < real) width = Math.round(height * real); else height = Math.round(width / real); }
   // Paper is nearly always one of a few shapes; tilt makes the far side look shorter than it is.
   const long = Math.max(width, height), ratio = long / Math.min(width, height), paper = [Math.SQRT2, 11 / 8.5].sort((a, b) => Math.abs(a - ratio) - Math.abs(b - ratio))[0]!;
   if (Math.abs(paper - ratio) / paper < 0.06) { if (width > height) height = Math.round(width / paper); else width = Math.round(height / paper); }
@@ -132,7 +148,7 @@ export function filled(image: Rgba, [rx, ry, rw, rh]: Region): void {
   const W = x1 - x0, H = y1 - y0;
   if ((hx1 - hx0) * (hy1 - hy0) > 0.6 * W * H) throw new Error('too little is left around the area to fill it from');
   const R = 3, finest = Math.max(1, Math.max(W, H) / 220), levels: number[] = [];
-  for (let by = finest; Math.min(W, H) / by > 24 && levels.length < 5; by *= 1.7) levels.push(by);
+  for (let by = finest; Math.min(W, H) / by > 48 && levels.length < 5; by *= 1.7) levels.push(by);
   if (!levels.length) levels.push(finest);
   let seed = 7;
   const random = () => { seed = (seed * 1_103_515_245 + 12_345) & 0x7fffffff; return seed / 0x7fffffff; };
@@ -161,18 +177,25 @@ export function filled(image: Rgba, [rx, ry, rw, rh]: Region): void {
         if (was >= 0) { const at = Math.round((was % field.w + 0.5) * w / field.w) + Math.round(Math.floor(was / field.w) * h / field.h + 0.5 * h / field.h) * w; if (allowed[at]) to[i] = at; }
       }
     } else {
-      // A first guess: each point takes the average of what is already known around it, from the rim inwards.
-      const open = new Set(holes);
+      // A first guess from the rim inwards: each point takes the place whose surroundings fit what is already there, so
+      // lines and patterns grow into the area instead of starting from a flat average.
+      const open = new Set(holes), choice = usable.length > 6000 ? usable.filter((_one, i) => i % Math.ceil(usable.length / 6000) === 0) : usable;
       while (open.size) {
-        const ready: Array<[number, number[]]> = [];
-        for (const i of open) { const x = i % w, y = (i - x) / w, sum = [0, 0, 0]; let n = 0; for (let v = -1; v <= 1; v += 1) for (let u = -1; u <= 1; u += 1) { const at = (y + v) * w + x + u; if (x + u < 0 || y + v < 0 || x + u >= w || y + v >= h || open.has(at)) continue; for (let c = 0; c < 3; c += 1) sum[c]! += now[at * 3 + c]!; n += 1; } if (n) ready.push([i, sum.map(value => value / n)]); }
+        const known = (i: number) => { const x = i % w, y = (i - x) / w; let n = 0; for (let v = -R; v <= R; v += 1) for (let u = -R; u <= R; u += 1) if (x + u >= 0 && y + v >= 0 && x + u < w && y + v < h && !open.has((y + v) * w + x + u)) n += 1; return n; };
+        const ranked = [...open].map(i => [i, known(i)] as const).sort((p, q) => q[1] - p[1]), ready = ranked.filter(one => one[1] > 0 && one[1] >= ranked[0]![1] * 0.8);
         if (!ready.length) break;
-        for (const [i, value] of ready) { now.set(value, i * 3); open.delete(i); }
+        for (const [i] of ready) {
+          const x = i % w, y = (i - x) / w, near: Array<[number, number]> = [];
+          for (let v = -R; v <= R; v += 1) for (let u = -R; u <= R; u += 1) if (x + u >= 0 && y + v >= 0 && x + u < w && y + v < h && !open.has((y + v) * w + x + u)) near.push([((y + v) * w + x + u) * 3, (v * w + u) * 3]);
+          let best = Infinity, from = choice[0]!;
+          for (const at of choice) { let sum = 0; for (const [p, by] of near) { const q = at * 3 + by; sum += (now[p]! - now[q]!) ** 2 + (now[p + 1]! - now[q + 1]!) ** 2 + (now[p + 2]! - now[q + 2]!) ** 2; if (sum >= best) break; } if (sum < best) { best = sum; from = at; } }
+          now.copyWithin(i * 3, from * 3, from * 3 + 3); to[i] = from; open.delete(i);
+        }
       }
     }
     const inner = holes.map(i => { const x = Math.max(R, Math.min(w - R - 1, i % w)), y = Math.max(R, Math.min(h - R - 1, Math.floor(i / w))); return y * w + x; });
     const apart = (a: number, b: number, limit: number) => { let sum = 0; for (let v = -R; v <= R; v += 1) { for (let u = -R; u <= R; u += 1) { const p = (a + v * w + u) * 3, q = (b + v * w + u) * 3; const r = now[p]! - now[q]!, g = now[p + 1]! - now[q + 1]!, l = now[p + 2]! - now[q + 2]!; sum += r * r + g * g + l * l; } if (sum >= limit) return sum; } return sum; };
-    for (let round = 0; round < 5; round += 1) {
+    for (let round = 0; round < 8; round += 1) {
       const cost = new Float32Array(w * h).fill(Infinity);
       holes.forEach((i, k) => { if (to[i]! < 0) to[i] = usable[Math.floor(random() * usable.length)]!; cost[i] = apart(inner[k]!, to[i]!, Infinity); });
       for (let turn = 0; turn < 4; turn += 1) {
@@ -185,8 +208,8 @@ export function filled(image: Rgba, [rx, ry, rw, rh]: Region): void {
         }
       }
       // Every patch that covers a point has a say in its colour; the better it fits, the more.
-      const sum = new Float32Array(w * h * 3), weight = new Float32Array(w * h), typical = Math.max(60, [...holes].map(i => cost[i]!).sort((a, b) => a - b)[Math.floor(holes.length * 0.75)]!);
-      holes.forEach((i, k) => { const good = Math.exp(-cost[i]! / (2 * typical)); for (let v = -R; v <= R; v += 1) for (let u = -R; u <= R; u += 1) { const p = inner[k]! + v * w + u, q = to[i]! + v * w + u; if (!hole[p]) continue; weight[p]! += good; for (let c = 0; c < 3; c += 1) sum[p * 3 + c]! += now[q * 3 + c]! * good; } });
+      const sum = new Float32Array(w * h * 3), weight = new Float32Array(w * h), typical = Math.max(60, [...holes].map(i => cost[i]!).sort((a, b) => a - b)[Math.floor(holes.length * 0.25)]! * 0.5);
+      holes.forEach((i, k) => { const x = i % w, y = (i - x) / w, deep = Math.min(x - hx0 * w / W, y - hy0 * h / H, hx1 * w / W - x, hy1 * h / H - y), good = Math.exp(-cost[i]! / (2 * typical)) * 1.25 ** -Math.max(0, deep); for (let v = -R; v <= R; v += 1) for (let u = -R; u <= R; u += 1) { const p = inner[k]! + v * w + u, q = to[i]! + v * w + u; if (!hole[p]) continue; weight[p]! += good; for (let c = 0; c < 3; c += 1) sum[p * 3 + c]! += now[q * 3 + c]! * good; } });
       for (const i of holes) if (weight[i]! > 0) for (let c = 0; c < 3; c += 1) now[i * 3 + c] = sum[i * 3 + c]! / weight[i]!;
     }
     const shift = new Int32Array(w * h).fill(-1);
@@ -200,7 +223,7 @@ export function filled(image: Rgba, [rx, ry, rw, rh]: Region): void {
     const gx = (u + 0.5) * w / W - 0.5, gy = (v + 0.5) * h / H - 0.5, out = [0, 0, 0];
     let weight = 0;
     for (let dy = 0; dy <= 1; dy += 1) for (let dx = 0; dx <= 1; dx += 1) {
-      const cx = Math.max(0, Math.min(w - 1, Math.floor(gx) + dx)), cy = Math.max(0, Math.min(h - 1, Math.floor(gy) + dy)), at = to[cy * w + cx]!, part = Math.max(0, 1 - Math.abs(gx - cx)) * Math.max(0, 1 - Math.abs(gy - cy));
+      const cx = Math.max(0, Math.min(w - 1, Math.floor(gx) + dx)), cy = Math.max(0, Math.min(h - 1, Math.floor(gy) + dy)), at = to[cy * w + cx]!, part = (Math.abs(gx - cx) <= 0.5 && Math.abs(gy - cy) <= 0.5) ? 1 : 0;
       if (at < 0 || !part) continue;
       const tx = Math.max(0, Math.min(W - 1, u + Math.round((at % w - cx) * W / w))), ty = Math.max(0, Math.min(H - 1, v + Math.round((Math.floor(at / w) - cy) * H / h)));
       if (tx >= hx0 && tx < hx1 && ty >= hy0 && ty < hy1) continue;
@@ -279,11 +302,10 @@ export function styled(image: Rgba, style: Style): void {
     let least = Infinity, from = 0;
     for (const [u, v] of [[-half, -half], [half, -half], [-half, half], [half, half]] as const) { const at = Math.max(0, Math.min(height - 1, y + v)) * width + Math.max(0, Math.min(width - 1, x + u)), rough = squares[at]! - even[at]! ** 2; if (rough < least) { least = rough; from = at; } }
     const i = y * width + x;
-    for (let c = 0; c < 3; c += 1) {
-      let value = means[c]![from]!;
-      if (style === 'cartoon') { value = Math.round(value / 32) * 32; value = (value - 128) * 1.1 + 134; value *= 1 - Math.max(0, Math.min(1, (Math.hypot(dx[i]!, dy[i]!) - 9) / 9)); }
-      data[i * 4 + c] = value;
-    }
+    const light = Math.max(1, 0.299 * means[0]![from]! + 0.587 * means[1]![from]! + 0.114 * means[2]![from]!);
+    // Brightness goes in steps and the colour itself stays; firm edges become dark lines.
+    const step = style === 'cartoon' ? (Math.round(light / 28) * 28 + 8) / light * (1 - Math.max(0, Math.min(1, (Math.hypot(dx[i]!, dy[i]!) - 9) / 9))) : 1;
+    for (let c = 0; c < 3; c += 1) data[i * 4 + c] = style === 'cartoon' ? (light + (means[c]![from]! - light) * 1.25) * step : means[c]![from]!;
   }
 }
 
@@ -308,9 +330,9 @@ export function levelsOf(pictures: readonly Rgba[]): { brightness: number; contr
   let total = 0;
   for (const picture of pictures) for (const value of lumaOf(picture)) { counts[Math.min(255, Math.round(value))]! += 1; total += 1; }
   const at = (share: number) => { let sum = 0; for (let i = 0; i < 256; i += 1) { sum += counts[i]!; if (sum >= total * share) return i / 255; } return 1; };
-  const low = at(0.005), high = at(0.995), slope = Math.max(1, Math.min(2.2, 0.97 / Math.max(0.05, high - low)));
-  // An even lift of the middle, where faces are, stays within what looks natural.
-  const contrast = Math.max(0.5, 1 + 2 * (slope * low - 0.012) - (slope - 1) * 0.12);
+  const low = at(0.005), high = at(0.995), slope = Math.max(1, Math.min(1.7, 0.97 / Math.max(0.05, high - low)));
+  // A picture with little range is placed around the middle, where faces are, instead of being pushed to black.
+  const contrast = Math.max(0.5, 1 + 2 * (slope * low - Math.max(0.012, 0.5 - slope * (high - low) / 2)));
   return { brightness: slope / contrast, contrast };
 }
 

@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { continueInspection } from './continuation';
-import { evenLines, passages, projectCues, toSrt, toVtt, wrapped } from './cues';
+import { evenLines, passages, projectCues, toCsv, toSrt, toVtt, wrapped } from './cues';
 import { cutOut, outlineOf } from './cutout';
 import { landed, planEdit, type EditRequest, type SourceFacts } from './edits';
 import { createGif, paletteOf } from './gif';
-import { wantsPictureEdit } from './pictures';
+import { wantsNewMedia, wantsPictureEdit } from './pictures';
 import { readVideoRequests } from './requests';
 import { describeVideo, speechAnswer } from './evidence';
 import { createVideoSession, type VideoEntry } from './session';
 import { quietSpans, soften, speechPieces, Tempo } from './sound';
 import { transcribeSamples } from './speech';
+import { apart } from './workspace';
 import { createTracker, lostSpans, placeAt, type Grey } from './track';
 
 const fence = (...requests: object[]) => 'Making it.\n```xroga-video\n' + JSON.stringify({ requests }) + '\n```';
@@ -35,6 +36,35 @@ test('an edit is read strictly and a bad one is refused with its reason', () => 
   assert.match(refused({ parts: [{ video: 'P1' }], background: 'url(x)' }), /background/);
   assert.match(refused({ parts: [{ video: 'V1' }], overlay: [{ picture: 'V2' }] }), /overlay/);
   assert.equal(read({ parts: [{ video: 'P1' }], cutout: true }).format, 'png');
+});
+
+test('looks, cards, layers and sound changes are read strictly too', () => {
+  const edit = read({ parts: [{ card: ' Hello ', seconds: 2, background: 'url(x)' }, { video: 'V1', reverse: true, move: 'sideways' }, { video: 'V1', start: 4, hold: 2 }], transition: 'fade', turn: -90, look: { brightness: 99, warmth: 0.5, filter: 'drop-shadow' }, key: { color: '#00B140' }, music: { style: 'calm' }, with: [{ video: 'V2', place: [0.7, 0.7, 0.3, 0.3] }], captions: 'words', mark: { line: [0, 0, 1, 7] } });
+  assert.deepEqual([edit.parts[0]!.card, edit.parts[1]!.reverse, edit.parts[1]!.move, edit.turn, edit.look!.brightness, edit.look!.filter, edit.key!.colour, edit.words, edit.mark], [{ text: 'Hello', background: '#101828', color: '#ffffff' }, true, undefined, 270, 1, undefined, [0, 177, 64], true, {}]);
+  const plan = planEdit(edit, () => facts());
+  assert.deepEqual(plan.parts.map(part => [part.frames, part.first]), [[60, true], [1800, true], [60, true]]);
+  assert.deepEqual([plan.width, plan.height], [1080, 1920]);
+  const words = planEdit(read({ shape: '9:16', parts: [{ card: 'Only words' }] }), () => undefined);
+  assert.deepEqual([words.width, words.height, words.duration], [1080, 1920, 3]);
+  const refused = (one: object) => readVideoRequests(fence({ tool: 'edit', parts: [{ video: 'V1' }], ...one })).refused[0] ?? 'accepted';
+  assert.match(refused({ key: { color: 'green' } }), /colour to take out/);
+  assert.match(refused({ transition: 'explode' }), /transition/);
+  assert.match(refused({ erase: [{ region: [0, 0, 0.1, 0.1] }] }), /hide covers/);
+  assert.match(refused({ panorama: true, format: 'jpg' }), /overlapping/);
+  assert.match(refused({ turn: 45 }), /turn/);
+  assert.match(refused({ parts: [{ video: 'V1', hold: 3 }] }), /held moment/);
+});
+
+test('an edit for each part becomes one file each, and movement can be asked about', () => {
+  const many = apart(read({ name: 'shoe', each: true, format: 'png', cutout: true, parts: [{ video: 'P1' }, { video: 'P2' }] }));
+  assert.deepEqual(many.map(one => [one.name, one.parts.map(part => part.video)]), [['shoe 1.png', ['P1']], ['shoe 2.png', ['P2']]]);
+  assert.deepEqual(readVideoRequests(fence({ tool: 'watch', video: 'v1', line: [0.5, 0, 0.5, 1], end: '0:30' })).requests, [{ tool: 'watch', video: 'V1', end: 30, line: [0.5, 0, 0.5, 1] }]);
+  assert.equal(toCsv([{ start: 0, end: 1, text: '=1+1 "x"' }]).split('\r\n')[1], '0.00,1.00,"\'=1+1 ""x"""');
+});
+
+test('something made from nothing is told from an app about videos', () => {
+  for (const yes of ['make a 10 second intro video for my bakery', 'Create a birthday GIF', 'compose calm background music', 'दुकान के लिए वीडियो बना दो', 'meri dukaan ke liye video bana do']) assert.equal(wantsNewMedia(yes), true, yes);
+  for (const no of ['build a video editor app', 'make a website with a video background', 'what is a video codec', 'create a React component for a clip', 'how to make a video']) assert.equal(wantsNewMedia(no), false, no);
 });
 
 test('many short parts add up exactly, whatever their rounding', () => {
