@@ -184,3 +184,46 @@ came out as a picture; a product filled the page and lay under the title; the fi
 Not included: film generation and other models of many gigabytes, copying a person's voice, native phone apps, and scanning
 with the camera, which the page's rules block. Not tried: phones, other graphics chips, Safari, Firefox, a signed-in
 session and a live model. The app refuses a test sign-in outside its own test service, so the answers were written by hand on a test page.
+
+| Suite, 24 December 2026 | Result |
+|---|---|
+| Backend, 6,254 tests | 6,216 passed at first, 14 skipped, 23 failed, 1 cancelled. The run lacked `NODE_ENV=test`; every file with a failure was run again with it and all pass (61 of 61) |
+| Frontend, 2,420 tests | 2,419 passed; `tableResources.test.ts` needs the local maintenance runner (known) |
+
+Both type checks, lint of the changed folders, the capability check and the mission check pass. The dependency locks did not change.
+
+## Fourth pass, 24 December 2026: the same abilities in chat, Builder and the computer agent
+
+Before this pass, checked in the code: chat reached the whole media engine. Builder reached none of it: a person's own logo, photo
+or video could not get into the app being built, and Builder could make no picture, voice or film for it. The computer agent had no media tool.
+
+What changed:
+
+- **Builder.** The model lists the media it wants in `xroga-assets.json`, in the words chat uses. The browser makes each file
+  with the same engine and puts it into the app as a module (`browserBuilder/assets.ts`, `assetMaker.ts`). An unchanged entry is not made
+  again. What cannot be made goes to the repair step in plain words; no stand-in is put in its place. Only requests about media carry the guidance.
+- **Chat.** "A promo video for my website" is now a video and "a logo for my website" a logo; "build a video app" stays a build. A film or
+  poster about something built in this chat gets a picture of that page. Work named for the person's own programs goes to a connected computer.
+- **Computer agent.** Not changed, by agreement. A worker is ready to be called: `docs/xroga/COMPUTER_AGENT_MEDIA_HANDOVER.md`.
+
+"Ready" below means written and tested as a function but **not connected**, so the agent cannot use it yet.
+
+| Ability (from) | Chat | Builder | Computer agent | Tested | Still missing |
+|---|---|---|---|---|---|
+| Cut, join, resize, speed, titles, transitions, music (85, 91) | Yes | Yes, up to about 1.1 MB a file | Ready | Chrome: film of a designed picture, card and music in a site, 8 s; a film in a React app; a 4.8 MB film made to fit, 1.0 MB | Long films inside an app: need file storage |
+| Watching and searching a video, counting, following (82, 84, 91) | Yes | Read as facts for the build | Ready | Unit tests, earlier browser trial | Live model |
+| Captions and transcripts (86) | Yes | Yes, drawn on the film | Ready | Unit tests, earlier browser trial | A separate subtitle file in an app; short Hindi clips are heard poorly |
+| Voice from a script (88) | Yes, 31 languages | Same request; not run in a build | Ready | Chat path in Edge | Urdu and Chinese voices |
+| Copying a voice (87, 89) | No | No | No | – | Needs a trained model and the speaker's consent |
+| Splitting a song, cleaning speech, pitch (87, 89) | Yes | Same request; not run in a build | Ready | Chat path in Edge | – |
+| Designs, posters, logos, 3D product pictures | Yes | Yes | Ready | Chrome: picture in a plain site and in a React app | – |
+| Person's own logo or photo put to use | Yes | Yes, new | Needs a byte reader in the helper | Chrome: logo in a site | Attached again after the page was closed |
+| Background removal (83) | Yes | Yes | Ready | Chrome: a logo without its white ground in a React app | – |
+| Enlarging, object removal (84) | Yes | Same request; not run in a build | Ready | Chat path in Edge | – |
+| Photographic picture from words (81) | Yes, 3.2 GB once | Same request; not run in a build | Ready | See below | Phones and small graphics chips |
+| Film scenes from words by a model | No | No | Through ComfyUI or Blender on a strong computer | – | Models of many gigabytes; not possible in a browser on ordinary computers |
+| QR and barcodes | Yes | Yes, also made by the app itself | Ready | Chat path in Edge; Chrome: a code in a React app | – |
+| Shop, cart, honest checkout (93–95, 97, 98) | Advice | Yes | Builds through `build` | Unit tests | Real payments need the person's account |
+| 3D viewers, clothes, rooms (92, 96, 99, 101) | Pictures of products | Yes | Builds through `build` | Unit tests, earlier browser trial | – |
+
+In all trials of this pass the model's text was written by hand; no live model and no signed-in session were used.

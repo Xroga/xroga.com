@@ -42,8 +42,8 @@ interface Reply { everywhere?: Everywhere; parts?: unknown; agreement?: unknown;
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
 
 /** An attached table that Xroga put into the app. Its rows are the person's own and stay here: the model sees what it holds. */
-/** Attached tables and 3D models that Xroga put in whole. */
-export const TABLE_FILE = /(?:^|\/)xroga-(?:table|model)-[a-z0-9_-]+\.js$/;
+/** Attached tables, 3D models, pictures, sound and video that Xroga put in whole. */
+export const TABLE_FILE = /(?:^|\/)xroga-(?:table|model|asset)-[a-z0-9_-]+\.js$/;
 export const withoutRows = (files: BuildFiles): BuildFiles => (Object.keys(files).some((path) => TABLE_FILE.test(path))
   ? Object.fromEntries(Object.entries(files).map(([path, body]) => [path, TABLE_FILE.test(path) ? body.slice(0, body.indexOf('\n') + 1) || body.slice(0, 2_000) : body])) : files);
 

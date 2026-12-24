@@ -26,6 +26,8 @@ export interface RenderHelp {
   quietOf(video: string): Promise<readonly Span[]>;
   onProgress?: (part: number) => void;
   signal?: AbortSignal;
+  /** The most bytes the finished sound or video may take; it is written lighter to fit. */
+  room?: number;
 }
 const RATE = 48_000;
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`;
@@ -612,9 +614,11 @@ export async function makeFile(edit: EditRequest, help: RenderHelp): Promise<Mad
     signal?.addEventListener('abort', stop, { once: true });
     try {
       const gain = sound && edit.level ? await gainFor(soundOf(edit, plan, sources, heardOnce, signal)) : 1;
+      // With only so much room, the sound takes a fixed part of it and the pictures the rest.
+      const fits = help.room ? help.room * 8 * 0.85 / Math.max(0.1, plan.duration) : Infinity, soundRate = [160_000, 128_000].find(rate => rate <= fits * (isFilm(edit.format) ? 0.3 : 1)) ?? 96_000;
       let film: CanvasSource | undefined, voice: AudioBufferSource | undefined;
       if (isFilm(edit.format)) {
-        const bitrate = Math.round(Math.max(1_000_000, Math.min(24_000_000, plan.width * plan.height * plan.fps * 0.11)));
+        const bitrate = Math.round(Math.max(help.room ? 200_000 : 1_000_000, Math.min(24_000_000, plan.width * plan.height * plan.fps * 0.11, fits - (sound ? soundRate : 0))));
         const codec = await getFirstEncodableVideoCodec(open ? ['vp9', 'av1', 'vp8'] : ['avc', 'hevc', 'vp9', 'av1'], { width: plan.width, height: plan.height, bitrate });
         if (!codec) throw new Error(`This browser cannot write a ${plan.width}x${plan.height} video. Try a smaller size, or Chrome or Edge.`);
         if (codec !== 'avc' && !open) notes.push('This browser wrote the pictures in a newer format, which some older players cannot show.');
@@ -624,7 +628,7 @@ export async function makeFile(edit: EditRequest, help: RenderHelp): Promise<Mad
       if (sound) {
         const codec = wav ? 'pcm-s16' as const : !open && await canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: RATE, bitrate: 160_000 }) ? 'aac' as const : await canEncodeAudio('opus') ? 'opus' as const : undefined;
         if (!codec) throw new Error('This browser cannot write sound. Use a current Chrome, Edge or Safari, or ask for the video without sound.');
-        voice = new AudioBufferSource(codec === 'pcm-s16' ? { codec } : { codec, bitrate: 160_000 });
+        voice = new AudioBufferSource(codec === 'pcm-s16' ? { codec } : { codec, bitrate: soundRate });
         output.addAudioTrack(voice);
       }
       await output.start();

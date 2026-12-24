@@ -71,6 +71,8 @@ async function agree(bytes: number, task: LocalTask, signal?: AbortSignal) {
   }).finally(() => say());
   signal?.throwIfAborted();
   if (!yes) throw new Error('The one-time model download was declined, so this was not made.');
+  // Otherwise the browser may clear gigabytes away when space runs short, and they would be downloaded again.
+  void navigator.storage?.persist?.().catch(() => false);
 }
 
 export const sizeInWords = (bytes: number) => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;

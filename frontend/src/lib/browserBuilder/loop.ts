@@ -111,6 +111,8 @@ export interface BuilderDeps {
   look?(need: Need, repo: BuildSession['repo'], signal?: AbortSignal, upload?: string): Promise<{ files: BuildFiles; notes: string }>;
   /** Takes a rename or a rewrite rule to the files of the repository that are not among `shown`. `held` are those an earlier rule changed, as they are now. */
   across?(change: Everywhere, repo: BuildSession['repo'], shown: string[], held: BuildFiles, signal?: AbortSignal, upload?: string): Promise<Across>;
+  /** Makes the pictures, sound and video the code asks for and puts them into the files (assets.ts). */
+  assets?(files: BuildFiles, signal?: AbortSignal, onMaking?: (name: string) => void): Promise<{ files: BuildFiles; failures: string[] }>;
   check(files: BuildFiles, signal?: AbortSignal): Promise<CheckResult>;
   save(session: BuildSession): Promise<void>;
   onChange?(session: BuildSession): void;
@@ -346,7 +348,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const titles = steps.map((title) => title.trim()).filter(Boolean);
         if (!titles.length) { await keep({ status: 'needs_reader', question: 'No plan could be made from this request. Describe what should be built.' }); return session; }
         const plan: PlanStep[] = titles.map((title, index) => ({ id: 'step-' + index, title, status: index ? 'pending' : 'active' }));
-        await keep({ status: 'writing', skills, ...shared, plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
+        await keep({ status: 'writing', skills: [...new Set([...(session.skills ?? []), ...(skills ?? [])])].slice(0, 4), ...shared, plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
       } else if (session.status === 'writing' && session.parts) {
         const { files, report, whole, need } = await writeShares(session, deps, signal, (share) => keep({ files: { ...session.files, ...share } }));
         if (stopped()) continue;
@@ -380,8 +382,12 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ status: 'checking', files, plan, unapplied, notes: undefined, looked: undefined, written: undefined });
       } else if (session.status === 'checking') {
+        const media = await deps.assets?.(session.files, signal, (name) => { if (!stopped()) void keep({ writing: [name] }); });
+        if (stopped()) continue;
+        if (media && (media.files !== session.files || session.writing)) await keep({ files: media.files, writing: undefined });
         const { picture: _picture, ...ran } = await deps.check(session.files, signal);
         if (stopped()) continue;
+        if (media?.failures.length) ran.failures = [...media.failures, ...ran.failures];
         // A change that is not in the files is a failure even when what is there runs.
         const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
         if (session.reach?.length) check.unchecked = [...session.reach, ...check.unchecked];

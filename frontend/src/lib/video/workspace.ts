@@ -8,7 +8,7 @@ import type { EditRequest } from './edits';
 import { indexVideo, inspect, overviewSheets, sharedSheets } from './engine';
 import { describeVideo, mentionsVideo, sheetPlan, speechAnswer, VIDEO_INDEX_NAME } from './evidence';
 import { videoLimits } from './limits';
-import { keepPicture, keptPicture, pictureIndex, PICTURE_INDEX_NAME, wantsCodeRead, wantsNewMedia, wantsPictureEdit } from './pictures';
+import { aboutBuild, keepPicture, keptPicture, namesOwnComputer, pictureIndex, PICTURE_INDEX_NAME, wantsCodeRead, wantsNewMedia, wantsPictureEdit } from './pictures';
 import type { MakeRequest, VideoRequest } from './requests';
 import { designProject } from '@/lib/design/projects';
 import { createVideoSession, type VideoEntry } from './session';
@@ -163,8 +163,8 @@ export async function lookCloser(requests: readonly VideoRequest[], signal?: Abo
 /** An edit meant for each of its parts, as one edit per part. */
 export const apart = (edit: EditRequest): EditRequest[] => !edit.each || edit.parts.length < 2 ? [edit] : edit.parts.slice(0, 60).map((part, i) => ({ ...edit, each: false, parts: [part], name: edit.name.replace(/(\.\w+)$/, ` ${i + 1}$1`) }));
 
-/** Makes the files an answer asked for, one after another. One that fails is reported; the others are still made. */
-export async function makeFiles(edits: readonly MakeRequest[], onProgress?: (text: string) => void, signal?: AbortSignal): Promise<{ files: MadeCard[]; failed: string[] }> {
+/** Makes the files an answer asked for, one after another. One that fails is reported; the others are still made. `room` is the most bytes a sound or video may take. */
+export async function makeFiles(edits: readonly MakeRequest[], onProgress?: (text: string) => void, signal?: AbortSignal, room?: number): Promise<{ files: MadeCard[]; failed: string[] }> {
   const files: MadeCard[] = [], failed: string[] = [], earlier = new Map<string, File>(), spoken = new Map<string, readonly SpokenLine[]>();
   // A later request of the same answer may use a file made just before it, by its name.
   const fileOf = (id: string) => { const name = /^[VP]?@(.+)$/.exec(id)?.[1]; return name ? earlier.get(name.toLowerCase()) : videoSession.find(id)?.file ?? keptPicture(id); };
@@ -192,7 +192,7 @@ export async function makeFiles(edits: readonly MakeRequest[], onProgress?: (tex
       // The media code is large, so it is loaded only when something is made.
       const { makeFile } = await import('./render');
       keep(await makeFile(edit, {
-        signal, fileOf,
+        signal, fileOf, room,
         async cuesOf(id) {
           // What was read aloud here is known word for word and need not be listened to.
           const known = spoken.get(id.replace(/^V@/, '').toLowerCase());
@@ -239,12 +239,17 @@ export async function designAttachments(ids: readonly string[], message: string,
   return [list];
 }
 
-/** Lets the assistant make a video, picture or sound for a message that brings nothing with it. */
-export function newMediaAttachments(message: string): ChatAttachment[] {
-  if (!wantsNewMedia(message)) return [];
-  const list = textAttachment(PICTURE_INDEX_NAME, pictureIndex([]));
-  showCards(list, []);
-  return [list];
+/**
+ * Lets the assistant make a video, picture or sound for a message that brings nothing with it. `built` gives a picture of
+ * what this chat has built, for a video or poster about it.
+ */
+export async function newMediaAttachments(message: string, onComputer = false, built?: () => Promise<File | undefined>): Promise<ChatAttachment[]> {
+  if (!wantsNewMedia(message) || (onComputer && namesOwnComputer(message))) return [];
+  const shot = aboutBuild(message) ? await built?.().catch(() => undefined) : undefined;
+  const [seen] = shot ? await readyToSend([shot]) : [];
+  const list = textAttachment(PICTURE_INDEX_NAME, pictureIndex(shot && seen ? [{ id: keepPicture(shot), name: shot.name }] : []));
+  for (const one of seen ? [list, seen] : [list]) showCards(one, []);
+  return seen ? [list, seen] : [list];
 }
 
 /**

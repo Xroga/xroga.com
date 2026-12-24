@@ -8,6 +8,7 @@ import { codeAttachments, designAttachments, followUpVideoAttachments, newMediaA
 import ComputerCard from './ComputerCard';
 import ModeMenu, { ComputerButton } from './ModeMenu';
 import { computer } from '@/lib/computer/store';
+import { pictureOfChatBuild } from '@/lib/browserBuilder/buildPicture';
 import { VideoShelf } from './VideoShelf';
 import { ModelDownloadDialog } from './ModelDownloadDialog';
 import { isLocalChromeRequest, useWorkspaceBrowserOperator, WorkspaceBrowserProgress } from '@/components/browser/WorkspaceBrowserOperator';
@@ -354,7 +355,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
       setUploading(false);
     }
     // A video, picture or sound asked for out of nothing is made from words, colours and composed music. A guest is simply answered: an index counts as an upload, which needs an account.
-    if (!isGuest && !attachments?.length) { const list = newMediaAttachments(text); if (list.length) attachments = list; }
+    if (!isGuest && !attachments?.length) { const list = await newMediaAttachments(text, computer.state().connected, () => pictureOfChatBuild(messages)); if (list.length) attachments = list; }
 
     const hasAttach = Boolean(attachments?.length);
     const promptText =

@@ -187,7 +187,8 @@ async function meaning(prompt) {
   states.set(hidden.subarray(0, WIDE)); mask[0] = 1;
   for (let i = 1; i < LONG; i += 1) { const at = from + i - 1; if (at < n) { states.set(hidden.subarray(at * WIDE, (at + 1) * WIDE), i * WIDE); mask[i] = 1; } }
   out.dispose?.();
-  await let_go((await deviceOf()).memory >= 16 ? [...ready.keys()] : [...ready.keys()].filter(name => !name.includes('text_encoder')));
+  // Over a gigabyte that is not needed again until another description is read.
+  await let_go([...ready.keys()].filter(name => !name.includes('text_encoder')));
   said = { prompt, states, mask };
   return said;
 }
@@ -206,16 +207,20 @@ async function picture({ prompt, width, height, seed = 1, steps = 2, image, stre
     for (let i = 0; i < size; i += 1) latent[i] = Math.cos(t) * start[i] * SCALE * SIGMA + Math.sin(t) * latent[i];
   }
   const model = await session('picture', 'transformer/');
+  // A model that cannot be told which rows are empty gets only the rows with words; empty ones would drown them.
+  const words = model.inputNames.some(name => /mask/.test(name)) ? states : states.subarray(0, mask.filter(Boolean).length * WIDE);
   let clean = latent;
   for (let i = 0; i < times.length - 1; i += 1) {
     part(i + 1, times.length + 1, 'Drawing');
     const s = times[i], t = times[i + 1], scm = Math.sin(s) / (Math.cos(s) + Math.sin(s)), root = Math.sqrt(scm * scm + (1 - scm) ** 2), input = latent.map(value => value / SIGMA * root), feeds = {};
-    for (const name of model.inputNames) feeds[name] = /mask/.test(name) ? tensor(model, name, mask, [1, LONG]) : /encoder|caption/.test(name) ? tensor(model, name, states, [1, LONG, WIDE]) : /guidance/.test(name) ? tensor(model, name, [4.5 * 0.1], [1]) : /time/.test(name) ? tensor(model, name, [scm], [1]) : tensor(model, name, input, dims);
+    for (const name of model.inputNames) feeds[name] = /mask/.test(name) ? tensor(model, name, mask, [1, LONG]) : /encoder|caption/.test(name) ? tensor(model, name, words, [1, words.length / WIDE, WIDE]) : /guidance/.test(name) ? tensor(model, name, [4.5 * 0.1], [1]) : /time/.test(name) ? tensor(model, name, [scm], [1]) : tensor(model, name, input, dims);
     const guess = await numbers(Object.values(await model.run(feeds))[0]);
     clean = new Float32Array(size);
     for (let k = 0; k < size; k += 1) clean[k] = Math.cos(s) * latent[k] - Math.sin(s) * (((1 - 2 * scm) * input[k] + (1 - 2 * scm + 2 * scm * scm) * guess[k]) / root * SIGMA);
     latent = t ? clean.map(value => Math.cos(t) * value + Math.sin(t) * random() * SIGMA) : clean;
   }
+  // On most computers the graphics chip shares the ordinary memory, so each part goes before the next one comes.
+  await let_go();
   part(times.length, times.length + 1, 'Finishing');
   const decoder = await session('picture', 'vae_decoder'), name = decoder.inputNames[0], out = await numbers(Object.values(await decoder.run({ [name]: tensor(decoder, name, clean.map(value => value / SIGMA / SCALE), dims) }))[0]);
   return asImage(out, w * 32, h * 32, value => (value + 1) * 127.5);
@@ -439,6 +444,13 @@ async function code({ text, format = 'QRCode', strength }) {
   return { width: made.symbol.width, height: made.symbol.height, dots: Uint8Array.from(made.symbol.data, value => value < 128 ? 1 : 0) };
 }
 
+/** One tab at a time: models of two tabs together can fill the memory of the graphics chip and stop it. */
+async function alone(work) {
+  const now = await navigator.locks.request('xroga-local-ai', { ifAvailable: true }, async lock => lock && [await work()]);
+  if (now) return now[0];
+  tell({ step: 'work', part: 0, text: 'Waiting for another Xroga tab to finish' });
+  return navigator.locks.request('xroga-local-ai', work);
+}
 const TASKS = { picture, enlarge, fill, matte, objects, pose, pick, depth, speak, hear, speakers, stems, codes, code };
 let line = Promise.resolve();
 self.onmessage = ({ data: { id, task, input } }) => {
@@ -450,8 +462,11 @@ self.onmessage = ({ data: { id, task, input } }) => {
       if (task === 'missing') result = { bytes: await missing(input.tasks), device: await deviceOf() };
       else if (task === 'forget') { await let_go(); result = await caches.delete(STORE); }
       else {
-        await bring((NEEDS[task === 'picture' && input.image ? 'redraw' : task] ?? []));
-        result = await TASKS[task](input);
+        const work = async () => {
+          await bring((NEEDS[task === 'picture' && input.image ? 'redraw' : task] ?? []));
+          try { return await TASKS[task](input); } finally { if (task === 'picture') await let_go([...ready.keys()].filter(name => !/^(?:picture|redraw)\//.test(name))); }
+        };
+        result = task === 'codes' || task === 'code' || !navigator.locks ? await work() : await alone(work);
       }
       self.postMessage({ id, result });
     } catch (error) { self.postMessage({ id, error: error instanceof Error ? error.message : String(error) }); }

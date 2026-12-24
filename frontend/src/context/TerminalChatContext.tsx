@@ -114,6 +114,7 @@ import { buildIds, builds, lastBuildId } from '@/lib/browserBuilder/runner';
 import { registerBuildNote, FINISHED_BUILD } from '@/lib/browserBuilder/buildNotes';
 import { buildSummary } from '@/lib/browserBuilder/summary';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
+import { placeable } from '@/lib/browserBuilder/assets';
 import { attachedProject, isProject, projectSinceBuild, rememberProject } from '@/lib/uploadedProject';
 
 /** One line on an earlier build in this chat: what was asked for and which files it made. */
@@ -2737,6 +2738,8 @@ const stopRequestedRunIdRef =
       const displayPrompt =
         userPrompt ||
         (attachments?.length ? defaultImageAttachmentPrompt('') : '');
+      // The person's own files and those made in this chat, which a build can put into the app.
+      const mediaOfChat = () => placeable(messages.flatMap(message => [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])]), displayPrompt, attachedFiles(attachments).attachedFiles);
       lastTurnRef.current = { userMessageId, assistantId, text: displayPrompt };
       rememberProject(userMessageId, attachments);
       setMessages((m) => [
@@ -3037,7 +3040,7 @@ const stopRequestedRunIdRef =
             buildId: lastBuildId(buildChatRef.current),
             chat: buildIds(buildChatRef.current),
             repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,
-            given: givenWithBuild(history, undefined, describeBuild, displayPrompt),
+            given: givenWithBuild(history, undefined, describeBuild, displayPrompt, mediaOfChat()),
             onBuild: buildId => {
               built = '```xroga-build\n' + buildId + '\n```';
               builds.setOwner(session.user.id);
@@ -3227,7 +3230,7 @@ const startBrowserBuild = () => {
   // A later request in the same chat changes the product it is about; one for something separate starts on its own.
   void builds.start(buildId, displayPrompt, buildIds(buildChatRef.current),
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
-    givenWithBuild(history, stickyTargetRepo?.includes('/') ? attachments : attachments?.filter(file => !isProject(file)), describeBuild, displayPrompt),
+    givenWithBuild(history, stickyTargetRepo?.includes('/') ? attachments : attachments?.filter(file => !isProject(file)), describeBuild, displayPrompt, mediaOfChat()),
     attachedProject(attachments) ?? projectSinceBuild(messages));
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message

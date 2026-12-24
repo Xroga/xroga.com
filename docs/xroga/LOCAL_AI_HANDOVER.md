@@ -12,7 +12,7 @@ Chat answers ask for these through the same `xroga-video` block as media edits. 
 
 The runner is one Web Worker with its own header rule (`next.config.mjs`). It has no sign-in and only downloads pinned files, each large one checked by SHA-256. More than 250 MB, or more than 10 MB on a metered connection, is asked about first (`ModelDownloadDialog.tsx`). The 3D studio (`design/studio.ts`) is Xroga's own light tracer and needs no model.
 
-Builder: `xroga-code` (`browserBuilder/codeHelper.ts`) gives a built app its own QR codes.
+Builder: a build lists the media it wants in `xroga-assets.json` and gets each file as a module (`browserBuilder/assets.ts`, `assetMaker.ts`), up to about 1.1 MB each and 1.9 MB together. `xroga-code` (`browserBuilder/codeHelper.ts`) gives a built app its own QR codes.
 
 ## Models and their terms
 
@@ -31,3 +31,5 @@ Builder: `xroga-code` (`browserBuilder/codeHelper.ts`) gives a built app its own
 | Codes | zxing-wasm 3.1.9, shipped with the site | MIT (`public/local-ai/zxing-LICENSE.txt`) |
 
 Before release the owner should settle the Demucs file licence and show the Gemma and OpenRAIL limits in the product's terms.
+
+One tab runs models at a time (`navigator.locks`); another tab waits and says so. After a large download is agreed to, the browser is asked to keep it (`storage.persist`); a browser may refuse. The computer agent: `COMPUTER_AGENT_MEDIA_HANDOVER.md`.
