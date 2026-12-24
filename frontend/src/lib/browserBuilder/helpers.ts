@@ -653,18 +653,19 @@ export function withHelpers(files: BuildFiles): BuildFiles {
   let out = files;
   for (const [from, body] of Object.entries(files)) {
     if (!/\.(?:[cm]?[jt]sx?|html?)$/i.test(from)) continue;
-    const page = /\.html?$/i.test(from);
-    const asked = page ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|3d|motion|product|ai))\.js)["']/gi)
-      : body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|3d|motion|product|ai)))(?:\.js)?["']/g);
+    const html = /\.html?$/i.test(from);
+    // A page can load a library with src, or import it in a module script written into the page.
+    const asked = [...(html ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|3d|motion|product|ai))\.js)["']/gi) : []), ...body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|3d|motion|product|ai)))(?:\.js)?["']/g)];
     for (const match of asked) {
+      const page = html && match[0].startsWith('<');
       const spec = match[1]!, helper = HELPERS[match[2]!.toLowerCase()]!;
       const parts = spec.startsWith('@/') ? ['src'] : spec.startsWith('/') ? [] : from.split('/').slice(0, -1);
       for (const step of spec.replace(/^@\/|^\//, '').split('/')) { if (step === '..') parts.pop(); else if (step !== '.') parts.push(step); }
       const path = parts.join('/').replace(/\.js$/, '') + '.js';
       if (out[path] !== undefined) continue;
-      if (page && helper.needs) continue;
+      if (html && helper.needs) continue;
       const names = helper.names.join(', ');
-      const commonJs = !page && /\brequire\(\s*["']/.test(body) && !/^\s*import\s/m.test(body);
+      const commonJs = !html && /\brequire\(\s*["']/.test(body) && !/^\s*import\s/m.test(body);
       const tail = page ? `window.${helper.global} = { ${names} };\n` : commonJs ? `module.exports = { ${names} };\n` : `export { ${names} };\n`;
       const uses = Object.entries(helper.needs ?? {}).map(([name, [wanted]]) => (commonJs ? `const ${wanted} = require('${name}');\n` : `import ${wanted} from '${name}';\n`)).join('');
       out = { ...out, [path]: HEADER + uses + helper.body + tail };

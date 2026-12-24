@@ -109,3 +109,9 @@ test('both libraries are added to a build that asks for them', () => {
   assert.match(files['xroga-ai.js']!, /export \{[^}]*spendLimit/);
   assert.match(files['xroga-product.js']!, /export \{[^}]*versionFor/);
 });
+
+test('a page gets a library whether it is loaded by src or imported in the page', () => {
+  assert.match(withHelpers({ 'index.html': '<script type="module">import { openStage } from "./xroga-3d.js";</script>' })['xroga-3d.js']!, /export \{[^}]*openStage/);
+  assert.match(withHelpers({ 'index.html': '<script src="xroga-motion.js"></script>' })['xroga-motion.js']!, /window\.xrogaMotion = \{/);
+  assert.deepEqual(Object.keys(withHelpers({ 'index.html': '<p>from "./other.js"</p>' })), ['index.html']);
+});
