@@ -7,7 +7,7 @@ import { touching, type Touching } from './touching';
 export interface ModelPart { name: string; loaded: string; triangles: number; materials: string[]; size?: [number, number, number] }
 export interface ModelInfo {
   file: string;
-  kind: 'glb' | 'gltf' | 'stl' | 'obj' | 'ply' | '3mf';
+  kind: 'glb' | 'gltf' | 'stl' | 'obj' | 'ply' | '3mf' | 'fbx' | 'dae';
   /** The compression its shapes came in, when they were unpacked to be measured. */
   unpacked?: string;
   parts: ModelPart[];
@@ -20,6 +20,8 @@ export interface ModelInfo {
   size?: [number, number, number];
   skinned: boolean;
   extensions: string[];
+  /** Colour versions kept in the file itself. */
+  versions?: string[];
   /** Faults of the file itself, in words. */
   problems: string[];
   /** Whether its geometry could be read, and so be measured. */
@@ -100,6 +102,8 @@ function readGltf(json: Json, binary: Uint8Array | undefined, info: ModelInfo): 
   const problem = (text: string) => { if (!info.problems.includes(text) && info.problems.length < 30) info.problems.push(text); };
   const nodes = list('nodes'), meshes = list('meshes'), accessors = list('accessors'), views = list('bufferViews'), materials = list('materials');
   if (!/^2\./.test(String(json.asset?.version ?? ''))) problem('It does not say it is glTF 2.0, so some programs refuse it.');
+  const kept = (json.extensions as { KHR_materials_variants?: { variants?: Array<{ name?: unknown }> } } | undefined)?.KHR_materials_variants?.variants;
+  if (Array.isArray(kept) && kept.length) info.versions = kept.slice(0, 200).map((one) => String(one?.name ?? ''));
   info.extensions = Array.isArray(json.extensionsRequired) ? json.extensionsRequired as string[] : [];
   const elsewhere: string[] = [];
   const buffers = list('buffers').map((buffer, index) => {
@@ -300,7 +304,7 @@ const some = (names: readonly string[], most = 12) => names.slice(0, most).map((
 
 /** What was found, as evidence for the answer: facts, and what each one means and does not mean. */
 export function describeModel(info: ModelInfo): string {
-  const metres = /^(?:glb|gltf|3mf)$/.test(info.kind), long = (value: number) => (metres ? amount(value) : `${+value.toFixed(3)} units`);
+  const metres = /^(?:glb|gltf|3mf|fbx|dae)$/.test(info.kind), long = (value: number) => (metres ? amount(value) : `${+value.toFixed(3)} units`);
   const lines = [`3D model ${info.file}, read and measured on the person’s own computer.`,
     `${info.parts.length} ${info.parts.length === 1 ? 'part' : 'parts'}, ${info.triangles.toLocaleString('en')} triangles${info.size ? `, ${info.size.map(long).join(' × ')} (width × ${info.kind === 'stl' ? 'depth × height' : 'height × depth'})` : ''}.`];
   if (info.unpacked) lines.push(`Its shapes came compressed (${info.unpacked}) and were unpacked, so these are the real ones.`);
@@ -323,6 +327,7 @@ export function describeModel(info: ModelInfo): string {
   if (info.materials.length) lines.push(`Materials: ${info.materials.slice(0, 80).map((item) => `${item.name}${item.color ? ` ${item.color}` : ''}${item.textured ? ' (picture)' : ''}`).join(', ')}.`);
   if (info.textures.length) lines.push(`Pictures: ${info.textures.slice(0, 40).map((item) => `${item.name}${item.size ? ` ${item.size.join('×')}` : ''}${item.bytes ? `, ${Math.ceil(item.bytes / 1024)} KB` : ''}`).join('; ')}.`);
   if (info.animations.length) lines.push(`Animations: ${info.animations.map((item) => `${item.name} (${+item.seconds.toFixed(2)} s)`).join(', ')}.`);
+  if (info.versions?.length) lines.push(`Colour versions inside the model: ${info.versions.join(', ')} (versions(gltf) from ./xroga-3d.js shows them).`);
   if (info.skinned) lines.push('It has a skeleton, so it can be posed.');
   lines.push('This was measured from the file. How it looks was not seen: say so if asked about its looks.');
   return lines.join('\n');

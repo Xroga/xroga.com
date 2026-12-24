@@ -2,30 +2,36 @@
 import { saveModel, type OpenModel } from './glb';
 import { ModelFileError, type Json } from './modelFile';
 
-export interface Shape { name: string; positions: Float32Array; index?: Uint32Array; /** Red, green, blue and cover of each corner, 0 to 255. */ colors?: Uint8Array; /** One colour for the whole shape, as #rrggbb. */ paint?: string; /** Where it stands: a column-wise 4 × 4 table. */ at?: number[] }
+export interface Shape { name: string; positions: Float32Array; index?: Uint32Array; /** Red, green, blue and cover of each corner, 0 to 255. */ colors?: Uint8Array; /** One colour for the whole shape, as #rrggbb. */ paint?: string; /** Where it stands: a column-wise 4 × 4 table. */ at?: number[]; normals?: Float32Array; /** Where a picture lies on it. */ uv?: Float32Array; picture?: { bytes: Uint8Array; mime: string }; /** The name of its material. */ look?: string; /** How much it hides what is behind, 0 to 1. */ cover?: number }
 
 /** Shapes as one GLB. `turn` places everything: 3D printing files count in millimetres and call z up. */
 export function toGlb(shapes: readonly Shape[], turn?: number[]): Uint8Array {
-  const model: OpenModel = { json: { asset: { version: '2.0', generator: 'Xroga' } }, views: [], blocks: [] }, accessors: Json[] = [], meshes: Json[] = [], materials: Json[] = [], nodes: Json[] = [], known = new Map<Float32Array, number>(), paints = new Map<string, number>();
+  const model: OpenModel = { json: { asset: { version: '2.0', generator: 'Xroga' } }, views: [], blocks: [] }, accessors: Json[] = [], meshes: Json[] = [], materials: Json[] = [], nodes: Json[] = [], known = new Map<Float32Array, { attributes: Record<string, number>; indices: Json; meshes: Map<string, number> }>(), paints = new Map<string, number>();
   const put = (data: ArrayBufferView, said: Json, target: number) => { model.views.push({ target }); model.blocks.push(new Uint8Array(data.buffer as ArrayBuffer, data.byteOffset, data.byteLength)); return accessors.push({ ...said, bufferView: model.blocks.length - 1 }) - 1; };
   const light = (hex: string) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const images: Json[] = [], textures: Json[] = [], drawnAs = new Map<Uint8Array, number>();
+  const picture = ({ bytes, mime }: { bytes: Uint8Array; mime: string }) => { if (!drawnAs.has(bytes)) { model.views.push({}); model.blocks.push(bytes); images.push({ mimeType: mime, bufferView: model.blocks.length - 1 }); drawnAs.set(bytes, textures.push({ source: images.length - 1 }) - 1); } return drawnAs.get(bytes)!; };
   for (const shape of shapes) {
-    let mesh = known.get(shape.positions);
-    if (mesh === undefined) {
+    const paint = shape.paint ?? '#b9bcc2', drawn = shape.uv && shape.picture, looks = `${shape.look ?? ''}|${paint}|${shape.cover ?? 1}|${drawn ? picture(drawn) : ''}`;
+    let held = known.get(shape.positions);
+    if (!held) {
       const count = shape.positions.length / 3, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
       shape.positions.forEach((v, i) => { min[i % 3] = Math.min(min[i % 3]!, v); max[i % 3] = Math.max(max[i % 3]!, v); });
       const attributes: Record<string, number> = { POSITION: put(shape.positions, { componentType: 5126, count, type: 'VEC3', min, max }, 34962) };
+      if (shape.normals) attributes.NORMAL = put(shape.normals, { componentType: 5126, count, type: 'VEC3' }, 34962);
+      if (shape.uv) attributes.TEXCOORD_0 = put(shape.uv, { componentType: 5126, count, type: 'VEC2' }, 34962);
       if (shape.colors) attributes.COLOR_0 = put(shape.colors, { componentType: 5121, normalized: true, count, type: 'VEC4' }, 34962);
-      const paint = shape.paint ?? '#b9bcc2';
-      if (!paints.has(paint)) paints.set(paint, materials.push({ name: `Colour ${paint}`, pbrMetallicRoughness: { baseColorFactor: [...(shape.colors ? [1, 1, 1] : light(paint)), 1], metallicFactor: 0, roughnessFactor: 0.7 }, doubleSided: true }) - 1);
       const index = shape.index && (count < 65_535 ? Uint16Array.from(shape.index) : shape.index);
-      mesh = meshes.push({ name: shape.name, primitives: [{ attributes, material: paints.get(paint), ...(index ? { indices: put(index, { componentType: count < 65_535 ? 5123 : 5125, count: index.length, type: 'SCALAR' }, 34963) } : {}) }] }) - 1;
-      known.set(shape.positions, mesh);
+      known.set(shape.positions, held = { attributes, indices: index ? { indices: put(index, { componentType: count < 65_535 ? 5123 : 5125, count: index.length, type: 'SCALAR' }, 34963) } : {}, meshes: new Map() });
     }
+    if (!paints.has(looks)) paints.set(looks, materials.push({ name: shape.look ?? `Colour ${paint}`, ...(shape.cover !== undefined ? { alphaMode: 'BLEND' } : {}), pbrMetallicRoughness: { ...(drawn ? { baseColorTexture: { index: picture(drawn) } } : {}), baseColorFactor: [...(shape.colors ? [1, 1, 1] : light(paint)), shape.cover ?? 1], metallicFactor: 0, roughnessFactor: 0.7 }, doubleSided: true }) - 1);
+    // The same shape in another colour is stored once and painted twice.
+    let mesh = held.meshes.get(looks);
+    if (mesh === undefined) held.meshes.set(looks, mesh = meshes.push({ name: shape.name, primitives: [{ attributes: held.attributes, material: paints.get(looks), ...held.indices }] }) - 1);
     nodes.push({ name: shape.name, mesh, ...(shape.at ? { matrix: shape.at } : {}) });
   }
   const roots = turn ? [nodes.push({ name: 'Model', matrix: turn, children: nodes.map((_, i) => i) }) - 1] : nodes.map((_, i) => i);
-  Object.assign(model.json, { scene: 0, scenes: [{ nodes: roots }], nodes, meshes, materials, accessors });
+  Object.assign(model.json, { scene: 0, scenes: [{ nodes: roots }], nodes, meshes, materials, accessors, ...(images.length ? { images, textures } : {}) });
   return saveModel(model);
 }
 

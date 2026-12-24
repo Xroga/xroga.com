@@ -94,6 +94,11 @@ const BY_NAME: ReadonlyArray<[RegExp, string]> = [[/^(?:date.?of.?birth|dob|birt
 
 const ADDRESS = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?!$)|$)){4}$|^(?=.*:.*:)[0-9a-f:]{6,39}$/i;
 
+/** A person's name in a note, told by the words that lead to one. A sign that names stand there, not a list of them. */
+const PERSON = /(?:[Mm]y name is|[Mm]e llamo|[Mm]i nombre es|[Mm]eu nome é|[Mm]i chiamo|[Jj]e m['’]appelle|[Mm]ein Name ist|[Ii]ch hei(?:ß|ss)e)\s+\p{Lu}\p{L}+|(?<![\p{L}.])(?:Mr|Mrs|Ms|Mx|Dr|Herrn?|Frau|Sra?|Mme|Mlle|Shri|Smt)\.?\s+\p{Lu}\p{Ll}+(?![\p{L}])|(?<!\p{L})(?:[Ss]poke (?:to|with)|[Cc]alled by|[Rr]egards,?|[Ss]incerely,?|[Dd]ear|[Ss]igned(?: by)?|[Pp]atient|[Cc]ontact)\s+(?!Sir|Madam|Customer|Team|Support|All|Service|Hiring|Valued)\p{Lu}\p{Ll}+\s+(?!Team|Support|Service|Department|Customer|Office)\p{Lu}\p{Ll}+/u;
+/** A street with its number, as it is written in several languages. */
+const STREET = /(?<![\p{L}\d])\d{1,5}[A-Za-z]?\s+(?:\p{Lu}[\p{L}'’.-]*\s+){1,4}(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Dr|Boulevard|Blvd|Court|Ct|Crescent|Terrace|Parkway|Pkwy|Highway|Hwy|Marg|Nagar)(?![\p{L}])|(?<!\p{L})\p{Lu}[\p{L}-]*(?:straße|strasse|str\.|weg|platz|gasse|allee|straat|gatan)\s+\d{1,4}(?!\d)|(?<!\d)\d{1,4}(?:\s?(?:bis|ter))?,?\s+(?:rue|avenue|boulevard|chemin|impasse)\s+(?:d[eu]s?\s+(?:la\s+|l['’])?)?\p{Lu}|(?<!\p{L})(?:Calle|Avenida|Carrera|Rua|Via|Viale|Piazza|Corso)\s+(?:d[aeio]s?\s+)?\p{Lu}\p{L}+(?:\s+\p{L}+){0,3},?\s+(?:n[.ºo°]*\s*)?\d{1,4}(?!\d)/u;
+
 /** A real card starts and ends where its brand says; ten in a hundred long numbers pass the check digit alone. */
 const CARD_BRAND = /^(?:4\d{12}(?:\d{3}){0,2}|5[1-5]\d{14}|2(?:22[1-9]|2[3-9]\d|[3-6]\d\d|7[01]\d|720)\d{12}|3[47]\d{13}|3(?:0[0-5]|[68]\d)\d{11}|6(?:011|5\d\d|4[4-9]\d)\d{12}|35\d{14}|62\d{14,17})$/;
 /** Private numbers inside a note or a comment: only forms that nothing else is written in, or whose check digits are right. */
@@ -153,15 +158,16 @@ export function personalColumns(columns: readonly string[], rows: ReadonlyArray<
     if (kind) { found.push({ column, name, what: kind.what, grave: true }); return; }
     // One private number in one note of thousands is still one too many, so here every row is read.
     const inside = new Set<string>();
-    let mails = false;
-    for (const row of rows) { const value = row[column]; if (typeof value !== 'string' || value.length < 11) continue; coverText(value, inside); if (!mails && value.includes('@') && /\s/.test(value.trim())) mails = /(?:^|[\s<(:;,])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/i.test(value); }
+    let mails = false, people = false, streets = false;
+    for (const row of rows) { const value = row[column]; if (typeof value !== 'string' || value.length < 11) continue; coverText(value, inside); if (!mails && value.includes('@') && /\s/.test(value.trim())) mails = /(?:^|[\s<(:;,])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/i.test(value); if (!people) people = PERSON.test(value); if (!streets) streets = STREET.test(value); }
     if (inside.size) { found.push({ column, name, what: `${[...inside].join(', ')} inside the text`, grave: true, inText: true }); return; }
     if (share((value) => EMAIL.test(value)) >= MOST) { found.push({ column, name, what: 'email addresses', grave: false }); return; }
     if (/phone|mobile|cell|whatsapp|\btel\b|contact.?(?:no|num)/i.test(name.replace(/_/g, ' ')) && share((value) => PHONE.test(value)) >= MOST) { found.push({ column, name, what: 'phone numbers', grave: false }); return; }
     const named = BY_NAME.find(([pattern]) => pattern.test(name.replace(/_/g, ' ')));
     if (named) { found.push({ column, name, what: named[1], grave: false }); return; }
     if (share((value) => ADDRESS.test(value)) >= MOST) { found.push({ column, name, what: 'internet addresses of people’s devices', grave: false }); return; }
-    if (mails) found.push({ column, name, what: 'email addresses inside the text', grave: false });
+    const told = [mails && 'email addresses', people && 'names of people', streets && 'street addresses'].filter(Boolean);
+    if (told.length) found.push({ column, name, what: `${told.join(', ')} inside the text`, grave: false });
   });
   return found;
 }

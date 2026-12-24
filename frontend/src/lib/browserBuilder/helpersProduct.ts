@@ -73,18 +73,22 @@ function splitIsRight(versions, planned) {
  * amount per person. options: { kind: 'share' | 'amount', planned: { control: 1, blue: 1 }, least: people each version needs, sure: 0.95 }.
  * Gives for each: rate, change (0.12 is 12 % more), low and high (between which the true change lies with 95 % chance), better (the chance that it beats the
  * first) and a plain verdict. Nothing is called a winner before enough people were counted or when the split is wrong.
+ * Without anytime the result may be read once, at the end that was planned. With anytime: true it may be looked at every day and stopped as soon as it is
+ * clear: the range is wider, so that looking often makes no false winner. expect: how many people you think the whole test will have.
  */
 function compareVersions(versions, options) {
-  const o = options || {}, amount = o.kind === 'amount', least = o.least || 100, sure = o.sure || 0.95, split = splitIsRight(versions, o.planned);
+  const o = options || {}, amount = o.kind === 'amount', least = o.least || 100, sure = o.sure || 0.95, split = splitIsRight(versions, o.planned), risk = 1 - sure;
+  // A range that is right at every moment at once (a confidence sequence), narrowest near the size that was expected.
+  const wide = (n) => { if (!o.anytime) return 1.96; const w = -2 * Math.log(risk), r = (w + Math.log(w + 1)) / Math.max(1, o.expect || least * 4), k = n * r + 1; return Math.sqrt(((2 * k) / (n * r)) * Math.log(Math.sqrt(k) / risk)); };
   const about = (v) => { const n = v.people || 0, mean = n ? (amount ? v.sum : v.hits) / n : 0, spread = n > 1 ? (amount ? Math.max(0, (v.squares - n * mean * mean) / (n - 1)) : mean * (1 - mean)) : 0; return { n, mean, error: n ? spread / n : 0 }; };
   const base = about(versions[0]), compared = versions.slice(1).map((v) => {
     const it = about(v), out = { name: v.name, people: it.n, rate: it.mean };
     const few = Math.min(it.n, base.n) < least || (!amount && Math.min(v.hits, versions[0].hits) < 5);
     if (!base.mean || !(it.error + base.error)) return Object.assign(out, { change: null, low: null, high: null, better: null, verdict: 'too early', why: base.mean ? 'Everyone did the same so far.' : 'Nobody in the first version reached the goal yet.' });
     // The change as a share of the first version, with the doubt of both numbers in it.
-    const change = (it.mean - base.mean) / base.mean, error = Math.sqrt(it.error / base.mean ** 2 + (base.error * it.mean ** 2) / base.mean ** 4), better = below(change / error);
-    const verdict = !split.right ? 'split is wrong' : few ? 'too early' : better >= sure ? 'better' : better <= 1 - sure ? 'worse' : 'no clear difference';
-    return Object.assign(out, { change, low: change - 1.96 * error, high: change + 1.96 * error, better, verdict });
+    const change = (it.mean - base.mean) / base.mean, error = Math.sqrt(it.error / base.mean ** 2 + (base.error * it.mean ** 2) / base.mean ** 4), better = below(change / error), reach = wide(it.n + base.n) * error, clear = o.anytime ? (change - reach > 0 ? 1 : change + reach < 0 ? -1 : 0) : better >= sure ? 1 : better <= risk ? -1 : 0;
+    const verdict = !split.right ? 'split is wrong' : few ? 'too early' : clear > 0 ? 'better' : clear < 0 ? 'worse' : 'no clear difference';
+    return Object.assign(out, { change, low: change - reach, high: change + reach, better, verdict });
   });
   return { first: { name: versions[0].name, people: base.n, rate: base.mean }, compared, split, ready: split.right && compared.every((v) => v.verdict !== 'too early') };
 }
@@ -93,6 +97,57 @@ function compareVersions(versions, options) {
 function peopleNeeded(rate, change, versions) { const moved = rate * change; return Math.ceil(((16 * rate * (1 - rate)) / (moved * moved)) * Math.max(1, Math.sqrt((versions || 2) - 1))); }
 /** Days until that many were counted, in whole weeks, because weekdays and weekends differ. */
 function daysNeeded(people, perDay, versions) { return Math.max(7, Math.ceil((people * (versions || 2)) / Math.max(1, perDay) / 7) * 7); }
+
+/** The number of the day, week (from Monday) or month in which something happened, in a time zone such as 'Asia/Karachi'. */
+const zones = new Map();
+function periodOf(at, by, zone) {
+  let days;
+  if (zone) { if (!zones.has(zone)) zones.set(zone, new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' })); const [y, m, d] = zones.get(zone).format(at).split('-').map(Number); days = Date.UTC(y, m - 1, d) / 864e5; } else days = Math.floor(at / 864e5);
+  if (by === 'month') { const d = new Date(days * 864e5); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+  return by === 'day' ? days : Math.floor((days + 3) / 7);
+}
+const startOf = (n, by) => (by === 'month' ? new Date(Date.UTC(Math.floor(n / 12), n % 12, 1)) : new Date((by === 'day' ? n : n * 7 - 3) * 864e5)).toISOString().slice(0, 10);
+const timeOf = (v) => (v instanceof Date ? v.getTime() : typeof v === 'number' ? v : Date.parse(v));
+/**
+ * Who is new, who stayed, who came back after a pause and who stopped, period by period. events: { person, at }. options: { by: 'day', 'week' or 'month', zone,
+ * made: (person) => when the account began, now }. A person is new in the period the account began, or else the first one seen here, so give made when older events are missing.
+ * Gives [{ start, new, stayed, back, active, stopped, open }]: stopped were active in the period before and not in this one; open marks the period that is not over yet.
+ */
+function comeAndGo(events, options) {
+  const o = options || {}, by = o.by || 'week', people = new Map(), rows = new Map(), now = periodOf(timeOf(o.now === undefined ? Date.now() : o.now), by, o.zone);
+  events.forEach((e) => { const at = timeOf(e.at); if (isNaN(at) || e.person === undefined || e.person === null) return; const n = periodOf(at, by, o.zone); if (n > now) return; if (!people.has(e.person)) people.set(e.person, new Set()); people.get(e.person).add(n); });
+  const all = Array.from(people.values()).flatMap((set) => Array.from(set)), first = all.reduce((a, b) => Math.min(a, b), Infinity), last = all.length ? now : -Infinity;
+  if (last - first > 5000) throw new Error('The dates lie too far apart for this step. Use a longer one.');
+  for (let n = first; n <= last; n++) rows.set(n, { start: startOf(n, by), new: 0, stayed: 0, back: 0, active: 0, stopped: 0, open: n === now });
+  people.forEach((set, person) => { const seen = Array.from(set).sort((a, b) => a - b), made = o.made ? timeOf(o.made(person)) : NaN, born = isNaN(made) ? seen[0] : periodOf(made, by, o.zone); seen.forEach((n) => { const row = rows.get(n); row.active++; if (n === born) row.new++; else if (set.has(n - 1)) row.stayed++; else row.back++; if (rows.has(n + 1) && !set.has(n + 1)) rows.get(n + 1).stopped++; }); });
+  return Array.from(rows.values());
+}
+/**
+ * The ways people take through a product. events: { person, at, name }. options: { from: the step to start at, to: the step to end at, steps: 6, pause: milliseconds without a step
+ * after which a new visit begins (30 minutes), most: 20, same: (name) => a shorter name for pages that belong together }. The same step twice running counts once.
+ * Gives { ways: [{ steps, people, times }], links: [{ step, from, to, times }] for a flow picture, visits, reached: visits that got to the end }.
+ */
+function waysThrough(events, options) {
+  const o = options || {}, pause = o.pause || 18e5, most = o.steps || 6, people = new Map(), ways = new Map(), links = new Map();
+  let visits = 0, reached = 0;
+  events.forEach((e) => { const at = timeOf(e.at); if (isNaN(at) || e.person === undefined || e.person === null) return; if (!people.has(e.person)) people.set(e.person, []); people.get(e.person).push({ at, name: String(o.same ? o.same(e.name) : e.name) }); });
+  const take = (person, names) => {
+    const begin = o.from === undefined ? 0 : names.indexOf(o.from);
+    if (begin < 0 || !names.length) return;
+    visits++;
+    let steps = names.slice(begin);
+    const end = o.to === undefined ? -1 : steps.indexOf(o.to);
+    if (o.to !== undefined) { if (end < 0) return; reached++; steps = steps.slice(0, end + 1); }
+    // A long way keeps its end, which is what was asked for.
+    if (steps.length > most) steps = o.to === undefined ? steps.slice(0, most) : steps.slice(0, most - 2).concat('\u2026', o.to);
+    const key = JSON.stringify(steps);
+    if (!ways.has(key)) ways.set(key, { steps, people: new Set(), times: 0 });
+    ways.get(key).times++; ways.get(key).people.add(person);
+    steps.slice(1).forEach((to, i) => { const link = JSON.stringify([i, steps[i], to]); links.set(link, (links.get(link) || 0) + 1); });
+  };
+  people.forEach((list, person) => { list.sort((a, b) => a.at - b.at); let visit = [], last = -Infinity; list.forEach((e) => { if (e.at - last > pause) { take(person, visit); visit = []; } last = e.at; if (visit[visit.length - 1] !== e.name) visit.push(e.name); }); take(person, visit); });
+  return { ways: Array.from(ways.values(), (w) => ({ steps: w.steps, people: w.people.size, times: w.times })).sort((a, b) => b.people - a.people || b.times - a.times).slice(0, o.most || 20), links: Array.from(links, ([key, times]) => { const [step, from, to] = JSON.parse(key); return { step, from, to, times }; }).sort((a, b) => a.step - b.step || b.times - a.times), visits, reached: o.to === undefined ? null : reached };
+}
 
 /** What makes two errors the same: the kind, the text without its ids, numbers and addresses, and the first places in your own code. */
 function errorKey(error) {
@@ -125,4 +180,4 @@ function surveyScore(answers, kind, asked) {
 }
 `;
 
-export const XROGA_PRODUCT = { body: PRODUCT, names: ['shareOf', 'versionFor', 'isOn', 'countTest', 'splitIsRight', 'compareVersions', 'peopleNeeded', 'daysNeeded', 'errorKey', 'groupErrors', 'surveyScore'], global: 'xrogaProduct' } as const;
+export const XROGA_PRODUCT = { body: PRODUCT, names: ['shareOf', 'versionFor', 'isOn', 'countTest', 'splitIsRight', 'compareVersions', 'peopleNeeded', 'daysNeeded', 'comeAndGo', 'waysThrough', 'errorKey', 'groupErrors', 'surveyScore'], global: 'xrogaProduct' } as const;

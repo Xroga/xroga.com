@@ -4,7 +4,7 @@
  */
 import type { BuildFiles } from './loop';
 import { wrongModelNames } from '../model3d/modelModule';
-import { newWeakSpots } from '../../../../backend/src/ai/weakSpots';
+import { newPastedSql, newWeakSpots } from '../../../../backend/src/ai/weakSpots';
 
 /** The server's list is backend/src/security/secretRules.ts; secretSamples.json beside it holds both to the same samples. */
 const SECRETS = new RegExp('(?<![A-Za-z0-9_])(?:' + [
@@ -125,27 +125,6 @@ function missingExports(files: BuildFiles, base: BuildFiles): string[] {
   return problems;
 }
 
-/** A database call whose statement is written right there, in any of the three quoting styles. */
-const SQL_CALL = /(?:\.|->|::|\b)(?:query|execute|executemany|exec|prepare|raw|rawQuery|all|get|run|\$queryRawUnsafe|\$executeRawUnsafe|mysqli_query|pg_query)\s*\(\s*(?:\$\w+\s*,\s*)?(f?)(`|"|')((?:\\.|(?!\2)[\s\S])*)\2(\s*[+.]\s*(?=[$\w]))?/g;
-const STATEMENT = /^\s*(?:select|insert\s+into|update|delete\s+from|with)\b/i;
-
-/**
- * A value pasted into a SQL statement instead of passed beside it, which lets anyone who types into a form read or
- * change the database (Appsmith generates its queries this way; a built app must not). Only a value position counts:
- * inside quotes, or straight after a comparison. Placeholders, lists of placeholders and tagged sql templates are fine.
- */
-function pastedIntoSql(body: string): number {
-  let count = 0;
-  for (const [, python, quote, text = '', joined] of bare(body).matchAll(SQL_CALL)) {
-    if (!STATEMENT.test(text)) continue;
-    const value = quote === '`' ? /(?:'%?|=|<|>|\blike)\s*\$\{/i
-      : python ? /(?:'%?|=|<|>|\blike)\s*\{(?!\{)/i
-        : quote === '"' ? /(?:'%?|=|<|>|\blike)\s*\{?\$[A-Za-z_]/i : undefined;
-    if (value?.test(text) || (joined && /(?:'%?|=|<|>|\blike)\s*$/i.test(text))) count += 1;
-  }
-  return count;
-}
-
 /** A setting whose name says it is secret, given a prefix that puts it in the page anyone can read (Infisical's rule). */
 const PUBLIC_SECRET = /\b(?:NEXT_PUBLIC|VITE|REACT_APP|EXPO_PUBLIC|PUBLIC)_\w*(?:SECRET|PRIVATE|SERVICE_ROLE|PASSWORD)\w*/;
 const plainSql = (text: string) => text.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -163,7 +142,7 @@ export function dataWarnings(files: BuildFiles, base: BuildFiles = {}): string[]
 }
 
 export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string[] {
-  const problems: string[] = [...missingRouter(files), ...missingExports(files, base), ...wrongModelNames(files, base), ...newWeakSpots(files, base)];
+  const problems: string[] = [...missingRouter(files), ...missingExports(files, base), ...wrongModelNames(files, base), ...newWeakSpots(files, base), ...newPastedSql(files, base)];
   for (const [name, body] of Object.entries(files)) {
     if (body === base[name]) continue;
     if (/\.json$/i.test(name) && !/(^|\/)(tsconfig|jsconfig)[^/]*\.json$|(^|\/)\.vscode\//i.test(name)) {
@@ -182,9 +161,6 @@ export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string
     // Lighthouse's first mobile audit: without this tag a phone shows the page zoomed out.
     if (/\.html?$/i.test(name) && /<head[\s>]/i.test(body) && /<body[\s>]/i.test(body) && !/<meta[^>]+name\s*=\s*["']?viewport/i.test(body)
       && base[name] === undefined) problems.push(`${name} has no viewport tag, so phones show it zoomed out. Add one to its head.`);
-    if (/\.(?:tsx|ts|jsx|js|mjs|py|php)$/i.test(name) && pastedIntoSql(body) > pastedIntoSql(base[name] ?? '')) {
-      problems.push(`${name} builds a SQL statement by pasting a value into the text, so anyone could change the query. Pass values as query parameters (placeholders), and choose column or table names from a fixed list.`);
-    }
     if (/\.sql$/i.test(name) && count(body, NEEDS_DEFAULT) > count(base[name] ?? '', NEEDS_DEFAULT) && /\balter\s+table\b/i.test(body)) {
       problems.push(`${name} adds a required column with no default, which fails on a table that already has rows. Give it a default.`);
     }

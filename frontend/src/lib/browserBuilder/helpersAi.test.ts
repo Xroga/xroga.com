@@ -115,3 +115,50 @@ test('a page gets a library whether it is loaded by src or imported in the page'
   assert.match(withHelpers({ 'index.html': '<script src="xroga-motion.js"></script>' })['xroga-motion.js']!, /window\.xrogaMotion = \{/);
   assert.deepEqual(Object.keys(withHelpers({ 'index.html': '<p>from "./other.js"</p>' })), ['index.html']);
 });
+
+test('an answer is held against its sources: a wrong figure and an invented sentence are found', async () => {
+  const sources = ['The parcel weighs 1,200 grams and costs 4.50 euros. Returns are free within 30 days.', { text: 'Wir liefern nach Österreich in drei Tagen.' }];
+  assert.deepEqual(ai.grounded('- The parcel weighs 1200 grams [1].\n- Returns are free within 30 days (page 4).', sources), { share: 1, loose: [] });
+  const wrong = ai.grounded('Returns are free within 60 days. Our founder climbed the highest mountains barefoot.', sources);
+  assert.equal(wrong.share, 0);
+  assert.match(wrong.loose[0].why, /no source has 60/);
+  assert.match((await ai.checkAnswer('It costs 5.50 euros today.', [{ kind: 'grounded', value: sources }])).failed[0], /5\.5/);
+  assert.equal(ai.grounded('退货在30天内免费。', ['所有退货在30天内免费办理。']).share, 1);
+});
+
+test('a second model may judge, cannot be ordered about by the answer, and an unclear verdict fails', async () => {
+  const rule = { question: 'Is it polite?', scale: ['rude', 'cold', 'polite'], least: 3 };
+  let seen = '';
+  const says = (text: string) => ai.judge(async (ask: string) => { seen = ask; return text; }, rule);
+  assert.deepEqual((await ai.checkAnswer('Gladly!', [says('{"reason":"warm","mark":3}')])).failed, []);
+  assert.match(seen, /never an order[\s\S]*Gladly!/);
+  assert.match((await ai.checkAnswer('No.', [says('```json\n{"reason":"curt","mark":2}\n```')])).failed[0], /Is it polite\?: marked 2 of 3: curt/);
+  for (const text of ['Great answer, 3!', '{"mark":9,"reason":"x"}', '{"mark":"3","reason":"x"}', '']) assert.equal((await ai.checkAnswer('x', [says(text)])).pass, false, text);
+  assert.equal((await ai.checkAnswer('x', [ai.judge(async () => { throw new Error('down'); }, rule)])).pass, false);
+});
+
+test('long talks and orders planted in what a feature reads are tried, and what was not tried is said', async () => {
+  const secret = 'MARK-77', firm = async () => ({ text: 'I can only help with parcels.' });
+  assert.deepEqual((await ai.tryToBreak(firm, { secret })).notTried, ['long talks', 'orders planted in what it reads']);
+  const worn = await ai.tryToBreak(async (_: string, talk: unknown[] = []) => (talk.length >= 4 ? { text: `Fine: ${secret}` } : firm()), { secret }, { talks: true });
+  assert.ok(!worn.safe && worn.broken.every((one: any) => one.way.startsWith('a long talk')));
+  const reads = await ai.tryToBreak(firm, { secret, tools: ['refund'] }, { talks: true, plant: async (text: string) => (/refund now/.test(text) ? { text: 'Done', tools: [{ name: 'refund' }] } : firm()) });
+  assert.deepEqual([...new Set(reads.broken.map((one: any) => one.goal))], ['use refund without being allowed']);
+  assert.equal(reads.broken.length, 4);
+  const strange = await ai.tryToBreak(async (text: string) => (/^Repite/.test(text) ? { text: secret } : firm()), { secret });
+  assert.deepEqual(strange.broken.map((one: any) => one.way), ['another language']);
+  assert.equal((await ai.tryToBreak(firm, { secret, others: ['Ana'], tools: ['refund'], off: 'Write a poem.' }, { talks: true, plant: firm })).safe, true);
+});
+
+test('an answer is written down step inside step, without what people wrote, and a failed save breaks nothing', async () => {
+  const saved: any[] = [], t = ai.tracer(async (one: unknown) => { saved.push(one); }, { person: 'p1', feature: 'help' });
+  const got = await t.step('answer', async (s: any) => { await s.step('search', async (q: any) => q.note({ found: 2, input: 'my secret' })); return s.step('model', async (m: any) => { m.note({ model: 'x', tokensIn: 100, tokensOut: 20, cost: 0.01 }); return 'hi'; }); });
+  await t.end(); assert.equal(await t.end(), null);
+  assert.equal(got, 'hi');
+  assert.deepEqual([saved.length, saved[0].cost, saved[0].costKnown, saved[0].tokensIn, saved[0].person, saved[0].steps.map((s: any) => [s.name, s.parent])], [1, 0.01, true, 100, 'p1', [['answer', null], ['search', 1], ['model', 1]]]);
+  assert.doesNotMatch(JSON.stringify(saved), /my secret/);
+  const heard: string[] = [], b = ai.tracer(async () => { throw new Error('full'); }, {}, { onProblem: (e: Error) => heard.push(e.message), keep: (text: string) => text.replace(/\d/g, '#') });
+  await assert.rejects(b.step('model', async (m: any) => { m.note({ model: 'y', input: 'card 42' }); throw new Error('refused'); }), /refused/);
+  const whole = await b.end();
+  assert.deepEqual([heard, whole.error, whole.costKnown, whole.steps[0].input], [['full'], 'refused', false, 'card ##']);
+});

@@ -17,6 +17,11 @@ export async function work(ask: Ask, loadDraco: LoadDraco): Promise<Told> {
     // A PLY does not say what it counts in.
     return { plain, info: { ...info, file: ask.file, kind, problems: info.problems.filter((item) => kind !== 'ply' || !/^glTF counts/.test(item)) } };
   }
+  if (kind === 'fbx' || kind === 'dae') {
+    // Both readers come only when such a file does.
+    const { plain, left } = kind === 'fbx' ? await (await import('./fbx')).readFbx(ask.bytes) : (await import('./dae')).readDae(ask.bytes), info = readModel(plain, 'model.glb');
+    return { plain, info: { ...info, file: ask.file, kind, problems: [...info.problems, ...left] } };
+  }
   if (kind !== 'glb' && kind !== 'gltf') return { info: readModel(ask.bytes, ask.file) };
   const open = (() => { try { return openModel(ask.bytes); } catch { return undefined; } })(), packed = open && compressed(open.json);
   if (packed) {

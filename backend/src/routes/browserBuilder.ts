@@ -1,3 +1,4 @@
+import { PACKAGE_KINDS } from '../ai/packagesAdded.js';
 import { symbolNotes } from '../ai/symbolIndex.js';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -285,7 +286,7 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
   }
 });
 
-const packagesAsked = z.object({ packages: z.array(z.object({ kind: z.enum(['npm', 'pypi']), name: z.string().min(1).max(214), wants: z.string().max(100), dev: z.boolean().optional() }).strict()).min(1).max(150) }).strict();
+const packagesAsked = z.object({ packages: z.array(z.object({ kind: z.enum(PACKAGE_KINDS), name: z.string().min(1).max(214), wants: z.string().max(100), dev: z.boolean().optional() }).strict()).min(1).max(150) }).strict();
 
 /** Known problems of the packages a build adds. Public lists are asked; only names and versions are sent. */
 router.post('/packages', open, authMiddleware, async (req: AuthRequest, res) => {

@@ -4,7 +4,7 @@
  */
 import { packageReport, type PackageReport, type WantedPackage } from './packageAdvisories.js';
 import { packagesOf } from './packagesAdded.js';
-import { newWeakSpots } from './weakSpots.js';
+import { newPastedSql, newWeakSpots } from './weakSpots.js';
 
 type Files = readonly { path: string; content: string | null }[];
 /** problems can be mended in the files; notes are told to the person. */
@@ -19,7 +19,7 @@ export async function inspectBuild(files: Files, base: Files = [], look: (wanted
   const report = wanted.length ? await look(wanted.slice(0, MOST)).catch(() => undefined) : undefined;
   const missed = report ? [...report.unchecked, ...wanted.slice(MOST).map((item) => item.name)] : wanted.map((item) => item.name);
   return {
-    problems: [...newWeakSpots(now, before), ...(report?.problems ?? [])].slice(0, 12),
+    problems: [...newWeakSpots(now, before), ...newPastedSql(now, before), ...(report?.problems ?? [])].slice(0, 12),
     notes: [...(report?.notes ?? []), ...(missed.length ? [`Known security problems could not be looked up for: ${missed.slice(0, 6).join(', ')}${missed.length > 6 ? ` and ${missed.length - 6} more` : ''}`] : [])],
   };
 }
