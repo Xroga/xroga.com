@@ -12,10 +12,10 @@ const CHANGES = new RegExp(String.raw`^(?:insert\s+into|merge\s+into|replace\s+i
 const IN_SQL = /^(?:truncate|drop|alter|create|update|grant|revoke|do|call|execute|copy\s+[^;]*?\bfrom|vacuum|reindex|cluster|comment\s+on|security\s+label|lock|undrop|put|unload|optimize|attach|detach|discard)\b/i;
 const INSIDE = /\b(?:insert\s+into|merge\s+into|delete\s+from|update\s+(?:only\s+)?[\w".]+(?:\s+(?:as\s+)?\w+)?\s+set)\b/i;
 
-type Reading = { backslash: boolean; nested: boolean; hash: boolean };
+type Reading = { backslash: boolean; nested: boolean; hash: boolean; carriage?: boolean };
 
 /** One pass over the text: comments go, quoted text is emptied. What is never closed stays, so nothing can be hidden behind it. */
-function outside(sql: string, { backslash, nested, hash }: Reading): string {
+function outside(sql: string, { backslash, nested, hash, carriage }: Reading): string {
   const lastTag = new Map<string, number>();
   for (const tag of sql.matchAll(/\$\w*(?=\$)/g)) lastTag.set(tag[0] + '$', tag.index);
   const lastClose = sql.lastIndexOf('*/');
@@ -29,7 +29,7 @@ function outside(sql: string, { backslash, nested, hash }: Reading): string {
     let instead = ' ';
     if (mark === '--' || mark === '#') {
       if (mark === '#' && !hash) continue;
-      const line = sql.slice(start).search(/[\r\n]/);
+      const line = sql.slice(start).search(carriage ? /[\r\n]/ : /\n/);
       end = line < 0 ? sql.length : start + line;
     } else if (mark === '/*') {
       if (lastClose < start || open.has(mark)) continue;
@@ -63,15 +63,16 @@ function outside(sql: string, { backslash, nested, hash }: Reading): string {
 }
 
 /**
- * The statements of an SQL text. Whether a backslash hides a quote, a comment can stand in a comment, or # begins one depends
- * on the database, so the text is read each way and a change in any reading counts.
+ * The statements of an SQL text. Whether a backslash hides a quote, a comment can stand in a comment, # begins one, or a
+ * carriage return alone ends one depends on the database, so the text is read each way and a change in any reading counts.
  */
 function statements(sql: string): string[] {
   // MySQL runs what stands in a comment that begins with an exclamation mark.
   const text = sql.replace(/\/\*!\d*/g, ' ; ');
   const readings: Reading[] = [{ backslash: false, nested: false, hash: false }, { backslash: false, nested: true, hash: false },
     { backslash: true, nested: true, hash: false }, { backslash: true, nested: false, hash: true }];
-  return [...new Set(readings.map((reading) => outside(text, reading)))].flatMap((plain) => plain.split(';'))
+  const all = /\r(?!\n)/.test(text) ? readings.flatMap((reading) => [reading, { ...reading, carriage: true }]) : readings;
+  return [...new Set(all.map((reading) => outside(text, reading)))].flatMap((plain) => plain.split(';'))
     .map((one) => one.replace(/^(?:[\s(]|\*\/)+/, '')).filter(Boolean);
 }
 

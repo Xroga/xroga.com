@@ -10,7 +10,7 @@ import { DevelopmentCryptoProvider } from './cryptoProvider.js';
 import { runsWithoutAsking } from './standingConsent.js';
 import { businessActionAuthorityScope } from './businessAction.js';
 import {
-  applyCustomApiAuth, buildCustomApiRequest, classifyCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
+  applyCustomApiAuth, baseWithSpecPath, buildCustomApiRequest, classifyCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
   customApiPlannerNote, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, scrubSecret, sendCustomApiRequest, setCustomApiReceiptStoreForTests,
   setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
@@ -447,4 +447,38 @@ test('there is no limit on how many APIs a person connects, and the planner lear
   delete process.env.XROGA_CUSTOM_API;
   assert.equal(await customApiPlannerNote(context), '');
   process.env.XROGA_CUSTOM_API = 'on';
+});
+
+test('forms, lists and objects are written the way the API describes them', () => {
+  const swagger = parseCustomApiSpec(JSON.stringify({ swagger: '2.0', paths: {
+    '/notes': { post: { operationId: 'createNote', consumes: ['multipart/form-data'], parameters: [{ name: 'title', in: 'formData', type: 'string', required: true }, { name: 'photo', in: 'formData', type: 'file' }] } },
+    '/tokens': { post: { operationId: 'createToken', parameters: [{ name: 'text', in: 'formData', type: 'string' }] } },
+    '/upload': { post: { operationId: 'uploadFile', parameters: [{ name: 'file', in: 'formData', type: 'file', required: true }] } },
+    '/find': { get: { operationId: 'findThings', parameters: [{ name: 'tags', in: 'query', type: 'array', items: { type: 'string' } }, { name: 'ids', in: 'query', type: 'array', collectionFormat: 'multi', items: { type: 'string' } }] } },
+  } })).operations;
+  const op = (key: string) => swagger.find(item => item.key === key)!;
+  const base = 'https://api.example.com';
+  assert.deepEqual(swagger.map(item => item.key).sort(), ['CREATE_NOTE', 'CREATE_TOKEN', 'FIND_THINGS']); // a file that must be there cannot come from chat
+  const note = buildCustomApiRequest(base, op('CREATE_NOTE'), { requestBody: { title: 'Hello' } });
+  assert.match(note.contentType!, /^multipart\/form-data; boundary=(\w+)$/);
+  assert.match(note.body!.toString(), /^--xroga\w+\r\nContent-Disposition: form-data; name="title"\r\n\r\nHello\r\n--xroga\w+--\r\n$/);
+  const long = 'x'.repeat(3000);
+  assert.equal(buildCustomApiRequest(base, op('CREATE_TOKEN'), { requestBody: { text: long } }).body!.toString(), `text=${long}`);
+  assert.equal(buildCustomApiRequest(base, op('FIND_THINGS'), { tags: ['a', 'b'], ids: ['1', '2'] }).url.search, '?tags=a%2Cb&ids=1&ids=2');
+  const three = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: { '/list': { get: { operationId: 'listThings', parameters: [
+    { name: 'created', in: 'query', style: 'deepObject', schema: { type: 'object' } }, { name: 'fields', in: 'query', explode: false, schema: { type: 'array' } },
+    { name: 'filter', in: 'query', content: { 'application/json': { schema: { type: 'object' } } } }, { name: 'plain', in: 'query', schema: { type: 'array' } }] } } } })).operations[0]!;
+  assert.equal(decodeURIComponent(buildCustomApiRequest(base, three, { created: { gte: 5 }, fields: ['a', 'b'], filter: { x: 1 }, plain: ['c', 'd'] }).url.search), '?created[gte]=5&fields=a,b&filter={"x":1}&plain=c&plain=d');
+});
+
+test('the start of the address comes from the description only for the host the person gave', () => {
+  const base = new URL('https://api.example.com/'), with3 = (url: string, more = {}) => JSON.stringify({ openapi: '3.0.0', servers: [{ url, ...more }], paths: {} });
+  assert.equal(baseWithSpecPath(base, with3('https://api.example.com/v1')), 'https://api.example.com/v1');
+  assert.equal(baseWithSpecPath(base, with3('/api/{version}', { variables: { version: { default: 'v2' } } })), 'https://api.example.com/api/v2');
+  assert.equal(baseWithSpecPath(base, with3('https://evil.example.net/v1')), 'https://api.example.com');
+  assert.equal(baseWithSpecPath(base, with3('//evil.example.net/v1')), 'https://api.example.com');
+  assert.equal(baseWithSpecPath(new URL('https://api.example.com/mine'), with3('https://api.example.com/v1')), 'https://api.example.com/mine');
+  assert.equal(baseWithSpecPath(base, JSON.stringify({ swagger: '2.0', host: 'api.example.com', basePath: '/v3', paths: {} })), 'https://api.example.com/v3');
+  assert.equal(baseWithSpecPath(base, JSON.stringify({ swagger: '2.0', host: 'evil.example.net', basePath: '/v3', paths: {} })), 'https://api.example.com');
+  assert.equal(baseWithSpecPath(base, undefined), 'https://api.example.com');
 });

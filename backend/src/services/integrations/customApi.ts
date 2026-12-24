@@ -41,8 +41,10 @@ export type CustomApiAuthStyle = 'bearer' | 'header' | 'query' | 'basic' | 'oaut
 export type CustomApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 /** How an operation is treated in chat: see RFC-005. "money" operations are never offered in this stage. */
 export type CustomApiConsent = 'read' | 'everyday' | 'asks' | 'money';
-export interface CustomApiParameter { name: string; in: 'path' | 'query' | 'header'; required: boolean; description?: string; schema?: unknown }
-export type CustomApiMediaType = 'application/json' | 'application/x-www-form-urlencoded' | 'text/plain';
+export interface CustomApiParameter { name: string; in: 'path' | 'query' | 'header'; required: boolean; description?: string; schema?: unknown;
+  /** How a list or an object is written in the address, where the description says so. Without it a list repeats the name. */
+  style?: 'comma' | 'space' | 'pipe' | 'deep' | 'json' }
+export type CustomApiMediaType = 'application/json' | 'application/x-www-form-urlencoded' | 'multipart/form-data' | 'text/plain';
 export interface CustomApiOperation {
   /** Upper-case words, unique within the API; the end of the tool slug. */
   key: string;
@@ -141,6 +143,54 @@ function resolveSchema(schema: unknown, spec: Json, depth = 0, seen: Set<string>
   return out;
 }
 
+/** How the description wants a list or an object written: OpenAPI 3 style and explode, Swagger 2 collectionFormat. */
+function parameterStyle(param: Json): CustomApiParameter['style'] {
+  if (isRecord(param.content)) return 'json';
+  if (typeof param.type === 'string') { // Swagger 2, where a list is written with commas unless something else is said.
+    if (param.type !== 'array') return undefined;
+    return param.collectionFormat === 'multi' ? undefined : param.collectionFormat === 'ssv' ? 'space' : param.collectionFormat === 'pipes' ? 'pipe' : 'comma';
+  }
+  if (param.style === 'deepObject') return 'deep';
+  if (param.explode === true) return undefined;
+  if (param.style === 'spaceDelimited') return 'space';
+  if (param.style === 'pipeDelimited') return 'pipe';
+  return param.explode === false || param.in !== 'query' ? 'comma' : undefined;
+}
+
+/**
+ * The start of every request. A person often gives only the host, while the description says that the API begins at /v1, and then
+ * every request would miss. The path is taken from the description only for the same host; another host is never followed.
+ */
+export function baseWithSpecPath(base: URL, specText: string | undefined): string {
+  const typed = base.href.replace(/\/+$/, '');
+  if (base.pathname !== '/' || !specText?.trim()) return typed;
+  const spec = readSpec(specText);
+  if (!isRecord(spec)) return typed;
+  const named = spec.swagger === '2.0'
+    ? [typeof spec.host === 'string' && spec.host !== base.host ? undefined : spec.basePath]
+    : (Array.isArray(spec.servers) ? spec.servers : []).map(server => {
+      if (!isRecord(server) || typeof server.url !== 'string') return undefined;
+      const variables = isRecord(server.variables) ? server.variables : {};
+      return server.url.replace(/\{([^}]+)\}/g, (whole, name: string) => { const one = variables[name]; return isRecord(one) && one.default !== undefined ? String(one.default) : whole; });
+    });
+  for (const one of named) {
+    if (typeof one !== 'string' || /[{}?#\\]/.test(one)) continue;
+    try {
+      const url = new URL(one, base);
+      if (url.origin === base.origin && url.pathname !== '/') return publicHttpsUrl(url.href).href.replace(/\/+$/, '');
+    } catch { /* not an address */ }
+  }
+  return typed;
+}
+
+function readSpec(text: string): unknown {
+  try { return JSON.parse(text); } catch {
+    // YAML through the yaml library; few aliases, so a crafted file cannot expand without bound.
+    try { return parseYaml(text, { maxAliasCount: 100, prettyErrors: false }); } catch { return undefined; }
+  }
+}
+const isFile = (schema: unknown) => isRecord(schema) && (schema.type === 'file' || schema.format === 'binary' || typeof schema.contentMediaType === 'string');
+
 const METHODS: CustomApiMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const GENERIC: Array<Omit<CustomApiOperation, 'consent' | 'actionClass'>> = [
   { key: 'GET_REQUEST', method: 'GET', path: '*', summary: 'Read data from a path of this API', parameters: [] },
@@ -157,11 +207,7 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
     return { specDigest, operations: GENERIC.map(op => ({ ...op, ...classifyCustomOperation(op.method, wordsOf(op.key)) })) };
   }
   if (Buffer.byteLength(text) > MAX_SPEC_BYTES) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
-  let spec: unknown;
-  try { spec = JSON.parse(text); } catch {
-    // YAML through the yaml library; few aliases, so a crafted file cannot expand without bound.
-    try { spec = parseYaml(text, { maxAliasCount: 100, prettyErrors: false }); } catch { spec = undefined; }
-  }
+  const spec = readSpec(text);
   if (!isRecord(spec) || (typeof spec.openapi !== 'string' && spec.swagger !== '2.0') || !isRecord(spec.paths)) {
     throw fail('The API description must be an OpenAPI or Swagger file (JSON or YAML).', 'CUSTOM_API_SPEC_INVALID');
   }
@@ -175,16 +221,20 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
       if (!isRecord(op) || op.deprecated === true || operations.length >= MAX_OPERATIONS) continue;
       const parameters: CustomApiParameter[] = [];
       let swaggerBody: Json | undefined;
+      const formFields: Json[] = [];
       for (const raw of [...shared, ...(Array.isArray(op.parameters) ? op.parameters : [])].slice(0, 40)) {
         const param = resolveSchema(raw, spec) as Json;
         if (!isRecord(param) || typeof param.name !== 'string' || !/^[A-Za-z0-9_.-]{1,100}$/.test(param.name)) continue;
         if (param.in === 'body') { swaggerBody = param; continue; }
+        if (param.in === 'formData') { formFields.push(param); continue; }
         if (param.in !== 'path' && param.in !== 'query' && param.in !== 'header') continue;
         if (param.in === 'header' && (FORBIDDEN_HEADERS.test(param.name) || /^authorization$/i.test(param.name))) continue;
         if (param.name === 'requestBody' || parameters.some(existing => existing.name === param.name)) continue;
         parameters.push({ name: param.name, in: param.in, required: param.in === 'path' || param.required === true,
           ...(plain(param.description, 200) ? { description: plain(param.description, 200) } : {}),
-          schema: resolveSchema(param.schema ?? (param.type ? { type: param.type } : { type: 'string' }), spec) });
+          ...(parameterStyle(param) ? { style: parameterStyle(param) } : {}),
+          schema: resolveSchema(param.schema ?? (isRecord(param.content) ? (Object.values(param.content).find(isRecord) as Json | undefined)?.schema : undefined)
+            ?? (param.type ? { type: param.type, ...(param.items ? { items: param.items } : {}), ...(param.enum ? { enum: param.enum } : {}) } : { type: 'string' }), spec) });
       }
       if ([...path.matchAll(/\{([^}]+)\}/g)].some(match => !parameters.some(param => param.in === 'path' && param.name === match[1]))) continue;
       let body: CustomApiOperation['body'];
@@ -194,11 +244,22 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
         const jsonType = Object.keys(content).find(type => /^application\/(?:[\w.+-]*\+)?json\b/i.test(type) || type === '*/*');
         const mediaType: CustomApiMediaType | undefined = jsonType ? 'application/json'
           : content['application/x-www-form-urlencoded'] ? 'application/x-www-form-urlencoded'
-          : content['multipart/form-data'] ? 'application/x-www-form-urlencoded'
+          : content['multipart/form-data'] ? 'multipart/form-data'
           : Object.keys(content).some(type => type.startsWith('text/')) ? 'text/plain' : undefined;
         if (!mediaType) continue; // Files and other binary bodies are not sent from chat.
         const media = content[jsonType ?? (mediaType === 'text/plain' ? Object.keys(content).find(type => type.startsWith('text/'))! : content['application/x-www-form-urlencoded'] ? 'application/x-www-form-urlencoded' : 'multipart/form-data')];
-        body = { required: requestBody.required === true, schema: isRecord(media) ? media.schema ?? {} : {}, mediaType };
+        const schema = isRecord(media) && isRecord(media.schema) ? media.schema : {};
+        // A file that must be there cannot be given from chat; the other fields of a form can.
+        if (mediaType === 'multipart/form-data' && Array.isArray(schema.required) && schema.required.some(name => isRecord(schema.properties) && isFile(schema.properties[String(name)]))) continue;
+        body = { required: requestBody.required === true, schema, mediaType };
+      } else if (method !== 'GET' && formFields.length) {
+        if (formFields.some(field => field.required === true && isFile(field))) continue;
+        const takes = [op.consumes, spec.consumes].find(Array.isArray) ?? [];
+        body = { required: formFields.some(field => field.required === true),
+          schema: { type: 'object', required: formFields.filter(field => field.required === true).map(field => field.name),
+            properties: Object.fromEntries(formFields.filter(field => !isFile(field)).map(field => [field.name, { type: field.type ?? 'string', ...(field.items ? { items: field.items } : {}),
+              ...(field.enum ? { enum: field.enum } : {}), ...(plain(field.description, 200) ? { description: plain(field.description, 200) } : {}) }])) },
+          mediaType: takes.includes('multipart/form-data') && !takes.includes('application/x-www-form-urlencoded') ? 'multipart/form-data' : 'application/x-www-form-urlencoded' };
       } else if (method !== 'GET' && swaggerBody) body = { required: swaggerBody.required === true, schema: swaggerBody.schema ?? {}, mediaType: 'application/json' };
       const operationId = typeof op.operationId === 'string' ? op.operationId : '';
       let key = (wordsOf(operationId).join('_') || [method, ...wordsOf(path)].join('_')).slice(0, 56).replace(/_+$/, '') || method;
@@ -234,7 +295,28 @@ export function customOperationSchema(op: CustomApiOperation): Record<string, un
 
 export interface CustomApiRequest { url: URL; method: CustomApiMethod; body?: Buffer; contentType?: string; headers: Record<string, string> }
 const scalar = (value: unknown): value is string | number | boolean =>
-  (typeof value === 'string' && value.length <= 2000) || (typeof value === 'number' && Number.isFinite(value)) || typeof value === 'boolean';
+  typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value)) || typeof value === 'boolean';
+
+const JOINED = { comma: ',', space: ' ', pipe: '|' } as const;
+/** The name and value pairs of one query parameter, written the way the API describes it. */
+function queryPairs(name: string, value: unknown, style: CustomApiParameter['style']): Array<[string, string]> | undefined {
+  if (style === 'json' && !scalar(value)) return [[name, JSON.stringify(value)]];
+  if (scalar(value)) return [[name, String(value)]];
+  if (Array.isArray(value)) {
+    if (!value.every(scalar)) return undefined;
+    return style === 'comma' || style === 'space' || style === 'pipe' ? [[name, value.join(JOINED[style])]] : value.map(item => [style === 'deep' ? `${name}[]` : name, String(item)]);
+  }
+  if (!isRecord(value)) return undefined;
+  const entries = Object.entries(value).filter(([, item]) => item !== undefined && item !== null);
+  if (style !== 'deep') return entries.every(([, item]) => scalar(item)) ? entries.map(([key, item]) => [key, String(item)]) : undefined;
+  const pairs = entries.map(([key, item]) => queryPairs(`${name}[${key}]`, item, 'deep'));
+  return pairs.every(pair => pair !== undefined) ? pairs.flat() as Array<[string, string]> : undefined;
+}
+
+/** The fields of a form; a list repeats its name and anything deeper is sent as JSON. */
+const formPairs = (body: Json): Array<[string, string]> => Object.entries(body).flatMap(([name, value]): Array<[string, string]> =>
+  value === undefined || value === null ? [] : Array.isArray(value) && value.every(scalar) ? value.map(item => [name, String(item)])
+    : [[name, scalar(value) ? String(value) : JSON.stringify(value)]]);
 
 /** One request from declared parameters only. The final URL must keep the base URL's origin and path. */
 export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, args: Record<string, unknown>): CustomApiRequest {
@@ -254,9 +336,10 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
     path = args.path;
     if (args.query !== undefined) {
       if (!isRecord(args.query)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
-      for (const [name, value] of Object.entries(args.query).slice(0, 30)) {
-        if (!/^[A-Za-z0-9_.\-[\]]{1,100}$/.test(name) || !scalar(value)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
-        query.push([name, String(value)]);
+      for (const [name, value] of Object.entries(args.query)) {
+        const pairs = /^[A-Za-z0-9_.\-[\]]{1,100}$/.test(name) ? queryPairs(name, value, 'deep') : undefined;
+        if (!pairs) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+        query.push(...pairs);
       }
     }
   } else {
@@ -274,9 +357,9 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
         continue;
       }
       if (param.in !== 'query') continue;
-      if (Array.isArray(value) && value.length <= 30 && value.every(scalar)) value.forEach(item => query.push([param.name, String(item)]));
-      else if (scalar(value)) query.push([param.name, String(value)]);
-      else throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+      const pairs = queryPairs(param.name, value, param.style);
+      if (!pairs) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+      query.push(...pairs);
     }
   }
   const url = new URL(base.origin + basePath + path);
@@ -291,17 +374,18 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
     const mediaType = op.body.mediaType ?? 'application/json';
     if (mediaType === 'application/x-www-form-urlencoded') {
       if (!isRecord(args.requestBody)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
-      const form = new URLSearchParams();
-      for (const [name, value] of Object.entries(args.requestBody)) {
-        if (Array.isArray(value) && value.every(scalar)) value.forEach(item => form.append(name, String(item)));
-        else if (scalar(value)) form.append(name, String(value));
-        else if (value !== undefined && value !== null) form.append(name, JSON.stringify(value));
-      }
-      body = Buffer.from(form.toString());
+      body = Buffer.from(new URLSearchParams(formPairs(args.requestBody)).toString());
+    } else if (mediaType === 'multipart/form-data') {
+      if (!isRecord(args.requestBody)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
+      const pairs = formPairs(args.requestBody);
+      const boundary = `xroga${createHash('sha256').update(JSON.stringify(pairs)).digest('hex').slice(0, 40)}`;
+      const quoted = (name: string) => name.replace(/"/g, '%22').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+      body = Buffer.from(`${pairs.map(([name, value]) => `--${boundary}\r\nContent-Disposition: form-data; name="${quoted(name)}"\r\n\r\n${value}\r\n`).join('')}--${boundary}--\r\n`);
+      contentType = `multipart/form-data; boundary=${boundary}`;
     } else if (mediaType === 'text/plain') {
       body = Buffer.from(typeof args.requestBody === 'string' ? args.requestBody : JSON.stringify(args.requestBody));
     } else body = Buffer.from(JSON.stringify(args.requestBody));
-    contentType = mediaType === 'text/plain' ? 'text/plain; charset=utf-8' : mediaType;
+    contentType ??= mediaType === 'text/plain' ? 'text/plain; charset=utf-8' : mediaType;
     if (body.length > MAX_BODY_BYTES) throw fail('The request is too large (more than 1 MB).', 'CUSTOM_API_BODY_TOO_LARGE');
   } else if (op.body?.required) throw fail('A required detail for this request is missing.', 'CUSTOM_API_ARGUMENTS_INVALID');
   return { url: publicHttpsUrl(url.href), method: op.method, headers, ...(body ? { body, contentType } : {}) };
@@ -535,7 +619,7 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
   const { operations, specDigest } = parseCustomApiSpec(specText);
   const store = storeFactory(actor);
   const row: CustomApiRow = {
-    id: String(randomInt(1_000_000_000, 9_999_999_999)), userId: actor.userId, name, baseUrl: base.href.replace(/\/+$/, ''),
+    id: String(randomInt(1_000_000_000, 9_999_999_999)), userId: actor.userId, name, baseUrl: baseWithSpecPath(base, specText),
     authStyle: input.authStyle, authName: authName || null, tokenUrl, operations, specDigest, keyCiphertext: null, credentialRevision: 1,
     dailyCallLimit, callsDay: null, callsCount: 0, revokedAt: null,
   };
