@@ -2455,7 +2455,8 @@ function Invoke-Work([string]$op, $a) {
       $code = @($all | Where-Object { -not $_.PSIsContainer -and $_.Length -and $_.Name -match '\.(html?|css|scss|m?jsx?|tsx?|vue|svelte|py|php|rb|go|rs|java|kt|cs|c|h|cpp|hpp|swift|lua|gd|ino|sql|sh|ps1|bat|md)$' })
       if ($all.Count -le 20 -and $code.Count -and ($code | Measure-Object Length -Sum).Sum -le 24000) {
         $answer.texts = @{}
-        foreach ($file in $code) { try { $answer.texts[$file.Name] = Hide-Secrets ([IO.File]::ReadAllText($file.FullName)) } catch { } }
+        # Each file passes the same check as reading it: a link here may lead to a place that holds keys.
+        foreach ($file in $code) { try { $answer.texts[$file.Name] = Hide-Secrets ([IO.File]::ReadAllText((Resolve-Safe $file.FullName))) } catch { } }
       }
       return $answer
     }

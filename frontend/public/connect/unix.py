@@ -2109,10 +2109,11 @@ def work(op, a):
         if len(names) <= 20 and code and sum(os.path.getsize(os.path.join(path, n)) for n in code) <= 24000:
             answer['texts'] = {}
             for n in code:
+                # Each file passes the same check as reading it: a link here may lead to a place that holds keys.
                 try:
-                    with open(os.path.join(path, n), encoding='utf-8-sig', errors='replace', newline='') as stream:
+                    with open(safe(os.path.join(path, n)), encoding='utf-8-sig', errors='replace', newline='') as stream:
                         answer['texts'][n] = hide(stream.read())
-                except OSError:
+                except (OSError, ValueError):
                     pass
         return answer
     if op == 'read':

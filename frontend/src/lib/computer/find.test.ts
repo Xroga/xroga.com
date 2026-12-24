@@ -56,11 +56,12 @@ exec(compile(code[:code.rindex('main()')], 'unix.py', 'exec'), space)
 act = next(v for v in space.values() if 'duplicates' in getattr(getattr(v, '__code__', None), 'co_consts', ()))
 dir = tempfile.mkdtemp()
 for name, text in json.loads(base64.b64decode('${Buffer.from(JSON.stringify(project)).toString('base64')}')).items(): open(os.path.join(dir, name), 'w').write(text)
+key = os.path.join(tempfile.mkdtemp(), 'id_rsa'); open(key, 'w').write('private'); os.symlink(key, os.path.join(dir, 'link.js'))
 small = act('list', {'path': dir}); open(os.path.join(dir, 'big.js'), 'w').write('x' * 30000); large = act('list', {'path': dir})
 print(json.dumps({'texts': small.get('texts'), 'total': small['total'], 'large': large.get('texts')}))
 `;
   const ran = spawnSync(linux[0]!, linux.slice(1), { input: program, encoding: 'utf8', timeout: 60_000 });
-  assert.deepEqual(JSON.parse(ran.stdout.trim().split('\n').at(-1) || '{}'), { texts, total: 5, large: null }, ran.stderr);
+  assert.deepEqual(JSON.parse(ran.stdout.trim().split('\n').at(-1) || '{}'), { texts, total: 6, large: null }, ran.stderr);
 });
 
 test('Windows: a small project is listed with the text of its code, keys hidden; a large one with names only', { skip: process.platform !== 'win32' }, () => {
@@ -71,14 +72,14 @@ test('Windows: a small project is listed with the text of its code, keys hidden;
 $ErrorActionPreference='Stop'
 $ast=[Management.Automation.Language.Parser]::ParseFile('${helper('windows.ps1').replace(/'/g, "''")}',[ref]$null,[ref]$null)
 foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -in 'Hide-Secrets','Format-Entry'){ Invoke-Expression $f.Extent.Text } }
-function Resolve-Safe($p){$p}
+function Resolve-Safe($p){ if($p -like '*link.js'){ throw 'keys' }; $p }
 $clause=$ast.FindAll({param($n) $n -is [Management.Automation.Language.SwitchStatementAst]},$true) | ForEach-Object { $_.Clauses } | Where-Object { $_.Item1.Extent.Text -eq "'list'" } | Select-Object -First 1
 $list=[scriptblock]::Create($clause.Item2.Extent.Text.Trim().TrimStart('{').TrimEnd('}'))
 $a=@{path='${dir.replace(/'/g, "''")}'}
-$small=& $list; Set-Content (Join-Path $a.path 'big.js') ('x'*30000); $large=& $list
+Set-Content (Join-Path $a.path 'link.js') 'private'; $small=& $list; Set-Content (Join-Path $a.path 'big.js') ('x'*30000); $large=& $list
 @{texts=$small.texts;total=$small.total;large=$large.texts} | ConvertTo-Json -Compress -Depth 5`;
     const ran = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', '-'], { input: `& {${body}\n}\n\n`, encoding: 'utf8', timeout: 60_000 });
-    assert.deepEqual(JSON.parse(ran.stdout.trim().split('\n').at(-1) || '{}'), { texts, total: 5, large: null }, ran.stderr);
+    assert.deepEqual(JSON.parse(ran.stdout.trim().split('\n').at(-1) || '{}'), { texts, total: 6, large: null }, ran.stderr);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
