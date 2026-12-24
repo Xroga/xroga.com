@@ -135,16 +135,48 @@ function conditions(lines: readonly string[], path: string, named: ReadonlySet<s
   return found;
 }
 
+/** The words of a name, however it is joined: `userID`, `user_id` and `user-id` are the same two. */
+const wordsOf = (name: string) => name.replace(/([\p{Ll}\d])(\p{Lu})/gu, '$1 $2').replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, '$1 $2').split(/[^\p{L}\p{N}$]+/u).filter(Boolean);
+const upperFirst = (word: string) => word.slice(0, 1).toUpperCase() + word.slice(1).toLowerCase();
+/** Another writing of what was captured, for `let $B = snake $A`. The kinds are those of ast-grep's transforms. */
+const WRITINGS: Record<string, (text: string) => string> = {
+  camel: (text) => wordsOf(text).map((word, index) => (index ? upperFirst(word) : word.toLowerCase())).join(''),
+  pascal: (text) => wordsOf(text).map(upperFirst).join(''),
+  snake: (text) => wordsOf(text).join('_').toLowerCase(),
+  kebab: (text) => wordsOf(text).join('-').toLowerCase(),
+  constant: (text) => wordsOf(text).join('_').toUpperCase(),
+  upper: (text) => text.toUpperCase(),
+  lower: (text) => text.toLowerCase(),
+  text: (text) => (/^(['"`])[\s\S]*\1$/.test(text) ? text.slice(1, -1) : text),
+};
+interface Writing { name: string; from: string; as: string; cut?: string }
+const LET = /^let \$+([A-Z_][A-Z0-9_]*) = (?:([a-z]+) )?\$+([A-Z_][A-Z0-9_]*)(?: without "([^"]+)")?$/;
+function writings(lines: readonly string[], named: Set<string>): { made: Writing[]; rest: string[] } | { problem: string } {
+  const made: Writing[] = [], rest: string[] = [];
+  for (const line of lines) {
+    if (!line.startsWith('let ')) { rest.push(line); continue; }
+    const [, name, as = 'text', from, cut] = LET.exec(line) ?? [];
+    if (!name || !from || !WRITINGS[as]) return { problem: `“${line.slice(0, 80)}” is not understood; write it like: let $B = snake $A` };
+    if (!named.has(from) || from.startsWith('_')) return { problem: `“${line.slice(0, 80)}” names something the pattern does not capture` };
+    if (named.has(name)) return { problem: `“${line.slice(0, 80)}” gives a name that is already taken` };
+    named.add(name);
+    made.push({ name, from, as: /^let \$+\w+ = [a-z]+ /.test(line) ? as : '', ...(cut ? { cut } : {}) });
+  }
+  return { made, rest };
+}
+
 /** Applies one rule to one file. Places inside a changed place are changed too, once. */
 export function rewrite(content: string, path: string, rule: Rule): Rewritten | { problem: string } {
   const wanted = pieces(rule.search, path);
   if ('problem' in wanted) return wanted;
   const named = new Set(wanted.flatMap((piece) => (piece.hole ? [piece.hole.name] : [])));
+  const written = writings(rule.only ?? [], named);
+  if ('problem' in written) return written;
   for (const [, many, one] of rule.replace.matchAll(NAMES)) {
     const name = (many ?? one)!;
     if (!named.has(name) || name.startsWith('_')) return { problem: `the new code uses $${name}, which the pattern does not capture` };
   }
-  const asked = conditions(rule.only ?? [], path, named);
+  const asked = conditions(written.rest, path, named);
   if ('problem' in asked) return asked;
   // Most files hold nothing of the rule: they are told apart by its first plain word, without being read closely.
   const word = wanted.find((piece) => !piece.hole && piece.kind === 'word')?.text;
@@ -274,11 +306,26 @@ export function rewrite(content: string, path: string, rule: Rule): Rewritten | 
   const filled = (held: Found, lead: string): string => {
     let out = '', copied = 0;
     const template = rule.replace.split('\n').map((line, index) => (index && line.trim() ? lead + line : line)).join('\n');
+    /** A captured text by its name, as it stands or written the way a `let` line asks. */
+    const valueOf = (name: string, stands: string): string => {
+      const making = written.made.find((one) => one.name === name);
+      if (making) {
+        const text = valueOf(making.from, stands), cut = making.cut === undefined ? text : text.split(making.cut).join('');
+        return making.as ? WRITINGS[making.as]!(cut) : cut;
+      }
+      const range = held.get(name)!, value = changed(range.from, range.to);
+      // Several lines move together to where they now stand (ast-grep's indentation rule). A text over several lines is
+      // left exactly as it is, since the spaces in it are part of it.
+      if (!value.includes('\n') || tokens.slice(range.from, range.to).some((token) => token.kind === 'string' && token.text.includes('\n'))) return value;
+      const start = tokens[range.from]!.start, was = /^[ \t]*/.exec(content.slice(content.lastIndexOf('\n', start - 1) + 1))![0];
+      return was === stands ? value : value.split('\n').map((line, index) => (index && line.startsWith(was) ? stands + line.slice(was.length) : line)).join('\n');
+    };
     for (const hole of template.matchAll(NAMES)) {
-      const range = held.get((hole[1] ?? hole[2])!)!;
+      const name = (hole[1] ?? hole[2])!;
       out += template.slice(copied, hole.index);
       copied = hole.index + hole[0].length;
-      const value = changed(range.from, range.to);
+      const row = template.slice(0, hole.index).split('\n');
+      const value = valueOf(name, row.length > 1 ? /^[ \t]*/.exec(row.at(-1)!)![0] : lead);
       out += value;
       if (value) continue;
       // Nothing was captured: the comma that would have joined it goes too.

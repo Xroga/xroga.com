@@ -113,3 +113,17 @@ test('the lines before each edit of a rewrite block are its conditions, and only
   const body = 'inside: useEffect($$$X)\nwhere $A is name\n<<<<<<< SEARCH\na($A)\n=======\nb($A)\n>>>>>>> REPLACE\n\n<<<<<<< SEARCH\nc()\n=======\nd()\n>>>>>>> REPLACE\n';
   assert.deepEqual(readRules(body), [{ search: 'a($A)', replace: 'b($A)', only: ['inside: useEffect($$$X)', 'where $A is name'] }, { search: 'c()', replace: 'd()' }]);
 });
+
+test('a captured name can be written another way, and several lines move to where they now stand', () => {
+  const rule = (block: string) => readRules(block)![0]!;
+  const named = rewrite('flag("dark-mode", isDarkMode);\n', 'a.ts', rule('let $K = constant $B\nlet $T = text $A\n<<<<<<< SEARCH\nflag($A, $B);\n=======\nflags.$K = `$T`;\n>>>>>>> REPLACE\n'));
+  assert.ok('content' in named);
+  assert.equal(named.content, 'flags.IS_DARK_MODE = `dark-mode`;\n');
+  const moved = rewrite('  run(() => {\n    a();\n  });\n', 'a.ts', rule('<<<<<<< SEARCH\nrun($F);\n=======\nif (ready) {\n  start($F);\n}\n>>>>>>> REPLACE\n'));
+  assert.ok('content' in moved);
+  assert.equal(moved.content, '  if (ready) {\n    start(() => {\n      a();\n    });\n  }\n');
+  const text = rewrite('  run(`\n  x`);\n', 'a.ts', rule('<<<<<<< SEARCH\nrun($F);\n=======\nif (r) {\n  go($F);\n}\n>>>>>>> REPLACE\n'));
+  assert.ok('content' in text && text.content.includes('`\n  x`'));
+  const wrong = rewrite('f(a);', 'a.ts', rule('let $B = shouting $A\n<<<<<<< SEARCH\nf($A);\n=======\n$B;\n>>>>>>> REPLACE\n'));
+  assert.ok('problem' in wrong && /not understood/.test(wrong.problem));
+});

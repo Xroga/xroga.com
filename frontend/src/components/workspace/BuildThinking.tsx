@@ -71,6 +71,10 @@ export default function BuildThinking({ session, running }: { session: BuildSess
       // Opening the row shows what was written, as opening a command shows what it printed.
       evidence: { diff: change ? change.lines : asAdded(now_) } });
   }
+  for (const name of session.removed ?? []) if (session.base?.[name] !== undefined && session.files[name] === undefined) {
+    const lines = session.base[name]!.replace(/\n$/, '').split('\n').length;
+    stream.push({ type: 'step', id: 'gone:' + name, family: 'write', state: 'done', text: `Removed ${name}`, detail: `−${lines}`, change: { file: name, added: 0, removed: lines }, evidence: { diff: lineChanges(session.base[name]!, '').lines } });
+  }
   // A file shows as soon as the model starts on it, so there is always something true to read while it works.
   if (running) for (const name of session.writing ?? []) if (session.files[name] === undefined || session.status === 'repairing') {
     stream.push({ type: 'step', loose: true, id: 'writing:' + name, family: 'write', state: 'live', text: `${session.files[name] === undefined ? 'Writing' : 'Fixing'} ${name}` });

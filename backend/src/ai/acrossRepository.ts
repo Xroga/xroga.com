@@ -4,12 +4,14 @@
  * `handleClick` stays as it is, and what could not be told apart is said instead of changed. The ideas are Serena's
  * rename through references and ast-grep's rewrite; the code is Xroga's.
  */
-import { dependents } from './codeMap.js';
+import { dependents, importers } from './codeMap.js';
+import { relinked } from './fileMoves.js';
+import { applyEdit } from './builderEdits.js';
 import { renamed, SECRET_FILE } from './browserBuilderStep.js';
 import { rewriteFiles, tokenize } from './structuralRewrite.js';
 import { findSymbol } from './symbolIndex.js';
 
-export interface Everywhere { renames: Array<[string, string]>; rewrites: Array<{ search: string; replace: string; only?: string[]; found: number }> }
+export interface Everywhere { renames: Array<[string, string]>; rewrites: Array<{ search: string; replace: string; only?: string[]; found: number }>; /** Files that moved, old path and new. */ moves?: Array<[string, string]>; /** Edits to files of which the model saw only a part. */ edits?: Array<{ path: string; search: string; replace: string }> }
 export interface Across { before: Record<string, string>; after: Record<string, string>; problems: string[]; notes: string[] }
 
 type Snapshot = ReadonlyArray<{ path: string; content: string }>;
@@ -51,7 +53,13 @@ const carries = (content: string, path: string, name: string) => {
 /** Files that still bring in a name a change took away. Each is found through its imports, so the same word elsewhere is not one. */
 export function usesOfRemoved(snapshot: Snapshot, removed: ReadonlyArray<{ path: string; name: string }>, held: Readonly<Record<string, string>> = {}): Array<{ path: string; name: string; files: string[] }> {
   const open = [...snapshot.filter((file) => held[file.path] === undefined), ...Object.entries(held).map(([path, content]) => ({ path, content }))].filter((file) => !SECRET_FILE.test(file.path));
+  const deleted = new Set(removed.flatMap((item) => (item.name === '*' ? [item.path] : [])));
   return removed.flatMap(({ path, name }) => {
+    // A whole file that was deleted: anything that still imports it is broken, whatever it takes from it.
+    if (name === '*') {
+      const files = importers(open.some((file) => file.path === path) ? open : [...open, { path, content: '' }], path).filter((user) => !deleted.has(user));
+      return files.length ? [{ path, name, files }] : [];
+    }
     if (!open.some((file) => file.content.includes(name) && file.path !== path)) return [];
     const thin = open.map((file) => ({ path: file.path, content: /package\.json$/.test(file.path) || !IMPORTS.test(file.path) ? file.content : carries(file.content, file.path, name) }));
     const users = new Set(dependents(thin, [path]).flatMap((item) => item.files));
@@ -72,6 +80,16 @@ export function acrossRepository(snapshot: Snapshot, change: Everywhere, shown: 
 }
 
 function apply(open: Snapshot, now: Record<string, string>, everywhere: Everywhere, shown: ReadonlySet<string>, problems: string[], notes: string[]): void {
+  for (const { path, ...edit } of everywhere.edits ?? []) {
+    if (now[path] === undefined) { problems.push(`${path} could not be read, so the change to it was not made.`); continue; }
+    const done = applyEdit(now[path]!, edit);
+    if ('problem' in done) problems.push(`A change to ${path} was not made: ${done.problem}`);
+    else now[path] = done.content;
+  }
+  if (everywhere.moves?.length) {
+    const moves = new Map(everywhere.moves), paths = new Set([...open.map((file) => file.path), ...shown, ...moves.keys()]);
+    for (const path of Object.keys(now)) if (!moves.has(path)) now[path] = relinked(now[path]!, path, path, moves, paths);
+  }
   for (const [from, to] of everywhere.renames) {
     const word = new RegExp(`(?<![\\w$-])${escape(from)}(?![\\w$-])`);
     const holding = Object.keys(now).filter((path) => word.test(now[path]!));

@@ -57,11 +57,12 @@ export function inPlainWords(failure: string): string {
  */
 export function buildSummary(session: BuildSession): string {
   const changed = Object.keys(session.files).filter((name) => session.base?.[name] !== session.files[name]);
-  if (!changed.length) return '';
+  const gone = (session.removed ?? []).filter((name) => session.base?.[name] !== undefined && session.files[name] === undefined);
+  if (!changed.length && !gone.length) return '';
   const failures = session.check?.failures ?? [];
   const finished = session.status === 'done' && !failures.length;
-  const files = `${changed.length} ${changed.length === 1 ? 'file' : 'files'}`;
-  const verb = session.base ? 'Updated' : 'Built';
+  const files = `${changed.length || gone.length} ${(changed.length || gone.length) === 1 ? 'file' : 'files'}`;
+  const verb = !changed.length ? 'Removed' : session.base ? 'Updated' : 'Built';
   // A lead-in such as "Here are the files:" was written before the work, so it does not report on it.
   const said = session.report?.trim() ?? '';
   const own = said.endsWith(':') ? '' : said;
@@ -76,6 +77,7 @@ export function buildSummary(session: BuildSession): string {
     opening,
     made.length ? `Made with ${made.map(logoed).join(', ')}` : '',
     services(changed.map((name) => session.files[name]!)),
+    gone.length ? `Removed: ${gone.slice(0, 20).map((name) => '`' + name + '`').join(', ')}${gone.length > 20 ? ` and ${gone.length - 20} more` : ''}` : '',
     // The model's own words already say what was made; the plan stands in when it said nothing.
     own ? '' : part('hammer blue', finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),

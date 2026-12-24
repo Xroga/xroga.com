@@ -116,12 +116,12 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           // Only what this build touched is read, so mistakes that were already there are not its failures.
           const changed = () => Object.fromEntries(Object.entries(files).filter(([name, body]) => latest.base?.[name] !== body));
           // The page and the database are tried at the same time; neither needs the other's result.
-          const gone = start.repo || start.upload ? removedNames(files, latest.base) : [];
+          const gone = start.repo || start.upload ? removedNames(files, latest.base, latest.removed) : [];
           const used = gone.length ? steps.uses?.(gone, start.repo, start.upload ? files : changed(), signal, start.upload?.id).then((found) => ({ found, missed: '' }), (error: unknown) => ({ found: [], missed: error instanceof Error ? error.message : 'it could not be read' })) : undefined;
           const [ran, branch, uses] = await Promise.all([!((start.repo || start.upload) && projectKind(files) === 'other') ? steps.check(files, signal)
             : steps.syntax ? steps.syntax(changed(), signal) : { failures: [], checked: [], unchecked: [NOT_RUN] }, steps.database?.(files, latest.base, signal), used]);
-          if (uses?.missed) ran.unchecked = [...ran.unchecked, `Whether other files still use ${gone.slice(0, 5).map((item) => item.name).join(', ')}, which this change took away: ${uses.missed}`];
-          if (uses?.found.length) ran.failures = [...uses.found.map(({ path, name, files: users }) => `“${name}” was taken out of ${path}, but ${users.slice(0, 12).join(', ')}${users.length > 12 ? ` and ${users.length - 12} more` : ''} still ${users.length === 1 ? 'uses' : 'use'} it. Keep the name working there, or change those files too.`), ...ran.failures];
+          if (uses?.missed) ran.unchecked = [...ran.unchecked, `Whether other files still use ${gone.slice(0, 5).map((item) => (item.name === '*' ? item.path : item.name)).join(', ')}, which this change took away: ${uses.missed}`];
+          if (uses?.found.length) ran.failures = [...uses.found.map(({ path, name, files: users }) => `${name === '*' ? `${path} was deleted` : `“${name}” was taken out of ${path}`}, but ${users.slice(0, 12).join(', ')}${users.length > 12 ? ` and ${users.length - 12} more` : ''} still ${users.length === 1 ? 'uses' : 'use'} it. ${name === '*' ? 'Change those files too, or put it back.' : 'Keep the name working there, or change those files too.'}`), ...ran.failures];
           // What cannot run in a browser is said together with how to run it on a computer.
           const plan = projectKind(files) === 'other' ? runPlan(files) : undefined;
           if (plan) ran.unchecked = [...ran.unchecked, runWords(plan)];
@@ -216,7 +216,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
             // The steps hold this same object, so the rule about locked files follows the project.
             told.material = material(other?.latest.locked);
             return other ? { ...changeOf(other.latest, other.project, request), ...(Object.keys(other.latest.files).length ? {} : { status: 'planning' as const, plan: [] }) }
-              : { status: 'planning', plan: [], base: undefined, history: undefined, all: undefined, locked: undefined, upload: undefined, project: id };
+              : { status: 'planning', plan: [], base: undefined, history: undefined, all: undefined, locked: undefined, upload: undefined, removed: undefined, project: id };
           },
         });
       }
@@ -244,8 +244,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       if (running || !session?.repo || !readRepository) return undefined;
       const repo = branch ? { ...session.repo, branch } : session.repo;
       // Every file changed here is read again, also one the first look leaves out, so another person's newer copy is never replaced unseen.
-      const remote = await readRepository(repo, Object.keys(session.files).filter((name) => session.files[name] !== session.base?.[name]));
-      const got = (repo.branch === session.repo.branch ? pullMerge : switchMerge)(session.base ?? {}, session.files, remote.files);
+      const remote = await readRepository(repo, [...Object.keys(session.files).filter((name) => session.files[name] !== session.base?.[name]), ...(session.removed ?? [])]);
+      const got = (repo.branch === session.repo.branch ? pullMerge : switchMerge)(session.base ?? {}, session.files, remote.files, session.removed);
       const next = { ...session, repo, base: got.base, files: got.files };
       saveSession(storage(), owner, next);
       put(id, { session: next, running: false });
@@ -333,13 +333,14 @@ export const builds = createRunner(
         return upload ? lookInUpload(upload, need, ask) : ask(need);
       },
       across: async (change, repo, shown, held, signal, upload) => {
-        const words = [...change.renames.map(([from]) => from), ...change.rewrites.map((rule) => /[A-Za-z_][\w]{2,}/.exec(rule.search.replace(/\$+[A-Z_]+/g, ''))?.[0] ?? '')].filter(Boolean);
+        const words = [...change.renames.map(([from]) => from), ...(change.moves ?? []).map(([from]) => from.split('/').at(-1)!.replace(/\.[^.]+$/, '')), ...change.rewrites.map((rule) => /[A-Za-z_][\w]{2,}/.exec(rule.search.replace(/\$+[A-Z_]+/g, ''))?.[0] ?? '')].filter(Boolean);
+        words.push(...(change.edits ?? []).map((edit) => edit.search.split('\n').find((line) => line.trim())!.trim()));
         const whole = !repo && upload ? uploaded(upload, held, words) : undefined;
         const done = await apiFetch<Across>('/api/browser-builder/across', { method: 'POST', body: JSON.stringify({ ...change, ...(repo ? { repo: repo.name, branch: repo.branch } : {}), shown, held: whole?.files ?? held }), signal });
         return whole?.left.length ? { ...done, problems: [...done.problems, `These files hold the old form and were too many to change at once: ${whole.left.slice(0, 40).join(', ')}. Read them and change them.`] } : done;
       },
       uses: async (removed, repo, now, signal, upload) => {
-        const whole = !repo && upload ? uploaded(upload, now, removed.map((item) => item.name)) : undefined;
+        const whole = !repo && upload ? uploaded(upload, now, removed.map((item) => (item.name === '*' ? item.path.split('/').at(-1)!.replace(/\.[^.]+$/, '') : item.name))) : undefined;
         const held = whole?.files ?? now;
         const uses = (await apiFetch<{ uses?: StillUsed[] }>('/api/browser-builder/across', { method: 'POST', body: JSON.stringify({ renames: [], rewrites: [], removed, shown: [], held, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal })).uses ?? [];
         if (!uses.length && whole?.left.length) throw new Error(`these files were too many to check at once: ${whole.left.slice(0, 20).join(', ')}`);

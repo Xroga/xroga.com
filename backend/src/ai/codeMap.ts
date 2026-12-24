@@ -95,6 +95,12 @@ function importsOf(file: { path: string; content: string }, paths: ReadonlySet<s
   return [...found];
 }
 
+/** The files that import this one themselves. */
+export function importers(snapshot: Snapshot, target: string): string[] {
+  const all = snapshot.map((file) => file.path), paths = new Set(all), packages = packagesOf(snapshot);
+  return snapshot.filter((file) => file.path !== target && importsOf(file, paths, all, packages).includes(target)).map((file) => file.path);
+}
+
 /** For each target, the files that import it, then the files that import those, and so on to the end; nearest first. */
 export function dependents(snapshot: Snapshot, targets: readonly string[]): Array<{ target: string; files: string[] }> {
   const all = snapshot.map((file) => file.path);

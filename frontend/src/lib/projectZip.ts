@@ -18,9 +18,9 @@ export async function projectZip(files: readonly ZipFile[]): Promise<Uint8Array>
 }
 
 /** `upload` names the ZIP the project came in, which is then handed back with the changes in it. */
-export async function downloadProject(project: string, files: readonly ZipFile[], upload?: string): Promise<void> {
+export async function downloadProject(project: string, files: readonly ZipFile[], upload?: string, removed?: readonly string[]): Promise<void> {
   const own = openedProject(upload);
-  const bytes = own ? await changedArchive(own, Object.fromEntries(files.map(file => [zipPath(file.path), file.content]))) : await projectZip(files);
+  const bytes = own ? await changedArchive(own, Object.fromEntries(files.map(file => [zipPath(file.path), file.content])), removed) : await projectZip(files);
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/zip' }));
   const link = document.createElement('a');
   link.href = url;

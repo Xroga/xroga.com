@@ -9,7 +9,8 @@ import { createTurnTrace, finishedTrace } from '../ai/turnTrace.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { builderStepLimits, builderStepMessages, builderStepSchema, instructionRank, lookInRepository, LOOKUP_ROOM, lookupGaps, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { builderStepLimits, builderStepMessages, builderStepSchema, instructionRank, lookInRepository, LOOKUP_ROOM, lookupGaps, readFinished, readParts, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { partAsked } from '../ai/symbolParts.js';
 import { acrossRepository, usesOfRemoved } from '../ai/acrossRepository.js';
 import { dependentNotes } from '../ai/codeMap.js';
 import { prepareAttachments } from '../ai/attachments.js';
@@ -287,11 +288,11 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
     const readRepository = async (): Promise<{ files: Record<string, string>; symbols: string }> => {
       if (!repo || !(read.length || search.length)) return { files: {}, symbols: '' };
       const { readRepositorySnapshot } = await import('../services/integrations/githubDeploy.js');
-      const { files: snapshot, unread, partial } = await readRepositorySnapshot(context.userId, repo, branch ?? 'main', context, { ...(search.length ? SEARCHED : { files: 120, bytes: 1_500_000 }), first: read, rank: instructionRank });
+      const { files: snapshot, unread, partial } = await readRepositorySnapshot(context.userId, repo, branch ?? 'main', context, { ...(search.length ? SEARCHED : { files: 120, bytes: 1_500_000 }), first: read.map((item) => partAsked(item)?.path ?? item), rank: instructionRank });
       const found = lookInRepository(snapshot, read, search);
       // Secret files were never given to the model, so they are not searched for names either.
       const open = snapshot.filter((file) => !SECRET_FILE.test(file.path));
-      return { files: found, symbols: [symbolNotes(open, search), dependentNotes(open, Object.keys(found)), lookupGaps(snapshot, unread, found, read, search, partial)].filter(Boolean).join('\n\n') };
+      return { files: found, symbols: [readParts(snapshot, found, read, search), symbolNotes(open, search), dependentNotes(open, Object.keys(found)), lookupGaps(snapshot, unread, found, read, search, partial)].filter(Boolean).join('\n\n') };
     };
     const searchWeb = async () => {
       if (!web.length) return '';
@@ -325,23 +326,25 @@ const everywhere = z.object({
   // Without a repository, `held` is the whole project: one attached as a ZIP, whose files are only in the person's browser.
   repo: z.string().regex(/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/).optional(),
   branch: z.string().min(1).max(100).optional(),
-  removed: z.array(z.object({ path: z.string().min(1).max(300), name: z.string().regex(/^[A-Za-z_$][\w$]{0,120}$/) }).strict()).max(50).default([]),
+  removed: z.array(z.object({ path: z.string().min(1).max(300), name: z.string().regex(/^(?:\*|[A-Za-z_$][\w$]{0,120})$/) }).strict()).max(50).default([]),
   shown: z.array(z.string().max(300)).max(1_000),
   held: heldFiles.default({}),
   renames: z.array(z.tuple([z.string().regex(/^[A-Za-z_$][\w$-]{0,120}$/), z.string().regex(/^[A-Za-z_$][\w$-]{0,120}$/)])).max(50),
   rewrites: z.array(z.object({ search: z.string().min(1).max(4_000), replace: z.string().max(8_000), only: z.array(z.string().max(2_000)).max(10).optional(), found: z.number().int().min(0) }).strict()).max(30),
+  moves: z.array(z.tuple([z.string().min(1).max(300), z.string().min(1).max(300)])).max(300).default([]),
+  edits: z.array(z.object({ path: z.string().min(1).max(300), search: z.string().min(1).max(100_000), replace: z.string().max(200_000) }).strict()).max(200).default([]),
 }).strict();
 
 /** Takes a rename or a rewrite rule to the files of the repository that the model was not shown. Nothing is written to GitHub. */
 router.post('/across', open, authMiddleware, async (req: AuthRequest, res) => {
   const body = everywhere.safeParse(req.body);
   if (!body.success) return res.status(400).json({ error: 'This change is not valid.' });
-  const { repo, branch, shown, held, renames, rewrites, removed } = body.data;
+  const { repo, branch, shown, held, renames, rewrites, removed, moves, edits } = body.data;
   try {
     const context = requireTenantContext(req.tenantContext);
     const { readRepositorySnapshot } = await import('../services/integrations/githubDeploy.js');
-    const { files, unread, partial } = repo ? await readRepositorySnapshot(context.userId, repo, branch ?? 'main', context, SEARCHED) : { files: [], unread: [], partial: false };
-    const done = acrossRepository(files, { renames, rewrites }, new Set(shown), held);
+    const { files, unread, partial } = repo ? await readRepositorySnapshot(context.userId, repo, branch ?? 'main', context, { ...SEARCHED, first: edits.map((edit) => edit.path) }) : { files: [], unread: [], partial: false };
+    const done = acrossRepository(files, { renames, rewrites, moves, edits }, new Set(shown), held);
     if (partial || unread.length) done.notes.push(partial ? 'the repository has more files than GitHub lists at once, so some were not checked for this change' : `${unread.length} files were not checked for this change: ${unread.slice(0, 10).join(', ')}${unread.length > 10 ? ' and others' : ''}`);
     return res.json(removed.length ? { ...done, uses: usesOfRemoved(files, removed, held) } : done);
   } catch {

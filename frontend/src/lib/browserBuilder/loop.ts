@@ -9,13 +9,13 @@ export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
 export type BuildFiles = Record<string, string>;
 /** What a step wrote; `unapplied` names the changes that could not be put into the files. */
-export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; partial?: boolean; report?: string; everywhere?: Everywhere } | { need: Need } | { question: string } | Turn;
+export type Written = BuildFiles | { files: BuildFiles; removed?: string[]; unapplied?: string[]; partial?: boolean; report?: string; everywhere?: Everywhere } | { need: Need } | { question: string } | Turn;
 /** The request is about another project of this chat, or a new one; "use" asks to see that project's files as well. */
 export interface Turn { project: number | 'new'; use?: boolean }
 /** What the model asked to see before writing. */
 export interface Need { read: string[]; search: string[]; web: string[]; app?: string[]; docs?: string[]; open?: string[]; database?: string[]; /** Asked for, and not part of this lookup. */ over?: string[] }
 /** A rename or rewrite rule that also belongs in the files of the repository the model was not shown. */
-export interface Everywhere { renames: Array<[string, string]>; rewrites: Array<{ search: string; replace: string; only?: string[]; found: number }> }
+export interface Everywhere { renames: Array<[string, string]>; rewrites: Array<{ search: string; replace: string; only?: string[]; found: number }>; /** Files that moved, whose importers have to follow. */ moves?: Array<[string, string]>; /** Edits to files of which only a part was shown. */ edits?: Array<{ path: string; search: string; replace: string }> }
 /** What it changed there: each file before and after, what could not be done, and what is worth knowing. */
 export interface Across { before: BuildFiles; after: BuildFiles; problems: string[]; notes: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
@@ -75,6 +75,8 @@ export interface BuildSession {
   written?: string[];
   /** Files of the repository changed only by a rule. They are part of the change, and are not sent to the model unless it asks. */
   far?: string[];
+  /** Files this change or an earlier one took away. They leave the repository or ZIP when it is saved. */
+  removed?: string[];
   /** What the person should know about a change that reached the rest of the repository. */
   reach?: string[];
   /** The shares of a large new build that are still to be written, and what they agreed on. */
@@ -132,14 +134,15 @@ const sorted = (files: BuildFiles) => Object.keys(files).sort().map((path) => [p
 
 const CHECK_STEP = 'check';
 
-const read = (written: Written): { files: BuildFiles; unapplied: string[]; partial: boolean; need?: Need; question?: string; report?: string; turn?: Turn; everywhere?: Everywhere } => {
-  const reply = written as { files?: unknown; unapplied?: string[]; partial?: boolean; need?: Need; question?: unknown; report?: string; project?: unknown; use?: unknown; everywhere?: Everywhere };
-  if (typeof reply.question === 'string' && !reply.files) return { files: {}, unapplied: [], partial: false, question: reply.question };
-  if ((reply.project === 'new' || typeof reply.project === 'number') && !reply.files) return { files: {}, unapplied: [], partial: false, turn: { project: reply.project, use: reply.use === true } };
-  if (reply.need && typeof reply.need === 'object') return { files: {}, unapplied: [], partial: false, need: reply.need };
+const none = { files: {}, removed: [], unapplied: [], partial: false };
+const read = (written: Written): { files: BuildFiles; removed: string[]; unapplied: string[]; partial: boolean; need?: Need; question?: string; report?: string; turn?: Turn; everywhere?: Everywhere } => {
+  const reply = written as { files?: unknown; removed?: string[]; unapplied?: string[]; partial?: boolean; need?: Need; question?: unknown; report?: string; project?: unknown; use?: unknown; everywhere?: Everywhere };
+  if (typeof reply.question === 'string' && !reply.files) return { ...none, question: reply.question };
+  if ((reply.project === 'new' || typeof reply.project === 'number') && !reply.files) return { ...none, turn: { project: reply.project, use: reply.use === true } };
+  if (reply.need && typeof reply.need === 'object') return { ...none, need: reply.need };
   return reply.files && typeof reply.files === 'object'
-    ? { files: reply.files as BuildFiles, unapplied: reply.unapplied ?? [], partial: Boolean(reply.partial), report: reply.report, everywhere: reply.everywhere }
-    : { files: written as BuildFiles, unapplied: [], partial: false };
+    ? { files: reply.files as BuildFiles, removed: reply.removed ?? [], unapplied: reply.unapplied ?? [], partial: Boolean(reply.partial), report: reply.report, everywhere: reply.everywhere }
+    : { ...none, files: written as BuildFiles };
 };
 
 const more = (session: BuildSession): More => Object.fromEntries(Object.entries({
@@ -270,12 +273,14 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
       if (used > LOOKED_CHARS) { left.push(...names.map(([kind, item]) => `${kind}: ${item}`)); continue; }
       const one = await deps.look(ask, session.repo, signal, session.upload?.id);
       if (stopped()) return true;
+      // A file this change took away is still on the branch; reading it does not bring it back.
+      if (session.removed?.some((name) => one.files[name] !== undefined)) one.files = Object.fromEntries(Object.entries(one.files).filter(([name]) => !session.removed!.includes(name)));
       Object.assign(found.files, one.files);
       used += Object.values(one.files).reduce((sum, body) => sum + body.length, 0);
       if (one.notes?.trim()) found.notes += (found.notes ? '\n\n' : '') + one.notes.trim();
       // One that failed may be asked for again; one that was answered is not run twice.
       for (const [kind, item] of names) {
-        const failed = kind === 'read' ? one.files[item] === undefined : kind === 'database' ? /database was not read/.test(one.notes ?? '') : new RegExp(`“${item.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}”[^\\n]*(?:did not work|was not read)`).test(one.notes ?? '');
+        const failed = kind === 'read' ? one.files[item] === undefined && !one.notes?.includes(`${item} (lines `) : kind === 'database' ? /database was not read/.test(one.notes ?? '') : new RegExp(`“${item.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}”[^\\n]*(?:did not work|was not read)`).test(one.notes ?? '');
         if (!failed) looked.push(nameOf(kind, item));
       }
     }
@@ -306,7 +311,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
   /** The files the model works on: those changed only by a rule stay out of its sight, and out of what it costs. */
   const near = (files: BuildFiles) => (session.far?.length ? Object.fromEntries(Object.entries(files).filter(([name]) => !session.far!.includes(name))) : files);
   /** Takes a rule to the rest of the repository or attached project. When that cannot be done the change is not whole, and that is said. */
-  const spread = async (change: Everywhere | undefined, files: BuildFiles): Promise<{ files: BuildFiles; problems: string[] }> => {
+  const spread = async (change: Everywhere | undefined, files: BuildFiles, removed: readonly string[]): Promise<{ files: BuildFiles; problems: string[] }> => {
     if (!change || !(session.repo || session.upload) || !deps.across) return { files, problems: [] };
     // An attached project that was shown whole has no other files; a rule that fits none of them still did nothing.
     if (!session.repo && !session.upload!.outline && !session.far?.length) return { files, problems: change.rewrites.filter((rule) => !rule.found).map((rule) => `The rewrite of “${rule.search.trim().slice(0, 120)}” fits nowhere in the project. Check how the code is really written.`) };
@@ -321,6 +326,8 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
       signal?.throwIfAborted();
       return { files, problems: [`The same change was not made in the rest of the ${session.repo ? 'repository' : 'project'}: ` + (error instanceof Error ? error.message : 'it could not be read') + '. Ask to search for the old name and change those files.'] };
     }
+    // The branch or ZIP still holds what this change took away.
+    for (const name of [...(session.removed ?? []), ...removed]) if (files[name] === undefined) { delete done.after[name]; delete done.before[name]; }
     const names = Object.keys(done.after);
     await keep({
       base: { ...done.before, ...session.base },
@@ -328,6 +335,13 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
       reach: [...new Set([...(session.reach ?? []), ...(names.length ? [`The same change was made in ${names.length} more ${names.length === 1 ? 'file' : 'files'} of the ${session.repo ? 'repository' : 'project'}: ${names.slice(0, 8).join(', ')}${names.length > 8 ? ' and others' : ''}`] : []), ...done.notes])],
     });
     return { files: { ...files, ...done.after }, problems: done.problems };
+  };
+
+  /** The files with those taken away left out, and the record of what is gone. A locked file stays. */
+  const taken = (files: BuildFiles, removed: readonly string[], written: BuildFiles): { files: BuildFiles; removed: string[] | undefined } => {
+    const gone = removed.filter((name) => written[name] === undefined && !session.locked?.includes(name));
+    const all = [...new Set([...(session.removed ?? []), ...gone])].filter((name) => written[name] === undefined);
+    return { files: gone.length ? Object.fromEntries(Object.entries(files).filter(([name]) => !gone.includes(name))) : files, removed: all.length ? all : undefined };
   };
 
   try {
@@ -359,25 +373,25 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const whole = session.written?.length ? session.files : session.base;
         const base = whole && near(whole);
         const others = session.base && !session.repo && !session.routed && !session.written?.length ? deps.projects?.() : undefined;
-        const { files: fresh, unapplied: missed, partial, need, question, report, turn, everywhere } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, { ...more(session), ...(others ? { projects: others } : {}) }));
+        const { files: fresh, removed, unapplied: missed, partial, need, question, report, turn, everywhere } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, { ...more(session), ...(others ? { projects: others } : {}) }));
         // Nothing was written: the same request goes on with the right files, and the project first shown is untouched.
         if (turn) { await keep(deps.turnTo?.(turn) ?? { routed: true }); continue; }
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
-        const { files: written, problems } = await spread(everywhere, fresh);
+        const { files: written, problems } = await spread(everywhere, fresh, removed);
         const unapplied = [...missed, ...problems];
         // A change returns only what it touched; everything else stays as it was.
-        const files = Object.keys(written).length || unapplied.length ? { ...(session.written?.length ? session.files : session.base), ...written } : session.written?.length ? session.files : written;
+        const { files, removed: gone } = taken(Object.keys(written).length || unapplied.length || removed.length ? { ...(session.written?.length ? session.files : session.base), ...written } : session.written?.length ? session.files : written, removed, written);
         // The first reply says what is being made; a continuation of it does not replace that.
         if (report && !(session.written?.length && session.report)) await keep({ report });
         // A cut-off reply is continued for as long as it keeps adding files.
         if (partial && Object.keys(written).some((path) => !session.written?.includes(path))) {
-          await keep({ files, written: [...new Set([...(session.written ?? []), ...Object.keys(written)])], notes: undefined, looked: undefined });
+          await keep({ files, removed: gone, written: [...new Set([...(session.written ?? []), ...Object.keys(written)])], notes: undefined, looked: undefined });
           continue;
         }
         if (!Object.keys(files).length) { await keep({ status: 'needs_reader', question: 'No files were written. Try again, or describe the request differently.' }); return session; }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
-        await keep({ status: 'checking', files, plan, unapplied, notes: undefined, looked: undefined, written: undefined });
+        await keep({ status: 'checking', files, removed: gone, plan, unapplied, notes: undefined, looked: undefined, written: undefined });
       } else if (session.status === 'checking') {
         const { picture: _picture, ...ran } = await deps.check(session.files, signal);
         if (stopped()) continue;
@@ -400,13 +414,13 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const failures = session.check?.failures ?? [];
         // The same problem met on different files: the earlier fix did not work.
         const before = session.seen.slice(0, -1).some((met) => met.startsWith(fingerprint([...failures].sort()) + '|'));
-        const { files: fixed, unapplied: missed, need, question, everywhere } = read(await deps.repair(session.request, near(session.files), before ? [AGAIN, ...failures] : failures, before ? 'high' : 'none', signal, more(session)));
+        const { files: fixed, removed, unapplied: missed, need, question, everywhere } = read(await deps.repair(session.request, near(session.files), before ? [AGAIN, ...failures] : failures, before ? 'high' : 'none', signal, more(session)));
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
-        const { files: changed, problems } = await spread(everywhere, fixed);
+        const { files: changed, problems } = await spread(everywhere, fixed, removed);
         const unapplied = [...missed, ...problems];
         // The same check runs again on whatever came back; unchanged files are caught there.
-        await keep({ status: 'checking', files: { ...session.files, ...changed }, repairs: session.repairs + 1, unapplied, notes: undefined, looked: undefined });
+        await keep({ status: 'checking', ...taken({ ...session.files, ...changed }, removed, changed), repairs: session.repairs + 1, unapplied, notes: undefined, looked: undefined });
       }
     }
   } catch (error) {
