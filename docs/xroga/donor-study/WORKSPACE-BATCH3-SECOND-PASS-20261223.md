@@ -304,3 +304,40 @@ their names. Every change on an own server asks. Their RFC is now RFC-005. The s
   Not passing here: `qaBoundary.security` (no test browser installed) and `tableResources` (needs its own runner).
 - After the switch: ready, scheduled ticks 204, sign-in required, pages answer, no server error. Not tried signed in: own APIs, own MCP servers,
   Reconnect, direct app work. The repository on GitHub does not have this work yet.
+
+## Sixth pass, 2026-12-25: the parts still open
+
+**Not live, not pushed.** On branch `claude/workspace-batch4-20261215`, on top of the live 6fb1c71b2. Written for Xroga; no code was copied.
+
+Built and wired:
+
+- **49 executor, own web APIs (`customApi.ts`, `customApiGraphql.ts`):** a GraphQL API is connected by its address alone and asked for its own
+  actions. Tried live, reading only, with AniList (63 actions), Countries (6) and Rick and Morty (9). Changes that an API groups under one name
+  are classed one by one; a change whose result can hold further changes asks as an administrative one, and money words in it are refused. Forms, files as
+  parts, lists and objects go out as the description says. A busy API is waited for on reads, a refusal is told with its reason, and lists are
+  read to the end.
+- **46 inspector and 49, answers of tools (`mcpAnswer.ts`, `exactJson.ts`):** a tool's answer is opened: data once, files downloadable, a failed tool is a
+  failure; ids above 2^53 stay exact for own MCP servers and own web APIs too.
+- **60 context7 (`packageDocs.ts`):** the Builder reads source and upgrade notes for Python packages, Rust crates and any public GitHub project.
+- **56 codeindex (`codeMap.ts`):** aliases and workspace packages are followed; unused functions are found in eight more languages.
+- **41 (idea only) and 50:** packages of ten languages and Docker, and data sets by DOI.
+- **48 Supabase:** the database look tells file buckets and migrations. SQL with a quoted name and no space, or a comment ended by a carriage return,
+  is seen as a change (`sqlChange.ts`).
+
+Read, in whole or in part: 42 sign-in service (whole). 43 retry rules; its services by name only. 44 result parsing, start of caching and of the OpenAPI
+director; the sign-in proxy by outline. 45 session, React hook, tool search, server manager. 46 arguments, output, dispatch, completion. 47 tool search,
+job log reader; tool descriptions. 48 database, storage, notebook tools, SQL check. 49 OpenAPI, GraphQL, MCP catalogue, errors, skills, half of
+schedules, start of webhooks, sign-in challenges. 55 its website's repository reader. 56 seven language readers, unused code, imports. 57 effects, entry points, Python
+command line, manifests, suitability, phases, web and half of workflow readers, gate words, start of execute. 59 discovery, ranking, resolve. 60 SDK client,
+code tasks and tools, part of its server.
+
+Looked at and not taken: 43 services, 44 sign-in proxy and 60 admin server run those products themselves. 45 and 46 screens: Xroga has its own.
+47 tool bodies: reached through the connected GitHub app. 48 branches cost money by the hour. 49 webhooks: Xroga has its own alerts. 57 gate words: a word
+list, which the owner does not want; its script runner: user code does not run on our server. 59 publishing: no use here.
+
+Never opened or only listed, so not claimed as read: most provider definitions of 41 and most tool bodies of 47 and 50; 43 services; 44 proxy bodies; 45 inspector; 46 web and
+terminal programs; 48 app views; 49 most of its host; 57 pipeline, emit, validate and the other readers; 59 publishing; 60 most of the admin server. 51 and 53 are lists of links and descriptions.
+
+Checks: type check of server and website clean, website lint without errors. All 854 server and 449 website test files ran before the merge of the live commit; four failed for reasons of this
+computer: `qaBoundary` and `voicePcm` need a browser that is not installed, `tableResources` has its own runner, `leftOpen` passes alone. `customApi` was being edited during that run and passes.
+After the merge both type checks and 17 server test files around the changes ran again and passed. Not tried with a signed-in account.
