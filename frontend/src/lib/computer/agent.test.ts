@@ -47,10 +47,15 @@ test('passing server problems do not end a task, and the result carries an hones
   assert.equal(answer, '{=✓ Completed green}\n\nMoved the files.');
 });
 
-test('no balance is not retried', async () => {
-  let asked = 0;
-  await assert.rejects(runTask({ ...still, step: async () => { asked += 1; throw Object.assign(new Error('no balance'), { status: 402 }); }, tool: async () => ({ ok: true }) }, new AbortController().signal), /no balance/);
-  assert.equal(asked, 1);
+test('a balance held by the answer beside it is waited for, and an empty one ends the task soon', async () => {
+  let asked = 0; const waits: number[] = [];
+  const pause = async (ms: number) => { waits.push(ms); };
+  const none = () => { asked += 1; throw Object.assign(new Error('no balance'), { status: 402 }); };
+  await assert.rejects(runTask({ ...still, pause, step: async () => none(), tool: async () => ({ ok: true }) }, new AbortController().signal), /no balance/);
+  assert.equal(asked, 3);
+  assert.deepEqual(waits, [5_000, 10_000]);
+  asked = 0;
+  assert.match((await runTask({ ...still, step: async () => asked ? { done: 'Moved.', status: 'complete' } : none(), tool: async () => ({ ok: true }) }, new AbortController().signal))!, /Moved\./);
 });
 
 test('a lost answer is reported to the model and the action is not repeated by itself', async () => {
@@ -120,15 +125,64 @@ test('a finished task is not sent back for an extra check round trip', async () 
   assert.match(answer!, /Completed green/);
 });
 
-test('a step the model keeps answering unusably is given up after three asks, not five with long waits', async () => {
-  let asked = 0, waited = 0;
-  await assert.rejects(runTask({ ...still,
-    step: async () => { asked += 1; throw Object.assign(new Error('The step returned nothing usable. Try it again.'), { status: 502 }); },
-    pause: async (ms: number) => { waited += ms; },
+test('replies that cannot be read do not end half-done work: it is asked for a smaller step, and stops only when that never helps', async () => {
+  const unusable = () => Object.assign(new Error('The step returned nothing usable. Try it again.'), { status: 502 });
+  let asked = 0; const told: string[] = [];
+  const answer = await runTask({ ...still,
+    step: async turns => { asked += 1; told.push(turns.at(-1)?.result ?? ''); if (asked < 5) throw unusable(); return { done: 'ok' }; },
     tool: async () => ({ ok: true }),
-  }, new AbortController().signal));
-  assert.equal(asked, 3);
-  assert.ok(waited <= 4_000);
+  }, new AbortController().signal);
+  assert.equal(answer, 'ok');
+  assert.match(told[2]!, /could not be read/);
+  assert.doesNotMatch(told[1]!, /could not be read/);
+  asked = 0;
+  await assert.rejects(runTask({ ...still, step: async () => { asked += 1; throw unusable(); }, tool: async () => ({ ok: true }) }, new AbortController().signal));
+  assert.equal(asked, 8);
+});
+
+/** Lets everything that is due run, so a test can hold one part open while the rest goes on. */
+const breath = () => new Promise<void>(resolve => { setTimeout(resolve, 1); });
+
+test('independent parts run side by side as chains, and the model goes on while a slow one is still under way', async () => {
+  let slowDone = false, asked = 0; const started: string[] = [], seen: string[][] = [];
+  const replies: Reply[] = [
+    { tool: 'write', args: { path: 'C:\\a\\scene.py', text: 'x' }, after: [{ tool: 'run', args: { command: 'render' } }, { tool: 'see', args: { path: 'C:\\a\\r.png' } }],
+      also: [{ tool: 'write', args: { path: 'C:\\a\\table.py', text: 'y' }, after: [{ tool: 'run', args: { command: 'python table.py' } }] }] },
+    { tool: 'mkdir', args: { path: 'C:\\a\\out' } },
+    { tool: 'wait', args: { parts: true } },
+    { done: 'All made.', status: 'complete' },
+  ];
+  let notes = '';
+  const answer = await runTask({ ...still, pause: breath,
+    step: async (turns, _signal, picture) => { asked += 1; seen.push(turns.map(turn => turn.tool)); if (asked === 2) { notes = turns.at(-1)!.result; } if (asked === 3) slowDone = true; if (asked === 4) assert.ok(picture, 'the picture of the part that ended goes along'); return replies.shift()!; },
+    tool: async (name, args) => {
+      const what = `${name} ${String(args.command ?? args.path ?? args.id ?? '')}`;
+      if (!what.startsWith('output') && !what.startsWith('wait')) started.push(what);
+      if (name === 'run' && args.command === 'render') return { ok: true, result: { id: 1, running: true, working: true, output: '' } };
+      if (name === 'output') return { ok: true, result: slowDone ? { id: 1, running: false, exitCode: 0, output: 'Saved' } : { id: 1, running: true, working: true, output: '' } };
+      if (name === 'run') return { ok: true, result: { id: 2, running: false, exitCode: 0, output: 'made' } };
+      if (name === 'see') return { ok: true, result: { image: 'data:image/jpeg;base64,AAAA' } };
+      return { ok: true, result: {} };
+    },
+  }, new AbortController().signal);
+  assert.match(answer!, /All made/);
+  assert.ok(started.indexOf('run python table.py') < started.indexOf('see C:\\a\\r.png'), 'the quick part did not wait for the slow one');
+  assert.ok(started.indexOf('mkdir C:\\a\\out') < started.indexOf('see C:\\a\\r.png'), 'the model worked on meanwhile');
+  assert.match(notes, /Under way side by side.*scene\.py/);
+  assert.deepEqual(seen[1], ['write', 'run', 'info'], 'only what has ended is told');
+  assert.deepEqual(seen[3], ['write', 'run', 'mkdir', 'write', 'run', 'see'], 'the slow part follows when it ends, and the note about it is gone');
+});
+
+test('an answer given while parts are under way waits for them, and a part that fails says what was left out', async () => {
+  let asked = 0; let last: string[] = [];
+  const answer = await runTask({ ...still, pause: breath,
+    step: async turns => { asked += 1; last = turns.map(turn => turn.result); return asked === 1
+      ? { tool: 'list', args: { path: 'C:\\a' }, also: [{ tool: 'run', args: { command: 'bad' }, after: [{ tool: 'see', args: { path: 'C:\\a\\x.png' } }] }] }
+      : { done: 'ok' }; },
+    tool: async name => name === 'run' ? { ok: true, result: { id: 3, running: false, exitCode: 1, output: 'boom' } } : { ok: true, result: {} },
+  }, new AbortController().signal);
+  assert.equal(answer, 'ok');
+  assert.match(last.at(-1)!, /boom[\s\S]*rest of this part was not done: Look at the picture/);
 });
 
 import { learnedHints, rememberRun } from './learned';
@@ -463,4 +517,20 @@ test('only one picture with a full path counts as the one a command made', () =>
   assert.equal(made('Remove-Item "$d\\x.png"'), undefined);
   assert.equal(made("cd 'C:\\my chair'; blender -b --python scene.py -- --out p8.png --quick"), 'C:\\my chair\\p8.png');
   assert.equal(made('cd /home/me && python draw.py ./out/chart.png'), '/home/me/out/chart.png');
+});
+
+test('nine moments of a finished film go to the model with its measurement', async () => {
+  const replies: Reply[] = [{ tool: 'run', args: { command: 'python C:\\f\\film.py' } }, { done: 'ok', status: 'partial' }];
+  const pictures: Array<string | undefined> = [], seen: unknown[] = [];
+  await runTask({
+    step: async (_turns, _signal, picture) => { pictures.push(picture); return replies.shift() ?? { done: 'ok', status: 'partial' }; },
+    tool: async (name, args) => {
+      if (name === 'see') { seen.push(args.path); return { ok: true, result: { path: args.path, image: 'data:image/jpeg;base64,AA' } }; }
+      return { ok: true, result: args.id === 9 ? { id: 9, running: false, exitCode: 0, output: 'CHECK every frame can be read\r\nCHECK LOOK C:\\T\\xroga-look-a b.jpg\r\nCHECK RESULT a b.mp4: nothing open' } : { id: 1, running: false, exitCode: 0, output: '' } };
+    },
+    measure: async () => ({ ok: true, result: { id: 9, running: true } }),
+    ...still,
+  }, new AbortController().signal);
+  assert.deepEqual(seen, ['C:\\T\\xroga-look-a b.jpg']);
+  assert.equal(pictures[1], 'data:image/jpeg;base64,AA');
 });

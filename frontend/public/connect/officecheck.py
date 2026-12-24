@@ -250,7 +250,7 @@ def slides(pack):
         master = next((to for kind, to in pack.links(layout).values() if kind == 'slideMaster'), None) if layout else None
         above = [pack.xml(p) for p in (layout, master) if p]
         base = {k: next((float(n.get('sz')) / 100 for s in every(above[-1], k) for n in every(s, 'defRPr') if n.get('sz')), 18) for k in ('titleStyle', 'bodyStyle')} if above else {}
-        boxes, texts, outside, full = [], [], [], []
+        boxes, texts, outside, full, pics = [], [], [], [], []
         content = first(tree, 'cSld', 'spTree')
         for shape in content if content is not None else ():
             if tag(shape) not in ('sp', 'pic', 'graphicFrame', 'cxnSp'):
@@ -269,6 +269,9 @@ def slides(pack):
             if not at:
                 continue
             x, y, w, h = at
+            # a picture that fills the slide is a background, and words on it are meant
+            if tag(shape) == 'pic' and w * h < 0.6 * W * H:
+                pics.append((name, x, y, w, h))
             if tag(shape) != 'cxnSp' and (tag(shape) != 'sp' or text.strip()):
                 if x + w <= 0 or y + h <= 0 or x >= W or y >= H:
                     outside.append(f'{name} (not on the slide at all)')
@@ -311,6 +314,10 @@ def slides(pack):
                 high = min(a[2] + a[4], b[2] + b[4]) - max(a[2], b[2])
                 if wide > 0 and high > 0 and wide * high > 0.25 * min(a[3] * a[4], b[3] * b[4]):
                     clash.append(f'{a[0]} and {b[0]}')
+        lies = [f'{a[0]} on {b[0]}' for a in boxes for b in pics
+                if (min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])) > 0.02 * W and (min(a[2] + a[4], b[2] + b[4]) - max(a[2], b[2])) > 0.02 * H]
+        if lies:
+            say(f'words lie on a picture on slide {number}, look whether that is meant and can be read: {some(lies)}')
         if clash:
             say(f'TEXT OVER TEXT on slide {number}: {some(clash)}', True)
         if content is not None and not texts and not any(tag(n) in ('pic', 'graphicFrame', 'grpSp') for n in content):
