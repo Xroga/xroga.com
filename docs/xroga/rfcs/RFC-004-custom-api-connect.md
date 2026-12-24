@@ -35,9 +35,14 @@ limit can be set; there is none by default.
   (eemeli/yaml, ISC, already in the lock) with a small alias cap.
 - Up to 1000 operations are kept; there is no limit on how many APIs a person connects. JSON, form and text request
   bodies and header parameters are supported (never an `Authorization` header from a spec). Without a spec, four generic operations are offered (read, create, change, delete
-  a path under the base URL). Their own words say nothing about a call, so each call is classed from its method and the
-  words of its actual path, query and top-level body (`effectiveCustomOperation`), when it is prepared and again before it
-  runs: a payment, refund or transfer is refused, a GET that deletes or sends asks, and every other write asks.
+  a path under the base URL).
+- Each call is classed again from its own words (`effectiveCustomOperation`), when it is prepared and again before it runs.
+  Every string at any depth is read, percent-decoding is repeated, and text in braces (GraphQL) counts. Without a
+  description: a money word in the path or a money verb anywhere is refused; every other write is `unsure`; a GET reads
+  unless it deletes, sends or pays. With a description, the call's values (path, query and header values, body values)
+  can only raise the declared class; GraphQL, RPC and command operations always ask and all their text counts. A word with
+  a money word inside it (CREATECHARGE, REFUNDED) and a call too large to read whole are `unsure`.
+- `unsure` asks every time, even for a person who chose to be asked only about money (`no_ask`); `money` is not offered.
 - A description is read against one budget (20,000 nodes and 256 KiB per operation, 500,000 nodes for the file, 12 MiB
   stored), so `$ref`s that repeat into each other cannot grow without bound; a description over it is refused.
 - The key is sealed with the CredentialVault (`provider: custom-api`, `credentialType: api-key`, record and revision
