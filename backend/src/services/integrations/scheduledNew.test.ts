@@ -15,6 +15,7 @@ function table(name: string) {
   const query: Record<string, unknown> = {
     select: () => query, order: () => query, like: () => query, limit: (n: number) => { limit = n; return query; },
     eq: (key: string, value: unknown) => only((row) => row[key] === value), in: (key: string, values: unknown[]) => only((row) => values.includes(row[key])),
+    contains: (key: string, wanted: { triggers: string[] }) => only((row) => wanted.triggers.every((id) => ((row[key] as { triggers?: string[] })?.triggers ?? []).includes(id))),
     gt: (key: string, value: string) => only((row) => String(row[key]) > value), lt: (key: string, value: string) => only((row) => String(row[key]) < value),
     lte: (key: string, value: string) => only((row) => String(row[key]) <= value), not: (key: string) => only((row) => row[key] != null),
     insert: (row: Row) => { work = () => { const made = { id: `row-${++nextId}`, created_at: new Date().toISOString(), last_run_at: null, ...structuredClone(row) }; rows.push(made); return [made]; }; return query; },
@@ -34,6 +35,7 @@ mock.module('../../ai/subAgentService.js', { namedExports: {
   ask: async (_scope: unknown, system: string, text: string) => {
     model++;
     if (system.startsWith('You manage')) return JSON.stringify(decision);
+    if (system.startsWith('A person set up')) return '{"slug":"SHOPIFY_NEW_ORDER","config":{}}';
     if (broken) throw new Error('model down');
     const ids = [...text.matchAll(/"id":(\d+),"total":(\d+)/g)].filter(([, , total]) => Number(total) > 100);
     return JSON.stringify({ things: ids.map(([, id]) => ({ message: `Order ${id}`, fields: { order: id } })) });
@@ -47,6 +49,14 @@ mock.module('./scheduledActions.js', { namedExports: {
   prepareScheduledAction: async (_context: unknown, request: string) => ({ action: { request, app: 'googlesheets', toolSlug: 'ADD_ROW', arguments: { values: '{{order}}' }, summary: 'Add a row' }, asks: false }),
   runScheduledAction: async (_context: unknown, _action: unknown, fields: Record<string, string>) => { acted.push(fields); return { done: true, note: 'Done: Add a row' }; } } });
 mock.module('../notificationService.js', { namedExports: { pushNotification: async (_context: unknown, note: { message: string }) => { told.push(note.message); } } });
+
+const removed: string[] = [], offered: unknown[] = [];
+mock.module('./composioClient.js', { namedExports: { connectWords: () => '', isComposioConfigured: () => true, composioControlSource: () => 'source',
+  listComposioTriggerTypes: async () => ({ items: [{ slug: 'SHOPIFY_NEW_ORDER', name: 'New order', config: { type: 'object', properties: { shop: { type: 'string' } } } }] }),
+  resolveComposioTriggerTarget: async () => ({ toolkit: 'shopify', triggerSlug: 'SHOPIFY_NEW_ORDER', connectedAccountId: 'ca_1' }),
+  upsertComposioTriggerForUser: async () => 'ti_1', removeComposioTriggerForUser: async (_context: unknown, id: string) => { removed.push(id); } } });
+mock.module('./composioControl.js', { namedExports: { requireComposioControl: () => ({ check: async () => {} }),
+  prepareComposioControl: async (...input: unknown[]) => { offered.push(input); return { needsConfirmation: true, reviewUrl: '/dashboard/actions/confirm/one' }; } } });
 
 const order = (id: number, total: number) => ({ id, total });
 async function start() {
@@ -98,4 +108,29 @@ test('a check that is still working is not met by the next one', async () => {
   await due(); assert.deepEqual(acted, []);
   busy.status = 'finished';
   await due(); assert.deepEqual(acted, [{ order: '9' }]);
+});
+
+test('an app event wakes the task at once, only after the person turned it on, and removing the task ends it', async () => {
+  const { say } = await start();
+  const { attachTaskTrigger, wakeTasks } = await import('./taskTriggers.js');
+  const { createTenantContext } = await import('../../security/tenantContext.js');
+  const context = createTenantContext({ userId: user, via: 'persisted_owner' });
+  process.env.COMPOSIO_WEBHOOK_SECRET = 'synthetic-hook';
+  db.business_automation_rules = [];
+  const made = await say('tell me about every new big order');
+  assert.match(made.reply, /\[turn on instant alerts\]\(\/dashboard\/actions\/confirm\/one\)/);
+  assert.equal(offered.length, 1);
+  assert.equal(await wakeTasks(user, 'ti_1'), 0);
+
+  const row = db.business_automation_rules![0]!, later = String(row.next_run_at);
+  await attachTaskTrigger(user, { taskId: String(row.id), schedule: { kind: 'trigger', toolkit: 'shopify', triggerSlug: 'SHOPIFY_NEW_ORDER', triggerConfig: {} } }, context, {} as never);
+  assert.equal(await wakeTasks('22222222-2222-4222-8222-222222222222', 'ti_1'), 0);
+  assert.equal(row.next_run_at, later);
+  assert.equal(await wakeTasks(user, 'ti_1'), 1);
+  assert.ok(String(row.next_run_at) < later);
+
+  decision = { action: 'remove', all: true };
+  await say('stop it');
+  assert.deepEqual(removed, ['ti_1']);
+  delete process.env.COMPOSIO_WEBHOOK_SECRET;
 });

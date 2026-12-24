@@ -228,6 +228,8 @@ function readsErrorLogs(path: string): boolean {
   return [...asked.keys()].join() === 'sql,iso_timestamp_start,iso_timestamp_end' && (Object.values(ERROR_LOGS) as string[]).includes(asked.get('sql')!);
 }
 const READ_ONLY_LOOK = /^\/projects\/[a-z0-9]{1,63}\/(?:types\/typescript\?included_schemas=public|advisors\/(?:security|performance)|functions)$/;
+/** The code of one function, which Supabase sends as a form of files. */
+const FUNCTION_SOURCE = /^\/projects\/[a-z0-9]{1,63}\/functions\/[A-Za-z][\w-]{0,99}\/body$/;
 
 async function mgmtFetch<T>(
   path: string,
@@ -244,7 +246,7 @@ async function mgmtFetch<T>(
   if (storageOrigin && !storageRef) throw managementDenied();
   if (typeof accessToken !== 'string' || !accessToken || accessToken.length > 16384 || /[\x00-\x20\x7f]/.test(accessToken)
     || !(storageRef && path === '/storage/v1/bucket' && (method === 'GET' || method === 'POST')
-      || !storageRef && method === 'GET' && (path === '/projects' || /^\/projects\/[a-z0-9]{1,63}\/api-keys\?reveal=true$/.test(path) || READ_ONLY_LOOK.test(path) || readsErrorLogs(path))
+      || !storageRef && method === 'GET' && (path === '/projects' || /^\/projects\/[a-z0-9]{1,63}\/api-keys\?reveal=true$/.test(path) || READ_ONLY_LOOK.test(path) || FUNCTION_SOURCE.test(path) || readsErrorLogs(path))
       || !storageRef && method === 'POST' && /^\/projects\/[a-z0-9]{1,63}\/database\/query$/.test(path))) throw managementDenied();
   if (method === 'POST') {
     if (typeof init.body !== 'string' || Buffer.byteLength(init.body) > 512 * 1024) throw managementDenied();
@@ -267,7 +269,7 @@ async function mgmtFetch<T>(
   try {
     res = await fetch(`${storageOrigin ?? MGMT}${path}`, {
       method, body: init.body, redirect: 'manual', signal,
-      headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json', ...(storageRef ? {apikey:accessToken} : {}) },
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: FUNCTION_SOURCE.test(path) ? 'multipart/form-data' : 'application/json', 'Content-Type': 'application/json', ...(storageRef ? {apikey:accessToken} : {}) },
     });
   } catch { signal.throwIfAborted(); if (method === 'POST') throw managementDenied();
     throw new Error('Supabase management service is unavailable. No automatic retry was made.'); }
@@ -286,9 +288,17 @@ async function mgmtFetch<T>(
   } finally { await reader?.cancel().catch(() => undefined); reader?.releaseLock(); }
   signal.throwIfAborted();
   await access.check();
+  if (!storageRef && FUNCTION_SOURCE.test(path)) {
+    try {
+      const form = await new Response(Buffer.concat(chunks), { headers: { 'content-type': res.headers.get('content-type') ?? '' } }).formData();
+      const files = [...form.values()].flatMap((part) => (typeof part === 'string' ? [] : [part as unknown as { name: string; text: () => Promise<string> }]));
+      return await Promise.all(files.map(async (file) => ({ name: file.name, content: await file.text() }))) as T;
+    } catch { throw new Error('The code of this function could not be read.'); }
+  }
   let body: unknown; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw managementDenied(); }
   if (storageRef && method==='POST') { if(!body || typeof body!=='object' || Array.isArray(body)) throw managementDenied(); }
-  else if (!Array.isArray(body)) throw managementDenied();
+  // Types, advice and logs are answered as one object; every other address answers with a list.
+  else if (!Array.isArray(body) && !(method === 'GET' && body && typeof body === 'object' && (READ_ONLY_LOOK.test(path) || readsErrorLogs(path)))) throw managementDenied();
   return body as T;
 }
 
@@ -321,6 +331,7 @@ export function supabaseProjectReads(accessToken: string, projectUrl: string, co
     types: async () => String((await read<{ types?: unknown }>('types/typescript?included_schemas=public')).types ?? ''),
     advice: async (kind: 'security' | 'performance') => (await read<{ lints?: unknown }>(`advisors/${kind}`)).lints ?? [],
     functions: () => read<unknown>('functions'),
+    source: (slug: string) => read<Array<{ name: string; content: string }>>(`functions/${slug}/body`),
     errors: async (from: keyof typeof ERROR_LOGS) => {
       const now = Date.now();
       const query = new URLSearchParams({ sql: ERROR_LOGS[from], iso_timestamp_start: new Date(now - 86_400_000).toISOString(), iso_timestamp_end: new Date(now).toISOString() });

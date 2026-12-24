@@ -176,7 +176,8 @@
     "No run with the real model or a signed-in account.",
     "Running model-written scripts needs an RFC and was not built.",
     "Supabase advice and logs may need more rights than the present sign-in has; then it is said they could not be read.",
-    "Push of new items from Composio needs a signing key from the owner; polling is used."
+    "Push of new items from Composio needs a signing key from the owner; polling is used.",
+    "Released at a9789c1ee on 2026-12-23 with the owner’s approval; signed-in runs are still open, so the release state here stays blocked."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [

@@ -4,7 +4,7 @@
 each capability with Xroga and built what was missing. **It is still not every line of every file.** What was read and what was not is
 stated for each repository. The first record stays valid: `WORKSPACE-BATCH3-20-REPOS-20261223.md` (live at 67020abf3).
 
-State: committed after 67020abf3, **not released**. Not tried with the real model or a signed-in account.
+State of the second pass: **live at a9789c1ee since 2026-12-23** (API revision `xroga-api-build-a9789c1e`, web `xrogaai-254tce67t`), together with the computer agent’s a0d6106a5. Rollback: 67020abf3. Not tried with the real model or a signed-in account.
 
 No donor code was copied. 41 (commercial terms) and 43 (Elastic 2.0) gave ideas only.
 
@@ -44,9 +44,53 @@ test ties the two together (`routes/scheduledTasks.test.ts`).
 - Connected apps: `appFiles.ts`, `appPlaybooks.ts`, `businessRead.ts`, `businessAction.ts`, `mcpSetup.ts`.
 - Builder: `databaseLook.ts`, `packageDocs.ts`, `openSource.ts`, `codeMap.ts`, `builderSkills.ts`.
 
+## Third pass, 2026-12-24
+
+The owner asked for what was still open to be read, built and wired, with speed first. **Committed, not live.** Again, not every line of
+every file was read; the last column says what is left.
+
+Two faults found on the way:
+
+- **The Builder never saw the person’s database.** Tables, advice and error logs were refused by Xroga’s own transport after Supabase had
+  answered, because it accepted lists only and these answers are objects. The second pass guessed at missing rights; that was wrong.
+  `ai/databaseReads.test.ts` now goes through the real transport.
+- An app list was read one page at a time by the model, and totals were worked out by the model.
+
+| # | Read in this pass | Built from it | Left out and why | Still not read |
+| --- | --- | --- | --- | --- |
+| 41 | tool surface, streaming argument parser | A second request for short model calls that are held (`stallRace.ts`) | | Provider definitions one by one |
+| 42 | start of sign-in | | Sign-in goes through the provider | Rest of its OAuth service |
+| 43 | paging, checkpoints, locks, stored-result queries, management tool, outline of the proxy | Whole lists read without a model turn, exact counts and totals, questions asked of long lists (`resultData.ts`) | Record stores and queue need paid infrastructure | Record stores, sign-in screens |
+| 44 | code mode, bulk caller, compact schemas, tool search, its ranking by an outside model, outlines of proxy, authorization and skills | Several app reads at once; lists shown as tables | Ranking by an outside paid model; hosting servers for others | Proxy and authorization bodies |
+| 45 | code executor, events client, agent outline, tool result parts | Encoded mail bodies are read as words; file bytes are named, not shown to the model | | Its older LangChain agent |
+| 46 | event subscriptions, typed arguments, configuration checks (outlines and part of the bodies) | Instant alerts from connected apps (`taskTriggers.ts`) | Values typed by the tool’s schema are there | Load tests, skill conformance |
+| 47 | table output in full, job-log tail, sanitiser outline | Tables for lists | Hidden text is removed already | Bodies of most tools |
+| 48 | function source, destructive SQL check in full, app view wrapper | The Builder reads the code of an edge function; a file that holds a key is named, not shown | The Builder’s own check covers destructive SQL | Its app views |
+| 49 | app cache in full, testing, deploy and page guides | The app catalogue answers from its kept copy while a new one is read; Builder rules for tests, settings and caches | | Accounts and MCP guides in full |
+| 50 | SQLite and pull-request tools in full, list of the rest | | Its tools are thin calls of services Connect Apps has | Other tool bodies |
+| 51, 52, 53, 54 | nothing new to read | Searched live by the Builder | Lists of others’ work | The projects they name |
+| 55 | splitting, archive download, technology detection (part) | | Repository reading is there | Its CLI and website |
+| 56 | unused-code report (first half of the file) | Functions nobody names are listed with file and line (`codeMap.ts`) | | Language parsers, deltas, edits |
+| 57 | effects, gap filling, documentation signals | | Word lists for risk: Xroga does not route by words | Writers |
+| 58 | whole, in the second pass | | | |
+| 59 | suggestion walk, manifest outline | | Following links between skill repositories by itself: untrusted text | Publishing |
+| 60 | code tools and code tasks | The published code of an npm package is searched at the version in use (`packageDocs.ts`) | Index held by a paid service; the files are read directly | SDK, admin server |
+
+Speed, measured:
+
+- Before the model chooses an app read, calls that waited for one another went from 6 or more to 4 (`appReadSpeed.test.ts`), and the second
+  listing of connected apps is gone. An approved action also makes its last two checks together. Every check still runs, and nothing found
+  is used before its check has passed.
+- Held short model calls: of 275 live plans half answered within 8 s and one in ten only after 24 s; a second request now goes out after 6 s. The person pays once; Xroga pays
+  the provider for the extra one now and then.
+- Source search on real packages: express 0.6 s, react-dom 1.3 s, zod 4.0 s.
+
+Checks: type check clean; all 828 backend test files run. 23 files have failures, and each failing test also fails on the live version a9789c1ee. The website is unchanged.
+
 ## Open
 
-- Running model-written scripts on a server (44, 45, 49) is the one large capability not built. It needs an RFC and a safe place to run.
-- Composio's own push of new items needs a signing key only the owner can create; new items are asked for on a schedule until then.
-- Reading a Supabase project's advice and logs may need more rights than the present sign-in has. Then the Builder is told it could not be read.
+- Model-written scripts do not run on Xroga’s server, by the owner’s rule and INV-02. Code in an answer runs on the reader’s own device in the
+  sealed run frame (12 languages); questions about app data are answered by data queries that run no code.
+- Instant alerts stay switched off, and are not offered, until the provider’s webhook signing secret is set (`COMPOSIO_WEBHOOK_SECRET`). Until
+  then new items are asked for on a schedule.
 - Signed-in runs wait until all batches are finished, as the owner asked.

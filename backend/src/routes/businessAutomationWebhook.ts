@@ -23,7 +23,7 @@ export function verifyComposioWebhookSignature(input: {
   });
 }
 
-router.post('/', express.raw({ type: 'application/json', limit: '64kb' }), async (req: Request, res: Response) => {
+router.post('/', express.raw({ type: 'application/json', limit: '4mb' }), async (req: Request, res: Response) => {
   const secret = process.env.COMPOSIO_WEBHOOK_SECRET?.trim();
   if (!secret) return res.status(503).json({ error: 'Webhook signing is not configured.' });
   const id = req.get('webhook-id') ?? '';

@@ -1,3 +1,4 @@
+import { SHORT_CALL_STALL_MS, stallRace } from '../../workers/stallRace.js';
 import {requireTenantContext,requireResourceOwner} from '../../security/tenantContext.js';
 import { startProgressStep } from '../progressChannel.js';
 import {
@@ -361,7 +362,8 @@ ${redactSecrets(
 
   try {
     const result =
-      await withTenantModelReservation({
+      await stallRace((_copy, raced) => withTenantModelReservation({
+        raced,
         scope: input.dispatchScope!,
         payload:{messages},
 
@@ -385,11 +387,12 @@ ${redactSecrets(
               maxTokens: 500,
               temperature: 0,
               json: true,
+              signal: raced,
               credentialOverride:dispatch.credentialOverride,
               beforeDispatch:dispatch.beforeDispatch,
             },
           ),
-      });
+      }), new AbortController().signal, SHORT_CALL_STALL_MS, isTerminalModelFailure);
 
     return (
       parseDecision(result.text) ?? {

@@ -53,3 +53,21 @@ test('an upgrade tells what breaks between two releases and nothing outside them
   assert.match(said, /from 2\.0\.0 to 3\.0\.0[\s\S]*react >=17 → >=19[\s\S]*No longer given out by its main types: old\.[\s\S]*New in its main types: fresh\.[\s\S]*Removed old\(\)/);
   assert.match(await readPackageDocs(['upgrade kit 9 to 10'], get), /no release 9/);
 });
+
+test('the code of a package is searched at the version in use, what makes the name before what uses it', async () => {
+  const asked: string[] = [];
+  const get = (async (url: string) => {
+    asked.push(url);
+    if (url.includes('/resolved?specifier=4')) return Response.json({ version: '4.2.1' });
+    if (url.includes('structure=flat')) return Response.json({ files: [{ name: '/dist/use.js', size: 40 }, { name: '/dist/make.js', size: 60 }, { name: '/dist/make.min.js', size: 9 }, { name: '/dist/make.d.ts', size: 9 }] });
+    if (url.endsWith('/use.js')) return new Response('import { parseCookie } from "./make.js";\nparseCookie(value);');
+    if (url.endsWith('/make.js')) return new Response('export function parseCookie(value) {\n  if (!value) throw new TypeError("Cookie value is empty");\n}');
+    return new Response('', { status: 404 });
+  }) as typeof fetch;
+  const text = await readPackageDocs(['source jar@4 parseCookie'], get);
+  assert.match(text, /jar 4\.2\.1/);
+  assert.ok(text.indexOf('/dist/make.js, line 1') < text.indexOf('/dist/use.js'), text);
+  assert.ok(!asked.some((url) => /min\.js|\.d\.ts/.test(url)));
+  assert.match(await readPackageDocs(['source jar@4 "Cookie value is empty"'], get), /make\.js, line 2/);
+  assert.match(await readPackageDocs(['source jar@4 nothingLikeIt'], get), /not in the published code of jar 4\.2\.1/);
+});

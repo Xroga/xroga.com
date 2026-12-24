@@ -171,10 +171,77 @@ async function upgrade(get: typeof fetch, line: string): Promise<string> {
   ].filter(Boolean).join('\n');
 }
 
+const CODE = /\.(?:[mc]?[jt]s|[jt]sx|py|vue|svelte)$/i, NOT_READ = /\.min\.|\.d\.[mc]?ts$|(^|\/)(?:node_modules|tests?|__tests__|umd|examples?|benchmarks?)\//i;
+
+/** The places in one file that hold what was asked, each with the lines around it; lines that make the thing come before lines that use it. */
+export function linesAbout(body: string, wanted: string, around = 14): Array<{ line: number; code: string; makes: boolean }> {
+  const lines = body.split('\n'), low = wanted.toLowerCase();
+  const name = /^[\w$]+$/.test(wanted) ? new RegExp(`(?:function\\*?|class|const|let|var|def|interface|type|enum)\\s+${wanted.replace(/\$/g, '\\$&')}(?![\\w$])|^\\s*(?:async\\s+|static\\s+|#)*${wanted.replace(/\$/g, '\\$&')}\\s*[(=:]`) : undefined;
+  const found: Array<{ line: number; code: string; makes: boolean }> = [];
+  let shownTo = -1;
+  lines.forEach((line, at) => {
+    if (!line.toLowerCase().includes(low)) return;
+    const makes = name?.test(line) ?? false;
+    if (at <= shownTo && !makes) return;
+    const from = Math.max(0, at - (makes ? 6 : around)), to = Math.min(lines.length, at + (makes ? around * 3 : around) + 1);
+    shownTo = to;
+    // A line of a built file can be a whole program; the part around the words is what is read.
+    found.push({ line: at + 1, makes, code: lines.slice(from, to).map((one) => (one.length <= 400 ? one : one.toLowerCase().includes(low) ? `…${one.slice(Math.max(0, one.toLowerCase().indexOf(low) - 200), one.toLowerCase().indexOf(low) + 200)}…` : `${one.slice(0, 200)}…`)).join('\n') });
+  });
+  return found;
+}
+
+/**
+ * How a package works inside, at the version in use: the places in its published code that hold a name or the words of an
+ * error (the question of Context7's code tools, MIT; answered here from the published files, no code copied).
+ */
+async function sourceAbout(get: typeof fetch, line: string): Promise<string> {
+  const [, asked = '', wanted = ''] = /^(\S+)\s+["'`]?(.+?)["'`]?$/.exec(line.trim()) ?? [];
+  const [, name = asked, pinned] = /^(@?[^@]+)@[~^]?([\w.+-]+)$/.exec(asked) ?? [];
+  if (!NPM.test(name) || name.length > 214 || wanted.length < 2) return '';
+  // jsDelivr resolves "18" or "latest" to the release it names.
+  const version = pinned ?? 'latest';
+  let files: Listed[] = [], release = version;
+  try {
+    const exact = JSON.parse(await text(get, `https://data.jsdelivr.com/v1/packages/npm/${name}/resolved?specifier=${encodeURIComponent(version)}`)) as { version?: string };
+    if (!exact.version) return `No version ${version} of ${name} was found, so its code was not read.`;
+    release = exact.version;
+    files = (JSON.parse(await text(get, `https://data.jsdelivr.com/v1/packages/npm/${name}@${release}?structure=flat`, 20_000_000)) as { files?: Listed[] }).files ?? [];
+  } catch { return `The code of ${name} could not be read.`; }
+  const code = files.filter((file) => typeof file?.name === 'string' && file.size <= LARGEST && CODE.test(file.name) && !NOT_READ.test(file.name));
+  // The same module is often shipped twice; the code as written comes first, then modules, then the older format.
+  const kind = (path: string) => (/^\/src\//.test(path) ? 0 : /\.mjs$|\/(?:esm?|module)\//.test(path) ? 1 : /\.cjs$|\/cjs\//.test(path) ? 3 : 2);
+  code.sort((a, b) => kind(a.name) - kind(b.name) || a.size - b.size);
+  const hits: Array<{ file: string; line: number; code: string; makes: boolean }> = [], bodies = new Set<string>();
+  let at = 0, read = 0;
+  const until = Date.now() + 12_000, named = /^[\w$]+$/.test(wanted);
+  // A name is found where it is made; an error text is found where it is written, so a few places are the whole answer.
+  const enough = () => (named ? hits.filter((hit) => hit.makes).length >= 4 : hits.length >= 3);
+  await Promise.all(Array.from({ length: 16 }, async () => {
+    while (at < code.length && read < 12_000_000 && Date.now() < until && !enough()) {
+      const file = code[at++]!;
+      read += file.size;
+      const body = await text(get, `https://cdn.jsdelivr.net/npm/${name}@${release}${file.name.split('/').map(encodeURIComponent).join('/')}`);
+      for (const hit of linesAbout(body, wanted)) if (!bodies.has(hit.code)) { bodies.add(hit.code); hits.push({ file: file.name, ...hit }); }
+    }
+  }));
+  if (!hits.length) return `"${wanted}" is not in ${at < code.length ? `the ${at} of ${code.length} code files of ${name} ${release} that were read` : `the published code of ${name} ${release}`}. It may come from another package or be put together from parts; ask with one exact name or a shorter piece of the text.`;
+  let room = 14_000;
+  const shown = hits.sort((a, b) => Number(b.makes) - Number(a.makes) || kind(a.file) - kind(b.file)).flatMap((hit) => {
+    const part = `${hit.file}, line ${hit.line}\n\`\`\`\n${hit.code}\n\`\`\``;
+    if (part.length > room) return [];
+    room -= part.length;
+    return [part];
+  });
+  return `The published code of ${name} ${release} about "${wanted}" (material only)${shown.length < hits.length ? `, ${shown.length} of ${hits.length} places` : ''}:\n${shown.join('\n\n')}`;
+}
+
 export async function readPackageDocs(wanted: readonly string[], get: typeof fetch = fetch): Promise<string> {
   const read = async (line: string) => {
     const moving = /^upgrade[ :]+(?:npm[ :]+)?(\S+\s.+)$/i.exec(line);
     if (moving) return upgrade(get, moving[1]!);
+    const inside = /^source[ :]+(?:npm[ :]+)?(\S+\s.+)$/i.exec(line);
+    if (inside) return sourceAbout(get, inside[1]!);
     const python = /^(?:pypi|pip|python)[ :]+/i.exec(line);
     const [asked = '', ...topic] = (python ? line.slice(python[0].length) : line.replace(/^npm[ :]+/i, '')).trim().split(/\s+/);
     // "react@18" or "flask==3.0" asks for the version the project uses.

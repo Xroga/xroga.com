@@ -225,4 +225,8 @@ All twenty compared with Xroga's code; core source files read, not every file. S
 
 ## Batch 3, second pass (2026-12-23)
 
-The first pass read core files only and was rejected by the owner. The second pass read further, built the missing capabilities (files and follow-on reads for connected apps, tasks for new items, open public services, answers as buttons, the person’s own database, upgrade notes, unused files and more) and repaired chat scheduling. Committed, not released. What was read and not read, per repository: `WORKSPACE-BATCH3-SECOND-PASS-20261223.md`.
+The first pass read core files only and was rejected by the owner. The second pass read further, built the missing capabilities (files and follow-on reads for connected apps, tasks for new items, open public services, answers as buttons, the person’s own database, upgrade notes, unused files and more) and repaired chat scheduling. Live at a9789c1ee. What was read and not read, per repository: `WORKSPACE-BATCH3-SECOND-PASS-20261223.md`.
+
+## Batch 3, third pass (2026-12-24)
+
+What the second pass left open was read further and built: whole app lists with exact totals, several reads at once, a second request for held model calls, instant alerts from connected apps (off until their signing secret is set), encoded mail read as words, the published code of a package, the code of a Supabase function, functions nobody uses. Found and repaired: the Builder’s view of the person’s database was refused by our own transport. Committed, not live. Same record, section “Third pass”.

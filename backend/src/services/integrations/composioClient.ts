@@ -285,6 +285,8 @@ interface ComposioTriggerTypeResponse {
   instructions?: string;
   type?: string;
   version?: string;
+  /** The settings the event needs, as a JSON schema. */
+  config?: Record<string, unknown>;
   toolkit?: {
     slug?: string;
     name?: string;
@@ -393,6 +395,8 @@ export interface XrogaConnectSearchResult {
   mode: XrogaConnectMode;
   tools: XrogaConnectTool[];
   toolkits: XrogaConnectToolkit[];
+  /** The apps this person has connected, as the session itself listed them for this search. */
+  connected?: XrogaConnectToolkit[];
   explicitlyRequestedToolkit?: string;
   guidance?: string;
   skill?: XrogaConnectSkill;
@@ -714,6 +718,7 @@ export interface XrogaConnectTriggerType {
   instructions?: string;
   type?: string;
   version?: string;
+  config?: Record<string, unknown>;
 }
 
 export interface XrogaConnectTriggerPage {
@@ -732,7 +737,15 @@ const catalogCache = new Map<
   }
 >();
 
-async function cachedComposioValue<T>(
+/** How long after its five minutes a kept copy is still shown while a new one is read behind it. */
+const COMPOSIO_STALE_MS = 60 * 60 * 1_000;
+const catalogLoads = new Map<string, Promise<unknown>>();
+
+/**
+ * The app catalogue, kept for five minutes. After that the kept copy is still answered at once and replaced behind it, and people
+ * who ask at the same moment share one load (the rule of Executor's app cache, MIT; written here). `fresh` always reads again.
+ */
+export async function cachedComposioValue<T>(
   key: string,
   load: () => Promise<T>,
   fresh=false,
@@ -746,23 +759,36 @@ async function cachedComposioValue<T>(
     return cached.value as T;
   }
 
-  const value = await load();
-  catalogCache.set(key, {
-    expiresAt: now + COMPOSIO_CACHE_TTL_MS,
-    value,
-  });
+  const refresh = async (): Promise<T> => {
+    const value = await load(), at = Date.now();
+    catalogCache.delete(key);
+    catalogCache.set(key, {
+      expiresAt: at + COMPOSIO_CACHE_TTL_MS,
+      value,
+    });
 
-  for (const [cacheKey, item] of catalogCache) {
-    if (item.expiresAt <= now) catalogCache.delete(cacheKey);
+    for (const [cacheKey, item] of catalogCache) {
+      if (item.expiresAt + COMPOSIO_STALE_MS <= at) catalogCache.delete(cacheKey);
+    }
+
+    while (catalogCache.size > MAX_COMPOSIO_CACHE_ENTRIES) {
+      const oldest = catalogCache.keys().next().value as string | undefined;
+      if (!oldest) break;
+      catalogCache.delete(oldest);
+    }
+    return value;
+  };
+  const running = catalogLoads.get(key) as Promise<T> | undefined;
+  const mine = running ?? refresh().finally(() => catalogLoads.delete(key));
+  if (!running) catalogLoads.set(key, mine);
+
+  if (cached && cached.expiresAt + COMPOSIO_STALE_MS > now) {
+    // The copy stays in use when the new read fails; the next request tries again.
+    mine.catch(() => undefined);
+    return cached.value as T;
   }
-
-  while (catalogCache.size > MAX_COMPOSIO_CACHE_ENTRIES) {
-    const oldest = catalogCache.keys().next().value as string | undefined;
-    if (!oldest) break;
-    catalogCache.delete(oldest);
-  }
-
-  return value;
+  // Another person's load may have been stopped by them; that is no answer for this one.
+  return running ? running.catch(() => load()) : mine;
 }
 
 export type XrogaCustomMcpAuthMode =
@@ -1989,8 +2015,9 @@ export async function searchComposioTools(
   }
 
   const mode = input.mode ?? 'read';
+  // A session that is named is checked by the app list below, before anything found with it is used.
   const session = input.sessionId
-    ? await assertComposioSession(userId, input.sessionId, mode,actor)
+    ? {session_id:cleanSessionId(input.sessionId)}
     : await createComposioSession(userId, mode,actor);
 
   // Discovery receives a finite server vocabulary and provider-owned app IDs.
@@ -2011,15 +2038,13 @@ export async function searchComposioTools(
   const payload={queries:[{use_case:publicQuery}],search_strategy:'tool_search'};
   const digest=preparedActionDigest(payload);
   await enforceEgress({context:actor,actionClass:'READ',destination:COMPOSIO_API_BASE,recipient:'composio-owned-session-metadata',purpose:'finite-tool-discovery',payload,declaredClass:'PUBLIC',toolTrust:'SERVER_REGISTERED',binding:{userId,provider:'composio',connectedAccountId:'catalog',operation:'DISCOVER_TOOL_METADATA',targetDigest:digest,planDigest:digest}},receipt=>persistSecurityDecision(actor,receipt));
-  await assertComposioSession(userId,session.session_id,mode,actor);
-
-  const response = await composioRequest<ComposioSearchResponse>(
+  const response = await checkedLookup(assertComposioSession(userId,session.session_id,mode,actor),composioRequest<ComposioSearchResponse>(
     `/tool_router/session/${encodeURIComponent(session.session_id)}/search`,
     {
       method: 'POST',
       body: payload,
     },actor
-  );
+  ));
 
   const tools = Object.values(response.tool_schemas ?? {})
     .filter(
@@ -2071,6 +2096,7 @@ export async function searchComposioTools(
     ...(explicitlyRequestedToolkit ? { explicitlyRequestedToolkit } : {}),
     tools,
     toolkits,
+    connected,
     guidance: searchResult?.execution_guidance,
     ...(searchResult
       ? {
@@ -2115,6 +2141,14 @@ export async function searchComposioActionTools(
   },actor);
 }
 
+/**
+ * A check and the lookup it guards, asked at the same time instead of one after the other. The lookup only reads the provider's
+ * own metadata, and nothing of it is used unless the check passed, so what is allowed stays exactly the same.
+ */
+async function checkedLookup<T>(check:Promise<unknown>,lookup:Promise<T>):Promise<T>{
+  const[,found]=await Promise.all([check,lookup]);return found;
+}
+
 async function listSessionComposioToolkits(
   userId: string,
   input: {
@@ -2130,7 +2164,9 @@ async function listSessionComposioToolkits(
   const mode = input.mode ?? 'read';
   const sessionId = cleanSessionId(input.sessionId);
 
-  await assertComposioSession(userId, sessionId, mode,actor);
+  const checked = assertComposioSession(userId, sessionId, mode,actor);
+  // A refusal is met where it is waited for, below.
+  checked.catch(()=>undefined);
 
   const toolkits = input.toolkits?.length
     ? [...new Set(input.toolkits.map(cleanToolkit))]
@@ -2156,11 +2192,11 @@ async function listSessionComposioToolkits(
       params.set('cursor', cursor);
     }
 
-    const response = await composioRequest<ComposioSessionToolkitResponse>(
+    const response = await checkedLookup(checked,composioRequest<ComposioSessionToolkitResponse>(
       `/tool_router/session/${encodeURIComponent(
         sessionId,
       )}/toolkits?${params.toString()}`,{},actor
-    );
+    ));
 
     if((response.items??[]).some(item=>item.connected_account?.user_id&&item.connected_account.user_id!==composioUserId(userId)))throw new AuthorityError('COMPOSIO_CONNECTED_ACCOUNT_OWNER_CHANGED');
     collected.push(
@@ -2576,6 +2612,7 @@ export async function listComposioTriggerTypes(
         instructions: item.instructions,
         type: item.type,
         version: item.version,
+        config: item.config,
       }));
 
     return {
@@ -2639,6 +2676,13 @@ export async function upsertComposioTriggerForUser(
   },actor);
   if (!result.trigger_id?.startsWith('ti_')) throw new ComposioClientError('Xroga Connect did not return an event subscription.', { status: 502, code: 'COMPOSIO_TRIGGER_CREATE_FAILED' });
   return result.trigger_id;
+}
+
+/** Ends one event subscription of this person, as the review that started it said. The caller names only one saved on their own task. */
+export async function removeComposioTriggerForUser(tenantContext:TenantContext,triggerId:string):Promise<void>{
+  const actor=requireComposioActor(tenantContext.userId,tenantContext);
+  if(!/^ti_[A-Za-z0-9_-]{1,120}$/.test(triggerId))throw new AuthorityError('COMPOSIO_TRIGGER_SCOPE_CHANGED');
+  await composioRequest(`/trigger_instances/manage/${encodeURIComponent(triggerId)}`,{method:'DELETE'},actor);
 }
 
 export async function getComposioToolDetails(
@@ -2853,9 +2897,6 @@ async function executeDiscoveredComposioTool(
   if(classifyOutboundData({useCase:input.useCase,arguments:input.arguments}).classification==='CREDENTIAL_SECRET')throw new EgressDenied('SECRET_EGRESS_DENIED');
   const sessionId = cleanSessionId(input.sessionId);
 
-  await assertComposioSession(userId, sessionId, input.mode,context);
-  signal?.throwIfAborted();
-
   const toolSlug = cleanToolSlug(input.toolSlug);
 
   // The provider's tool search can vary between identical calls. The same check is repeated a few times, so an
@@ -2893,7 +2934,7 @@ async function executeDiscoveredComposioTool(
     );
   }
 
-  let account: string | undefined, attached: Awaited<ReturnType<typeof filesOfPlan>> | undefined;
+  let account: string | undefined, dispatchAccount: string | undefined, attached: Awaited<ReturnType<typeof filesOfPlan>> | undefined;
   if(input.mode==='read'){
     const toolkit=allowedTool!.toolkit.trim().toLowerCase(),payload={sessionId,useCase:input.useCase,toolSlug,arguments:input.arguments},digest=preparedActionDigest(payload);
     // An owner-pinned read tool whose live definition still matches its pin goes on to the same per-call approval as any connected app.
@@ -2947,17 +2988,14 @@ async function executeDiscoveredComposioTool(
     signal?.throwIfAborted();
     // Egress receipt persistence and durable claim consumption can wait. A
     // session/account reassigned during either wait cannot inherit this permit.
-    const finalAccounts=await listComposioToolkits(userId,{sessionId,mode:'action',toolkits:[toolkit]},context);
+    const [finalAccounts,dispatched]=await Promise.all([listComposioToolkits(userId,{sessionId,mode:'action',toolkits:[toolkit]},context),executionAccountForSession(userId,sessionId,allowedTool.toolkit,account,context)]);
+    dispatchAccount=dispatched;
     signal?.throwIfAborted();
     const final=finalAccounts.find(item=>item.toolkit.trim().toLowerCase()===toolkit);
     const finalAccountId=final?.noAuth?`no-auth:${toolkit}`:final?.connectedAccountId;
     if(!final?.connected||finalAccountId!==accountId)throw new ComposioClientError('The connected application account changed. Prepare the action again.',{status:409,code:'COMPOSIO_ACTION_ACCOUNT_CHANGED'});
   }
 
-  const dispatchAccount = input.mode === 'action'
-    ? await executionAccountForSession(userId, sessionId, allowedTool!.toolkit, account, context)
-    : undefined;
-  signal?.throwIfAborted();
   // Only now, with the approval used, do the files themselves leave Xroga: for this tool and this app alone.
   const sentArguments = attached ? await attached.send({ toolkit: allowedTool!.toolkit, toolSlug, signal,
     place: (request) => composioRequest('/files/upload/request', { method: 'POST', body: request, signal }, context) }) : input.arguments;

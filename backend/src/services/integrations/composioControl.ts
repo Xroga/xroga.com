@@ -53,6 +53,7 @@ export async function executeComposioControl(userId:string,plan:BusinessActionPl
   else if(operation==='SYNC_CUSTOM_MCP')result=await client.syncUserCustomMcpToolkit(userId,input as{toolkit:string;connectedAccountId?:string},context,access);
   else if(operation==='DELETE_CUSTOM_MCP')result=await client.deleteUserCustomMcpToolkit(userId,String((input as{toolkit:string}).toolkit),context,access);
   else if(operation==='PIN_CUSTOM_MCP_TOOL')result=await client.pinUserCustomMcpTool(userId,input as{toolkit:string;toolSlug:string;definitionDigest:string},context,access);
+  else if(typeof(input as{taskId?:unknown}|undefined)?.taskId==='string')result=await(await import('./taskTriggers.js')).attachTaskTrigger(userId,input as import('./taskTriggers.js').TaskTriggerInput,context,access);
   else{const automation=await import('./businessAutomations.js');result=await automation.createBusinessAutomationRule(userId,input as Parameters<typeof automation.createBusinessAutomationRule>[1],context,access);}
   if(!consumed||!result||typeof result!=='object'||(result as{needsConfirmation?:boolean}).needsConfirmation)throw denied();await check();return{ok:true,operation,result:JSON.parse(JSON.stringify(result)) as Record<string,unknown>};
  }finally{state.active=false;issued.delete(access);}
