@@ -90,7 +90,7 @@ Checks: type check clean; all 828 backend test files run. 23 files have failures
 ## Fourth pass, 2026-12-24: does the Workspace know
 
 The owner’s point: an ability that the model is not told about does not exist for the person. Every ability of this batch was followed from the
-text the model reads to the code that does the work. **On the branch, not released.** Not tried with the real model or a signed-in account.
+text the model reads to the code that does the work. **Live since 2026-12-24 at 4f9571836.** Not tried with the real model or a signed-in account.
 
 Weak links found and repaired:
 
@@ -122,7 +122,7 @@ parsers; 57 most language readers; 59 publishing; 60 the SDK and admin server. 5
 
 ## Fifth pass, 2026-12-24: reading on, and what it showed
 
-**On the branch, not released.** Everything here was written for Xroga; no code was copied.
+**Live since 2026-12-24 at 4f9571836.** Everything here was written for Xroga; no code was copied.
 
 Built and wired:
 
@@ -165,6 +165,12 @@ admin server. **So the batch is covered repository by repository, but it is not 
 Checks: type check clean for the server and the website. All 835 backend test files ran. The 73 that touch connected apps, tasks and routes ran again
 after the last edit of the SQL check. Failing names are those that fail without this change too, for example because the production key service is not set up on this
 computer. One more file, `existingSource/change/golden.test.ts`, needs 70 seconds alone and was cut off by the time limit under load; it passed three times out of three with enough time.
+
+## Release, 2026-12-24
+
+Live: 4f9571836, which also holds the computer agent's 97fa29e19. API revision xroga-api-build-4f957183 with job and fence, website
+dpl_2GEZ6DP7fHxtc4rmgP8MAHpJqcJR. Way back: revision xroga-api-build-97fa29e1, its fence 97fa29e19de254a43e3cd24c87e705d179a979dd, the job of that
+version, and website dpl_CVncuEWEKsgPwXjCiBhq6VSCVgrv. Seen after the switch: health, pages, minute ticks, sign-in still required, no server error in the first minutes.
 
 ## Open
 
