@@ -42,7 +42,7 @@ const SAFE = /^[A-Za-z0-9_.@[(][A-Za-z0-9_ .@()[\]+\-/]{0,190}$/;
 /** Source code, by its file name. Attached on its own it is read as text. */
 export const SOURCE_FILE = /\.(tsx?|jsx?|mjs|cjs|mts|cts|vue|svelte|astro|html?|css|scss|sass|less|py|ipynb|rb|php|java|kts?|swift|go|rs|c|cc|cpp|h|hpp|cs|dart|lua|r|scala|exs?|sql|sh|ps1|tf|gradle|graphql|proto|sol|ya?ml|toml|ini|xml|svg)$/i;
 const PROJECT_FILE = /\.(tsx?|jsx?|mjs|cjs|vue|svelte|astro|html?|css|scss|py|ipynb|rb|php|java|kts?|swift|go|rs|c|cc|cpp|h|hpp|cs|dart|lua|r|scala|exs?|sql|sh|ps1|tf|gradle|sol)$|(^|\/)(package\.json|requirements\.txt|pyproject\.toml|Dockerfile|Makefile)$/i;
-const CONTENT_FILE = /\.(pdf|docx|xlsx|pptx|csv|tsv|jsonl?|ndjson|txt|md|log|png|jpe?g|webp|gif)$/i;
+const CONTENT_FILE = /\.(pdf|docx|xlsx|pptx|epub|od[tps]|rtf|csv|tsv|jsonl?|ndjson|txt|md|log|png|jpe?g|webp|gif)$/i;
 const TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', log: 'text/plain', csv: 'text/csv' };
 
 export const isZip = (file: Pick<File, 'type' | 'name'>): boolean => /\.zip$/i.test(file.name) || /^application\/(x-)?zip(-compressed)?$/i.test(file.type);
