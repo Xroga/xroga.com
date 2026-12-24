@@ -123,4 +123,24 @@ read here. The outline, labels, sizes, colour versions, camera path, particles a
 The website and the API can go in either order: without the new API route, package results are said to be unchecked. No
 migration, setting or key is needed. Going back is reverting the commit; an app already built keeps its own files.
 
-@@TESTS@@
+## Test runs (2026-12-24, this PC, third pass)
+
+| Run | Result |
+|---|---|
+| Type checks, both projects; lint of the changed website parts | No errors |
+| Frontend suite | 2,373 tests: 2,372 pass, 1 fails (needs Python, not installed here) |
+| Backend suite, AI and security | 2,239 tests: 2,230 pass, 7 skipped, 2 fail |
+| Backend suite, the rest | 4,016 tests: 4,008 pass, 7 skipped, 1 fails |
+| Mission check | Passes |
+| Production build of the website | Passes |
+
+The two of the first backend half: `buildRepair` compared one exact line of `pipeline.ts` that now also puts the findings back; the
+test was changed to ask for that and passes. `privateR2DependencyReachability` fails because of `routes/computer.ts`, which another
+session is mending. The one of the second half allows a script 100 ms and ran out of time on the loaded PC; alone it passes.
+After the suites, `buildInspection.ts` (a check that fails itself never stops a build) and `personalData.ts` (only the first 4,000
+signs of a note are searched for names) were changed; their own tests and the type check were run again, the whole suites were not.
+
+**In the built website**, served with its production rules: the real worker opened a model compressed with Draco (50,001 triangles,
+2.3 s) and one small FBX and one small Collada file.
+
+**Never tried:** a signed-in session, a live model, Blender, and smoothness on a real screen.
