@@ -35,6 +35,8 @@ export type StoredProviderToken = {
 };
 
 const epochProviders = new Set(['supabase_oauth', 'vercel']);
+/** The database answered, and what it holds is no permission choice. Not an outage: an earlier answer must not stand in for it. */
+export class StoredPolicyRejected extends Error { constructor() { super('OAuth authority rejected the stored value'); } }
 const isPolicyProvider = (provider: string) => /^xroga_plugin_permission_policy(?:__[a-z0-9_-]{1,90})?$/.test(provider);
 function requireTokenProvider(provider: string): void {
   if (!epochProviders.has(provider) && !isPolicyProvider(provider)) throw new Error('Unsupported OAuth token or policy provider.');
@@ -220,7 +222,7 @@ export async function loadProviderToken(
 
   if (error && options.authoritativeOnly) throw new Error('OAuth authority unavailable');
   if (error || (data && (data.metadata?.revoked === true || !data.access_token?.trim()))) {
-    if (data && options.authoritativeOnly) throw new Error('OAuth authority rejected the stored value');
+    if (data && options.authoritativeOnly) throw new StoredPolicyRejected();
     return null;
   }
   if (data?.access_token?.trim()) {
@@ -270,7 +272,7 @@ export async function loadProviderToken(
       if (data.user_id !== userId || data.provider !== provider || data.refresh_token !== null || !metadata || Array.isArray(metadata)
         || !['always_ask','read_only','low_risk','full_access','no_ask'].includes(data.access_token) || metadata.mode !== data.access_token
         || metadata.type !== 'plugin_permission_policy' || metadata.scope !== (toolkit ? 'toolkit' : 'global') || metadata.toolkit !== toolkit) {
-        if (options.authoritativeOnly) throw new Error('OAuth authority rejected the stored value');
+        if (options.authoritativeOnly) throw new StoredPolicyRejected();
         return null;
       }
       return { access_token: data.access_token, refresh_token: null, metadata: { ...metadata }, credential_revision: data.credential_revision };

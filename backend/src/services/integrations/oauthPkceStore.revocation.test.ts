@@ -130,8 +130,9 @@ test('shared OAuth requires authority, persists revocation and rejects path trav
     toolkitOutage = false;
     await setUserPluginPermissionMode(context, 'read_only', 'github');
     assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'read_only');
+    // Nothing answers: the choice read a moment ago stands. A damaged row below is an answer, and asks.
     outage = true;
-    assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'always_ask');
+    assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'read_only');
     outage = false;
     rows.set(`${context.userId}/xroga_plugin_permission_policy__github`, { access_token: 'malformed' });
     assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'always_ask');
