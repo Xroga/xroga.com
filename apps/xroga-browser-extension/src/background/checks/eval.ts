@@ -48,7 +48,8 @@ import { authorContacts, type AuthorContact, type AuthorPost } from '@src/agent/
 import { sandboxRunner } from '@src/extension/program-runner';
 import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
 import type { SourceStats } from '@src/agent/opportunities';
-import { judgeIntent } from '@src/agent/intent-judge';
+import { judgeIntent, type Judged } from '@src/agent/intent-judge';
+import { qualifies } from '@src/agent/task-spec';
 import { neededPlaybooks } from '@src/agent/task-judge';
 import { playbookCatalog } from '@src/agent/skills';
 import type { ResolvedModel } from '@src/agent/run';
@@ -249,7 +250,7 @@ async function runOne(
   const { tools, full } = args.deferTools === false ? { tools: all, full: undefined } : startingTools(all, task.task);
   const opportunitiesShown = new Set<string>();
   const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>(); const authorsRead = new Map<string, AuthorContact | null>();
-        const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => authorContacts(posts, async url => {return (await resilientFetch(url, { credentials: 'omit', signal: signal }, { timeoutMs: 15_000, attempts: 2 })).json(); }, 12, signal, authorsRead);
+        const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => authorContacts(posts, async url => {return (await resilientFetch(url, { credentials: 'omit', signal: signal }, { timeoutMs: 15_000, attempts: 2 })).json(); }, 12, signal, authorsRead, async url => (await fetchHtml(url, signal))?.html ?? null);
   let evalSourceStats: SourceStats = {};
   const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
   const opportunityAnswers = new Map<string, unknown>();
@@ -320,15 +321,16 @@ async function runOne(
           towns: region => townsIn(region, pd),
           contacts: sites => contactsFor(sites, { layer: layerPort(session), signal, fetchHtml }),
           authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
-          posts: async (queries, offer, sinceDays) => {
+          request: task.task,
+          posts: async (queries, offer, sinceDays, accept) => {
             const seen = new Map<string, unknown>();
             const od = oppDeps(seen);
-            await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, perSource: 100, sinceDays }, od);
+            await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, perSource: 100, sinceDays, accept }, od);
             for (let size = -1; seen.size !== size; ) {
               size = seen.size;
-              await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, more: true }, od);
+              await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, more: true, accept }, od);
             }
-            return [...seen.values()].filter(p => !['seller', 'closed', 'suspicious', 'unrelated'].includes(String((p as { judged?: { kind?: unknown } }).judged?.kind ?? ''))) as never;
+            return [...seen.values()].filter(p => qualifies((p as { judged?: Judged | null }).judged, accept)) as never;
           },
           save: async leads => Number((await manageLeads({ action: 'save', leads })).text.match(/· (\d+) added/)?.[1] ?? 0),
           known: async () => new Set<string>(),

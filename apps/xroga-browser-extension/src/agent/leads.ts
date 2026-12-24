@@ -236,7 +236,7 @@ export function funnel(all: Lead[]): string {
     `stages: ${tally(l => l.stage)}`,
     `demand: ${tally(l => l.intent ?? 'not recorded')}`,
     `buyers: ${tally(l => l.buyer ?? 'unknown')}`,
-    `contact: ${tally(l => l.email ? (l.emailVerification ?? 'unverified').replace(/_/g, ' ') : l.contactPage ? 'contact page only' : l.route ? 'route only' : 'none found')}`,
+    `contact: ${tally(l => contactType(l))}`,
     `written to: ${contacted.length}, answered: ${replied.length}${contacted.length ? ` (${Math.round((replied.length / contacted.length) * 100)}% of those written to; few messages make this a rough guide only)` : ''}`,
     `by source (leads / written to / answered): ${[...bySource].sort((a, b) => b[1].n - a[1].n).slice(0, 12).map(([k, v]) => `${k} ${v.n}/${v.c}/${v.r}`).join(', ')}`,
   ].join('\n');
@@ -284,7 +284,7 @@ const line = (lead: Lead) =>
   [
     `${lead.id} [${lead.stage}]`,
     [lead.name, lead.company].filter(Boolean).join(', '),
-    lead.email && `${lead.email} (${(lead.emailVerification ?? 'unverified').replace(/_/g, ' ')})`,
+    lead.email && `${lead.email} (${contactType(lead)}; ${(lead.emailVerification ?? 'unverified').replace(/_/g, ' ')})`,
     !lead.email && lead.contactPage && `no e-mail verified; contact page ${lead.contactPage}`,
     lead.buyer && lead.buyer !== 'unknown' && lead.buyer.replace('_', ' '),
     lead.budget && `budget: ${lead.budget}`,
@@ -313,10 +313,28 @@ export function csvSave(input: unknown, result: { text: string; isError: boolean
   return { filename: 'leads.csv', content: result.text, mimeType: 'text/csv' };
 }
 
+/** A shared business mailbox (info@, hello@) the person can write to as the company. */
+const SHARED_MAILBOX = /^(info|contact|hello|hi|enquiries|enquiry|inquiries|inquiry|office|admin|sales|support|reception|mail|team|bookings?|appointments?|service|customerservice|accounts?|general|hola|contacto|kontakt|post)$/i;
+
+/**
+ * How the lead is reached, kept apart because each is used differently: a company's shared mailbox, a person's own address (published in their profile or
+ * named on their site), the site's contact form, or a reply or message where they posted.
+ */
+export function contactType(lead: Pick<Lead, 'email' | 'emailVerification' | 'contactPage' | 'route' | 'url'>): string {
+  if (lead.email && !('emailBad' in lead && (lead as Lead).emailBad)) {
+    if (lead.emailVerification === 'published_in_author_profile') return "the person's own e-mail (their profile)";
+    return SHARED_MAILBOX.test(lead.email.split('@')[0] ?? '') ? 'company mailbox' : "a named person's e-mail";
+  }
+  if (lead.contactPage) return 'contact form';
+  if (lead.route || lead.url) return 'reply or message where they posted';
+  return 'none found';
+}
+
 export function leadsCsv(leads: Lead[]): string {
-  const head = [...TEXT_FIELDS, 'stage', 'tags', 'next_follow_up', 'last_contacted', 'messages_sent', 'notes', 'created'];
+  const head = [...TEXT_FIELDS, 'contact_type', 'stage', 'tags', 'next_follow_up', 'last_contacted', 'messages_sent', 'notes', 'created'];
   const rows = leads.map(l => [
     ...TEXT_FIELDS.map(f => l[f]),
+    contactType(l),
     l.stage,
     l.tags?.join('; '),
     l.nextFollowUp,
@@ -606,9 +624,9 @@ export async function enrichLeads(
       if (!c || !current || current.email) continue;
       if (c.emails[0]) {
         current.email = c.emails[0];
-        current.emailSource = c.profile;
+        current.emailSource = c.emailFrom ?? c.profile;
         current.emailVerification = 'published_in_author_profile';
-        current.notes.push({ at: now, text: `e-mail the author published in their profile ${c.profile}` });
+        current.notes.push({ at: now, text: `e-mail the author published in their profile ${c.emailFrom ?? c.profile}${c.emailFrom ? ` (linked from ${c.profile})` : ''}` });
         lead.email = current.email;
         fromProfile++;
       } else if (c.sites[0] && !current.website) {

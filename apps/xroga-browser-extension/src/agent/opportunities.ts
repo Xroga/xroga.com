@@ -2,6 +2,7 @@
 // call. No key, no page loads, no clicks. The source adapters follow the ones in VladUZH/harken (MIT) and
 // Paul-Taiwo/openlisten (MIT), written here for the browser; the job-board sources follow those projects' public endpoints.
 // It only reads. Which of the results is a real prospect is the model's judgement, not a word list's.
+import { ACCEPT_PARAM, acceptedKinds, qualifies, windowDays } from './task-spec';
 import { authorKey, type AuthorContact, type AuthorPost } from './author-contacts';
 import type { AgentTool } from './tools';
 
@@ -317,7 +318,8 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
     properties: {
       queries: { type: 'array', minItems: 1, items: { type: 'string', minLength: 2, maxLength: 200 }, description: 'Short searches, each a few words' },
       sources: { type: 'array', items: { type: 'string', enum: Object.keys(SOURCES) }, description: 'Which sources; leave out for all. Pick by the person\'s goal; places they name or exclude come first' },
-      sinceDays: { type: 'integer', minimum: 1, description: 'How far back to look (default 45)' },
+      sinceDays: { type: 'integer', minimum: 1, description: 'How far back to look, in days. Left out, the window the person named in their request is used (45 when they named none)' },
+      accept: ACCEPT_PARAM,
       forums: { type: 'array', items: { type: 'string', maxLength: 300 }, description: 'Any Discourse forums found for this business (address): searched too' },
       feeds: { type: 'array', items: { type: 'string', maxLength: 300 }, description: 'Any sites or RSS/Atom feeds found for this business: their newest posts are read too' },
       perSource: { type: 'integer', minimum: 1, maximum: 100, description: 'Results asked of each source per query (default 25)' },
@@ -494,7 +496,9 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const skipped = asked.length ? [] : [...(deps.refused ?? new Map<string, string>())].filter(([id]) => id in SOURCES);
   const ids = asked.length ? asked : Object.keys(SOURCES).filter(id => !deps.refused?.has(id));
   const now = deps.now?.() ?? Date.now();
-  const sinceDays = Number(args.sinceDays) >= 1 ? Math.floor(Number(args.sinceDays)) : 45;
+  const named = windowDays(deps.request);
+  const sinceDays = Number(args.sinceDays) >= 1 ? Math.floor(Number(args.sinceDays)) : (named ?? 45);
+  const accept = acceptedKinds(args.accept);
   const since = new Date(now - sinceDays * 86_400_000);
   const limit = Number(args.perSource) >= 1 ? Math.min(100, Math.floor(Number(args.perSource))) : 25;
   const get = deps.fetch ?? fetch;
@@ -683,8 +687,9 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     fresh = fresh.map((o, i) => ({ ...o, judged: verdicts[i] ?? null }));
     judgedCount = verdicts.filter(Boolean).length;
     // Set-aside posts are counted, never listed: a switch to list them was turned on by habit in live runs and undid the sorting (2026-12-23).
-    const keep = fresh.filter(o => !o.judged || o.judged.intent >= 30);
-    for (const o of fresh) if (o.judged && o.judged.intent < 30) setAside.set(o.judged.kind, (setAside.get(o.judged.kind) ?? 0) + 1);
+    // The person's request decides which kinds count (task-spec.ts): a job ad or a business that just opened is a lead only when they asked for those.
+    const keep = fresh.filter(o => qualifies(o.judged, accept));
+    for (const o of fresh) if (!qualifies(o.judged, accept)) setAside.set(o.judged!.kind, (setAside.get(o.judged!.kind) ?? 0) + 1);
     fresh = keep.sort((a, b) => (b.judged?.intent ?? 25) - (a.judged?.intent ?? 25) || b.score - a.score);
   }
   const earlier = reachable.length - fresh.length - [...setAside.values()].reduce((a, b) => a + b, 0);
@@ -738,11 +743,11 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     }
   }
   const head = [
-    `find_opportunities · ${all.length} found${shown < all.length ? `, ${shown} shown` : ''} · last ${sinceDays} days`,
+    `find_opportunities · ${all.length} found${shown < all.length ? `, ${shown} shown` : ''} · last ${sinceDays} days${!(Number(args.sinceDays) >= 1) && named ? ' (the window the person named)' : ''}`,
     ...(shown < all.length && deps.waiting ? [`${all.length - shown} more found are kept for this task, best first (nothing is lost): call find_opportunities with more:true to see the next ones without searching again (${deps.waiting.size} kept in all).`] : []),
     ...(weak || copies ? [`left out: ${[weak ? `${weak} whose words did not match the searches` : '', copies ? `${copies} copies of the same post` : ''].filter(Boolean).join(', ')}`] : []),
     ...(earlier ? [`${earlier} already shown earlier, left out`] : []),
-    ...(judgedCount ? [`judged for buyer intent: ${judgedCount}; set aside: ${[...setAside].map(([k, n]) => `${n} ${k.replace(/_/g, ' ')}`).join(', ') || 'none'}`] : []),
+    ...(judgedCount ? [`judged for buyer intent: ${judgedCount}; set aside: ${[...setAside].map(([k, n]) => `${n} ${k.replace(/_/g, ' ')}`).join(', ') || 'none'}${setAside.has('hiring_staff') || setAside.has('business_change') ? ' (job posts and business news count only when the request asks for them: accept takes their kinds)' : ''}`] : []),
     ...(count.size ? [`by source: ${[...count].map(([id, n]) => `${id} ${n}`).join(', ')}`] : []),
     'Each entry is the post itself, with every e-mail address it holds: list it from here without opening its page. Sites that hide a buyer’s address hide it on the page too.',
     ...(failed.size ? [`not read: ${[...failed].map(([id, why]) => `${id} (${why})`).join(', ')}`] : []),
@@ -775,7 +780,7 @@ function renderPosts(all: Shown[], brief: boolean, deps: OpportunityDeps): { lin
       ...(emails.length
         ? [`   emails: ${emails.join(', ')}`]
         : o.profile?.emails.length
-          ? [`   emails: ${o.profile.emails.slice(0, 3).join(', ')} (published in the author's profile ${o.profile.profile})`]
+          ? [`   emails: ${o.profile.emails.slice(0, 3).join(', ')} (published in the author's profile ${o.profile.emailFrom ?? o.profile.profile}${o.profile.emailFrom ? `, linked from ${o.profile.profile}` : ''})`]
           : o.profile?.sites.length
             ? [`   author's own site (from their profile ${o.profile.profile}): ${o.profile.sites.join(', ')} — find_contacts reads its published address`]
             : sourceOf(o.source).reach ? [`   contact: ${sourceOf(o.source).reach}`] : []),

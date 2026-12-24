@@ -21,6 +21,8 @@ export interface AuthorContact {
   sites: string[];
   /** The bio text, short. */
   bio?: string;
+  /** Where the e-mail was published when it is not the profile itself: the author's profile on another platform that this profile links. */
+  emailFrom?: string;
 }
 
 export type JsonGet = (url: string) => Promise<unknown>;
@@ -83,18 +85,70 @@ export function sitesIn(text: string, platformHosts: string[]): string[] {
   return [...out].sort((x, y) => Number(new URL(x).pathname.length > 1) - Number(new URL(y).pathname.length > 1)).slice(0, 6);
 }
 
+const PLATFORM_HOMES = /^(github\.com|gitlab\.com|bsky\.app|reddit\.com|news\.ycombinator\.com|x\.com|twitter\.com|linkedin\.com|facebook\.com|instagram\.com|youtube\.com|medium\.com|mastodon\.social|threads\.net|tiktok\.com)$/i;
+
 function result(profile: string, bioHtml: string, extraLinks: string[], platformHosts: string[]): AuthorContact {
   const text = plain(bioHtml);
   const emails = emailsIn(text);
-  const all = [...new Set([...extraLinks.filter(Boolean).flatMap(l => sitesIn(l, platformHosts)), ...sitesIn(text, platformHosts)])];
-  const sites = all.sort((x, y) => Number(new URL(x).pathname.length > 1) - Number(new URL(y).pathname.length > 1)).slice(0, 3);
+  // A platform's own home page ("github.com" written bare, half of "github.com/jane") is nobody's website.
+  const all = [...new Set([...extraLinks.filter(Boolean).flatMap(l => sitesIn(l, platformHosts)), ...sitesIn(text, platformHosts)])].filter(
+    u => !(PLATFORM_HOMES.test(new URL(u).hostname.replace(/^www\./, '')) && new URL(u).pathname.length <= 1),
+  );
+  // Up to three of the person's own sites, plus every link to their profile on another platform (followed afterwards, see followLinked).
+  const sites = [
+    ...all.filter(u => !linkedProfile(u)).sort((x, y) => Number(new URL(x).pathname.length > 1) - Number(new URL(y).pathname.length > 1)).slice(0, 3),
+    ...all.filter(u => linkedProfile(u)).slice(0, 4),
+  ];
   return { profile, emails, sites, ...(text.trim() ? { bio: text.replace(/\s+/g, ' ').trim().slice(0, 300) } : {}) };
 }
 
+/**
+ * Who wrote a page, from the page itself, in the order metascraper-author trusts them (MIT, its rule order written here): the page's structured data
+ * (author name, url and sameAs), the author meta tags, itemprop="author", rel="author", then links in author or byline blocks. Gives the author's
+ * profile link on the site and their accounts elsewhere (sameAs), which are read like any linked profile. Nothing is taken from comment authors.
+ */
+export function pageAuthor(html: string, pageUrl: string): { name?: string; profile?: string; sameAs: string[] } {
+  const abs = (href: string) => { try { return new URL(href.replace(/&amp;/g, '&'), pageUrl).href; } catch { return ''; } };
+  const sameAs: string[] = [];
+  let name: string | undefined;
+  let profile: string | undefined;
+  for (const block of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let data: unknown;
+    try { data = JSON.parse(block[1]!); } catch { continue; }
+    const nodes: unknown[] = [];
+    const walk = (v: unknown) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { nodes.push(v); walk((v as Record<string, unknown>)['@graph']); } };
+    walk(data);
+    for (const n of nodes) {
+      const raw = (n as Record<string, unknown>).author;
+      for (const a of (Array.isArray(raw) ? raw : [raw]).slice(0, 1)) {
+        const au = obj(a);
+        name ??= str(au.name) || (typeof a === 'string' ? a : undefined);
+        if (str(au.url)) profile ??= abs(str(au.url));
+        for (const same of Array.isArray(au.sameAs) ? au.sameAs : [au.sameAs]) if (str(same)) sameAs.push(abs(str(same)));
+      }
+    }
+  }
+  const meta = (key: string) => new RegExp(`<meta[^>]+(?:name|property)=["']${key}["'][^>]*content=["']([^"']+)["']`, 'i').exec(html)?.[1];
+  const metaAuthor = meta('author') ?? meta('article:author');
+  if (metaAuthor) { if (/^https?:/.test(metaAuthor)) profile ??= metaAuthor; else name ??= metaAuthor; }
+  const link = (re: RegExp) => { const m = re.exec(html); return m ? abs(m[1]!) : undefined; };
+  profile ??=
+    link(/<a[^>]+rel=["'][^"']*\bauthor\b[^"']*["'][^>]*href=["']([^"']+)["']/i) ??
+    link(/<a[^>]+href=["']([^"']+)["'][^>]*rel=["'][^"']*\bauthor\b/i) ??
+    link(/<link[^>]+rel=["']author["'][^>]*href=["']([^"']+)["']/i) ??
+    link(/itemprop=["'][^"']*author[^"']*["'][\s\S]{0,300}?href=["']([^"']+)["']/i) ??
+    link(/<a[^>]+href=["']([^"']*\/(?:author|authors|user|users|u|profile|people)\/[^"']+)["']/i) ??
+    link(/class=["'][^"']*(?:author|byline)[^"']*["'][\s\S]{0,200}?href=["']([^"']+)["']/i);
+  const tw = meta('twitter:creator');
+  if (tw && /^@\w+$/.test(tw)) sameAs.push(`https://x.com/${tw.slice(1)}`);
+  return { ...(name ? { name: plain(name).slice(0, 80) } : {}), ...(profile ? { profile } : {}), sameAs: [...new Set(sameAs.filter(Boolean))].slice(0, 6) };
+}
+
 /** Reads one post author's public profile. Undefined when the source has no public profile reader or the author is unknown. */
-export async function authorContact(post: AuthorPost, get: JsonGet): Promise<AuthorContact | undefined> {
+export async function authorContact(post: AuthorPost, get: JsonGet, getHtml?: HtmlGet): Promise<AuthorContact | undefined> {
   const name = (post.author ?? '').trim().replace(/^@/, '');
-  if (!name || /^\[?deleted\]?$/i.test(name)) return undefined;
+  if (/^\[?deleted\]?$/i.test(name)) return undefined;
+  if (!name) return getHtml ? fromPage(post, get, getHtml) : undefined;
   const source = post.source;
   const enc = encodeURIComponent;
   if (source === 'hackernews' || source.startsWith('hn_')) {
@@ -141,13 +195,35 @@ export async function authorContact(post: AuthorPost, get: JsonGet): Promise<Aut
     const u = obj(obj(await get(`${origin}/u/${enc(name)}.json`)).user);
     return result(`${origin}/u/${enc(name)}`, `${str(u.bio_raw) || str(u.bio_cooked)}\n${str(u.website)}\n${str(u.location)}`, [str(u.website)].filter(Boolean), [new URL(origin).hostname]);
   }
-  return undefined;
+  return getHtml ? fromPage(post, get, getHtml) : undefined;
+}
+
+/** A page's HTML, or null. */
+export type HtmlGet = (url: string) => Promise<string | null>;
+
+/** A post on a site with no profile reader: its page names the author's profile (pageAuthor); that profile is read by its platform's reader when it is
+ * one, else its page is read for the e-mails and sites it publishes. */
+async function fromPage(post: AuthorPost, get: JsonGet, getHtml: HtmlGet): Promise<AuthorContact | undefined> {
+  const html = await getHtml(post.url);
+  if (!html) return undefined;
+  const who = pageAuthor(html, post.url);
+  if (!who.profile && !who.sameAs.length) return undefined;
+  const platform = [who.profile, ...who.sameAs].map(u => (u ? linkedProfile(u) : undefined)).find(Boolean);
+  if (platform && platform.source !== post.source) {
+    const c = await authorContact(platform, get).catch(() => undefined);
+    if (c) return { ...c, sites: [...new Set([...c.sites, ...who.sameAs.filter(u => !linkedProfile(u))])].slice(0, 6) };
+  }
+  if (!who.profile) return result(post.url, '', who.sameAs, [new URL(post.url).hostname]);
+  const page = await getHtml(who.profile);
+  const host = new URL(post.url).hostname;
+  return result(who.profile, page ? page.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').slice(0, 200_000) : '', who.sameAs, [host]);
 }
 
 /** Profiles of many authors at once, `width` at a time; one author is read once even when they posted several times. Failures are left out. */
-export async function authorContacts(posts: AuthorPost[], get: JsonGet, width = 12, signal?: AbortSignal, cache?: Map<string, AuthorContact | null>): Promise<Map<string, AuthorContact>> {
+export async function authorContacts(posts: AuthorPost[], get: JsonGet, width = 12, signal?: AbortSignal, cache?: Map<string, AuthorContact | null>, getHtml?: HtmlGet): Promise<Map<string, AuthorContact>> {
   const byAuthor = new Map<string, AuthorPost>();
-  for (const p of posts) if (p.author) byAuthor.set(`${p.source}:${p.author.toLowerCase()}`, p);
+  // A post without an author name is read through its page when pages can be read (the page names its author).
+  for (const p of posts) if (p.author || getHtml) byAuthor.set(authorKey(p), p);
   const found = new Map<string, AuthorContact>();
   // An author already read in this task is not read again (a second search, `more`, hunt_leads after find_opportunities).
   for (const [k] of [...byAuthor]) if (cache?.has(k)) { const c = cache.get(k); if (c) found.set(k, c); byAuthor.delete(k); }
@@ -155,17 +231,64 @@ export async function authorContacts(posts: AuthorPost[], get: JsonGet, width = 
   await Promise.all(
     Array.from({ length: Math.min(width, queue.length) }, async () => {
       for (let next = queue.shift(); next && !signal?.aborted; next = queue.shift()) {
-        const c = await authorContact(next[1], get).catch(() => undefined);
+        const c = await authorContact(next[1], get, getHtml).catch(() => undefined);
         const useful = c && (c.emails.length || c.sites.length) ? c : null;
         if (useful) found.set(next[0], useful);
         cache?.set(next[0], useful);
       }
     }),
   );
+  await followLinked(found, get, width, signal, cache);
   return found;
 }
 
-export const authorKey = (p: AuthorPost): string => `${p.source}:${(p.author ?? '').toLowerCase()}`;
+/**
+ * The author's profile on another platform, when a link in their bio points at one: the same person, read by that platform's own reader. A bio's link to
+ * github.com/jane is Jane's GitHub account, which may show the e-mail her Hacker News "about" leaves out. The post → profile → linked profile → address
+ * path is Cytoscape's evidence-path idea (MIT, idea only): each hop is a link the person made themselves, never a guess from a name.
+ */
+export function linkedProfile(url: string): AuthorPost | undefined {
+  let u: URL;
+  try { u = new URL(url); } catch { return undefined; }
+  const host = u.hostname.replace(/^www\./, '').toLowerCase();
+  const parts = u.pathname.split('/').filter(Boolean);
+  if (host === 'github.com' && parts.length === 1 && !/^(orgs|sponsors|features|about|pricing|topics|explore|marketplace|settings|login|join)$/i.test(parts[0]!))
+    return { source: 'github', author: parts[0], url };
+  if (host === 'bsky.app' && parts[0] === 'profile' && parts[1]) return { source: 'bluesky', author: decodeURIComponent(parts[1]), url };
+  if (host === 'news.ycombinator.com' && parts[0] === 'user' && u.searchParams.get('id')) return { source: 'hackernews', author: u.searchParams.get('id')!, url };
+  if (host === 'reddit.com' && (parts[0] === 'user' || parts[0] === 'u') && parts[1]) return { source: 'reddit', author: parts[1], url };
+  if (parts.length === 1 && /^@[\w.]+$/.test(parts[0]!) && host.includes('.')) return { source: 'mastodon', author: parts[0]!.slice(1), url };
+  return undefined;
+}
+
+/** Follows each read author's links to their profiles on other platforms, once, and adds what those publish: their e-mails (with that profile as the
+ * evidence) and their own websites. A profile link is never kept as a "website". */
+async function followLinked(found: Map<string, AuthorContact>, get: JsonGet, width: number, signal?: AbortSignal, cache?: Map<string, AuthorContact | null>): Promise<void> {
+  const hops: Array<[key: string, post: AuthorPost]> = [];
+  for (const [key, c] of found) {
+    const linked = c.sites.map(linkedProfile).filter((p): p is AuthorPost => !!p && authorKey(p) !== key);
+    if (!linked.length) continue;
+    c.sites = c.sites.filter(s => !linkedProfile(s));
+    if (!c.emails.length) for (const p of linked) hops.push([key, p]);
+  }
+  const queue = [...hops];
+  await Promise.all(
+    Array.from({ length: Math.min(width, queue.length) }, async () => {
+      for (let next = queue.shift(); next && !signal?.aborted; next = queue.shift()) {
+        const [key, post] = next;
+        const k = authorKey(post);
+        const other = cache?.has(k) ? cache.get(k) : await authorContact(post, get).catch(() => undefined);
+        if (cache && !cache.has(k)) cache.set(k, other && (other.emails.length || other.sites.length) ? other : null);
+        const c = found.get(key)!;
+        if (!other) continue;
+        if (other.emails.length && !c.emails.length) { c.emails = other.emails; c.emailFrom = other.profile; }
+        c.sites = [...new Set([...c.sites, ...other.sites.filter(s => !linkedProfile(s))])].slice(0, 3);
+      }
+    }),
+  );
+}
+
+export const authorKey = (p: AuthorPost): string => (p.author ? `${p.source}:${p.author.toLowerCase()}` : `${p.source}:page:${p.url}`);
 
 /** How a buyer who published no address is reached on the platform where they asked, in the person's own signed-in tab. */
 export function routeFor(post: AuthorPost, contactPage?: string): string {

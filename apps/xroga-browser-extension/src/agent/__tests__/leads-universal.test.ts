@@ -53,7 +53,8 @@ describe('sales profile and funnel', () => {
     const f = (await manageLeads({ action: 'funnel' }, s, clock)).text;
     expect(f).toContain('funnel for 2 leads');
     expect(f).toContain('explicit 1');
-    expect(f).toContain('none found 1');
+    expect(f).toContain('reply or message where they posted 1');
+    expect(f).toContain("a named person's e-mail 1");
   });
 });
 

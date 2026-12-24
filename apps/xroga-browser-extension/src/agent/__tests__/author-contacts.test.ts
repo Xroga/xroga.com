@@ -53,4 +53,29 @@ describe('author profiles', () => {
     expect(c).toMatchObject({ profile: 'https://forum.example.org/u/sam', emails: ['sam@crumbs.co'] });
     expect(c?.sites[0]).toMatch(/^https:\/\/crumbs\.co/);
   });
+
+  it("follows a bio's link to the author's GitHub and takes the e-mail shown there, with that profile as the evidence", async () => {
+    const get = async (url: string) => {
+      if (url.includes('hacker-news.firebaseio.com')) return { about: 'Founder. Code at <a href="https://github.com/jdoe">github.com/jdoe</a>, site https://jdoe.dev' };
+      if (url === 'https://api.github.com/users/jdoe') return { html_url: 'https://github.com/jdoe', email: 'jane@jdoe.dev', bio: '' };
+      throw new Error(`unexpected ${url}`);
+    };
+    const found = await authorContacts([{ source: 'hackernews', author: 'jdoe', url: 'https://news.ycombinator.com/item?id=1' }], get);
+    const c = found.get('hackernews:jdoe')!;
+    expect(c.emails).toEqual(['jane@jdoe.dev']);
+    expect(c.emailFrom).toBe('https://github.com/jdoe');
+    expect(c.sites.some(s => s.includes('github.com'))).toBe(false);
+    expect(c.sites[0]).toMatch(/jdoe\.dev/);
+  });
+});
+
+describe('pageAuthor', () => {
+  it('takes the author profile and accounts from structured data, else rel=author, never a comment author', async () => {
+    const { pageAuthor } = await import('../author-contacts');
+    const ld = `<script type="application/ld+json">{"@type":"BlogPosting","author":{"@type":"Person","name":"Ana Ruiz","url":"/team/ana","sameAs":["https://github.com/anaruiz"]}}</script>`;
+    expect(pageAuthor(ld, 'https://shop.example/blog/1')).toEqual({ name: 'Ana Ruiz', profile: 'https://shop.example/team/ana', sameAs: ['https://github.com/anaruiz'] });
+    const rel = `<p>By <a rel="author" href="https://shop.example/u/bob">Bob</a></p>`;
+    expect(pageAuthor(rel, 'https://shop.example/p/2').profile).toBe('https://shop.example/u/bob');
+    expect(pageAuthor('<div class="comment">nice</div>', 'https://shop.example/p/3')).toEqual({ sameAs: [] });
+  });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fetchHtml, readHtml } from '../src/agent/contact-fast';
 import { authorContacts, authorKey, type AuthorPost } from '@src/agent/author-contacts';
 
 const get = async (url: string) => {
@@ -31,7 +32,22 @@ describe.skipIf(!process.env.NB_LIVE)('author profiles of real recent asks (live
       if (c?.emails.length) bySource[s].email++;
       else if (c?.sites.length) bySource[s].site++;
     }
-    console.log(JSON.stringify({ posts: posts.length, authors: authors.size, ms: Date.now() - started, bySource }, null, 1));
+    const viaLinked = [...found.values()].filter(c => c.emailFrom).length;
+    // The websites those profiles link: home, contact and about pages read straight from this machine, the way the extension's fast reader does.
+    const siteOnly = [...found.values()].filter(c => !c.emails.length && c.sites.length);
+    const t2 = Date.now();
+    const signal = new AbortController().signal;
+    let siteMail = 0;
+    const queue = [...siteOnly];
+    await Promise.all(Array.from({ length: 12 }, async () => {
+      for (let c = queue.shift(); c; c = queue.shift()) {
+        const home = new URL(c.sites[0]!);
+        const pages = [home.href, new URL('/contact', home).href, new URL('/about', home).href];
+        const read = await Promise.all(pages.map(u => fetchHtml(u, signal).then(r => (r ? readHtml(r.html, new URL(r.url)).emails : [])).catch(() => [])));
+        if (read.flat().length) siteMail++;
+      }
+    }));
+    console.log(JSON.stringify({ posts: posts.length, authors: authors.size, ms: Date.now() - started, bySource, viaLinkedProfile: viaLinked, linkedSites: siteOnly.length, sitesWithEmail: siteMail, siteMs: Date.now() - t2 }, null, 1));
     console.log([...found.values()].slice(0, 8).map(c => `${c.profile} → ${c.emails.map(e => e.replace(/^(.).*@/, '$1…@')).join(',')} ${c.sites.join(',')}`).join('\n'));
     expect(authors.size).toBeGreaterThan(20);
   }, 300_000);

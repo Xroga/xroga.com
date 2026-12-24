@@ -66,7 +66,8 @@ import { skillFetch } from '@src/xroga/skill-fetch';
 import { DELEGATE_TOOL, parseJobs, readJsonInTab, runSubagents } from '@src/agent/subagents';
 import { OPPORTUNITIES_TOOL, findOpportunities, type OpportunityDeps } from '@src/agent/opportunities';
 import type { SourceStats } from '@src/agent/opportunities';
-import { judgeIntent } from '@src/agent/intent-judge';
+import { judgeIntent, type Judged } from '@src/agent/intent-judge';
+import { qualifies } from '@src/agent/task-spec';
 import { neededPlaybooks } from '@src/agent/task-judge';
 import { playbookCatalog } from '@src/agent/skills';
 import { isStartOrResults } from '@src/browser-control/core/tools/web-search';
@@ -2227,7 +2228,7 @@ export class RunManager {
         // Posts this run has already been shown, so a repeat search brings only new ones.
         const opportunitiesShown = new Set<string>();
         const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>(); const authorsRead = new Map<string, AuthorContact | null>();
-        const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => authorContacts(posts, async url => { if (!((url: string) => !isBlockedSite(url, this.permissions.blockedSites()))(url)) throw new Error('blocked'); return (await resilientFetch(url, { credentials: 'omit', signal: signal }, { timeoutMs: 15_000, attempts: 2 })).json(); }, 12, signal, authorsRead);
+        const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => authorContacts(posts, async url => { if (!((url: string) => !isBlockedSite(url, this.permissions.blockedSites()))(url)) throw new Error('blocked'); return (await resilientFetch(url, { credentials: 'omit', signal: signal }, { timeoutMs: 15_000, attempts: 2 })).json(); }, 12, signal, authorsRead, async url => (isBlockedSite(url, this.permissions.blockedSites()) ? null : ((await fetchHtml(url, signal))?.html ?? null)));
         // What this run already fetched; a new run starts empty, so every client hunt brings fresh results.
         const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
         const opportunityAnswers = new Map<string, unknown>();
@@ -2378,24 +2379,25 @@ export class RunManager {
             if (call.toolName === 'hunt_leads') {
               const deps = contactDeps();
               const prospectDeps = { signal, kept: businessLists, allowed: (url: string) => !isBlockedSite(url, this.permissions.blockedSites()), wrap: (text: string) => text };
+              const said = (await activeBranch(conversationId).catch(() => [])).findLast(e => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
               return huntLeads(call.input, {
                 signal,
                 progress,
+                request: said?.type === 'message' ? said.message.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('\n') : '',
                 businesses: (place, kinds) => businessesIn(place, kinds, prospectDeps),
                 towns: region => townsIn(region, prospectDeps),
                 contacts: sites => contactsFor(sites, deps),
                 authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
-                posts: async (queries, offer, sinceDays) => {
+                posts: async (queries, offer, sinceDays, accept) => {
                   // Every post the sources give for these words, read in pages until none is left, judged against the offer; buyers only.
                   const seen = new Map<string, unknown>();
                   const od = await opportunityDeps(seen);
-                  await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, perSource: 100, sinceDays }, od);
+                  await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, perSource: 100, sinceDays, accept }, od);
                   for (let size = -1; seen.size !== size; ) {
                     size = seen.size;
-                    await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, more: true }, od);
+                    await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, more: true, accept }, od);
                   }
-                  const buyer = (j: unknown) => !j || !['seller', 'closed', 'suspicious', 'unrelated'].includes(String((j as { kind?: unknown }).kind));
-                  return [...seen.values()].filter(p => buyer((p as { judged?: unknown }).judged)) as never;
+                  return [...seen.values()].filter(p => qualifies((p as { judged?: Judged | null }).judged, accept)) as never;
                 },
                 save: async leads => Number((await manageLeads({ action: 'save', leads })).text.match(/· (\d+) added/)?.[1] ?? 0),
                 known: async () => new Set((await browserLeadStore.get()).flatMap(l => [l.email, l.website, l.url].filter(Boolean).map(v => String(v).trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '')))),

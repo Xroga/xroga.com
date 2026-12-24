@@ -2,6 +2,8 @@
 // walks every place, reads every site for its published e-mail and saves each lead as it is found, until the count asked for is reached or nothing
 // is left to read. A 200-lead hunt was 30+ model turns of one search or one site list each (2026-12-24: 7 searches, 2 leads saved, then "not
 // reachable"); here it is one call whose progress the person watches.
+import { ACCEPT_PARAM, acceptedKinds, windowDays } from './task-spec';
+import type { IntentKind } from './intent-judge';
 import type { AgentTool } from './tools';
 import type { Business } from './prospects';
 import type { SiteContacts } from './contacts';
@@ -42,7 +44,8 @@ export const HUNT_TOOL: AgentTool = {
         description: 'Only businesses with no website of their own (they keep their phone and any e-mail the map has)',
       },
       needEmail: { type: 'boolean', description: 'Keep only leads with an e-mail (default true)' },
-      sinceDays: { type: 'integer', minimum: 1, description: 'Demand posts this recent, in days. Pass the window the person named ("last 6 days" is 6, "this week" is 7); 30 only when they named none' },
+      sinceDays: { type: 'integer', minimum: 1, description: 'Demand posts this recent, in days. Left out, the window the person named in their request is used (30 when they named none)' },
+      accept: ACCEPT_PARAM,
       onlyAsking: {
         type: 'boolean',
         description: 'Only people who asked (posts), no map businesses: for "who posted / asked recently" requests',
@@ -62,7 +65,9 @@ export interface HuntDeps {
   towns: (region: string) => Promise<string[]>;
   contacts: (sites: string[]) => Promise<SiteContacts[]>;
   /** Demand posts judged as buyers, with the e-mail they hold if any. */
-  posts?: (queries: string[], offer: string, sinceDays: number) => Promise<Array<Opportunity & { email?: string }>>;
+  posts?: (queries: string[], offer: string, sinceDays: number, accept: readonly IntentKind[]) => Promise<Array<Opportunity & { email?: string }>>;
+  /** The person's own request, for what it fixes for the task (the window, see task-spec.ts). */
+  request?: string;
   /** The public profiles of post authors: the e-mails and websites each author published there (author-contacts.ts). */
   authors?: (posts: AuthorPost[]) => Promise<Map<string, AuthorContact>>;
   /** Saves leads; returns how many were new to the book. */
@@ -93,7 +98,9 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
   const needEmail = args.needEmail !== false;
   const withoutWebsite = args.withoutWebsite === true;
   const onlyAsking = args.onlyAsking === true;
-  const sinceDays = Math.max(1, Math.floor(Number(args.sinceDays) || 30));
+  const named = windowDays(deps.request);
+  const sinceDays = Math.max(1, Math.floor(Number(args.sinceDays) || named || 30));
+  const accept = acceptedKinds(args.accept);
   if (!Number(args.target))
     return { text: 'error INVALID_ARGUMENT\ntarget (how many leads) is needed.', isError: true };
   if (!(places.length && kinds.length) && !queries.length)
@@ -149,7 +156,7 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
     if (queries.length && deps.posts) {
       tell('searching demand posts');
       const posts = await deps
-        .posts(queries, offer, sinceDays)
+        .posts(queries, offer, sinceDays, accept)
         .catch((e: unknown) => (notes.push(`posts: ${(e as Error).message}`), []));
       const withMail = posts.filter(p => p.email || EMAIL.test(p.text));
       await keep(
@@ -185,7 +192,7 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
           ...extra,
         });
         const direct = open.filter(p => profiles.get(authorKey(p))?.emails.length);
-        await keep(direct.map(p => { const c = profiles.get(authorKey(p))!; return lead(p, c, c.emails[0], { route: 'email', emailSource: c.profile }); }), true);
+        await keep(direct.map(p => { const c = profiles.get(authorKey(p))!; return lead(p, c, c.emails[0], { route: 'email', emailSource: c.emailFrom ?? c.profile }); }), true);
         const linked = open.filter(p => !profiles.get(authorKey(p))?.emails.length && profiles.get(authorKey(p))?.sites.length);
         const siteOf = new Map<string, Opportunity>();
         for (const p of linked) for (const site of profiles.get(authorKey(p))!.sites) if (!siteOf.has(site)) siteOf.set(site, p);
@@ -309,14 +316,19 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
   };
   const map = (async () => {
     // A country given as a place is opened into its towns before the walk when the map cannot list it whole.
-    for (const p of [...queue]) {
-      if (/,/.test(p)) continue;
-      const towns = await deps.towns(p).catch(() => []);
-      if (towns.length) {
+    // The places named take turns, town by town: "USA and UK" walks New York, London, Los Angeles, Birmingham..., so a count met early still spans every
+    // place asked for (all of one country's towns were walked before the next, and a 200-lead hunt for the USA and UK came back with UK towns only, 2026-12-24).
+    const groups = await Promise.all(
+      queue.map(async p => {
+        if (/,/.test(p)) return [p];
+        const towns = await deps.towns(p).catch(() => []);
+        if (!towns.length) return [p];
         opened.add(p);
-        queue.splice(queue.indexOf(p), 1, ...towns);
-      }
-    }
+        return towns;
+      }),
+    );
+    queue.length = 0;
+    for (let round = 0; groups.some(g => round < g.length); round++) for (const g of groups) if (round < g.length) queue.push(g[round]!);
     const running = new Set<Promise<void>>();
     while ((queue.length || running.size) && !done()) {
       while (queue.length && running.size < PLACES_AT_ONCE && !done()) {

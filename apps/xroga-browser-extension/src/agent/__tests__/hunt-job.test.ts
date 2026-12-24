@@ -66,4 +66,12 @@ describe('hunt_leads', () => {
     expect(by('quiet')).toMatchObject({ route: expect.stringMatching(/reply under the post or send a chat message to u\/quiet/) });
     expect(out.text).toMatch(/of 3 authors whose posts held no address, 1 had one in their profile bio and 1 on a website their profile links/);
   });
+
+  it('takes the named countries in turn, so a count met early still spans each of them', async () => {
+    const d = deps({ towns: async r => (r === 'UK' ? ['London, UK', 'Leeds, UK', 'York, UK'] : r === 'USA' ? ['Austin, USA', 'Boston, USA', 'Denver, USA'] : []) });
+    await huntLeads({ target: 6, places: ['USA', 'UK'], kinds: ['shop=bakery'] }, d);
+    const places = new Set(d.saved.map(l => String(l.fit).split(' in ')[1]));
+    expect([...places].some(p => p.endsWith('USA'))).toBe(true);
+    expect([...places].some(p => p.endsWith('UK'))).toBe(true);
+  });
 });
