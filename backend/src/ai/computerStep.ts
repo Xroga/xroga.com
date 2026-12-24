@@ -399,7 +399,26 @@ function rounds(turns: ComputerStep['turns']): { size: number; times: number } |
   }
   return undefined;
 }
+/**
+ * How often the newest command was run in a row, word for word, each time with a result that differs in numbers at most. Live on
+ * 2026-12-25 one check of a game was run five times: it showed each time that the game was right, but the ship's shield was
+ * counting down in the result, so no two results were the same.
+ */
+function sameCommand(turns: ComputerStep['turns']): number {
+  const last = turns.at(-1);
+  if (last?.tool !== 'run' || FAILED.test(last.result)) return 0;
+  const plain = (result: string) => result.replace(/-?\d+(?:\.\d+)?/g, '#');
+  let times = 0;
+  for (const turn of [...turns].reverse()) {
+    if (turn.tool !== 'run' || JSON.stringify(turn.args) !== JSON.stringify(last.args) || plain(turn.result) !== plain(last.result)) break;
+    times++;
+  }
+  return times;
+}
+const READ_IT = 'If they show that what you made works, the fault is in whatever says otherwise, such as your own test: correct that from what you have just seen, or finish.';
 export function stuckNote(turns: ComputerStep['turns']): string | undefined {
+  const again = sameCommand(turns);
+  if (again >= 2) return `[Xroga check: this command was just run ${again} times in a row, word for word, and its results differ in numbers at most. Running it once more will not tell more: what it can say is in those results. ${READ_IT} If you are waiting for something to finish, use wait.]`;
   const round = rounds(turns);
   if (round) return `[Xroga check: the last ${round.size} steps were done ${round.times} times in a row, word for word, with the same results: ${turns.slice(-round.size).map(turn => `${turn.tool} ${JSON.stringify(turn.args).slice(0, 120)}`).join(' then ')}. The answer is in those results already and will not change. Take the next step from what they say. When what the person asked for exists and was seen to work, finish now.]`;
   const testing = onlyTesting(turns);
@@ -410,6 +429,8 @@ export function stuckNote(turns: ComputerStep['turns']): string | undefined {
   const repeating = nearlySame(last);
   if (!failing && !repeating) return undefined;
   const tried = last.map((turn, index) => `${index + 1}. ${turn.tool} ${JSON.stringify(turn.args).slice(0, 160)}`).join('\n');
+  // Three that went well are not a way that fails: told so, the model did not believe it and went on (live run 2026-12-25).
+  if (!last.some(turn => FAILED.test(turn.result))) return `[Xroga check: the last three steps were nearly the same action, and each went well:\n${tried}\nRead their results together before anything else: they hold the answer already. ${READ_IT}]`;
   return `[Xroga check: the last three steps ${failing ? 'all failed' : 'were nearly the same action'}:\n${tried}\nThat way is not working. Do not try it a fourth time with different wording. Work out from the results what is actually wrong, then use a different method or a tool built for the job, or finish with what is proven and say what is not.]`;
 }
 
@@ -679,7 +700,7 @@ export function whyUnusable(text: string): 'empty' | 'headless' | 'summary' | 'u
   const parts = objects(text);
   if (INVENTED.test(outside(text, parts))) return 'invented';
   if (cutCall(text, parts) || barePaths(text).length) return 'nameless';
-  if (headless(outside(text, parts)) || tailOfCall(text)) return 'headless';
+  if (headless(outside(text, parts)) || tailOfCall(text) || detailsBehind(text, parts)) return 'headless';
   if (summary(outside(text, parts))) return 'summary';
   if (nameless(text, parts)) return 'nameless';
   let judged = false;
@@ -712,14 +733,24 @@ const tailOfCall = (text: string) => /}\s*$/.test(text) && [0, 1, 2, 3].some(dep
 
 /**
  * A call that lost only what stood before its name: `name="run","args":{...}}`, shown as a finished answer on the same day. Its name and
- * its details are whole, so it is carried out, and approved like any other.
+ * its details are whole, so it is carried out, and approved like any other. On 2026-12-25 the name itself was lost between the words and the
+ * details, `Fixing the model now.{"path":...,"old":...,"new":...}}`: details that fit one tool only say which it was, and the words are kept.
  */
 function beheadedCall(text: string, parts: string[]): string | undefined {
   const [first] = parts, at = first ? text.indexOf(first) : -1;
   if (!first || parts.length > 1 || !/^\s*}[\s}]*$/.test(text.slice(at + first.length))) return undefined;
   const [, name] = /^[\s{<"']*(?:tool|name)["']?\s*[=:]\s*["'](\w+)["']\s*,\s*"(?:args|arguments)"\s*:\s*$/.exec(text.slice(0, at)) ?? [];
-  return COMPUTER_TOOLS.some(tool => tool === name) ? `{"tool":"${name}","args":${first}}` : undefined;
+  if (COMPUTER_TOOLS.some(tool => tool === name)) return `{"tool":"${name}","args":${first}}`;
+  // Anything left of the call's own writing may name another tool: then it is asked for again.
+  const words = text.slice(0, at).trim();
+  const call = detailsBehind(text, parts) && !/["'`]\s*[:,=]|[:=]\s*["'`]|["'`]$/.test(words) ? withNames([first]) : undefined;
+  return call && JSON.stringify({ ...JSON.parse(call) as object, ...(/^[^{}[\]]{1,600}$/.test(words) ? { say: words } : {}) });
 }
+/** Words, then details no tool is named for, then a bracket nobody opened: what stood around the details is lost. */
+const detailsBehind = (text: string, parts: string[]): boolean => {
+  const last = parts.at(-1);
+  return Boolean(last) && !ACTION.test(last!) && /^\s*}[\s}]*$/.test(text.slice(text.lastIndexOf(last!) + last!.length));
+};
 
 /**
  * The summary an agent program asks for when a conversation is shortened, recognised by that format's own headings. Nothing in
@@ -872,7 +903,7 @@ export function readComputerStep(text: string): ComputerReply | undefined {
   if (cut) return cut.call ? readComputerStep(cut.call) : undefined;
   const beheaded = beheadedCall(text, parts);
   if (beheaded) return readComputerStep(beheaded);
-  if (headless(outside(text, parts)) || tailOfCall(text) || summary(outside(text, parts))) return undefined;
+  if (headless(outside(text, parts)) || tailOfCall(text) || detailsBehind(text, parts) || summary(outside(text, parts))) return undefined;
   if (nameless(text, parts)) { const calls = withNames(parts); return calls ? readComputerStep(calls) : undefined; }
   // Words with a bracket in them, or data that is no action, are an answer like any other.
   if (!parts.some(part => ACTION.test(part) || /"(?:workspace|each)"\s*:/.test(part))) return text.trim() ? { done: text.trim() } : undefined;

@@ -553,3 +553,22 @@ test('a new look brings the other latest pictures with it, says what changed sin
   assert.match(looks[1]!, /menu\.png \(looked at before you changed index\.html\)/);
   assert.match(looks[1]!, /Trees are cut off/);
 });
+
+test('a picture nothing was said about stays in front of the model until it says what it shows or looks at another', async () => {
+  const shot = (name: string) => `data:image/jpeg;base64,${name}`;
+  const read = { tool: 'read', args: { path: '/g/main.js' } };
+  const replies: Reply[] = [
+    { tool: 'see', args: { path: '/g/a.png' } }, read, read, { ...read, say: 'The ship is too dark.' }, read,
+    { tool: 'see', args: { path: '/g/b.png' } }, read, { tool: 'see', args: { path: '/g/c.png' } }, { say: 'Right.', done: 'ok', status: 'partial' },
+  ];
+  const sent: Array<string | undefined> = [], asked: boolean[] = []; let last: Turn[] = [];
+  await runTask({
+    step: async (turns, _signal, picture) => { last = turns; sent.push(picture); asked.push(/need not be taken again/.test(turns.map(turn => turn.result).join())); return replies.shift()!; },
+    tool: async (name, args) => name === 'see' ? { ok: true, result: { image: shot(String(args.path)) } } : { ok: true, result: { text: 'code' } },
+    approve: async () => true, onStep: () => undefined, pause: async () => undefined,
+  }, new AbortController().signal);
+  const a = shot('/g/a.png'), b = shot('/g/b.png');
+  assert.deepEqual(sent, [undefined, a, a, a, undefined, undefined, b, b, shot('/g/c.png')]);
+  assert.deepEqual(asked, [false, false, true, true, false, false, false, true, false], 'said only while it is shown again');
+  assert.match(last.find(turn => turn.tool === 'see')!.result, /What you said on seeing it: The ship is too dark\./);
+});
