@@ -1,0 +1,434 @@
+{
+ "knowledge": {
+  "systemChars": 19437,
+  "toolsChars": 38372,
+  "offered": 26,
+  "runs": [
+   {
+    "turns": 1,
+    "wallMs": 10933,
+    "end": "success",
+    "calls": []
+   },
+   {
+    "turns": 1,
+    "wallMs": 4499,
+    "end": "success",
+    "calls": []
+   }
+  ]
+ },
+ "summarize": {
+  "systemChars": 19437,
+  "toolsChars": 38372,
+  "offered": 26,
+  "runs": [
+   {
+    "turns": 2,
+    "wallMs": 26965,
+    "end": "success",
+    "calls": [
+     "1:read:8414"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 52031,
+    "end": "partial",
+    "calls": [
+     "1:read:17403",
+     "2:read:5899",
+     "3:read:16283"
+    ]
+   }
+  ]
+ },
+ "compare": {
+  "systemChars": 20096,
+  "toolsChars": 38372,
+  "offered": 26,
+  "runs": [
+   {
+    "turns": 4,
+    "wallMs": 33183,
+    "end": "partial",
+    "calls": [
+     "1:delegate:11367",
+     "2:web_search:3861",
+     "2:web_search:0",
+     "2:web_search:0",
+     "3:web_search:10562"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 23231,
+    "end": "partial",
+    "calls": [
+     "1:delegate:5708",
+     "2:web_search:4844",
+     "2:web_search:0",
+     "2:web_search:0",
+     "3:navigate:4439"
+    ]
+   }
+  ]
+ },
+ "localLeads": {
+  "systemChars": 20627,
+  "toolsChars": 40781,
+  "offered": 27,
+  "runs": [
+   {
+    "turns": 4,
+    "wallMs": 22711,
+    "end": "partial",
+    "calls": [
+     "1:plan:6635",
+     "1:delegate:3",
+     "2:web_search:4965",
+     "2:web_search:0",
+     "3:web_search:4999"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 24268,
+    "end": "partial",
+    "calls": [
+     "1:plan:7992",
+     "1:delegate:1",
+     "2:web_search:5605",
+     "2:http_get:0",
+     "3:web_search:5313",
+     "3:tabs:1"
+    ]
+   }
+  ]
+ },
+ "clientHunt": {
+  "systemChars": 20125,
+  "toolsChars": 38372,
+  "offered": 26,
+  "runs": [
+   {
+    "turns": 4,
+    "wallMs": 37241,
+    "end": "partial",
+    "calls": [
+     "1:read_skill:10489",
+     "2:plan:13294",
+     "2:delegate:3",
+     "3:web_search:5427",
+     "3:web_search:0"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 180071,
+    "end": "partial",
+    "calls": [
+     "1:read_skill:12835",
+     "2:plan:123087",
+     "2:delegate:2",
+     "3:web_search:15119",
+     "3:web_search:0"
+    ]
+   }
+  ]
+ },
+ "form": {
+  "systemChars": 20434,
+  "toolsChars": 41223,
+  "offered": 28,
+  "runs": [
+   {
+    "turns": 4,
+    "wallMs": 95049,
+    "end": "partial",
+    "calls": [
+     "1:fill_form:7053",
+     "2:click:77568",
+     "3:read:3946"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 29113,
+    "end": "partial",
+    "calls": [
+     "1:fill_form:4691",
+     "2:click:4217",
+     "3:read:5557"
+    ]
+   }
+  ]
+ },
+ "emailReply": {
+  "systemChars": 20252,
+  "toolsChars": 38372,
+  "offered": 26,
+  "runs": [
+   {
+    "turns": 4,
+    "wallMs": 26199,
+    "end": "partial",
+    "calls": [
+     "1:click:7030",
+     "2:snapshot:4188",
+     "3:read:8858"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 17485,
+    "end": "partial",
+    "calls": [
+     "1:click:4184",
+     "2:snapshot:3244",
+     "3:read:4179"
+    ]
+   }
+  ]
+ },
+ "sheetSum": {
+  "systemChars": 19437,
+  "toolsChars": 38372,
+  "offered": 26,
+  "runs": [
+   {
+    "turns": 4,
+    "wallMs": 26808,
+    "end": "partial",
+    "calls": [
+     "1:snapshot:6950",
+     "2:find:8124",
+     "3:snapshot:4959"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 49801,
+    "end": "partial",
+    "calls": [
+     "1:snapshot:5171",
+     "2:find:33589",
+     "2:find:0",
+     "3:snapshot:4535"
+    ]
+   }
+  ]
+ },
+ "calendar": {
+  "systemChars": 19826,
+  "toolsChars": 38372,
+  "offered": 26,
+  "runs": [
+   {
+    "turns": 4,
+    "wallMs": 27556,
+    "end": "partial",
+    "calls": [
+     "1:click:5757",
+     "2:snapshot:5124",
+     "3:snapshot:6885"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 30132,
+    "end": "partial",
+    "calls": [
+     "1:click:4949",
+     "2:snapshot:7776",
+     "3:snapshot:4883"
+    ]
+   }
+  ]
+ },
+ "shopping": {
+  "systemChars": 19437,
+  "toolsChars": 38372,
+  "offered": 26,
+  "runs": [
+   {
+    "turns": 4,
+    "wallMs": 32446,
+    "end": "partial",
+    "calls": [
+     "1:snapshot:9815",
+     "2:snapshot:6238",
+     "3:find:8712"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 31684,
+    "end": "partial",
+    "calls": [
+     "1:find:7467",
+     "2:snapshot:6510",
+     "3:click:11655"
+    ]
+   }
+  ]
+ },
+ "tabs": {
+  "systemChars": 19437,
+  "toolsChars": 38372,
+  "offered": 26,
+  "runs": [
+   {
+    "turns": 4,
+    "wallMs": 22691,
+    "end": "partial",
+    "calls": [
+     "1:tabs:5605",
+     "2:press:6405",
+     "3:load_tools:5020"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 24036,
+    "end": "partial",
+    "calls": [
+     "1:tabs:9618",
+     "2:press:4458",
+     "3:snapshot:4419"
+    ]
+   }
+  ]
+ },
+ "competitors": {
+  "systemChars": 19994,
+  "toolsChars": 38372,
+  "offered": 26,
+  "runs": [
+   {
+    "turns": 4,
+    "wallMs": 24890,
+    "end": "partial",
+    "calls": [
+     "1:delegate:8246",
+     "2:http_get:7072",
+     "2:http_get:0",
+     "2:http_get:0",
+     "2:http_get:0",
+     "2:http_get:0",
+     "2:http_get:0",
+     "3:web_search:4222",
+     "3:navigate:4"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 24894,
+    "end": "partial",
+    "calls": [
+     "1:delegate:5974",
+     "2:http_get:8298",
+     "2:http_get:0",
+     "2:http_get:0",
+     "2:http_get:0",
+     "2:http_get:0",
+     "2:web_search:0",
+     "3:batch:4948",
+     "3:navigate:5",
+     "3:read:2",
+     "3:navigate:0",
+     "3:read:1",
+     "3:navigate:0",
+     "3:read:1"
+    ]
+   }
+  ]
+ },
+ "hiring": {
+  "systemChars": 19437,
+  "toolsChars": 38372,
+  "offered": 26,
+  "runs": [
+   {
+    "turns": 4,
+    "wallMs": 19760,
+    "end": "partial",
+    "calls": [
+     "1:delegate:5332",
+     "2:http_get:3804",
+     "2:http_get:0",
+     "3:web_search:5537"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 19449,
+    "end": "partial",
+    "calls": [
+     "1:delegate:5527",
+     "2:http_get:4023",
+     "2:http_get:0",
+     "3:web_search:5114",
+     "3:navigate:2"
+    ]
+   }
+  ]
+ },
+ "linkedin": {
+  "systemChars": 19826,
+  "toolsChars": 38372,
+  "offered": 26,
+  "runs": [
+   {
+    "turns": 4,
+    "wallMs": 18693,
+    "end": "partial",
+    "calls": [
+     "1:navigate:3843",
+     "2:snapshot:6284",
+     "3:navigate:4447"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 36117,
+    "end": "partial",
+    "calls": [
+     "1:navigate:21904",
+     "2:snapshot:4074",
+     "3:navigate:3379"
+    ]
+   }
+  ]
+ },
+ "download": {
+  "systemChars": 20267,
+  "toolsChars": 38740,
+  "offered": 27,
+  "runs": [
+   {
+    "turns": 4,
+    "wallMs": 22582,
+    "end": "partial",
+    "calls": [
+     "1:load_tools:5470",
+     "1:click:3",
+     "2:confirm_download:4125",
+     "3:tabs:4792",
+     "3:snapshot:0"
+    ]
+   },
+   {
+    "turns": 4,
+    "wallMs": 21708,
+    "end": "partial",
+    "calls": [
+     "1:load_tools:7202",
+     "1:click:3",
+     "2:confirm_download:5390",
+     "3:snapshot:5755"
+    ]
+   }
+  ]
+ }
+}

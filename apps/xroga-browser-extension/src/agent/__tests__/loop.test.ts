@@ -8,6 +8,8 @@ import { closeDb } from '@src/store/db';
 import type { EntryOf } from '@src/store/types';
 import { AgentLoop } from '../loop';
 import type { LoopOptions } from '../loop';
+import { MEMORY_TOOL } from '../memory';
+import type { Result } from '../../browser-control';
 import { toolsForRun } from '../tools';
 import { FakeHost, FakeLayer, failed, ok, receipt } from '../testing/fake-layer';
 
@@ -230,6 +232,106 @@ describe('the loop', () => {
     await loop.run();
     expect(layer.calls).toHaveLength(0);
     expect((await results(c.id)).a).toMatch(/cut off by the output limit/);
+  });
+
+  it('runs the complete calls of a cut reply and fails only the last one', async () => {
+    const { c, loop, layer } = await setup([
+      { toolCalls: [call('click', { target: { ref: 'a1' } }, 'a'), call('click', { target: { ref: 'a2' } }, 'b')], finish: 'length' },
+      done(),
+    ]);
+    await loop.run();
+    expect(layer.calls).toHaveLength(1);
+    const r = await results(c.id);
+    expect(r.a).not.toMatch(/cut off/);
+    expect(r.b).toMatch(/cut off by the output limit/);
+  });
+
+  it('asks a text answer cut off by the output limit to go on, and never calls it finished', async () => {
+    const { loop } = await setup([
+      { text: 'The first half of', finish: 'length' },
+      { text: ' the answer.' },
+    ]);
+    const end = await loop.run();
+    expect(end).toMatchObject({ status: 'done', outcome: 'success', turns: 2 });
+  });
+
+  it('holds back the same submitted form once, and sends it when asked again', async () => {
+    const form = (id: string) => call('fill_form', { fields: [{ target: { ref: 'a1' }, value: 'Grace' }, { target: { ref: 'a2' }, value: 'g@example.test' }], submit: { ref: 'a3' } }, id);
+    const { c, loop, layer } = await setup([{ toolCalls: [form('a')] }, { toolCalls: [form('b')] }, { toolCalls: [form('c')] }, done()]);
+    await loop.run();
+    expect(layer.calls).toHaveLength(2);
+    expect((await results(c.id)).b).toMatch(/already submitted/);
+  });
+
+  it('ends a run that is stopped while a tool never returns', async () => {
+    const abort = new AbortController();
+    const layer = new FakeLayer();
+    layer.call = () => {
+      setTimeout(() => abort.abort(), 20);
+      return new Promise<never>(() => undefined);
+    };
+    const { loop } = await setup([{ toolCalls: [call('click', { target: { ref: 'a1' } }, 'a')] }, done()], layer, { signal: abort.signal });
+    const end = await loop.run();
+    expect(end.status).not.toBe('done');
+  }, 4000);
+
+  it('runs clicks on different tabs together and clicks on one tab in order', async () => {
+    let inFlight = 0;
+    let most = 0;
+    const slow = async () => {
+      most = Math.max(most, ++inFlight);
+      await new Promise(r => setTimeout(r, 20));
+      inFlight--;
+      return ok('clicked');
+    };
+    const layer = new FakeLayer({ click: slow });
+    const { loop } = await setup(
+      [{ toolCalls: [call('click', { target: { ref: 'a' }, tabId: 1 }, 'a'), call('click', { target: { ref: 'b' }, tabId: 2 }, 'b'), call('click', { target: { ref: 'c' }, tabId: 1 }, 'c')] }, done()],
+      layer,
+    );
+    await loop.run();
+    expect(most).toBe(2);
+    expect(layer.calls.filter(x => x.tool === 'click' && x.args.tabId === 1).map(x => (x.args.target as { ref: string }).ref)).toEqual(['a', 'c']);
+  });
+
+  it('runs reads together, but one at a time those that build on what the last one kept', async () => {
+    for (const [name, together] of [['read', 2], ['memory', 1]] as const) {
+      const layer = new FakeLayer();
+      let running = 0;
+      let most = 0;
+      const host = new FakeHost();
+      const track = async () => {
+        most = Math.max(most, ++running);
+        await new Promise(r => setTimeout(r, 20));
+        running--;
+      };
+      layer.call = async () => (await track(), { ok: true, text: 'ok' });
+      const agentTool = async () => (await track(), { text: 'ok', isError: false });
+      const input = name === 'memory' ? { action: 'list' } : {};
+      const { loop } = await setup([{ toolCalls: [call(name, input, 'a'), call(name, input, 'b')] }, done()], layer, { host, agentTool, tools: toolsForRun({ disabled: [], vision: false, agentTools: [MEMORY_TOOL] }) } as Partial<LoopOptions>);
+      await loop.run();
+      expect([name, most]).toEqual([name, together]);
+    }
+  });
+
+  it('opens every tab asked for in one reply, and still drops a click aimed at the page that changed', async () => {
+    const layer = new FakeLayer();
+    const ran: string[] = [];
+    layer.call = async tool => (ran.push(tool), { ok: true, text: 'ok', receipt: { effect: { verdict: 'changed' }, newTab: { tabId: ran.length + 1 } } } as unknown as Result);
+    const open = (id: string) => call('tabs', { action: 'open', url: `https://${id}.example` }, id);
+    const { loop } = await setup([{ toolCalls: [open('a'), open('b'), open('c')] }, { toolCalls: [open('e'), call('click', { target: { ref: 'a1' } }, 'f')] }, done()], layer);
+    await loop.run();
+    expect(ran).toEqual(['tabs', 'tabs', 'tabs', 'tabs']);
+  });
+
+  it('loads a deferred tool through load_tools, and runs one called by name without it', async () => {
+    const layer = new FakeLayer();
+    const full = toolsForRun({ vision: false });
+    const tools = full.filter(t => t.name !== 'emulate' && t.name !== 'diagnostics');
+    const loadTools = { ...tools[0]!, name: 'load_tools', source: 'agent' as const };
+    const { loop } = await setup([{ toolCalls: [call('load_tools', { names: ['emulate', 'nothing'] }, 'l')] }, { toolCalls: [call('diagnostics', { kind: 'console' }, 'd')] }, done()], layer, { tools: [...tools, loadTools], fullTools: full });
+    await loop.run();
+    expect(loop.options.tools.map(t => t.name)).toEqual(expect.arrayContaining(['emulate', 'diagnostics']));
   });
 
   it('refuses a switched-off tool and an unknown one at dispatch', async () => {

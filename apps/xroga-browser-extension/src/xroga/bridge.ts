@@ -23,7 +23,7 @@ interface WorkspaceMessage {
 }
 
 type Operation = 'start' | 'resume' | 'extend' | 'turn' | 'finish' | 'document' | 'voice' | 'authorize-device'
-  | 'plugin-search' | 'plugin-read' | 'plugin-review' | 'plugin-action-search' | 'plugin-act' | 'plugin-act-review' | 'public-get' | 'plugin-connect' | 'repo-run' | 'repo-change';
+  | 'plugin-search' | 'plugin-read' | 'plugin-review' | 'plugin-action-search' | 'plugin-act' | 'plugin-act-review' | 'public-get' | 'web-search' | 'plugin-connect' | 'repo-run' | 'repo-change';
 type Pending = { succeed: (value: unknown) => void; fail: (error: Error) => void };
 type PairFailure = 'sign-in' | 'unavailable' | 'extension-id' | 'account' | 'failed';
 let pairing: { nonce: string; tabId: number; expires: number; started: number } | undefined;
@@ -319,7 +319,16 @@ export function listenForWorkspace(
   );
   chrome.runtime.onMessageExternal.addListener((message: unknown, sender, reply) => {
     const status = getWorkspaceExtensionStatus(message, sender);
-    if (status) reply({ ...status, paired: workspace?.sender?.tab?.id === sender.tab?.id && !!workspace });
+    if (status) {
+      // The Workspace page's port dies whenever Chrome stops this worker or freezes the page; the person's sign-in does not.
+      // A signed-in device answers as connected at once, so coming back to the Workspace needs no second sign-in.
+      void (async () => {
+        const port = workspace?.sender?.tab?.id === sender.tab?.id && !!workspace;
+        const device = !port && directConfigured() && !signingOut && !enrolling && (directReady() || (!!(await savedDevice()) && await verifyDevice()));
+        reply({ ...status, paired: port || !!device });
+      })().catch(() => reply({ ...status, paired: false }));
+      return true;
+    }
     const resume = message as { type?: unknown } | null;
     const tabId = sender.tab?.id;
     if (resume?.type === 'xroga.browser.reconnect.v1' && isWorkspaceSender(sender) && typeof tabId === 'number') {
@@ -511,6 +520,19 @@ export function postWorkspace(value: Record<string, unknown>) {
   }
 }
 
+/** The server's content store, for text too long to send inline. Only the signed-in extension can use it; anything else gets undefined and the text is fitted as before. */
+export async function contentApi(runId: string, signal?: AbortSignal): Promise<import('./content-offload').ContentApi | undefined> {
+  if (!directConfigured()) return undefined;
+  const device = await savedDevice();
+  if (!device || !UUID.test(runId)) return undefined;
+  const base = '/runs/' + runId + '/content';
+  return {
+    begin: async () => ((await deviceRequest(device, base, 'POST', {}, signal)) as { contentId: string }).contentId,
+    put: async (id, index, text) => { await deviceRequest(device, `${base}/${id}/${index}`, 'PUT', { text }, signal); },
+    seal: async (id, chunks, sha256) => { await deviceRequest(device, `${base}/${id}/seal`, 'POST', { chunks, sha256 }, signal); },
+  };
+}
+
 export async function workspaceRequest(op: Operation, value: unknown, signal?: AbortSignal): Promise<unknown> {
   // The microphone works with the extension's own sign-in; no Workspace tab has to be open.
   if (op === 'voice' && directConfigured()) {
@@ -528,13 +550,64 @@ export async function workspaceRequest(op: Operation, value: unknown, signal?: A
       const path = op === 'start' ? '/runs' : op === 'document' ? '/documents' : '/runs/' + runId + '/' + op;
       if (op !== 'start' && op !== 'document' && (!runId || !UUID.test(runId))) throw new Error('Invalid Xroga run.');
       if (op === 'start' || op === 'document' || !runId) return deviceRequest(device, path, 'POST', op === 'start' ? value : body, signal);
+      // A search and a public read take no lease on the server, so several run at once.
+      if (op === 'web-search' || op === 'public-get') return deviceRequest(device, path, 'POST', body, signal);
+      // A connected-app read is accepted by the server as its own durable operation and collected here, so it needs no run queue, may overlap
+      // other reads of the run, and has no waiting limit of ours. A read that needs the person's approval, or a server without the route, uses the old path.
+      if (op === 'plugin-read') {
+        const done = await asyncPluginRead(device, runId, body, signal);
+        if (done !== undefined) return done;
+      }
       return inRunQueue(runId, signal, () => deviceRequest(device, path, 'POST', body, signal));
     }
   }
   if (op === 'plugin-search' || op === 'plugin-read' || op === 'plugin-review' || op === 'plugin-action-search' || op === 'plugin-act' || op === 'plugin-act-review') {
     throw new Error('Sign in to the Xroga extension to use connected apps.');
   }
+  // Only the signed-in extension has the search route; a Workspace tab relaying for it does not.
+  if (op === 'web-search') throw new Error('Sign in to the Xroga extension to use Xroga search.');
   return relayRequest(op, value, signal);
+}
+
+const sleepFor = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
+  if (signal?.aborted) return reject(signal.reason ?? new Error('Stopped'));
+  const timer = setTimeout(() => { signal?.removeEventListener('abort', stop); resolve(); }, ms);
+  const stop = () => { clearTimeout(timer); reject(signal!.reason ?? new Error('Stopped')); };
+  signal?.addEventListener('abort', stop, { once: true });
+});
+
+/** Accepts the read, then asks for its result until it is done. Waits as long as the app takes; the person's stop is the only end. undefined = use the synchronous route. */
+export async function asyncPluginRead(device: Parameters<typeof deviceRequest>[0], runId: string, body: unknown, signal?: AbortSignal): Promise<unknown | undefined> {
+  const requestId = crypto.randomUUID(); // one id per call, reused if the accept is retried, so a retry never reads twice
+  let accepted: { operationId?: string } | undefined;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      accepted = await deviceRequest(device, '/runs/' + runId + '/plugin-read-async', 'POST', { ...(body as object), requestId }, signal) as { operationId?: string };
+      break;
+    } catch (error) {
+      const status = (error as { status?: number })?.status;
+      if (status === 404 || status === 405 || status === 503) return undefined; // an older or non-durable server
+      if (signal?.aborted || (status !== undefined && status < 500 && status !== 429)) throw error;
+      await sleepFor(Math.min(10_000, 300 * 2 ** Math.min(attempt, 6)), signal); // a transient fault: ask again, same request id
+    }
+  }
+  if (!accepted?.operationId || !UUID.test(accepted.operationId)) return undefined;
+  let wait = 200;
+  for (;;) {
+    await sleepFor(wait, signal);
+    const state = await deviceRequest(device, '/runs/' + runId + '/operations/' + accepted.operationId, 'GET', undefined, signal)
+      .catch(error => { if (signal?.aborted) throw error; return undefined; }) as
+      { status?: string; output?: unknown; failureClass?: string; retryAt?: string } | undefined;
+    if (!state) { wait = Math.min(wait * 2, 5_000); continue; } // the network blinked: the task is saved on the server, just ask again
+    if (state.status === 'succeeded') return state.output;
+    if (state.status === 'failed' || state.status === 'cancelled') {
+      if (state.failureClass === 'denied') return undefined; // needs the person's approval: the approval route handles it
+      throw new Error('The connected app read did not complete (' + (state.failureClass ?? state.status) + ').');
+    }
+    // Waiting for a retry: sleep until the server's own wake-up time, not on a fixed beat.
+    const due = state.retryAt ? Date.parse(state.retryAt) - Date.now() : 0;
+    wait = due > 0 ? Math.min(due, 30_000) : Math.min(Math.round(wait * 1.5), 2_000);
+  }
 }
 
 function relayRequest(op: Operation, value: unknown, signal?: AbortSignal): Promise<unknown> {
@@ -542,10 +615,8 @@ function relayRequest(op: Operation, value: unknown, signal?: AbortSignal): Prom
   if (!port) return Promise.reject(new Error('Connect the Xroga Workspace first.'));
   return new Promise((resolve, reject) => {
     const id = crypto.randomUUID();
-    // A model turn may write a long reply (a whole table or document): the server allows it five minutes.
-    const timer = setTimeout(() => stop(), op === 'turn' ? 320_000 : 85_000);
+    // No timer of ours: a request ends when the page answers, the run's signal stops it, or the port closes (which fails every pending request).
     const cleanup = () => {
-      clearTimeout(timer);
       pending.delete(id);
       signal?.removeEventListener('abort', stop);
     };

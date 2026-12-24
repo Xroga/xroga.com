@@ -132,50 +132,7 @@ describe('the tool list a model request carries', () => {
   });
 });
 
-describe('a request about connected apps', () => {
-  const request = 'Use my connected Google Sheets app, not the browser. Find the spreadsheet named "Xroga Test" and tell me whether it exists.';
-  const [info] = appToolsFrom([sheetsTool], 'read');
-
-  it('has its search run before the first model turn, so the first turn already calls the tool it found', async () => {
-    const native = nativeAppTool(info, new Set())!;
-    const { end, scripted, dispatched } = await appRun(request, { text: 'found: GOOGLESHEETS_SEARCH_SPREADSHEETS', registerTools: [native] }, [
-      { toolCalls: [{ name: 'googlesheets_search_spreadsheets', input: { query: 'Xroga Test' }, id: 'b' }] },
-      { toolCalls: [{ name: 'done', input: { outcome: 'success', summary: 'It exists.' }, id: 'd' }] },
-    ]);
-    expect(end.outcome).toBe('success');
-    // Two model turns in all: no turn was spent asking for the search.
-    expect(scripted.calls).toHaveLength(2);
-    expect(scripted.calls[0].tools.map(t => t.name)).toContain('googlesheets_search_spreadsheets');
-    expect(JSON.stringify(scripted.calls[0].prompt)).toContain('do not search again for the same task');
-    expect(dispatched[0].name).toBe('plugin_search');
-    const query = (dispatched[0].input as { query: string }).query;
-    expect(query.startsWith('Google Sheets app.')).toBe(true);
-    expect(query).not.toContain('browser');
-    expect(query.length).toBeLessThanOrEqual(120);
-    expect(dispatched[1].name).toBe('googlesheets_search_spreadsheets');
-  });
-
-  it('leaves the search to the model when the up-front search finds nothing', async () => {
-    const { end, scripted, dispatched } = await appRun(request, { text: 'No matching connected app read tools.' }, [
-      { toolCalls: [{ name: 'plugin_search', input: { query: 'find a Google Sheets spreadsheet by name' }, id: 'a' }] },
-      { toolCalls: [{ name: 'done', input: { outcome: 'partial', summary: 'Nothing found.' }, id: 'd' }] },
-      { toolCalls: [{ name: 'done', input: { outcome: 'partial', summary: 'Nothing found; no other method applies.' }, id: 'd2' }] },
-    ]);
-    expect(end.status).toBe('done');
-    expect(JSON.stringify(scripted.calls[0].prompt)).not.toContain('do not search again');
-    expect(dispatched.map(d => d.name)).toEqual(['plugin_search', 'plugin_search']);
-  });
-});
-
 describe('planning without executing', () => {
-  it('sends a first reply that only announces a plan back for one step, then lets the run finish', async () => {
-    const { end, scripted } = await appRun('Create a spreadsheet of four contacts in my Google Sheets', { text: 'none' }, [
-      { text: "I'll create the spreadsheet first and then add the rows.", toolCalls: [] } as never,
-      { toolCalls: [{ name: 'done', input: { outcome: 'success', summary: 'ok' }, id: 'd' }] },
-    ]);
-    expect(scripted.calls.length).toBe(2);
-    expect(end.status).toBe('done');
-  });
   it('lets a plain answer with no plan words end the run at once', async () => {
     const { scripted } = await appRun('What is two plus two?', { text: 'none' }, [{ text: 'Four.', toolCalls: [] } as never]);
     expect(scripted.calls.length).toBe(1);

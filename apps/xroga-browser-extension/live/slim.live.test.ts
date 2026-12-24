@@ -1,0 +1,26 @@
+import { it } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import { startingTools } from '@src/agent/tool-selection';
+import { toolsForRun } from '@src/agent/tools';
+import { BATCH_TOOL } from '@src/agent/batch-plan';
+import { SCRIPT_CONSOLE_TOOL } from '@src/agent/command-surface-adapter';
+import { FIND_SKILL_TOOL, READ_SKILL_TOOL } from '@src/agent/skill-catalog';
+import { MENU_PATH_TOOL } from '@src/agent/menu-path';
+import { DELEGATE_TOOL } from '@src/agent/subagents';
+import { CONFIRM_DOWNLOAD_TOOL } from '@src/agent/confirm-download';
+import { SITE_ACTION_TOOL } from '@src/agent/site-actions';
+import { PLAN_TOOL } from '@src/agent/task-plan';
+import { HTTP_GET_TOOL } from '@src/xroga/plugins';
+const DROP = new Set(['maxLength', 'minLength', 'minimum', 'maximum', 'maxItems', 'minItems', 'additionalProperties', 'pattern', 'exclusiveMinimum', 'exclusiveMaximum', 'default']);
+const slim = (v: unknown): unknown => Array.isArray(v) ? v.map(slim) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v as object).filter(([k]) => !DROP.has(k)).map(([k, x]) => [k, slim(x)])) : v;
+it('slim', () => {
+  const full = toolsForRun({ pointAt: true, vision: true, localScreenshots: true, agentTools: [DELEGATE_TOOL, BATCH_TOOL, SCRIPT_CONSOLE_TOOL, MENU_PATH_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, CONFIRM_DOWNLOAD_TOOL, HTTP_GET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL] });
+  const { tools } = startingTools(full, 'x');
+  const a = tools.reduce((s, t) => s + JSON.stringify(t.parameters).length, 0);
+  const b = tools.reduce((s, t) => s + JSON.stringify(slim(t.parameters)).length, 0);
+  const keys: Record<string, number> = {};
+  const walk = (v: unknown) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { keys[k] = (keys[k] ?? 0) + JSON.stringify(x).length + k.length; walk(x); } };
+  tools.forEach(t => walk(t.parameters));
+  const top = Object.entries(keys).filter(([k]) => ['description', 'anyOf', 'type', 'properties', 'enum', 'items', 'required', 'additionalProperties', 'maxLength', 'minLength', 'minimum', 'maximum'].includes(k)).map(([k, n]) => `${k}:${n}`).join(' ');
+  writeFileSync('live/results/slim.txt', `params before ${a} after ${b} saved ${a - b} (${Math.round(100 * (a - b) / a)}%)\n${top}`);
+});

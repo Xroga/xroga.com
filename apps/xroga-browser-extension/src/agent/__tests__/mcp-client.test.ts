@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addServer, checkServerUrl, describeTool, flattenContent, listServers, runMcp, type McpFetch } from '../mcp-client';
+import { addServer, checkServerUrl, clearToolLists, describeTool, flattenContent, listServers, runMcp, type McpFetch } from '../mcp-client';
 
 const store: Record<string, unknown> = {};
 beforeEach(() => {
+  clearToolLists();
   for (const k of Object.keys(store)) delete store[k];
   vi.stubGlobal('chrome', {
     storage: { local: { get: async (k: string) => ({ [k]: store[k] }), set: async (o: Record<string, unknown>) => void Object.assign(store, o) } },

@@ -84,3 +84,25 @@ Mission manifest: `docs/xroga/missions/` entry declaring auth, tenant, approval,
 ## 7. Not in scope
 
 A general sandbox executor, "always allow" approvals, auto-pinning, destructive or financial custom tools, running a custom tool from any path other than the browser agent's plugin route, and any change to the Composio egress review itself.
+
+## Check before switching on, 2026-12-24 (own servers and own web APIs)
+
+The owner decided on 2026-12-24 to switch on both `XROGA_CUSTOM_MCP_EXECUTION` and `XROGA_CUSTOM_API` (RFC-005). This is a reading of
+the code by its developer with unit tests, not an outside audit and not a signed-in run.
+
+| Point | Own MCP servers | Own web APIs |
+| --- | --- | --- |
+| Who may use it | Pins are looked up by the verified person, never from a request | Rows are read by the verified person only; the table is closed to browsers |
+| What may run | Only the exact definition the person approved; a changed definition removes the approval | Only operations saved at registration; the class of each is set on the server |
+| Reads | Run after the approval of the tool | Run, except where the person chose to be asked always |
+| Changes | Always ask, in every permission mode (`standingConsent.ts`) | Follow the permission mode; keys and passwords in the arguments ask in every mode |
+| Money | Names that pay, delete or give access cannot be approved at all | Never offered |
+| Address | Reached by the connector service, not by our server | Public HTTPS only, address resolved once and pinned, redirects only on the same origin |
+| Key | Held by the connector service | Sealed by the credential vault, opened only after the permit, removed from what comes back |
+| What comes back | Treated as data; hidden text is taken out | The same |
+
+Changed in this check: keys ask for web APIs under Full access too; a change on an own server asks whatever mode is set; many calls at
+the same moment no longer look like a used-up daily limit.
+
+Known and accepted: what is sent to an own server or API leaves Xroga for a place only the person knows; and a server can charge for a
+call without saying so, which Xroga cannot see. The number of calls per run that a pin stores (20) is a record only; it is not enforced. Switching either flag off stops both at once; nothing has to be undone in the database.

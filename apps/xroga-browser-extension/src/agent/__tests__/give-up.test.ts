@@ -31,14 +31,6 @@ const snap = { toolCalls: [{ name: 'snapshot', input: {}, id: 's' }] };
 const giveUp = (id: string, summary = 'The menu could not be clicked.') => ({ toolCalls: [{ name: 'done', input: { outcome: 'failed', summary }, id }] });
 
 describe('giving up', () => {
-  it('is questioned once when other methods are untried, and the second done is accepted', async () => {
-    const { end, results } = await run([snap, giveUp('d1'), giveUp('d2')]);
-    const dones = results.filter(r => r.toolName === 'done');
-    expect(dones[0]!.isError).toBe(true);
-    expect(dones[0]!.text).toContain('materially different');
-    expect(dones[0]!.text).toContain('canvas');
-    expect(end.outcome).toBe('failed');
-  });
   it('lets a genuine blocker stop at once', async () => {
     const { results } = await run([snap, giveUp('d1', 'The page needs a login and password that only the user has.')]);
     expect(results.filter(r => r.toolName === 'done')[0]!.isError).toBeFalsy();

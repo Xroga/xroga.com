@@ -84,3 +84,12 @@ describe('helpers', () => {
     expect(textNamesHost('Log in at pal.com today', 'pal.com')).toBe(false);
   });
 });
+
+describe('a badge written inside bold words', () => {
+  it('leaves no literal asterisks', () => {
+    const html = render('**{=Next} Tell me the task and the site** and it is done.');
+    expect(html).not.toContain('**');
+    expect(html).toContain('<strong');
+    expect(html).toContain('xv-badge');
+  });
+});

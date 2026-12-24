@@ -1,0 +1,78 @@
+{
+ "tiny-system+tiny-tool": {
+  "totalMs": [
+   4329,
+   2840,
+   9541,
+   23980,
+   3351
+  ],
+  "firstMs": [
+   36,
+   5,
+   7,
+   2,
+   1
+  ],
+  "medianTotal": 4329,
+  "medianFirst": 5,
+  "chars": 203
+ },
+ "tiny-system+26-tools": {
+  "totalMs": [
+   8036,
+   4263,
+   3961,
+   6464,
+   7944
+  ],
+  "firstMs": [
+   16,
+   9,
+   7,
+   3,
+   4
+  ],
+  "medianTotal": 6464,
+  "medianFirst": 7,
+  "chars": 37028
+ },
+ "full-system+tiny-tool": {
+  "totalMs": [
+   8195,
+   4234,
+   10837,
+   3807,
+   6447
+  ],
+  "firstMs": [
+   3,
+   2,
+   3,
+   1,
+   1
+  ],
+  "medianTotal": 6447,
+  "medianFirst": 2,
+  "chars": 19584
+ },
+ "full-system+26-tools": {
+  "totalMs": [
+   4896,
+   6823,
+   9859,
+   4614,
+   7680
+  ],
+  "firstMs": [
+   7,
+   4,
+   6,
+   1,
+   3
+  ],
+  "medianTotal": 6823,
+  "medianFirst": 4,
+  "chars": 56409
+ }
+}

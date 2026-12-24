@@ -7,7 +7,7 @@ export const SERVER_TOOL_LIMIT = 64;
 
 /** Dropped first, in this order: specialised or developer tools most runs never call. Everything not listed is kept. */
 const DROP_FIRST = [
-  'record_demo', 'export_workflow', 'known_sites', 'site_map', 'site_scan', 'lighthouse', 'run_repository', 'change_repository', 'python_repl',
+  'record_demo', 'export_workflow', 'known_sites', 'page_changes', 'site_map', 'site_scan', 'lighthouse', 'run_repository', 'change_repository', 'python_repl',
   'plugin_chain', 'plugin_connect', 'plugin_action_search', 'transcribe', 'chapters', 'media', 'convert_media', 'record_screen', 'webmcp', 'knowledge',
   'macro', 'find_free_times', 'parse_screen', 'find_image', 'find_color', 'ocr', 'save_skill', 'table', 'data_ops', 'sheets_requests', 'sheet_guard', 'browser_data', 'delegate', 'mcp',
 ] as const;

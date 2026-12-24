@@ -139,9 +139,17 @@ describe('read_attachment', () => {
     const theirs = await file('other', 'x.txt', 'text/plain', 'no');
     expect((await readAttachment({ id: theirs.id }, { conversationId: c.id, wrap })).text).toMatch(/^error NOT_FOUND/);
     const img = await file(c.id, 'a.png', 'image/png', 'x');
-    expect((await readAttachment({ id: img.id }, { conversationId: c.id, wrap })).text).toMatch(
-      /^error INVALID_ARGUMENT/,
-    );
+    // A picture is not refused as an error: the answer says it is a picture and where the model sees it (a tester's run showed "Reading an attachment · failed").
+    const picture = await readAttachment({ id: img.id }, { conversationId: c.id, wrap });
+    expect(picture.isError).toBe(false);
+    expect(picture.text).toContain('is a picture');
+  });
+  it('reads an attached document that is not plain text (a csv here) instead of refusing it', async () => {
+    const c = await createConversation({ mode: 'ask' });
+    const sheet = await file(c.id, 'leads.csv', 'application/octet-stream', 'name,email\nAcme,info@acme.example\n');
+    const read = await readAttachment({ id: sheet.id }, { conversationId: c.id, wrap });
+    expect(read.isError).toBe(false);
+    expect(read.text).toContain('info@acme.example');
   });
 });
 

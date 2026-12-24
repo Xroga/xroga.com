@@ -23,7 +23,14 @@ const SOURCES = [
   { dir: 'opencli', repo: 'jackwener/opencli', licence: 'Apache-2.0', prefix: 'opc-', roots: ['skills'] },
   { dir: 'browser-act-skills', repo: 'browser-act/skills', licence: 'MIT', prefix: 'bact-', roots: ['solutions'], deep: true, top: true },
   { dir: 'browserbase-skills', repo: 'browserbase/skills', licence: 'none found (discovery data only)', prefix: 'bbs-', roots: ['skills'] },
+  // Google Ads (12-19, all three MIT, licence read from the repositories): operator skills for audits, triage, search terms, bidding, PMax, ad copy, tracking, reporting.
+  { dir: 'ppc-ai-skills', repo: 'fourteenwm/ppc-ai-skills', licence: 'MIT', prefix: 'ppc-', roots: [], top: true },
+  { dir: 'google-ads-skills-mardab96', repo: 'mardab96/google-ads-skills', licence: 'MIT', prefix: 'gam-', roots: [], top: true },
+  { dir: 'claude-paid-media-skills', repo: 'gmmh1/claude-paid-media-skills', licence: 'MIT', prefix: 'pmk-', roots: ['skills'] },
+  { dir: 'google-ads-skills-eliasmalmsandberg', repo: 'eliasmalmsandberg/google-ads-skills', licence: 'MIT', prefix: 'gae-', roots: ['skills'] },
 ];
+// A source whose checkout is not in the donors folder keeps the rows it already has, so one repository can be added without every other checkout.
+const previous = JSON.parse(readFileSync(resolve(here, '../src/agent/data/extra-pool-index.json'), 'utf8'));
 const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 const TEXT = /\.(?:md|txt|json|ya?ml|csv|html?)$/i;
 const CODE = /\.(?:py|js|mjs|sh)$/i;
@@ -45,6 +52,7 @@ function* skillFolders(root, rel, deep) {
 
 for (const src of SOURCES) {
   const root = join(donors, src.dir);
+  if (!existsSync(root)) { for (const r of previous.rows) if (r[1] === src.repo) { rows.push(r); seen.add(r[0]); } continue; }
   const sha = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD']).toString().trim();
   const found = [];
   for (const r of src.roots) for (const f of skillFolders(root, r, src.deep)) found.push(f);

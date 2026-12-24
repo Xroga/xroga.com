@@ -199,6 +199,16 @@ export class TaskPlan {
     }
   }
 
+  /** The run is ending as a success: every step still open (and not waiting for the person) shows as reported, so the list never says "0 of 5" over finished work. Never verified: nothing independent confirmed it. */
+  settleForSuccess(): boolean {
+    let changed = false;
+    for (const m of this.#milestones) {
+      if ((m.status === 'pending' || m.status === 'working' || m.status === 'recovering') && m.basis !== 'user') { m.status = 'reported'; changed = true; }
+    }
+    if (changed) this.#revision++;
+    return changed;
+  }
+
   /** A tool failed: the milestone being worked is recovering. Returns true when the snapshot changed. */
   markFailure(): boolean {
     const m = this.#milestones.find(x => x.status === 'working');

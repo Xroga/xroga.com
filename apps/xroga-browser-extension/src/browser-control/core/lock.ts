@@ -24,3 +24,25 @@ export class TabLocks {
     return this.#tails.has(tabId);
   }
 }
+
+/**
+ * A write that timed out may still have happened (the command was sent; only the answer is missing). Until the person or the agent has looked at the tab again, the next
+ * change on that tab is refused, so a click that did land is never sent a second time. Reading is always allowed, and a fresh observation clears the fence.
+ */
+export class WriteFence {
+  #open = new Set<number>();
+  /** A write on the tab ended in a timeout: its effect is unknown. */
+  unknown(tabId: number): void {
+    this.#open.add(tabId);
+  }
+  /** The tab was observed again, so what happened is now known to whoever reads it. */
+  observed(tabId: number): void {
+    this.#open.delete(tabId);
+  }
+  forget(tabId: number): void {
+    this.#open.delete(tabId);
+  }
+  blocked(tabId: number): boolean {
+    return this.#open.has(tabId);
+  }
+}

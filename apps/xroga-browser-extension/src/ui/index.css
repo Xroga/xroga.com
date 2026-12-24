@@ -113,11 +113,17 @@ h3 {
 
 /* The new-chat page: black, and Xroga's own beat. The mark beats twice and rests while it waits for the person, and
    each beat sends its light out from behind it. */
+/* The mark scales with the panel's height, so a short screen (a small laptop, a docked window) keeps it fully visible under the header. */
 .nb-heart {
+  --orb: clamp(52px, 13vh, 96px);
   position: relative;
   display: grid;
   place-items: center;
-  margin-bottom: 36px;
+  margin-bottom: clamp(12px, 4vh, 36px);
+}
+.nb-heart .nb-orb {
+  width: var(--orb);
+  height: var(--orb);
 }
 .nb-heart::before,
 .nb-heart::after {
@@ -131,17 +137,17 @@ h3 {
 }
 /* The light held right behind the mark. */
 .nb-heart::before {
-  width: 220px;
-  height: 220px;
-  margin: -110px 0 0 -110px;
+  width: calc(var(--orb) * 2.3);
+  height: calc(var(--orb) * 2.3);
+  margin: calc(var(--orb) * -1.15) 0 0 calc(var(--orb) * -1.15);
   background: radial-gradient(closest-side, rgb(40 140 255 / 0.9), rgb(0 106 255 / 0.35) 48%, transparent);
   animation: nb-halo 2s cubic-bezier(0.3, 0, 0.2, 1) infinite;
 }
 /* The wave of light each beat releases. */
 .nb-heart::after {
-  width: 130px;
-  height: 130px;
-  margin: -65px 0 0 -65px;
+  width: calc(var(--orb) * 1.35);
+  height: calc(var(--orb) * 1.35);
+  margin: calc(var(--orb) * -0.675) 0 0 calc(var(--orb) * -0.675);
   background: radial-gradient(closest-side, transparent 38%, rgb(0 120 255 / 0.55) 68%, transparent);
   animation: nb-wave-out 2s ease-out infinite;
 }
@@ -307,4 +313,22 @@ h3 {
   .xroga-native-openui table[data-stack] td { padding: 3px 0 !important; border: 0 !important; text-align: left !important; white-space: normal !important; overflow-wrap: anywhere; }
   .xroga-native-openui table[data-stack] td::before { content: attr(data-label); display: block; font-size: 11px; line-height: 1.4; color: rgb(var(--nb-muted)); }
   .xroga-native-openui table[data-stack] td:empty { display: none; }
+}
+
+/* Short panels (a small laptop, a docked or split window): the new-chat page gives up space in steps so nothing touches or covers anything else.
+   The steps follow the panel's own height, so they hold for any screen, scale setting or window size. */
+@media (max-height: 760px) {
+  .nb-heart { --orb: 60px; margin-bottom: 10px; }
+  .nb-empty { gap: 6px; padding: 12px 16px; }
+  .nb-empty-title { font-size: 18px; }
+  .nb-empty-sub { font-size: 12px; max-width: 300px; }
+  .nb-starters { gap: 6px; padding-bottom: 8px; }
+  .nb-starters button { padding: 6px 14px; font-size: 14px; }
+}
+@media (max-height: 600px) {
+  .nb-heart { --orb: 44px; margin-bottom: 6px; }
+  .nb-empty-sub { display: none; }
+}
+@media (max-height: 480px) {
+  .nb-heart { display: none; }
 }

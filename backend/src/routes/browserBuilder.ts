@@ -9,7 +9,7 @@ import { stepTraceRecord, traceIdFrom } from '../ai/taskTrace.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepositoryWithNotes, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { builderStepLimits, MAX_BUILDER_APP_READS, builderStepMessages, builderStepSchema, lookInRepositoryWithNotes, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
 import { dependentNotes, unusedNotes } from '../ai/codeMap.js';
 import { prepareAttachments } from '../ai/attachments.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
@@ -362,7 +362,7 @@ const look = z.object({
   read: z.array(z.string().max(300)).max(20).default([]),
   search: z.array(z.string().max(300)).max(5).default([]),
   web: z.array(z.string().max(300)).max(3).default([]),
-  app: z.array(z.string().min(2).max(300)).max(2).default([]),
+  app: z.array(z.string().trim().min(1).max(1_000)).max(MAX_BUILDER_APP_READS).default([]),
   docs: z.array(z.string().max(300)).max(4).default([]),
   open: z.array(z.string().max(300)).max(3).default([]),
   skill: z.array(z.string().max(300)).max(6).default([]),
@@ -376,18 +376,17 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
   const startedAt = Date.now();
   try {
     const context = requireTenantContext(req.tenantContext);
-    let files: Record<string, string> = {};
-    let symbols = '';
-    if (repo && (read.length || search.length)) {
+    // The repository, search, documentation, connected apps and open source are independent: all start at once, and
+    // the slowest one alone sets how long the lookup takes. Results are kept in this order.
+    const readRepository = async (): Promise<{ files: Record<string, string>; symbols: string }> => {
+      if (!repo || !(read.length || search.length)) return { files: {}, symbols: '' };
       const { fetchRepositoryTextFilesFromGitHub } = await import('../services/integrations/githubDeploy.js');
       const snapshot = await fetchRepositoryTextFilesFromGitHub(context.userId, repo, branch ?? 'main', context);
       const looked = lookInRepositoryWithNotes(snapshot, read, search);
-      files = looked.files;
       // Secret files were never given to the model, so they are not searched for names either.
       const open = snapshot.filter((file) => !SECRET_FILE.test(file.path));
-      symbols = [looked.notes, symbolNotes(open, search), dependentNotes(open, Object.keys(files)), search.some((one) => /^unused files$/i.test(one.trim())) ? unusedNotes(open) : ''].filter(Boolean).join('\n\n');
-    }
-    // Search, documentation and connected apps are asked at the same time and kept in this order.
+      return { files: looked.files, symbols: [looked.notes, symbolNotes(open, search), dependentNotes(open, Object.keys(looked.files)), search.some((one) => /^unused files$/i.test(one.trim())) ? unusedNotes(open) : ''].filter(Boolean).join('\n\n') };
+    };
     const searchWeb = async (list: readonly string[] = web) => {
       if (!list.length) return '';
       const [{ executeWorkspacePublicSearch }, { presentResearchResult }] = await Promise.all([import('../ai/parallelApproval.js'), import('../services/integrations/researchResult.js')]);
@@ -404,7 +403,8 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       const found = await searchWeb(apiLines.slice(0, 2).map((line) => `${line.trim().replace(/^api(?:\s*:\s*|\s+)/i, '')} API documentation current base URL endpoint`));
       return [specs, found && `No published description exists for it, so this is what the web says now. Current addresses may differ from what you remember:\n${found}`].filter(Boolean).join('\n\n');
     };
-    const notes = (await Promise.all([symbols, searchWeb(), readPackageDocs(docs.filter((line) => !isApiLine(line) && !isDatabaseLine(line) && !isChecksLine(line))), docs.some(isChecksLine) ? repo ? readRepositoryChecks(context.userId, repo, branch ?? 'main', context).catch(() => 'The checks on GitHub could not be read. Do not guess what failed; say so.') : 'This project is not connected to a repository on GitHub, so there are no checks to read.' : '', apiNotes(), docs.some(isDatabaseLine) ? readDatabase(context, docs.filter(isDatabaseLine)).catch(() => 'The person’s database could not be read. Do not guess at its tables.') : '', app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories), skill.length ? skillGuidance(skill) : ''])).filter(Boolean).join('\n\n');
+    const [{ files, symbols }, ...others] = await Promise.all([readRepository(), searchWeb(), readPackageDocs(docs.filter((line) => !isApiLine(line) && !isDatabaseLine(line) && !isChecksLine(line))), docs.some(isChecksLine) ? repo ? readRepositoryChecks(context.userId, repo, branch ?? 'main', context).catch(() => 'The checks on GitHub could not be read. Do not guess what failed; say so.') : 'This project is not connected to a repository on GitHub, so there are no checks to read.' : '', apiNotes(), docs.some(isDatabaseLine) ? readDatabase(context, docs.filter(isDatabaseLine)).catch(() => 'The person’s database could not be read. Do not guess at its tables.') : '', app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories), skill.length ? skillGuidance(skill) : '']);
+    const notes = [symbols, ...others].filter(Boolean).join('\n\n');
     // Only how many of each kind were asked for and how much came back, so a lookup that never helps can be traced; no text.
     console.log('[builder-look]', JSON.stringify({ read: read.length, search: search.length, web: web.length, app: app.length, docs: docs.length, apiDocs: docs.filter(isApiLine).length, open: repositories?.length ?? 0, files: Object.keys(files).length, noteChars: notes.length, ms: Date.now() - startedAt }));
     // Documentation is full of sample keys, and one of them would have the next step refused; the words around it stay.
@@ -420,7 +420,7 @@ async function readConnectedApps(context: ReturnType<typeof requireTenantContext
   const found = await Promise.all(wanted.map(async (useCase) => {
     const result = await readBusinessData({ userId: context.userId, tenantContext: context, useCase }).catch(() => undefined);
     if (result?.status === 'success') return `From ${result.toolkit} (“${useCase}”):\n${result.evidenceText.slice(0, 12_000)}`;
-    const why = result?.status === 'connection_required' ? `${result.toolkit} is not connected; the person can connect it with Connect Apps`
+    const why = result?.status === 'connection_required' ? `${result.toolkit} is not connected; the person can connect it with Connect Apps in Xroga`
       : result?.status === 'confirmation_required' ? `it needs the person’s approval first: ${result.reviewUrl}` : 'it could not be read';
     return `“${useCase}” was not read: ${why}. Show a clearly marked place for this data and say so; never invent it.`;
   }));

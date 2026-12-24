@@ -2,6 +2,7 @@ import type { AgentTool } from '@src/agent/tools';
 import { visibleText } from '../agent/visible-text';
 import { looksLikeHtml, trimHtml } from './html-trim';
 import { workspaceRequest } from './bridge';
+import { listingOf } from './listing';
 import { pluginFailureMessage, type PluginFailureKind } from './plugin-failures';
 
 export const PLUGIN_TOOLS: AgentTool[] = [
@@ -112,7 +113,8 @@ async function runPublicGetNow(runId: string, input: unknown, signal: AbortSigna
       value = await workspaceRequest('public-get', { runId, body: serverInput }, signal) as Got;
       // A busy service is asked once more after a moment, as wrangler and Airbyte's loaders do: never at once on a 429.
       if (BUSY.has(value.status ?? 0) && !signal.aborted) {
-        await new Promise(done => setTimeout(done, busyWaitMs));
+        // Up to a quarter more, so many runs hitting one busy service do not all come back in the same moment.
+        await new Promise(done => setTimeout(done, busyWaitMs + Math.floor(Math.random() * busyWaitMs * 0.25)));
         if (!signal.aborted) value = await workspaceRequest('public-get', { runId, body: serverInput }, signal) as Got;
       }
       if (typeof value.status === 'number' && value.status < 400) {
@@ -162,7 +164,9 @@ async function runPublicGetNow(runId: string, input: unknown, signal: AbortSigna
     // A web page is returned without its scripts, styles, comments and drawings (PinchTab's trim); raw gives the markup as it came.
     const trimmed = !raw && !outline && !filter && looksLikeHtml(value.contentType, whole);
     const head = `HTTP ${value.status ?? '?'} ${value.contentType ?? ''} ${value.finalUrl ?? ''}${reused ? ' (read earlier in this run; reused)' : ''}${trimmed ? ' (scripts, styles and drawings removed; raw true gives the markup as it came)' : ''}${value.truncated ? ` (${value.totalChars} characters in total${typeof value.nextOffset === 'number' ? `; this is the part before ${value.nextOffset}, offset ${value.nextOffset} continues` : ''})` : ''}${value.note ? '\n' + value.note : ''}`;
-    const body = outline || filter ? shapeBody(whole, { outline: !!outline, filter: typeof filter === 'string' && filter ? filter : undefined }) : trimmed ? trimHtml(whole) : whole;
+    // A sitemap or a news feed comes back as a list of pages (address, date), not as raw XML; raw true gives the XML.
+    const listing = !raw && !outline && !filter && !failed ? listingOf(whole) : undefined;
+    const body = listing ?? (outline || filter ? shapeBody(whole, { outline: !!outline, filter: typeof filter === 'string' && filter ? filter : undefined }) : trimmed ? trimHtml(whole) : whole);
     return { text: head + '\n' + wrap(visibleText(body), 'public web address') + (failed ? '\n' + failedReadHint(String(value.finalUrl ?? serverInput.url ?? ''), value.status) : ''), isError: failed };
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
@@ -591,7 +595,7 @@ export async function runPluginChain(steps: unknown, deps: ChainDeps): Promise<{
     const r = await deps.call(call.name, call.body);
     results.push(r.text);
     if (!r.isError && r.result) last = r.result;
-    lines.push(`Step ${n} (${tool}) ${r.isError ? 'FAILED' : 'ok'}:\n${r.text.slice(0, 12_000)}`);
+    lines.push(`Step ${n} (${tool}) ${r.isError ? 'FAILED' : 'ok'}:\n${r.text}`);
     if (r.isError) return { text: lines.join('\n') + CHAIN_STOP, isError: true, result: last };
   }
   return { text: lines.join('\n'), isError: false, result: last };

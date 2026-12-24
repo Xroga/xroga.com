@@ -133,9 +133,11 @@ export function PluginPermissionControl({
     }
   }
 
-  const selected =
-    PERMISSION_OPTIONS.find((option) => option.id === permissionMode) ??
-    PERMISSION_OPTIONS[2]!;
+  // Until the saved policy arrives, show no mode: a default "Full access" badge misread the real setting (seen live).
+  const selected = permissionLoading
+    ? { id: permissionMode, label: 'Loading…', description: 'Loading this app\u2019s permission setting.', highTrust: false }
+    : PERMISSION_OPTIONS.find((option) => option.id === permissionMode) ??
+      PERMISSION_OPTIONS[2]!;
 
   const menu = menuOpen ? (
     <span

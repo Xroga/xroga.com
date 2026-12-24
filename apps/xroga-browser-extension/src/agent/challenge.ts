@@ -42,6 +42,9 @@ const RULES: Rule[] = [
   { vendor: 'Imperva', kind: 'block', text: /incapsula incident id|request unsuccessful\. incapsula/, short: true },
   { vendor: 'Akamai', kind: 'block', text: /access denied[\s\S]{0,200}(?:reference #|errors\.edgesuite\.net)|you don'?t have permission to access[\s\S]{0,120}on this server/, short: true },
   { vendor: 'AWS WAF', kind: 'person', text: /verify that you'?re not a robot|aws waf/, short: true },
+  // The main document's own status, from the navigate line (browser-control navigate.ts): the codes crawlers treat as a block (Crawlee's blockedStatusCodes: 401, 403, 429).
+  { vendor: 'the site (HTTP status)', kind: 'block', text: /· http (?:401|403|429) \(/ },
+  { vendor: 'Imperva', kind: 'block', text: /request unsuccessful\. incapsula incident id/, short: true },
   { vendor: 'a bot check', kind: 'person', text: /verify you are (?:a )?human|are you a robot|complete the captcha|prove you'?re not a robot/, short: true },
 ];
 
@@ -49,6 +52,9 @@ export function detectChallenge(page: { title?: string; text?: string }): Challe
   const title = (page.title ?? '').trim().toLowerCase();
   const text = (page.text ?? '').toLowerCase();
   const short = text.length <= SHORT_PAGE;
+  // The navigate line names a bot check recognised by the page's code (browser-control navigate.ts CHALLENGE_PROBE): "· bot check by page code (Cloudflare, person)".
+  const byCode = /· bot check by page code \(([^,)]+), (person|block|wait)\)/.exec(text);
+  if (byCode) return { vendor: byCode[1]!.replace(/^./, c => c.toUpperCase()), kind: byCode[2] as ChallengeKind, signal: 'page code' };
   for (const rule of RULES) {
     if (rule.title && rule.title.test(title)) return { vendor: rule.vendor, kind: rule.kind, signal: `title: ${title.slice(0, 40)}` };
     if (rule.text && (!rule.short || short)) {
@@ -97,7 +103,7 @@ export function challengeNote(challenge: Challenge): string {
     return `NOTE: this page is an interstitial: ${what}. It normally clears by itself. Wait a few seconds and read the page once more; if it is still there, treat it as a block.`;
   }
   if (challenge.kind === 'person') {
-    return `NOTE: this page needs a person: ${what}. Do not try to solve, bypass or repeat it. If this site is the whole task, use ask_user (kind takeover) so the person can complete the check in the tab. If other work remains, carry on with it or with another source: the site is listed for the person in the final summary.`;
+    return `NOTE: this page needs a person: ${what}. Do not try to solve, bypass or repeat it. The person has been told in a notification and can pass the check in this tab whenever they are free; leave the tab open and as it is. Carry on at once with other sources and other work. When the rest is done, read this tab once more: if the check is gone the person passed it, so continue on the site; if it is still there, pick up the next source, and only when nothing else is left use ask_user (kind takeover) for this site. Prefer sources with no bot check (business directories, official sites, registers) when a site keeps asking.`;
   }
   return `NOTE: this site blocked the visit: ${what}. Retrying will not help. Use a different source and tell the user which site refused.`;
 }

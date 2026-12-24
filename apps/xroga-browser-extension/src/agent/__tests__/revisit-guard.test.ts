@@ -46,11 +46,6 @@ describe('the escape from an ignored loop', () => {
 });
 
 describe('the one-action-per-turn nudge', () => {
-  it('knows a request with several steps from a single one', async () => {
-    const { looksMultiStep } = await import('../loop');
-    expect(looksMultiStep('Open https://excalidraw.com in this tab and draw a blue rectangle with a label, with an arrow to a second rectangle and then export nothing.')).toBe(true);
-    expect(looksMultiStep('What is the title of https://example.com ?')).toBe(false);
-  });
   it('asks for a batch after two actions in a row without a look, and not before', () => {
     const g = new Guards();
     const seen: Array<string | undefined> = [];

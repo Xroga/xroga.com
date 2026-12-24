@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 const sent: unknown[] = [];
-vi.mock('../bridge', () => ({ workspaceRequest: async (_kind: string, payload: { body: unknown }) => { sent.push(payload.body); return { status: 200, contentType: 'text/html', finalUrl: 'https://a.test/', body: '<h1>Hi</h1>'+String.fromCharCode(10)+'line two' }; } }));
+vi.mock('../bridge', () => ({
+  contentApi: async () => undefined, workspaceRequest: async (_kind: string, payload: { body: unknown }) => { sent.push(payload.body); return { status: 200, contentType: 'text/html', finalUrl: 'https://a.test/', body: '<h1>Hi</h1>'+String.fromCharCode(10)+'line two' }; } }));
 
 import { clearFetchCache, runPublicGet, shapeBody } from '../plugins';
 

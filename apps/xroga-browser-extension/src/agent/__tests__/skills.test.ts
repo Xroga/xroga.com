@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { skillsFor, skillsSection } from '../skills';
+import { skillsFor } from '../skills';
+
+/** The full text of every playbook the words suggest. */
+const skillsSection = (request: string) => skillsFor(request).map(skill => skill.body).join('\n\n');
 
 const ids = (request: string) => skillsFor(request).map(skill => skill.id);
 

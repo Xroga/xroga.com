@@ -1,0 +1,28 @@
+[
+  {
+    "tools": [
+      "1:leads:12199ms",
+      "2:leads:35437ms"
+    ],
+    "turns": 3,
+    "wallMs": 63711,
+    "end": "success"
+  },
+  {
+    "tools": [
+      "1:leads:7617ms",
+      "1:leads:1ms"
+    ],
+    "turns": 2,
+    "wallMs": 15576,
+    "end": "success"
+  },
+  {
+    "tools": [
+      "1:leads:5583ms"
+    ],
+    "turns": 2,
+    "wallMs": 13114,
+    "end": "success"
+  }
+]

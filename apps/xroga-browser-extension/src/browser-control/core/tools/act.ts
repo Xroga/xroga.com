@@ -308,7 +308,7 @@ export async function scroll(ctx: ToolContext, args: ScrollArgs): Promise<ToolOu
       return withPageState(ctx, args.observe, { receipt });
     });
   }
-  const run = async (container: ResolvedTarget | null): Promise<ToolOutcome> => {
+  const run = async (container: ResolvedTarget | null, missing?: string): Promise<ToolOutcome> => {
     let point;
     if (container) {
       const needs = { pointer: true, overControls: true, budgetMs: args.timeoutMs };
@@ -327,7 +327,9 @@ export async function scroll(ctx: ToolContext, args: ScrollArgs): Promise<ToolOu
     if (args.to === 'top') deltaY = -before.top - 1;
     else if (args.to === 'bottom') deltaY = before.height - before.top;
     else if (args.by?.px !== undefined) deltaY = args.by.px;
+    else if (args.by?.x !== undefined && args.by.pages === undefined) deltaY = 0;
     else deltaY = Math.round((args.by?.pages ?? 1) * before.clientHeight * 0.9);
+    if (args.to === undefined && args.by?.x !== undefined) deltaX = args.by.x;
     if (args.to === 'top') deltaX = 0;
     let outcome = await dispatchWheel(ctx, point, deltaX, deltaY);
     let after = await settleScroll(ctx, container, before);
@@ -365,11 +367,33 @@ export async function scroll(ctx: ToolContext, args: ScrollArgs): Promise<ToolOu
         after = await settleScroll(ctx, container, current);
       }
     }
-    const moved = after.top - before.top;
-    const atEnd = after.top + after.clientHeight >= after.height - 1;
-    const atStart = after.top <= 0;
-    const signals = [`offset ${Math.round(before.top)} → ${Math.round(after.top)} px`];
+    let moved = after.top - before.top || after.left - before.left;
+    // An app whose page itself does not scroll (a mail list, a side panel): the wheel at the middle found nothing to move, so the panel that can move is found and
+    // scrolled here, instead of costing the model turns to find it (the direction-aware container choice seen in OpenBUA, written here).
+    let panel: string | null = null;
+    let panelMove = 0;
+    if (moved === 0 && !container && args.to === undefined && deltaY !== 0) {
+      const probe = ctx.tab().probe!;
+      const frames = await (await ctx.attach()).topology.frames();
+      const found = await probe.callGlobal<{ x: number; y: number; label: string; top: number } | null>(frames[0], 'largestScroller', deltaY > 0);
+      if (found) {
+        outcome = await dispatchWheel(ctx, { x: found.x, y: found.y }, 0, deltaY);
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const top = await probe.callGlobal<number>(frames[0], 'scrollerTop');
+        panelMove = top - found.top;
+        if (panelMove !== 0) {
+          panel = found.label;
+          moved = panelMove;
+        }
+      }
+    }
+    const atEnd = panel === null && after.top + after.clientHeight >= after.height - 1;
+    const atStart = panel === null && after.top <= 0;
+    const signals = panel === null
+      ? [`offset ${Math.round(before.top)} → ${Math.round(after.top)} px${deltaX ? `, sideways ${Math.round(before.left)} → ${Math.round(after.left)} px` : ''}`]
+      : [`the page itself does not scroll, so the panel${panel ? ` «${panel}»` : ''} was scrolled ${Math.round(panelMove)} px`];
     if (rounds) signals.push(`${rounds} more rounds, page height ${Math.round(grew.from)} → ${Math.round(grew.to)} px${atEnd ? ', no more content appeared' : ''}`);
+    if (missing) signals.unshift(`no element matched ${missing}, so the page was scrolled where it is shown`);
     if (deltaY > 0 && atEnd) signals.push('end reached');
     if (deltaY < 0 && atStart) signals.push('top reached');
     const receipt: ActionReceipt = {
@@ -389,5 +413,11 @@ export async function scroll(ctx: ToolContext, args: ScrollArgs): Promise<ToolOu
       },
     });
   };
-  return args.target ? withTarget(ctx, args.target, run) : run(null);
+  // A container that is not found (a sheet's grid has no element for "application") is not a reason to fail a scroll: the wheel goes to the page where it is shown,
+  // which is what a person's wheel does, and the receipt says so (live run 2026-12-22, Google Sheets: scroll {target: {role: application}} failed NO_MATCH).
+  if (!args.target) return run(null);
+  return withTarget(ctx, args.target, run).catch(error => {
+    if (error instanceof LayerError && error.code === 'NO_MATCH') return run(null, JSON.stringify(args.target).slice(0, 80));
+    throw error;
+  });
 }

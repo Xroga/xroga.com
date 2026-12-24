@@ -20,11 +20,12 @@ import { parseExactJson } from './exactJson.js';
 import { withoutHiddenText } from '../../ai/hiddenText.js';
 import { todayRule } from '../../ai/answerMoment.js';
 import { firstWordRace, SHORT_CALL_STALL_MS } from '../../workers/stallRace.js';
-import { getComposioToolDetails, listPinnedCustomReadTools, listPinnedCustomWriteTools, searchComposioTools, type XrogaConnectSearchResult, type XrogaConnectTool } from './composioClient.js';
+import { searchComposioTools, type XrogaConnectSearchResult, type XrogaConnectTool } from './composioClient.js';
 import { prepareBusinessAction } from './businessAction.js';
 import { confirmBusinessAction, createBusinessActionConfirmation, type SafeBusinessActionConfirmation } from './businessActionConfirmations.js';
-import { headAndTail, isLocallyApprovedReadTool, readChosen, type BusinessAppConnectionCandidate } from './businessRead.js';
-import { customMcpExecutionEnabled } from './customMcpPins.js';
+import { headAndTail, isLocallyApprovedReadTool, readChosen, readCustomApi, type BusinessAppConnectionCandidate } from './businessRead.js';
+import { ownMcpTools } from './ownMcpTools.js';
+import { customApiCandidates, prepareCustomApiPlan } from './customApi.js';
 import { getUserPluginPermissionMode } from './pluginPermissionPolicy.js';
 import { runsWithoutAsking } from './standingConsent.js';
 import { takesSql } from './sqlChange.js';
@@ -68,7 +69,7 @@ the other part
 \`\`\``;
 
 /** `own`: a tool of a server the person added and whose exact definition they approved. */
-type Found = { tool: XrogaConnectTool; from: XrogaConnectSearchResult; query: string; change: boolean; own?: boolean };
+type Found = { tool: XrogaConnectTool; /** The app search it came from. */ from?: XrogaConnectSearchResult; query: string; change: boolean; own?: boolean; /** An operation of a web API the person connected. */ api?: boolean };
 interface Call { tool: string; arguments: Record<string, unknown>; what: string; all: boolean; again: boolean }
 interface Reply { say: string; calls: Call[]; find: Array<{ app: string; work: string }>; search: string[]; final: string }
 
@@ -155,6 +156,8 @@ function endedEarly(done: AppWork['done'], error: unknown): string {
 export async function workInApps(input: {
   context: TenantContext;
   request: string;
+  /** The planner's plain description of the app operation, without private details; it finds the right tools in any language. */
+  intent?: string;
   /** The conversation before this request, as plain text. */
   talk?: string;
   files?: readonly AppFile[];
@@ -168,25 +171,21 @@ export async function workInApps(input: {
   const tools = new Map<string, Found>(), sessions: Partial<Record<'read' | 'action', string>> = {}, connected = new Map<string, string>();
   const work: AppWork = { answer: '', done: [], waiting: [], connect: [], files: [] };
 
-  /**
-   * The tools of the person's own MCP servers. The app search never lists them, so they are added here: only those whose definition
-   * they approved and that has not changed since. Each is checked again before it runs. Nothing is asked while the feature is off.
-   */
-  const ownTools = async (): Promise<Array<Omit<Found, 'from'>>> => {
-    if (!customMcpExecutionEnabled()) return [];
-    const lists = await Promise.all([listPinnedCustomReadTools(context), listPinnedCustomWriteTools(context)].map((list) => list.catch(() => [])));
-    const all = await Promise.all(lists.flat().map(async (pin) => {
-      const about = await getComposioToolDetails(pin.slug, context).catch(() => undefined);
-      return about && { tool: { slug: pin.slug, toolkit: pin.toolkit, risk: pin.risk, requiresConfirmation: true, description: withoutHiddenText(about.description ?? ''), inputSchema: about.inputSchema } as XrogaConnectTool,
-        query: input.request, change: pin.risk === 'write', own: true };
-    }));
-    return all.filter((one): one is NonNullable<typeof one> => Boolean(one));
+  /** The person's own web APIs, and the approved tools of servers they added: the app search lists neither. */
+  const ownFor = async (query: string, servers: boolean): Promise<Found[]> => {
+    const lists = await Promise.all((['read', 'action'] as const).flatMap((mode) => [
+      customApiCandidates(context, mode, query).catch(() => []).then((list) => list.map((tool): Found => ({ tool, query, change: mode === 'action', api: true }))),
+      servers ? ownMcpTools(context, mode === 'action' ? 'write' : 'read').then((list) => list.map((tool): Found => ({ tool, query, change: mode === 'action', own: true }))) : [],
+    ]));
+    return lists.flat();
   };
 
   /** Looks for tools in both of the person's app sessions and returns the ones that were not known yet. */
-  const find = async (query: string, app?: string): Promise<{ fresh: Found[]; hints: string[]; from: Partial<Record<'read' | 'action', XrogaConnectSearchResult>> }> => {
-    const sides = await Promise.allSettled((['read', 'action'] as const).map((mode) => searchComposioTools(userId, { query, mode, ...(app ? { app } : {}), ...(sessions[mode] ? { sessionId: sessions[mode] } : {}) }, context)));
-    if (sides.every((side) => side.status === 'rejected')) throw (sides[0] as PromiseRejectedResult).reason;
+  const find = async (query: string, app?: string, servers = false, intent?: string): Promise<{ fresh: Found[]; hints: string[]; from: Partial<Record<'read' | 'action', XrogaConnectSearchResult>> }> => {
+    const mine = ownFor([query, app, intent].filter(Boolean).join(' '), servers);
+    const sides = await Promise.allSettled((['read', 'action'] as const).map((mode) => searchComposioTools(userId, { query, mode, ...(intent ? { intent } : {}), ...(app ? { app } : {}), ...(sessions[mode] ? { sessionId: sessions[mode] } : {}) }, context)));
+    const own = await mine;
+    if (!own.length && sides.every((side) => side.status === 'rejected')) throw (sides[0] as PromiseRejectedResult).reason;
     const fresh: Found[] = [], hints: string[] = [], sources: Partial<Record<'read' | 'action', XrogaConnectSearchResult>> = {};
     sides.forEach((side, index) => {
       if (side.status === 'rejected') return;
@@ -206,6 +205,16 @@ export async function workInApps(input: {
       const guide = boundedComposioGuidance(from, from.tools);
       hints.push(...(guide.skill?.knownPitfalls ?? []));
     });
+    for (const one of own) {
+      if (tools.has(one.tool.slug)) continue;
+      const from = sources[one.change ? 'action' : 'read'];
+      if (!one.api && !from) continue;
+      const kit = one.tool.toolkit.toLowerCase();
+      if (!connected.has(kit)) connected.set(kit, one.api ? one.tool.name?.split(': ')[0] ?? one.tool.toolkit : one.tool.toolkit);
+      const known = { ...one, from };
+      tools.set(one.tool.slug, known);
+      fresh.push(known);
+    }
     return { fresh, hints: [...new Set(hints)], from: sources };
   };
 
@@ -239,13 +248,13 @@ export async function workInApps(input: {
     told.add(call.tool);
     return { problem: { status: 'not sent', why: `The arguments do not fit: ${problems.join('; ')}.` } };
   };
-  const foundWith = (one: Found): XrogaConnectSearchResult => ({ ...one.from, explicitlyRequestedToolkit: undefined, tools: [one.tool] });
+  const foundWith = (one: Found): XrogaConnectSearchResult => ({ ...one.from!, explicitlyRequestedToolkit: undefined, tools: [one.tool] });
 
   const read = async (call: Call, one: Found): Promise<Record<string, unknown>> => {
     const fit = checked(call, one);
     if ('problem' in fit) return fit.problem;
     try {
-      const got = await readChosen({ userId, tenantContext: context, useCase: one.query, found: foundWith(one), read: { toolSlug: call.tool, arguments: fit.args, ...(call.all ? { all: true } : {}) }, signal });
+      const got = one.api ? await readCustomApi(context, userId, one.query, { toolSlug: call.tool, arguments: fit.args }) : await readChosen({ userId, tenantContext: context, useCase: one.query, found: foundWith(one), read: { toolSlug: call.tool, arguments: fit.args, ...(call.all ? { all: true } : {}) }, signal });
       if (got.status === 'success') return { status: 'read', data: headAndTail(got.evidenceText, RESULT_CHARS) };
       if (got.status === 'connection_required') return needsConnection('read', got.message, [got.candidate]);
       if (got.status === 'provider_choice') return needsConnection('read', got.message, got.candidates);
@@ -262,7 +271,7 @@ export async function workInApps(input: {
     try {
       const placed = withFiles(userId, one.tool.inputSchema, fit.args, files);
       if (placed.missing) return { status: 'not sent', why: 'It needs a file, and none with that name is attached to the message.' };
-      const prepared = await prepareBusinessAction({ userId, tenantContext: context, useCase: one.query, found: foundWith(one),
+      const prepared = one.api ? { status: 'ready' as const, plan: await prepareCustomApiPlan({ context, slug: call.tool, arguments: placed.arguments, useCase: one.query }) } : await prepareBusinessAction({ userId, tenantContext: context, useCase: one.query, found: foundWith(one),
         // What a server of the person's own does with a change is not known here, so its review page promises to ask each time.
         ...(one.own ? { forceConfirmation: true } : {}), fixedSelection: { toolSlug: call.tool, arguments: placed.arguments, summary: what }, signal });
       if (prepared.status === 'connection_required') return needsConnection('action', prepared.message, [prepared.candidate]);
@@ -289,16 +298,7 @@ export async function workInApps(input: {
   const looking = startProgressStep('Finding the right tools in your connected apps');
   let first: Awaited<ReturnType<typeof find>>;
   try {
-    const [found, own] = await Promise.all([find(input.request), ownTools()]);
-    first = found;
-    const from = { read: found.from.read, action: found.from.action };
-    for (const one of own) {
-      const side = from[one.change ? 'action' : 'read'];
-      if (!side || tools.has(one.tool.slug)) continue;
-      if (!connected.has(one.tool.toolkit.toLowerCase())) connected.set(one.tool.toolkit.toLowerCase(), one.tool.toolkit);
-      tools.set(one.tool.slug, { ...one, from: side });
-      first.fresh.push({ ...one, from: side });
-    }
+    first = await find(input.request, undefined, true, input.intent);
     looking.done('Found the tools for this in your connected apps'); }
   catch (error) { looking.fail('Your connected apps could not be reached'); throw error; }
   signal?.throwIfAborted();

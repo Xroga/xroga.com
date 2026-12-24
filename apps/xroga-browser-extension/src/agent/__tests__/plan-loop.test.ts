@@ -63,7 +63,9 @@ describe('plan in a run', () => {
     const { events } = await run([set, { toolCalls: [{ name: 'click', id: 'c1', input: { target: { role: 'button', name: 'Save' } } }] }, { toolCalls: [{ name: 'wait', id: 'w1', input: { text: 'Saved' } }] }, done], l);
     const states = plans(events).map(p => p.milestones[0]!.status);
     expect(states).toContain('recovering');
-    expect(states.at(-1)).toBe('working');
+    expect(states.slice(states.indexOf('recovering')).includes('working')).toBe(true);
+    // The run ended as a success: the open step shows as reported (never verified) instead of staying open.
+    expect(states.at(-1)).toBe('reported');
   });
   it('restores the plan from the conversation and rejects an invalid update', async () => {
     const pre: PlanSnapshot = { revision: 2, milestones: [{ id: 'edit', title: 'Edit the product', status: 'verified' }, { id: 'verify', title: 'Check', status: 'working' }] };

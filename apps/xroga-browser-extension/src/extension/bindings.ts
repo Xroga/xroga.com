@@ -237,7 +237,10 @@ export class TabScope {
     const first = await chrome.tabs.get(tabs[0]).catch(() => null);
     if (!first) return false;
     const [active] = await chrome.tabs.query({ active: true, windowId: first.windowId });
-    return active?.id !== undefined && tabs.includes(active.id);
+    if (active?.id === undefined || !tabs.includes(active.id)) return false;
+    // Watching means this window is the one in front: a window of another profile, or another app, is not being watched, so nothing is switched or raised there.
+    const win = await chrome.windows.get(first.windowId).catch(() => null);
+    return win?.focused === true;
   }
 
   /** A page opened a tab from a background tab and Chrome brought it forward: the user's tab goes back on top. */

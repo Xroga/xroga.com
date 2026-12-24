@@ -48,6 +48,11 @@ const GROUPS: Record<string, AgentTool['group']> = {
   extract_rows: 'reading',
   // One call for what navigating to a search engine and reading its page took many turns to do.
   web_search: 'reading',
+  find_opportunities: 'reading',
+  find_contacts: 'reading',
+  find_businesses: 'reading',
+  find_hiring: 'reading',
+  job_alerts: 'reading',
 };
 
 /** Parameters the wrapper sets or the session decides, removed from what the model sees. */
@@ -237,13 +242,18 @@ export function toolsForRun(options: {
 export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
   if (tool === 'done' || tool === 'ask_user') return 'control';
   if (tool === 'wait') return 'wait';
-  if (tool === 'enable_actions' || tool === 'delegate') return 'read';
+  if (tool === 'load_tools' || tool === 'delegate') return 'read';
   // Starting workers opens windows and runs: it is fenced like other effects. Reading their status is a read.
   if (tool === 'parallel_task_status') return 'read';
   // A batch may contain writes: it is fenced like one, and its steps are checked and recorded one by one.
   if (tool === 'batch' || tool === 'run_script_console' || tool === 'menu_path' || tool === 'write_grid' || tool === 'site_action') return 'mutate';
   if (tool === 'start_parallel_tasks') return 'mutate';
   if (tool === 'plan') return 'read';
+  // searches of public sources change no page: classed as changes they asked in Ask mode and skipped the calls sent beside them
+  if (tool === 'outreach') return 'read';
+  if (tool === 'find_opportunities' || tool === 'find_contacts' || tool === 'find_businesses' || tool === 'find_hiring' || tool === 'job_alerts' || tool === 'calculate') return 'read';
+  // the lead book is kept on this device: looking things up and writing them down read no page; deleting asks, the CSV saves a file
+  if (tool === 'leads') return args.action === 'remove' ? 'mutate' : args.action === 'csv' ? 'state' : 'read';
   if (tool === 'browser_data') return ['history_search', 'bookmarks_search', 'tabs_all', 'tabs_duplicates', 'downloads_list'].includes(String(args.action)) ? 'read' : 'mutate';
   if (tool === 'save_file' || tool === 'save_page_pdf' || tool === 'convert_media') return 'state';
   // starting and stopping a recording changes no page; stopping saves a file, starting and status do not
@@ -256,6 +266,8 @@ export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
   if (tool === 'knowledge') return args.action === 'remove' ? 'mutate' : 'read';
   // the address book: looking up and opening an entry read; adding or removing one changes what the agent will trust later, so they ask
   if (tool === 'known_sites') return args.action === 'add' || args.action === 'remove' ? 'mutate' : 'read';
+  // looking at a page again and keeping its text on this computer changes nothing on any site
+  if (tool === 'page_changes') return 'read';
   if (tool === 'mcp') return args.action === 'servers' || args.action === 'tools' ? 'read' : 'mutate';
   // making a document writes a file in Downloads, after the person agrees
   if (tool === 'make_document' || tool === 'edit_xlsx' || tool === 'convert_image') return 'state';

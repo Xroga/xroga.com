@@ -32,6 +32,8 @@ describe('challengeNote for a person check', () => {
     const note = challengeNote(person);
     expect(note).toContain('Do not try to solve, bypass or repeat it');
     expect(note).toContain('ask_user');
-    expect(note).toContain('carry on');
+    expect(note).toContain('Carry on at once');
+    expect(note).toContain('read this tab once more');
+    expect(note).toContain('the person passed it');
   });
 });

@@ -11,6 +11,7 @@ import { errorText, getApiCallStatusCode, isRetryable, retryAfterMs, unwrapError
 import { MIN_OUTPUT_LIMIT, OUTPUT_LIMIT_NAMES } from './catalogue';
 import { isContextOverflow, statedContextLimit } from './overflow';
 import { withSlot } from './limiter';
+import { leanSchema } from './lean-schema';
 
 export interface TokenUsage {
   input: number;
@@ -56,6 +57,8 @@ export interface TurnResult {
     network?: boolean;
   };
   durationMs: number;
+  /** From sending the request to the first piece of the reply: text, reasoning or a tool call. */
+  firstTokenMs?: number;
   attempts: number;
   /**
    * The server refused the reasoning option with a 400 that names it, and the request was sent again without it. The
@@ -78,7 +81,9 @@ export interface RetryPolicy {
   maxMs: number;
 }
 
-export const DEFAULT_RETRY: RetryPolicy = { attempts: 3, baseMs: 1000, maxMs: 30_000 };
+export const DEFAULT_RETRY: RetryPolicy = { attempts: 6, baseMs: 400, maxMs: 10_000 };
+/** How long a dropped connection is retried before the turn reports the failure. */
+export const NETWORK_PATIENCE_MS = 120_000;
 
 export interface TurnRequest {
   chat: ChatModel;
@@ -96,6 +101,8 @@ export interface TurnRequest {
   fallback?: false;
   signal?: AbortSignal;
   onTextDelta?: (delta: string) => void;
+  /** Called for everything that arrives (text, reasoning, a tool call being written), so a caller can tell a working stream from a hung one. */
+  onActivity?: () => void;
   retry?: RetryPolicy;
   /** For tests: how a retry waits. */
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
@@ -105,7 +112,7 @@ export function toToolSet(tools: Record<string, ToolDefinition>): ToolSet {
   return Object.fromEntries(
     Object.entries(tools).map(([name, t]) => [
       name,
-      tool({ description: t.description, inputSchema: jsonSchema(t.parameters as JSONSchema7) }),
+      tool({ description: t.description, inputSchema: jsonSchema(leanSchema(t.parameters) as JSONSchema7) }),
     ]),
   );
 }
@@ -227,6 +234,7 @@ async function streamTurnNow(request: TurnRequest): Promise<TurnResult> {
     let finish: TurnFinish = 'other';
     let usage: TokenUsage | null = null;
     let failure: unknown;
+    let firstTokenMs: number | undefined;
     try {
       const result = streamText({
         model: request.chat.model,
@@ -243,6 +251,8 @@ async function streamTurnNow(request: TurnRequest): Promise<TurnResult> {
         onError: () => undefined,
       });
       for await (const part of result.fullStream) {
+        if (/^(text|reasoning|tool)-/.test(part.type)) firstTokenMs ??= Date.now() - start;
+        request.onActivity?.();
         switch (part.type) {
           case 'text-delta':
             started = true;
@@ -307,6 +317,7 @@ async function streamTurnNow(request: TurnRequest): Promise<TurnResult> {
         finish,
         usage,
         durationMs: Date.now() - start,
+        ...(firstTokenMs !== undefined ? { firstTokenMs } : {}),
         attempts: attempt,
         ...(reasoningDropped ? { reasoningDropped } : {}),
         ...(noneRefused && !reasoningDropped ? { noneRefused } : {}),
@@ -351,7 +362,11 @@ async function streamTurnNow(request: TurnRequest): Promise<TurnResult> {
       attempt--;
       continue;
     }
-    if (!started && attempt < policy.attempts && isRetryable(failure)) {
+    // A connection that dropped (no answer at all, so nothing was received or charged) is asked again for as long as the network
+    // stays down, up to two minutes, instead of failing the whole run after a few quick tries: a Wi-Fi blip or a sleeping laptop
+    // must not end the person's task. Answers the provider did give (rate limits, server errors) keep the attempt count.
+    const offline = getApiCallStatusCode(failure) === undefined && unwrapError(failure) instanceof TypeError;
+    if (!started && isRetryable(failure) && (attempt < policy.attempts || (offline && policy.attempts > 1 && Date.now() - start < NETWORK_PATIENCE_MS))) {
       await sleep(backoffMs(attempt, policy, failure), request.signal);
       if (request.signal?.aborted) {
         return { text, toolCalls: [], finish: 'aborted', usage, durationMs: Date.now() - start, attempts: attempt };

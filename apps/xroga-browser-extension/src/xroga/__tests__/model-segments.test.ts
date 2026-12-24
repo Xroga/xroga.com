@@ -4,6 +4,7 @@ import { streamTurn } from '@src/llm';
 const requests: Array<{ op: string; value: unknown }> = [];
 let turnFails: unknown;
 vi.mock('../bridge', () => ({
+  contentApi: async () => undefined,
   workspaceRequest: vi.fn(async (op: string, value: unknown) => {
     requests.push({ op, value });
     if (op === 'start') return { runId: '11111111-1111-4111-8111-111111111111', turns: 0, maxTurns: 48, remainingMs: 2_400_000 };
@@ -62,7 +63,7 @@ describe('a canonical run', () => {
     expect(turns).toEqual([1, 1]);
   });
 
-  it('asks again with 32 tools when an older server refuses a longer list, under the same turn, and keeps that cap', async () => {
+  it('does not cut the tool list to 32 behind the person\'s back: a refused list is reported, not silently shortened', async () => {
     const bridge = await import('../bridge');
     const send = bridge.workspaceRequest as unknown as ReturnType<typeof vi.fn>;
     const old = async (op: string, value: unknown) => {
@@ -81,12 +82,9 @@ describe('a canonical run', () => {
     const many = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`tool_${i}`, { description: 'd', parameters: { type: 'object', properties: {} } }]));
     const ask = () => streamTurn({ chat: run.model.chat, system: 's', messages: [{ role: 'user', content: 'hi' }], tools: many, signal: new AbortController().signal } as never);
     const reply = await ask();
-    expect(reply.error).toBeFalsy();
-    await ask();
     const sent = requests.filter(r => r.op === 'turn').map(r => r.value as { body: { turn: number; tools: unknown[] } });
-    expect(sent.map(s => s.body.turn)).toEqual([1, 1, 2]);
-    expect(sent.map(s => s.body.tools.length)).toEqual([40, 32, 32]);
-    expect(run.requestInterrupted).toBe(false);
+    expect(sent.every(s => s.body.tools.length === 40)).toBe(true); // never shortened to 32
+    expect(reply.error).toBeTruthy();
     } finally {
       send.mockImplementation(original as never);
     }
@@ -172,16 +170,21 @@ describe('a model request that stalls', () => {
     }
   });
 
-  it('keeps asking through a gateway outage of a couple of minutes, and still pauses after twelve stalls in a row, so a real outage does not loop', async () => {
+  it('keeps asking through a gateway outage of any length (no stall ceiling) and ends only when the person stops it', async () => {
     vi.useFakeTimers();
     try {
       const run = await startXrogaModelRun('goal', 'https://example.com', new AbortController().signal, 0);
       turnFails = Object.assign(new Error('x'), { code: 'BROWSER_GATEWAY_UNAVAILABLE' });
-      const pending = streamTurn({ chat: run.model.chat, system: 's', messages: [{ role: 'user', content: 'hi' }], tools: {}, signal: new AbortController().signal } as never);
-      await vi.advanceTimersByTimeAsync(400_000);
+      const stop = new AbortController();
+      let settled = false;
+      const pending = streamTurn({ chat: run.model.chat, system: 's', messages: [{ role: 'user', content: 'hi' }], tools: {}, signal: stop.signal } as never)
+        .finally(() => { settled = true; });
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(settled).toBe(false);
+      stop.abort(new Error('Stopped'));
+      await vi.advanceTimersByTimeAsync(20_000);
       const reply = await pending;
-      expect(reply.error).toBeTruthy();
-      expect(run.requestInterrupted).toBe(true);
+      expect(reply.finish).toBe('aborted');
     } finally {
       vi.useRealTimers();
     }

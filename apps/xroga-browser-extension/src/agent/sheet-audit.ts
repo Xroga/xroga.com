@@ -53,7 +53,7 @@ export function auditSheets(sheets: SheetData[], limit = 25): Finding[] {
     for (const f of sheet.formulas) if (f.shared !== undefined && f.text) masters.set(f.shared, formulaShape(f.text, f.row, f.col));
     const shapes = new Map(sheet.formulas.map(f => [`${f.row}:${f.col}`, f.text ? formulaShape(f.text, f.row, f.col) : masters.get(f.shared ?? '') ?? '']));
     const add = (row: number, col: number, kind: Finding['kind'], detail: string) => out.push({ sheet: sheet.name, cell: `${colName(col)}${row}`, kind, detail });
-    const isNumber = (v: string | undefined) => v !== undefined && v.trim() !== '' && Number.isFinite(Number(v));
+    const isNumber = (v: string | undefined) => v !== undefined && v.trim() !== '' && Number.isFinite(Number(/\[(-?[\d.eE+-]+)\]$/.exec(v)?.[1] ?? v));
     for (const [key, v] of values) {
       const [row, col] = key.split(':').map(Number) as [number, number];
       if (ERROR.test(v)) { add(row, col, 'error', v); continue; }

@@ -8,7 +8,7 @@ import { resolveTarget } from '../interaction/resolve';
 import { withPageState } from './navigate';
 import { quote } from '../text';
 import { unmetReading } from '../reading';
-import { screenshot } from './observe';
+import { containerText, observeTab, screenshot } from './observe';
 
 const POLL_MS = 100;
 const DEFAULT_TIMEOUT_MS = 5_000;
@@ -87,6 +87,18 @@ async function unmet(ctx: ToolContext, args: WaitArgs, previous: { reading?: str
       if (!isLayerError(error) || !ABSENT.has(error.code)) throw error;
       gone = true;
     }
+    // A list, table or other container never gets a ref, so no action can target it; a wait only has to see it and read it.
+    if (gone && 'role' in args.target && !args.target.within) {
+      const text = containerText((await observeTab(ctx)).tree, args.target);
+      if (text !== undefined) {
+        gone = false;
+        state = { connected: true, visible: true, enabled: true } as ProbeState;
+        if (args.reading) {
+          previous.reading ??= text;
+          for (const u of unmetReading(args.reading, text, previous.reading)) out.push(`the target: ${u}`);
+        }
+      }
+    }
     const attached = !gone && !!state?.connected;
     const ok =
       wanted === 'attached'
@@ -107,7 +119,11 @@ async function unmet(ctx: ToolContext, args: WaitArgs, previous: { reading?: str
 }
 
 async function waitCore(ctx: ToolContext, args: WaitArgs): Promise<ToolOutcome> {
-  if (args.reading && !args.target) throw new LayerError('INVALID_ARGUMENT', 'wait with reading needs a target');
+  // "Wait until the page reads this" with no element named means the text on the page: waited for, not refused at the price of a turn.
+  if (args.reading && !args.target) {
+    if (typeof args.reading.contains !== 'string') throw new LayerError('INVALID_ARGUMENT', 'wait with reading needs a target');
+    args = { ...args, text: args.text ?? args.reading.contains, reading: undefined };
+  }
   const conditions = [args.text, args.textGone, args.url, args.target, args.networkIdle ? true : undefined].filter(c => c !== undefined).length;
   const previous: { reading?: string } = {};
   const start = performance.now();
@@ -134,7 +150,8 @@ async function waitCore(ctx: ToolContext, args: WaitArgs): Promise<ToolOutcome> 
       ]
         .filter(Boolean)
         .join(', ');
-      return withPageState(ctx, args.observe, {
+      // What changed comes back with a met wait (as refs to act on), so the next call is the action, not a snapshot.
+      return withPageState(ctx, args.observe ?? 'diff', {
         data: { met: what, ms: elapsed },
         lines: [`wait · met: ${what} after ${elapsed} ms`],
       });

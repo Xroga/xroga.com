@@ -46,6 +46,13 @@ const LABELS: Record<string, MessageKey> = {
   save_file: 'act.saveFile',
   confirm_download: 'act.confirmDownload',
   web_search: 'act.webSearch',
+  find_opportunities: 'act.webSearch',
+  find_contacts: 'act.webSearch',
+  find_businesses: 'act.webSearch',
+  find_hiring: 'act.webSearch',
+  leads: 'act.table',
+  job_alerts: 'act.table',
+  outreach: 'act.table',
   delegate: 'act.delegate',
   http_get: 'act.httpGet',
   find_skill: 'act.skill',
@@ -83,6 +90,10 @@ const LIVE_TOOL_LABELS = new Map<string, MessageKey>([
   ['save_file', 'activity.saving'],
   ['wait', 'activity.pageWait'],
   ['web_search', 'activity.webSearch'],
+  ['find_opportunities', 'activity.webSearch'],
+  ['find_contacts', 'activity.webSearch'],
+  ['find_businesses', 'activity.webSearch'],
+  ['find_hiring', 'activity.webSearch'],
   ['delegate', 'activity.delegate'],
   ['http_get', 'activity.httpGet'],
   ['find_skill', 'activity.skill'],
@@ -107,7 +118,9 @@ export function liveToolLabel(row: ToolRow): string {
     }
     return t('activity.tabs');
   }
-  return t(LIVE_TOOL_LABELS.get(row.tool) ?? 'activity.working');
+  const known = LIVE_TOOL_LABELS.get(row.tool);
+  // Any other tool is named, so a failed step says which tool failed (a tester saw only "Running a tool · failed", several times, 2026-12-22).
+  return known ? t(known) : `${t('activity.working')} · ${row.tool.replace(/_/g, ' ')}`;
 }
 
 /** Typed values are masked in what the panel shows, as in the audit log. */
@@ -198,7 +211,7 @@ export function activityLine(row: ToolRow): ActivityLine {
 
 const GROUPS: Record<string, string> = {
   navigate: 'opened', tabs: 'opened', snapshot: 'looked', read: 'looked', find: 'looked', screenshot: 'looked', opened: 'looked',
-  web_search: 'searched', click: 'clicked', type: 'typed', set: 'typed', press: 'typed', fill_form: 'typed', save_file: 'saved',
+  web_search: 'searched', find_opportunities: 'searched', find_contacts: 'searched', find_businesses: 'searched', find_hiring: 'searched', click: 'clicked', type: 'typed', set: 'typed', press: 'typed', fill_form: 'typed', save_file: 'saved',
 };
 
 /** The steps under one update, counted by what they did, the way the Workspace names a group. */
@@ -220,7 +233,7 @@ export function groupLabel(rows: ToolRow[]): string {
 export function familyOfTool(tool: string | undefined): 'research' | 'browser' | 'command' | 'verify' | 'write' | 'data' | 'connected' | 'other' {
   switch (tool) {
     case 'snapshot': case 'find': case 'read': case 'screenshot': case 'wait': case 'scroll': case 'hover': case 'http_get': case 'find_skill': case 'read_skill':
-    case 'read_file': case 'read_pdf': case 'site_scan': case 'knowledge': case 'site_map':
+    case 'read_file': case 'read_pdf': case 'site_scan': case 'knowledge': case 'site_map': case 'find_opportunities': case 'find_contacts': case 'find_businesses': case 'find_hiring':
       return 'research';
     case 'click': case 'set': case 'type': case 'press': case 'navigate': case 'tabs': case 'fill_form': case 'drag': case 'canvas': case 'upload': case 'handle_dialog': case 'menu_path':
       return 'browser';
@@ -230,7 +243,9 @@ export function familyOfTool(tool: string | undefined): 'research' | 'browser' |
       return 'verify';
     case 'save_file': case 'save_page_pdf': case 'make_document': case 'edit_xlsx': case 'compose_video': case 'convert_image': case 'convert_media': case 'record_screen':
       return 'write';
-    case 'calculate': case 'data_ops': case 'sheets_requests': case 'sheet_guard': case 'write_grid': case 'table': case 'extract_rows':
+    case 'page_changes':
+      return 'research';
+    case 'calculate': case 'data_ops': case 'sheets_requests': case 'sheet_guard': case 'write_grid': case 'table': case 'extract_rows': case 'leads': case 'outreach': case 'job_alerts':
       return 'data';
     case 'plugin_read': case 'plugin_act': case 'plugin_search': case 'plugin_connect': case 'mcp':
       return 'connected';

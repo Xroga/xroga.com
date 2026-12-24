@@ -38,7 +38,9 @@ describe('compactSchema', () => {
     // 0.945 with read format images, diagnostics places and the shape draw help (about 100 characters of enum values and descriptions).
     // 0.94 with press holdMs (the keyboard_down and keyboard_up of BrowserGym: one short argument).
     // 1.17 with the five evidence tools the model had never been offered (diagnostics, emulate, audit_page, form_model, extract_rows: about 6,300 characters, served from the prompt cache).
-    expect(size(tools)).toBeLessThan(32_064 * 1.17);
+    // 1.175 with find_contacts render and read links naming its addresses (about 100 characters, served from the prompt cache).
+    // 1.177 with scroll by.x (sideways, for wide sheets: a live run could not scroll a sheet left) and tabs reader (untouched read-only tabs): about 60 characters.
+    expect(size(tools)).toBeLessThan(32_064 * 1.177);
   });
 
   it('offers the at option of click only to a run that asks for it', () => {

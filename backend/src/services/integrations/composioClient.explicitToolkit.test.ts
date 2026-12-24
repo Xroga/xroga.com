@@ -37,6 +37,17 @@ test('an app named in the singular is the same app, so where facts come from is 
   assert.equal(explicitlyNamedConnectedToolkit('Create a Google Doc called Plan', withMail), 'googledocs');
 });
 
+test('an app mentioned in passing does not narrow the search to it', () => {
+  assert.equal(
+    explicitlyNamedConnectedToolkit('Last quarter our designers moved everything to Canva and it went well. Find my recent spreadsheets and list their owners.', connected),
+    undefined,
+  );
+  assert.equal(
+    explicitlyNamedConnectedToolkit('We stopped using Canva last year. Now list three Google Sheets spreadsheets I own.', connected),
+    'googlesheets',
+  );
+});
+
 test('tool search sends only the named app slug, even with several connected apps', async (t) => {
   const owner = '11111111-1111-4111-8111-111111111111';
   const context = createTenantContext({ userId: owner, via: 'remote_getuser' });

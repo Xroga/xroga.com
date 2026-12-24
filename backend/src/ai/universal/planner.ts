@@ -13,9 +13,10 @@ export async function planCapabilities(input: {
   goal: GoalContract;
   registry: CapabilityRegistry;
   authorities: ReadonlySet<string>;
-  select: (input: { goal: GoalContract; available: readonly Omit<CapabilityDescriptor, 'execute' | 'validateInput' | 'validateOutput' | 'health' | 'cost'>[] }) => Promise<unknown>;
+  select: (input: { goal: GoalContract; available: readonly Omit<CapabilityDescriptor, 'execute' | 'validateInput' | 'validateOutput' | 'health' | 'cost' | 'discovery'>[] }) => Promise<unknown>;
 }): Promise<CapabilityPlan> {
-  const available = input.registry.list().map(({ execute: _execute, validateInput: _input, validateOutput: _output, health: _health, cost: _cost, ...safe }) => safe);
+  const available = input.registry.forPlanner(`${input.goal.goal} ${input.goal.desiredOutcome ?? ''}`)
+    .map(({ execute: _execute, validateInput: _input, validateOutput: _output, health: _health, cost: _cost, discovery: _discovery, ...safe }) => safe);
   const selection = capabilitySelectionSchema.safeParse(await input.select({ goal: input.goal, available }));
   if (!selection.success) throw new Error('Capability planner returned an invalid selection.');
   const resolved = input.registry.resolve(selection.data.capabilityIds, input.authorities);

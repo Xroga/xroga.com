@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 let reply: unknown;
 let failure: unknown;
 vi.mock('../bridge', () => ({
+  contentApi: async () => undefined,
   workspaceRequest: vi.fn(async () => {
     if (failure) throw failure;
     return reply;

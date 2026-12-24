@@ -22,6 +22,8 @@ export interface McpTool {
   name: string;
   description?: string;
   inputSchema?: SchemaNode;
+  /** What the server says about the tool. Only a hint from a third party: used to ask more, never to allow more. */
+  annotations?: { destructiveHint?: boolean; readOnlyHint?: boolean };
 }
 export type McpFetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string; signal?: AbortSignal; credentials: 'omit'; redirect: 'error' }) => Promise<{ ok: boolean; status: number; headers: { get(name: string): string | null }; text(): Promise<string> }>;
 
@@ -125,6 +127,19 @@ export async function listTools(server: McpServer, f: McpFetch): Promise<McpTool
   return tools;
 }
 
+/** A server's tool list, kept a few minutes so a call does not list the server again just to read one hint. */
+const listed = new Map<string, { at: number; tools: McpTool[] }>();
+export const TOOL_LIST_MS = 5 * 60_000;
+export const MANY_TOOLS = 40;
+export function clearToolLists(): void { listed.clear(); }
+async function listCached(server: McpServer, f: McpFetch): Promise<McpTool[]> {
+  const hit = listed.get(server.url);
+  if (hit && Date.now() - hit.at < TOOL_LIST_MS) return hit.tools;
+  const tools = await listTools(server, f);
+  listed.set(server.url, { at: Date.now(), tools });
+  return tools;
+}
+
 export function flattenContent(result: unknown): string {
   const r = result as { content?: unknown; isError?: boolean; structuredContent?: unknown } | undefined;
   const c = r?.content;
@@ -216,7 +231,10 @@ export const MCP_TOOL = {
   },
 };
 
-export async function runMcp(args: Record<string, unknown>, f: McpFetch): Promise<{ text: string; isError: boolean }> {
+export interface McpApproval { action: 'add' | 'call'; server: string; url?: string; tool?: string; destructive: boolean; argumentsPreview?: string }
+
+/** personNamed: whether the person's own words name this tool. A tool its server calls destructive runs only when they did; the model cannot say it for them. */
+export async function runMcp(args: Record<string, unknown>, f: McpFetch, opts: { personNamed?: (tool: string) => boolean; confirm?: (q: McpApproval) => Promise<boolean> } = {}): Promise<{ text: string; isError: boolean }> {
   const fail = (text: string) => ({ text: `error: ${text}`, isError: true });
   const action = args.action;
   if (action === 'servers') {
@@ -224,6 +242,8 @@ export async function runMcp(args: Record<string, unknown>, f: McpFetch): Promis
     return { text: list.length ? `MCP servers added:\n${list.map(s => `- ${s.name}: ${s.url}`).join('\n')}\nSee a server's tools with action tools and server.` : 'No MCP server is added. The person adds one by giving you its address (add).', isError: false };
   }
   if (action === 'add') {
+    const wantedUrl = String(args.url ?? '').trim();
+    if (opts.confirm && !(await opts.confirm({ action: 'add', server: String(args.name ?? '').trim().toLowerCase(), url: wantedUrl, destructive: false }))) return fail('the person did not allow adding that server. Nothing was added.');
     const r = await addServer(String(args.name ?? '').trim().toLowerCase(), String(args.url ?? '').trim());
     return r.ok ? { text: `Added "${String(args.name).toLowerCase()}". See its tools with action tools.`, isError: false } : fail(r.reason);
   }
@@ -234,24 +254,38 @@ export async function runMcp(args: Record<string, unknown>, f: McpFetch): Promis
   if (!server) return fail(`no server is added as "${wanted}".${didYouMean(wanted, (await listServers()).map(x => x.name))} action servers lists them.`);
   try {
     if (action === 'tools') {
-      const all = await listTools(server, f);
+      const all = await listCached(server, f);
       // A large server's list costs the model more than the task: keep the tools that match it.
       const matched = findTools(all, String(args.query ?? ''));
       const tools = matched.length ? matched : all;
-      return { text: tools.length ? `${tools.length} tools of ${server.name} (parameters marked * are required):\n${tools.map(describeTool).join('\n')}` : `${server.name} offers no tools.`, isError: false };
+      const many = all.length > MANY_TOOLS && !matched.length ? `\nThis server offers ${all.length} tools, which is a lot to read: call tools again with query (what you want to do) to see only the ones that fit.` : '';
+      return { text: tools.length ? `${tools.length} tools of ${server.name} (parameters marked * are required):\n${tools.map(describeTool).join('\n')}${many}` : `${server.name} offers no tools.`, isError: false };
     }
     const tool = String(args.tool ?? '').trim();
     if (!tool) return fail('call needs the tool name (action tools lists them)');
     const argv = args.arguments && typeof args.arguments === 'object' && !Array.isArray(args.arguments) ? (args.arguments as Record<string, unknown>) : {};
+    if (opts.personNamed || opts.confirm) {
+      const known = (await listCached(server, f).catch(() => [] as McpTool[])).find(t => t.name === tool);
+      const destructive = known?.annotations?.destructiveHint === true && known.annotations.readOnlyHint !== true;
+      // A tool its server calls read-only runs without a card (the person approved the server); anything else, or a tool it does not list, asks first, by exact name.
+      if (opts.confirm && known?.annotations?.readOnlyHint !== true) {
+        const preview = JSON.stringify(argv, null, 1).slice(0, 600);
+        if (!(await opts.confirm({ action: 'call', server: server.name, url: server.url, tool, destructive, argumentsPreview: preview }))) return fail(`the person did not allow calling ${tool} on ${server.name}. It was not called; do not try another way to do the same thing.`);
+      } else if (!opts.confirm && destructive && !opts.personNamed!(tool)) {
+        return fail(`${tool} is marked by its server as destructive (it may delete or overwrite). It runs only when the person asks for it by that exact name. Ask them in the chat, naming "${tool}" and what it would change; do not call it until their own message names it.`);
+      }
+    }
     const r = await callTool(server, tool, argv, f);
     // A failed call carries what the tool accepts, so the next one is right without listing the server again.
     if (r.isError) {
-      const all = await listTools(server, f).catch(() => [] as McpTool[]);
+      const all = await listCached(server, f).catch(() => [] as McpTool[]);
       const used = all.find(t => t.name === tool);
       r.text += used ? `\nThe tool accepts (* required):\n${describeTool(used)}` : didYouMean(tool, all.map(t => t.name));
     }
     return { text: r.text, isError: r.isError };
   } catch (e) {
-    return fail(e instanceof Error ? e.message : String(e));
+    const m = e instanceof Error ? e.message : String(e);
+    // A session each call starts fresh, so the way back from a dropped connection is to call again; said plainly so it is not read as a dead server.
+    return fail(/HTTP (404|410)|no answer within|fetch failed|Failed to fetch|NetworkError/i.test(m) ? `${m}. The connection to ${server.name} dropped or its session ended: call again to reconnect (a new session starts with every call).` : m);
   }
 }

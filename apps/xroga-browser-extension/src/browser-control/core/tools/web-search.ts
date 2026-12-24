@@ -18,6 +18,20 @@ export const ENGINES = {
   google: (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}&hl=en`,
 } as const;
 export type Engine = keyof typeof ENGINES;
+const busy = new Set<number>();
+/** A page with nothing on it to lose: a blank or new tab, a search engine's front page, or the results page of an earlier search. */
+export function isStartOrResults(url: string): boolean {
+  if (!url) return true;
+  if (/^(about:blank|chrome:\/\/newtab\/?|chrome:\/\/new-tab-page\/?|edge:\/\/newtab\/?)$/i.test(url)) return true;
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, '');
+    if (/^(google\.[a-z.]+|bing\.com|duckduckgo\.com|html\.duckduckgo\.com)$/.test(host)) {
+      return u.pathname === '/' || u.pathname === '' || /^\/(search|html|webhp)\/?$/.test(u.pathname);
+    }
+  } catch { /* not a url */ }
+  return false;
+}
 /** A check may point an engine at a local page instead (the scenarios do); empty in the product. */
 export const engineOverride: Partial<Record<Engine, (q: string) => string>> = {};
 
@@ -30,7 +44,40 @@ export function describeHits(engine: string, query: string, hits: SearchHit[], b
   ];
 }
 
+const OPERATOR = /^(?:site|inurl|intitle|filetype|or|and|not)$/i;
+/** The words a result must touch to be about the question: three letters or more, search operators and their values left out. */
+export function queryWords(query: string): string[] {
+  const plain = query.replace(/\b(?:site|inurl|intitle|filetype):\S+/gi, ' ');
+  return [...new Set((plain.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(w => !OPERATOR.test(w)))];
+}
+/** The hits that share at least one word of the question in their title, snippet or address. A query with no such words keeps every hit. */
+export function relatedHits(query: string, hits: SearchHit[]): SearchHit[] {
+  const words = queryWords(query).map(w => (w.length > 5 ? w.slice(0, -2) : w));
+  if (!words.length) return hits;
+  return hits.filter(h => {
+    const text = `${h.title} ${h.snippet ?? ''} ${h.url}`.toLowerCase();
+    return words.some(w => text.includes(w));
+  });
+}
+
+/** Several searches in one call: each runs at once, spread over the engines (an engine is never hit in a burst, so the rest wait their turn), and the answers come back together in one reply. */
 export async function webSearch(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOutcome> {
+  const { more, ...first } = args;
+  const extra = [...new Set((more ?? []).map(q => q.trim()).filter(q => q.length >= 2 && q.toLowerCase() !== args.query.trim().toLowerCase()))];
+  if (!extra.length) return searchOnce(ctx, first as WebSearchArgs);
+  const names = Object.keys(ENGINES) as Engine[];
+  const start = Math.max(0, names.indexOf(args.engine ?? 'duckduckgo'));
+  const queries = [args.query, ...extra];
+  const outcomes = await Promise.all(
+    queries.map((query, i) => searchOnce(ctx, { ...first, query, engine: args.engine ?? names[(start + i) % names.length] } as WebSearchArgs).catch((error: unknown) => ({
+      data: { query, hits: [] as SearchHit[] },
+      lines: [`web_search · "${query}" · failed: ${error instanceof Error ? error.message : String(error)}`],
+    } as ToolOutcome))),
+  );
+  return { data: { searches: outcomes.map(o => o.data) } as never, lines: [`${queries.length} searches in one call`, ...outcomes.flatMap(o => ['', ...(o.lines ?? [])])] };
+}
+
+async function searchOnce(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOutcome> {
   const asked: Engine = args.engine ?? 'duckduckgo';
   const query = args.query.trim();
   // The same question read lately is answered from that read; an engine that just asked for a human check is left alone and another is used.
@@ -41,26 +88,56 @@ export async function webSearch(ctx: ToolContext, args: WebSearchArgs): Promise<
     const note = `web_search · every engine asked for a human check a short while ago and is being left alone. Do not search again now: read the pages already found, open a firm's own site, or ask the person to pass a check in a tab.`;
     return { data: { engine: asked, query, hits: [], blocked: 'all engines resting' }, lines: [note] };
   }
-  const engine = chosen as Engine;
-  const pause = gate.wait(engine);
-  if (pause > 0) await new Promise(r => setTimeout(r, pause));
-  const previous = ctx.session.activeTabId;
-  const opened = await openTab(ctx, { action: 'open', url: (engineOverride[engine] ?? ENGINES[engine])(query) });
-  const tabId = opened.data!.opened;
+  // An engine that answers with nothing, or with a human check, is not the end of the search: the next engine is asked in the same call, so no model turn is spent on it.
+  const order: Engine[] = [chosen as Engine, ...(Object.keys(ENGINES) as Engine[]).filter(e => e !== chosen)];
+  let engine = order[0]!;
   let hits: SearchHit[] = [];
   let blocked: string | undefined;
-  try {
-    const child: ToolContext = { ...ctx, tabId, tab: () => ctx.controller.tabState(tabId), attach: () => ctx.controller.attach(tabId) };
-    const attachment = await child.attach();
-    const frame = (await attachment.topology.frames())[0];
-    const found = await child.tab().probe!.callGlobal<{ hits: SearchHit[]; blocked?: string }>(frame, 'searchResults', engine, args.limit ?? 10);
-    hits = found.hits;
-    blocked = found.blocked;
-  } finally {
-    await closeTab(ctx, { action: 'close', tabId }).catch(() => undefined);
-    if (previous !== null && previous !== undefined && ctx.session.hasTab(previous)) ctx.session.setActive(previous);
+  const skipped: string[] = [];
+  for (const candidate of order) {
+    if (candidate !== order[0] && gate.pick(candidate, [candidate]) !== candidate) continue;
+    engine = candidate;
+    const pause = gate.wait(engine);
+    if (pause > 0) await new Promise(r => setTimeout(r, pause));
+    const previous = ctx.session.activeTabId;
+    const target = (engineOverride[engine] ?? ENGINES[engine])(query);
+    // The person's own tab is used when it is only a start page or an earlier results page: the search happens where they are looking, not in a hidden tab. Two searches at the same moment
+    // cannot share one tab, so the second falls back to a tab of its own.
+    const here = ctx.tabId;
+    const hereUrl = typeof here === 'number' ? ((await ctx.controller.host.tabs.get(here).catch(() => undefined))?.url ?? '') : '';
+    const inPlace = typeof here === 'number' && !busy.has(here) && isStartOrResults(hereUrl);
+    let tabId: number;
+    if (inPlace) {
+      tabId = here as number;
+      busy.add(tabId);
+    } else {
+      tabId = (await openTab(ctx, { action: 'open', url: target })).data!.opened;
+    }
+    hits = [];
+    blocked = undefined;
+    try {
+      const child: ToolContext = { ...ctx, tabId, tab: () => ctx.controller.tabState(tabId), attach: () => ctx.controller.attach(tabId) };
+      const attachment = await child.attach();
+      if (inPlace) await attachment.page.goto(target, 30_000);
+      const frame = (await attachment.topology.frames())[0];
+      const found = await child.tab().probe!.callGlobal<{ hits: SearchHit[]; blocked?: string }>(frame, 'searchResults', engine, args.limit ?? 10);
+      hits = found.hits;
+      blocked = found.blocked;
+    } finally {
+      if (inPlace) busy.delete(tabId);
+      else {
+        await closeTab(ctx, { action: 'close', tabId }).catch(() => undefined);
+        if (previous !== null && previous !== undefined && ctx.session.hasTab(previous)) ctx.session.setActive(previous);
+      }
+    }
+    // An engine that answered with pages unrelated to the question (a degraded page, a trending list) has not answered it: those are dropped, and when
+    // nothing related is left the next engine is asked in the same call, so the model never reads junk and searches again.
+    const found = hits.length;
+    hits = relatedHits(query, hits);
+    gate.record(engine, query, { hits, ...(blocked ? { blocked } : {}) });
+    if (hits.length) break;
+    skipped.push(`${engine} ${blocked ? 'asked for a check' : found ? 'returned only unrelated pages' : 'returned nothing'}`);
   }
-  gate.record(engine, query, { hits, ...(blocked ? { blocked } : {}) });
-  const moved = engine !== asked ? [`(${asked} is resting after a check, so ${engine} was used)`] : [];
+  const moved = engine !== asked ? [`(${skipped.join('; ') || `${asked} is resting after a check`}, so ${engine} was used)`] : [];
   return { data: { engine, query, hits, ...(blocked ? { blocked } : {}) }, lines: [...moved, ...describeHits(engine, query, hits, blocked)] };
 }

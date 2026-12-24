@@ -37,7 +37,7 @@ const MAX_HINTS = 60;
 /** Tools whose arguments carry user data or authority: only their name is kept, never a label. */
 const NO_LABEL = new Set(['type', 'fill_form', 'key', 'plugin_act', 'upload', 'select']);
 /** Tools that tell nothing reusable. */
-const SKIP = new Set(['done', 'enable_actions', 'snapshot', 'read', 'wait', 'screenshot']);
+const SKIP = new Set(['done', 'load_tools', 'snapshot', 'read', 'wait', 'screenshot']);
 
 const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'to', 'of', 'in', 'on', 'for', 'with', 'my', 'me', 'please', 'then', 'is', 'it', 'this', 'that', 'page', 'tell']);
 

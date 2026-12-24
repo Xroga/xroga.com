@@ -115,17 +115,34 @@ export function observePartial<T>(observe: (text: string) => void, run: () => T)
  * steady pace. Display only. It changes nothing about verification, accounting or the delivered answer,
  * which arrives complete and checked afterwards and replaces what was shown.
  */
-export function partialReporter(now: () => number = Date.now): ((piece: string) => void) | undefined {
+export function partialReporter(
+  now: () => number = Date.now,
+  later: (run: () => void, ms: number) => () => void = (run, ms) => {
+    const timer = setTimeout(run, ms);
+    timer.unref?.();
+    return () => clearTimeout(timer);
+  },
+): ((piece: string) => void) | undefined {
   const sink = partialChannel.getStore();
   if (!sink) return undefined;
   let text = '';
+  let sent = '';
   let last: number | undefined;
+  let cancel: (() => void) | undefined;
+  const send = () => {
+    cancel = undefined;
+    if (text === sent) return;
+    sent = text;
+    last = now();
+    try { sink(text); } catch { /* Display only. */ }
+  };
+  // The first piece is shown at once. Later pieces are batched at most PARTIAL_EVERY_MS apart, and the
+  // last batch is always flushed: text that arrives just before the provider pauses is never held back.
   return (piece) => {
     text += piece;
-    const at = now();
-    if (last !== undefined && at - last < PARTIAL_EVERY_MS) return;
-    last = at;
-    try { sink(text); } catch { /* Display only. */ }
+    const waited = last === undefined ? PARTIAL_EVERY_MS : now() - last;
+    if (waited >= PARTIAL_EVERY_MS) { cancel?.(); send(); return; }
+    cancel ??= later(send, PARTIAL_EVERY_MS - waited);
   };
 }
 
@@ -142,6 +159,7 @@ export function showDraft(text: string): void {
 /** "GMAIL_FETCH_EMAILS" becomes "Gmail: fetch emails". Built from the tool's own name, never from its data. */
 export function connectedAppLabel(toolSlug: string): string {
   const [app = 'app', ...action] = toolSlug.toLowerCase().split('_').filter(Boolean);
-  const name = app.charAt(0).toUpperCase() + app.slice(1);
+  // The connector provider is never shown by name.
+  const name = app === 'composio' ? 'Xroga Connect' : app.charAt(0).toUpperCase() + app.slice(1);
   return action.length ? `${name}: ${action.join(' ')}` : name;
 }

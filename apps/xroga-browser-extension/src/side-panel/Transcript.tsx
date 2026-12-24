@@ -432,18 +432,16 @@ function RunView({
   const activeText = Boolean(streaming?.text.trim());
   return (
     <div className="flex flex-col gap-2 text-sm" data-role="assistant">
-      {/* As in the Workspace: the thinking line on top (held in view while working), then each update with its steps, the plan last. */}
+      {/* As in the Workspace: one thinking line on top (held in view while working) that opens to every step, then the updates, the plan last. */}
       <div className={live ? 'sticky -top-4 z-10 bg-nb-bg py-1' : undefined}>
         <Activity
           rows={rows}
           phase={live ? phaseOf(rows, live.waiting, activeText, !!streaming) : undefined}
           start={start}
           end={Date.parse(last.at)}
-          bare
         />
       </div>
       {replies.map(r => {
-        const own = runRows(r.tools.filter(row => row.tool !== 'plan'), opened);
         const text = streaming?.id === r.id ? streaming.text : r.text;
         return (
           <Fragment key={r.id}>
@@ -452,7 +450,6 @@ function RunView({
                 <Markdown text={text} />
               </div>
             ) : null}
-            {own.length ? <Activity rows={own} start={start} end={Date.parse(r.at)} group /> : null}
           </Fragment>
         );
       })}

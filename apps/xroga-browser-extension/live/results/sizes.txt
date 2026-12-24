@@ -1,0 +1,4 @@
+FULL tools 39 START tools 26
+TOP fill_form:100+3178 scroll:90+3129 batch:1786+706 click:103+2038 plan:1233+895 wait:79+1882 upload:144+1809 press:81+1816 set:138+1755 type:107+1618 delegate:793+710 read:73+1182 http_get:462+764 load_tools:1045+174
+SUM desc 8091 SUM params 27700
+SYSTEM 19437 longest lines 87:1501 61:1001 43:678 51:663 41:643 59:617 58:589 14:576

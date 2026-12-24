@@ -144,4 +144,14 @@ describe('the request', () => {
     expect([...DOCUMENT_FORMATS]).toEqual(['xlsx', 'docx', 'pptx']);
     expect(MAKE_DOCUMENT_TOOL.name).toBe('make_document');
   });
+
+  it('writes the value a formula shows beside it, when given, and a reader shows that value instead of "not calculated"', async () => {
+    const bytes = await xlsxBytes([{ name: 'S', columns: ['Qty', 'Line'], rows: [[2, '=A2*5']], formulas: true, cached: [[2, 10]] }]);
+    const read = await readXlsx(new ZipFile(bytes));
+    const text = JSON.stringify(read);
+    expect(text).toContain('10');
+    expect(text).not.toContain('not calculated');
+    const without = JSON.stringify(await readXlsx(new ZipFile(await xlsxBytes([{ name: 'S', columns: ['Qty', 'Line'], rows: [[2, '=A2*5']], formulas: true }]))));
+    expect(without).toContain('not calculated');
+  });
 });

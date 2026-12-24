@@ -59,3 +59,9 @@ Third pass of batch 4 (2026-11-26): transformers.js 3.8.1 (https://github.com/hu
 Batch 5 (2026-11-26): mediabunny 1.66.4 (https://github.com/Vanilagy/mediabunny, Mozilla Public License 2.0, Copyright 2026-present Vanilagy and contributors) is vendored unmodified in public/media (mediabunny.min.mjs) with its licence text, and loaded in the offscreen document for the media and compose_video tools; the extension's own code is in separate files. Ideas only, code written fresh: Aepzie/cutline (MIT: perception tools for an editing agent), mifi/editly (MIT: a declarative video spec), motion-canvas (MIT: easing curves), heychintan/openreel (MIT: transitions and text motion), openfilm/openfilm (MIT: how an agent plans a film), ServiceNow/AgentLab (Apache-2.0: run summaries, comparison and a journal in fixtures/acceptance/study.mjs). The loudness measure follows ITU-R BS.1770 and the beat tracker D. Ellis, "Beat Tracking by Dynamic Programming" (2007). The webmcp tool uses the idea of the WebMCP page API as read in Panoptik-Studio/Panoptik (AGPL-3.0: concepts only, no code copied). Not vendored: ffmpegwasm/ffmpeg.wasm (its core is a GPL build).
 
 Fonts in public/fonts: Inter (https://github.com/rsms/inter, Copyright The Inter Project Authors) and Source Serif 4 (https://github.com/adobe-fonts/source-serif, Copyright Adobe), both under the SIL Open Font License 1.1.
+
+Skill discovery data (names, descriptions, file lists; the text is read from the pinned commit only when the agent asks for it), all MIT License, added 2026-12-19:
+fourteenwm/ppc-ai-skills, Copyright (c) 2026 Kurt Henninger.
+mardab96/google-ads-skills, Copyright (c) 2026 Marek Dabrowski / AdLume.
+eliasmalmsandberg/google-ads-skills, Copyright (c) 2025 Elias Malm.
+gmmh1/claude-paid-media-skills, Copyright (c) 2026 GMHCO LTD.

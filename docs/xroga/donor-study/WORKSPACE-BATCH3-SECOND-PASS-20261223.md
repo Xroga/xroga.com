@@ -277,3 +277,17 @@ Work of the other developers (branch `claude/elastic-ptolemy-912854`: Composio a
 - Built on both sides: splitting a request over several apps, reading then acting, app choice by the model, and saved permissions that
   production could not read. Only there: connecting an own HTTP API, Reconnect, plain read results. Not rebuilt here.
 - Both sides have an RFC-004: here `RFC-004-direct-app-work.md`, there `RFC-004-custom-api-connect.md`. One needs a new number at the merge.
+
+## One Workspace: the Composio and batch 2 work joined, 2026-12-24
+
+The owner decided on 2026-12-24 to merge everything and switch it on. `origin/claude/elastic-ptolemy-912854` (`558f87321`) is merged here; that
+branch itself was not touched. 29 files clashed. Where both sides had built the same thing, one way was kept:
+
+- Splitting a request over several apps: ours (`appSteps.ts`). Theirs (`plannedWorkflowSteps`, `appSteps` in the plan) is removed.
+- Showing words early while planning, the builder look-up loop and its stop rule: ours.
+- Time limit of a model call: theirs. It counts silence, so a long answer that is still being written is not cut off.
+- Which app is meant: theirs (`appIntent.ts`), with the planner's plain description of the operation used for the search, also in direct app work.
+- New from their side: connecting an own web API, Reconnect, plain read results, reads that run side by side in a workflow, the latency guard tests.
+
+Added at the merge: own web APIs in direct app work; tools of own MCP servers in every permission mode (`ownMcpTools.ts`), with the planner told
+their names. Every change on an own server asks. Their RFC is now RFC-005. The security check is in `docs/xroga/security/rfcs/RFC-CUSTOM-MCP-EXECUTION.md`.
