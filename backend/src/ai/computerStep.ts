@@ -375,14 +375,15 @@ function onlyTesting(turns: ComputerStep['turns']): { corrected: string; test: s
  * Looks at what was already tried, with no word lists: three failures in a row, or three near-identical actions in a row, mean the
  * way itself is wrong. Returns a note for the model naming those attempts, so it changes the method instead of the wording.
  */
+/** Waiting for a command that still runs is the same step each time and nothing is wrong with it. */
+const nearlySame = (last: ComputerStep['turns']): boolean => last[0]!.tool !== 'output' && last[0]!.tool !== 'wait' && last.every((turn, index) => turn.tool === last[0]!.tool && (!index || alike(words(last[index - 1]!.args), words(turn.args)) >= 0.7));
 export function stuckNote(turns: ComputerStep['turns']): string | undefined {
   const testing = onlyTesting(turns);
   if (testing) return `[Xroga check: ${testing.corrected} was corrected once, and since then ${testing.test} was written ${testing.times} times to test it, without a change to ${testing.corrected}. Another test will not tell more. The correction missed the cause, and the results already show what is still wrong. Read in ${testing.corrected} everything that sets, limits or covers that value, find the line that gives exactly this result, and correct it in the next reply together with one short check.]`;
   const last = turns.slice(-3);
   if (last.length < 3) return undefined;
   const failing = last.every(turn => FAILED.test(turn.result));
-  const sets = last.map(turn => words(turn.args));
-  const repeating = last.every(turn => turn.tool === last[0]!.tool) && alike(sets[0]!, sets[1]!) >= 0.7 && alike(sets[1]!, sets[2]!) >= 0.7;
+  const repeating = nearlySame(last);
   if (!failing && !repeating) return undefined;
   const tried = last.map((turn, index) => `${index + 1}. ${turn.tool} ${JSON.stringify(turn.args).slice(0, 160)}`).join('\n');
   return `[Xroga check: the last three steps ${failing ? 'all failed' : 'were nearly the same action'}:\n${tried}\nThat way is not working. Do not try it a fourth time with different wording. Work out from the results what is actually wrong, then use a different method or a tool built for the job, or finish with what is proven and say what is not.]`;
@@ -415,8 +416,12 @@ export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
     }
   });
   const measured = [...new Set([...stuck.values()].flat())].map(index => ({ id: `turn:${index}` })).filter(one => !attempts.some(other => other.id === one.id));
-  const tests = Array.from({ length: Math.max(0, (onlyTesting(step.turns)?.times ?? 0) - 1) }, (_, index) => ({ id: `test:${index}` }));
-  return effortAfterFailures(resolveStartEffort(step.request), [...attempts, ...measured, ...tests.slice(0, 2)]);
+  // Steps that went well and brought nothing: tests of a correction that missed, or the same look with the same result three times.
+  // Two attempts were lost. Files written again and again are work, and are measured above.
+  const last = step.turns.slice(-3);
+  const sameLook = last.length === 3 && last.every(turn => !FAILED.test(turn.result) && !measuredOpen(turn.result).length) && last[0]!.tool !== 'write' && last[0]!.tool !== 'edit' && nearlySame(last) && last.every((turn, index) => !index || alike(words(last[index - 1]!.result), words(turn.result)) >= 0.7);
+  const lost = onlyTesting(step.turns) || sameLook ? [{ id: 'lost:0' }, { id: 'lost:1' }] : [];
+  return effortAfterFailures(resolveStartEffort(step.request), attempts.length + measured.length >= 2 ? [...attempts, ...measured] : lost.length ? lost : [...attempts, ...measured]);
 };
 
 /** What stands before a name in tool-call markup. The model writes it with its own mark, or as plain tags. */
