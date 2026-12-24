@@ -436,14 +436,17 @@ describe('a message sent while a long read runs', () => {
 });
 
 describe('a number the person asked for', () => {
-  it('sends an early finish back while each round adds more, and ends as partial when a round adds nothing', async () => {
+  it('sends an early finish back while each round adds more, and ends as partial only after three rounds in a row add nothing', async () => {
     const fin = (delivered: number, id: string) => ({ toolCalls: [call('done', { outcome: 'success', summary: `Found ${delivered} leads.`, asked: 1000, delivered }, id)] });
     // The second reply answers the separate read of the count the request asks for.
-    const { c, loop } = await setup([fin(20, 'd1'), { text: '1000' }, fin(140, 'd2'), fin(140, 'd3')], new FakeLayer({}));
+    const { c, loop } = await setup([fin(20, 'd1'), { text: '1000' }, fin(140, 'd2'), fin(140, 'd3'), fin(140, 'd4'), fin(140, 'd5')], new FakeLayer({}));
     const end = await loop.run();
     const r = await results(c.id);
     expect(r.d1).toContain('20 of the 1000');
     expect(r.d2).toContain('140 of the 1000');
+    // A round that added nothing (a source down for a minute) is sent back with what to change, twice, before a short finish is accepted.
+    expect(r.d3).toContain('1 of 3 such rounds');
+    expect(r.d4).toContain('2 of 3 such rounds');
     expect(end.outcome).toBe('partial');
   });
 });

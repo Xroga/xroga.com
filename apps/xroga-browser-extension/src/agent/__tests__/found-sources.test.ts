@@ -110,4 +110,19 @@ describe('places found for the business', () => {
   it('reads the suspicious kind', () => {
     expect(parseJudged('1|4|suspicious|asks applicants to pay a fee', 1)[0]?.kind).toBe('suspicious');
   });
+
+  it('hands the buyer judge every post a site search returned, however it is worded, and keeps only those judged buyers', async () => {
+    const forum = (blurb: string, id: number) => ({ id, username: `u${id}`, blurb, created_at: '2026-12-15T00:00:00Z', post_number: 1, topic_id: id });
+    const fetch = vi.fn(async (url: string) =>
+      url.startsWith('https://forum.example.org/search.json')
+        ? new Response(JSON.stringify({ posts: [forum('Anyone who can make a site for my bakery? Paying.', 1), forum('Selling my old bicycle, barely used', 2)], topics: [] }), { status: 200 })
+        : new Response('{}', { status: 200 }));
+    const judge = vi.fn(async (_offer: string, posts: Array<{ text: string }>) => posts.map(p => (/bakery/.test(p.text) ? { intent: 90, kind: 'asks_for_service' as const, reason: 'asks for a site' } : { intent: 2, kind: 'unrelated' as const, reason: 'sells a bicycle' })));
+    const out = await findOpportunities(
+      { queries: ['need a website built for my business'], sources: ['hackernews'], forums: ['forum.example.org'], offer: 'website design and build for small businesses' },
+      { ...base(fetch), judge: judge as never },
+    );
+    expect(out.text).toContain('https://forum.example.org/t/1/1');
+    expect(out.text).not.toContain('bicycle');
+  });
 });

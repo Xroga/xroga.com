@@ -42,7 +42,7 @@ export const HUNT_TOOL: AgentTool = {
         description: 'Only businesses with no website of their own (they keep their phone and any e-mail the map has)',
       },
       needEmail: { type: 'boolean', description: 'Keep only leads with an e-mail (default true)' },
-      sinceDays: { type: 'integer', minimum: 1, description: 'Demand posts this recent (default 30)' },
+      sinceDays: { type: 'integer', minimum: 1, description: 'Demand posts this recent, in days. Pass the window the person named ("last 6 days" is 6, "this week" is 7); 30 only when they named none' },
       onlyAsking: {
         type: 'boolean',
         description: 'Only people who asked (posts), no map businesses: for "who posted / asked recently" requests',
@@ -53,6 +53,8 @@ export const HUNT_TOOL: AgentTool = {
   },
 };
 
+import { authorKey, routeFor, type AuthorContact, type AuthorPost } from './author-contacts';
+
 export interface HuntDeps {
   signal: AbortSignal;
   progress?: (line: string) => void;
@@ -61,6 +63,8 @@ export interface HuntDeps {
   contacts: (sites: string[]) => Promise<SiteContacts[]>;
   /** Demand posts judged as buyers, with the e-mail they hold if any. */
   posts?: (queries: string[], offer: string, sinceDays: number) => Promise<Array<Opportunity & { email?: string }>>;
+  /** The public profiles of post authors: the e-mails and websites each author published there (author-contacts.ts). */
+  authors?: (posts: AuthorPost[]) => Promise<Map<string, AuthorContact>>;
   /** Saves leads; returns how many were new to the book. */
   save: (leads: Array<Record<string, unknown>>) => Promise<number>;
   /** Websites and e-mails already in the lead book, so a second hunt brings new ones. */
@@ -102,6 +106,11 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
   let saved = 0;
   let asking = 0;
   let askingMail = 0;
+  // What was saved, counted here so the person's answer needs no second read of the lead book (a live hunt spent 8 of its 20 turns re-reading and parsing
+  // the book only to count e-mails and sources, 2026-12-24).
+  let savedMail = 0;
+  const bySource = new Map<string, number>();
+  const authorStats = { read: 0, profileMail: 0, siteMail: 0 };
   let reserved = 0;
   const notes: string[] = [];
   const done = () => saved + reserved >= target || deps.signal.aborted;
@@ -122,6 +131,10 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
     try {
       const added = await deps.save(take);
       saved += added;
+      if (added) {
+        savedMail += Math.min(added, take.filter(r => r.email).length);
+        for (const r of take.slice(0, added)) { const k = /^https?:/.test(String(r.source ?? '')) ? 'OpenStreetMap' : String(r.source ?? 'map'); bySource.set(k, (bySource.get(k) ?? 0) + 1); }
+      }
       if (asked) {
         asking += added;
         askingMail += take.filter(r => r.email).length > 0 ? Math.min(added, take.filter(r => r.email).length) : 0;
@@ -153,7 +166,48 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
         })),
         true,
       );
-      const sites = [...new Set(posts.filter(p => !(p.email || EMAIL.test(p.text))).map(p => p.url))];
+      // An ask whose text holds no address: its author's own profile first (the e-mail in their bio, then the sites they link there, read for their
+      // published address), and only then the post page itself.
+      let open = posts.filter(p => !(p.email || EMAIL.test(p.text)));
+      if (open.length && deps.authors && !done()) {
+        tell(`reading the profiles of ${open.length} post authors`);
+        const profiles = await deps.authors(open).catch(() => new Map<string, AuthorContact>());
+        const lead = (p: Opportunity, c: AuthorContact, email: string | undefined, extra: Record<string, unknown>) => ({
+          name: p.author || p.title,
+          email,
+          url: p.url,
+          source: p.source,
+          fit: p.title.slice(0, 160),
+          publishedAt: p.posted,
+          intent: 'explicit',
+          evidence: p.text.slice(0, 300),
+          profile: c.profile,
+          ...extra,
+        });
+        const direct = open.filter(p => profiles.get(authorKey(p))?.emails.length);
+        await keep(direct.map(p => { const c = profiles.get(authorKey(p))!; return lead(p, c, c.emails[0], { route: 'email', emailSource: c.profile }); }), true);
+        const linked = open.filter(p => !profiles.get(authorKey(p))?.emails.length && profiles.get(authorKey(p))?.sites.length);
+        const siteOf = new Map<string, Opportunity>();
+        for (const p of linked) for (const site of profiles.get(authorKey(p))!.sites) if (!siteOf.has(site)) siteOf.set(site, p);
+        const siteList = [...siteOf.keys()];
+        const reached = new Set<string>();
+        for (let i = 0; i < siteList.length && !done(); i += SITES_AT_ONCE) {
+          const found = await deps.contacts(siteList.slice(i, i + SITES_AT_ONCE)).catch(() => []);
+          const rows = found.flatMap(c => {
+            const p = siteOf.get(c.entry);
+            if (!p || !c.emails[0] || reached.has(authorKey(p))) return [];
+            reached.add(authorKey(p));
+            return [lead(p, profiles.get(authorKey(p))!, c.emails[0], { website: c.site ?? c.entry, route: 'email', emailSource: c.read[0] ?? c.entry })];
+          });
+          await keep(rows, true);
+          tell('reading the websites authors link from their profiles');
+        }
+        open = open.filter(p => !profiles.get(authorKey(p))?.emails.length && !reached.has(authorKey(p)));
+        authorStats.read = open.length + direct.length + reached.size;
+        authorStats.profileMail = direct.length;
+        authorStats.siteMail = reached.size;
+      }
+      const sites = [...new Set(open.map(p => p.url))];
       for (let i = 0; i < sites.length && !done(); i += SITES_AT_ONCE) {
         const found = await deps.contacts(sites.slice(i, i + SITES_AT_ONCE)).catch(() => []);
         const byUrl = new Map(posts.map(p => [p.url, p]));
@@ -164,7 +218,7 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
               name: p?.author || p?.title,
               email: c.emails[0],
               website: c.site,
-              contactRoute: c.emails[0] ? 'email' : 'reply to the post',
+              route: c.emails[0] ? 'email' : p ? routeFor(p, c.read.find(r => /contact/i.test(r))) : 'reply to the post',
               url: c.entry,
               source: p?.source,
               fit: p?.title.slice(0, 160),
@@ -290,7 +344,8 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
   return {
     text: [
       `hunt_leads · ${end}`,
-      `Of these, ${asking} asked for it in a post of the last ${sinceDays} days (${askingMail} with a published e-mail, the rest reachable through their post); ${saved - asking} are businesses on the map that fit the offer but asked for nothing${saved - asking && asking < saved ? ' (if the person wants only people who asked, say so plainly and count only those, or call again with onlyAsking and more demand words)' : ''}.`,
+      saved ? `Saved this call: ${saved} (${savedMail} with a published e-mail, ${saved - savedMail} reached through their post or site), by source: ${[...bySource].sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n}`).join(', ')}. These counts are final: no need to list the book to count them.` : '',
+      `Of these, ${asking} asked for it in a post of the last ${sinceDays} days (${askingMail} with a published e-mail${authorStats.read ? `; of ${authorStats.read} authors whose posts held no address, ${authorStats.profileMail} had one in their profile bio and ${authorStats.siteMail} on a website their profile links` : ''}, the rest reachable through their post); ${saved - asking} are businesses on the map that fit the offer but asked for nothing${saved - asking && asking < saved ? ' (if the person wants only people who asked, say so plainly and count only those, or call again with onlyAsking and more demand words)' : ''}.${asking - askingMail > 0 ? ` The ${asking - askingMail} without a published e-mail are saved with their post link and how to reach each (its route: reply under the post, a direct message, a contact form). Tell the person so, and offer to reach them in their own signed-in tabs: a reply or comment under each post, a direct message or connection request, or the site's contact form, each written from that buyer's own post and sent at the permission level the person set.` : ''}`,
       `${walked} places walked${left ? `, ${left} not reached` : ''}. They are in the lead book (leads list shows them); a sheet takes them with write_grid fromLeads true.`,
       notes.length
         ? `Not read: ${notes.slice(0, 8).join('; ')}${notes.length > 8 ? ` and ${notes.length - 8} more` : ''}`

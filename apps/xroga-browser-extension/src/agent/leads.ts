@@ -3,6 +3,7 @@
 // done by other tools under the person's approval.
 // What a lead book has to hold (stages, notes, reminders, an opt-out that a later import cannot undo) is what open CRMs
 // agree on; the code is Xroga's own.
+import { authorKey, type AuthorContact, type AuthorPost } from './author-contacts';
 import type { AgentTool } from './tools';
 
 export const LEADS_KEY = 'xroga-leads';
@@ -52,8 +53,8 @@ export interface Lead {
 }
 
 /** How far an address is established. Syntax and mail-server checks never prove a mailbox exists, so they are labelled as what they are. */
-export type EmailVerification = 'published_on_official_site' | 'listed_in_authoritative_directory' | 'syntax_valid' | 'domain_mx_present' | 'unverified';
-const VERIFICATIONS: readonly string[] = ['published_on_official_site', 'listed_in_authoritative_directory', 'syntax_valid', 'domain_mx_present', 'unverified'];
+export type EmailVerification = 'published_on_official_site' | 'published_in_author_profile' | 'listed_in_authoritative_directory' | 'syntax_valid' | 'domain_mx_present' | 'unverified';
+const VERIFICATIONS: readonly string[] = ['published_on_official_site', 'published_in_author_profile', 'listed_in_authoritative_directory', 'syntax_valid', 'domain_mx_present', 'unverified'];
 const INTENTS = ['explicit', 'strong_inferred', 'weak_inferred'] as const;
 
 export interface Touch {
@@ -578,16 +579,51 @@ export type FindContactsFor = (entries: string[]) => Promise<Array<{ entry: stri
  * website, or the organization its post or job ad names. Each address keeps the page it was read on and is marked published_on_official_site. A lead whose
  * post names no website of its own keeps its link as the way to reach them, and the result says why for each. Nothing is guessed.
  */
-export async function enrichLeads(input: unknown, find: FindContactsFor, store: LeadStore = browserLeadStore, clock: () => Date = () => new Date()): Promise<{ text: string; isError: boolean }> {
+export async function enrichLeads(
+  input: unknown,
+  find: FindContactsFor,
+  store: LeadStore = browserLeadStore,
+  clock: () => Date = () => new Date(),
+  authors?: (posts: AuthorPost[]) => Promise<Map<string, AuthorContact>>,
+): Promise<{ text: string; isError: boolean }> {
   const args = (input ?? {}) as Row;
   const today = dayOf(clock());
   const only = Array.isArray(args.only) ? new Set((args.only as unknown[]).map(String)) : null;
-  const picked = matching(await store.get(), { ...args, has_email: false }, today).filter(l => !l.emailBad && l.stage !== STOP && (l.website || l.url) && (!only || only.has((l.website || l.url)!)));
+  let picked = matching(await store.get(), { ...args, has_email: false }, today).filter(l => !l.emailBad && l.stage !== STOP && (l.website || l.url) && (!only || only.has((l.website || l.url)!)));
   if (!picked.length) return { text: 'leads enrich · no saved lead without an e-mail has a website or link to look at.', isError: false };
-  const entries = picked.map(l => (l.website || l.url)!);
-  const found = await find(entries);
-  const byEntry = new Map(found.map(f => [f.entry, f]));
   const now = clock().toISOString();
+  // A saved ask is first reached through its author: the e-mail in their public profile, else the website that profile links (author-contacts.ts).
+  // A lead that already got a website keeps it; the post page is read only for those the profile did not settle.
+  const post = (l: Lead): AuthorPost | null => (l.url && l.source && l.name && !l.website ? { source: l.source, author: l.name, url: l.url } : null);
+  const profiles = authors ? await authors(picked.map(post).filter((p): p is AuthorPost => !!p)).catch(() => new Map<string, AuthorContact>()) : new Map<string, AuthorContact>();
+  const profileOf = (l: Lead) => { const p = post(l); return p ? profiles.get(authorKey(p)) : undefined; };
+  let fromProfile = 0;
+  await inBook(async () => {
+    const all = await store.get();
+    for (const lead of picked) {
+      const c = profileOf(lead);
+      const current = all.find(l => l.id === lead.id);
+      if (!c || !current || current.email) continue;
+      if (c.emails[0]) {
+        current.email = c.emails[0];
+        current.emailSource = c.profile;
+        current.emailVerification = 'published_in_author_profile';
+        current.notes.push({ at: now, text: `e-mail the author published in their profile ${c.profile}` });
+        lead.email = current.email;
+        fromProfile++;
+      } else if (c.sites[0] && !current.website) {
+        current.website = c.sites[0];
+        lead.website = c.sites[0];
+        current.notes.push({ at: now, text: `website linked from the author's profile ${c.profile}` });
+      }
+      current.updatedAt = now;
+    }
+    await store.set(all);
+  });
+  picked = picked.filter(l => !l.email);
+  const entries = [...new Set(picked.map(l => (l.website || l.url)!))];
+  const found = entries.length ? await find(entries) : [];
+  const byEntry = new Map(found.map(f => [f.entry, f]));
   const reasons = new Map<string, number>();
   let emailed = 0;
   let sited = 0;
@@ -618,7 +654,7 @@ export async function enrichLeads(input: unknown, find: FindContactsFor, store: 
   const left = picked.length - emailed;
   return {
     text: [
-      `leads enrich · ${picked.length} leads looked at · ${emailed} now have a published e-mail · ${sited} got their own website · ${left} still without`,
+      `leads enrich · ${picked.length + fromProfile} leads looked at · ${emailed + fromProfile} now have a published e-mail${fromProfile ? ` (${fromProfile} from the author's own profile)` : ''} · ${sited} got their own website · ${left} still without`,
       ...[...reasons].map(([why, n]) => `- ${n}: ${why}`),
       left ? 'Those keep their link (or contact page) as the way to reach them.' : '',
     ].filter(Boolean).join('\n'),

@@ -19,6 +19,10 @@ import { LEADS_TOOL, csvSave, enrichLeads, manageLeads, browserLeadStore } from 
 import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
 import { BUSINESSES_TOOL, HIRING_TOOL, businessesIn, findBusinesses, findHiring, townsIn } from '@src/agent/prospects';
 import { HUNT_TOOL, huntLeads } from '@src/agent/hunt-job';
+import { RUN_CODE_TOOL } from '@src/agent/ptc';
+import { resilientFetch } from '@src/agent/source-health';
+import { authorContacts, type AuthorContact, type AuthorPost } from '@src/agent/author-contacts';
+import { sandboxRunner } from '@src/extension/program-runner';
 import { MEMORY_TOOL } from '@src/agent/memory';
 import { LIGHTHOUSE_TOOL } from '@src/agent/lighthouse-tool';
 import { runLighthouse } from './lighthouse';
@@ -2180,8 +2184,8 @@ export class RunManager {
           pointAt,
           vision: model.profile.vision, localScreenshots: !!canonical,
           agentTools: isWorker
-            ? [DELEGATE_TOOL, HUNT_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL] : []), ...PIPELINE_TOOLS]
-            : [DELEGATE_TOOL, HUNT_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL] : []), ...(canonical?.plugins ? [...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL] : []), ...PARALLEL_TOOLS],
+            ? [DELEGATE_TOOL, HUNT_TOOL, RUN_CODE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL] : []), ...PIPELINE_TOOLS]
+            : [DELEGATE_TOOL, HUNT_TOOL, RUN_CODE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL] : []), ...(canonical?.plugins ? [...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL] : []), ...PARALLEL_TOOLS],
         });
         const baseToolList = noSkills ? allTools.filter(t => !skillTool.has(t.name)) : allTools;
         // The picture tools (ocr, find_image, find_color, parse_screen) are in every run: any request may turn out to need them, and nothing should have to guess that first.
@@ -2222,7 +2226,8 @@ export class RunManager {
         const pluginCaller = repairingPluginCaller((name, body) => pluginRun(name, body), slug => [...appTools.values()].some(info => info.slug === slug && info.kind === 'write'));
         // Posts this run has already been shown, so a repeat search brings only new ones.
         const opportunitiesShown = new Set<string>();
-        const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>();
+        const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>(); const authorsRead = new Map<string, AuthorContact | null>();
+        const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => authorContacts(posts, async url => { if (!((url: string) => !isBlockedSite(url, this.permissions.blockedSites()))(url)) throw new Error('blocked'); return (await resilientFetch(url, { credentials: 'omit', signal: signal }, { timeoutMs: 15_000, attempts: 2 })).json(); }, 12, signal, authorsRead);
         // What this run already fetched; a new run starts empty, so every client hunt brings fresh results.
         const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
         const opportunityAnswers = new Map<string, unknown>();
@@ -2255,6 +2260,7 @@ export class RunManager {
               : ''),
           tools,
           fullTools,
+          programRunner: sandboxRunner,
           mode: () => this.#modes.get(conversationId) ?? conversation.mode,
           layer: canonical
             // Searches run in the person's own Chrome (in their tab when it is a start page), not on the server: the work is visible where they are looking.
@@ -2319,7 +2325,7 @@ export class RunManager {
             if (call.toolName === 'leads' && (call.input as { action?: unknown } | null)?.action === 'enrich') {
               // Contacts for every saved lead at once, read on this device from each lead's own site.
               const deps = contactDeps();
-              return enrichLeads(call.input, entries => contactsFor(entries, deps));
+              return enrichLeads(call.input, entries => contactsFor(entries, deps), undefined, undefined, posts => readAuthors(posts, signal));
             }
             if (call.toolName === 'leads') {
               const done = await manageLeads(call.input);
@@ -2329,7 +2335,7 @@ export class RunManager {
                 const only = (input.leads ?? []).filter(l => !l.email && (l.website || l.url)).map(l => String(l.website || l.url).trim());
                 if (only.length) {
                   const deps = contactDeps();
-                  const more = await enrichLeads({ action: 'enrich', only }, entries => contactsFor(entries, deps)).catch(() => null);
+                  const more = await enrichLeads({ action: 'enrich', only }, entries => contactsFor(entries, deps), undefined, undefined, posts => readAuthors(posts, signal)).catch(() => null);
                   if (more) return { ...done, text: `${done.text}\n\n${more.text}` };
                 }
               }
@@ -2365,6 +2371,7 @@ export class RunManager {
                 },
                 allowed: url => !isBlockedSite(url, this.permissions.blockedSites()),
                 wrap: text => session.wrap(text, { site: 'public posts and job boards' }),
+                authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
               };
             };
             if (call.toolName === 'find_opportunities') return findOpportunities(call.input, await opportunityDeps(opportunitiesSeen));
@@ -2377,6 +2384,7 @@ export class RunManager {
                 businesses: (place, kinds) => businessesIn(place, kinds, prospectDeps),
                 towns: region => townsIn(region, prospectDeps),
                 contacts: sites => contactsFor(sites, deps),
+                authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
                 posts: async (queries, offer, sinceDays) => {
                   // Every post the sources give for these words, read in pages until none is left, judged against the offer; buyers only.
                   const seen = new Map<string, unknown>();

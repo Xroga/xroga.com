@@ -50,6 +50,7 @@ const LABELS: Record<string, MessageKey> = {
   find_contacts: 'act.webSearch',
   find_businesses: 'act.webSearch',
   hunt_leads: 'act.webSearch',
+  run_code: 'act.webSearch',
   find_hiring: 'act.webSearch',
   leads: 'act.table',
   job_alerts: 'act.table',

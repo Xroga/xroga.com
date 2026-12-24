@@ -110,6 +110,7 @@ import { scriptConsoleSurface, validateConsoleArgs } from './command-surface-ada
 import type { ConsoleArgs } from './command-surface-adapter';
 import type { StallVerdict } from './progress-tracker';
 import type { ResolvedModel } from './run';
+import { CALLS_PER_MINUTE, CallScheduler, NOT_IN_PROGRAM, RUN_CODE, programText, type ProgramRunner } from './ptc';
 import { addedGuidance, LOAD_TOOLS, namedTools, PAGE_TOOLS, PAGE_VIEWS } from './tool-selection';
 import { allTools, DONE_TOOL, kindOf, PAGE_ACTIONS } from './tools';
 import type { AgentTool, ToolKind } from './tools';
@@ -247,6 +248,8 @@ export interface LoopOptions {
   tools: AgentTool[];
   /** The full tool list, when the run started with a smaller one; `load_tools`, or a call by name, brings a tool in from it. */
   fullTools?: AgentTool[];
+  /** Runs run_code programs (the extension's sandboxed page; tests use the direct runner). Without it run_code is not offered. */
+  programRunner?: ProgramRunner;
   /** The rules for painted (canvas) pages, kept out of the system prompt: sent once with the first result that meets a painted page. */
   canvasRules?: string;
   layer: LayerPort;
@@ -1407,6 +1410,8 @@ ${ledger}` : ''),
   #groundRefused = false;
   /** The count delivered when an early finish was last sent back (asked/delivered on done). */
   #countRefusedAt: number | undefined;
+  /** Finishes in a row, short of the count, that added nothing since the last one. */
+  #countStalls = 0;
   /** A partial finish with items delivered and 0 asked was already sent back once. */
   #zeroAskedRefused = false;
   /** The count the person's request asks for, read once by a separate call (0 when none or unreadable). */
@@ -1438,9 +1443,15 @@ ${ledger}` : ''),
     }
     // "failed" is held to it too: a live run ended "failed, 0 of 200" after two minutes while its finding tools had returned 1,900 recent posts (2026-12-23).
     if (Number.isFinite(asked) && Number.isFinite(delivered) && asked > 0 && delivered < asked) {
-      if (this.#countRefusedAt === undefined || delivered > this.#countRefusedAt) {
-        this.#countRefusedAt = delivered;
-        return { call, kind, isError: true, text: `Not finished: ${delivered} of the ${asked} asked for. Keep going without stopping: new kinds of places and new searches each round, many in one reply (several finding tools, delegate for many pages, workers for long work in a site), save as you go, then call done with the new count. If no source can give more, say why in a partial result.` };
+      // A round that added nothing is not the end by itself: a source that timed out or answered 504 once is often back a minute later, and other sources
+      // were not tried yet. The run ends short only after three rounds in a row added nothing (DeepSeek Harness's goal rule: blocked only after the same
+      // condition persists for 3 consecutive rounds, MIT, written here).
+      const grew = this.#countRefusedAt === undefined || delivered > this.#countRefusedAt;
+      this.#countStalls = grew ? 0 : this.#countStalls + 1;
+      if (grew || this.#countStalls < 3) {
+        this.#countRefusedAt = Math.max(delivered, this.#countRefusedAt ?? 0);
+        const stalled = grew ? '' : ` The last round added none (${this.#countStalls} of 3 such rounds before a short finish is accepted): change the approach, not just the wording. Retry a source that failed with a temporary error (504, timeout, busy), and try sources not used yet (other sites, communities, directories, other towns or kinds). run_code can loop over many queries or places in one turn and retry failures itself.`;
+        return { call, kind, isError: true, text: `Not finished: ${delivered} of the ${asked} asked for.${stalled} Keep going without stopping: new kinds of places and new searches each round, many in one reply (several finding tools, delegate for many pages, workers for long work in a site), save as you go, then call done with the new count. If no source can give more, say why in a partial result.` };
       }
       // The last round added nothing: the run may end, as partial with the real count, after the same checks as any other finish.
       outcomeArg = 'partial';
@@ -1912,6 +1923,8 @@ ${ledger}` : ''),
     // and the plan on screen is from before it, so the model is told to redo it if the task changed.
     this.#requestText = this.#askedText = texts.join('\n');
     this.#targetCount = undefined;
+    this.#countRefusedAt = undefined;
+    this.#countStalls = 0;
     this.#intent = undefined;
     if (this.#plan.snapshot().milestones.length)
       await this.writer.appNote('The plan shown was made before this message. If the message changes or replaces the task, call plan again with the steps for what is asked now; otherwise continue it.');
@@ -2684,6 +2697,56 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
    * batch is never a way around any of them. The batch call itself was journaled before dispatch, so a crash in the middle is fenced on recovery as
    * an uncertain write, exactly as one call is. The model gets one result: the trail of what ran and the last step's result.
    */
+  /**
+   * run_code: the program runs in the runner; each tools.x(...) it makes comes back here and takes the ordinary path of a call (#execute: gate,
+   * permissions, approvals, journal, panel row), reads side by side and changes alone in order. Nested results are not added to the conversation: the
+   * model reads only what the program printed.
+   */
+  async #runCode(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
+    const runner = this.options.programRunner;
+    if (!runner) return { call, kind, isError: true, text: 'error: run_code is not available in this run. Nothing was done.' };
+    const code = typeof args.code === 'string' ? args.code : '';
+    const names = [...new Set([...this.options.tools.map(t => t.name), ...(this.options.fullTools ?? []).map(t => t.name)])].filter(n => !NOT_IN_PROGRAM.has(n));
+    const scheduler = new CallScheduler();
+    let n = 0;
+    let failed = 0;
+    const minute: number[] = [];
+    const stop = new AbortController();
+    const signal = AbortSignal.any([this.options.signal, stop.signal]);
+    const nested = async (name: string, input: unknown): Promise<unknown> => {
+      const now = Date.now();
+      while (minute.length && now - minute[0]! > 60_000) minute.shift();
+      minute.push(now);
+      if (minute.length > CALLS_PER_MINUTE) {
+        stop.abort();
+        throw new Error(`more than ${CALLS_PER_MINUTE} tool calls in a minute: the program looks like an endless loop and was stopped. Check its loop ends.`);
+      }
+      const sub: ToolCallRequest = { toolCallId: `${call.toolCallId}:ptc:${++n}`, toolName: name, input: (input && typeof input === 'object' ? input : {}) as Record<string, unknown> };
+      const read = kindOf(name, sub.input as Record<string, unknown>) === 'read';
+      const o = await scheduler.run(read, () => this.#execute(sub));
+      await this.#recordNested(o);
+      if (o.isError) {
+        failed++;
+        throw new Error(`${name}: ${o.text.slice(0, 2000)}`);
+      }
+      return { text: o.text, ...(o.result?.data !== undefined ? { data: o.result.data } : {}) };
+    };
+    const result = await runner({ code, tools: names, call: nested, signal });
+    return { call, kind, text: programText(result, n, failed), isError: !!result.error && !result.output.trim() };
+  }
+
+  /** What #record keeps of a call made inside a program, without adding its result to the conversation (only the program's output goes there). */
+  async #recordNested(outcome: CallOutcome): Promise<void> {
+    if (outcome.skipped) return;
+    this.#workCalls++;
+    this.#coach.note(outcome.isError);
+    this.#toolsUsed.add(outcome.call.toolName);
+    if (!outcome.isError && typeof outcome.text === 'string' && kindOf(outcome.call.toolName, (outcome.call.input ?? {}) as Record<string, unknown>) === 'read')
+      this.#readText = `${this.#readText}\n${outcome.text.toLowerCase()}`.slice(-600_000);
+    if (!outcome.isError && (outcome.call.toolName === 'navigate' || outcome.call.toolName === 'tabs' || outcome.result?.receipt?.navigation)) this.#loadSeq++;
+    this.options.emit({ type: 'tool_execution_end', messageId: this.#replyId, row: this.#row(outcome.call, outcome.isError ? 'failed' : 'done', outcome) });
+  }
+
   async #runBatchTool(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const { emit, signal, layer } = this.options;
     let steps = args.steps as Step[] | undefined;
@@ -3742,6 +3805,8 @@ If the file was not found, tell the person you could not find it: they did not a
           outcome = { call, kind, text: 'error: text recognition failed (' + (error instanceof Error ? error.message : String(error)).slice(0, 200) + '). Read the picture with a screenshot instead.', isError: true };
         }
       }
+    } else if (call.toolName === RUN_CODE) {
+      outcome = await this.#runCode(call, kind, args);
     } else if (call.toolName === 'batch') {
       outcome = await this.#runBatchTool(call, kind, args);
     } else if (call.toolName === 'find_skill' || call.toolName === 'read_skill') {

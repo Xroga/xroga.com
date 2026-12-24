@@ -130,6 +130,20 @@ export function readHtml(html: string, page: URL): PageFacts {
     if (d) em.set(d.toLowerCase(), true);
   }
 
+  // Addresses a page publishes outside its visible text (the way of Sellbird's emails_on_page, AGPL, written here): schema.org data in a script
+  // ("email": "..."), and the local part and domain split across two attributes of a mail link or a mail-classed element (data-user + data-domain,
+  // data-front + data-back), which WordPress team plugins emit.
+  for (const block of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi))
+    for (const m of block[1]!.matchAll(/"email"\s*:\s*"(?:mailto:)?([^"\s]+@[^"\s]+)"/gi)) if (!junkEmail(m[1]!)) em.set(decodeEntities(m[1]!).toLowerCase(), true);
+  for (const tag of html.matchAll(/<[a-z][^>]*\bdata-[a-z-]+\s*=[^>]*>/gi)) {
+    const raw = tag[0];
+    if (!/^<a\b/i.test(raw) && !/\b(?:class|id|title|aria-label)\s*=\s*["'][^"']*mail/i.test(raw)) continue;
+    const attrs = new Map([...raw.matchAll(/\b(data-[a-z-]+)\s*=\s*["']([^"']*)["']/gi)].map(m => [m[1]!.toLowerCase(), m[2]!] as const));
+    const local = attrs.get('data-user') ?? attrs.get('data-front') ?? attrs.get('data-mailbox');
+    const domain = attrs.get('data-domain') ?? attrs.get('data-back');
+    if (local && domain && /^[a-z0-9._%+-]+$/i.test(local) && /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(domain)) em.set(`${local}@${domain}`.toLowerCase(), true);
+  }
+
   const social = new Map<string, string[]>();
   const links: string[] = [];
   let anchors = 0;

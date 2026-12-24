@@ -342,7 +342,7 @@ describe('a short finish that hides the count', () => {
   it('takes the count from the request itself, not the one the agent states', async () => {
     const d = (asked: number, delivered: number, id: string) => ({ toolCalls: [call('done', { outcome: 'partial', summary: `${delivered} clients`, asked, delivered }, id)] });
     // The second reply answers the separate count read of the request.
-    const { end, texts } = await run([d(1, 51, 'd1'), { text: '200' }, d(1, 51, 'd2')], new FakeLayer());
+    const { end, texts } = await run([d(1, 51, 'd1'), { text: '200' }, d(1, 51, 'd2'), d(1, 51, 'd3'), d(1, 51, 'd4')], new FakeLayer());
     expect(texts.d1).toContain('Not finished: 51 of the 200');
     expect(end.outcome).toBe('partial');
   });
@@ -360,7 +360,7 @@ describe('a short finish that hides the count', () => {
 
   it('holds a success claim short of the requested count to it, then ends it as partial', async () => {
     const d = (id: string) => ({ toolCalls: [call('done', { outcome: 'success', summary: '44 leads', asked: 44, delivered: 44 }, id)] });
-    const { end, texts } = await run([d('d1'), { text: '200' }, d('d2')], new FakeLayer());
+    const { end, texts } = await run([d('d1'), { text: '200' }, d('d2'), d('d3'), d('d4')], new FakeLayer());
     expect(texts.d1).toContain('Not finished: 44 of the 200');
     expect(end.outcome).toBe('partial');
   });

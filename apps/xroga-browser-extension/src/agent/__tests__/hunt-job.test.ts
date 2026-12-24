@@ -44,4 +44,26 @@ describe('hunt_leads', () => {
     await huntLeads({ target: 1, queries: ['need a website'] }, d);
     expect(d.saved[0]).toMatchObject({ email: 'owner@cafe.test', intent: 'explicit', publishedAt: '2026-12-22' });
   });
+
+  it('reaches an ask with no address through its author\'s profile: the bio e-mail, else the site the bio links', async () => {
+    const posts = [
+      { source: 'hackernews', title: 'Looking for a web developer', text: 'We need a new site', url: 'https://news.ycombinator.com/item?id=1', author: 'jane', posted: '2026-12-20' },
+      { source: 'bluesky', title: '', text: 'need google ads help', url: 'https://bsky.app/profile/bob/post/2', author: 'bob', posted: '2026-12-21' },
+      { source: 'reddit', title: 'anyone build shopify stores?', text: 'dm me', url: 'https://reddit.com/r/x/3', author: 'quiet', posted: '2026-12-22' },
+    ];
+    const d = deps({
+      posts: async () => posts,
+      authors: async () => new Map([
+        ['hackernews:jane', { profile: 'https://news.ycombinator.com/user?id=jane', emails: ['jane@acme.test'], sites: [] }],
+        ['bluesky:bob', { profile: 'https://bsky.app/profile/bob', emails: [], sites: ['https://bobshop-2.test'] }],
+      ]),
+      contacts: async sites => sites.map(s => ({ entry: s, site: s, emails: s.includes('bobshop') ? ['hello@bobshop-2.test'] : [], phones: [], read: [`${s}/contact`] })),
+    });
+    const out = await huntLeads({ target: 3, queries: ['need a website'], onlyAsking: true }, d);
+    const by = (n: string) => d.saved.find(l => l.name === n);
+    expect(by('jane')).toMatchObject({ email: 'jane@acme.test', emailSource: 'https://news.ycombinator.com/user?id=jane', intent: 'explicit' });
+    expect(by('bob')).toMatchObject({ email: 'hello@bobshop-2.test', website: 'https://bobshop-2.test', emailSource: 'https://bobshop-2.test/contact' });
+    expect(by('quiet')).toMatchObject({ route: expect.stringMatching(/reply under the post or send a chat message to u\/quiet/) });
+    expect(out.text).toMatch(/of 3 authors whose posts held no address, 1 had one in their profile bio and 1 on a website their profile links/);
+  });
 });

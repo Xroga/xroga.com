@@ -2,6 +2,7 @@
 // call. No key, no page loads, no clicks. The source adapters follow the ones in VladUZH/harken (MIT) and
 // Paul-Taiwo/openlisten (MIT), written here for the browser; the job-board sources follow those projects' public endpoints.
 // It only reads. Which of the results is a real prospect is the model's judgement, not a word list's.
+import { authorKey, type AuthorContact, type AuthorPost } from './author-contacts';
 import type { AgentTool } from './tools';
 
 import type { Judged, PostForJudge } from './intent-judge';
@@ -416,6 +417,8 @@ export interface OpportunityDeps {
   refused?: Map<string, string>;
   /** What each source has given over past hunts on this device, read before and added to after each search (see SourceStats). */
   stats?: { read(): Promise<SourceStats>; write(next: SourceStats): Promise<void> };
+  /** The public profiles of post authors whose posts hold no address: the e-mails and sites each author published there (author-contacts.ts). */
+  authors?: (posts: AuthorPost[]) => Promise<Map<string, AuthorContact>>;
   /** Buyer intent for many posts at once against what the person sells (see intent-judge.ts); without it posts are only ranked by their words. */
   judge?: (offer: string, posts: PostForJudge[]) => Promise<Array<Judged | null>>;
   /** Told what the search has done so far, as each source answers and as posts are judged. */
@@ -533,6 +536,19 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   // Each source's posts are judged as soon as that source answers, while slower sources are still being read: a search used to wait for the slowest source
   // (UK tenders, about 12 s) and only then start judging (about 13 s more for 200 posts), measured 2026-12-24. Verdicts are kept by address and reused below.
   const offer = str(args.offer).trim() || (deps.request ?? '').trim();
+  // Which posts go on to the buyer judge. A source's own search already matched each post to the query: with a judge reading every post against the offer,
+  // the judge decides; without one, most of the query's words are needed. Judged by most of the query's words, 2,020 of a hunt's posts were dropped unread because the buyers said it differently
+  // ("someone to make a site for my bakery" against "need a website built for my business"), live run 2026-12-24.
+  const judging = !!(offer && deps.judge);
+  const closeEnough = (o: Opportunity & { query: string }, weight?: (word: string) => number): { score: number; at: number } | null => {
+    const head = o.tags ? `${o.title} ${o.tags}` : o.title;
+    const byQuery = closeness(head, o.text, o.query, weight);
+    if (!judging) return byQuery.score >= (sourceOf(o.source).clients ? A_WORD : CLOSE_ENOUGH) ? byQuery : null;
+    // A post a site's own search returned is the judge's to decide, however it is worded. A feed returns everything it holds, so its posts need a word of the
+    // query or the offer first.
+    const best = [byQuery, closeness(head, o.text, offer, weight)].sort((x, y) => y.score - x.score)[0]!;
+    return (o as Opportunity & { fromFeed?: boolean }).fromFeed && best.score < A_WORD ? null : best;
+  };
   const early = new Map<string, Promise<Judged | null>>();
   const earlySame = new Set<string>();
   const judgeEarly = (posts: Opportunity[]): void => {
@@ -543,7 +559,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
       if (early.has(o.url) || deps.shown?.has(o.url)) return false;
       const same = `${o.author ?? ''} ${(o.text || o.title).slice(0, 160)}`.toLowerCase();
       if (earlySame.has(same)) return false;
-      const ok = closeness(o.tags ? `${o.title} ${o.tags}` : o.title, o.text, (o as Opportunity & { query: string }).query).score >= (sourceOf(o.source).clients ? A_WORD : CLOSE_ENOUGH);
+      const ok = !!closeEnough(o as Opportunity & { query: string });
       if (ok) earlySame.add(same);
       return ok;
     });
@@ -605,7 +621,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     ...feeds.map(async address => {
       try {
         const posts = await readFeed(address, get, deps);
-        return posts.filter(o => !o.posted || o.posted >= since.toISOString().slice(0, 10)).flatMap(o => queries.map(query => ({ ...o, query })));
+        return posts.filter(o => !o.posted || o.posted >= since.toISOString().slice(0, 10)).flatMap(o => queries.map(query => ({ ...o, query, fromFeed: true })));
       } catch (error) {
         failed.set(address, error instanceof Error ? error.message : 'no answer');
         return [];
@@ -625,8 +641,8 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   let copies = 0;
   const unique = candidates
     .flatMap(o => {
-      const { score, at } = closeness(o.tags ? `${o.title} ${o.tags}` : o.title, o.text, o.query, weight);
-      if (score >= (sourceOf(o.source).clients ? A_WORD : CLOSE_ENOUGH)) return [{ ...o, score, at }];
+      const hit = closeEnough(o, weight);
+      if (hit) return [{ ...o, score: hit.score, at: hit.at }];
       weak++;
       return [];
     })
@@ -643,7 +659,16 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
       return true;
     });
   // withEmail keeps only posts that carry an address, so a hunt that needs emails sees all of those at once instead of a page of mostly addressless posts.
-  const reachable = args.withEmail === true ? unique.filter(o => (o.text.match(EMAIL)?.length ?? 0) > 0) : unique;
+  // A post with no address in it is not the end: its author's public profile often holds their e-mail or their website. Those are read now (once per
+  // author per task), so the address the author published counts like one in the post, with the profile as its source.
+  const profiles = deps.authors
+    ? await deps.authors(unique.filter(o => o.author && !(o.text.match(EMAIL)?.length))).catch(() => new Map<string, AuthorContact>())
+    : new Map<string, AuthorContact>();
+  for (const o of unique) {
+    const c = profiles.get(authorKey(o));
+    if (c) (o as Opportunity & { profile?: AuthorContact }).profile = c;
+  }
+  const reachable = args.withEmail === true ? unique.filter(o => (o.text.match(EMAIL)?.length ?? 0) > 0 || !!profiles.get(authorKey(o))?.emails.length) : unique;
   let fresh: Array<(typeof reachable)[number] & { judged?: Judged | null }> = deps.shown ? reachable.filter(o => !deps.shown!.has(o.url)) : reachable;
   // offer: every new post is judged for buyer intent against what the person sells. Buyers come first, by intent; sellers, closed and unrelated posts are set
   // aside and counted by kind, so a hunt that read 800 posts knows why each was kept or dropped.
@@ -733,7 +758,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   return { text: `${head.join('\n')}\n${deps.wrap(lines.join('\n'))}\n${end}`, isError: false };
 }
 
-type Shown = Opportunity & { at: number; score: number; judged?: Judged | null };
+type Shown = Opportunity & { at: number; score: number; judged?: Judged | null; profile?: AuthorContact };
 
 /** The posts as the model reads them, best first, until the result is full; the shown ones are marked as shown for the task. */
 function renderPosts(all: Shown[], brief: boolean, deps: OpportunityDeps): { lines: string[]; shown: number } {
@@ -747,7 +772,13 @@ function renderPosts(all: Shown[], brief: boolean, deps: OpportunityDeps): { lin
       `${shown + 1}. [${o.source}${o.posted ? ` · ${o.posted}` : ''}${o.author ? ` · ${o.author}` : ''}] ${o.title}`.trim(),
       ...(o.judged ? [`   intent ${o.judged.intent} · ${o.judged.kind.replace(/_/g, ' ')}: ${o.judged.reason}`] : []),
       `   ${o.url}`,
-      ...(emails.length ? [`   emails: ${emails.join(', ')}`] : sourceOf(o.source).reach ? [`   contact: ${sourceOf(o.source).reach}`] : []),
+      ...(emails.length
+        ? [`   emails: ${emails.join(', ')}`]
+        : o.profile?.emails.length
+          ? [`   emails: ${o.profile.emails.slice(0, 3).join(', ')} (published in the author's profile ${o.profile.profile})`]
+          : o.profile?.sites.length
+            ? [`   author's own site (from their profile ${o.profile.profile}): ${o.profile.sites.join(', ')} — find_contacts reads its published address`]
+            : sourceOf(o.source).reach ? [`   contact: ${sourceOf(o.source).reach}`] : []),
       // A long post is shown around the words that matched.
       ...(o.text && !brief ? [`   ${o.text.slice(Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)), Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)) + TEXT_CHARS)}`] : []),
     ].join('\n');

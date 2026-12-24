@@ -602,8 +602,45 @@ async function mediaWork(url: string, action: string, o: { from: number; seconds
   }
 }
 
+// run_code programs: each runs in its own sandboxed frame (ptc-sandbox.html); its tool calls are relayed to the worker (target ptc-host) and the
+// answers posted back. Removing the frame stops the program.
+const programs = new Map<string, { frame: HTMLIFrameElement; finish: (r: { output: string; error?: string }) => void }>();
+
+function runProgram(id: string, code: string, tools: string[], reply: (r: unknown) => void): void {
+  const frame = document.createElement('iframe');
+  frame.src = chrome.runtime.getURL('ptc.html');
+  frame.style.display = 'none';
+  const finish = (r: { output: string; error?: string }) => {
+    if (!programs.delete(id)) return;
+    window.removeEventListener('message', onMessage);
+    frame.remove();
+    reply(r);
+  };
+  const onMessage = async (event: MessageEvent) => {
+    if (event.source !== frame.contentWindow) return;
+    const data = event.data as { type?: string; seq?: number; name?: string; args?: unknown; output?: string; error?: string };
+    if (data.type === 'ready') frame.contentWindow!.postMessage({ type: 'run', code, tools }, '*');
+    else if (data.type === 'call') {
+      const answer = (await chrome.runtime.sendMessage({ target: 'ptc-host', id, name: data.name, args: data.args }).catch((e: unknown) => ({ ok: false, error: String(e) }))) as { ok: boolean; value?: unknown; error?: string } | undefined;
+      frame.contentWindow?.postMessage({ type: 'result', seq: data.seq, ok: !!answer?.ok, value: answer?.value, error: answer?.error ?? 'no answer from the agent' }, '*');
+    } else if (data.type === 'done') finish({ output: String(data.output ?? ''), ...(data.error ? { error: data.error } : {}) });
+  };
+  window.addEventListener('message', onMessage);
+  programs.set(id, { frame, finish });
+  document.body.appendChild(frame);
+}
+
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
   if (message?.target !== 'offscreen') return;
+  if (message.type === 'ptc-run') {
+    runProgram(String(message.id), String(message.code), (message.tools as string[]) ?? [], reply);
+    return true;
+  }
+  if (message.type === 'ptc-stop') {
+    programs.get(String(message.id))?.finish({ output: '', error: 'stopped' });
+    reply({ ok: true });
+    return;
+  }
   if (message.type === 'record-begin') {
     void import('@src/extension/record-render').then(m => m.recordBegin(String(message.id)));
     reply({ ok: true });

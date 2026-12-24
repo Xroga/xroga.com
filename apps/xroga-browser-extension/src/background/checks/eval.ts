@@ -38,10 +38,14 @@ import { MAKE_DOCUMENT_TOOL } from '@src/agent/document-tool';
 import { DELEGATE_TOOL, parseJobs, readJsonInTab, runSubagents } from '@src/agent/subagents';
 import { CONTACTS_TOOL, contactsFor, findContacts } from '@src/agent/contacts';
 import { fetchHtml } from '@src/agent/contact-fast';
-import { LEADS_TOOL, manageLeads, browserLeadStore } from '@src/agent/leads';
+import { LEADS_TOOL, enrichLeads, manageLeads, browserLeadStore } from '@src/agent/leads';
 import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
 import { BUSINESSES_TOOL, HIRING_TOOL, businessesIn, findBusinesses, findHiring, townsIn } from '@src/agent/prospects';
 import { HUNT_TOOL, huntLeads } from '@src/agent/hunt-job';
+import { RUN_CODE_TOOL } from '@src/agent/ptc';
+import { resilientFetch } from '@src/agent/source-health';
+import { authorContacts, type AuthorContact, type AuthorPost } from '@src/agent/author-contacts';
+import { sandboxRunner } from '@src/extension/program-runner';
 import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
 import type { SourceStats } from '@src/agent/opportunities';
 import { judgeIntent } from '@src/agent/intent-judge';
@@ -239,12 +243,13 @@ async function runOne(
       : {},
   );
   // `product`: the whole catalogue the product offers, so its size and the on-demand loading are measured as a person meets them.
-  const listed = args.catalogue === 'product' ? toolsForRun({ vision: profile.vision, pointAt: true, agentTools: [DELEGATE_TOOL, HUNT_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL, ...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL, ...PARALLEL_TOOLS] as never }) : undefined;
+  const listed = args.catalogue === 'product' ? toolsForRun({ vision: profile.vision, pointAt: true, agentTools: [DELEGATE_TOOL, HUNT_TOOL, RUN_CODE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL, ...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL, ...PARALLEL_TOOLS] as never }) : undefined;
   const all = listed ? [...listed, ...ON_DEMAND_TOOLS.filter(t => !listed.some(have => have.name === t.name))].filter(t => t.name !== 'http_get') // needs the panel's server connection, which this harness has not
     : toolsForRun({ disabled: args.tools === 'short' ? SHORT_TOOLS_OFF : [], vision: profile.vision, pointAt: true, agentTools: args.batch === false ? [PLAN_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] : [PLAN_TOOL, BATCH_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] });
   const { tools, full } = args.deferTools === false ? { tools: all, full: undefined } : startingTools(all, task.task);
   const opportunitiesShown = new Set<string>();
-  const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>();
+  const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>(); const authorsRead = new Map<string, AuthorContact | null>();
+        const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => authorContacts(posts, async url => {return (await resilientFetch(url, { credentials: 'omit', signal: signal }, { timeoutMs: 15_000, attempts: 2 })).json(); }, 12, signal, authorsRead);
   let evalSourceStats: SourceStats = {};
   const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
   const opportunityAnswers = new Map<string, unknown>();
@@ -277,6 +282,7 @@ async function runOne(
     system: args.guidance === 'lean' ? LEAN_PROMPT : agentSystemPrompt({ tools: tools.map(t => t.name) }),
     tools,
     fullTools: full,
+    programRunner: sandboxRunner,
     layer: layerPort(session),
     leadBook: async () => {
       const since = Date.parse((await getConversation(conversation.id))?.createdAt ?? '') || 0;
@@ -284,6 +290,8 @@ async function runOne(
     },
     agentTool: async (call, signal, progress) => {
       if (call.toolName === 'job_alerts') return jobAlerts(call.input);
+      if (call.toolName === 'leads' && (call.input as { action?: unknown } | null)?.action === 'enrich')
+        return enrichLeads(call.input, entries => contactsFor(entries, { layer: layerPort(session), signal, fetchHtml }), undefined, undefined, posts => readAuthors(posts, signal));
       if (call.toolName === 'leads') return manageLeads(call.input);
       if (call.toolName === 'outreach') return manageOutreach(call.input);
       if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session), signal, fetchHtml });
@@ -293,6 +301,7 @@ async function runOne(
           signal,
           shown: opportunitiesShown,
           waiting: opportunitiesWaiting, seen,
+          authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
           kept: opportunityAnswers,
           refused: sourcesRefused,
           inTab: (url: string) => readJsonInTab(layerPort(session), url, signal),
@@ -310,6 +319,7 @@ async function runOne(
           businesses: (place, kinds) => businessesIn(place, kinds, pd),
           towns: region => townsIn(region, pd),
           contacts: sites => contactsFor(sites, { layer: layerPort(session), signal, fetchHtml }),
+          authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
           posts: async (queries, offer, sinceDays) => {
             const seen = new Map<string, unknown>();
             const od = oppDeps(seen);

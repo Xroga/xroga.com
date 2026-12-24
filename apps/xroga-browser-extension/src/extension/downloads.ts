@@ -20,8 +20,8 @@ export async function ensureOffscreen(): Promise<void> {
   if (contexts.length) return;
   await chrome.offscreen.createDocument({
     url: OFFSCREEN,
-    reasons: [chrome.offscreen.Reason.BLOBS, chrome.offscreen.Reason.WORKERS],
-    justification: 'Make blob URLs for files the agent saves, and run the on-device text recognition worker',
+    reasons: [chrome.offscreen.Reason.BLOBS, chrome.offscreen.Reason.WORKERS, chrome.offscreen.Reason.IFRAME_SCRIPTING],
+    justification: 'Make blob URLs for files the agent saves, run the on-device text recognition worker, and run agent programs in a sandboxed frame',
   });
 }
 

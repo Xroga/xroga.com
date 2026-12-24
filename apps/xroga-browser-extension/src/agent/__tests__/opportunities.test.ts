@@ -131,4 +131,12 @@ describe('find_opportunities', () => {
     expect((await run({ queries: [] })).isError).toBe(true);
     expect(plain('<a>R&amp;D</a>&#39;s')).toBe("R&D 's");
   });
+
+  it('shows the e-mail an author published in their profile for a post that holds none, and lets withEmail keep it', async () => {
+    const authors = vi.fn(async (posts: Array<{ source: string; author?: string }>) =>
+      new Map(posts.filter(p => p.author === 'bo').map(p => [`${p.source}:bo`, { profile: 'https://news.ycombinator.com/user?id=bo', emails: ['bo@shop.example'], sites: [] }])));
+    const out = await run({ queries: ['web designer'], sources: ['hackernews'], withEmail: true }, { authors });
+    expect(authors).toHaveBeenCalled();
+    expect(out.text).toContain("bo@shop.example (published in the author's profile https://news.ycombinator.com/user?id=bo)");
+  });
 });
