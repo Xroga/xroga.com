@@ -1834,6 +1834,10 @@ function Read-Job($job) {
       if ($code -and $text -match '(?i)out of memory|MemoryError|bad_alloc|OutOfMemoryException|cannot allocate memory|malloc of size \d+ failed|insufficient memory') { $notes += "Memory ran out: this held up to $peak MB, and $($m[0]) of $($m[1]) MB are free now. Do the same work with less of it held at once (smaller pieces, tiles or fewer workers), and the finished result at full quality." }
     }
     try { $said = Get-ServerNote $job $text; if ($said) { $notes += $said } } catch {}
+    # A test that failed left its server and its hidden browser running, three times over (live run 2026-12-24).
+    if ($code) {
+      try { $behind = @(Get-Behind $job); if ($behind.Count) { $notes += "It ended with an error and left running what it had started: $($behind -join ', '). If nothing needs them, end them with kill {id:$($job.id)} beside your next step." } } catch {}
+    }
   }
   if ($job.sandbox) { $why = Get-SandboxWhy $text $job.network; if ($why) { $notes += $why } }
   if ($notes.Count) { $answer.note = $notes -join ' ' }
@@ -1892,6 +1896,14 @@ function Get-LeftOpen($job) {
   $alive = @($rows | ForEach-Object { [int]$_.ProcessId }) + $shell
   $left = @($rows | Where-Object { $alive -notcontains [int]$_.ParentProcessId } | ForEach-Object { $_.Name } | Sort-Object -Unique)
   if ($left.Count) { return $left }
+}
+
+# The programs a command that has ended started and that are still running.
+function Get-Behind($job) {
+  $ids = @([Xroga.Mouse]::JobPrograms($job.group) | Where-Object { $_ -ne $job.process.Id })
+  if (-not $ids.Count) { return }
+  $alive = @(Get-Process -Id $ids -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -ne 'conhost' })
+  $alive | Group-Object ProcessName | ForEach-Object { if ($_.Count -gt 1) { "$($_.Name) ($($_.Count))" } else { $_.Name } }
 }
 
 # What a sandbox refused reads like any other error, so it is said what it was and what to do next (idea: Fence's monitor).
@@ -2904,6 +2916,8 @@ function Invoke-Work([string]$op, $a) {
       $job = $state.jobs[[int]$a.id]
       if (-not $job) { throw 'Only commands started by Xroga can be stopped here.' }
       if (-not $job.process.HasExited) { Stop-Tree $job.process.Id; $null = $job.process.WaitForExit(5000) }
+      # Also what it started and left behind when it ended by itself.
+      if ($job.group) { foreach ($id in [Xroga.Mouse]::JobPrograms($job.group)) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue } }
       return Read-Job $job
     }
     'windows' { return @{ windows = @(Get-Windows | ForEach-Object { @{ title = $_.title; processId = $_.processId } }) } }

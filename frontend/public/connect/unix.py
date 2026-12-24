@@ -599,6 +599,20 @@ def left_open(job):
     return sorted({name for pid, parent, _, name in rows if pid != shell and parent not in alive}) or None
 
 
+def behind(job):
+    """The programs a command that has ended started and that are still running."""
+    if job.get('boxed') or job.get('clean'):
+        return []
+    names = []
+    for line in subprocess.run(['ps', '-axo', 'pgid=,stat=,comm='], capture_output=True, text=True, timeout=20).stdout.splitlines():
+        part = line.split(None, 2)
+        if len(part) == 3 and part[0] == str(job['process'].pid) and not part[1].startswith('Z'):
+            names.append(os.path.basename(part[2]))
+    # Once empty it stays so: later its number may belong to somebody else's programs.
+    job['clean'] = not names
+    return ['%s (%d)' % (name, names.count(name)) if names.count(name) > 1 else name for name in sorted(set(names))]
+
+
 def read_job(job):
     text = b''
     for name in (job['out'], job['err']):
@@ -634,6 +648,12 @@ def read_job(job):
     if not job.get('boxed'):
         with contextlib.suppress(Exception):
             notes.append(server_note(job, said))
+    if code and not job.get('stopped'):
+        # A test that failed left its server and its hidden browser running, three times over (live run 2026-12-24).
+        with contextlib.suppress(Exception):
+            left = behind(job)
+            if left:
+                notes.append('It ended with an error and left running what it had started: %s. If nothing needs them, end them with kill {id:%d} beside your next step.' % (', '.join(left), job['id']))
     why = job.get('boxed') and sandbox_why(said, job.get('network'))
     notes = [note for note in notes + [why] if note]
     if notes:
@@ -754,6 +774,10 @@ def stop_tree(job):
         except OSError:
             pass
         job['process'].wait()
+    elif behind(job):
+        # What it started and left behind when it ended by itself. While one of them lives, the group's number is not given out again.
+        with contextlib.suppress(OSError):
+            os.killpg(job['process'].pid, signal.SIGKILL)
 
 
 def job_of(a):
