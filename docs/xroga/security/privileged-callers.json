@@ -5648,43 +5648,43 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "5754104756a08f0827f7"
+        "id": "1e38c8653f63043e783b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "4d523eeae1fb312a24f8"
+        "id": "230137950f4e55ac4be9"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "5bc49c1fe756119361d1"
+        "id": "20ae107647a008554581"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "a140360e7eaa159bc88d"
+        "id": "edb7e820aaccbbddf50a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "7ad056f62ea9cdcbba47"
+        "id": "295b8101b1cdb64fb7e8"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "4e2b49777a1ffc84fca3"
+        "id": "fd1b6ffadd0893c01855"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "03571191f8e6741b513c"
+        "id": "392494885fbdb5f01dba"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c2c250d5e5f10e4a8e0a"
+        "id": "eb2e9e2d6747c59220e7"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "bd5662926cdcafc8e819"
+        "id": "5764fef5ad18a66712de"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6ba88ab684170969cad2"
+        "id": "344a1b76b8b9b3314b10"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7640,43 +7640,43 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "5754104756a08f0827f7"
+        "id": "1e38c8653f63043e783b"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "4d523eeae1fb312a24f8"
+        "id": "230137950f4e55ac4be9"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "5bc49c1fe756119361d1"
+        "id": "20ae107647a008554581"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "a140360e7eaa159bc88d"
+        "id": "edb7e820aaccbbddf50a"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "7ad056f62ea9cdcbba47"
+        "id": "295b8101b1cdb64fb7e8"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "4e2b49777a1ffc84fca3"
+        "id": "fd1b6ffadd0893c01855"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "03571191f8e6741b513c"
+        "id": "392494885fbdb5f01dba"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "c2c250d5e5f10e4a8e0a"
+        "id": "eb2e9e2d6747c59220e7"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "bd5662926cdcafc8e819"
+        "id": "5764fef5ad18a66712de"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "6ba88ab684170969cad2"
+        "id": "344a1b76b8b9b3314b10"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -24917,114 +24917,114 @@
       }
     },
     {
-      "id": "5754104756a08f0827f7",
+      "id": "1e38c8653f63043e783b",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 298,
+      "line": 420,
       "enclosing": "buildCustomApiRequest",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "329f279ddde59edee4fff233f57c6d0e560b1ff1c1807d977ac27cb27c0f52ac"
+      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
     },
     {
-      "id": "4d523eeae1fb312a24f8",
+      "id": "230137950f4e55ac4be9",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 300,
+      "line": 422,
       "enclosing": "buildCustomApiRequest",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "329f279ddde59edee4fff233f57c6d0e560b1ff1c1807d977ac27cb27c0f52ac"
+      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
     },
     {
-      "id": "5bc49c1fe756119361d1",
+      "id": "20ae107647a008554581",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 301,
+      "line": 423,
       "enclosing": "buildCustomApiRequest",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "329f279ddde59edee4fff233f57c6d0e560b1ff1c1807d977ac27cb27c0f52ac"
+      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
     },
     {
-      "id": "a140360e7eaa159bc88d",
+      "id": "edb7e820aaccbbddf50a",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 315,
+      "line": 437,
       "enclosing": "applyCustomApiAuth",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "329f279ddde59edee4fff233f57c6d0e560b1ff1c1807d977ac27cb27c0f52ac"
+      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
     },
     {
-      "id": "7ad056f62ea9cdcbba47",
+      "id": "295b8101b1cdb64fb7e8",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 329,
+      "line": 451,
       "enclosing": "scrubSecret",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "329f279ddde59edee4fff233f57c6d0e560b1ff1c1807d977ac27cb27c0f52ac"
+      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
     },
     {
-      "id": "4e2b49777a1ffc84fca3",
+      "id": "fd1b6ffadd0893c01855",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 388,
+      "line": 510,
       "enclosing": "sendCustomApiRequest",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "329f279ddde59edee4fff233f57c6d0e560b1ff1c1807d977ac27cb27c0f52ac"
+      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
     },
     {
-      "id": "03571191f8e6741b513c",
+      "id": "392494885fbdb5f01dba",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 425,
+      "line": 547,
       "enclosing": "supabaseCustomApiStore",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "custom_api_connections",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "329f279ddde59edee4fff233f57c6d0e560b1ff1c1807d977ac27cb27c0f52ac"
+      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
     },
     {
-      "id": "c2c250d5e5f10e4a8e0a",
+      "id": "eb2e9e2d6747c59220e7",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 425,
+      "line": 547,
       "enclosing": "supabaseCustomApiStore",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "329f279ddde59edee4fff233f57c6d0e560b1ff1c1807d977ac27cb27c0f52ac"
+      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
     },
     {
-      "id": "bd5662926cdcafc8e819",
+      "id": "5764fef5ad18a66712de",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 634,
+      "line": 759,
       "enclosing": "oauthClientCredentialsToken",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "329f279ddde59edee4fff233f57c6d0e560b1ff1c1807d977ac27cb27c0f52ac"
+      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
     },
     {
-      "id": "6ba88ab684170969cad2",
+      "id": "344a1b76b8b9b3314b10",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 635,
+      "line": 760,
       "enclosing": "oauthClientCredentialsToken",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "329f279ddde59edee4fff233f57c6d0e560b1ff1c1807d977ac27cb27c0f52ac"
+      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
     },
     {
       "id": "052a3e7025bc0dda9fb1",
