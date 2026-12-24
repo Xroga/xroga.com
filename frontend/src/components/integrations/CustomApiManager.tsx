@@ -8,7 +8,11 @@ import {
   CUSTOM_API_AUTH_CHOICES,
   customApi,
   customApiAbilities,
+  customApiFields,
+  customApiSecret,
+  customApiSignInInput,
   type CustomApiAuthStyle,
+  type CustomApiField,
   type SafeCustomApi,
 } from '@/lib/customApi';
 
@@ -35,9 +39,7 @@ export function CustomApiManager() {
   const [authName, setAuthName] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [moreKeys, setMoreKeys] = useState('');
-  const [tokenUrl, setTokenUrl] = useState('');
-  const [clientId, setClientId] = useState('');
-  const [scope, setScope] = useState('');
+  const [details, setDetails] = useState<Record<string, string | boolean>>({});
 
   const load = useCallback(async () => {
     try {
@@ -54,6 +56,37 @@ export function CustomApiManager() {
   useEffect(() => { void load(); }, [load]);
 
   const choice = CUSTOM_API_AUTH_CHOICES.find((item) => item.value === authStyle)!;
+  const fields = customApiFields[authStyle] ?? [];
+  const secret = customApiSecret(authStyle);
+
+  function input(one: CustomApiField) {
+    const id = `custom-api-${one.name}`;
+    const value = String(details[one.name] ?? '');
+    const set = (next: string | boolean) => setDetails((now) => ({ ...now, [one.name]: next }));
+    if (one.kind === 'check') {
+      return (
+        <label key={one.name} className="flex items-center gap-2 text-xs text-[var(--text-primary)]">
+          <input type="checkbox" checked={details[one.name] === true} onChange={(e) => set(e.target.checked)} />
+          {one.label}
+        </label>
+      );
+    }
+    return (
+      <div key={one.name}>
+        <label className={label} htmlFor={id}>{one.label}</label>
+        {one.options ? (
+          <select id={id} className={field} value={value || one.options[0]} onChange={(e) => set(e.target.value)}>
+            {one.options.map((option) => <option key={option} value={option}>{option}</option>)}
+          </select>
+        ) : one.kind === 'lines' ? (
+          <textarea id={id} spellCheck={false} autoComplete="off" className={`${field} h-20 font-mono text-[11px]`} value={value} onChange={(e) => set(e.target.value)} required={one.required} placeholder={one.placeholder} />
+        ) : (
+          <input id={id} autoComplete="off" type={/secret|sessionToken|^token$/i.test(one.name) ? 'password' : 'text'} className={field} value={value} onChange={(e) => set(e.target.value)} required={one.required} placeholder={one.placeholder} />
+        )}
+        {one.hint ? <p className={hint}>{one.hint}</p> : null}
+      </div>
+    );
+  }
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -66,19 +99,35 @@ export function CustomApiManager() {
         ...(specText.trim() ? { specText } : specUrl.trim() ? { specUrl: specUrl.trim() } : {}),
         authStyle,
         ...(choice.needsName ? { authName: authName.trim() } : {}),
-        ...(authStyle !== 'none' ? { apiKey } : {}),
+        ...(authStyle !== 'none' && apiKey ? { apiKey } : {}),
         ...(moreKeys.trim() ? { moreKeys } : {}),
-        ...(authStyle === 'oauth2' ? { tokenUrl: tokenUrl.trim(), clientId: clientId.trim(), ...(scope.trim() ? { scope: scope.trim() } : {}) } : {}),
+        ...customApiSignInInput(authStyle, details),
       });
+      if (result.api.signInUrl) {
+        // The service sends the person back to Xroga, which finishes the connection by itself.
+        window.location.assign(result.api.signInUrl);
+        return;
+      }
       if (result.api.keyRefused) toast.error(`${result.api.name} is saved, but it did not accept the key. Remove it and connect it again with the right key.`);
       else toast.success(`${result.api.name} is connected. Ask for it in the chat.`);
       setApiKey(''); setMoreKeys('');
-      setName(''); setBaseUrl(''); setSpecUrl(''); setSpecText(''); setAuthName(''); setTokenUrl(''); setClientId(''); setScope('');
+      setName(''); setBaseUrl(''); setSpecUrl(''); setSpecText(''); setAuthName(''); setDetails({});
       setOpen(false);
       await load();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not connect this API.');
     } finally {
+      setBusy(null);
+    }
+  }
+
+  async function signIn(api: SafeCustomApi) {
+    if (busy) return;
+    setBusy(api.id);
+    try {
+      window.location.assign((await customApi.signIn(api.id)).signInUrl);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not open the sign-in page.');
       setBusy(null);
     }
   }
@@ -153,7 +202,7 @@ export function CustomApiManager() {
             <p className={hint}>Leave this empty and Xroga looks for the description itself. If none is found, it can still read and change any path you name.</p>
           </div>
           <div>
-            <label className={label} htmlFor="custom-api-auth">How the key is sent</label>
+            <label className={label} htmlFor="custom-api-auth">How Xroga signs in</label>
             <select id="custom-api-auth" className={field} value={authStyle} onChange={(e) => setAuthStyle(e.target.value as CustomApiAuthStyle)}>
               {CUSTOM_API_AUTH_CHOICES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
@@ -165,28 +214,23 @@ export function CustomApiManager() {
                 placeholder={authStyle === 'header' ? 'X-API-Key' : 'api_key'} />
             </div>
           ) : null}
-          {authStyle === 'oauth2' ? (
-            <>
-              <div>
-                <label className={label} htmlFor="custom-api-token-url">Token address</label>
-                <input id="custom-api-token-url" className={field} value={tokenUrl} onChange={(e) => setTokenUrl(e.target.value)} required inputMode="url" placeholder="https://auth.example.com/oauth/token" />
-              </div>
-              <div>
-                <label className={label} htmlFor="custom-api-client-id">Client id</label>
-                <input id="custom-api-client-id" className={field} value={clientId} onChange={(e) => setClientId(e.target.value)} required autoComplete="off" />
-              </div>
-              <div>
-                <label className={label} htmlFor="custom-api-scope">Scope (optional)</label>
-                <input id="custom-api-scope" className={field} value={scope} onChange={(e) => setScope(e.target.value)} />
-              </div>
-            </>
-          ) : null}
-          {authStyle !== 'none' ? (
+          {fields.filter((one) => one.required).map(input)}
+          {secret ? (
             <div>
-              <label className={label} htmlFor="custom-api-key"><KeyRound className="mr-1 inline h-3 w-3" aria-hidden />{authStyle === 'oauth2' ? 'Client secret' : 'Your key'}</label>
-              <input id="custom-api-key" type="password" autoComplete="off" className={field} value={apiKey} onChange={(e) => setApiKey(e.target.value)} required />
+              <label className={label} htmlFor="custom-api-key"><KeyRound className="mr-1 inline h-3 w-3" aria-hidden />{secret.label}{secret.optional ? ' (optional)' : ''}</label>
+              {secret.severalLines ? (
+                <textarea id="custom-api-key" autoComplete="off" spellCheck={false} className={`${field} h-24 font-mono text-[11px]`} value={apiKey} onChange={(e) => setApiKey(e.target.value)} required />
+              ) : (
+                <input id="custom-api-key" type="password" autoComplete="off" className={field} value={apiKey} onChange={(e) => setApiKey(e.target.value)} required={!secret.optional} />
+              )}
               <p className={hint}>Saved encrypted. Xroga never shows it again, and the AI never sees it.</p>
             </div>
+          ) : null}
+          {fields.some((one) => !one.required) ? (
+            <details key={authStyle} className="rounded-token-sm border border-[var(--border-subtle)] px-3 py-2">
+              <summary className="cursor-pointer text-xs font-semibold text-[var(--text-primary)]">More details (optional)</summary>
+              <div className="mt-3 space-y-3">{fields.filter((one) => !one.required).map(input)}</div>
+            </details>
           ) : null}
           <div>
             <label className={label} htmlFor="custom-api-more-keys">Extra keys or headers (optional)</label>
@@ -200,7 +244,7 @@ export function CustomApiManager() {
               {busy === 'save' ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
               Connect
             </button>
-            <button type="button" onClick={() => { setOpen(false); setApiKey(''); setMoreKeys(''); }}
+            <button type="button" onClick={() => { setOpen(false); setApiKey(''); setMoreKeys(''); setDetails({}); }}
               className="rounded-token-sm border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]">
               Cancel
             </button>
@@ -216,9 +260,15 @@ export function CustomApiManager() {
                 <Globe className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden />
                 <span className="min-w-0">
                   <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">{api.name}</span>
-                  <span className="block truncate text-[11px] text-[var(--text-muted)]">{api.host} · {customApiAbilities(api)}</span>
+                  <span className="block truncate text-[11px] text-[var(--text-muted)]">{api.host} · {api.needsSignIn ? 'Sign in to use it' : customApiAbilities(api)}</span>
                 </span>
               </span>
+              {api.authStyle === 'browser' ? (
+                <button type="button" onClick={() => void signIn(api)} disabled={busy === api.id}
+                  className="ml-auto shrink-0 rounded-token-sm border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] disabled:opacity-50">
+                  {api.needsSignIn ? 'Sign in' : 'Sign in again'}
+                </button>
+              ) : null}
               <button type="button" onClick={() => void remove(api)} disabled={busy === api.id} aria-label={`Remove ${api.name}`}
                 className="shrink-0 rounded-token-sm border border-[var(--border-subtle)] p-1.5 text-[var(--text-secondary)] disabled:opacity-50">
                 {busy === api.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Trash2 className="h-3.5 w-3.5" aria-hidden />}

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
 
-import { customApiAbilities, isCustomApiToolkit } from './customApiText';
+import { CUSTOM_API_AUTH_CHOICES, customApiAbilities, customApiFields, customApiSecret, customApiSignInInput, isCustomApiToolkit } from './customApiText';
 
 const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
 
@@ -29,4 +29,19 @@ test('the key field is hidden, cleared after saving, and the chat card names the
   assert.equal(manager.split('{apiKey}').length, manager.split('value={apiKey}').length);
   assert.match(source('frontend/src/lib/formatAiMarkdown.tsx'), /isCustomApiToolkit\(toolkit\)\) return 'Your API'/);
   assert.match(source('frontend/src/components/integrations/PluginMarketplace.tsx'), /<CustomApiManager \/>/);
+});
+
+test('each way of signing in asks for its own details, and only those are sent', () => {
+  for (const { value } of CUSTOM_API_AUTH_CHOICES) {
+    const names = (customApiFields[value] ?? []).map((one) => one.name);
+    assert.equal(new Set(names).size, names.length, value);
+  }
+  assert.equal(customApiSecret('none'), null);
+  assert.equal(customApiSecret('browser')?.optional, true);
+  assert.equal(customApiSecret('jwt')?.severalLines, true);
+  assert.equal(customApiSecret('bearer')?.label, 'Your key');
+  const typed = { tokenUrl: ' https://a.example/login ', username: ' amina ', fields: 'login={username}\n', region: 'left from another way', secretInBase64: true, scope: '' };
+  assert.deepEqual(customApiSignInInput('password', typed), { tokenUrl: 'https://a.example/login', signIn: { username: 'amina', fields: 'login={username}\n' } });
+  assert.deepEqual(customApiSignInInput('bearer', typed), {});
+  assert.deepEqual(customApiSignInInput('signature', typed), { signIn: { secretInBase64: true } });
 });
