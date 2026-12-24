@@ -74,6 +74,8 @@ const FIRST_WAIT_MS = 60_000;
 const LONGEST_WAIT_MS = 600_000;
 type Job = { exitCode?: number | null; id?: number; running?: boolean; output?: string; /** Uses the processor or moves data, whether it speaks or not. */ working?: boolean; /** It has started and waits to be used: a server or a window. It does not end by itself. */ stands?: string };
 const QUICK_MS = 25_000;
+/** Parts under way side by side: what needs none of them is decided this soon, while they work. */
+const PARTS_MS = 8_000;
 /** A server or window that is up and has been quiet this long is ready. */
 const STANDS_MS = 2_000;
 /** The computer connection answers one call at a time, so it is never asked to wait: it answers at once and the
@@ -714,7 +716,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     if (calls.length > 1 || calls[0]!.after) {
       calls.forEach((call, at) => begin(call, at ? undefined : reply.say));
       // The steps after them, and an answer written ahead, count on all of them. Otherwise the model goes on while the slow ones run.
-      await settle(queue.length || ahead ? 'all' : QUICK_MS);
+      await settle(queue.length || ahead ? 'all' : PARTS_MS);
     } else {
       outcomes.push(await perform(reply.tool, calls[0]!.args ?? {}, reply.say));
       const shown = queue.length ? undefined : await look(outcomes[0]!);
