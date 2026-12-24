@@ -16,7 +16,7 @@ const REF = 'xroga-table:';
 function eachFiles(session: BuildSession, change: (body: string) => string): BuildSession {
   const turn = (files: BuildFiles) => (Object.keys(files).some((path) => TABLE_FILE.test(path))
     ? Object.fromEntries(Object.entries(files).map(([path, body]) => [path, TABLE_FILE.test(path) ? change(body) : body])) : files);
-  return { ...session, ...(session.files ? { files: turn(session.files) } : {}), ...(session.base ? { base: turn(session.base) } : {}),
+  return { ...session, ...(session.files ? { files: turn(session.files) } : {}), ...(session.base ? { base: turn(session.base) } : {}), ...(session.best ? { best: { ...session.best, files: turn(session.best.files) } } : {}),
     ...(session.past ? { past: session.past.map(turn) } : {}), ...(session.future ? { future: session.future.map(turn) } : {}) };
 }
 const nameOf = (body: string) => { let hash = 2166136261; for (let i = 0; i < body.length; i++) hash = Math.imul(hash ^ body.charCodeAt(i), 16777619); return REF + (hash >>> 0).toString(36) + ':' + body.length; };

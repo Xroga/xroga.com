@@ -89,6 +89,10 @@ export interface BuildSession {
   /** The files before each change the person made, and those stepped back from. Kept on their device. */
   past?: BuildFiles[];
   future?: BuildFiles[];
+  /** The state with the fewest problems so far: a repair that only adds problems to it is taken back. */
+  best?: { files: BuildFiles; removed?: string[]; failures: string[] };
+  /** Problems the project had before this change, found out once something still fails after a repair. */
+  already?: string[];
   /** Errors the finished preview raised that were already sent back for repair. */
   healed?: string[];
   /** Files the person locked (as bolt.diy locks them): no reply may change them. */
@@ -177,6 +181,7 @@ const HAVE_ALL = 'You asked again for what is already shown here. Nothing more c
 const without = (outline: string | undefined, files: BuildFiles) =>
   outline?.split(/\n(?=- )/).filter((entry) => !(entry.slice(2).split('\n')[0]! in files)).join('\n');
 
+const TAKEN_BACK = 'The last repair removed none of these problems and caused new ones, so it was taken back and the files are as they were before it. Do not make that change again. It caused: ';
 const AGAIN = 'This problem was still there after the last repair. Find its real cause and fix it a different way. If the code is right for the real platform, the preview may be unable to run that call: write it another way that behaves the same.';
 
 function mark(plan: PlanStep[], status: StepStatus, only?: (step: PlanStep) => boolean): PlanStep[] {
@@ -233,6 +238,9 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
  * saved: finished steps are not paid for again.
  */
 const DEAD = /Nothing happens when “/;
+/** The same problem, though it now stands on another line. */
+const problemOf = (failure: string) => failure.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
+const among = (failures: readonly string[]) => { const set = new Set(failures.map(problemOf)); return (failure: string) => set.has(problemOf(failure)); };
 
 export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: AbortSignal): Promise<BuildSession> {
   let session: BuildSession = { ...start, question: undefined };
@@ -399,21 +407,39 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
         if (session.reach?.length) check.unchecked = [...session.reach, ...check.unchecked];
         // A control that still does nothing after one repair is told to the reader; it never holds the build back.
-        if (!check.failures.length || (session.repairs > 0 && check.failures.every((failure) => DEAD.test(failure)))) {
-          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
+        // A project that came with faults of its own: a repair has tried them, and what it could not remove is told, not
+        // held against the change that was asked for. The project as it was is run once to know which those are.
+        let already = session.already;
+        if (!already && session.repairs > 0 && check.failures.length && !session.unapplied?.length && (session.repo || session.upload) && session.base) {
+          already = await deps.check(session.base, signal).then((was) => was.failures, () => []);
+          if (stopped()) continue;
+        }
+        const old = among(already ?? []);
+        if (!check.failures.length || (session.repairs > 0 && check.failures.every((failure) => DEAD.test(failure) || old(failure)))) {
+          await keep({ status: 'done', best: undefined, already: undefined, check: { ...check, failures: [], unchecked: [...check.failures.map((failure) => (old(failure) ? 'This was already so before the change: ' + failure : failure)), ...check.unchecked] }, plan: mark(session.plan, 'done') });
           return session;
         }
         const met = fingerprint([...check.failures].sort()) + '|' + fingerprint(sorted(session.files));
+        // Every problem of the best state is still here and others came with the repair: it did harm, so it is taken back.
+        const best = session.best, now = among(check.failures);
+        const worse = best && session.repairs > 0 && check.failures.length > best.failures.length && best.failures.every(now);
         if (session.seen.includes(met)) {
-          await keep({ status: 'needs_reader', check, plan: mark(session.plan, 'failed', (step) => step.id === CHECK_STEP),
+          // The reader is left with the best state, not with the last one.
+          await keep({ status: 'needs_reader', already, ...(worse ? { files: best.files, removed: best.removed } : {}), best: undefined, check: worse ? { ...check, failures: best.failures } : check, plan: mark(session.plan, 'failed', (step) => step.id === CHECK_STEP),
             question: 'The same problem is still there and the last repair changed nothing: ' + check.failures[0] });
           return session;
         }
-        await keep({ status: 'repairing', check, seen: [...session.seen, met] });
+        if (worse) {
+          const added = check.failures.filter((failure) => !among(best.failures)(failure));
+          await keep({ status: 'repairing', files: best.files, removed: best.removed, already, seen: [...session.seen, met],
+            check: { ...check, failures: [...best.failures, TAKEN_BACK + added.slice(0, 6).join(' | ')] } });
+          continue;
+        }
+        await keep({ status: 'repairing', check, already, seen: [...session.seen, met], best: { files: session.files, removed: session.removed, failures: check.failures } });
       } else {
         const failures = session.check?.failures ?? [];
         // The same problem met on different files: the earlier fix did not work.
-        const before = session.seen.slice(0, -1).some((met) => met.startsWith(fingerprint([...failures].sort()) + '|'));
+        const before = failures.some((failure) => failure.startsWith(TAKEN_BACK)) || session.seen.slice(0, -1).some((met) => met.startsWith(fingerprint([...failures].sort()) + '|'));
         const { files: fixed, removed, unapplied: missed, need, question, everywhere } = read(await deps.repair(session.request, near(session.files), before ? [AGAIN, ...failures] : failures, before ? 'high' : 'none', signal, more(session)));
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
