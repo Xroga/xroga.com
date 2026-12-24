@@ -1231,9 +1231,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "e562ad91494b0764b9a67b1f2fbf1b6453e2054c41c5e9c744d8aa9605548fff",
+      "sourceSha256": "783ade2d965d50d374869e673069c54a3bb18e5684d559c2c85f7916badb25ce",
       "callIds": [
-        "d957b1adefefb72880f8"
+        "b9688bb06116f3def8b1"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -3064,13 +3064,22 @@
         "previousSha256": "d05b77df06a005e3b3b94c60ba12e72519bc4718bd23dd61e879851cb3369737",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "e562ad91494b0764b9a67b1f2fbf1b6453e2054c41c5e9c744d8aa9605548fff",
+        "previousCallIds": [
+          "d957b1adefefb72880f8"
+        ],
+        "reviewedFrom": "4522048e6",
+        "review": "Read the diff 4522048e6..HEAD (f02fb2490, 8a966451b, bdf191196, b2a36d7b0, 6bd55ab8b, 10d618b2c, 73ca9ca21, 2989b4eb7, 96d8a7d97, 103f5a3e5, 6d2a879bb). The two recorded calls are still Array.from(byPath.values()) in runBuildPipeline; only their positions moved. The file stops reading other chats' stored history (narrower data), adds the person's own saved notes read with their tenant context, condenses long history, drops the second answer-review pass and fixes reasoning modes. No new persistence, owner, approval or credential path; model calls keep their reservations.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "e562ad91494b0764b9a67b1f2fbf1b6453e2054c41c5e9c744d8aa9605548fff",
+      "sourceSha256": "783ade2d965d50d374869e673069c54a3bb18e5684d559c2c85f7916badb25ce",
       "callIds": [
-        "f15b12c3817982e29ce3"
+        "4a86ad4538f6551bb35b"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4901,6 +4910,15 @@
         "previousSha256": "d05b77df06a005e3b3b94c60ba12e72519bc4718bd23dd61e879851cb3369737",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "e562ad91494b0764b9a67b1f2fbf1b6453e2054c41c5e9c744d8aa9605548fff",
+        "previousCallIds": [
+          "f15b12c3817982e29ce3"
+        ],
+        "reviewedFrom": "4522048e6",
+        "review": "Read the diff 4522048e6..HEAD (f02fb2490, 8a966451b, bdf191196, b2a36d7b0, 6bd55ab8b, 10d618b2c, 73ca9ca21, 2989b4eb7, 96d8a7d97, 103f5a3e5, 6d2a879bb). The two recorded calls are still Array.from(byPath.values()) in runBuildPipeline; only their positions moved. The file stops reading other chats' stored history (narrower data), adds the person's own saved notes read with their tenant context, condenses long history, drops the second answer-review pass and fixes reasoning modes. No new persistence, owner, approval or credential path; model calls keep their reservations.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -5285,7 +5303,7 @@
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
-      "sourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+      "sourceSha256": "fd7d646d6d55f3e464bb9b058339cfa24ae469599e25baad3fccc6ff0ec85d12",
       "callIds": [
         "255ea9744a9343d6feaf",
         "e4d8bf4fcb8f6422f53a"
@@ -6160,11 +6178,21 @@
           "54326930ab9ec884b6cd"
         ],
         "verification": "Each reviewed call chain and its whole enclosing function are byte-identical to the reviewed main version; only code outside the reviewed calls changed."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+        "previousCallIds": [
+          "255ea9744a9343d6feaf",
+          "e4d8bf4fcb8f6422f53a"
+        ],
+        "reviewedFrom": "6ee13e4b9",
+        "review": "Read 315dcd476 and b762287ad. b762287ad only reads the database error text to say a plan is full. 315dcd476 adds chargedEstimate, reached only from finishFailedProviderReservation for a pending failure that carries xrogaStreamed (set in openaiCompat only when a stream was cut before finishing). It settles the same owner-keyed reservation through settle_xroga_provider_budget with the admitted userId and reservation id, the amount capped at the reservation, and a provider request id marked \"estimate:\"; on any error it falls back to the unchanged release path. Owner decision 2026-12-15 recorded in the code. The two new chargedEstimate calls are added to the finishFailedProviderReservation record. Other ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
-      "sourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+      "sourceSha256": "fd7d646d6d55f3e464bb9b058339cfa24ae469599e25baad3fccc6ff0ec85d12",
       "callIds": [
         "b9d50643ad7fda897932",
         "67400600da71ba2124eb",
@@ -6174,8 +6202,8 @@
         "be62ab94e9a3c042c183",
         "ee7f1f1315d6867c3e17",
         "7b462edee6e0deb442d8",
-        "72838b3e50b0a2167d93",
-        "53502198a107866bdd54"
+        "c04ba640669b786ed979",
+        "421f8668e8e1080a685f"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "Active public consumers are authenticated billing/dashboard/phase1 handlers and their existing BillingService wrapper, using req.userId. Internal reservation failure and pacing retain that original server actor. The fixed ensure_xroga_free_cycle call supplies only this owner and cannot choose a paid plan or amount. The decisive cycle read applies exact user_id before selecting the latest bounded entitlement fields. Current cycle state is mapped only from that owner row. Paid membership/activation authority is handled elsewhere and is not inferred from this status helper.\nThe sole production setUsagePacing consumer is the auth-mounted billing pacing route. Owner comes from req.userId, never body/query/context-shaped JSON. Zod bounds pacing and confirmation. Primitive owner is retained across the same-owner entitlement preflight and fixed service-only set_xroga_usage_pacing RPC. The current cycle mutation remains constrained to that owner. Actual HTTP test authenticates two real isolated actors, confirms only owner cycle changes, foreign body substitution cannot grant paid pacing, unauthenticated and malformed/unconfirmed requests cannot mutate either cycle.\nThe selected reserve and settle calls have no public endpoint of their own. Production reservation consumers use the original pipeline/server userId or authenticated phase1/business read/action/planner actor. The issued run/worker and confirmation producer chains remain independently checked by their existing proofs. withProviderReservation retains that owner with its reservation through execute and settle. Reserve sends exact owner plus idempotency/model/purpose/amount, and validates the full returned owner/intent/version/status tuple. Settlement sends original owner plus exact reservation ID and validates owner, model, price, amount, usage counts and provider receipt. SQL scopes reservation and settlement to that owner and serializes current reservation/cycle accounting. No body-supplied reservation owner or another actor reservation can settle.",
@@ -7211,16 +7239,36 @@
           "65acb9b03435995fdeb0"
         ],
         "verification": "Reviewed call chains are byte-identical to the reviewed main version. The enclosing function changed, and the change was reviewed by diff: Manual diff review: adds assertActiveModelId, assertProviderEnabled and assertModelSelection before reservation and Zurelay cost accounting (inclusive reasoning tokens, cache rates, ceil). The reserve and cycle RPC calls and their user binding are unchanged."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+        "previousCallIds": [
+          "b9d50643ad7fda897932",
+          "67400600da71ba2124eb",
+          "c985fa5fee1ee7d5c6f2",
+          "b57f79f0d091e2d52575",
+          "4150f3451a1cef23bc00",
+          "be62ab94e9a3c042c183",
+          "ee7f1f1315d6867c3e17",
+          "7b462edee6e0deb442d8",
+          "72838b3e50b0a2167d93",
+          "53502198a107866bdd54"
+        ],
+        "reviewedFrom": "6ee13e4b9",
+        "review": "Read 315dcd476 and b762287ad. b762287ad only reads the database error text to say a plan is full. 315dcd476 adds chargedEstimate, reached only from finishFailedProviderReservation for a pending failure that carries xrogaStreamed (set in openaiCompat only when a stream was cut before finishing). It settles the same owner-keyed reservation through settle_xroga_provider_budget with the admitted userId and reservation id, the amount capped at the reservation, and a provider request id marked \"estimate:\"; on any error it falls back to the unchanged release path. Owner decision 2026-12-15 recorded in the code. The two new chargedEstimate calls are added to the finishFailedProviderReservation record. Other ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
-      "sourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+      "sourceSha256": "fd7d646d6d55f3e464bb9b058339cfa24ae469599e25baad3fccc6ff0ec85d12",
       "callIds": [
         "63cd9db82a553901aa87",
         "54b682f70bf2fc2118d6",
-        "cc73aacc720688126189",
-        "39946f9c942d63422513"
+        "8dace2087c57c5f722a3",
+        "a32619f035be6f4b53c5",
+        "9f467435aa0bea5001ef",
+        "91ef0272f383c3fda139"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "Reservation fallback retains the same original userId of reserveProviderBudget and passes it to fixed ensure_xroga_free_cycle only after missing-active-cycle error. It cannot choose a paid amount or a different account. Failed reservation finalization is private to withProviderReservation flow, which retains the same owner and reservation captured before execute. The release RPC matches both reservation ID and owner and locks that exact owner cycle before accounting. Definite pre-completion failures release only this hold, uncertain outcomes retain it. Logging a failed foreign release does not grant success or mutate rows.",
@@ -8218,13 +8266,29 @@
           "706f26c27c2b32064580"
         ],
         "verification": "Reviewed call chains are byte-identical to the reviewed main version. The enclosing function changed, and the change was reviewed by diff: Manual diff review: adds assertActiveModelId, assertProviderEnabled and assertModelSelection before reservation and Zurelay cost accounting (inclusive reasoning tokens, cache rates, ceil). The reserve and cycle RPC calls and their user binding are unchanged."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+        "previousCallIds": [
+          "63cd9db82a553901aa87",
+          "54b682f70bf2fc2118d6",
+          "cc73aacc720688126189",
+          "39946f9c942d63422513"
+        ],
+        "reviewedFrom": "6ee13e4b9",
+        "review": "Read 315dcd476 and b762287ad. b762287ad only reads the database error text to say a plan is full. 315dcd476 adds chargedEstimate, reached only from finishFailedProviderReservation for a pending failure that carries xrogaStreamed (set in openaiCompat only when a stream was cut before finishing). It settles the same owner-keyed reservation through settle_xroga_provider_budget with the admitted userId and reservation id, the amount capped at the reservation, and a provider request id marked \"estimate:\"; on any error it falls back to the unchanged release path. Owner decision 2026-12-15 recorded in the code. The two new chargedEstimate calls are added to the finishFailedProviderReservation record. Other ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "addedCallIds": [
+          "9f467435aa0bea5001ef",
+          "91ef0272f383c3fda139"
+        ]
       }
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
-      "sourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+      "sourceSha256": "fd7d646d6d55f3e464bb9b058339cfa24ae469599e25baad3fccc6ff0ec85d12",
       "callIds": [
-        "1205a7c3e1be5c28184e"
+        "61303bf09820197184be"
       ],
       "disposition": "REVIEWED_GAP",
       "authority": "The Operations-only reservation boundary receives the issued actor and immutable admitted action. Its service-only database routine locks and rechecks actor membership, owner, project, approval, lease, action snapshot, normal entitlement and the admitted action ceiling before returning an exact owner-bound reservation receipt.",
@@ -8356,13 +8420,22 @@
           "536064ea8ac2c56348ec"
         ],
         "verification": "Reviewed call chains are byte-identical to the reviewed main version. The enclosing function changed, and the change was reviewed by diff: Manual diff review: adds assertActiveModelId, assertProviderEnabled and assertModelSelection before reservation and Zurelay cost accounting (inclusive reasoning tokens, cache rates, ceil). The reserve and cycle RPC calls and their user binding are unchanged."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+        "previousCallIds": [
+          "1205a7c3e1be5c28184e"
+        ],
+        "reviewedFrom": "6ee13e4b9",
+        "review": "Read 315dcd476 and b762287ad. b762287ad only reads the database error text to say a plan is full. 315dcd476 adds chargedEstimate, reached only from finishFailedProviderReservation for a pending failure that carries xrogaStreamed (set in openaiCompat only when a stream was cut before finishing). It settles the same owner-keyed reservation through settle_xroga_provider_budget with the admitted userId and reservation id, the amount capped at the reservation, and a provider request id marked \"estimate:\"; on any error it falls back to the unchanged release path. Owner decision 2026-12-15 recorded in the code. The two new chargedEstimate calls are added to the finishFailedProviderReservation record. Other ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
-      "sourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+      "sourceSha256": "fd7d646d6d55f3e464bb9b058339cfa24ae469599e25baad3fccc6ff0ec85d12",
       "callIds": [
-        "22a30ae3b808f4792a78"
+        "c7ec95cfdbc46d04c88d"
       ],
       "disposition": "REVIEWED_GAP",
       "authority": "The Operations-only reservation boundary receives the issued actor and immutable admitted action. Its service-only database routine locks and rechecks actor membership, owner, project, approval, lease, action snapshot, normal entitlement and the admitted action ceiling before returning an exact owner-bound reservation receipt.",
@@ -8494,13 +8567,22 @@
           "2a28f5bad97e04e53770"
         ],
         "verification": "Reviewed call chains are byte-identical to the reviewed main version. The enclosing function changed, and the change was reviewed by diff: Manual diff review: adds assertActiveModelId, assertProviderEnabled and assertModelSelection before reservation and Zurelay cost accounting (inclusive reasoning tokens, cache rates, ceil). The reserve and cycle RPC calls and their user binding are unchanged."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+        "previousCallIds": [
+          "22a30ae3b808f4792a78"
+        ],
+        "reviewedFrom": "6ee13e4b9",
+        "review": "Read 315dcd476 and b762287ad. b762287ad only reads the database error text to say a plan is full. 315dcd476 adds chargedEstimate, reached only from finishFailedProviderReservation for a pending failure that carries xrogaStreamed (set in openaiCompat only when a stream was cut before finishing). It settles the same owner-keyed reservation through settle_xroga_provider_budget with the admitted userId and reservation id, the amount capped at the reservation, and a provider request id marked \"estimate:\"; on any error it falls back to the unchanged release path. Owner decision 2026-12-15 recorded in the code. The two new chargedEstimate calls are added to the finishFailedProviderReservation record. Other ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
-      "sourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+      "sourceSha256": "fd7d646d6d55f3e464bb9b058339cfa24ae469599e25baad3fccc6ff0ec85d12",
       "callIds": [
-        "6ff03e6d0feee9d7788b"
+        "a0b4d87c4090f40defa5"
       ],
       "disposition": "REVIEWED_GAP",
       "authority": "The Operations-only reservation boundary receives the issued actor and immutable admitted action. Its service-only database routine locks and rechecks actor membership, owner, project, approval, lease, action snapshot, normal entitlement and the admitted action ceiling before returning an exact owner-bound reservation receipt.",
@@ -8632,13 +8714,22 @@
           "49aa84226917135702d4"
         ],
         "verification": "Reviewed call chains are byte-identical to the reviewed main version. The enclosing function changed, and the change was reviewed by diff: Manual diff review: adds assertActiveModelId, assertProviderEnabled and assertModelSelection before reservation and Zurelay cost accounting (inclusive reasoning tokens, cache rates, ceil). The reserve and cycle RPC calls and their user binding are unchanged."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+        "previousCallIds": [
+          "6ff03e6d0feee9d7788b"
+        ],
+        "reviewedFrom": "6ee13e4b9",
+        "review": "Read 315dcd476 and b762287ad. b762287ad only reads the database error text to say a plan is full. 315dcd476 adds chargedEstimate, reached only from finishFailedProviderReservation for a pending failure that carries xrogaStreamed (set in openaiCompat only when a stream was cut before finishing). It settles the same owner-keyed reservation through settle_xroga_provider_budget with the admitted userId and reservation id, the amount capped at the reservation, and a provider request id marked \"estimate:\"; on any error it falls back to the unchanged release path. Owner decision 2026-12-15 recorded in the code. The two new chargedEstimate calls are added to the finishFailedProviderReservation record. Other ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
-      "sourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+      "sourceSha256": "fd7d646d6d55f3e464bb9b058339cfa24ae469599e25baad3fccc6ff0ec85d12",
       "callIds": [
-        "8518b222919073114544"
+        "e430a25cd23cc6d853b5"
       ],
       "disposition": "REVIEWED_GAP",
       "authority": "The Operations-only reservation boundary receives the issued actor and immutable admitted action. Its service-only database routine locks and rechecks actor membership, owner, project, approval, lease, action snapshot, normal entitlement and the admitted action ceiling before returning an exact owner-bound reservation receipt.",
@@ -8770,6 +8861,15 @@
           "7e2f36090a4523cf0a8d"
         ],
         "verification": "Reviewed call chains are byte-identical to the reviewed main version. The enclosing function changed, and the change was reviewed by diff: Manual diff review: adds assertActiveModelId, assertProviderEnabled and assertModelSelection before reservation and Zurelay cost accounting (inclusive reasoning tokens, cache rates, ceil). The reserve and cycle RPC calls and their user binding are unchanged."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+        "previousCallIds": [
+          "8518b222919073114544"
+        ],
+        "reviewedFrom": "6ee13e4b9",
+        "review": "Read 315dcd476 and b762287ad. b762287ad only reads the database error text to say a plan is full. 315dcd476 adds chargedEstimate, reached only from finishFailedProviderReservation for a pending failure that carries xrogaStreamed (set in openaiCompat only when a stream was cut before finishing). It settles the same owner-keyed reservation through settle_xroga_provider_budget with the admitted userId and reservation id, the amount capped at the reservation, and a provider request id marked \"estimate:\"; on any error it falls back to the unchanged release path. Owner decision 2026-12-15 recorded in the code. The two new chargedEstimate calls are added to the finishFailedProviderReservation record. Other ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -8846,7 +8946,7 @@
     },
     {
       "path": "backend/src/ai/quota.ts",
-      "sourceSha256": "33f0ab8cf98b74e9e1fcd3519c1a158cf20a3f0a6269a1128ea9a39e0c37e98d",
+      "sourceSha256": "7a8309dd2b48af62e1a93c38776b193502afaf316c07d36c1c32001df0471970",
       "callIds": [
         "fec7557265d1bdbb43bb",
         "4af9883650ce37539f5e"
@@ -9036,11 +9136,21 @@
           "77bc9a9a205796da009c"
         ],
         "verification": "Each reviewed call chain and its whole enclosing function are byte-identical to the reviewed main version; only code outside the reviewed calls changed."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "33f0ab8cf98b74e9e1fcd3519c1a158cf20a3f0a6269a1128ea9a39e0c37e98d",
+        "previousCallIds": [
+          "fec7557265d1bdbb43bb",
+          "4af9883650ce37539f5e"
+        ],
+        "reviewedFrom": "6ee13e4b9",
+        "review": "Read 82b34eb83, which sent the three recordUsage RPCs at once. Same owner and arguments, but at the first call of a new month merge_user_model_usage could move the row's month before increment_user_token_usage reset it, carrying last month's spend into the new one (accounting, INV-07). Fixed on this branch in fc1dc9c84: the counter write runs first, then the merge and ledger together; quota.rolloverOrder.test.ts fails on the parallel version. Owner binding, RPC targets and service-only routines unchanged.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "path": "backend/src/ai/quota.ts",
-      "sourceSha256": "33f0ab8cf98b74e9e1fcd3519c1a158cf20a3f0a6269a1128ea9a39e0c37e98d",
+      "sourceSha256": "7a8309dd2b48af62e1a93c38776b193502afaf316c07d36c1c32001df0471970",
       "callIds": [
         "4c53a5a5952dfc028e28",
         "9d1e5d4bb3e0ba4cd9c5"
@@ -9091,16 +9201,26 @@
           "77af2b12d27cb727addf"
         ],
         "verification": "Each reviewed call chain and its whole enclosing function are byte-identical to the reviewed main version; only code outside the reviewed calls changed."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "33f0ab8cf98b74e9e1fcd3519c1a158cf20a3f0a6269a1128ea9a39e0c37e98d",
+        "previousCallIds": [
+          "4c53a5a5952dfc028e28",
+          "9d1e5d4bb3e0ba4cd9c5"
+        ],
+        "reviewedFrom": "6ee13e4b9",
+        "review": "Read 82b34eb83, which sent the three recordUsage RPCs at once. Same owner and arguments, but at the first call of a new month merge_user_model_usage could move the row's month before increment_user_token_usage reset it, carrying last month's spend into the new one (accounting, INV-07). Fixed on this branch in fc1dc9c84: the counter write runs first, then the merge and ledger together; quota.rolloverOrder.test.ts fails on the parallel version. Owner binding, RPC targets and service-only routines unchanged.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "path": "backend/src/ai/quota.ts",
-      "sourceSha256": "33f0ab8cf98b74e9e1fcd3519c1a158cf20a3f0a6269a1128ea9a39e0c37e98d",
+      "sourceSha256": "7a8309dd2b48af62e1a93c38776b193502afaf316c07d36c1c32001df0471970",
       "callIds": [
         "4a20d5d6f72416b0cc1e",
-        "5b0856b8bbdf8ca461f6",
-        "2cfc66d7ab285d2bb5d2",
-        "d0c04a1fb4d28114ae3d"
+        "3d41f5557a132858f17a",
+        "c90d29caffdda014c8aa",
+        "dea6750a6f8cbbdbc070"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The actual producer set is the issued-owner pipeline and server business/agent/planner callbacks already traced for provider reservations. No route accepts a meter userId from the client. The selected method parameters are immutable primitives. readUsageRow first verifies exact original owner and current configured durable evidence. All three fixed increment/model/ledger RPCs retain exactly that owner and current period, and the final getUsage uses the same owner. Authenticated status separately obtains requireUserId(req), not a query actor. Browser roles have no execute grant on the exact legacy RPC signatures.",
@@ -9296,6 +9416,18 @@
           "fb624c5ca127ce5d4da8"
         ],
         "verification": "Each reviewed call chain and its whole enclosing function are byte-identical to the reviewed main version; only code outside the reviewed calls changed."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "33f0ab8cf98b74e9e1fcd3519c1a158cf20a3f0a6269a1128ea9a39e0c37e98d",
+        "previousCallIds": [
+          "4a20d5d6f72416b0cc1e",
+          "5b0856b8bbdf8ca461f6",
+          "2cfc66d7ab285d2bb5d2",
+          "d0c04a1fb4d28114ae3d"
+        ],
+        "reviewedFrom": "6ee13e4b9",
+        "review": "Read 82b34eb83, which sent the three recordUsage RPCs at once. Same owner and arguments, but at the first call of a new month merge_user_model_usage could move the row's month before increment_user_token_usage reset it, carrying last month's spend into the new one (accounting, INV-07). Fixed on this branch in fc1dc9c84: the counter write runs first, then the merge and ledger together; quota.rolloverOrder.test.ts fails on the parallel version. Owner binding, RPC targets and service-only routines unchanged.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -9928,7 +10060,7 @@
       "evidence": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "marker": "loadSessionHistory(opts.userId"
+          "marker": "saveSessionHistory(opts.userId"
         },
         {
           "path": "backend/src/ai/sessionMemory.ts",
@@ -10107,7 +10239,12 @@
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRereview20261224": {
+        "previousEvidenceMarker": "loadSessionHistory(opts.userId",
+        "review": "sessionMemory.ts is unchanged. b2a36d7b0 removed the pipeline line this evidence cited: runBuildPipeline no longer reads stored session history at all (a chat no longer sees other chats), so the selected readers now have no production caller, which only narrows access. The remaining production consumer, saveSessionHistory, still receives the pipeline's admitted opts.userId; the evidence now points there. No new consumer or owner source was added.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "backend/src/ai/sessionMemory.ts",
@@ -10122,7 +10259,7 @@
       "evidence": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "marker": "loadSessionHistory(opts.userId"
+          "marker": "saveSessionHistory(opts.userId"
         },
         {
           "path": "backend/src/ai/sessionMemory.ts",
@@ -10291,7 +10428,12 @@
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRereview20261224": {
+        "previousEvidenceMarker": "loadSessionHistory(opts.userId",
+        "review": "sessionMemory.ts is unchanged. b2a36d7b0 removed the pipeline line this evidence cited: runBuildPipeline no longer reads stored session history at all (a chat no longer sees other chats), so the selected readers now have no production caller, which only narrows access. The remaining production consumer, saveSessionHistory, still receives the pipeline's admitted opts.userId; the evidence now points there. No new consumer or owner source was added.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "backend/src/ai/softwareAgent/softwareAgentCheckpoint.ts",
@@ -15907,11 +16049,11 @@
     },
     {
       "path": "backend/src/routes/github.ts",
-      "sourceSha256": "255f72f2b65bcd9e5bb29547b693a42d39feb928860de4985f0c3b4e86927587",
+      "sourceSha256": "06f0bd783fae40da6d1b2d9ca3776bb26d51253b08a6e5eebb892c18ef9b72a5",
       "callIds": [
         "00b4abee5947d5d37003",
-        "e14dae5046bba8d9343f",
-        "a9b3c4d80ff636038058"
+        "0ec028a30c58a2c2b9cc",
+        "fdcaac6ac3a62b01d737"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The auth-mounted status handler uses req.userId for canonical token selection, exact github_integrations metadata, private Storage metadata and exact user_integrations github provider metadata. An absent or revoked canonical credential returns connected:false before private metadata projection. Only connected state, username, fixed repository strategy and default repository are returned, never token material. Provider account identity comes from that owner canonical GitHub grant and matching private mirror, not the forged query actor or another account default.",
@@ -16174,11 +16316,22 @@
           "9ccaf29d98b973526d7b"
         ]
       },
-      "boundedResponseContinuation": "docs/xroga/evidence/command-010/integration-20261029/GITHUB-BOUNDED-RESPONSE.json"
+      "boundedResponseContinuation": "docs/xroga/evidence/command-010/integration-20261029/GITHUB-BOUNDED-RESPONSE.json",
+      "securityRereview20261224": {
+        "previousSourceSha256": "255f72f2b65bcd9e5bb29547b693a42d39feb928860de4985f0c3b4e86927587",
+        "previousCallIds": [
+          "00b4abee5947d5d37003",
+          "e14dae5046bba8d9343f",
+          "a9b3c4d80ff636038058"
+        ],
+        "reviewedFrom": "6db97ab9a",
+        "review": "Read 82b34eb83: GET /status runs its three reads together. The same user_id predicates from req.userId, the same tables and columns, read only. No change to token use or egress.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "backend/src/routes/github.ts",
-      "sourceSha256": "255f72f2b65bcd9e5bb29547b693a42d39feb928860de4985f0c3b4e86927587",
+      "sourceSha256": "06f0bd783fae40da6d1b2d9ca3776bb26d51253b08a6e5eebb892c18ef9b72a5",
       "callIds": [
         "fb607f6e79b49c04dc2c",
         "2e762471598eaa82d956"
@@ -16248,7 +16401,17 @@
           "126af63b441c91019028"
         ]
       },
-      "boundedResponseContinuation": "docs/xroga/evidence/command-010/integration-20261029/GITHUB-BOUNDED-RESPONSE.json"
+      "boundedResponseContinuation": "docs/xroga/evidence/command-010/integration-20261029/GITHUB-BOUNDED-RESPONSE.json",
+      "securityRereview20261224": {
+        "previousSourceSha256": "255f72f2b65bcd9e5bb29547b693a42d39feb928860de4985f0c3b4e86927587",
+        "previousCallIds": [
+          "fb607f6e79b49c04dc2c",
+          "2e762471598eaa82d956"
+        ],
+        "reviewedFrom": "6db97ab9a",
+        "review": "Read 82b34eb83: GET /status runs its three reads together. The same user_id predicates from req.userId, the same tables and columns, read only. No change to token use or egress.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "backend/src/routes/messageShares.ts",
@@ -16481,9 +16644,9 @@
     },
     {
       "path": "backend/src/routes/phase1.ts",
-      "sourceSha256": "f5be2f2a0c37bdd3906cb1c773038ee3809e518d2e918fa6ef0711ea6e750b36",
+      "sourceSha256": "c55384b3d2bf26272a449175ba021d5dbe171c12b0f76a74825336926cacb4ec",
       "callIds": [
-        "49270b7ade29fb97b513"
+        "3fe01c883232a02f62cd"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in toolUiLink. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -16660,6 +16823,15 @@
         "previousSha256": "f5be2f2a0c37bdd3906cb1c773038ee3809e518d2e918fa6ef0711ea6e750b36",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Also: connected-app full access default (owner decision 2026-12-07) and Plugins refresh on return."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "f5be2f2a0c37bdd3906cb1c773038ee3809e518d2e918fa6ef0711ea6e750b36",
+        "previousCallIds": [
+          "49270b7ade29fb97b513"
+        ],
+        "reviewedFrom": "e31326bdf",
+        "review": "Read 103f5a3e5, 96d8a7d97, dcbeb5b7e, 16c1e75d6, c9378cf6d, 6d2a879bb. The recorded call is still Buffer in toolUiLink. Planner-split workflow steps are used only when each is an unbroken piece of the person's own message (plannedWorkflowSteps), actions still go through prepareBusinessAction with forceConfirmation, and the saved notes and custom API names are read with the verified tenant context. Provider names in errors are rebranded only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -17415,7 +17587,7 @@
     },
     {
       "path": "backend/src/security/serviceRoleGuard.ts",
-      "sourceSha256": "c942cc2588c0ffeb77eba5c789c05b03b1158d4ef8dd4ea29dbbf1041c76d280",
+      "sourceSha256": "6b4b9f517da211f946235b31c82dcd7c4a3ea1ffcd1298018dc5a22189d93733",
       "callIds": [
         "d84df34ff692e4fb31c1"
       ],
@@ -17824,14 +17996,23 @@
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRereview20261224": {
+        "previousSourceSha256": "c942cc2588c0ffeb77eba5c789c05b03b1158d4ef8dd4ea29dbbf1041c76d280",
+        "previousCallIds": [
+          "d84df34ff692e4fb31c1"
+        ],
+        "reviewedFrom": "2a8558ee0",
+        "review": "Read 2a7d1c700: one global exception computer_device_agent for backend/src/routes/computer.ts. Checked computerDevices.ts and computerDeviceStore.ts: the agent routes authenticate only by the sha256 of a 256-bit key on an unrevoked device row, and every later query is bound to that device id (seen, waiting, move after the job is confirmed in that device's own list). Insert, list and queueing stay on the owner routes with the tenant constructor. The constructors themselves are unchanged; ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "backend/src/security/serviceRoleGuard.ts",
-      "sourceSha256": "c942cc2588c0ffeb77eba5c789c05b03b1158d4ef8dd4ea29dbbf1041c76d280",
+      "sourceSha256": "6b4b9f517da211f946235b31c82dcd7c4a3ea1ffcd1298018dc5a22189d93733",
       "callIds": [
-        "1b37735eaa4faaadbcd6",
-        "e2494b6f2fc6cb166eb2"
+        "af5125c1193a151d34de",
+        "b9a4e65f9548c5e1ae43"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "Internal probeDatabaseReadiness selects only id from profiles with limit one under the fixed readiness_profile_probe operation; no request supplies a table, target user or operation.",
@@ -18005,13 +18186,23 @@
         ],
         "disposition": "NARROW_EXCEPTION"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRereview20261224": {
+        "previousSourceSha256": "c942cc2588c0ffeb77eba5c789c05b03b1158d4ef8dd4ea29dbbf1041c76d280",
+        "previousCallIds": [
+          "1b37735eaa4faaadbcd6",
+          "e2494b6f2fc6cb166eb2"
+        ],
+        "reviewedFrom": "2a8558ee0",
+        "review": "Read 2a7d1c700: one global exception computer_device_agent for backend/src/routes/computer.ts. Checked computerDevices.ts and computerDeviceStore.ts: the agent routes authenticate only by the sha256 of a 256-bit key on an unrevoked device row, and every later query is bound to that device id (seen, waiting, move after the job is confirmed in that device's own list). Insert, list and queueing stay on the owner routes with the tenant constructor. The constructors themselves are unchanged; ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "backend/src/security/serviceRoleGuard.ts",
-      "sourceSha256": "c942cc2588c0ffeb77eba5c789c05b03b1158d4ef8dd4ea29dbbf1041c76d280",
+      "sourceSha256": "6b4b9f517da211f946235b31c82dcd7c4a3ea1ffcd1298018dc5a22189d93733",
       "callIds": [
-        "b41f1945ffa218ebbb70"
+        "fde768c17a88b77426b9"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "This internal constructor requires an exact own key of the immutable17-entry global operation registry and has no public administrative endpoint. Every named recipient independently proves its fixed operation, limited data projection, current staff/signature/capability authority where needed and actual positive/negative behavior. All other633 receiving inventory sites are already verified before this constructor is considered. Actual unknown, prototype and missing names fail before SDK construction, valid private routing/readiness uses execute, and revoked readiness SELECT denies without leaking identities. Returned SDK is privileged, not an enforced query sandbox. This exemption covers only named actual internal recipients, never arbitrary future queries or a user-selectable admin handle.",
@@ -18418,7 +18609,16 @@
         ],
         "disposition": "NARROW_EXCEPTION"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRereview20261224": {
+        "previousSourceSha256": "c942cc2588c0ffeb77eba5c789c05b03b1158d4ef8dd4ea29dbbf1041c76d280",
+        "previousCallIds": [
+          "b41f1945ffa218ebbb70"
+        ],
+        "reviewedFrom": "2a8558ee0",
+        "review": "Read 2a7d1c700: one global exception computer_device_agent for backend/src/routes/computer.ts. Checked computerDevices.ts and computerDeviceStore.ts: the agent routes authenticate only by the sha256 of a 256-bit key on an unrevoked device row, and every later query is bound to that device id (seen, waiting, move after the job is confirmed in that device's own list). Insert, list and queueing stay on the owner routes with the tenant constructor. The constructors themselves are unchanged; ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "backend/src/services/BillingService.ts",
@@ -20291,7 +20491,7 @@
     },
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "sourceSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
+      "sourceSha256": "31e4e97b516efa8d293bdaacade71806c424872d57f7104e71e2f3d7d2a05920",
       "callIds": [
         "6517de08d7faf2996d41",
         "d1dae1934b42415b2c82"
@@ -20544,11 +20744,21 @@
         "previousSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "New browser builder (owner asked 2026-12-08 to release)."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
+        "previousCallIds": [
+          "6517de08d7faf2996d41",
+          "d1dae1934b42415b2c82"
+        ],
+        "reviewedFrom": "52f6f44f9",
+        "review": "Read b4b792813 and 7a752e108: fetchRepositoryHistory and fetchRepositoryBranches. Both require the issued tenant context to equal userId, read the owner's own GitHub integration, validate the repository name, URL-encode the branch, read through the existing GitHub source reader and re-check it is current. Routes in browserBuilder.ts are authenticated. Read only; ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "sourceSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
+      "sourceSha256": "31e4e97b516efa8d293bdaacade71806c424872d57f7104e71e2f3d7d2a05920",
       "callIds": [
         "1db4c67b7232d276b41d"
       ],
@@ -20645,13 +20855,22 @@
         "previousSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "New browser builder (owner asked 2026-12-08 to release)."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
+        "previousCallIds": [
+          "1db4c67b7232d276b41d"
+        ],
+        "reviewedFrom": "52f6f44f9",
+        "review": "Read b4b792813 and 7a752e108: fetchRepositoryHistory and fetchRepositoryBranches. Both require the issued tenant context to equal userId, read the owner's own GitHub integration, validate the repository name, URL-encode the branch, read through the existing GitHub source reader and re-check it is current. Routes in browserBuilder.ts are authenticated. Read only; ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "sourceSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
+      "sourceSha256": "31e4e97b516efa8d293bdaacade71806c424872d57f7104e71e2f3d7d2a05920",
       "callIds": [
-        "6e76d073d4f2f18d87cf"
+        "13b506c657a6d0a4fb55"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in decodeRepositoryTextBlob. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -20746,6 +20965,15 @@
         "previousSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "New browser builder (owner asked 2026-12-08 to release)."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
+        "previousCallIds": [
+          "6e76d073d4f2f18d87cf"
+        ],
+        "reviewedFrom": "52f6f44f9",
+        "review": "Read b4b792813 and 7a752e108: fetchRepositoryHistory and fetchRepositoryBranches. Both require the issued tenant context to equal userId, read the owner's own GitHub integration, validate the repository name, URL-encode the branch, read through the existing GitHub source reader and re-check it is current. Routes in browserBuilder.ts are authenticated. Read only; ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -21095,7 +21323,7 @@
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "sourceSha256": "9db12e08d9f2ec0705e32fa8e00d4d1896939381d191b4f05bb6d23e219f97d5",
       "callIds": [
         "86ef2fd4e7978d4403fe",
         "0fef437b70958624f811",
@@ -21105,8 +21333,8 @@
         "cb05d2fe4ac020b74188",
         "7cdff8124861bdbe99f0",
         "c94404896342f403d42b",
-        "c610c3963210867915ca",
-        "897e49fc47db6a06f513"
+        "b7d8fda5c797b7a22317",
+        "c0e5b0186a5f192e7ccc"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "saveOAuthConnection is consumed only by the epoch branch of storeProviderToken and saveVercelConnection. Supabase callbacks derive original issued actor and consume its exact one-use session. Vercel callback independently equates context and req.userId, obtains remote account only through the newly exchanged token and carries its consumed revision. Refresh captures exact current owner/provider/revision/refresh before provider I/O and CAS rejects changed authority. The compatibility server rotation branch performs no external exchange. SQL holds exact owner/provider and expiry/revision. loadProviderToken is consumed only by fixed-provider Supabase access/refresh and canonical plugin preferences. Supabase route owners are authenticated req.userId or checked context. Management-token helper consumers are the authenticated integrations route and issued-owner pipeline. Policy getter consumers are authenticated integrations route and business action inputs from authenticated phase1 route or exact owner/digest-checked durable confirmation claim. No token or body owner is substituted by these consumers. No Storage mirror participates in authority.\nThe only production clearProviderToken consumer is clearSupabaseOAuth, which derives userId from original requireTenantContext. Its only route consumer independently checks that context against req.userId before disconnect. Provider is the fixed supabase_oauth constant. The private unexported removePath has only clearProviderToken and clearPkceSession consumers. Both derive validated owner/provider paths, with no traversal characters, in the one fixed private bucket. The remaining PKCE producer chain is separately source-bound above.\nOnly these two SQL/factory sites occur in storeProviderToken policy-preference branch. Epoch token writes return through saveOAuthConnection before these sites. The sole policy setter consumer is the authenticated integrations route, which passes req.tenantContext and validated enum/toolkit, never an owner from its body. Setter requires the original context and derives exact owner and canonical global/toolkit provider namespace. This branch only accepts known preference enum, null refresh token and exact mode/type/scope/toolkit metadata. It validates every persisted owner/provider/value/metadata receipt.",
@@ -21246,11 +21474,29 @@
           "d23d37fea68abdab00bb"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+        "previousCallIds": [
+          "86ef2fd4e7978d4403fe",
+          "0fef437b70958624f811",
+          "35748705d2c5685f956f",
+          "af9fa89437812bdd73ca",
+          "811c4e429243ca30f4d2",
+          "cb05d2fe4ac020b74188",
+          "7cdff8124861bdbe99f0",
+          "c94404896342f403d42b",
+          "c610c3963210867915ca",
+          "897e49fc47db6a06f513"
+        ],
+        "reviewedFrom": "85c7f3dfe",
+        "review": "Read 272762ac9: loadProviderToken accepts a plugin permission preference row only in the exact shape setUserPluginPermissionMode writes (same user, same provider, null refresh token, mode in the five known values and matching metadata), else null or an authority error. Before this, every saved preference read as always ask in production. Checked the consumer: autoApprovesCall still refuses sending, publishing, deleting and paying in every mode, and the setting route accepts four modes from the verified user. Ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "sourceSha256": "9db12e08d9f2ec0705e32fa8e00d4d1896939381d191b4f05bb6d23e219f97d5",
       "callIds": [
         "d1428a2ff470c82a5576",
         "c4d272d36fd17081c885",
@@ -21306,11 +21552,25 @@
           "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
         }
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRereview20261224": {
+        "previousSourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+        "previousCallIds": [
+          "d1428a2ff470c82a5576",
+          "c4d272d36fd17081c885",
+          "44d085a0e5407f7503b8",
+          "eef73c4316c6fbd4b6b8",
+          "a51e78385237ffa31bbf",
+          "4040b83a9304ebbe0fce"
+        ],
+        "reviewedFrom": "85c7f3dfe",
+        "review": "Read 272762ac9: loadProviderToken accepts a plugin permission preference row only in the exact shape setUserPluginPermissionMode writes (same user, same provider, null refresh token, mode in the five known values and matching metadata), else null or an authority error. Before this, every saved preference read as always ask in production. Checked the consumer: autoApprovesCall still refuses sending, publishing, deleting and paying in every mode, and the setting route accepts four modes from the verified user. Ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "sourceSha256": "9db12e08d9f2ec0705e32fa8e00d4d1896939381d191b4f05bb6d23e219f97d5",
       "callIds": [
         "007ea6cd943530023202"
       ],
@@ -21341,11 +21601,20 @@
           "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
         }
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRereview20261224": {
+        "previousSourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+        "previousCallIds": [
+          "007ea6cd943530023202"
+        ],
+        "reviewedFrom": "85c7f3dfe",
+        "review": "Read 272762ac9: loadProviderToken accepts a plugin permission preference row only in the exact shape setUserPluginPermissionMode writes (same user, same provider, null refresh token, mode in the five known values and matching metadata), else null or an authority error. Before this, every saved preference read as always ask in production. Checked the consumer: autoApprovesCall still refuses sending, publishing, deleting and paying in every mode, and the setting route accepts four modes from the verified user. Ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "sourceSha256": "9db12e08d9f2ec0705e32fa8e00d4d1896939381d191b4f05bb6d23e219f97d5",
       "callIds": [
         "b0706acd19f74cf79aa3"
       ],
@@ -21376,11 +21645,20 @@
           "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
         }
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRereview20261224": {
+        "previousSourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+        "previousCallIds": [
+          "b0706acd19f74cf79aa3"
+        ],
+        "reviewedFrom": "85c7f3dfe",
+        "review": "Read 272762ac9: loadProviderToken accepts a plugin permission preference row only in the exact shape setUserPluginPermissionMode writes (same user, same provider, null refresh token, mode in the five known values and matching metadata), else null or an authority error. Before this, every saved preference read as always ask in production. Checked the consumer: autoApprovesCall still refuses sending, publishing, deleting and paying in every mode, and the setting route accepts four modes from the verified user. Ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "sourceSha256": "9db12e08d9f2ec0705e32fa8e00d4d1896939381d191b4f05bb6d23e219f97d5",
       "callIds": [
         "0401ef685a68e0335b5b"
       ],
@@ -21411,11 +21689,20 @@
           "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
         }
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRereview20261224": {
+        "previousSourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+        "previousCallIds": [
+          "0401ef685a68e0335b5b"
+        ],
+        "reviewedFrom": "85c7f3dfe",
+        "review": "Read 272762ac9: loadProviderToken accepts a plugin permission preference row only in the exact shape setUserPluginPermissionMode writes (same user, same provider, null refresh token, mode in the five known values and matching metadata), else null or an authority error. Before this, every saved preference read as always ask in production. Checked the consumer: autoApprovesCall still refuses sending, publishing, deleting and paying in every mode, and the setting route accepts four modes from the verified user. Ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "sourceSha256": "9db12e08d9f2ec0705e32fa8e00d4d1896939381d191b4f05bb6d23e219f97d5",
       "callIds": [
         "7f78c962cb931d03f3ce"
       ],
@@ -21446,11 +21733,20 @@
           "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
         }
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRereview20261224": {
+        "previousSourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+        "previousCallIds": [
+          "7f78c962cb931d03f3ce"
+        ],
+        "reviewedFrom": "85c7f3dfe",
+        "review": "Read 272762ac9: loadProviderToken accepts a plugin permission preference row only in the exact shape setUserPluginPermissionMode writes (same user, same provider, null refresh token, mode in the five known values and matching metadata), else null or an authority error. Before this, every saved preference read as always ask in production. Checked the consumer: autoApprovesCall still refuses sending, publishing, deleting and paying in every mode, and the setting route accepts four modes from the verified user. Ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "sourceSha256": "9db12e08d9f2ec0705e32fa8e00d4d1896939381d191b4f05bb6d23e219f97d5",
       "callIds": [
         "f9e1e74bf551f5b9a595"
       ],
@@ -21487,6 +21783,15 @@
           "6187e7ce8ad7416fb038"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+        "previousCallIds": [
+          "f9e1e74bf551f5b9a595"
+        ],
+        "reviewedFrom": "85c7f3dfe",
+        "review": "Read 272762ac9: loadProviderToken accepts a plugin permission preference row only in the exact shape setUserPluginPermissionMode writes (same user, same provider, null refresh token, mode in the five known values and matching metadata), else null or an authority error. Before this, every saved preference read as always ask in production. Checked the consumer: autoApprovesCall still refuses sending, publishing, deleting and paying in every mode, and the setting route accepts four modes from the verified user. Ids moved position only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -27901,9 +28206,9 @@
     },
     {
       "path": "frontend/src/app/(shell)/layout.tsx",
-      "sourceSha256": "44577045e394eb2a8183474d4516c4be72464f50567a92622757fed257625597",
+      "sourceSha256": "ed5cd1055ae4cf4c14cc8b7d2f746fb4f4c96f1c8d6cb32e45de5e3b9f782aea",
       "callIds": [
-        "3ea0392dbd30934afb02"
+        "064e646878e68f04c32c"
       ],
       "disposition": "REVIEWED_GAP",
       "authority": "These seven conservative inventory entries are genuine public-key server component or middleware queries, not service-role factories or false positives. The shared server creator uses only validated publishable configuration and verified Auth cookies. Three profile setup RPCs accept no owner argument, derive auth.uid() inside fixed SQL and return only that subject id/display name/onboarding. Pages check the returned subject and fail closed on query errors or mismatch. Public community profile column grants remain restrictive. Four current_community_role calls also take no owner argument and derive current identity from the validated JWT. Admin/community pages use current database role. Founder middleware and layout independently require configured founder identity, current role and real AAL2 before returning private HTML/RSC. Query owner/role fields grant nothing.",
@@ -27996,14 +28301,22 @@
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRereview20261224": {
+        "previousSourceSha256": "44577045e394eb2a8183474d4516c4be72464f50567a92622757fed257625597",
+        "previousCallIds": [
+          "3ea0392dbd30934afb02"
+        ],
+        "reviewedFrom": "43ed343c2",
+        "review": "Read adf7ca21b: the onboarding and phone redirects are removed; the profile read now only feeds the display name and falls back to none on error or on a mismatched id. No authorization was derived from it. Same RPC, moved position.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "frontend/src/app/(workspace)/layout.tsx",
-      "sourceSha256": "05bbbacc61705fa3e5407915b2d4fc78e2285a807d46c60996c0ea53ad9ab86f",
+      "sourceSha256": "c91f5e4db695376a7eff549fb64ca2f935cdacda66097e425232b4b3d05e73ff",
       "callIds": [
-        "9b74fcc468e2e901e984",
-        "c1eb0bd4e6871e1b0236"
+        "81f41e44cbc050047626"
       ],
       "disposition": "REVIEWED_GAP",
       "authority": "These seven conservative inventory entries are genuine public-key server component or middleware queries, not service-role factories or false positives. The shared server creator uses only validated publishable configuration and verified Auth cookies. Three profile setup RPCs accept no owner argument, derive auth.uid() inside fixed SQL and return only that subject id/display name/onboarding. Pages check the returned subject and fail closed on query errors or mismatch. Public community profile column grants remain restrictive. Four current_community_role calls also take no owner argument and derive current identity from the validated JWT. Admin/community pages use current database role. Founder middleware and layout independently require configured founder identity, current role and real AAL2 before returning private HTML/RSC. Query owner/role fields grant nothing.",
@@ -28100,6 +28413,16 @@
       "liveMergeRebind": {
         "priorSourceSha256": "4d459a766319845907513f7845ce76775523aa58e7b3c759f1d4a79de0b72d3f",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "05bbbacc61705fa3e5407915b2d4fc78e2285a807d46c60996c0ea53ad9ab86f",
+        "previousCallIds": [
+          "9b74fcc468e2e901e984",
+          "c1eb0bd4e6871e1b0236"
+        ],
+        "reviewedFrom": "de59dd003",
+        "review": "Read adf7ca21b and b2e26a507: the phone-prompt RPC is removed (its id is dropped), the profile read only feeds the display name. The sign-in requirement (visitorMustSignIn) is unchanged.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -28259,105 +28582,6 @@
           "64f497fcad34a4e4f270"
         ],
         "disposition": "NOT_PERSISTENCE"
-      },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
-    },
-    {
-      "path": "frontend/src/app/onboarding/page.tsx",
-      "sourceSha256": "8960eec0ab2a91d72c131420ea393359a508f0d3cfc9eb54548f97d602378565",
-      "callIds": [
-        "7ac0d3fc2c026b9b0919"
-      ],
-      "disposition": "REVIEWED_GAP",
-      "authority": "These seven conservative inventory entries are genuine public-key server component or middleware queries, not service-role factories or false positives. The shared server creator uses only validated publishable configuration and verified Auth cookies. Three profile setup RPCs accept no owner argument, derive auth.uid() inside fixed SQL and return only that subject id/display name/onboarding. Pages check the returned subject and fail closed on query errors or mismatch. Public community profile column grants remain restrictive. Four current_community_role calls also take no owner argument and derive current identity from the validated JWT. Admin/community pages use current database role. Founder middleware and layout independently require configured founder identity, current role and real AAL2 before returning private HTML/RSC. Query owner/role fields grant nothing.",
-      "reason": "Exact original007 caller scope verified at a4bfaddfbc9f4824b8c310087eb1cb892e465c74, successful disposable39278200438/job118147489723 and repeated branch/integrated39278200442. One exact query per listed file. New actual Next HTTP fixture uses real local Auth-cookie issuance, distinct owner/member profiles and onboarding states, own dashboard/workspace metadata, completed versus pending onboarding, legitimate admin/community rendering and member denial despite forged query identity. Current role changes affect the same session. Real local TOTP admits the correct founder and demotion denies its still-AAL2 cookie, exercising both middleware and layout RPCs. Exact foreign profile remains unchanged. Installed Next streaming redirect markers are validated explicitly, while private founder denial remains strict403. No backend service-role or external account grant is inferred. Earlier review is retained in historicalReview. Independent authority, custody, provider-success, egress, lifecycle and reliability scope remains preserved, not silently certified. This disposition does not authorize live provider actions or blanket recipient factory access. The current source differs from this historical review; mapping by unchanged caller signature and ordinal only preserves identity. Current-source security proof remains required.",
-      "evidence": [
-        {
-          "path": "frontend/src/lib/supabase/server.ts",
-          "marker": "config.publishableKey"
-        },
-        {
-          "path": "frontend/src/app/onboarding/page.tsx",
-          "marker": "read_current_profile_setup"
-        },
-        {
-          "path": "supabase/migrations/20261019000600_current_profile_setup.sql",
-          "marker": "CREATE OR REPLACE FUNCTION public.read_current_profile_setup()"
-        }
-      ],
-      "historicalReview": {
-        "path": "frontend/src/app/onboarding/page.tsx",
-        "sourceSha256": "ad060ff937f7ed8d90560c583c3fa178a05630429f9450d116facfaadeb97d40",
-        "callIds": [
-          "40dcc370930a78bd99cd"
-        ],
-        "disposition": "REVIEWED_GAP",
-        "authority": "Existing server Supabase client independently verifies the Auth cookie. The fixed read_current_profile_setup SQL function derives auth.uid() internally, returns only that profile id/display name/onboarding and accepts no client owner. Public column grants and community row policies are unchanged. No service key enters the browser.",
-        "reason": "Actual disposable frontend test exposed a denied private onboarding column. Public community profiles deliberately do not grant that column. This page now uses the no-argument current-subject-only SQL setup projection, checks the exact returned subject and fails closed on unavailable or substituted data. Actual changed-source own/foreign/public-profile/anonymous and Next-page proof remains pending, so this is still an original007 gap.",
-        "evidence": [
-          {
-            "path": "frontend/src/lib/supabase/server.ts",
-            "marker": "config.publishableKey"
-          },
-          {
-            "path": "frontend/src/app/onboarding/page.tsx",
-            "marker": "read_current_profile_setup"
-          },
-          {
-            "path": "supabase/migrations/20261019000600_current_profile_setup.sql",
-            "marker": "CREATE OR REPLACE FUNCTION public.read_current_profile_setup()"
-          }
-        ],
-        "historicalReview": {
-          "path": "frontend/src/app/onboarding/page.tsx",
-          "sourceSha256": "f567e423e315e0acefde74830fc6a7a6d2d00045bcca042e98150a1623a6dd09",
-          "callIds": [
-            "4e796f9c87acb51a5f6b"
-          ],
-          "disposition": "SCOPED_BOUNDARY",
-          "authority": "Inspected full layout/page and cookie-bound publishable server client. Server getUser supplies the exact profiles.id filter; no request-provided identity or service-role credential enters this read. Only onboarding/display-name fields are returned, with RLS still applied.",
-          "reason": "Scoped source review only, not whole tenant certification. The caller cannot grant roles or authorize backend operations. Staged session revocation, profile lifecycle, downstream API enforcement and full release acceptance remain independently required.",
-          "evidence": [
-            {
-              "path": "frontend/src/lib/supabase/server.ts",
-              "marker": "config.publishableKey"
-            },
-            {
-              "path": "frontend/src/app/onboarding/page.tsx",
-              "marker": ".eq('id', user.id)"
-            }
-          ]
-        }
-      },
-      "command007Proof": {
-        "sourceSha": "a4bfaddfbc9f4824b8c310087eb1cb892e465c74",
-        "inputArtifact": "artifacts/phase-2-proof/a4bfaddfbc9f4824b8c310087eb1cb892e465c74/input.json",
-        "inputSha256": "5cbb8e85ab2078b561cd19dad7a5fc8738da25e453da6c6c7bb9edfcc665de62",
-        "observationsArtifact": "artifacts/phase-2-proof/a4bfaddfbc9f4824b8c310087eb1cb892e465c74/observations.json",
-        "observationsSha256": "e7e0ed673433402293c96c1b290540a06016058728ae06fca8c9d3e17733174e",
-        "resultArtifact": "artifacts/phase-2-proof/a4bfaddfbc9f4824b8c310087eb1cb892e465c74/result.json",
-        "resultSha256": "a2984ca28e4d0ff3de867fe8650e49b4ba143b57591402c5bbd1385a90450a10",
-        "obligationIds": [
-          "OB-16364610c1ccefe6:observed-actual-next-server-owner-role"
-        ],
-        "passedTests": [
-          "real server page reads bind verified cookies to own profile and current role despite forged query ownership"
-        ],
-        "scope": "EXACT_ORIGINAL_007_CALLERS_ONLY"
-      },
-      "separateUncertifiedScope": {
-        "state": "PRESERVED_NOT_CERTIFIED",
-        "originalReviewReason": "Actual disposable frontend test exposed a denied private onboarding column. Public community profiles deliberately do not grant that column. This page now uses the no-argument current-subject-only SQL setup projection, checks the exact returned subject and fails closed on unavailable or substituted data. Actual changed-source own/foreign/public-profile/anonymous and Next-page proof remains pending, so this is still an original007 gap.",
-        "originalFrozenWorklist": "docs/xroga/batch-1/phases/PHASE-2-FROZEN-WORKLIST.json",
-        "note": "Original008/009/010 and every genuinely unproven007 obligation remain independent. No roadmap or scope weakening."
-      },
-      "beforeCurrentMainIntegration": {
-        "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "ad060ff937f7ed8d90560c583c3fa178a05630429f9450d116facfaadeb97d40",
-        "callIds": [
-          "40dcc370930a78bd99cd"
-        ],
-        "disposition": "SCOPED_BOUNDARY"
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
     },
@@ -29219,9 +29443,9 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sourceSha256": "77a5fcd0f71b5e779473086b737e4f2f4d258b6dca885c5571310ff186775fdd",
+      "sourceSha256": "079cba31f4d8eef5028cc394b5ccf4d2d54f68ec8b4919173452c92f172b1dbb",
       "callIds": [
-        "15841dec2231275dfc93"
+        "043c9b4d9a6ab4149abc"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
@@ -29244,6 +29468,15 @@
       "liveMergeRebind": {
         "priorSourceSha256": "b3a0513296e9754099f7dfcab5a4fe892b61c7493baa2f2c381b4a57c3d57159",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "77a5fcd0f71b5e779473086b737e4f2f4d258b6dca885c5571310ff186775fdd",
+        "previousCallIds": [
+          "15841dec2231275dfc93"
+        ],
+        "reviewedFrom": "de59dd003",
+        "review": "Read the diff: a running-builds indicator and Stop also stops builds. The recorded call is still Array.from(list) on attachments. User interface only.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -29498,9 +29731,9 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "c7ff39cc797a50c14b6f0525d7996122a060a133cc815c5d76358ba2949c4abf",
+      "sourceSha256": "ac37da1fdeee420f33c4880e5af00809dc8a207e1a9660eb4f339c5ea90d3627",
       "callIds": [
-        "7906dfaede9cbeacbfd2"
+        "228e70cd15607c9e70da"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
@@ -29701,6 +29934,15 @@
           "b00a380e1f8f07ff6221"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "c7ff39cc797a50c14b6f0525d7996122a060a133cc815c5d76358ba2949c4abf",
+        "previousCallIds": [
+          "7906dfaede9cbeacbfd2"
+        ],
+        "reviewedFrom": "4522048e6",
+        "review": "Read 73ca9ca21, 2989b4eb7, 96d8a7d97, 103f5a3e5, 6d2a879bb. The recorded call is still Uint8Array.from in decodeBase64UrlUtf8. The confirmation card now confirms in the chat and shows read rows as React text (no raw HTML); the server-side approval boundary is unchanged.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -29994,9 +30236,9 @@
     },
     {
       "path": "frontend/src/lib/supabase/middleware.ts",
-      "sourceSha256": "4aef03331b8a8de9330ea5bfca84ed2d231dbcf02b811c755474dd85a5a9a185",
+      "sourceSha256": "cf02023ee5b3a7b24e029cc5a9d9942ef78f10ad8b6fc6b6200948a75d7364c7",
       "callIds": [
-        "58a4e78e527a34053c20"
+        "71c2982aa1ada8b5b30c"
       ],
       "disposition": "REVIEWED_GAP",
       "authority": "Inspected full page or middleware, cookie-bound publishable server client and current_community_role SQL. The no-argument RPC derives auth.uid(), reads only that profile role with a fixed search_path, and cannot choose another identity. Founder routes additionally require confirmed identity and AAL2; admin routes preserve their broader staff policy.",
@@ -30040,7 +30282,16 @@
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRereview20261224": {
+        "previousSourceSha256": "4aef03331b8a8de9330ea5bfca84ed2d231dbcf02b811c755474dd85a5a9a185",
+        "previousCallIds": [
+          "58a4e78e527a34053c20"
+        ],
+        "reviewedFrom": "43ed343c2",
+        "review": "Read adf7ca21b and dd063bd13: signed-in users may stay on forgot-password and confirm pages and land on /workspace; signInForPairing redirects only /workspace?browserPair to /auth/login with a same-site next path. The recorded current_community_role call is unchanged apart from position.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      }
     },
     {
       "path": "frontend/src/lib/voicePcm.ts",
@@ -30356,12 +30607,12 @@
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "sourceSha256": "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96",
+      "sourceSha256": "c81d72cbee5de4d598c5ad6f834a5a05823204e7a0ce69f067309534a673d849",
       "callIds": [
-        "9455fbc73935495d2385",
-        "7b0ddc80412a2c43744f",
-        "8ec3217b40987804ef89",
-        "1becf4014c51014bbd0a"
+        "68d321e2908865a63b18",
+        "b6938e41e8501874a7bc",
+        "4eec4e22bc68b685573d",
+        "5c57f6e948a46b23152d"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
@@ -30375,13 +30626,25 @@
       "liveMergeRebind": {
         "priorSourceSha256": "873a0c1ae4876e25462a9b9e18772d456ee3334fd5e5dd4492e0775b3427d019",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96",
+        "previousCallIds": [
+          "9455fbc73935495d2385",
+          "7b0ddc80412a2c43744f",
+          "8ec3217b40987804ef89",
+          "1becf4014c51014bbd0a"
+        ],
+        "reviewedFrom": "de59dd003",
+        "review": "Read the 13 commits de59dd003..HEAD. The recorded calls are Buffer.from in vetTurnImages, visionProbe and the router. Security-relevant changes, accepted with observations in the findings file: a turn reuses a device/lease/run check that passed under 1.5 s ago (the 1 s timer still checks and aborts; a failed check is never reused); a stalled no-reasoning turn may send one second, separately reserved call; plugin query and request length caps are removed but the classifier still refuses what it cannot inspect; a chat-only finish needs a settled model turn of the run. Owner binding and approval cards unchanged.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
       "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "sourceSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+      "sourceSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
       "callIds": [
-        "df46aec0fc6991201b56"
+        "a1bcbc53c759246f3766"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
@@ -30395,6 +30658,15 @@
       "liveMergeRebind": {
         "priorSourceSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+        "previousCallIds": [
+          "df46aec0fc6991201b56"
+        ],
+        "reviewedFrom": "de59dd003",
+        "review": "Read f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b. The recorded call is still Uint8Array.from(atob(...)). The new pairing hand-off listens only to same-window, same-origin messages naming the configured extension id with a UUID nonce; the token still goes only to that extension. Sign-in redirect is a same-site path.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },
     {
@@ -30467,6 +30739,109 @@
             "marker": "opts={...opts,zip:Buffer.from(opts.zip)}"
           }
         ]
+      }
+    },
+    {
+      "parent": "adf7ca21b",
+      "reason": "Re-review 2026-12-24: adf7ca21b replaced the onboarding page with a redirect to /workspace, so its read_current_profile_setup call is gone. The original review is kept here and not mapped to another call.",
+      "review": {
+        "path": "frontend/src/app/onboarding/page.tsx",
+        "sourceSha256": "8960eec0ab2a91d72c131420ea393359a508f0d3cfc9eb54548f97d602378565",
+        "callIds": [
+          "7ac0d3fc2c026b9b0919"
+        ],
+        "disposition": "REVIEWED_GAP",
+        "authority": "These seven conservative inventory entries are genuine public-key server component or middleware queries, not service-role factories or false positives. The shared server creator uses only validated publishable configuration and verified Auth cookies. Three profile setup RPCs accept no owner argument, derive auth.uid() inside fixed SQL and return only that subject id/display name/onboarding. Pages check the returned subject and fail closed on query errors or mismatch. Public community profile column grants remain restrictive. Four current_community_role calls also take no owner argument and derive current identity from the validated JWT. Admin/community pages use current database role. Founder middleware and layout independently require configured founder identity, current role and real AAL2 before returning private HTML/RSC. Query owner/role fields grant nothing.",
+        "reason": "Exact original007 caller scope verified at a4bfaddfbc9f4824b8c310087eb1cb892e465c74, successful disposable39278200438/job118147489723 and repeated branch/integrated39278200442. One exact query per listed file. New actual Next HTTP fixture uses real local Auth-cookie issuance, distinct owner/member profiles and onboarding states, own dashboard/workspace metadata, completed versus pending onboarding, legitimate admin/community rendering and member denial despite forged query identity. Current role changes affect the same session. Real local TOTP admits the correct founder and demotion denies its still-AAL2 cookie, exercising both middleware and layout RPCs. Exact foreign profile remains unchanged. Installed Next streaming redirect markers are validated explicitly, while private founder denial remains strict403. No backend service-role or external account grant is inferred. Earlier review is retained in historicalReview. Independent authority, custody, provider-success, egress, lifecycle and reliability scope remains preserved, not silently certified. This disposition does not authorize live provider actions or blanket recipient factory access. The current source differs from this historical review; mapping by unchanged caller signature and ordinal only preserves identity. Current-source security proof remains required.",
+        "evidence": [
+          {
+            "path": "frontend/src/lib/supabase/server.ts",
+            "marker": "config.publishableKey"
+          },
+          {
+            "path": "frontend/src/app/onboarding/page.tsx",
+            "marker": "read_current_profile_setup"
+          },
+          {
+            "path": "supabase/migrations/20261019000600_current_profile_setup.sql",
+            "marker": "CREATE OR REPLACE FUNCTION public.read_current_profile_setup()"
+          }
+        ],
+        "historicalReview": {
+          "path": "frontend/src/app/onboarding/page.tsx",
+          "sourceSha256": "ad060ff937f7ed8d90560c583c3fa178a05630429f9450d116facfaadeb97d40",
+          "callIds": [
+            "40dcc370930a78bd99cd"
+          ],
+          "disposition": "REVIEWED_GAP",
+          "authority": "Existing server Supabase client independently verifies the Auth cookie. The fixed read_current_profile_setup SQL function derives auth.uid() internally, returns only that profile id/display name/onboarding and accepts no client owner. Public column grants and community row policies are unchanged. No service key enters the browser.",
+          "reason": "Actual disposable frontend test exposed a denied private onboarding column. Public community profiles deliberately do not grant that column. This page now uses the no-argument current-subject-only SQL setup projection, checks the exact returned subject and fails closed on unavailable or substituted data. Actual changed-source own/foreign/public-profile/anonymous and Next-page proof remains pending, so this is still an original007 gap.",
+          "evidence": [
+            {
+              "path": "frontend/src/lib/supabase/server.ts",
+              "marker": "config.publishableKey"
+            },
+            {
+              "path": "frontend/src/app/onboarding/page.tsx",
+              "marker": "read_current_profile_setup"
+            },
+            {
+              "path": "supabase/migrations/20261019000600_current_profile_setup.sql",
+              "marker": "CREATE OR REPLACE FUNCTION public.read_current_profile_setup()"
+            }
+          ],
+          "historicalReview": {
+            "path": "frontend/src/app/onboarding/page.tsx",
+            "sourceSha256": "f567e423e315e0acefde74830fc6a7a6d2d00045bcca042e98150a1623a6dd09",
+            "callIds": [
+              "4e796f9c87acb51a5f6b"
+            ],
+            "disposition": "SCOPED_BOUNDARY",
+            "authority": "Inspected full layout/page and cookie-bound publishable server client. Server getUser supplies the exact profiles.id filter; no request-provided identity or service-role credential enters this read. Only onboarding/display-name fields are returned, with RLS still applied.",
+            "reason": "Scoped source review only, not whole tenant certification. The caller cannot grant roles or authorize backend operations. Staged session revocation, profile lifecycle, downstream API enforcement and full release acceptance remain independently required.",
+            "evidence": [
+              {
+                "path": "frontend/src/lib/supabase/server.ts",
+                "marker": "config.publishableKey"
+              },
+              {
+                "path": "frontend/src/app/onboarding/page.tsx",
+                "marker": ".eq('id', user.id)"
+              }
+            ]
+          }
+        },
+        "command007Proof": {
+          "sourceSha": "a4bfaddfbc9f4824b8c310087eb1cb892e465c74",
+          "inputArtifact": "artifacts/phase-2-proof/a4bfaddfbc9f4824b8c310087eb1cb892e465c74/input.json",
+          "inputSha256": "5cbb8e85ab2078b561cd19dad7a5fc8738da25e453da6c6c7bb9edfcc665de62",
+          "observationsArtifact": "artifacts/phase-2-proof/a4bfaddfbc9f4824b8c310087eb1cb892e465c74/observations.json",
+          "observationsSha256": "e7e0ed673433402293c96c1b290540a06016058728ae06fca8c9d3e17733174e",
+          "resultArtifact": "artifacts/phase-2-proof/a4bfaddfbc9f4824b8c310087eb1cb892e465c74/result.json",
+          "resultSha256": "a2984ca28e4d0ff3de867fe8650e49b4ba143b57591402c5bbd1385a90450a10",
+          "obligationIds": [
+            "OB-16364610c1ccefe6:observed-actual-next-server-owner-role"
+          ],
+          "passedTests": [
+            "real server page reads bind verified cookies to own profile and current role despite forged query ownership"
+          ],
+          "scope": "EXACT_ORIGINAL_007_CALLERS_ONLY"
+        },
+        "separateUncertifiedScope": {
+          "state": "PRESERVED_NOT_CERTIFIED",
+          "originalReviewReason": "Actual disposable frontend test exposed a denied private onboarding column. Public community profiles deliberately do not grant that column. This page now uses the no-argument current-subject-only SQL setup projection, checks the exact returned subject and fails closed on unavailable or substituted data. Actual changed-source own/foreign/public-profile/anonymous and Next-page proof remains pending, so this is still an original007 gap.",
+          "originalFrozenWorklist": "docs/xroga/batch-1/phases/PHASE-2-FROZEN-WORKLIST.json",
+          "note": "Original008/009/010 and every genuinely unproven007 obligation remain independent. No roadmap or scope weakening."
+        },
+        "beforeCurrentMainIntegration": {
+          "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
+          "sourceSha256": "ad060ff937f7ed8d90560c583c3fa178a05630429f9450d116facfaadeb97d40",
+          "callIds": [
+            "40dcc370930a78bd99cd"
+          ],
+          "disposition": "SCOPED_BOUNDARY"
+        },
+        "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
       }
     }
   ]
