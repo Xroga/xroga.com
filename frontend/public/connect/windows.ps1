@@ -1369,6 +1369,22 @@ function Invoke-Table($a) {
   return @{ row = $row; column = $column; was = (Hide-Secrets $was); now = (Hide-Secrets $now); verified = ($now -ceq [string]$a.text) }
 }
 
+# A long list makes a control only for the rows in view. The list itself is asked for the row of that name, and brings it in.
+# (The two patterns are named in pywinauto's list wrapper, BSD-3; written here for the helper.)
+function Find-Unloaded($window, [string]$name) {
+  $lists = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::IsItemContainerPatternAvailableProperty, $true)
+  foreach ($list in $window.element.FindAll('Descendants', $lists)) {
+    try {
+      $row = $list.GetCurrentPattern([Windows.Automation.ItemContainerPattern]::Pattern).FindItemByProperty($null, [Windows.Automation.AutomationElement]::NameProperty, $name)
+      if (-not $row) { continue }
+      $pattern = $null
+      if ($row.TryGetCurrentPattern([Windows.Automation.VirtualizedItemPattern]::Pattern, [ref]$pattern)) { $pattern.Realize() }
+      if ($row.TryGetCurrentPattern([Windows.Automation.ScrollItemPattern]::Pattern, [ref]$pattern)) { $pattern.ScrollIntoView() }
+      return $row
+    } catch {}
+  }
+}
+
 # A control found by the name on it, so it can be used in one step without reading the whole window first.
 # (Idea from the selector libraries xa11y and Touchpoint, both MIT; written here for the helper.)
 function Find-Control($window, [string]$name, [string]$type) {
@@ -1377,11 +1393,13 @@ function Find-Control($window, [string]$name, [string]$type) {
   $exact = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty, $name, [Windows.Automation.PropertyConditionFlags]::IgnoreCase)
   # A page or dialog still loading, or a button still greyed out, is given a few seconds, as a person would wait.
   $until = (Get-Date).AddSeconds(5)
+  $asked = $false
   do {
     $found = @(foreach ($element in $window.element.FindAll('Descendants', $exact)) {
         try { $x = $element.Current; $kind = $x.ControlType.ProgrammaticName -replace '^ControlType\.', ''; if (-not $type -or $kind -eq $type) { @{ element = $element; type = $kind; enabled = $x.IsEnabled; shown = -not $x.IsOffscreen } } } catch {}
       })
     if (@($found | Where-Object { $_.enabled }).Count) { break }
+    if (-not $found.Count -and -not $asked) { $asked = $true; if (Find-Unloaded $window $name) { Start-Sleep -Milliseconds 100; continue } }
     Start-Sleep -Milliseconds 250
   } while ((Get-Date) -lt $until)
   if (-not $found.Count) { throw "Nothing in that window is named '$name'. Read it with screen to see the names." }

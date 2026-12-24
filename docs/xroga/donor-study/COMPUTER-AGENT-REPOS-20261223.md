@@ -123,7 +123,7 @@ What was built from this study, in Xroga's own code:
 | trimesh (`87548dfe8c31`, MIT) | collision, repair, poses, graph | Distance between parts, connected groups, normals turned inside out | The library: Blender already has the mesh |
 | manifold (`6958f358ef6c`, Apache-2.0) | `MinGap` | The smallest gap in mm between two parts | Booleans |
 | fcl (`be0f1b9b7ef2`, BSD) | `distance_request.h` | Nearest points and overlap from one question | Swept collision |
-| CadQuery (`5d71e5f8fefd`, Apache-2.0) | assembly constraints and solver | Skill: parts placed by constraints, STEP export | Not run here with a live task |
+| CadQuery (`5d71e5f8fefd`, Apache-2.0) | assembly constraints and solver | Skill: parts placed by constraints, STEP export. Run here 2026-12-24: four legs at exact corners, no overlap, no gap, five solids read back from STEP | Not run with a live task |
 | glTF-Validator (`40a561dad1bf`, Apache-2.0) | the table of issues, first 150 | A model file is opened again and measured | The validator itself |
 | glTF-Blender-IO (`18ed65a97898`, Apache-2.0) | animation export functions, by name | glb and gltf read and measured | Export settings |
 | mpfb2 (`30c159e4632c`, code GPL-3.0, assets apart) | human service document | Skill: real people through the add-on | Not run here |
@@ -135,21 +135,21 @@ What was built from this study, in Xroga's own code:
 | Blender (`23eeb275b894`, GPL) | BVH tree interface | Used through Blender's own Python | All code |
 | OpenUSD (`e6b4ddd586c9`, TOST 1.0) | dependency list header | usd files read and measured through Blender | Layer editing |
 | OpenImageIO (`3aa2025971b7`, Apache-2.0) | `idiff` limits and results | Two pictures compared, with the area that changed | EXR layers |
-| OpenColorIO (`3bbdb9a5771c`, BSD-3) | processor cache | Nothing | Colour management: open gap |
+| OpenColorIO (`3bbdb9a5771c`, BSD-3) | processor cache | Fact about AgX and exact brand colours (see below) | A colour pipeline of our own |
 | OpenRV (`d96c62cb4051`) | missing frame ranges | Missing frames told as ranges | The player |
 | Natron (`04a997bfe090`, GPL-2.0) | command line document | Skill: its renderer as a program | Not run: not installed |
 | PySceneDetect (`889a6e7e1128`, BSD-3) | adaptive detector | Hard cuts found with ffmpeg | The library |
-| OpenTimelineIO (`8d601ce3c859`, Apache-2.0) | edit algorithms header | Skill: an edit is one table, in frames, first | Reading or writing .otio files: open gap |
+| OpenTimelineIO (`8d601ce3c859`, Apache-2.0) | edit algorithms header | Skill: an edit is one table, in frames, first; reading and writing .otio and .xml was run here (see below) | The library inside Xroga |
 | mlt (`fe29935870b9`, LGPL-2.1) | consumer, `melt` manual | Skill: `melt` as a program; its missing error is named | Not run: not installed |
 | FFmpeg (`2f9b44c128c0`, LGPL or GPL) | freezedetect | mediacheck runs it once with every detector | Its code |
 | krita-ai-diffusion (`0dd2427e60eb`, GPL-3.0) | resolution functions | Nothing | All code |
-| libvips (`f9e434e05e10`, LGPL-2.1) | how files are opened | Skill: very large pictures in strips | Not run here |
+| libvips (`f9e434e05e10`, LGPL-2.1) | how files are opened | Skill: very large pictures in strips. Run here: 400 megapixels written in 18.3 s, made smaller in 11 s | The library inside Xroga |
 | uxp-photoshop samples (`d937f1a36f3a`, MIT) | direct action, layer creation | Already present: scripting skill | A plugin the person must install |
 | UFO (`eae3c0a8d168`, MIT) | orchestrator and app agent, by name | Nothing new: control names, read-back and several windows exist | A second orchestrator (INV-02) |
 | FlaUI (`fd7cc64ab019`, MIT) | retry and wait | Nothing new: controls are already waited for by condition | The library |
 | WindowsAgentArena (`eb220c4dcf64`, MIT) | `evaluate`, GIMP metrics | The outcome is judged from the file, not from the words | The benchmark was not run |
 | playwright (`fc76d1667684`, Apache-2.0) | retry with growing waits | Nothing new: the same way of waiting exists | The browser worker belongs to another developer |
-| opentelemetry-js (`a1964c49a33c`, Apache-2.0) | span, batch processor | Nothing new: `[computer-step]` and `[computer-run]` carry the times | The named spans asked for: open gap |
+| opentelemetry-js (`a1964c49a33c`, Apache-2.0) | span, batch processor | The named times asked for, kept per account (`computerHistory.ts`, migration 20261224150000; not live yet) | The library |
 | perfview (`60db56b23ebf`, MIT) | none | Nothing | Open |
 | hyperfine (`c51615249805`, MIT or Apache-2.0) | outliers | Nothing in the product | Open |
 | libusb (`c7be61aac7ff`, LGPL-2.1), hidapi (`2df47a9c5eb9`) | cancelling, timed reads | Already present: `usb-hid-direct` | Writing to real hardware not tried |
@@ -269,3 +269,32 @@ blender/blender (GPL: facts only, no code copied). Tried here in Blender 5.3.1.
 | `check_model.py`, `touching.mjs` | Work of `scenecheck.py`, which also measures leaning, hidden parts, framing and motion | not copied |
 
 Not tried: their test 5 (rigged figure and hinge after export).
+
+## 2026-12-24, second round: read further, run here, and tried live
+
+| Repository | Read in this round | Result |
+|---|---|---|
+| pywinauto | `uia_controls.py`, `uiawrapper.py` | A list that has not loaded a row is asked for it by name: row 4321 of 5,000 found and selected (test in `controls.test.ts`) |
+| hidapi | `windows/hid.c` | Three facts in `usb-hid-direct`: reads come without the leading 0, an empty read means nothing came in time, keyboards and mice still answer feature reports |
+| libusb | error paths of `windows_winusb.c`, by search only | Nothing new |
+| uxp-photoshop samples | the sample plugins | Nothing new |
+| UFO (`controller.py`) | text entry, waiting, keys | Reading a field back after setting it: already present |
+| cua driver for Windows | delivery rules, unfocused text, the older accessibility fallback; the rest by name | Nothing taken: it posts input to hidden windows, which several program kinds drop; ours gives the window the keys for a moment and reads back |
+| deepseek-harness | agent loop, automatic resume, compaction (the last two by their comments) | Nothing taken: steps noted before they run, interrupted work resumed and unread results kept are already present |
+
+No repository was read line by line from end to end. That was not tried: most hold hundreds of thousands of lines that have no bearing on this agent.
+
+| Tried live on e4606c995 with a request for a 3D racing game | Result | Now |
+|---|---|---|
+| Making it | 1,118 lines in under 3 minutes; driven to the finish by the agent's own test; I drove it too: 3 laps, 56.79 s, no errors | |
+| Reload in the middle | Went on by itself within 10 s, 19 steps kept, the running command joined and not started again | proven |
+| Stop | Ended at once, no command or browser left | proven |
+| Looking at two pictures in turn, seven rounds, nothing changed | A picture is shown for one step only | A new look brings the other latest pictures; what was said on seeing one stays. Not live |
+| Drawing without the graphics card | 7 frames a second against 59, all processor cores busy | The skill says so. Not live |
+| "Fix this game" after Stop went to the website builder | The first decision saw only words, and a stopped reply has none | It is told what was made on the computer. Not live |
+| The repair ended after six minutes with an empty answer and nothing corrected | A call in plain `<invoke>` tags was taken for the answer | Read as the call it is. Not live |
+| The described faults were reproduced before being corrected | Our own instruction said "measure it first" | Corrected first, measured once. Not live |
+| Repairing the same game, four more tries | All failed: numbers near the fault were changed, then up to 13 test scripts or 11 like searches | Told after three, thinks after more. Not live, and the repair is still not proven |
+| Thinking steps ("use high effort") | Four replies refused because the provider sent its token count before the end; one stall of 75 s | An early count is noted and the reply read to its end. Tested with made-up replies only. Not live |
+| A robot arm that moves a cube, real physics | Failed: right program chosen, then 19 test scripts around a formula that forgot one link; the cube flew off | The skill now carries a pick and place that ran here (2.3 mm off target). Not live, not tried by the live agent to its end |
+| Opening another chat while a task runs | The task ended, twice | It goes on, stores its reply and shows itself again. Not live |

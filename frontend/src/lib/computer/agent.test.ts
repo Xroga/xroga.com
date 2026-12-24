@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { askStep, describeCall as shown, pictureMade, receiptsFrom, runTask, trimHistory, type Reply } from './agent';
+import { askStep, describeCall as shown, pictureMade, receiptsFrom, runTask, trimHistory, type Reply, type Turn } from './agent';
 
 const run = async (allowed: boolean) => {
   const replies: Reply[] = [{ tool: 'delete', args: { path: 'a' } }, { done: 'ok' }];
@@ -533,4 +533,23 @@ test('nine moments of a finished film go to the model with its measurement', asy
   }, new AbortController().signal);
   assert.deepEqual(seen, ['C:\\T\\xroga-look-a b.jpg']);
   assert.equal(pictures[1], 'data:image/jpeg;base64,AA');
+});
+
+test('a new look brings the other latest pictures with it, says what changed since, and keeps what was said', async () => {
+  const shot = (name: string) => `data:image/jpeg;base64,${name}`;
+  const replies: Reply[] = [
+    { tool: 'see', args: { path: '/g/menu.png' } }, { say: 'The menu is right.', tool: 'write', args: { path: '/g/index.html', text: 'a' } },
+    { tool: 'see', args: { path: '/g/race.png' } }, { say: 'Trees are cut off.', tool: 'see', args: { path: '/g/menu.png' } }, { done: 'ok', status: 'partial' },
+  ];
+  const sent: Array<string[]> = []; let last: Turn[] = [];
+  await runTask({
+    step: async (turns, _signal, picture, _clock, others) => { last = turns; if (picture) sent.push([...others ?? [], picture]); return replies.shift()!; },
+    tool: async (name, args) => name === 'see' ? { ok: true, result: { image: shot(String(args.path)) } } : { ok: true, result: {} },
+    approve: async () => true, onStep: () => undefined, pause: async () => undefined,
+  }, new AbortController().signal);
+  assert.deepEqual(sent, [[shot('/g/menu.png')], [shot('/g/menu.png'), shot('/g/race.png')], [shot('/g/race.png'), shot('/g/menu.png')]]);
+  const looks = last.filter(turn => turn.tool === 'see').map(turn => turn.result);
+  assert.match(looks[0]!, /What you said on seeing it: The menu is right\./);
+  assert.match(looks[1]!, /menu\.png \(looked at before you changed index\.html\)/);
+  assert.match(looks[1]!, /Trees are cut off/);
 });

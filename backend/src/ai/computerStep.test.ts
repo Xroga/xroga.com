@@ -18,6 +18,12 @@ test('the model\'s own tool-call markup is read as the same call and is never sh
   assert.deepEqual(readComputerStep(wrap(invoke('done', param('done', true, 'All done.')))), { done: 'All done.' });
   assert.equal(readComputerStep(wrap(invoke('approve', param('path', true, 'a')))), undefined);
   assert.equal(readComputerStep('<｜DSML｜ calls>\n<｜DSML｜ invoke name="write">'), undefined);
+  // As it really arrived on 2026-12-24, without the mark: shown as an empty answer, it ended the job.
+  assert.deepEqual(readComputerStep('<invoke name="output">\n<parameter name="id">24</parameter>\n<parameter name="waitMs">60000</parameter>\n</invoke>'), { tool: 'output', args: { id: 24, waitMs: 60000 }, say: '' });
+  assert.deepEqual(readComputerStep('I will write it.\n<function_calls><invoke name="write"><parameter name="path">a.json</parameter><parameter name="text">{"b":1}</parameter></invoke></function_calls>'), { tool: 'write', args: { path: 'a.json', text: '{"b":1}' }, say: '' });
+  assert.equal(readComputerStep('<invoke name="output">\n<parameter name="id">24'), undefined);
+  assert.ok('done' in readComputerStep('Use `<invoke name="x">` like this:\n```xml\n<invoke name="x"></invoke>\n```')!);
+  assert.equal((readComputerStep('{"tool":"write","args":{"path":"a","text":"<invoke name=\\"x\\">"}}') as { tool: string }).tool, 'write');
 });
 
 test('results are given as untrusted data and the model cannot name an approval', () => {
@@ -38,6 +44,32 @@ test('actions sent together are read, unknown ones dropped, and two failures in 
   assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":1}'), turn('Failed: no')] }), 'high');
   const same = turn('{}\n[This picture looks the same as the last time: what was changed since then had no visible effect.]');
   assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":0}'), same, turn('Failed: no')] }), 'high');
+});
+
+test('a correction followed by nothing but new tests has missed: the agent thinks and is told where to look', async () => {
+  const { stuckNote } = await import('./computerStep.js');
+  const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'fix the slow cars', computer: '{}', earlier: [] };
+  const turn = (tool: string, args: Record<string, unknown>) => ({ tool, args, result: '{"exit":0}' }) as never;
+  const fix = turn('edit', { path: 'game.html', old: '1', new: '2' }), probe = (text: string, more = {}) => turn('write', { path: 'probe.js', text, command: 'node probe.js', ...more }), wait = turn('output', { id: 4 });
+  const effort = (...turns: never[]) => computerStepEffort({ ...base, turns });
+  assert.equal(effort(fix, probe('a'), wait, probe('b')), 'none');
+  assert.equal(effort(fix, probe('a'), wait, probe('b'), wait, probe('c'), wait), 'none');
+  assert.equal(effort(fix, probe('a'), wait, probe('b'), wait, probe('c'), wait, probe('d'), probe('e')), 'high');
+  assert.match(stuckNote([fix, probe('a'), wait, probe('b'), probe('c'), wait])!, /game\.html was corrected once.*probe\.js was written 3 times/);
+  // The same search three times brings nothing new; waiting for a command that runs is no such thing.
+  const look = turn('run', { command: 'Select-String -Path game.html -Pattern speed' });
+  assert.equal(effort(fix, look, look, look), 'none');
+  assert.match(stuckNote([fix, look, look, look])!, /nearly the same action/);
+  assert.equal(effort(fix, look, look, look, look), 'high');
+  assert.equal(effort(fix, wait, wait, wait, wait), 'none');
+  assert.equal(stuckNote([wait, wait, wait]), undefined);
+  // Two thinking answers lost on the way: this one step is asked quickly.
+  assert.equal(computerStepEffort({ ...base, broken: 1, turns: [fix, look, look, look, look] }), 'high');
+  assert.equal(computerStepEffort({ ...base, broken: 2, turns: [fix, look, look, look, look] }), 'none');
+  // A new correction starts afresh; making something, or looking at its picture, is not testing.
+  assert.equal(effort(fix, probe('a'), probe('b'), probe('c'), fix), 'none');
+  assert.equal(effort(probe('a'), probe('b'), probe('c'), probe('d')), 'none');
+  assert.equal(effort(fix, probe('a', { see: 'a.png' }), probe('b', { see: 'a.png' }), probe('c', { see: 'a.png' })), 'none');
 });
 
 test('imitated results are never shown as an answer', () => {

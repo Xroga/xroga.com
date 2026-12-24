@@ -11,6 +11,7 @@ import { looksSame } from './sketch';
 import { changedPaths, whileHolding } from './fileLock';
 import { stepEvidence, stepLabel, type Progress, type StepLabel } from './narration';
 import { faultsIn, linesOf, placesOf } from './measure';
+import { plainStep } from './history';
 import { NOTHING_CHANGED, provenAhead, unchanged, unproven, unread, unsettled } from './proof';
 
 interface Done { name: string; args: Record<string, unknown>; answer: ToolAnswer }
@@ -18,12 +19,14 @@ interface Done { name: string; args: Record<string, unknown>; answer: ToolAnswer
 interface Part { next?: Call }
 /** How many further pictures go to the model with the latest one. */
 const MORE_PICTURES = 5;
+/** How many earlier looks at other files are shown again with a new one. */
+const EARLIER_LOOKS = 3;
 
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
 export interface AgentDeps {
   /** `others`: further pictures taken since the last question, when several parts each made one. */
-  step(turns: Turn[], signal: AbortSignal, picture?: string, clock?: Clock, others?: string[]): Promise<Reply>;
+  step(turns: Turn[], signal: AbortSignal, picture?: string, clock?: Clock, others?: string[], broken?: number): Promise<Reply>;
   tool(name: string, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer>;
   approve(name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<boolean>;
   /** Starts Xroga's own measurement of a 3D, video or sound file a command has just saved. It only reads. */
@@ -49,6 +52,8 @@ export interface AgentDeps {
   posix?: boolean;
   /** Told where the time went, when the task ends in any way. */
   timed?(clock: Clock): void;
+  /** Told each decision, step and wait as it ends, with when it began: the lasting record of the task. */
+  trace?(name: string, what: string, state: 'done' | 'failed' | 'stopped', from: number): void;
   /** Told the steps after each one, so they outlive the page. */
   keep?(turns: Turn[]): void;
 }
@@ -65,6 +70,7 @@ const MAY_REPEAT = ['output', 'wait'];
  *  long task is not limited by it. */
 const STUCK_WARN = 6, STUCK_REPORT = 10, STUCK_END = 16;  // only ever more firmly worded: no count ends a task
 /** The server counts a step with these words as an attempt that failed (computerStep.ts). */
+const baseName = (path: string) => path.split(/[\\/]/).pop() || path;
 /** Tools that change a file, after which a command run before may give something new. */
 const FILE_CHANGES = ['write', 'edit', 'move', 'copy', 'delete', 'undo', 'unzip'];
 export const SAME_PICTURE = 'This picture looks the same as the last time';
@@ -100,7 +106,7 @@ const UNUSABLE = 'Your last replies could not be read, so nothing in them was do
 export const STEP_MS = 1_200_000;
 
 export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSignal, picture?: string, limit = STEP_MS, clock?: Clock, others?: string[]): Promise<Reply> {
-  let unusable = 0, unfunded = 0;
+  let unusable = 0, unfunded = 0, broken = 0;
   for (let attempt = 0; ; attempt += 1) {
     const own = new AbortController();
     const stop = () => own.abort(signal.reason);
@@ -108,7 +114,7 @@ export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSigna
     let late = false;
     const timer = setTimeout(() => { late = true; own.abort(); }, limit);
     try {
-      return await deps.step(trimHistory(unusable >= 2 ? [...turns, { tool: 'info', args: {}, result: UNUSABLE }] : turns), own.signal, picture, clock, others);
+      return await deps.step(trimHistory(unusable >= 2 ? [...turns, { tool: 'info', args: {}, result: UNUSABLE }] : turns), own.signal, picture, clock, others, broken);
     } catch (caught) {
       signal.throwIfAborted();
       const error = late ? Object.assign(new Error('The step took too long to answer.'), { status: 504 }) : caught;
@@ -119,6 +125,8 @@ export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSigna
       // The same question that twice gave nothing usable is asked differently: half-done work is not given up for a badly written reply.
       // Each one is paid for by the person, so a model that cannot be read at all is not asked for ever: the steps are kept for "continue".
       if (/nothing usable/i.test(error instanceof Error ? error.message : '') && (unusable += 1) >= 8) throw error;
+      // The service lost this answer or fell silent. Told how often, so that the next try can be a simpler one.
+      if (status >= 500 && !/nothing usable/i.test(error instanceof Error ? error.message : '')) broken += 1;
       const wait = status === 402 ? unfunded * 5_000 : STEP_WAITS[Math.min(attempt, STEP_WAITS.length - 1)]!;
       deps.onProgress?.({ phase: 'waiting', what: 'connection' });
       await (deps.pause ?? sleep)(wait, signal);
@@ -271,6 +279,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let picture: string | undefined;
   /** Taken before it since the model was last asked, when several parts each made one. */
   let others: string[] = [];
+  /** The last look at each picture file. One look at a time, the model forgot the menu while it judged the race and looked at both
+   *  again and again, with nothing changed between (live run 2026-12-24: seven rounds). */
+  const album = new Map<string, { image: string; at: number }>();
   /** What each file or window looked like last time, and whether something was done since. */
   const looked = new Map<string, { sketch: number[]; at: number }>();
   let planAt = 0;
@@ -298,7 +309,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         const allowed = await deps.approve(name, more ? { ...args, changes: more + 1 } : args, signal);
         answered = { what, left: more, allowed };
         return allowed;
-      } finally { clock.person += now() - from; }
+      } finally { clock.person += now() - from; deps.trace?.('approval.wait', plainStep(name, args), signal.aborted ? 'stopped' : 'done', from); }
     });
     asking = answer.catch(() => undefined);
     return answer;
@@ -431,6 +442,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     deps.onStep(say ? `${say} — ${describeCall(name, args)}` : describeCall(name, args));
     const job = SPECIALISTS.includes(name) ? JSON.stringify([name, args]) : '';
     let answer: ToolAnswer;
+    const since = now();
+    const orStopped = () => { if (signal.aborted) deps.trace?.(`tool.${name}`, plainStep(name, args), 'stopped', since); signal.throwIfAborted(); };
     if (job && receipts.has(job)) {
       answer = { ok: true, result: { alreadyDone: 'This was already done earlier in this task and was not run again. Use its result.', result: receipts.get(job) } };
     } else {
@@ -455,7 +468,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         answer = await follow(name, args, answer, part);
         if (name === 'wait') answer = await waitOut(args, answer);
       } catch (error) {
-        signal.throwIfAborted();
+        orStopped();
         // The action is never sent again by itself: it may have happened before the answer was lost.
         // Nothing is asked of the model while the computer is away: it is called again quietly until it answers.
         await waitForComputer(deps, signal);
@@ -463,13 +476,19 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       }
       if (job && answer.ok) receipts.set(job, answer.result);
     }
-    signal.throwIfAborted();
+    orStopped();
+    deps.trace?.(`tool.${name}`, plainStep(name, args), answer.ok && !(answer.result as Job | undefined)?.exitCode ? 'done' : 'failed', since);
     const seenNow = stepEvidence(name, args, answer.result, answer.ok ? undefined : answer.error ?? 'unknown reason');
     const evidence = seenNow && watched?.command ? { ...seenNow, command: watched.command } : seenNow;
     const started = (answer.result as { id?: unknown } | undefined)?.id;
     if (name === 'run' && started !== undefined) commands.set(started, { id, label, command: seenNow?.command });
     deps.onProgress?.({ phase: 'did', ok: answer.ok, id, ...label, ...(evidence ? { evidence } : {}) });
     return { name, args, answer };
+  };
+  /** The picture itself is gone after one step: what the model said of it stays. */
+  const noteSeen = (say?: string) => {
+    const look = picture && say?.trim() ? turns.findLast(turn => turn.tool === 'see') : undefined;
+    if (look) look.result += `\n[What you said on seeing it: ${say!.replace(/\s+/g, ' ').trim().slice(0, 600)}]`;
   };
   /** Writes one finished call into the history, with what its result means for the steps after it. */
   const record = async (call: Call, { name, args, answer }: Done, replayed = false, beside = false) => {
@@ -496,6 +515,17 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       const acted = before && turns.slice(before.at).some(turn => turn.tool !== 'see' && !LOOKS.test(turn.tool));
       if (acted && sketch && looksSame(before.sketch, sketch)) result += `\n[${SAME_PICTURE}: what was changed since then had no visible effect. The cause is somewhere else. Name what is wrong in the picture, find the exact lines or settings that make it so, and change those.]`;
       if (sketch) looked.set(what, { sketch, at: turns.length + 1 });
+      if (args.path && !args.region) {
+        const path = String(args.path);
+        album.delete(path);
+        const again = [...album].filter(([, look]) => !others.includes(look.image)).slice(-Math.min(EARLIER_LOOKS, MORE_PICTURES - others.length));
+        if (again.length) {
+          others = [...again.map(([, look]) => look.image), ...others];
+          const since = (at: number) => [...new Set(turns.slice(at).filter(turn => FILE_CHANGES.includes(turn.tool) && turn.args.path).map(turn => baseName(String(turn.args.path))))];
+          result += `\n[Shown again with it, so you can judge them together: ${again.map(([file, look]) => { const later = since(look.at); return `${baseName(file)}${later.length ? ` (looked at before you changed ${later.join(', ')})` : ''}`; }).join(', ')}. Look again only at what you have changed.]`;
+        }
+        album.set(path, { image, at: turns.length + 1 });
+      }
     }
     // What follows a failure, or needs a look at a picture first, is decided again.
     if (beside) { /* what another part showed does not end these steps */ }
@@ -622,7 +652,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     // A whole scene or document takes a minute or more to write: the person is told that it is being written.
     const writing = queued || early ? undefined : setTimeout(() => deps.onProgress?.({ phase: 'thinking', writing: true }), 15_000);
     const reply: Reply = queued ?? early ?? await askStep(deps, parts.length ? [...turns, { tool: 'info', args: {}, result: `Under way side by side, each reported to you by itself as it ends: ${underWay().join('; ')}. Do not start them again and do not ask for their output. Go on with anything that does not need them. When nothing is left to do until one ends, reply {"tool":"wait","args":{"parts":true}}.` }] : turns, signal, picture, undefined, { ...clock, total: asked - began }, others).finally(() => clearTimeout(writing));
-    if (!queued && !early) { clock.asks += 1; asks += 1; clock.model += now() - asked; picture = undefined; others = []; }
+    if (!queued && !early) { deps.trace?.(asks ? 'agent.decision' : 'agent.first_decision', '', 'done', asked); clock.asks += 1; asks += 1; clock.model += now() - asked; noteSeen(reply.say); picture = undefined; others = []; }
     signal.throwIfAborted();
     if (reply.tool === 'wait' && reply.args?.parts && !queued) {
       if (parts.length) await settle('next'); else turns.push({ tool: 'info', args: {}, result: 'Nothing is under way: every part has ended and its result is above. Go on, or answer.' });

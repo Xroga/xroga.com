@@ -47,3 +47,11 @@ test('a browser that refused this device is noticed, and nobody is asked to past
   } finally { Object.defineProperty(globalThis, 'navigator', before); }
   assert.equal('windowsCommand' in store, false);
 });
+
+test('a step whose answer was lost on the way is asked again with how often that happened', async () => {
+  const { askStep } = await import('./agent');
+  const told: Array<number | undefined> = [];
+  const deps = { pause: async () => {}, step: async (...given: unknown[]) => { told.push(given[5] as number | undefined); if (told.length < 4) throw Object.assign(new Error(told.length === 2 ? 'The step returned nothing usable.' : 'lost'), { status: 502 }); return { done: 'ok' }; } };
+  await askStep(deps as never, [], new AbortController().signal);
+  assert.deepEqual(told, [0, 1, 1, 2]);
+});

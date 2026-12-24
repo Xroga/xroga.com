@@ -14,7 +14,8 @@ import { computerNotesScope, computerStepEffort, computerStepMessages, handBack,
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
 import { supabaseDeviceStore } from '../ai/computerDeviceStore.js';
-import { computerRoutes, ownerRoutes } from './computerDevices.js';
+import { computerRoutes, historyRoutes, ownerRoutes } from './computerDevices.js';
+import { supabaseHistoryStore } from '../ai/computerHistory.js';
 import { getGlobalSupabaseAdmin, getTenantSupabaseAdmin } from '../security/serviceRoleGuard.js';
 import { getPrivateBucket } from '../storage/runtime.js';
 
@@ -128,6 +129,7 @@ const offline = (_req: unknown, res: { status(code: number): { json(body: unknow
 };
 // Reaching your own computers over the internet: the signed-in person on one side, each computer's own key on the other.
 router.use('/devices', offline, authMiddleware, ownerRoutes(req => supabaseDeviceStore(getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)))));
+router.use('/history', offline, authMiddleware, historyRoutes(req => supabaseHistoryStore(getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)))));
 router.use('/agent', offline, computerRoutes(() => supabaseDeviceStore(getGlobalSupabaseAdmin('computer_device_agent'))));
 
 export default router;

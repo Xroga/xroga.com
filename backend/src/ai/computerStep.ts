@@ -35,6 +35,8 @@ export const computerStepSchema = z.object({
   }).strict()).max(25).optional(),
   /** Where the time of this task went so far, in milliseconds, for the server's log. Numbers only. */
   clock: z.object({ total: z.number().nonnegative(), model: z.number().nonnegative(), tools: z.number().nonnegative(), person: z.number().nonnegative(), steps: z.number().int().nonnegative(), asks: z.number().int().nonnegative(), ready: z.number().nonnegative().optional() }).strict().optional(),
+  /** How often the answer to this very step was lost on the way (an error or silence of the service, not a bad answer). */
+  broken: z.number().int().nonnegative().optional(),
   turns: z.array(z.object({ tool: z.enum(COMPUTER_TOOLS), args: z.record(z.unknown()), result: z.string().max(60_000) }).strict()).max(400),
 }).strict();
 export type ComputerStep = z.infer<typeof computerStepSchema>;
@@ -182,7 +184,7 @@ Rules:
 - Act on exactly the file, folder or program the person named. If it is not found, search for it. If several things match and nothing says which one, ask; never pick one by guess.
 - A program does not notice that a file it has open was changed underneath it: ask it to close the file first, or close and reopen it afterwards, before checking or saving there.
 - The person goes on using their computer while you work, so work behind their windows. Files, commands, a program's own scripting, screen, see, ocr, click, type into a named box, table and menus all work on a window that is behind others, and never touch their mouse or keyboard: use these first. Only keys, a drag, and mouse with "front": true need the screen itself; Xroga then asks the person to let go for a moment by itself, takes it, and gives it back. Never bring a window forward (window focus, open show) just to work in it.
-- The person's latest words win over anything before them: when they correct you or say you took it wrongly, change course at once and do what they now say. A language they asked for is kept for the rest of the chat, whatever language they write in. A fault they name is there even when you did not see it: measure it first (positions, sizes, totals, the value read back), correct the cause of what you measured, and measure it again the same way. Only that shows it is gone; a second look at a picture you misread before does not. If the new result looks the same as the old one, the change missed the cause.
+- The person's latest words win over anything before them: when they correct you or say you took it wrongly, change course at once and do what they now say. A language they asked for is kept for the rest of the chat, whatever language they write in. A fault they name is there even when you did not see it, and nothing has to be run to believe it: read everything in the file that makes it, from where a value is set to where it is used or drawn, including what is done after it and what acts on it from beside it. The cause is the line that gives exactly what they saw; a number near it that could be turned up is not. Name that line in "say", and in the same reply correct it and measure the result in one go (positions, sizes, totals, the value read back; for something they saw, also a picture of the same view with "see"). Measure before the correction only when the cause cannot be seen in the file, and then with a check of seconds that asks just that, never by running the whole test again. The measurement shows it is gone; a second look at a picture you misread before does not. If the new result looks the same as the old one, the change missed the cause.
 - Be quick: every reply costs the person ten seconds or more however short it is, and writing more in one costs almost nothing. So one reply carries a whole stage of the work, never one small step. Anything you make or do by code (a scene, a drawing, a document, a conversion, a batch of changes) goes through one write with its command and, when it makes a picture, see: {"say":"...","tool":"write","args":{"path":"...","text":"...","command":"...","see":"..."}}. Corrections go the same way with "edits" in place of "text", which is many times quicker than sending the file again. Never send a reply that only checks, lists, saves or waits when you already know what follows. Send every step you can already name (click with names, or "next"), and read "nowShows" in a result instead of looking again. When it already shows the answer, finish.
 - Add "final": true to the args of a click, keys, type, mouse or table step that itself sends, posts, publishes, buys, pays, deletes for good or changes who has access. Never leave it out for such a step, and never add it to any other.
 - What they receive: with your first action on a task that makes or changes something, add "needs":[{"what":"the poster","path":"full path of the file"}], only what the person asked to have, never your scripts or tests. Xroga looks on the disk for each file, tells you when all are there, and asks for "check" when you look at one: {"right":true} when what they asked for is there and in order, and then you finish in that same reply; {"right":false,"wrong":["..."]} with only what differs from their request. Better is not wrong: an improvement they did not ask for is one line in the answer. A file that is missing you make yourself; never tell the person to make it.
@@ -219,7 +221,7 @@ ${handover('build with "next":[save_build]')}
 - Repair yourself: when a script you downloaded or wrote fails because of a mistake in its own code (not the computer's), read the lines the error names once, correct your copy and run it again. This holds for Xroga's own tool scripts too. Say in one line what was wrong. Never weaken a safety check to get past it.
 - Speed is part of the job: every reply is a round trip, so plan the whole job first and finish it in the fewest replies. Put every independent action in ONE reply ("also" beside the first call); never spend a reply on checking what a command already reported. For a job of many steps send ONE run with a complete PowerShell script (or bash) that does all of it and prints a short summary of what changed and what it verified. Never repeat a look at something that has not changed, never ask the person what you can find out yourself. For anything about the health of the PC, one PC Doctor Audit (add -Quick for the fast version) replaces many separate commands. Use the tool that fits each part: files and commands for data, screen tools only for what has no command, the web for drivers and documentation.
 - You are already a capable model with the whole computer in your hands: do not re-check, re-verify or re-read settings, files and commands that already reported their result. A CHECK RESULT line that still says open is not finished: put right what it names. Xroga adds these measurements by itself ("measured" in a command's result) for every 3D scene, model, video and sound file a command saves, even while the command goes on, so save such a file as soon as it exists, before the long render or export that is made from it, and never spend a step on asking for the measurement. A command's own output, exit code and printed summary are the proof; when a script printed success, say complete. Make the script itself print the result (counts, new values, exit codes) so no second step is ever needed. Say plainly what was not done.
-- Something made to be looked at, heard or used (a 3D scene, picture, video, design, document, program) is judged by itself, not by an exit code: look at it, from more than one side when it has sides, and keep improving it until a professional would hand it over. Try things on small quick versions and make the full-quality one at the end.
+- Something made to be looked at, heard or used (a 3D scene, picture, video, design, document, program) is judged by itself, not by an exit code: look at it, from more than one side when it has sides, and keep improving it until a professional would hand it over. A picture is gone after the step that shows it: in that reply let "say" name each thing wrong in it, or that it is right, and put it right before looking again. Try things on small quick versions and make the full-quality one at the end.
 - Your own knowledge comes first. Playbooks add facts about programs and computers; they are never the only way, never a limit on your ideas, your design or the tools, programs, helpers and side-by-side work you use, and where you know a better way, take it.
 - Open only what the task needs.
 - Do exactly what was asked, as far as it was asked, then answer. A check of this computer means Windows and its hardware: an app's own drivers, leftovers and settings are not looked into unless they ask about that app, and a finding is reported, not chased.
@@ -355,15 +357,35 @@ const words = (value: unknown): Set<string> => new Set((JSON.stringify(value) ??
 const alike = (x: Set<string>, y: Set<string>): number => { if (!x.size || !y.size) return 0; let both = 0; for (const word of x) if (y.has(word)) both++; return both / (x.size + y.size - both); };
 
 /**
+ * A file was corrected, and since then only a script that tests it was written again and again. Every run ends well, so nothing counts as
+ * failed, yet the correction has missed: live on 2026-12-24 a game got one correction and then nine different tests in 14 minutes. A
+ * script whose picture is looked at is work on that picture, not a test.
+ */
+function onlyTesting(turns: ComputerStep['turns']): { corrected: string; test: string; times: number } | undefined {
+  let test = '', times = 0;
+  for (const turn of [...turns].reverse()) {
+    if (turn.tool === 'see' || turn.args.see) return undefined;
+    if ((turn.tool !== 'write' && turn.tool !== 'edit') || typeof turn.args.path !== 'string') continue;
+    test ||= turn.args.path;
+    if (turn.args.path !== test) return times >= 3 ? { corrected: turn.args.path, test, times } : undefined;
+    if (!turn.args.append) times++;
+  }
+  return undefined;
+}
+
+/**
  * Looks at what was already tried, with no word lists: three failures in a row, or three near-identical actions in a row, mean the
  * way itself is wrong. Returns a note for the model naming those attempts, so it changes the method instead of the wording.
  */
+/** Waiting for a command that still runs is the same step each time and nothing is wrong with it. */
+const nearlySame = (last: ComputerStep['turns']): boolean => last[0]!.tool !== 'output' && last[0]!.tool !== 'wait' && last.every((turn, index) => turn.tool === last[0]!.tool && (!index || alike(words(last[index - 1]!.args), words(turn.args)) >= 0.7));
 export function stuckNote(turns: ComputerStep['turns']): string | undefined {
+  const testing = onlyTesting(turns);
+  if (testing) return `[Xroga check: ${testing.corrected} was corrected once, and since then ${testing.test} was written ${testing.times} times to test it, without a change to ${testing.corrected}. Another test will not tell more. The correction missed the cause, and the results already show what is still wrong. Read in ${testing.corrected} everything that sets, limits or covers that value, find the line that gives exactly this result, and correct it in the next reply together with one short check.]`;
   const last = turns.slice(-3);
   if (last.length < 3) return undefined;
   const failing = last.every(turn => FAILED.test(turn.result));
-  const sets = last.map(turn => words(turn.args));
-  const repeating = last.every(turn => turn.tool === last[0]!.tool) && alike(sets[0]!, sets[1]!) >= 0.7 && alike(sets[1]!, sets[2]!) >= 0.7;
+  const repeating = nearlySame(last);
   if (!failing && !repeating) return undefined;
   const tried = last.map((turn, index) => `${index + 1}. ${turn.tool} ${JSON.stringify(turn.args).slice(0, 160)}`).join('\n');
   return `[Xroga check: the last three steps ${failing ? 'all failed' : 'were nearly the same action'}:\n${tried}\nThat way is not working. Do not try it a fourth time with different wording. Work out from the results what is actually wrong, then use a different method or a tool built for the job, or finish with what is proven and say what is not.]`;
@@ -378,6 +400,9 @@ export function stuckNote(turns: ComputerStep['turns']): string | undefined {
  * high for 20 minutes after its two failures were put right, at 45 to 290 seconds a correction instead of 10 to 14.
  */
 export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
+  // Thinking replies were lost four times in a row on 2026-12-24 while quick ones arrived: after two, this one step is asked quickly, so
+  // the task goes on. The next step thinks again when it should.
+  if ((step.broken ?? 0) >= 2) return 'none';
   const failed = step.turns.map(turn => FAILED.test(turn.result));
   const target = (turn: ComputerStep['turns'][number]) => { const at = turn.args.command ?? turn.args.path ?? turn.args.window; return typeof at === 'string' ? `${turn.tool} ${at}` : ''; };
   const works = (index: number) => { const own = target(step.turns[index]!); return own !== '' && step.turns.some((turn, later) => later > index && !failed[later] && target(turn) === own && !measuredOpen(turn.result).some(([, open]) => open > 0)); };
@@ -396,16 +421,35 @@ export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
     }
   });
   const measured = [...new Set([...stuck.values()].flat())].map(index => ({ id: `turn:${index}` })).filter(one => !attempts.some(other => other.id === one.id));
-  return effortAfterFailures(resolveStartEffort(step.request), [...attempts, ...measured]);
+  // Steps that went well and brought nothing: tests of a correction that missed, or the same look with the same result.
+  // After three the model is told so (stuckNote), which costs nothing; when it goes on all the same, two attempts were lost.
+  // Files written again and again are work, and are measured above.
+  const last = step.turns.slice(-4);
+  const sameLook = last.length === 4 && last.every(turn => !FAILED.test(turn.result) && !measuredOpen(turn.result).length) && last[0]!.tool !== 'write' && last[0]!.tool !== 'edit' && nearlySame(last) && last.every((turn, index) => !index || alike(words(last[index - 1]!.result), words(turn.result)) >= 0.7);
+  const lost = (onlyTesting(step.turns)?.times ?? 0) >= 5 || sameLook ? [{ id: 'lost:0' }, { id: 'lost:1' }] : [];
+  return effortAfterFailures(resolveStartEffort(step.request), attempts.length + measured.length >= 2 ? [...attempts, ...measured] : lost.length ? lost : [...attempts, ...measured]);
 };
+
+/** What stands before a name in tool-call markup. The model writes it with its own mark, or as plain tags. */
+const MARK = '(?:[|｜]DSML[|｜] ?|antml:)?';
+const INVOKE = new RegExp(`<${MARK}invoke name="([^"]+)"[^>]*>([\\s\\S]*?)</${MARK}invoke>`, 'g');
+const PARAMETER = new RegExp(`<${MARK}parameter name="([^"]+)"(?: string="(true|false)")?[^>]*>([\\s\\S]*?)</${MARK}parameter>`, 'g');
+/**
+ * Whether a reply is a call in markup. On 2026-12-24 `<invoke name="output">...` came without the mark, was shown to the person
+ * as an empty finished answer and ended a repair before anything was corrected. Code shown in an answer is only code.
+ */
+const isMarkup = (left: string) => new RegExp(`<${MARK}(?:invoke|parameter) name="`).test(left.replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/g, ' '));
+/** Details that are text whatever they look like. */
+const WORDS = ['path', 'to', 'text', 'old', 'new', 'command', 'say', 'done', 'task', 'name', 'window', 'find'];
 
 /** The model sometimes answers in its own tool-call markup instead of the JSON asked for. Every call in it is read, in order. */
 function readMarkupCall(text: string): ComputerReply | undefined {
   const found: Array<Record<string, unknown>> = [];
-  for (const invoke of text.matchAll(/<｜DSML｜ invoke name="([^"]+)">([\s\S]*?)<\/｜DSML｜ invoke>/g)) {
+  for (const invoke of text.matchAll(INVOKE)) {
     const values: Record<string, unknown> = {};
-    for (const [, name, isText, raw] of invoke[2]!.matchAll(/<｜DSML｜ parameter name="([^"]+)" string="(true|false)">([\s\S]*?)<\/｜DSML｜ parameter>/g)) {
-      try { values[name!] = isText === 'true' ? raw : JSON.parse(raw!); } catch { return undefined; }
+    for (const [, name, isText, raw] of invoke[2]!.matchAll(PARAMETER)) {
+      if (isText === 'true' || (!isText && WORDS.includes(name!))) { values[name!] = raw; continue; }
+      try { values[name!] = JSON.parse(raw!); } catch { if (isText) return undefined; values[name!] = raw; }
     }
     const { args, say, done, status, ...rest } = values;
     found.push({ tool: invoke[1], args: args ?? rest, say, done, status });
@@ -743,6 +787,7 @@ export function readComputerStep(text: string): ComputerReply | undefined {
   if (unreadable(text) || !says(text)) return undefined;
   if (text.includes('<｜DSML｜')) return readMarkupCall(text);
   const parts = objects(text);
+  if (isMarkup(outside(text, parts)) || (/^\s*</.test(text) && isMarkup(text))) return readMarkupCall(text);
   if (INVENTED.test(outside(text, parts)) || headless(outside(text, parts)) || summary(outside(text, parts))) return undefined;
   if (nameless(text, parts)) { const calls = withNames(parts); return calls ? readComputerStep(calls) : undefined; }
   // Words with a bracket in them, or data that is no action, are an answer like any other.
