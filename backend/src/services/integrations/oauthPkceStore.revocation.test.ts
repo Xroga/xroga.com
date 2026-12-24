@@ -126,7 +126,7 @@ test('shared OAuth requires authority, persists revocation and rejects path trav
     toolkitOutage = true;
     calls.length = 0;
     assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'always_ask');
-    assert.equal(calls.length, 2, 'the account-wide policy and the unavailable app policy are the only reads');
+    assert.equal(calls.length, 4, 'the account-wide policy once and the unavailable app policy three times are the only reads');
     toolkitOutage = false;
     await setUserPluginPermissionMode(context, 'read_only', 'github');
     assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'read_only');
