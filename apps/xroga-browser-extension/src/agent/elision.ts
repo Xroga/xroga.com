@@ -21,8 +21,19 @@ export function hardLimit(profile: ModelProfile, window = profile.contextWindow)
 
 /** `min(ratio × window, window − output limit)`, in tokens. */
 export function contextThreshold(profile: ModelProfile, window = profile.contextWindow): number {
-  return Math.min(Math.floor(ratioFor(window) * window), hardLimit(profile, window));
+  return Math.min(Math.floor(ratioFor(window) * window), hardLimit(profile, window), window > BIG_WINDOW ? SPEED_CEILING_TOKENS : Infinity);
 }
+
+/**
+ * A very large window is room, not a goal. Measured on this model's real runs (2026-12-20, 216 turns): a turn with 30 to 200 thousand tokens in the request took a median 15 to 17 seconds,
+ * one with over 200 thousand took 32, and over a third of all turns were in that last group because compaction waited for 80 percent of a one-million window. Compaction starts at this size
+ * instead, so a long task keeps its speed; what it replaces is summarised, and the newest part stays whole.
+ */
+export const SPEED_CEILING_TOKENS = 100_000;
+// Lowered from 180,000 after 447 live product turns (2026-12-20 to 22), by actual input tokens: at none, under 60 thousand took a median 11.5 s, 60 to 120 thousand
+// 12.6 s, 120 to 200 thousand 20.6 s and over 200 thousand 32.9 s (the server's own work and the upload grow with the request: 850 KB at the top). The estimate here
+// (characters / 4) reads about 15% under the provider's count, so 100,000 estimated is about 115,000 real: the last size band that stays fast.
+const BIG_WINDOW = 300_000;
 
 /** Step 1 runs only when it saves at least this many tokens, unless the request is over the threshold. */
 export function elisionChunk(window: number): number {
@@ -90,7 +101,10 @@ export function planElision(branch: Entry[]): Elision[] {
       const part = m.parts.find(p => p.type === 'tool-result');
       if (!part || part.type !== 'tool-result' || !part.text.includes('<<<page-content ')) continue;
       const page = (e.result as StoredPage | undefined)?.page;
-      const tab = String(page?.tabId ?? '?');
+      // Only a page can be stubbed: its tab can be read again. A result with no tab (a search list, an API read, fetched pages)
+      // is data the run gathered and cannot get back by looking; it stays whole until compaction summarises the history.
+      if (page?.tabId === undefined) continue;
+      const tab = String(page.tabId);
       if (edited.has(e.id)) {
         newestPerTab.add(tab);
         continue;

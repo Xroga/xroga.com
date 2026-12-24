@@ -86,6 +86,25 @@ describe('step 1: elision', () => {
     // Nothing is elided twice.
     expect(planElision([first, old1, old2, new1, later, ...edits])).toEqual([]);
   });
+
+  it('never elides a result with no tab: search lists and fetched data cannot be read again from a page', () => {
+    // Seen live 2026-12-22 (client hunt on 1214): every find_opportunities batch but the newest became a stub, so the model had
+    // found hundreds of posts and could list none of them. Such a result is not a page; the tab it would be re-read from does not exist.
+    const noTab = (name: string, text: string) =>
+      e({
+        type: 'message',
+        message: { role: 'tool', parts: [{ type: 'tool-result', toolCallId: `t${id}`, toolName: name, text, isError: false }] },
+        result: { ok: true },
+      });
+    const batch1 = noTab('find_opportunities', wrap('N5', 'post one https://a.example '.repeat(40)));
+    const batch2 = noTab('find_opportunities', wrap('N6', 'post two https://b.example '.repeat(40)));
+    const fetched = noTab('delegate', wrap('N7', 'fetched page '.repeat(40)));
+    const page1 = result(wrap('N8', 'outline a '.repeat(40)), 1, 1);
+    const page2 = result(wrap('N9', 'outline b '.repeat(40)), 1, 2);
+    const plan = planElision([batch1, batch2, fetched, page1, page2]);
+    // The older page of tab 1 still goes; the three results without a tab stay whole.
+    expect(plan.map(p => p.targetId)).toEqual([page1.id]);
+  });
 });
 
 describe('a long run on a 16k window', () => {

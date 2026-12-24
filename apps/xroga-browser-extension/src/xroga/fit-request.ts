@@ -35,8 +35,9 @@ function fitContent(content: unknown, text: number, parts: number): unknown {
 
 export function fitRequest<T extends { messages?: unknown; tools?: unknown }>(request: T, limits: RequestLimits = {}): T {
   const text = pos(limits.textChars, MAX_TEXT);
-  const parts = pos(limits.contentParts, 24);
-  const calls = pos(limits.toolCalls, 20);
+  // No count limit unless the server states one: dropping parts or earlier tool calls would silently lose work (and break the tool-call protocol).
+  const parts = limits.contentParts === undefined ? Infinity : pos(limits.contentParts, Infinity);
+  const calls = limits.toolCalls === undefined ? Infinity : pos(limits.toolCalls, Infinity);
   const argumentChars = pos(limits.argumentChars, MAX_ARGUMENTS);
   const descriptionChars = pos(limits.descriptionChars, MAX_DESCRIPTION);
   const out: Json = { ...request };

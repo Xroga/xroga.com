@@ -12,7 +12,7 @@ import type { Observe, Target } from '../protocol/schemas';
 import { resolveTarget } from './interaction/resolve';
 import { waitForActionable } from './interaction/actionability';
 import type { ActionReceipt, PageState, PendingModal, Result } from '../protocol/results';
-import { TabLocks } from './lock';
+import { TabLocks, WriteFence } from './lock';
 import type { Attacher, EpochStore, TabAttachment, TabHost, UserPrompt, WriteDecision, WriteQuestion } from './ports';
 import type { ConfirmPolicy } from './interaction/gate';
 import { KnownSet, RefRegistry, reserveEpoch } from './refs';
@@ -105,6 +105,8 @@ export interface TabState {
   capture: CaptureState;
   /** Revision of the last observation. */
   rev: number;
+  /** A background tab that is only read: none of the page hooks are added to it (see attach). */
+  reader?: boolean;
   /** Increases with every dispatched action; a capture taken before it is not reused. */
   actionSeq: number;
   last?: { observation: Observation; actionSeq: number; at: number; loaders: Array<[string, string]> };
@@ -179,6 +181,7 @@ export type ToolHandler = (ctx: ToolContext, args: Record<string, unknown>) => P
 export class Controller {
   readonly registry: RefRegistry;
   readonly locks = new TabLocks();
+  readonly writeFence = new WriteFence();
   #tabs = new Map<number, TabState>();
   #sessions = new Map<string, Session>();
   #audit = new Set<(entry: AuditEntry) => void>();
@@ -334,12 +337,16 @@ export class Controller {
           state.attachment = attachment;
           state.capture = { enabledSessions: new Set() };
           state.probe = new ProbeClient(attachment.cdp);
-          // Page-made downloads: remember the Blobs the page offers, so a file the page revokes at once can still be kept (blob-capture.ts).
-          void installBlobHook(attachment.cdp);
-          // Text a page paints on a canvas has no element: its exact words and positions are remembered so a label can be targeted, not read off a picture (painted-text.ts).
-          void installPaintHook(attachment.cdp);
-          // Tools a page offers an agent through navigator.modelContext (WebMCP) are listed, so the webmcp tool can call them (webmcp-hook.ts).
-          void installWebMcpHook(attachment.cdp);
+          // The hooks below change the page's own scripts (globals, patched functions, navigator.modelContext), which a site's bot check can see. A reader tab is only
+          // read, so it gets none of them and its page sees an unchanged browser; a tab the agent works in keeps them.
+          if (!state.reader) {
+            // Page-made downloads: remember the Blobs the page offers, so a file the page revokes at once can still be kept (blob-capture.ts).
+            void installBlobHook(attachment.cdp);
+            // Text a page paints on a canvas has no element: its exact words and positions are remembered so a label can be targeted, not read off a picture (painted-text.ts).
+            void installPaintHook(attachment.cdp);
+            // Tools a page offers an agent through navigator.modelContext (WebMCP) are listed, so the webmcp tool can call them (webmcp-hook.ts).
+            void installWebMcpHook(attachment.cdp);
+          }
           // Any navigation ends the reuse of the last capture.
           attachment.topology.onFrameEvent(event => {
             if (event.type !== 'attached') state.last = undefined;
@@ -486,6 +493,7 @@ export class Controller {
     for (const session of this.#sessions.values()) session.forgetTab(tabId);
     this.registry.tabDetached(tabId);
     this.#tabs.delete(tabId);
+    this.writeFence.forget(tabId);
   }
 }
 
@@ -799,6 +807,8 @@ export class Session {
       };
       const run = async () => {
         checkCancelled(ctx);
+        if (!readOnly && tabId !== null && this.controller.writeFence.blocked(tabId))
+          throw new LayerError('STALE_VIEW', 'The last change to this tab timed out and may or may not have happened. Take a snapshot and check the page first: repeating it could do it twice. Nothing was sent.', { delivered: false });
         // A person using the tab holds back a tool that changes it; the tool's own input is marked as the agent's so it is not mistaken for theirs.
         if (!readOnly && tabId !== null) await waitForHumanQuiet(ctx);
         return handler(ctx, args);
@@ -807,6 +817,7 @@ export class Session {
       result = this.#render(tool, outcome, tabId);
     } catch (error) {
       const protocolError = toProtocolError(error, readOnly);
+      if (!readOnly && tabId !== null && protocolError.code === 'TIMEOUT') this.controller.writeFence.unknown(tabId);
       const pending = tabId !== null ? this.controller.tabState(tabId).pending : [];
       const partial = isLayerError(error) ? error.partial : undefined;
       result = {

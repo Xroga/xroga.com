@@ -11,4 +11,5 @@ export const publicResearchCapability: CapabilityDescriptor = {
   validateInput: (value) => Boolean(value && typeof value === 'object'),
   validateOutput: (value) => Boolean(value && typeof value === 'object'),
   execute: async () => { throw new Error('research.public-web must be bound to the provider-neutral research adapter'); },
+  discovery: { core: true, environments: ['server'] },
 };

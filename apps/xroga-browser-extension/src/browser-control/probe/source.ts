@@ -229,6 +229,10 @@ export interface ProbeApi {
   readGuard(): GuardReport;
   disarm(): void;
   scrollInfo(el: Element | null): ScrollInfo;
+  /** The largest visible panel of this document that can still scroll the given way (an open dialog's first), and where to aim the wheel; null when none can. */
+  largestScroller(down: boolean): { x: number; y: number; label: string; top: number } | null;
+  /** The offset of the panel largestScroller last chose. */
+  scrollerTop(): number;
   viewport(): { width: number; height: number };
   selectOption(el: Element, values: string[]): OptionResult;
   selectedOptions(el: Element): SelectedOption[];
@@ -501,6 +505,8 @@ export function probeMain(): void {
   };
 
   let blockCount = 0;
+  /** The panel largestScroller chose, so its offset can be read after the wheel. */
+  let scroller: Element | null = null;
   let blockObserver: MutationObserver | null = null;
   const BLOCKS =
     'form, dialog, [role=dialog], [role=alertdialog], [role=menu], [role=listbox], article, section, li, tr, table, main, nav';
@@ -1744,6 +1750,29 @@ export function probeMain(): void {
     /** The frame's viewport in CSS pixels, scrollbars included (the layout viewport leaves them out). */
     viewport() {
       return { width: window.innerWidth, height: window.innerHeight };
+    },
+
+    largestScroller(down: boolean) {
+      let best: { el: Element; area: number; x: number; y: number } | null = null;
+      const dialog = document.querySelector('dialog[open], [aria-modal="true"]');
+      for (const el of Array.from((dialog ?? document.body).querySelectorAll('*'))) {
+        if (el.scrollHeight - el.clientHeight < 24 || el.clientHeight < 100 || el.clientWidth < 100) continue;
+        if (down ? el.scrollTop + el.clientHeight >= el.scrollHeight - 1 : el.scrollTop <= 0) continue;
+        const style = getComputedStyle(el);
+        if (!/(auto|scroll|overlay)/.test(style.overflowY) || style.visibility === 'hidden') continue;
+        const r = el.getBoundingClientRect();
+        const w = Math.min(r.right, innerWidth) - Math.max(r.left, 0);
+        const h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+        if (w < 80 || h < 80 || (best && w * h <= best.area)) continue;
+        best = { el, area: w * h, x: Math.max(r.left, 0) + w / 2, y: Math.max(r.top, 0) + h / 2 };
+      }
+      scroller = best?.el ?? null;
+      if (!best) return null;
+      const label = best.el.getAttribute('aria-label') ?? best.el.id ?? '';
+      return { x: best.x, y: best.y, label: label.slice(0, 40), top: best.el.scrollTop };
+    },
+    scrollerTop() {
+      return scroller?.scrollTop ?? 0;
     },
 
     /** Scroll offsets and sizes of an element, or of the document when el is null. */

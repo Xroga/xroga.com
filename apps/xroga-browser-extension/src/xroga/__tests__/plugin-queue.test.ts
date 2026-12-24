@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 const live: string[] = [];
 let peak = 0;
 vi.mock('../bridge', () => ({
+  contentApi: async () => undefined,
   workspaceRequest: vi.fn(async (op: string) => {
     live.push(op);
     peak = Math.max(peak, live.length);

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 let rejection: unknown;
 const requests: string[] = [];
 vi.mock('../bridge', () => ({
+  contentApi: async () => undefined,
   workspaceRequest: async (op: string) => {
     requests.push(op);
     throw rejection;

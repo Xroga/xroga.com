@@ -6,6 +6,7 @@
 export type Phase =
   | 'prepare' // storing the header, building the request, compacting if needed
   | 'model' // from the request leaving to the reply being complete
+  | 'model.first' // from the request leaving to the first piece of the reply
   | 'tools' // the whole batch of calls the reply asked for
   | 'finish' // recording the turn's outcome and deciding whether the run ends
   | 'tool.gate' // the permission and write-approval decision before a call
@@ -23,6 +24,8 @@ export interface PhaseSummary {
 }
 
 export interface TimingSummary {
+  /** The run these numbers belong to, so they can be matched with its other records. */
+  run?: string;
   /** Milliseconds from the recorder's creation to the summary. */
   wallMs: number;
   /** Milliseconds from the recorder's creation to each named mark, in the order they were set. */
@@ -43,7 +46,7 @@ export class RunTimings {
   readonly #marks = new Map<string, number>();
   readonly #phases = new Map<string, { count: number; totalMs: number; maxMs: number; samples: number[] }>();
 
-  constructor(private readonly now: () => number = () => performance.now()) {
+  constructor(private readonly now: () => number = () => performance.now(), readonly run?: string) {
     this.#started = this.now();
     // Every recorder is reachable while its run is still going, so a run that never finishes (or is cut off) can still be profiled.
     RECENT.push(this);
@@ -88,6 +91,7 @@ export class RunTimings {
       };
     }
     return {
+      ...(this.run ? { run: this.run } : {}),
       wallMs: Math.round(this.now() - this.#started),
       marks: Object.fromEntries([...this.#marks].map(([name, ms]) => [name, Math.round(ms)])),
       phases,

@@ -49,7 +49,8 @@ async function request(path: string, method: string, data?: unknown, bearer?: st
       ...(bearer ? { Authorization: 'Bearer ' + bearer } : {}),
     },
     body: data === undefined ? undefined : data instanceof Uint8Array ? new Uint8Array(data) : JSON.stringify(data),
-    signal: AbortSignal.any([AbortSignal.timeout(85_000), ...(signal ? [signal] : [])]),
+    // A run's own requests end when the run does (its signal), not on a clock of ours; only the short sign-in and status calls, which carry no run, keep a timeout.
+    signal: signal ?? AbortSignal.timeout(85_000),
   });
   if (response.status === 204) return;
   const result = await response.json();

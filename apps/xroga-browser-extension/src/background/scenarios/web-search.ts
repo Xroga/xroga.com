@@ -19,11 +19,13 @@ defineScenario({
       const ddg = await ctx.call('web_search', { query: 'seo agency leeds' });
       const google = await ctx.call('web_search', { query: 'seo agency leeds', engine: 'google', limit: 1 });
       const blocked = await ctx.call('web_search', { query: 'seo agency leeds', engine: 'bing' });
+      // Searches sent in one reply run together: each must get its own results and neither may move the session's tab.
+      const together = await Promise.all([ctx.call('web_search', { query: 'seo one' }), ctx.call('web_search', { query: 'seo two', engine: 'google' }), ctx.call('web_search', { query: 'seo three' })]);
       const after = await ctx.call('tabs', { action: 'list' });
       const t = ddg.text;
       return outcome(
         'three organic results with the redirect unwrapped and no advert; one google result under the limit; a bing check page reported; the same tabs before and after',
-        JSON.stringify({ ddg: t.slice(0, 700), google: google.text.slice(0, 300), blocked: blocked.text.slice(0, 260), before: before.text.slice(0, 200), after: after.text.slice(0, 200) }),
+        JSON.stringify({ ddg: t.slice(0, 700), google: google.text.slice(0, 300), blocked: blocked.text.slice(0, 260), together: together.map(r => r.text.slice(0, 120)), before: before.text.slice(0, 200), after: after.text.slice(0, 200) }),
         ddg.ok &&
           /3 results/.test(t) &&
           /1\. Leeds SEO Agency\n\s+https:\/\/brightpathseo\.co\.uk\/seo-agency\n\s+We help local firms rank/.test(t) &&
@@ -31,6 +33,7 @@ defineScenario({
           !/Sponsored|ad\.example/.test(t) &&
           google.ok && /1 result/.test(google.text) && /First organic result/.test(google.text) && !/Second organic/.test(google.text) &&
           /asked for a human check/.test(blocked.text) && /not bypassed/.test(blocked.text) &&
+          together.every(r => r.ok && /\d results?/.test(r.text)) &&
           before.text === after.text,
       );
     } finally {

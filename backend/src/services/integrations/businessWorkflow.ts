@@ -18,15 +18,19 @@ const ACTION_VERBS = /^(?:please\s+)?(?:send|email|message|create|schedule|book|
 const NEXT_TASK = /(?:please\s+)?(?:find|search|list|show|check|look up|lookup|fetch|retrieve|read|summarize|inspect|review|get|send|email|message|create|schedule|book|update|edit|delete|remove|cancel|publish|post|upload|invite|add|set|archive|reply|refund|transfer|pay|share)\b/i;
 const DEPENDENT_REFERENCE = /\b(?:them|those|these|it|that|their|each|every|all|found|matching|top\s+\d+|first\s+\d+|the results?|the (?:people|clients|leads|items|records|files|events|messages) (?:you|we) (?:found|created|listed)|from (?:that|the previous) (?:step|search))\b/i;
 
+/** How many explicit app steps one message may chain. Each still has its own approval and cost check. */
+export const MAX_WORKFLOW_STEPS = 25;
+
 export function splitExplicitBusinessWorkflow(message: string): BusinessWorkflowStep[] | null {
   const text = message.trim();
-  if (text.length < 8 || text.length > 1_500 || /\b(?:web|internet)\s+(?:search|research)|\bsearch\s+(?:the\s+)?(?:web|internet)\b/i.test(text)) {
+  // A request of any length may chain app steps; only the steps themselves decide.
+  if (!text || /\b(?:web|internet)\s+(?:search|research)|\bsearch\s+(?:the\s+)?(?:web|internet)\b/i.test(text)) {
     return null;
   }
 
   const separator = new RegExp(`\\s*(?:;|\\n+)\\s*|\\s+(?:and then|then|and|also)\\s+(?=${NEXT_TASK.source})`, 'gi');
   const clauses = text.split(separator).map((item) => item.trim().replace(/^[,.;\s]+|[,.;\s]+$/g, ''));
-  if (clauses.length < 2 || clauses.length > 4 || clauses.some((item) => item.length < 5 || item.length > 500)) return null;
+  if (clauses.length < 2 || clauses.length > MAX_WORKFLOW_STEPS || clauses.some((item) => !item)) return null;
 
   const steps: BusinessWorkflowStep[] = [];
   for (const request of clauses) {

@@ -93,3 +93,26 @@ defineScenario({
     );
   },
 });
+
+defineScenario({
+  id: 'L6-wait-container-and-form-refs',
+  set: 'D',
+  title: 'wait sees a list (which has no ref) and reads its rows; form_model returns the refs a fill needs',
+  covers: 'containers in wait targets; no snapshot turn between form_model and fill_form',
+  async run(ctx) {
+    await ctx.open(`${FIXTURE_ORIGIN}/c-effects.html`);
+    await ctx.call('click', { target: { role: 'button', name: 'Add a row' } });
+    await ctx.call('click', { target: { role: 'button', name: 'Add a row' } });
+    const t0 = performance.now();
+    const listed = await ctx.call('wait', { target: { role: 'list', name: 'Rows' }, reading: { contains: 'Row 2' }, timeoutMs: 8_000 });
+    const ms = Math.round(performance.now() - t0);
+    const absent = await ctx.call('wait', { target: { role: 'list', name: 'Nothing' }, timeoutMs: 400 });
+    await ctx.open(`${FIXTURE_ORIGIN}/var-form.html?seed=2`);
+    const form = await ctx.call('form_model');
+    return outcome(
+      'the list wait is met quickly; an absent list times out; form_model text carries refs and the Save button',
+      `wait ${err(listed)} after ${ms} ms (${listed.error?.message ?? ''}); absent ${err(absent)}; form ${form.text.slice(0, 700)}`,
+      listed.ok && ms < 4_000 && absent.error?.code === 'TIMEOUT' && /\[a\d+\]/.test(form.text) && /Save/.test(form.text),
+    );
+  },
+});

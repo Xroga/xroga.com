@@ -134,7 +134,7 @@ async function resolveSemantic(
     const near = nearMisses(roots, role, name);
     throw new LayerError(
       'NO_MATCH',
-      `No element matches ${label}.${near.length ? ` Nearest in the page now: ${near.map(m => `[${m.ref}] ${m.role} ${quote(m.name, 60)}`).join('; ')}. Use one of these refs, or the role and name shown.` : ''}`,
+      `No element matches ${label}.${near.length ? ` Nearest in the page now: ${near.map(m => `[${m.ref}] ${m.role} ${quote(m.name, 60)}`).join('; ')}. Use one of these refs, or the role and name shown.` : ''} In a sheet, a painted editor or any grid without an element per cell, leave out the target: keys and typing go to the selected cell or the focused field (select a cell with the Name box or the canvas tool first).`,
     );
   }
   // The Nth of several identically named controls is a position, not an identity: for a destructive one (delete, remove, discard...) the page may have reordered since the model last

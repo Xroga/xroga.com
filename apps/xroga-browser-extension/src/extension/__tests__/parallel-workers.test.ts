@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ParallelWorkers, PARALLEL_TOOLS, MAX_ACTIVE_WORKERS, MAX_INSTRUCTION, MAX_RESULT, MAX_TASKS, type WorkerDeps, type WorkerJob } from '../parallel-workers';
+import { ParallelWorkers, PARALLEL_TOOLS, MAX_ACTIVE_WORKERS, type WorkerDeps, type WorkerJob } from '../parallel-workers';
 import { kindOf } from '@src/agent/tools';
 
 function harness(overrides: Partial<WorkerDeps> = {}) {
@@ -83,18 +83,19 @@ describe('starting workers', () => {
     expect((await h.workers.start('other', { tasks: [task(6)] })).isError).toBe(false);
   });
 
-  it('refuses a task beyond the limit, counting those running and waiting', async () => {
+  it('has no limit on how many tasks a parent assigns: 501 are all kept, three run at once and the rest wait their turn', async () => {
     const h = harness();
-    await h.workers.start('parent', { tasks: Array.from({ length: 3 }, (_, i) => task(i + 1)) });
-    const r = await h.workers.start('parent', { tasks: Array.from({ length: MAX_TASKS - 2 }, (_, i) => task(i + 10)) });
-    expect(r.isError).toBe(true);
-    expect(r.text).toContain(`at most ${MAX_TASKS}`);
+    const r = await h.workers.start('parent', { tasks: Array.from({ length: 501 }, (_, i) => task(i + 1)) });
+    expect(r.isError).toBe(false);
+    expect(h.opened).toHaveLength(MAX_ACTIVE_WORKERS);
+    const more = await h.workers.start('parent', { tasks: Array.from({ length: 600 }, (_, i) => ({ ...task(i + 1000), id: `more${i}` })) });
+    expect(more.text.slice(0, 200)).not.toMatch(/^error/);
     expect(h.opened).toHaveLength(MAX_ACTIVE_WORKERS);
   });
 
   it('refuses empty, missing and oversized input', async () => {
     const h = harness();
-    for (const input of [{}, { tasks: [] }, { tasks: [{ instruction: '', url: 'https://a.example' }] }, { tasks: [{ instruction: 'x'.repeat(MAX_INSTRUCTION + 1), url: 'https://a.example' }] }, { tasks: Array.from({ length: MAX_TASKS + 1 }, (_, i) => task(i + 1)) }]) {
+    for (const input of [{}, { tasks: [] }, { tasks: [{ instruction: '', url: 'https://a.example' }] }]) {
       expect((await h.workers.start('parent', input)).isError).toBe(true);
     }
     expect(h.opened).toHaveLength(0);
@@ -134,13 +135,57 @@ describe('collecting results', () => {
   it('truncates a long result and maps each ending to a state', async () => {
     const h = harness();
     await h.workers.start('parent', { tasks: [task(1), task(2), task(3)] });
-    await h.workers.ended('conv-1', { status: 'done', outcome: 'partial', result: 'x'.repeat(MAX_RESULT + 20_000) });
+    await h.workers.ended('conv-1', { status: 'done', outcome: 'partial', result: 'x'.repeat(300_000) });
     await h.workers.ended('conv-2', { status: 'failed', reason: 'The run failed.' });
     await h.workers.ended('conv-3', { status: 'stopped' });
     const s = parse(await h.workers.status('parent', 0)).workers;
     expect(s.map((w: { state: string }) => w.state)).toEqual(['completed', 'failed', 'cancelled']);
-    expect(s[0].result.length).toBe(MAX_RESULT);
+    expect(s[0].result.length).toBe(300_000);
     expect(s[1].result).toBe('The run failed.');
+  });
+
+  it('keeps a long result on the device, leaves a preview in the table, and returns the whole result when asked', async () => {
+    const local = new Map<string, string>();
+    const h = harness({ storeResult: async (_p, t) => { const id = `ref${local.size + 1}`; local.set(id, t); return id; }, loadResult: async r => local.get(r)! });
+    await h.workers.start('parent', { tasks: [task(1)] });
+    const whole = 'y'.repeat(500_000);
+    await h.workers.ended('conv-1', { status: 'done', outcome: 'success', result: whole });
+    const row = Object.values(h.stored.jobs)[0];
+    expect(row.result!.length).toBeLessThanOrEqual(8_000); expect(row.resultRef).toBe('ref1');
+    expect(JSON.stringify(h.stored.jobs).length).toBeLessThan(20_000);
+    expect(parse(await h.workers.status('parent', 0)).workers[0].result).toBe(whole);
+  });
+
+  it('keeps the whole result in the table when the device cannot store it, so nothing is lost', async () => {
+    const h = harness({ storeResult: async () => { throw new Error('quota'); } });
+    await h.workers.start('parent', { tasks: [task(1)] });
+    await h.workers.ended('conv-1', { status: 'done', outcome: 'success', result: 'z'.repeat(50_000) });
+    expect(parse(await h.workers.status('parent', 0)).workers[0].result.length).toBe(50_000);
+  });
+
+  it('runs workers as tabs of one shared window, closing a tab when its worker ends and the window with the last one', async () => {
+    const asked: Array<number | undefined> = []; const tabs: number[] = []; const windows: number[] = []; let n = 0;
+    const h = harness({
+      activeLimit: () => 5,
+      open: async (_p, t) => { asked.push(t.window); n++; return { conversationId: `conv-${n}`, windowId: t.window ?? 700, tabId: 800 + n }; },
+      closeTab: async id => { tabs.push(id); },
+      closeWindow: async id => { windows.push(id); },
+    });
+    await h.workers.start('parent', { tasks: [task(1), task(2), task(3)] });
+    expect(asked).toEqual([undefined, 700, 700]); // one window made, the others join it
+    await h.workers.ended('conv-1', { status: 'done', outcome: 'success', result: 'a' });
+    await h.workers.ended('conv-2', { status: 'done', outcome: 'success', result: 'b' });
+    expect(tabs).toEqual([801, 802]); expect(windows).toEqual([]);
+    await h.workers.ended('conv-3', { status: 'done', outcome: 'success', result: 'c' });
+    expect(tabs).toEqual([801, 802, 803]); expect(windows).toEqual([700]);
+  });
+
+  it('fails every worker of a shared window when the person closes it', async () => {
+    let n = 0;
+    const h = harness({ activeLimit: () => 5, open: async (_p, t) => { n++; return { conversationId: `conv-${n}`, windowId: t.window ?? 700, tabId: 800 + n }; }, closeTab: async () => undefined });
+    await h.workers.start('parent', { tasks: [task(1), task(2)] });
+    await h.workers.windowClosed(700);
+    expect(parse(await h.workers.status('parent', 0)).workers.map((w: { state: string }) => w.state)).toEqual(['failed', 'failed']);
   });
 
   it('waits for a change, up to the limit, and stops waiting as soon as something finishes', async () => {
@@ -282,5 +327,52 @@ describe('a worker that goes silent', () => {
     h.tick(6 * 60_000);
     await h.workers.status('parent', 0);
     expect(h.opened.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('workers start at the same moment', () => {
+  it('three workers take about one start time, not three', async () => {
+    let n = 0;
+    let inFlight = 0;
+    let most = 0;
+    const { workers } = harness({
+      open: async () => {
+        n++; inFlight++; most = Math.max(most, inFlight);
+        await new Promise(r => setTimeout(r, 120));
+        inFlight--;
+        return { conversationId: `c${n}`, windowId: 7, tabId: n };
+      },
+      activeLimit: () => 6,
+    });
+    await workers.start('parent', { tasks: [task(1), task(2), task(3), task(4)] });
+    // the first opens the window, the other three join it together: three opens are in flight at once, not one after another.
+    // Counted, not timed, so a busy machine cannot make it fail or pass by chance.
+    expect(most).toBe(3);
+    expect(n).toBe(4);
+  });
+});
+
+describe('workers in the person\'s own window', () => {
+  it('opens every worker at once, and closes only the worker tab, never the person\'s window', async () => {
+    let n = 0;
+    let inFlight = 0;
+    let most = 0;
+    const tabsClosed: number[] = [];
+    const h = harness({
+      inPersonWindow: true,
+      closeTab: async id => { tabsClosed.push(id); },
+      open: async () => {
+        const me = ++n; inFlight++; most = Math.max(most, inFlight);
+        await new Promise(r => setTimeout(r, 120));
+        inFlight--;
+        return { conversationId: `c${me}`, windowId: 7, tabId: 50 + me, personWindow: true };
+      },
+      activeLimit: () => 6,
+    });
+    await h.workers.start('parent', { tasks: [task(1), task(2), task(3)] });
+    expect(most).toBe(3); // all three together: one start time, not a first window and then the rest
+    for (const id of ['c1', 'c2', 'c3']) await h.workers.ended(id, { status: 'done', outcome: 'success', result: 'ok' });
+    expect(tabsClosed.sort()).toEqual([51, 52, 53]);
+    expect(h.closed).toEqual([]); // the person's window stays open
   });
 });

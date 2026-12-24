@@ -70,6 +70,12 @@ export const businessReadCapability:
       'model:execute' as never,
     ],
 
+    /*
+     * Always offered to the planner: whether a connected app or MCP tool fits is decided from the
+     * request and the live connection, never by a keyword match on the capability text.
+     */
+    discovery: { core: true, environments: ['server'], tools: ['connected apps', 'plugins', 'custom MCP servers'] },
+
     risk: 'medium',
 
     health: () =>

@@ -4,6 +4,15 @@ import { test } from 'node:test';
 import { executePreparedBusinessAction, verifyPlanDigest, type BusinessActionPlan } from './businessAction.js';
 import { createBusinessActionConfirmation, getBusinessActionConfirmation } from './businessActionConfirmations.js';
 
+/** A saved permission row exactly as storeProviderToken writes it, for the provider the reader asked for. */
+function policyRow(url: URL, mode: string) {
+  const provider = (url.searchParams.get('provider') ?? 'eq.xroga_plugin_permission_policy').replace(/^eq\./, '');
+  const toolkit = provider.startsWith('xroga_plugin_permission_policy__') ? provider.slice('xroga_plugin_permission_policy__'.length) : undefined;
+  return { user_id: (url.searchParams.get('user_id') ?? '').replace(/^eq\./, ''), provider, access_token: mode, refresh_token: null,
+    metadata: { type: 'plugin_permission_policy', mode, scope: toolkit ? 'toolkit' : 'global', ...(toolkit ? { toolkit } : {}) } };
+}
+
+
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, child]) => [key, canonical(child)]));

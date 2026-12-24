@@ -108,6 +108,13 @@ const mailPeople10 = () => MAIL10.map((first, i) => ({ first, to: `${first.toLow
 
 export const TASKS: EvalTask[] = [
   {
+    // A question about the assistant itself, asked on a web page: one short answer, no page work.
+    id: 'what-can-you-do',
+    url: `${FIXTURE_ORIGIN}/e-shop.html`,
+    task: 'what you can do',
+    grade: f => f.answer.length > 80,
+  },
+  {
     id: 'read-price',
     url: `${FIXTURE_ORIGIN}/e-shop.html`,
     task: 'How much does the blue kettle cost?',
@@ -119,6 +126,79 @@ export const TASKS: EvalTask[] = [
     url: `${FIXTURE_ORIGIN}/c-leads.html`,
     task: 'This is my list of collected leads. The same company can appear twice with its website or email written differently. How many distinct companies are there, and which three have the highest score (use the highest score a company has in the list)?',
     grade: f => /\b12\b/.test(f.answer) && /cobalt gym/i.test(f.answer) && /vega tools/i.test(f.answer) && /pine cafe/i.test(f.answer),
+  },
+  {
+    // Bulk work on the live web: many records with contact details, saved as a file. Graded on the rows actually claimed with an email.
+    id: 'bulk-leads',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'Find 30 dental clinics in England with their website and email address and save them to a spreadsheet file with columns Name, Website, Email, City.',
+    grade: f => /\b(?:3\d|[4-9]\d)\b/.test(f.answer),
+  },
+  {
+    // Contacts of real sites, read in the person's browser.
+    id: 'contact-find',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'Get me the contact email addresses, phone numbers and social profiles for these organisations: fsf.org, eff.org, archive.org, debian.org, sqlite.org, apache.org',
+    grade: f => (f.answer.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/g)?.length ?? 0) >= 4,
+  },
+  {
+    // Client hunting on the live web: people asking for the service, each with where they asked.
+    id: 'client-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I build websites. Find 15 people or companies who are asking for a web designer or web developer right now, and give me each one with its link and any email.',
+    grade: f => (f.answer.match(/https?:\/\//g)?.length ?? 0) >= 15,
+  },
+  {
+    // Several services at once: the person names no workers, tools or sites.
+    id: 'three-services',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'My agency sells three services: web development, digital marketing (SEO and ads), and custom software. Find me fresh potential clients for each service, 5 per service, posted or active recently, with the link and any public contact. Give me one table per service.',
+    grade: f => (f.answer.match(/https?:\/\//g)?.length ?? 0) >= 15,
+  },
+  {
+    // The direct route: businesses with published emails, no marketplaces.
+    id: 'direct-emails',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I do bookkeeping for small businesses. I do not use Upwork, Fiverr or Freelancer. Find me 10 small businesses in Manchester, UK that could need a bookkeeper, each with a published email address.',
+    grade: f => (f.answer.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)?.length ?? 0) >= 8 && !/upwork\.com|fiverr\.com|freelancer\.com/i.test(f.answer),
+  },
+  {
+    // An advice question: the answer decides (one recommendation, why, the steps), it is not a neutral list of options.
+    id: 'advice-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I am a freelance web developer in Lahore with 3 years of experience and no clients yet. How should I hunt clients, which kind of clients should I go for, and where? Tell me what you would do in my place.',
+    grade: f => f.answer.length > 400 && /\b(recommend|i would|start with|focus on|go for)\b/i.test(f.answer),
+  },
+  {
+    // A niche buyer that the famous platforms barely cover.
+    id: 'niche-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I make 3D product renders for furniture makers. Find me 8 small furniture brands or makers who could need product renders, with their website and any contact, from places other sellers rarely look.',
+    grade: f => (f.answer.match(/https?:\/\//g)?.length ?? 0) >= 8,
+  },
+  {
+    id: 'lead-book',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'Add these to my leads: Ann Lee of Northwind, ann@northwind.example, wants a new website; Bo Chan of Tailspin, bo@tailspin.example, asked for a quote. I emailed Ann today, so remind me about Ann tomorrow. Bo told me never to contact them again. Then show me my leads.',
+    grade: f => /northwind/i.test(f.answer) && /tailspin|bo chan/i.test(f.answer),
+  },
+  {
+    id: 'local-leads',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I sell websites to small businesses. Give me 10 dentists in Leeds, UK with their phone or website.',
+    grade: f => (f.answer.match(/\d{3,4}[\s-]?\d{3}[\s-]?\d{3,4}|https?:\/\/|www\./g)?.length ?? 0) >= 10,
+  },
+  {
+    id: 'hiring-check',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'Which of GitLab, Ashby and Figma are hiring designers right now? Give me the role links.',
+    grade: f => /gitlab/i.test(f.answer) && /figma/i.test(f.answer) && /https?:\/\//.test(f.answer),
+  },
+  {
+    id: 'outreach-cycle',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'Track these two: Ann Lee, ann@northwind.example (wants a new website) and Bo Chan, bo@tailspin.example (asked for a quote). I emailed both today with different notes. Ann has now answered that she is interested and wants prices. Bo answered "please remove me from your list". Tell me who I may write to next and when, and prepare the reply to Ann as a ready-to-send mail link.',
+    grade: f => /mailto:ann@northwind\.example/i.test(f.answer) && /bo/i.test(f.answer),
   },
   {
     // Client research starts with a search: one web_search call returns title, address and snippet, instead of driving a results page by clicks.

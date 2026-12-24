@@ -18,6 +18,11 @@ const PAGE_BOUND =
  * Whether the request is about the user's connected apps and not about a web page. A request with an address, or one about a
  * page's contents or controls, is not: it starts in the browser as before.
  */
+/** The request itself names the connected apps or the API, or says the browser is not wanted. */
+export function namesApps(request: string): boolean {
+  return EXPLICIT_APPS.test(request);
+}
+
 export function isAppsFirstRequest(request: string): boolean {
   if (URL_OR_SITE.test(request)) return false;
   const explicit = EXPLICIT_APPS.test(request);

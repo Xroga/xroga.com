@@ -329,7 +329,9 @@ const single = chatCompletionSingleResponse as unknown as typeof chatCompletion;
 test('SDK and wire deadlines preserve the canonical buffered generation window without enabling retries', async t => {
   const settlements:number[]=[];
   const timeouts:number[]=[];
-  t.mock.method(AbortSignal,'timeout',(ms:number)=>{timeouts.push(ms);return new AbortController().signal;});
+  // The wire limit is a silence timer (restarted by every byte), set to the same canonical window.
+  const realSetTimeout=globalThis.setTimeout;
+  t.mock.method(globalThis,'setTimeout',((run:()=>void,ms?:number)=>{if(typeof ms==='number')timeouts.push(ms);return realSetTimeout(run,ms);}) as unknown as typeof setTimeout);
   t.mock.method(globalThis,'fetch',async()=>Response.json(answerBody(),{headers:HEADERS}));
   const run=admitted(t,'deepseek_v4_1_flash_1017',settlements);
   const client=createModelProviderClient({apiKey:'synthetic-provider-key',baseUrl:'https://api.zurelay.com/v1',apiModel:'deepseek-v4.1-flash-1214',provider:'zurelay'});

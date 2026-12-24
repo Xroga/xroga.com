@@ -475,9 +475,32 @@ export function skillsFor(request: string): Skill[] {
   return SKILLS.filter(skill => skill === long || others.includes(skill));
 }
 
-/** The text added to the system prompt, or an empty string when no playbook fits. */
-export function skillsSection(request: string): string {
+/** The pages that are themselves the application a playbook is about: being there is what calls for it, whatever the request says. */
+const SHEET_PAGES = /^https:\/\/(?:docs\.google\.com\/spreadsheets|excel\.office\.com|[^/]*\.officeapps\.live\.com|excel\.cloud\.microsoft|airtable\.com)(?:\/|$)/i;
+const PAGES: Array<[string, RegExp]> = [
+  ['spreadsheet-entry', SHEET_PAGES],
+  ['spreadsheet-integrity', SHEET_PAGES],
+  ['google-ads', /^https:\/\/ads\.google\.com\//i],
+  ['meta-ads', /^https:\/\/(?:adsmanager|business)\.facebook\.com\//i],
+  ['design-editor', /^https:\/\/(?:www\.)?(?:figma\.com|canva\.com|excalidraw\.com)\//i],
+  ['video-editor', /^https:\/\/(?:www\.)?capcut\.com\//i],
+  ['cloud', /^https:\/\/(?:console\.cloud\.google\.com|shell\.cloud\.google\.com|[^/]*console\.aws\.amazon\.com|portal\.azure\.com)\//i],
+  ['database', /^https:\/\/(?:supabase\.com\/dashboard|console\.firebase\.google\.com)\//i],
+];
+
+/** The playbooks of the page's own application, given in full when the page is reached. */
+export function pagePlaybooks(url: string): Skill[] {
+  return SKILLS.filter(skill => PAGES.some(([id, site]) => id === skill.id && site.test(url)));
+}
+
+export function playbookBody(id: string): string | undefined {
+  return SKILLS.find(skill => `playbook:${skill.id}` === id)?.body;
+}
+
+/** For the system prompt: one line for each playbook the words suggest. A wrong guess costs a line, not a change of course. */
+export function playbookIndex(request: string): string {
   const picked = skillsFor(request);
   if (!picked.length) return '';
-  return `## Playbooks for this task\n\n${picked.map(skill => skill.body).join('\n\n')}`;
+  const lines = picked.map(skill => `- playbook:${skill.id}: ${skill.body.split('\n')[0]!.replace(/:$/, '')}`);
+  return `## Playbooks you may open\n\nread_skill opens one by id. Open it only if you are unsure how to do that part; it is not needed to start.\n${lines.join('\n')}`;
 }

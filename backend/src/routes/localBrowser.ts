@@ -819,7 +819,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
 
   router.post('/runs/:runId/plugin-search', withLease(async (req, res, { runs }, row, lease) => {
     const actor = await assertPluginRun(req, row);
-    const { query } = z.object({ query: z.string().trim().min(2).max(120) }).strict().parse(req.body);
+    const { query } = z.object({ query: z.string().trim().min(1) }).strict().parse(req.body);
     checkData(query);
     const state = runPlugins(row);
     if (state.discoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
@@ -861,7 +861,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
   // happens only after the user approves this exact action on its own card. Destructive and financial actions are not offered.
   router.post('/runs/:runId/plugin-action-search', withLease(async (req, res, { runs }, row, lease) => {
     const actor = await assertPluginRun(req, row);
-    const { query } = z.object({ query: z.string().trim().min(2).max(120) }).strict().parse(req.body);
+    const { query } = z.object({ query: z.string().trim().min(1) }).strict().parse(req.body);
     checkData(query);
     const state = runPlugins(row);
     if (state.actionDiscoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
@@ -895,10 +895,10 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const data = z.object({
       slug: z.string().regex(/^[a-z0-9_-]{3,200}$/i),
       arguments: z.record(z.string(), z.unknown()),
-      request: z.string().trim().min(2).max(200),
+      request: z.string().trim().min(1),
     }).strict().parse(req.body);
     checkData(data);
-    if (Buffer.byteLength(JSON.stringify(data)) > 12_000) throw new BrowserRequestError(400, 'BROWSER_PLUGIN_ARGUMENT_LIMIT');
+    if (Buffer.byteLength(JSON.stringify({ slug: data.slug, arguments: data.arguments })) > 12_000) throw new BrowserRequestError(400, 'BROWSER_PLUGIN_ARGUMENT_LIMIT');
     const state = runPlugins(row);
     const source = [...state.actionDiscoveries].reverse().find(item => item.tools.some(tool => tool.slug === data.slug));
     const tool = source?.tools.find(tool => tool.slug === data.slug);
@@ -1119,7 +1119,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const data = z.object({ slug: z.string().regex(/^[a-z0-9_-]{3,200}$/i),
       arguments: z.record(z.string(), z.unknown()) }).strict().parse(req.body);
     checkData(data);
-    if (Buffer.byteLength(JSON.stringify(data)) > 12_000) throw new BrowserRequestError(400, 'BROWSER_PLUGIN_ARGUMENT_LIMIT');
+    if (Buffer.byteLength(JSON.stringify({ slug: data.slug, arguments: data.arguments })) > 12_000) throw new BrowserRequestError(400, 'BROWSER_PLUGIN_ARGUMENT_LIMIT');
     const state = runPlugins(row);
     const source = [...state.discoveries].reverse().find(item => item.tools.some(tool => tool.slug === data.slug));
     const tool = source?.tools.find(tool => tool.slug === data.slug);

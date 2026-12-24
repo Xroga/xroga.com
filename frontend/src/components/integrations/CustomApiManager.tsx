@@ -1,0 +1,223 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Globe, KeyRound, Loader2, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
+
+import {
+  CUSTOM_API_AUTH_CHOICES,
+  customApi,
+  customApiAbilities,
+  type CustomApiAuthStyle,
+  type SafeCustomApi,
+} from '@/lib/customApi';
+
+const field =
+  'w-full rounded-token-sm border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-secondary)]';
+const label = 'block text-xs font-semibold text-[var(--text-primary)]';
+const hint = 'mt-1 text-[11px] leading-4 text-[var(--text-muted)]';
+
+/**
+ * Connect your own API (RFC-005). The person gives an address, an optional API description and their key; after that the
+ * Workspace chat can use the API like a connected app. The key goes to the server once and is never shown again.
+ */
+export function CustomApiManager() {
+  const [items, setItems] = useState<SafeCustomApi[] | null>(null);
+  const [enabled, setEnabled] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [baseUrl, setBaseUrl] = useState('');
+  const [specUrl, setSpecUrl] = useState('');
+  const [specText, setSpecText] = useState('');
+  const [authStyle, setAuthStyle] = useState<CustomApiAuthStyle>('bearer');
+  const [authName, setAuthName] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const [tokenUrl, setTokenUrl] = useState('');
+  const [clientId, setClientId] = useState('');
+  const [scope, setScope] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const result = await customApi.list();
+      setItems(result.items);
+      setEnabled(result.enabled);
+      setLoadFailed(false);
+    } catch {
+      // A failed load is not the same as the feature being off: say so and offer another try.
+      setItems([]);
+      setLoadFailed(true);
+    }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const choice = CUSTOM_API_AUTH_CHOICES.find((item) => item.value === authStyle)!;
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy('save');
+    try {
+      const result = await customApi.create({
+        name: name.trim(),
+        baseUrl: baseUrl.trim(),
+        ...(specText.trim() ? { specText } : specUrl.trim() ? { specUrl: specUrl.trim() } : {}),
+        authStyle,
+        ...(choice.needsName ? { authName: authName.trim() } : {}),
+        ...(authStyle !== 'none' ? { apiKey } : {}),
+        ...(authStyle === 'oauth2' ? { tokenUrl: tokenUrl.trim(), clientId: clientId.trim(), ...(scope.trim() ? { scope: scope.trim() } : {}) } : {}),
+      });
+      toast.success(`${result.api.name} is connected. Ask for it in the chat.`);
+      setApiKey('');
+      setName(''); setBaseUrl(''); setSpecUrl(''); setSpecText(''); setAuthName(''); setTokenUrl(''); setClientId(''); setScope('');
+      setOpen(false);
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not connect this API.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function remove(api: SafeCustomApi) {
+    if (busy) return;
+    if (!window.confirm(`Remove ${api.name}? Xroga deletes the saved key and can no longer use this API.`)) return;
+    setBusy(api.id);
+    try {
+      await customApi.remove(api.id);
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not remove this API.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (items === null) return null;
+  if (loadFailed) {
+    return (
+      <section className="rounded-token-md border border-[var(--border-subtle)] p-4">
+        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Your own API</h3>
+        <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">Your APIs could not be loaded just now.</p>
+        <button type="button" onClick={() => void load()} className="mt-2 rounded-token-md border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)]">Try again</button>
+      </section>
+    );
+  }
+  if (!enabled) {
+    return (
+      <section className="rounded-token-md border border-[var(--border-subtle)] p-4">
+        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Your own API</h3>
+        <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">Connecting your own API is not switched on yet.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="rounded-token-md border border-[var(--border-subtle)] p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold text-[var(--text-primary)]">Your own API</h3>
+          <p className="mt-1 max-w-xl text-xs leading-5 text-[var(--text-secondary)]">
+            Connect any web API with your own key, then ask for it in the chat. Reading runs straight away. Changes follow your
+            plugin permission; deleting, sending to others and sharing always ask first. Payment actions are not offered yet.
+          </p>
+        </div>
+        {!open ? (
+          <button type="button" onClick={() => setOpen(true)}
+            className="shrink-0 rounded-token-sm border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]">
+            Connect an API
+          </button>
+        ) : null}
+      </div>
+
+      {open ? (
+        <form onSubmit={save} className="mt-4 space-y-3">
+          <div>
+            <label className={label} htmlFor="custom-api-name">Name</label>
+            <input id="custom-api-name" className={field} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required placeholder="My Shop" />
+          </div>
+          <div>
+            <label className={label} htmlFor="custom-api-url">Address</label>
+            <input id="custom-api-url" className={field} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} required inputMode="url" placeholder="https://api.example.com/v1" />
+            <p className={hint}>The start of every request. It must begin with https://.</p>
+          </div>
+          <div>
+            <label className={label} htmlFor="custom-api-spec-url">API description (optional)</label>
+            <input id="custom-api-spec-url" className={field} value={specUrl} onChange={(e) => setSpecUrl(e.target.value)} inputMode="url" placeholder="Link to an OpenAPI or Swagger file" />
+            <textarea aria-label="Or paste the API description" className={`${field} mt-2 h-24 font-mono text-[11px]`} value={specText}
+              onChange={(e) => setSpecText(e.target.value)} placeholder="…or paste it here (JSON or YAML)" />
+            <p className={hint}>With a description Xroga knows each action of your API. Without one it can still read and change any path you name.</p>
+          </div>
+          <div>
+            <label className={label} htmlFor="custom-api-auth">How the key is sent</label>
+            <select id="custom-api-auth" className={field} value={authStyle} onChange={(e) => setAuthStyle(e.target.value as CustomApiAuthStyle)}>
+              {CUSTOM_API_AUTH_CHOICES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </select>
+          </div>
+          {choice.needsName ? (
+            <div>
+              <label className={label} htmlFor="custom-api-auth-name">{authStyle === 'header' ? 'Header name' : 'Parameter name'}</label>
+              <input id="custom-api-auth-name" className={field} value={authName} onChange={(e) => setAuthName(e.target.value)} required maxLength={60}
+                placeholder={authStyle === 'header' ? 'X-API-Key' : 'api_key'} />
+            </div>
+          ) : null}
+          {authStyle === 'oauth2' ? (
+            <>
+              <div>
+                <label className={label} htmlFor="custom-api-token-url">Token address</label>
+                <input id="custom-api-token-url" className={field} value={tokenUrl} onChange={(e) => setTokenUrl(e.target.value)} required inputMode="url" placeholder="https://auth.example.com/oauth/token" />
+              </div>
+              <div>
+                <label className={label} htmlFor="custom-api-client-id">Client id</label>
+                <input id="custom-api-client-id" className={field} value={clientId} onChange={(e) => setClientId(e.target.value)} required autoComplete="off" />
+              </div>
+              <div>
+                <label className={label} htmlFor="custom-api-scope">Scope (optional)</label>
+                <input id="custom-api-scope" className={field} value={scope} onChange={(e) => setScope(e.target.value)} />
+              </div>
+            </>
+          ) : null}
+          {authStyle !== 'none' ? (
+            <div>
+              <label className={label} htmlFor="custom-api-key"><KeyRound className="mr-1 inline h-3 w-3" aria-hidden />{authStyle === 'oauth2' ? 'Client secret' : 'Your key'}</label>
+              <input id="custom-api-key" type="password" autoComplete="off" className={field} value={apiKey} onChange={(e) => setApiKey(e.target.value)} required />
+              <p className={hint}>Saved encrypted. Xroga never shows it again, and the AI never sees it.</p>
+            </div>
+          ) : null}
+          <div className="flex gap-2">
+            <button type="submit" disabled={busy === 'save'}
+              className="inline-flex items-center gap-1.5 rounded-token-sm bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
+              {busy === 'save' ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+              Connect
+            </button>
+            <button type="button" onClick={() => { setOpen(false); setApiKey(''); }}
+              className="rounded-token-sm border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]">
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {items.length ? (
+        <ul className="mt-4 divide-y divide-[var(--border-subtle)]">
+          {items.map((api) => (
+            <li key={api.id} className="flex items-center justify-between gap-3 py-2">
+              <span className="flex min-w-0 items-center gap-2">
+                <Globe className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden />
+                <span className="min-w-0">
+                  <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">{api.name}</span>
+                  <span className="block truncate text-[11px] text-[var(--text-muted)]">{api.host} · {customApiAbilities(api)}</span>
+                </span>
+              </span>
+              <button type="button" onClick={() => void remove(api)} disabled={busy === api.id} aria-label={`Remove ${api.name}`}
+                className="shrink-0 rounded-token-sm border border-[var(--border-subtle)] p-1.5 text-[var(--text-secondary)] disabled:opacity-50">
+                {busy === api.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Trash2 className="h-3.5 w-3.5" aria-hidden />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}

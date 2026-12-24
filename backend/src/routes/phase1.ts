@@ -1,6 +1,8 @@
 import { beginChatRun, cancelChatRun, chatRunIds, chatRunIsActive, replyFromBody, storeReplyIfClientGone as storeReply, type ChatReply } from './chatReplyPersistence.js';
 import { getSupabaseAdmin as getChatReplyDb } from '../config/supabase.js';
 import { readerInstruction, readerPlaceRule } from '../ai/readerContext.js';
+import { customApiPlannerNote } from '../services/integrations/customApi.js';
+import { ownMcpPlannerNote } from '../services/integrations/ownMcpTools.js';
 import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
 import { publicWorkspaceResearchAnswer } from '../ai/researchAnswer.js';
 import {readModelResult} from '../services/integrations/modelResult.js';
@@ -80,6 +82,7 @@ import { appStepsIn, talkText, tellRead } from '../services/integrations/appStep
 import { workInApps, type AppWork } from '../services/integrations/appWork.js';
 
 import { connectionCardMarkdown } from '../services/integrations/businessConnectionUi.js';
+import { xrogaBrandedText } from '../services/integrations/composioNamespace.js';
 
 import {
   createBusinessWorkflowRun,
@@ -220,6 +223,8 @@ function toolUiLink(
 function displayToolkitName(
   toolkit: string,
 ): string {
+  // The person's own custom API (RFC-005): its id means nothing to a reader.
+  if (/^customapi_\d{10}$/.test(toolkit)) return 'your own connected API';
   return toolkit
     .split(
       /[_-]/g,
@@ -364,11 +369,12 @@ function businessRuntimeFailure(
       }
     )?.code;
 
-  const message =
+  // Users see Xroga Connect, never the provider behind it, even in a raw code.
+  const message = xrogaBrandedText(
     error instanceof
     Error
       ? error.message
-      : fallbackMessage;
+      : fallbackMessage);
 
   const upstreamStatus =
     (
@@ -561,7 +567,11 @@ router.post(
       res.once('close', onGone);
       const tenant = requireTenantContext(req.tenantContext);
       // The person's saved notes are read while the plan is prepared; a failure simply leaves them out.
-      const savedNotes = await loadMemoryBlock(tenant, 'chat', message);
+      // The names of the person's own connected APIs (RFC-005) are read at the same time, so the planner knows them; no added wait.
+      const [savedNotes, customApis] = await Promise.all([
+        loadMemoryBlock(tenant, 'chat', message),
+        Promise.all([customApiPlannerNote(tenant), ownMcpPlannerNote(tenant)].map((note) => note.catch(() => ''))).then((notes) => notes.filter(Boolean).join('\n')),
+      ]);
       const plan =
         await planSemanticRequest(
           {
@@ -569,6 +579,7 @@ router.post(
             signal: gone.signal,
             tenantContext: tenant,
             savedNotes,
+            customApis,
 
             message,
 
@@ -860,7 +871,7 @@ router.post(
         let work: AppWork;
         try {
           const given = attachments?.length ? await (await import('../services/integrations/appFiles.js')).attachedFiles(attachments) : undefined;
-          work = await workInApps({ context, request: message.trim(), talk: talkText(history), reader: readerInstruction(req.body?.reader), signal,
+          work = await workInApps({ context, request: message.trim(), intent: semanticGoal.data.appSearch ?? undefined, talk: talkText(history), reader: readerInstruction(req.body?.reader), signal,
             ...(given ? { files: given, filesText: (await attachedEvidence(attachments, message))?.[0]?.data } : {}) });
         } catch (error) {
           if (signal.aborted) return res.status(499).json({ error: 'Stopped', code: 'CANCELLED' });
@@ -954,6 +965,7 @@ router.post(
                     .trim(),
 
                 ...(attachments?.length ? { files: await (await import('../services/integrations/appFiles.js')).attachedFiles(attachments) } : {}),
+                ...(semanticGoal.data.appSearch ? { appSearch: semanticGoal.data.appSearch } : {}),
               },
             ));
         } catch (error) {
@@ -1305,6 +1317,7 @@ router.post(
 
                 // The file helps to choose what to look up, as data. The answer itself reads the whole file beside the app's data.
                 ...(attachments?.length ? { referenceEvidence: await attachedEvidence(attachments, message) } : {}),
+                ...(semanticGoal.data.appSearch ? { appSearch: semanticGoal.data.appSearch } : {}),
               },
             );
         } catch (error) {

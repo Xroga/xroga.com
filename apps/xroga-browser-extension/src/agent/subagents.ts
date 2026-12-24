@@ -11,11 +11,17 @@
 // task is one model turn of planning and one of answering.
 import type { LayerPort } from './ports';
 import type { AgentTool } from './tools';
+import type { Search } from './server-search';
 import { challengeNote, detectChallenge } from './challenge';
 
 export const MAX_JOBS = 100;
 export const MAX_FOLLOW = 100;
-const PAGE_TIMEOUT_MS = 40_000;
+/** One page's whole read, a site's own "checking your browser" wait included. */
+const PAGE_TIMEOUT_MS = 35_000;
+/** How long a site's automatic check ("Just a moment...") is given to finish by itself before the page is reported as checked. */
+const CHECK_CLEARS_MS = 15_000;
+/** A page with less text than this was usually still being built by its scripts: it is read once more after a short wait. */
+const THIN_PAGE = 200;
 /**
  * Pages loading in background tabs at the same moment. Chrome loads and renders only so many background tabs at once; opening dozens
  * together left most of them on about:blank and the rest "empty". More pages than this wait their turn in a queue, so every tab that is
@@ -41,7 +47,8 @@ export const DELEGATE_TOOL: AgentTool = {
     'Read several web pages at the same time, in background tabs, and get all their text in one result. Instant and read-only: nothing is clicked or changed. ' +
     'Use it FIRST for research, comparisons, "open N sites", or whenever the answer is on pages you do not have open. ' +
     'Each job is a url to read, or a query to search the web. Add follow:N to a query to also read the top N result pages (different sites) in the same call: ' +
-    'one call with {query, follow:5} replaces searching, choosing and opening five sites yourself. Up to 10 jobs. ' +
+    'one call with {query, follow:5} replaces searching, choosing and opening five sites yourself. As many jobs as the task needs (up to 100), all read at once: for a list of many companies or items, send them all in one call. ' +
+    'Email addresses found anywhere on a page are listed with it. ' +
     'Answer from the text you get back; open a page yourself only if a fact you need is missing.',
   parameters: {
     type: 'object',
@@ -72,7 +79,7 @@ export function parseJobs(input: unknown): { jobs: SubagentJob[]; problems: stri
   const raw = (input as { jobs?: unknown } | null)?.jobs;
   const problems: string[] = [];
   const jobs: SubagentJob[] = [];
-  if (!Array.isArray(raw) || !raw.length) return { jobs, problems: ['jobs must be a list of 1 to 10 reads'] };
+  if (!Array.isArray(raw) || !raw.length) return { jobs, problems: ['jobs must be a list of reads'] };
   raw.slice(0, MAX_JOBS).forEach((item, i) => {
     const j = (item ?? {}) as Record<string, unknown>;
     const url = typeof j.url === 'string' ? j.url.trim() : '';
@@ -94,28 +101,50 @@ export function addressOf(job: SubagentJob): string {
   return `https://www.google.com/search?q=${encodeURIComponent(job.query ?? '')}${where}`;
 }
 
-const SEARCH_HOSTS = /(^|\.)(google|googleusercontent|gstatic|bing|duckduckgo|yahoo|baidu|youtube|facebook|instagram|twitter|x|tiktok|pinterest|linkedin|reddit)\.[a-z.]+$|^(webcache|translate|accounts|support|maps|policies)\./i;
+const SEARCH_HOSTS = /(^|\.)(google|googleusercontent|gstatic|bing|duckduckgo|yahoo|baidu|youtube|facebook|instagram|twitter|x|tiktok|pinterest|linkedin|reddit|microsoft|msn|bingapis|microsofttranslator)\.[a-z.]+$|^(webcache|translate|accounts|support|maps|policies)\./i;
+
+/** The other engines a search moves to when one asks for a human check or gives no links. A check is never worked around. */
+export function otherAddresses(job: SubagentJob): string[] {
+  if (job.url) return [];
+  const q = encodeURIComponent(job.query ?? '');
+  return [`https://www.bing.com/search?q=${q}&setlang=en${job.region ? `&cc=${job.region}` : ''}`, `https://html.duckduckgo.com/html/?q=${q}`];
+}
+
+/** The address behind an engine's own redirect link (DuckDuckGo `uddg`, Bing `u=a1<base64>`, Google `/url`). */
+function behindRedirect(u: URL): URL | null {
+  const host = u.hostname.replace(/^www\./, '');
+  if (/^google\.[a-z.]+$/i.test(host) && u.pathname === '/url') {
+    const real = u.searchParams.get('q') ?? u.searchParams.get('url');
+    return real ? new URL(real) : null;
+  }
+  if (host === 'duckduckgo.com' && u.pathname.startsWith('/l/')) {
+    const real = u.searchParams.get('uddg');
+    return real ? new URL(real) : null;
+  }
+  if (host === 'bing.com' && u.pathname.startsWith('/ck/')) {
+    const real = u.searchParams.get('u');
+    return real?.startsWith('a1') ? new URL(atob(real.slice(2).replace(/-/g, '+').replace(/_/g, '/'))) : null;
+  }
+  return u;
+}
 
 /**
- * The links of a search page's top results: one per site, in order, with the search engine's own links, redirects, anchors,
- * social sites and video pages left out. Reads Markdown links, which is what `read` returns.
+ * The top results: one per site, in order, with the search engine's own links, redirects, anchors, social sites and video
+ * pages left out.
  */
-export function resultLinks(markdown: string, n: number): Array<{ url: string; title: string }> {
+export function pickSites(found: Iterable<{ url: string; title: string }>, n: number, homePages = false): Array<{ url: string; title: string }> {
   const seen = new Set<string>();
   const out: Array<{ url: string; title: string }> = [];
-  const link = /\[([^\]\n]{3,200})\]\((https?:\/\/[^)\s]+)\)/g;
-  for (let m = link.exec(markdown); m && out.length < n; m = link.exec(markdown)) {
-    let target = m[2];
+  for (const item of found) {
+    if (out.length >= n) break;
+    let target = item.url;
     try {
       let u = new URL(target);
-      // A search engine's redirect carries the real address.
-      if (/(^|\.)google\.[a-z.]+$/i.test(u.hostname) && u.pathname === '/url') {
-        const real = u.searchParams.get('q') ?? u.searchParams.get('url');
-        if (!real) continue;
-        u = new URL(real);
-      }
+      const real = behindRedirect(u);
+      if (!real) continue;
+      u = real;
       if (SEARCH_HOSTS.test(u.hostname.replace(/^www\./, '')) || !/^https?:$/.test(u.protocol)) continue;
-      if (u.pathname === '/' && !u.search && out.length) continue; // a bare home page tells little
+      if (!homePages && u.pathname === '/' && !u.search && out.length) continue; // a bare home page tells little
       const site = u.hostname.replace(/^www\./, '');
       if (seen.has(site)) continue;
       seen.add(site);
@@ -123,14 +152,24 @@ export function resultLinks(markdown: string, n: number): Array<{ url: string; t
     } catch {
       continue;
     }
-    out.push({ url: target, title: m[1].replace(/\s+/g, ' ').trim() });
+    out.push({ url: target, title: item.title.replace(/\s+/g, ' ').trim() });
   }
   return out;
+}
+
+/** The links of a search page read as Markdown, which is what `read` returns. */
+export function resultLinks(markdown: string, n: number): Array<{ url: string; title: string }> {
+  const links = [...markdown.matchAll(/\[([^\]\n]{3,200})\]\((https?:\/\/[^)\s]+)\)/g)];
+  return pickSites(links.map(m => ({ title: m[1], url: m[2] })), n);
 }
 
 export interface SubagentDeps {
   layer: LayerPort;
   signal: AbortSignal;
+  /** A search service for query jobs; without it, or when it has no answer, the search is read from a results page. */
+  search?: Search;
+  /** Admits a search when a slot is free (set by runSubagents). */
+  searchGate?: <T>(work: () => Promise<T>) => Promise<T>;
   /** Admits a read when a slot is free (set by runSubagents). */
   gate?: <T>(work: () => Promise<T>) => Promise<T>;
 }
@@ -168,6 +207,22 @@ function pageBody(text: string): string {
   return text.slice(from, end > from ? end : undefined).trim();
 }
 
+/** How much of a page is read before it is cut to its share: contact details usually sit at the foot. */
+const READ_CHARS = 30_000;
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+
+/**
+ * Cuts a page to its share of the result, inside its untrusted-content markers, after listing the email addresses of the whole page
+ * first, so reading many pages at once does not lose the ones at the foot.
+ */
+export function shorten(text: string, max: number, found = ''): string {
+  const body = pageBody(text);
+  const emails = [...new Set(`${found}\n${body}`.match(EMAIL) ?? [])].filter(e => !/\.(?:png|jpe?g|gif|svg|webp)$/i.test(e)).slice(0, 20);
+  if (body.length <= max && !emails.length) return text;
+  const head = emails.length ? `Emails on this page: ${emails.join(', ')}\n` : '';
+  return text.replace(body, () => head + clip(body, max));
+}
+
 /** Opens one page in its own tab, reads it, and closes the tab. A failure is text, never a throw. */
 async function readPage(deps: SubagentDeps, url: string, maxChars: number): Promise<{ ok: boolean; text: string }> {
   return deps.gate ? deps.gate(() => readPageNow(deps, url, maxChars)) : readPageNow(deps, url, maxChars);
@@ -180,20 +235,36 @@ async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): P
   const timer = setTimeout(stop, PAGE_TIMEOUT_MS);
   let tabId: number | undefined;
   try {
-    const opened = await deps.layer.call('tabs', { action: 'open', url }, controller.signal);
+    const opened = await deps.layer.call('tabs', { action: 'open', url, reader: true }, controller.signal);
     tabId = (opened.data as { opened?: number } | undefined)?.opened;
     if (!opened.ok || tabId === undefined) return { ok: false, text: `could not open the page: ${opened.text.split('\n')[0] || 'refused'}` };
-    let page = await deps.layer.call('read', { tabId, format: 'markdown', maxChars }, controller.signal);
+    let page = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal);
     // A page that rendered nothing yet (a script-built page in a background tab) is read once more after a short wait.
-    if (page.ok && page.text.includes('<<<page-content') && pageBody(page.text).length < 20 && !controller.signal.aborted) {
+    if (page.ok && page.text.includes('<<<page-content') && pageBody(page.text).length < THIN_PAGE && !controller.signal.aborted) {
       await new Promise(resolve => setTimeout(resolve, 2_500));
-      const again = await deps.layer.call('read', { tabId, format: 'markdown', maxChars }, controller.signal).catch(() => undefined);
+      const again = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal).catch(() => undefined);
       if (again?.ok && pageBody(again.text).length > pageBody(page.text).length) page = again;
     }
     if (!page.ok) return { ok: false, text: `could not read the page: ${page.text.split('\n')[0]}` };
+    // The browser's own error page is not the site's content: say the site was not reached.
+    if (/^<<<page-content \S+ site=chromewebdata>>>/m.test(page.text)) return { ok: false, text: `could not reach the site: ${url} did not load in the browser` };
     // A page that is a bot check or a refusal is reported as one, not as content.
-    const challenge = detectChallenge({ title: /«([^»]{0,120})»/.exec(page.text)?.[1], text: pageBody(page.text) });
-    return challenge ? { ok: false, text: `${challengeNote(challenge)} (${url})` } : { ok: true, text: page.text };
+    const checked = (p: typeof page) => detectChallenge({ title: /«([^»]{0,120})»/.exec(p.text)?.[1], text: pageBody(p.text) });
+    let challenge = checked(page);
+    // A site's automatic check ("Just a moment...", "Checking your browser") clears by itself in a real browser after a few seconds, as it does for a
+    // person: the page is given that time and read again. A check that wants a person (a captcha) is never answered here.
+    for (const until = Date.now() + CHECK_CLEARS_MS; challenge?.kind === 'wait' && Date.now() < until && !controller.signal.aborted; ) {
+      await new Promise(resolve => setTimeout(resolve, 2_000));
+      const again = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal).catch(() => undefined);
+      if (!again?.ok) break;
+      page = again;
+      challenge = checked(page);
+    }
+    if (challenge) return { ok: false, text: `${challengeNote(challenge)} (${url})` };
+    // The page's own contact data: mailto links and protected addresses that the visible text does not spell out.
+    const data = await deps.layer.call('read', { tabId, format: 'data', maxChars: 4_000 }, controller.signal).catch(() => undefined);
+    const contacts = data?.ok ? /Email addresses: .*/.exec(data.text)?.[0] : undefined;
+    return { ok: true, text: shorten(page.text, maxChars, contacts) };
   } catch (error) {
     return { ok: false, text: `stopped: ${controller.signal.aborted ? 'out of time' : error instanceof Error ? error.message : 'failed'}` };
   } finally {
@@ -216,11 +287,49 @@ interface Section {
   text: string;
 }
 
+/** The query with the country it is about spelled out: the search service takes words, not a region setting. */
+function placed(job: SubagentJob): string {
+  const query = job.query ?? '';
+  if (!job.region) return query;
+  const country = new Intl.DisplayNames(['en'], { type: 'region' }).of(job.region.toUpperCase());
+  return country && !query.toLowerCase().includes(country.toLowerCase()) ? `${query} ${country}` : query;
+}
+
+/** A query job answered by the search service: its results (and the pages behind them), or nothing when it had no answer. */
+async function searched(deps: SubagentDeps, job: SubagentJob, budget: number): Promise<Section[] | undefined> {
+  const { search, searchGate } = deps;
+  if (job.url || !job.query || !search) return undefined;
+  const run = () => search(placed(job), deps.signal);
+  const hits = await (searchGate ? searchGate(run) : run());
+  if (!hits?.length) return undefined;
+  const listed = (items: typeof hits) =>
+    deps.layer.wrap(items.map((h, i) => `${i + 1}. ${h.title}\n   ${h.url}${h.snippet ? `\n   ${h.snippet}` : ''}`).join('\n'), { site: 'web search' });
+  // A firm's home page is a real result here; on a results page read as links it is mostly the engine's own furniture.
+  const links = job.follow ? pickSites(hits, job.follow, true) : [];
+  // Snippets often carry the address or number asked for, so the results themselves always come back.
+  const results = { heading: `search: ${job.query}`, text: listed(hits.slice(0, job.follow ? Math.min(hits.length, job.follow) : 10)) };
+  if (!links.length) return [results];
+  const each = Math.max(2_500, Math.min(12_000, Math.floor(budget / links.length)));
+  const pages = await Promise.all(links.map(link => readPage(deps, link.url, each)));
+  return [results, ...links.map((link, i) => ({ heading: `${link.title} · ${link.url}`, text: pages[i].text }))];
+}
+
 async function runJob(deps: SubagentDeps, job: SubagentJob, budget: number): Promise<Section[]> {
+  const answered = await searched(deps, job, budget);
+  if (answered) return answered;
   const url = addressOf(job);
-  const first = await readPage(deps, url, job.follow ? 8_000 : budget);
+  const wanted = job.follow ?? 5;
+  const read = (address: string) => readPage(deps, address, job.follow ? 8_000 : budget);
+  let first = await read(url);
+  let found = first.ok ? resultLinks(pageBody(first.text), wanted) : [];
+  for (const other of otherAddresses(job)) {
+    if (found.length || deps.signal.aborted) break;
+    const next = await read(other);
+    const links = next.ok ? resultLinks(pageBody(next.text), wanted) : [];
+    if (links.length) [first, found] = [next, links];
+  }
   if (!job.follow) return [{ heading: job.url ? url : `search: ${job.query}`, text: first.text }];
-  const links = first.ok ? resultLinks(pageBody(first.text), job.follow) : [];
+  const links = found;
   if (!links.length) {
     // Nothing to follow (a blocked or unusual results page): the search page itself goes back, and the agent decides.
     return [{ heading: `search: ${job.query} (no result links could be taken)`, text: first.text }];
@@ -236,7 +345,7 @@ export async function runSubagents(
   jobs: SubagentJob[],
   problems: string[] = [],
 ): Promise<{ text: string; isError: boolean }> {
-  deps = { ...deps, gate: deps.gate ?? createGate(READ_CONCURRENCY) };
+  deps = { ...deps, gate: deps.gate ?? createGate(READ_CONCURRENCY), searchGate: deps.searchGate ?? createGate(READ_CONCURRENCY) };
   const before = await deps.layer.tabs().catch(() => null);
   const pagesWanted = jobs.reduce((n, j) => n + (j.follow ?? 1), 0);
   const budget = Math.max(2_500, Math.min(12_000, Math.floor(TOTAL_CHARS / Math.max(1, pagesWanted))));
@@ -256,7 +365,7 @@ export async function runSubagents(
       await deps.layer.call('tabs', { action: 'select', tabId: back }).catch(() => undefined);
     }
   }
-  const sections = groups.flat().map((s, i) => `## Page ${i + 1} · ${s.heading}\n${clip(s.text, budget + 600)}`);
+  const sections = groups.flat().map((s, i) => `## Page ${i + 1} · ${s.heading}\n${clip(s.text, budget + 1_800)}`);
   const notes = problems.length ? `\nNote: ${problems.join('; ')}.` : '';
   const footer = '\nThese are the pages as they were just read. Answer from them. Open a page yourself only if a fact you need is missing.';
   return { text: `${sections.join('\n\n')}${notes}${footer}`, isError: false };

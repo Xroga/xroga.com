@@ -75,4 +75,14 @@ describe('cards', () => {
     expect(containsCardNumber('order 4242 4242 4242 4241')).toBe(false);
     expect(containsCardNumber('call 555-1234')).toBe(false);
   });
+  it('the MCP approval card names the exact tool, the server and what is sent, and treats server text as plain text', () => {
+    const html = render(card('mcp-approve', { action: 'call', server: 'docs', url: 'https://mcp.example.com/mcp', tool: 'delete_page', destructive: true, argumentsPreview: '{"id": "<b>1</b>"}' }));
+    expect(html).toContain('Run a tool that may delete or overwrite?');
+    expect(html).toContain('delete_page');
+    expect(html).toContain('https://mcp.example.com/mcp');
+    expect(html).not.toContain('<b>1</b>');
+    expect(html).toContain('Allow');
+    expect(html).toContain('Deny');
+    expect(render(card('mcp-approve', { action: 'add', server: 'docs', url: 'https://mcp.example.com/mcp', destructive: false }))).toContain('Add an MCP server?');
+  });
 });

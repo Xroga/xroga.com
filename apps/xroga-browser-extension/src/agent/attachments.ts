@@ -169,13 +169,27 @@ export async function readAttachment(
     };
   }
   const kind = attachmentKind(blob.name, blob.mimeType);
-  if (!('kind' in kind) || kind.kind !== 'text') {
+  // A picture was sent to the model with the person's message: it is looked at there, never refused as "not text" (a tester's run failed on this, 2026-12-22).
+  if ('kind' in kind && kind.kind === 'image') {
     return {
-      text: `error INVALID_ARGUMENT (nothing dispatched)\n${quote(blob.name, 120)} is not a text file; it can be uploaded to a website with upload and attachmentIds.`,
-      isError: true,
+      text: `read_attachment · ${quote(blob.name, 120)} is a picture, not text. When pictures are shown to you, it came with the person's message: use what it shows (layout, text, the example to follow). To put it on a website, use upload with attachmentIds.`,
+      isError: false,
     };
   }
-  const text = await attachmentText(blob.name, blob.data);
+  let text: string;
+  if ('kind' in kind && kind.kind === 'text') text = await attachmentText(blob.name, blob.data);
+  else if (!/\.(docx|xlsx|pptx|odt|ods|odp|epub|zip|xls|eml|ics|ipynb|vtt|srt|json|ndjson|jsonl|csv|tsv|html?|xml|rss|atom)$/i.test(blob.name)) {
+    // A video, a sound, a PDF or an unknown binary is not read as text here; it can still be uploaded where it is needed.
+    return {
+      text: `error INVALID_ARGUMENT (nothing dispatched)\n${quote(blob.name, 120)} is not a document that can be read as text here; it can be uploaded to a website with upload and attachmentIds.`,
+      isError: true,
+    };
+  } else {
+    // Any other document (Word, Excel, PowerPoint, OpenDocument, EPUB, zip, email, calendar, old .xls) is read on this device with read_file's readers.
+    const { readFileContents } = await import('./file-format');
+    const read = await readFileContents(new Uint8Array(await blob.data.arrayBuffer()), { name: blob.name, contentType: blob.mimeType });
+    text = read.text;
+  }
   const offset = Math.max(0, Math.min(Number(args.offset ?? 0) || 0, text.length));
   const max = Math.max(500, Math.min(Number(args.maxChars ?? 6_000) || 6_000, 7_000));
   const slice = text.slice(offset, offset + max);

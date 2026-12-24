@@ -921,10 +921,12 @@ metadata:
   docs: ""
 ---
 - A client is someone who wants to buy, not a company that sells the same thing: never list agencies or freelancers offering the service.
-- Search in this order and stop when the asked number is reached: (1) people asking now, (2) companies hiring or contracting for it, (3) businesses whose own site shows the need. Google Maps is only for local businesses in a named place.
+- The goal is one thing: bring the person real, reachable clients, by whatever honest means works. The order and sources below are starting ideas, never limits: open any site, in as many tabs as useful, follow any trail, change method when one stops giving. Stop when the asked number is reached: (1) people asking now, (2) companies hiring or contracting for it, (3) businesses whose own site shows the need. Google Maps is only for local businesses in a named place.
 - Send the searches together in one turn, several web_search calls at once, each worded the way a buyer writes, not the way a seller does: "looking for a web designer", "need someone to redesign our website", "[hiring] UI/UX designer contract", "request for proposal website redesign". Restrict some to places where buyers post: site:reddit.com, site:linkedin.com/posts, site:x.com, site:craigslist.org, site:news.ycombinator.com, site:indiehackers.com, site:upwork.com, plus the person's country.
 - Read the open sources directly with http_get, which is much faster than opening pages: https://www.reddit.com/search.json?q=<words>&sort=new&t=month, https://www.reddit.com/r/forhire/search.json?q=hiring+<words>&restrict_sr=1&sort=new (also r/DesignJobs, r/slavelabour, r/smallbusiness, r/startups), https://hn.algolia.com/api/v1/search_by_date?query=<words>&tags=comment . If one is refused, open the same search in the browser once.
+- Go beyond the obvious sites. Clients also sit in places nobody lists: blog posts and articles where a company says it is expanding, launching, struggling or choosing a supplier; "write for us", "partner with us", "become a vendor" and "request a quote" pages; podcast, newsletter and conference speaker pages; small forums and Q&A threads; GitHub issues and discussions asking for help; Product Hunt, Indie Hackers and startup launch posts; local news and press releases; tender and grant notices; competitor reviews where customers complain; and the "alternatives to" and "who do you use for" questions. Search with footprints such as "looking for" + the service, "recommend a" + the service, "RFP" + service + place, inurl:careers or inurl:vendors, and open any odd site that shows up if it plausibly holds buyers; read an article through the read tool and take the company, the date and the exact sentence that shows the need. Any site the person's Chrome can open is allowed; there is no fixed source list.
 - Hidden places worth a look: startup "looking for" boards, founder communities, procurement and RFP portals, contract job boards (a company hiring a contractor is a buyer), and product launches whose site is visibly weak.
+- When the person names a site (Reddit, LinkedIn, Craigslist, a directory), work it in their own tabs the way they would: its search box, its filters, open the promising results, read what is shown, and do not swap it for another source. If one specific action there is actually blocked (a sign-in, a challenge, a rule you can name), say which action and why, and carry on with the rest. Save each lead with leads (save): evidence in their words, intent (explicit, strong_inferred or weak_inferred), published_at, website, and for an e-mail the page it was read on (email_source); an address with no page is stored as unverified, and with none found give contact_page. Same company from two sources is one lead. Before the final list call leads with action rank and show its reasons.
 - Keep a row only with proof: who, what they asked for in their words, date, link, how to contact them as they published it. Newest first; skip anything older than about three months unless asked. Never guess an e-mail address.
 - Say how many are asking directly and how many are inferred. Nothing is sent or posted; contacting anyone needs the person's approval.
 Verify: each row's link was opened or returned by a search and shows the request.
@@ -958,6 +960,292 @@ metadata:
 - Contact: this skill only finds and judges. Writing or sending an email, a message or a form submission is a separate step that needs the person's approval each time; mass or untargeted sending, harvesting private people's data, and anything that breaks a site's rules or the law (anti-spam and data-protection rules differ by country) are not done.
 Verify: ten rows picked at random match their source pages; every email shown appears on a page you opened.
 Approvals: reading public pages is free; sending anything, or entering a person's data into a form, needs the person's approval.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: plan-a-client-hunt-end-to-end
+description: Turn a request for clients into a plan that fits the kind of client wanted (big firms, small local solo clients, low-competition niches, businesses missing something the person sells), pick the sources that fit that kind, then run it through to a lead sheet and the first messages.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: clients client hunting hunt find me clients customers prospects freelance agency outreach emails leads end to end low competition big firms local small budget automation video editing redesign
+  requires: browser
+  risk: read
+  docs: ""
+---
+- First leads profile: use the saved profile (what is sold, to whom, where, budget, what to avoid, tone). If it is empty, learn it from the request, the person's website or their files, save it with leads profile, and ask only for what is missing and would change who to look for. Then say in two lines what the person sells and who buys it. A client is anyone with the need: a solo founder, a creator, a small business, a company, or an individual asking for help; never assume firms or companies. If the request does not say which kind is wanted, work out the likeliest buyers from the service yourself and start at once; do not stop to ask. If the person says "not firms" or "solo clients", obey it for the whole run.
+- Follow the person's route. People hunt clients in very different ways: direct outreach to businesses that need the service (find them, find the decision maker and a published email), gigs and platforms (any marketplace or job board, not only the famous ones), communities (Reddit, LinkedIn, Slack, Discord, X, Facebook groups, forums), little-known niche boards and directories where few sellers look, or a bulk list to scrape. When the request says or shows the route ("no Upwork", "direct clients", "with emails", "from LinkedIn", a pasted site), that route is the job for the whole run. When it says nothing, mix several routes. A person who only wants clients with emails gets direct businesses with published emails, not marketplace posts.
+- Look where others do not: think of the places this buyer actually spends time or announces a need (industry associations and member lists, new-business and planning registers, event and exhibitor lists, app and plugin stores, review sites, niche job boards, regional directories, funding and launch announcements) and search those too; famous platforms are crowded and every seller already answers them.
+- Choose the sources from the service, not from habit, and use several kinds at the same time: places where people ask for the service right now (Reddit and other communities, LinkedIn posts, X, Facebook groups, forums, Discord or Slack the person is in), search for people describing the problem, project announcements and launches, hiring posts that could be outsourced, directories and local listings (find_businesses) for local trades, and marketplaces only when the person wants them. Use the site's own search box and filters in the person's tab, and web_search with site: or plain words. Public tenders and government sites are for the person who asks for them; do not use them otherwise.
+- Do not take the whole list from one site. When leads(list) warns that most come from one host, search different kinds of places before saving more. Fresh posts matter more than old ones; open the post, do not rely on a search snippet.
+- Qualify every lead on what the source shows: direct request (intent explicit), clear signs of need (strong_inferred), only a fit (weak_inferred); the buyer type; any budget the post states in its words (never invent one); how recent it is. Drop spam, bots, agencies selling the same service and posts that are old or closed. Save signals as short sourced facts.
+- Reach: for each lead record the best route from what really exists: a published e-mail (find_contacts, or the find-a-clients-email skill), the official contact form, or the platform where they asked. Reddit comments and posts must follow the community's rules: help first, no links, no service pitch, never from a new or bare account; draft the reply, run outreach check with channel reddit, and show it for the person's yes (or their standing permission) and post it from their account. For LinkedIn write a short, specific connection note or message (channel linkedin) and send it from their account under their permission level. Post, comment, connect or message through the person's own account in their tab, at the permission level the person set (leads profile: permission; draft_only, ask_each or an authorized scope; if none is set, ask_each), so their accounts stay safe.
+- Send the independent searches together in one turn. Save each client in the lead book (leads add) and, if the person keeps leads somewhere of their own (leads profile: storage), write them there too THE MOMENT you find them, with its source, evidence and any email and where you saw it; never keep clients only in your head or for a final step, because the person may ask for the list at any time and must always get it. When the person gives no number, aim for about 15 well-evidenced clients, then stop searching, give the list and offer to find more; a search with no end is a failure. Close each tab you opened once it is read and saved. If the person asks for the list or the emails while you work, answer from the lead book at once, then continue.
+- Contacts: find_contacts on the websites in one call. Prefer a named person or a business mailbox on the company's own domain; the result labels each address. Never guess an address; report none published when none is.
+- Outreach: write each first message from what the lead showed (the notice, the post, the missing feature), short, one clear offer, one easy reply, and check it with the outreach tool (check) for leftover placeholders and for sameness. To send from the person's own Gmail or Workspace mail, outreach mailto gives a Gmail compose link: open it in their tab so the message is ready; send only after the person's approval for that message or batch, then log it and plan the follow-ups with outreach due. Stop a lead who asks to stop. Nothing is sent without that approval.
+- Deliver: the sheet (make_document fromTable) with business, why they fit in one cited line, contact, source link and the draft message, plus how many were found per source and what was not found.
+- End with a coverage report that is true to what happened: each site actually opened (link), the queries typed and filters applied there, how many results were read, what it gave; the number of distinct clients, how many show a real need, how many have a verified website, how many have a published e-mail and where; duplicates removed; and what was not covered or blocked, with the exact step and reason. Never list a site that was not opened.
+Verify: each row's evidence link shows what the row claims; every address appears on a page that was read.
+Approvals: reading is free; sending, posting, applying and submitting forms need the person's approval.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: inspect-and-improve-a-database
+description: Analyse and improve a database the person owns (schema, indexes, slow queries, data quality, design) through their own admin page or a connected tool: read-only inspection first, in parallel; one careful writer afterwards.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: database sql postgres postgresql mysql mariadb sqlite supabase mongodb schema index indexes slow query queries performance duplicates clean data migration backup table tables row rows admin phpmyadmin adminer dashboard optimize
+  requires: browser
+  risk: write
+  docs: ""
+---
+- Find the way in that the person already has: a connected tool or app listed for this run, or the provider's own admin page open and signed in (a SQL editor in the Supabase, Neon, PlanetScale or cloud console, phpMyAdmin, Adminer, a hosting panel). Never ask for a password or connection string in chat and never type one; if a sign-in is needed, say so and wait.
+- Inspect first and change nothing: list tables with row counts, columns and types, keys and relations, indexes, and the slowest or most frequent queries the tool shows (query statistics, logs, an explain plan on the suspect query). Independent inspections (structure, query speed, data quality, size and growth) are read-only and go to separate workers at the same time when the database is large; a small one you read yourself.
+- Postgres (Supabase, Neon, RDS and others), read-only, run on a real database before this was written: tables without a primary key: select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and not exists (select 1 from pg_index i where i.indrelid=c.oid and i.indisprimary); indexes never used since the statistics began (not unique, not primary): select s.relname, s.indexrelname from pg_stat_user_indexes s join pg_index i on i.indexrelid=s.indexrelid where s.idx_scan=0 and not i.indisunique and not i.indisprimary; foreign keys without a covering index: select c.conname, c.conrelid::regclass from pg_constraint c where c.contype='f' and not exists (select 1 from pg_index i where i.indrelid=c.conrelid and (i.indkey::int2[])[0:cardinality(c.conkey)-1] @> c.conkey); biggest tables: select relname, reltuples::bigint from pg_class where relkind='r' order by 2 desc limit 10; slow statements, when pg_stat_statements exists: select query, calls, mean_exec_time from pg_stat_statements order by mean_exec_time desc limit 10. Judge the numbers by table size: an index on a table of a few thousand rows rarely matters, and an unused index may serve a rare report, so list it and never drop it without the person's yes.
+- Data quality checks to run as read-only queries: duplicate keys or near-duplicate rows, missing values in required columns, rows pointing at records that no longer exist, impossible dates or amounts, inconsistent formats. Report each with a count and a few example rows.
+- Report findings before any change: what is wrong, how sure you are, the evidence (a count, a plan, a timing), the proposed fix, and what could go wrong. Rank by effect.
+- Changes are made by ONE writer, one at a time, never by several workers: take a backup or export first (or run inside a transaction you can roll back), change the smallest thing, check the effect with the same query as before, and only then do the next. Deleting data, dropping or renaming columns, and anything on a production database need the person's yes for that exact statement.
+- Show before and after numbers for every fix (row counts, query time, plan) and keep a short log of the statements run.
+Verify: every claimed improvement has a before and after taken from the database itself.
+Approvals: reading is free; every write, delete, schema change or index on a live database is shown first and waits for the person's yes.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: use-connected-tool-servers
+description: Use the connected apps and tool servers (MCP) available to this run, or find and add a suitable one with the person's approval, when one call can do what many page steps would.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: mcp tool server connector connected app plugin integration api use connect add server tools available github slack notion drive calendar gmail sheets crm zapier
+  requires: connected_app
+  risk: write
+  docs: ""
+---
+- Look at what this run already has: the tools whose names begin with plugin_ or mcp, and the connected apps in the run's notes. A connected app that answers in one call beats clicking through its web pages; use it for reading, searching and bulk work, and check what it returns against the page when the result matters.
+- If nothing connected fits, the notes may list public tool servers that fit the request. Say what the server is, what it can do and that it is third-party, and add it only after the person approves (the mcp action). Never add one silently and never send the person's private data to a server they did not approve.
+- Many independent calls to a connected app (reading ten records, listing ten files) go in one reply together. Calls that change something follow the person's permission level and are shown first when they are not covered.
+- When a connected app is not signed in or a call fails, say exactly which and what the person must do (sign in, approve access), carry on with the browser meanwhile, and retry once the person says it is done. A missing connector never ends the task: the person's own tab on the same service is the fallback.
+Verify: anything saved or sent through a connected app is read back from that app.
+Approvals: adding a server and every call that changes data outside this browser need the person's approval unless their permission level already covers it.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: plan-and-prepare-an-ads-campaign
+description: Study a business and prepare a Google Ads or Meta Ads campaign from parallel research (business, keywords or audiences, structure, competitors, tracking, account history), then build it paused and hand it over for approval.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: ads campaign plan google ads meta ads keywords audiences budget bidding structure competitors landing page conversion tracking account performance qualified customers leads profitable prepare launch
+  requires: browser
+  risk: write
+  docs: ""
+---
+- Understand the business first: what it sells, to whom, where, at what price, and what one customer is worth; the goal (calls, forms, sales, messages); the landing page that will receive the traffic and whether it works and tracks. Ask once for anything that decides the plan and is not on the website.
+- Run the studies side by side as read-only workers (see split-work-across-specialist-workers): business and offer; keywords or audiences and their intent; competitors and their ads, offers and pages; tracking and landing-page check; and, if the person's ad account is open and signed in, its history, spend, waste and what already works. Each returns facts with sources, not opinions.
+- Then decide as one: campaign types, structure, targeting, budget split, bidding, ad copy angles and the tracking that must exist. The structure follows the research; say which finding supports each choice. Use the Google Ads and Meta Ads skills for the account screens.
+- Build only as drafts: campaigns created paused, with budgets and bids set but nothing live. Read the finished draft back from the account and give the person a clear summary: structure, budget, targeting, ad texts, tracking, what is still missing.
+- Never turn a campaign on, raise a budget, add a payment method or change a live campaign without the person's explicit yes for that exact change; spending money is always theirs to approve.
+Verify: the draft shown in the account matches the plan.
+Approvals: launching, budget changes, payment and edits to live campaigns each need the person's yes.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: split-work-across-specialist-workers
+description: Turn a request with several independent parts (several service categories to find clients for, a wide ad or database study, research across many sources) into specialist workers that run at the same time, then merge, check and save one result.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: parallel workers sub agents subagents split delegate multiple categories each category several services website development automation custom software meta ads google ads keywords competitors database audit research many sources at the same time faster hire specialists
+  requires: browser
+  risk: write
+  docs: ""
+---
+- First list the parts in one line: each category, deliverable or side of the study, with its own count, and which parts need another part's result first. Decide how many workers the work needs: one per part that takes a few minutes by itself; small parts stay with you; never a fixed number, never a worker for a single page or a short lookup.
+- Start every independent worker together with start_parallel_tasks in ONE call, before doing anything else yourself. Name each worker by its part. A part that needs another's result is given "after" that part. Parts that write to the same shared thing (one sheet, one table, one account page) get the same resource so they take turns.
+- Each worker's instruction is complete without this conversation: its own part and count, the person's offer and region from leads profile (say what the profile holds), what counts as a real match (evidence, dated, a way to reach them), where to look (many kinds of places, never one site), how to save (leads save with the part as a tag, each one at once, source and evidence on every lead), to close tabs it opened, not to message anyone, and to finish with a short structured list: how many found, how many with a contact, the sources used, what blocked it.
+- While workers run, do your own part if you have one; otherwise wait with parallel_task_status (it sleeps until a worker finishes). A worker that fails is looked at alone: read why, then start that part again with a different method or sources; never restart finished parts and never run the same failed method twice.
+- When all are back: merge with leads duplicates and leads merge, check every lead has evidence and a source, count per part against what was asked (say plainly when a part came up short and what was tried), and give the person ONE result with the counts per part. If the person keeps leads in their own sheet or CRM, write the merged rows there (see work-with-the-persons-own-accounts) and read them back.
+- Wide studies work the same way: for an ad account the business, keywords, campaign structure, competitors, tracking and account history are separate workers that only read; the final plan comes from you after they return, and nothing is launched, spent or changed without the person's approval. For a database the inspection, slow queries, data quality and design are read-only workers; any change is made by you alone, one at a time, with a backup or transaction and the person's yes.
+- Never show progress that did not happen: say which workers are running, finished or failed from parallel_task_status only.
+Verify: the counts you report per part match the saved leads or findings.
+Approvals: workers only read and collect; spending, sending, schema changes and account changes are yours and need the person's approval.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: handle-a-client-conversation
+description: Run a client conversation for the person from first message to deal: answer replies professionally, read the files a client sends, make and attach the documents they ask for, and tell from each answer whether the client is a real prospect or one who excludes the person.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: client reply answer respond follow up follow-up attachment rfp brief requirements proposal quote pdf document send file inbox thread conversation professional pitch eligible only usa country agency freelancer
+  requires: browser
+  risk: write
+  docs: ""
+---
+- Work in the person's own mailbox or platform tab (see work-with-the-persons-own-accounts), at the permission level in leads profile. Open the thread, read the whole of it and the lead's saved notes before writing.
+- Read what the client sent: open each attachment or linked file with read_file (Word, Excel, PowerPoint, PDF, CSV, text) or the provider's own viewer, and list their real requirements, dates, budget, deliverables and conditions. A file that cannot be read is said so; never answer as if it had been read.
+- Decide first whether the client can be served: a client who writes "only USA agencies", "no freelancers", "must be licensed", "local firms only" or "do not contact again if you are not X" excludes whoever is not X. Compare it with the person's real country, size and licences in leads profile. If the person does not qualify, record it with outreach reply kind not_eligible (the company is closed, nothing more is sent, and the reason is noted), say so to the person in one line, and write no pitch. If they do qualify, say so plainly in the answer. Never claim to be something the person is not.
+- Classify every answer for the lead book: interested, question, meeting, not_now, not_interested, unsubscribe, not_eligible, out_of_office, bounced, wrong_person; record it with outreach reply and the reply text, and use its result to decide the next step.
+- Answer like a professional: thank them for the specific thing they said, answer each of their questions in the order asked, state what the person will deliver with a timeline and a price or range only if the person gave one, propose one clear next step (a call time, a sample, a quote by a date), and keep it short. Use their name and their words; no template phrases; no promises the person did not make.
+- When they want a document (a proposal, quote, capability statement, answer to the requirements), build it from the person's real facts and the requirements you read, with save_file as docx or pdf, check it by reading it back, and attach it in the mail composer in the person's tab with upload. Say in the answer what is attached.
+- Run follow-ups from outreach due: a short, new, useful reminder at the planned gap, never the same text twice, stopping at the first no.
+- Before each send run outreach check (draft, channel, address) and fix what it names, then send within the person's permission level; after it is sent record it with outreach log and look for the sent confirmation. Report each thread in one line: client, what they wanted, what was sent, what happens next.
+Verify: every requirement in the answer comes from a file or message that was read; every attachment was opened after saving.
+Approvals: sending follows the person's permission level; any price, discount or commitment the person did not state is left for them.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: work-with-the-persons-own-accounts
+description: Do a task through the services the person already uses (their sheet or CRM, business mailbox, SMS, social accounts, forms): find what they have, pick the way that works, do the work there, check it happened, and say what was really done.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: my sheet my crm my email my mailbox spacemail hostinger godaddy microsoft 365 google workspace mailchimp airtable notion save leads send emails outreach sms social post form inbox connect account provider
+  requires: browser
+  risk: write
+  docs: ""
+---
+- The person's accounts are theirs and Xroga works inside them; never tell them to move to another provider or wait for a connector. First find what they have: leads profile (storage, email, sms, social, permission), the tabs they have open and are signed in on (the browser state lists them), and what they said in the request. If something needed is missing, ask once for it: "open your mailbox in a tab" or "where do you keep leads?", save the answer with leads profile, and carry on.
+- Choose the method that can really finish the task: their signed-in browser tab on the provider's own pages (works for any web mailbox, sheet, CRM, form tool or social site); a connected app or MCP when one is listed; the provider's API or SMTP/IMAP when the person supplies access and a method exists. Prefer the signed-in tab first: it needs nothing new from the person.
+- Save results where the person keeps them. For leads that is their own sheet or CRM (open it, write the rows with their columns, read them back), as well as the lead book that keeps the source and evidence. Report the exact place and the number of rows written and read back.
+- Sending and posting go through the person's own account in their tab: compose in their provider's interface, then follow their permission level: draft_only means stop at the draft; ask_each means show each message and wait for a yes before sending; an authorized scope means send what falls inside it (the recipients, the message and the channel they named) and nothing else, checking each draft with outreach check first. Log each message with outreach log after it is really sent.
+- Check the outcome in the provider: the sent folder or the sent indicator, the row in the sheet, the post on the profile. Say "sent" or "saved" only for what was seen there; a message that was typed but not confirmed is reported as not confirmed.
+- Inbound mail and forms: read the person's inbox or form-entries page in their tab, turn new enquiries into leads with source "form" or "inbox" and the time, draft the first answer, and handle it with the reply skill. This works while Chrome is open and signed in; say so, and do not claim a background capture that is not running.
+- SMS and other channels need the person's provider and, for texts, the recipient's consent on record; use the provider's own web page or API as the person provides it. Never guess credentials, never type a password the person did not give for this purpose, and never keep a secret in notes or the lead book.
+- When access is missing or a sign-in or code is needed, say exactly what is needed, wait for it, and continue the rest. A missing connector is never a reason to stop the task.
+Verify: each claim of "saved", "sent" or "posted" matches something seen in the person's own account.
+Approvals: follow the person's permission level; each new kind of action not covered by it asks first.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: qualify-a-prospect
+description: Decide whether a found person or business is worth reaching out to: need, authority, budget, timing, reachability; sort them into tiers, drop the weak ones, and find the person who decides.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: qualify qualification prospect lead score tier worth decide decision maker budget authority fit disqualify who to contact enrich
+  requires: browser
+  risk: read
+  docs: ""
+---
+- Ask four things of what the source showed, not of a guess: is there a need (they asked for it, or showed the problem); can they decide or pay (an owner or a solo buyer decides; in a firm, find who does); is there a budget sign (a stated figure, a funded or hiring business, a paid listing; never invent one); is there a time sign (a recent post, an open request, a launch). Record each as a short sourced signal on the lead (leads save: signals, budget, intent, buyer).
+- Tiers: direct request with a recent date and a way to reach them first; clear need but no request next; only a fit last; weak or old, spam, bots, agencies selling the same service and anyone who opted out are dropped. Say how many fell in each tier.
+- Disqualify honestly: wrong country or language for the service, far outside the person's price range, a deeply tied-in competitor with no sign of switching, no way to reach them, an old closed request.
+- Who to reach: for a small purchase the user of the service or the owner; for a mid-size one a director or head of the area; for a large one a senior person after a champion. For a business, read the company's own team, about and contact pages (find_contacts lists the people it finds with their role) and pick the best-ranked role; never email several people at one company in the same week.
+- Enrich in this order, stopping when enough: who they are and what they do; the decision maker; a published address or the official form; recent news or posts to write from; the technology or gaps their site shows. Every fact keeps its source link.
+Verify: each tier count adds up to the leads found, and every saved signal has a source.
+Approvals: reading is free.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: write-a-first-message-from-a-signal
+description: Write the first message to a lead from one real, dated fact about them, in the voice of the channel (e-mail, Reddit, LinkedIn), with no invented detail, then check it before the person sends it.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: write first message cold email outreach draft personalised opening hook signal reply pitch linkedin note comment introduction message to lead
+  requires: browser
+  risk: read
+  docs: ""
+---
+- Use exactly ONE fact as the reason for writing, in the first sentence, as an observation: what they asked for, the role they are hiring, the launch, a gap on their site. Pick the freshest and most actionable (a direct request beats a hiring post beats a launch beats a site gap beats an industry problem). Keep the others for a follow-up.
+- Say only what the source showed, as it showed it: quote the title or words they used, give the date honestly ("posted last week"), say where you looked. Never invent a number, a budget, a reason, a name, a mutual contact or "I saw your post" that was not read. A post older than about two months is spoken of as the topic, not as new. If there is no real fact, say a true problem the role or industry has, plainly, and do not pretend to personalise.
+- Shape: short; one clear offer; one easy reply; a real sentence about how you would help with their case, not a list of services; no flattery, no "I hope this finds you well", no pile of links.
+- By channel: e-mail needs a plain subject that matches the body; Reddit helps first, no link and no pitch, and invites a message only if they want it; a LinkedIn connection note is under 300 characters with no pitch, and the first message after it asks a real question. Messages to anyone who said no, on any channel, are never written.
+- Check it with outreach check (the draft, the channel and the address it goes to) and fix every problem it names. The person sends it; nothing is posted or sent by Xroga.
+Verify: every claim in the draft is in a source you opened.
+Approvals: drafting is free; sending, posting and connecting need the person's approval for each message.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: answer-a-leads-reply
+description: A lead wrote back (interested, a question, an objection, a price push, not now, unsubscribe): read the whole conversation, classify the reply, record it, and draft the next message for the person to send.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: reply replied answered objection too expensive not interested unsubscribe follow up lead responded interested meeting negotiate price handle response inbox
+  requires: browser
+  risk: read
+  docs: ""
+---
+- To look for replies: open the person's own mail tab (Gmail, Outlook), search for the addresses of leads they have written to (outreach due or leads list shows them), read each answer there, and handle it as below. Report what was found and what could not be opened.
+- Read the lead in the lead book first (leads list) and the earlier messages (outreach), then the reply in full, in the person's own mail or platform tab. Answer what was said, not a template.
+- Diagnose before answering: a one-line brush-off sent within minutes was not evaluated (close politely or offer one specific thing); a condition ("under contract until March") is a fact: note it, ask to reconnect at that date and stop until then; "too expensive" from someone who never asked the price is usually priority or trust: ask what they need; a long, specific reply is a real objection and a buying sign. Answer budget with value and options, authority by asking who decides or offering a summary to forward, need by asking what their current option lacks, timing by agreeing a date. After two lukewarm exchanges, offer to close the file.
+- Classify it: interested, question, meeting, not_now, not_interested, unsubscribe, out_of_office, bounced, wrong_person. Record it with outreach reply, which stops or delays follow-ups as that answer means. An unsubscribe, a "stop" or a bounce ends all contact with that person; no later message may override it.
+- Draft the answer for the person to send: for a question, answer it plainly from facts the person gave; for a price objection, ask what they need first and offer options, never invent a discount or a promise; for not now, agree a date; for interest, propose one concrete next step. Check it with outreach check using the channel (email, reddit, linkedin).
+- Never claim work, prices, results or availability the person has not given. If the reply is unclear, sensitive or about money or a contract, say so and ask the person instead of guessing. Messages go out through the person's own account at their permission level, never beyond it.
+Verify: the reply is recorded on the lead, the next follow-up date matches its meaning, and no contact is planned for anyone who opted out.
+Approvals: reading is free; sending, posting and submitting need the person's approval.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: find-a-clients-email-wherever-it-is
+description: When a client's e-mail is not on their own site, look for it in every other place it may be published, in parallel tabs, before saying none was found: one address usually sits in several places.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: email e-mail address contact find email not found missing hidden owner founder decision maker reach lead prospect client outreach
+  requires: browser
+  risk: read
+  docs: ""
+---
+- Do not stop at the home and contact page. An address is usually published in several places; one empty page proves nothing. Open many places at once, in separate tabs, and keep going until an address is found or the places below are used up.
+- The company's own site beyond the contact page: the footer of every page, About and Team pages, privacy policy and terms (they name a data-protection or legal address), careers and press pages, blog author pages, and PDFs on the site (search "site:domain filetype:pdf" with contact words).
+- Search the address itself: web_search for "@domain.com", for "name" + "email", for "company" + "contact" + city, and open the results that really show an address on the company's domain.
+- Where businesses and people list themselves: Facebook and Instagram "About" and bio, X and LinkedIn profile or company contact blocks the person's own tab can already see, YouTube channel "About", Google Business and Maps listing, Yelp, Trustpilot, Clutch, G2, Crunchbase, Product Hunt, GitHub profile and commits, npm or app-store developer pages, directories and chamber or association member pages, event speaker and exhibitor pages, podcast and newsletter pages, press releases and news items quoting a contact.
+- Older and other copies: the web archive version of the contact page, a cached copy, and the public domain registration record when it shows an address instead of a privacy shield.
+- A person, not only a company: search their name with the company, their own site or portfolio, conference bios, interviews, forum or community profiles where they posted a business address.
+- When several addresses on one domain are seen (for example sales@ and a named person), the pattern is evidence for that domain; a named address built only from the pattern and seen nowhere is a guess and is shown as a guess, not as found.
+- For each address keep every page it was seen on (leads save: email, email_source, and a note listing the other pages); one address seen on several pages is stronger. Check the domain still has mail servers (https://dns.google/resolve?name=<domain>&type=MX with http_get) and say that this does not prove the mailbox exists.
+- Say what was tried and where it was seen. Report "none found" only after these places were looked at, and then give the contact page or form.
+Verify: each address shown appears on a page that was opened; the pages are listed.
+Approvals: reading is free; sending any message needs the person's approval.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: find-clients-from-directories-and-news
+description: Find clients where they are listed or in the news rather than where they post: industry and member directories, association lists, exhibitor lists, public tenders, press about openings, funding and launches; read the list, take each member site, get its contacts and judge fit with a written reason.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: clients client hunting prospects directory directories association members chamber commerce exhibitors tenders procurement rfp news press release funding opening launch agencies suppliers vendors list leads
+  requires: browser
+  risk: read
+  docs: ""
+---
+- Work out who would buy from the person and where that kind of buyer is listed: a trade or professional association's member page, a chamber of commerce, an exhibitor list for an industry event, a supplier or vendor directory, a licensing register, an awards or ranking list, a partner list of a software product, a portfolio or agency directory. Find the list with web_search (several queries at once, worded the way the list names itself) and prefer the official one.
+- Read a list page with extract_rows (rows of a repeating card or table); follow its pages until it ends, and note the page count. A list that loads as you scroll or has a Load more button is read by scrolling or clicking until the row count stops growing. Many directories also publish their data as a JSON feed the page loads: diagnostics on the network shows it, and http_get reads it in one call.
+- Take the member website from each row and call find_contacts on all of them in one call (it reads sites directly and in parallel; send many at once). A row with no website: web_search the name once, and accept a site only if its home page shows the same name or place.
+- Public tenders are clients who have already said what they want: find_opportunities with the sources uktenders and eutenders and a short word for the service; each result is the buyer asking, with the notice link and often the buyer's contact address. News and press (new clinic opening, funding round, rebrand, expansion, product launch) show who has a fresh need and budget: use web_search with news terms and read the article for the company and who is quoted.
+- Judge each row against the ideal customer in one written line that cites what you saw (member of the list, notice text, article date), keep rows in a table as you go, remove duplicates by website, and deliver the sheet with make_document using fromTable. Say how many lists were read in full and which were partial.
+- Keep the evidence with each row: the list or notice or article address and the date. Never guess an address; a contact the page does not publish is reported as none published. Nothing is sent or posted by this skill.
+Verify: five rows picked at random appear on the source list or notice, and every address shown appears on a page that was read.
+Approvals: reading public pages is free; messaging, applying and submitting forms need the person's approval.`,
   },
   {
     verified: 'curated',
@@ -1195,7 +1483,7 @@ export function searchSkills(query: string, options: { host?: string; url?: stri
       if (kw.has(t)) score += 2 * weight;
       if (desc.has(t)) score += 1 * weight;
     }
-    if (id && card.hosts.some(h => matchSite({ host: h }, id).matched)) score += 6;
+    if (id && card.hosts.some(h => matchSite({ host: h }, id).matched)) score += 8;
     if (score > 0) hits.push({ card, score });
   }
   // Equal scores go to the skill listed first: the broad skill of an application comes before its narrow ones.
