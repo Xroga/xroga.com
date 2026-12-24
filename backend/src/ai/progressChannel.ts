@@ -95,6 +95,12 @@ export function gatePartial<T>(allow: () => boolean, run: () => T): T {
   return partialChannel.run((text, written) => { if (allow()) shown(text, written); }, run);
 }
 
+/** Shows only the pieces of text a person is meant to read, for a call that writes either an answer or an instruction to Xroga. */
+export function filterPartial<T>(readable: (text: string) => boolean, run: () => T): T {
+  const shown = partialChannel.getStore();
+  return shown ? partialChannel.run((text, written) => { if (readable(text)) shown(text, written); }, run) : run();
+}
+
 /** Lets server work follow the answer while it is written, without changing what the reader is shown. */
 export function observePartial<T>(observe: (text: string) => void, run: () => T): T {
   const shown = partialChannel.getStore();

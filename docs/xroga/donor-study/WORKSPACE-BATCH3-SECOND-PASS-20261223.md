@@ -225,4 +225,17 @@ Not run signed in: these corrections themselves, an attached file across a real 
 - `/ready` is ok on every check. The first storage clean-up ran: 2 unfinished uploads, 2 reservations, 0 deletions.
 - The same request (3 Gmail subjects, then a Google Doc) finished in 1 min 43 s: no raw marker, right app, one Google Doc "Xroga test" created.
 - What this run does not prove: a computer was connected, so the computer helper did it as two separate app requests. The multi-step app run (`businessWorkflowRuns.ts`), a file across an approval, and the missing-app offer are still not tried signed in.
-- Open: on that route the text read from the mail travels inside the second request, so the action is not marked `forceConfirmation`, and with full access it runs without being shown. The multi-step run always shows such an action. The owner has not decided which is wanted.
+- Open: on that route the text read from the mail travels inside the second request, so the action is not marked `forceConfirmation`, and with full access it runs without being shown. The multi-step run always shows such an action. **Decided on 2026-12-24, see below.**
+
+## Direct work in connected apps, 2026-12-24 (built, not live)
+
+The owner asked for app work as fast as in other products, with the model wired to the app, no permission questions in Full access, and each
+step shown so that it can be stopped. Design, risk and measurements: `docs/xroga/rfcs/RFC-004-direct-app-work.md`.
+
+- The model does the whole job in one conversation (`appWork.ts`): two or three model turns where it was at least seven.
+- The tool search is no longer repeated before each app call, in every permission mode.
+- Work in several apps goes straight to the server, also with a computer connected.
+- Stop works for app work, and the answer is saved when the page was closed.
+- Full access asks only about payments, keys, passwords and card details. Runs started by an outside event still ask.
+
+Not tried signed in: all of the above.

@@ -57,15 +57,23 @@ test('the reply of the model becomes steps, and one that leaves something unclea
     assert.equal(readAppSteps(bad), null, bad);
 });
 
-test('what was read is handed to the action whole, and that action is always shown first', async () => {
+test('what was read is handed to the action whole, and that action is shown first, unless Full access was chosen', async () => {
   found = 'x'.repeat(50_000) + ' last invoice: Zoe';
-  mode = 'no_ask';
+  mode = 'full_access';
   const { progress, error } = await run([read, draft('Draft a reminder to each', true)]);
   assert.equal(error, undefined);
   assert.equal(progress?.run.status, 'awaiting_confirmation');
   assert.equal(prepared[0]?.forceConfirmation, true);
   assert.match(prepared[0]!.referenceEvidence![0]!.data, /last invoice: Zoe$/);
   assert.deepEqual(ran, []);
+  // Chosen in the chat bar (owner decision, 2026-12-24): it runs, and each step is shown while it happens.
+  mode = 'no_ask';
+  const chosen = await run([read, draft('Draft a reminder to each', true)]);
+  assert.equal(chosen.error, undefined);
+  assert.equal(chosen.progress?.run.status, 'completed');
+  assert.equal(prepared[0]?.forceConfirmation, false);
+  assert.match(prepared[0]!.referenceEvidence![0]!.data, /last invoice: Zoe$/);
+  assert.deepEqual(ran, ['Draft a reminder to each']);
 });
 
 test('two everyday actions in the person’s own words both run with full access, each once', async () => {
@@ -84,12 +92,16 @@ test('the person is asked first when they chose so, and always in a run that an 
   assert.deepEqual(ran, []);
 });
 
-test('one action made with web facts or the conversation is given them and shown first', async () => {
-  mode = 'no_ask';
-  const { progress } = await run([draft('Put the gold price of today in my sheet')], { toolkit: 'xroga', toolSlug: 'GIVEN_FACTS', data: `${'x'.repeat(40_000)} Gold is 512 AED` });
+test('one action made with web facts or the conversation is given them and shown first, unless Full access was chosen', async () => {
+  mode = 'full_access';
+  const facts = { toolkit: 'xroga', toolSlug: 'GIVEN_FACTS', data: `${'x'.repeat(40_000)} Gold is 512 AED` };
+  const { progress } = await run([draft('Put the gold price of today in my sheet')], facts);
   assert.equal(progress?.run.status, 'awaiting_confirmation');
   assert.match(prepared[0]!.referenceEvidence![0]!.data, /Gold is 512 AED$/);
   assert.deepEqual(ran, []);
+  mode = 'no_ask';
+  assert.equal((await run([draft('Put the gold price of today in my sheet')], facts)).progress?.run.status, 'completed');
+  assert.deepEqual(ran, ['Put the gold price of today in my sheet']);
 });
 
 test('an attached file is still there after an approval, and one that is gone stops the run and says so', async () => {

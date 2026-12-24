@@ -17,30 +17,26 @@ export function requiresSoftwareExecution(plan: SemanticRequestPlan): boolean {
 
 /**
  * With a computer connected the lead reads each message at the same time as the first call. It is let go when somebody else does
- * the whole job: only work on the computer or in the browser, and jobs of several steps in their apps, stay with it.
+ * the whole job: only work on the computer or in the browser, and something built together with an app, stay with it.
  */
-export function leadIsFree(plan: SemanticRequestPlan, hasAttachments = false): boolean {
-  const needed = plan.goalContract.requiredCapabilities;
-  if (needed.includes('computer.use')) return false;
-  if (hasAttachments && needed.some(capability => capability.startsWith('business.'))) return false;
-  // Public facts are found first, and then the lead starts again with them.
-  return searchesThenActs(plan) || !needsTeam(plan);
+export function leadIsFree(plan: SemanticRequestPlan): boolean {
+  return !plan.goalContract.requiredCapabilities.includes('computer.use') && !needsTeam(plan);
 }
 
 /**
- * One message that needs several specialists goes to the lead (RFC-003): something built and a connected app, or reading in
- * an app and then acting there. The planner already decided what is needed, so this costs no extra model call.
+ * One message that needs several specialists goes to the lead (RFC-003): something built and a connected app. Work in the
+ * person's apps alone, however many steps, files or public facts it takes, is done by the server in one go: through the lead
+ * every app job was planned, searched for and written up on its own, and two of them took 1 min 43 s (live, 2026-12-24).
  */
 export function needsTeam(plan: SemanticRequestPlan): boolean {
   const needed = plan.goalContract.requiredCapabilities;
-  const apps = needed.filter(capability => capability.startsWith('business.'));
-  return apps.length > 1 || (needed.includes('software.implement') && apps.length > 0);
+  return needed.includes('software.implement') && needed.some(capability => capability.startsWith('business.'));
 }
 
-/** Something to do in a connected app with facts from the public web: the facts are found first, then the lead uses them. */
+/** Something built, an app and facts from the public web: the facts are found first, then the lead uses them. */
 export function searchesThenActs(plan: SemanticRequestPlan): boolean {
   const needed = plan.goalContract.requiredCapabilities;
-  return needed.includes('business.action') && needed.some(capability => capability.startsWith('research.'));
+  return needsTeam(plan) && needed.includes('business.action') && needed.some(capability => capability.startsWith('research.'));
 }
 
 /**

@@ -46,6 +46,17 @@ test('an ordinary edit that publishes, ends or opens something, or writes a self
   assert.equal(runsWithoutAsking(plan('GITHUB_UPDATE_FILE', { path: 'src/app.ts' }), 'full_access'), true);
 });
 
+test('Full access chosen in the chat bar still asks about keys, passwords and card details', () => {
+  const at = (toolkit: string, toolSlug: string, args: Record<string, unknown> = {}) => runsWithoutAsking({ toolkit, toolSlug, risk: 'write', arguments: args }, 'no_ask');
+  assert.equal(at('openai', 'OPENAI_CREATE_API_KEY'), false);
+  assert.equal(at('github', 'GITHUB_CREATE_REPOSITORY_SECRET'), false);
+  assert.equal(at('zoom', 'ZOOM_CREATE_MEETING', { settings: { password: 'x1' } }), false);
+  assert.equal(at('shop', 'SHOP_UPDATE_CUSTOMER', { cardNumber: '4242' }), false);
+  // The page mark of a list and an empty field are not keys.
+  assert.equal(at('googledocs', 'GOOGLEDOCS_CREATE_DOCUMENT', { title: 'Plan', page_token: 'p2', password: '' }), true);
+  assert.equal(at('trello', 'TRELLO_CREATE_CARD', { name: 'Call Sam' }), true);
+});
+
 test('Full access chosen in the chat bar asks only about money and forced confirmations', () => {
   const plan = (toolkit: string, toolSlug: string, extra: object = {}) => ({ toolkit, toolSlug, risk: 'destructive', arguments: { to: 'a@example.com' }, ...extra });
   assert.equal(runsWithoutAsking(plan('gmail', 'GMAIL_SEND_EMAIL'), 'no_ask'), true);
