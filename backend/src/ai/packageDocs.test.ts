@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readPackageDocs } from './packageDocs.js';
+import { changesBetween, readPackageDocs } from './packageDocs.js';
 
 test('package docs come from the registry, by name only', async () => {
   const asked: string[] = [];
@@ -35,4 +35,21 @@ test('a package whose registry entry has no readme is read from the files it shi
 test('a package with no documentation at all says so instead of looking answered', async () => {
   const get = (async (url: string) => (url.includes('registry') ? Response.json({ 'dist-tags': { latest: '1.0.0' } }) : new Response('', { status: 404 }))) as typeof fetch;
   assert.match(await readPackageDocs(['bare thing'], get), /ships no documentation, so look it up with "web: bare thing"/);
+});
+
+test('an upgrade tells what breaks between two releases and nothing outside them', async () => {
+  const log = '# Changes\n\n## 4.1.0\n- newer than asked\n\n## [3.0.0](x) (2026-01-01)\n- Removed old()\n- Added fresh()\n\n## 2.5.0\n- Added a colour\n- Deprecated old()\n\n## 2.4.1-beta.1\n- removed in beta\n\n## 2.0.0\n- Removed ancient()\n';
+  assert.match(changesBetween(log, '2.0.0', '3'), /3\.0\.0[\s\S]*Added fresh[\s\S]*2\.5\.0[\s\S]*Deprecated old/);
+  assert.doesNotMatch(changesBetween(log, '2.0.0', '3'), /colour|ancient|beta|newer/);
+  const get = (async (url: string) => {
+    if (url.startsWith('https://registry')) return Response.json({ 'dist-tags': { latest: '4.1.0' }, versions: { '2.0.0': { peerDependencies: { react: '>=17' } }, '3.0.0': { peerDependencies: { react: '>=19' } }, '3.0.1-rc.1': {}, '4.1.0': {} }, repository: { url: 'git+https://github.com/o/r.git', directory: 'packages/kit' } });
+    if (url.includes('data.jsdelivr')) return Response.json({ files: [{ name: '/dist/index.d.ts', size: 10 }] });
+    if (url.endsWith('kit@2.0.0/dist/index.d.ts')) return new Response('export declare function old(): void;\nexport { a as same, type T };');
+    if (url.endsWith('kit@3.0.0/dist/index.d.ts')) return new Response('export declare function fresh(): void;\nexport { same, T };');
+    if (url.endsWith('/packages/kit/CHANGELOG.md')) return new Response(log);
+    return new Response('', { status: 404 });
+  }) as typeof fetch;
+  const said = await readPackageDocs(['upgrade kit 2.0 to 3'], get);
+  assert.match(said, /from 2\.0\.0 to 3\.0\.0[\s\S]*react >=17 → >=19[\s\S]*No longer given out by its main types: old\.[\s\S]*New in its main types: fresh\.[\s\S]*Removed old\(\)/);
+  assert.match(await readPackageDocs(['upgrade kit 9 to 10'], get), /no release 9/);
 });

@@ -74,8 +74,52 @@ export function dependents(snapshot: Snapshot, targets: readonly string[], depth
   });
 }
 
+const TEST = /(^|\/)(tests?|__tests?__|spec|specs|e2e)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)test_[^/]+\.py$|_(test|spec)\.(py|go|rb|exs)$|(Tests?|IT)\.(java|kt|cs|php)$/;
+/** What a test is named after: cart for cart.test.ts, test_cart.py, cart_test.go and CartTest.java. */
+const subject = (path: string) => path.split('/').at(-1)!.replace(/\.[^.]+$/, '').replace(/\.(test|spec)$|^test_|_(test|spec)$|(Tests?|IT)$/g, '');
+
+/** The tests of each file: those that import it, and those named after it when the name is only its own (Ix's tests map, MIT; written here). */
+export function testsFor(snapshot: Snapshot, targets: readonly string[]): Array<{ target: string; files: string[] }> {
+  const tests = snapshot.map((file) => file.path).filter((path) => TEST.test(path));
+  if (!tests.length) return [];
+  const direct = new Map(dependents(snapshot, targets, 1).map((one) => [one.target, one.files]));
+  return targets.filter((target) => !TEST.test(target)).flatMap((target) => {
+    const only = snapshot.filter((file) => !TEST.test(file.path) && subject(file.path) === subject(target)).length === 1;
+    const files = [...new Set([...(direct.get(target) ?? []).filter((path) => TEST.test(path)), ...(only ? tests.filter((path) => subject(path) === subject(target)) : [])])];
+    return files.length ? [{ target, files }] : [];
+  });
+}
+
+// Files a framework, tool or person starts by name, so no import of them is expected.
+const STARTED = /(^|\/)(index|main|app|server|cli|manage|wsgi|asgi|setup|conftest|__init__|__main__|middleware|proxy|instrumentation|_app|_document)\.[^/]+$|\.config\.[cm]?[jt]s$|\.(d|stories)\.tsx?$|(^|\/)(pages|routes|api|scripts?|bin|migrations|functions|workers?|public|static|examples?|tools)\/|(^|\/)app\/(.*\/)?(page|layout|route|loading|error|not-found|template|default|global-error|sitemap|robots|manifest|icon|opengraph-image)\.[jt]sx?$/;
+
+/**
+ * Files nothing in the project imports and whose name no other file mentions: likely left over. Tests alone do not keep a file
+ * in use. (The question of Ix's unused-code report, MIT; written here for whole files.)
+ */
+export function unusedFiles(snapshot: Snapshot): string[] {
+  const all = snapshot.map((file) => file.path), paths = new Set(all), used = new Set<string>();
+  for (const file of snapshot) if (!TEST.test(file.path)) for (const imported of importsOf(file, paths, all)) used.add(imported);
+  const candidates = all.filter((path) => /\.(tsx?|jsx?|mjs|cjs|vue|svelte|css|scss|py)$/.test(path) && !used.has(path) && !TEST.test(path) && !STARTED.test(path));
+  // A file reached in another way (a package script, an HTML page, a path in a string) is named somewhere.
+  return candidates.filter((path) => {
+    const name = path.split('/').at(-1)!, stem = name.replace(/\.[^.]+$/, '');
+    const named = new RegExp(`["'\`/.]${stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`);
+    return !snapshot.some((file) => file.path !== path && !TEST.test(file.path) && (file.content.includes(name) || named.test(file.content)));
+  });
+}
+
+export function unusedNotes(snapshot: Snapshot): string {
+  const files = unusedFiles(snapshot);
+  return files.length
+    ? `Files that nothing in the project imports or names. They are likely left over; read one before removing it, since something outside the project may use it:\n${files.map((path) => `- ${path}`).join('\n')}`
+    : 'Every source file is imported or named by another file of the project.';
+}
+
 export function dependentNotes(snapshot: Snapshot, targets: readonly string[]): string {
   const lines = dependents(snapshot, targets).map(({ target, files }) =>
     `- ${target} is used by ${files.slice(0, 15).join(', ')}${files.length > 15 ? ` and ${files.length - 15} more` : ''}`);
-  return lines.length ? `Files that depend on what you asked about. Check them before changing a name, a signature or behaviour:\n${lines.join('\n')}` : '';
+  const tests = testsFor(snapshot, targets).map(({ target, files }) => `- ${target}: ${files.slice(0, 8).join(', ')}`);
+  const covered = tests.length ? `\n\nTests that cover it. Keep them passing, and change one only when the wanted behaviour changes:\n${tests.join('\n')}` : '';
+  return !lines.length ? covered.trim() : `Files that depend on what you asked about. Check them before changing a name, a signature or behaviour:\n${lines.join('\n')}${covered}`;
 }

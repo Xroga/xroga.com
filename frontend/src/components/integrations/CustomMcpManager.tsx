@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+import { readMcpSetup, type McpSetup } from '@/lib/mcpSetup';
 import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
 import {
   clearOAuthResult,
@@ -132,6 +133,7 @@ export function CustomMcpCreateForm({
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<XrogaMcpListing[] | null>(null);
   const [looking, setLooking] = useState<string | null>(null);
+  const [pasted, setPasted] = useState<McpSetup | null>(null);
 
   async function find() {
     if (query.trim().length < 2) return;
@@ -159,6 +161,23 @@ export function CustomMcpCreateForm({
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'This server could not be read.');
     } finally { setLooking(null); }
+  }
+
+  /** What a service shows as its setup can be pasted whole; the address and name are taken from it. */
+  function applySetup(server: McpSetup['servers'][number]) {
+    setName(server.name.slice(0, 80));
+    setServerUrl(server.url);
+    setAuthMode(server.headerName === undefined ? 'none' : 'api_key');
+    setHeaderName(server.headerName ?? 'Authorization');
+    setHeaderPrefix(server.headerPrefix ?? 'Bearer ');
+    setDiscoveryUrl('');
+  }
+
+  function changeAddress(value: string) {
+    const setup = readMcpSetup(value);
+    setPasted(setup ?? null);
+    if (setup?.servers[0]) applySetup(setup.servers[0]);
+    else setServerUrl(setup ? '' : value);
   }
 
   async function create() {
@@ -343,11 +362,34 @@ export function CustomMcpCreateForm({
           MCP server URL
           <input
             value={serverUrl}
-            onChange={(event) => setServerUrl(event.target.value)}
-            placeholder="https://mcp.example.com/mcp"
+            onChange={(event) => changeAddress(event.target.value)}
+            placeholder="Its address, or the setup text its website gives"
             className="rounded-token-sm border border-[var(--border-subtle)] bg-[var(--background)] px-3 py-2.5 text-sm font-normal outline-none focus:border-[var(--accent)]"
           />
         </label>
+
+        {pasted ? (
+          <div role="status" className="grid gap-2 text-xs leading-5 text-[var(--text-secondary)]">
+            {pasted.servers.length > 1 ? (
+              <span className="flex flex-wrap items-center gap-2">
+                This setup has several servers. Add one at a time:
+                {pasted.servers.map((server) => (
+                  <button
+                    key={server.name + server.url}
+                    type="button"
+                    aria-pressed={server.url === serverUrl}
+                    onClick={() => applySetup(server)}
+                    className="rounded-token-sm border border-[var(--border-subtle)] px-2.5 py-1 font-semibold text-[var(--text-primary)] aria-pressed:border-[var(--accent)]"
+                  >
+                    {server.name}
+                  </button>
+                ))}
+              </span>
+            ) : null}
+            {pasted.hadKey ? <span>The key in it was not kept. You enter it on the secure page after pressing Create Plugin.</span> : null}
+            {pasted.programs.length ? <span>{pasted.programs.join(', ')} {pasted.programs.length === 1 ? 'is a program that runs' : 'are programs that run'} on a computer, with no address to connect to.</span> : null}
+          </div>
+        ) : null}
 
         <label className="grid gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
           Authentication

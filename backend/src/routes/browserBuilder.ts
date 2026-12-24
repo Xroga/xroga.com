@@ -10,7 +10,7 @@ import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
 import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepositoryWithNotes, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
-import { dependentNotes } from '../ai/codeMap.js';
+import { dependentNotes, unusedNotes } from '../ai/codeMap.js';
 import { prepareAttachments } from '../ai/attachments.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { readPageLooks } from '../ai/pageLook.js';
@@ -42,6 +42,7 @@ import { withoutHiddenText } from '../ai/hiddenText.js';
 import { withoutCredentialLines } from '../ai/safeContext.js';
 import { readPackageDocs } from '../ai/packageDocs.js';
 import { isApiLine, readApiSpecs } from '../ai/apiSpecs.js';
+import { isDatabaseLine, readDatabase } from '../ai/databaseLook.js';
 
 const router = Router();
 
@@ -353,9 +354,9 @@ const look = z.object({
   search: z.array(z.string().max(300)).max(5).default([]),
   web: z.array(z.string().max(300)).max(3).default([]),
   app: z.array(z.string().min(2).max(300)).max(2).default([]),
-  docs: z.array(z.string().max(220)).max(4).default([]),
+  docs: z.array(z.string().max(300)).max(4).default([]),
   open: z.array(z.string().max(300)).max(3).default([]),
-  skill: z.array(z.string().max(60)).max(6).default([]),
+  skill: z.array(z.string().max(300)).max(6).default([]),
 }).strict();
 
 /** What the model asked to see: files of the account's own repository, and public web results. */
@@ -375,7 +376,7 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       files = looked.files;
       // Secret files were never given to the model, so they are not searched for names either.
       const open = snapshot.filter((file) => !SECRET_FILE.test(file.path));
-      symbols = [looked.notes, symbolNotes(open, search), dependentNotes(open, Object.keys(files))].filter(Boolean).join('\n\n');
+      symbols = [looked.notes, symbolNotes(open, search), dependentNotes(open, Object.keys(files)), search.some((one) => /^unused files$/i.test(one.trim())) ? unusedNotes(open) : ''].filter(Boolean).join('\n\n');
     }
     // Search, documentation and connected apps are asked at the same time and kept in this order.
     const searchWeb = async (list: readonly string[] = web) => {
@@ -394,7 +395,7 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       const found = await searchWeb(apiLines.slice(0, 2).map((line) => `${line.trim().replace(/^api(?:\s*:\s*|\s+)/i, '')} API documentation current base URL endpoint`));
       return [specs, found && `No published description exists for it, so this is what the web says now. Current addresses may differ from what you remember:\n${found}`].filter(Boolean).join('\n\n');
     };
-    const notes = (await Promise.all([symbols, searchWeb(), readPackageDocs(docs.filter((line) => !isApiLine(line))), apiNotes(), app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories), skill.length ? skillGuidance(skill) : ''])).filter(Boolean).join('\n\n');
+    const notes = (await Promise.all([symbols, searchWeb(), readPackageDocs(docs.filter((line) => !isApiLine(line) && !isDatabaseLine(line))), apiNotes(), docs.some(isDatabaseLine) ? readDatabase(context, docs.filter(isDatabaseLine)).catch(() => 'The person’s database could not be read. Do not guess at its tables.') : '', app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories), skill.length ? skillGuidance(skill) : ''])).filter(Boolean).join('\n\n');
     // Only how many of each kind were asked for and how much came back, so a lookup that never helps can be traced; no text.
     console.log('[builder-look]', JSON.stringify({ read: read.length, search: search.length, web: web.length, app: app.length, docs: docs.length, apiDocs: docs.filter(isApiLine).length, open: repositories?.length ?? 0, files: Object.keys(files).length, noteChars: notes.length, ms: Date.now() - startedAt }));
     // Documentation is full of sample keys, and one of them would have the next step refused; the words around it stay.

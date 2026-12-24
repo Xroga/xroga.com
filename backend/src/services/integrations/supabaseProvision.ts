@@ -214,6 +214,21 @@ const terminalSupabaseDenial = (error: unknown) => error instanceof SupabaseMana
 
 /** Fixed management operations only. A bounded authenticated transport does not
  * grant project ownership, schema authority or consent to create resources. */
+/** What the Builder may look at in a project: its shape and Supabase's own advice, never its rows. */
+/** The only questions asked of a project's logs: its errors, each a fixed text (written after Supabase's MCP server, Apache-2.0). */
+const ERROR_LOGS = {
+  database: "select timestamp, event_message from logs where source = 'postgres_logs' and log_attributes['parsed.error_severity'] in ('ERROR', 'FATAL', 'PANIC') order by timestamp desc limit 100",
+  functions: "select timestamp, event_message from logs where source = 'function_logs' and lower(log_attributes['level']) in ('error', 'fatal') order by timestamp desc limit 100",
+  api: "select timestamp, log_attributes['request.method'] as method, log_attributes['request.path'] as path, log_attributes['response.status_code'] as status_code from logs where source = 'edge_logs' and toInt32OrZero(log_attributes['response.status_code']) >= 400 order by timestamp desc limit 100",
+} as const;
+function readsErrorLogs(path: string): boolean {
+  const [where, query = ''] = path.split('?');
+  if (!/^\/projects\/[a-z0-9]{1,63}\/analytics\/endpoints\/logs$/.test(where!)) return false;
+  const asked = new URLSearchParams(query);
+  return [...asked.keys()].join() === 'sql,iso_timestamp_start,iso_timestamp_end' && (Object.values(ERROR_LOGS) as string[]).includes(asked.get('sql')!);
+}
+const READ_ONLY_LOOK = /^\/projects\/[a-z0-9]{1,63}\/(?:types\/typescript\?included_schemas=public|advisors\/(?:security|performance)|functions)$/;
+
 async function mgmtFetch<T>(
   path: string,
   accessToken: string,
@@ -229,7 +244,7 @@ async function mgmtFetch<T>(
   if (storageOrigin && !storageRef) throw managementDenied();
   if (typeof accessToken !== 'string' || !accessToken || accessToken.length > 16384 || /[\x00-\x20\x7f]/.test(accessToken)
     || !(storageRef && path === '/storage/v1/bucket' && (method === 'GET' || method === 'POST')
-      || !storageRef && method === 'GET' && (path === '/projects' || /^\/projects\/[a-z0-9]{1,63}\/api-keys\?reveal=true$/.test(path))
+      || !storageRef && method === 'GET' && (path === '/projects' || /^\/projects\/[a-z0-9]{1,63}\/api-keys\?reveal=true$/.test(path) || READ_ONLY_LOOK.test(path) || readsErrorLogs(path))
       || !storageRef && method === 'POST' && /^\/projects\/[a-z0-9]{1,63}\/database\/query$/.test(path))) throw managementDenied();
   if (method === 'POST') {
     if (typeof init.body !== 'string' || Buffer.byteLength(init.body) > 512 * 1024) throw managementDenied();
@@ -292,6 +307,28 @@ export async function listSupabaseProjects(accessToken: string, context?: Tenant
   if (new Set(projects.map(p => p.ref)).size !== projects.length) throw managementDenied();
   return projects;
   } finally { if (!source) access.close(); }
+}
+
+/** Read-only looks at the one project this person connected, each through the same checked address list and access. */
+export function supabaseProjectReads(accessToken: string, projectUrl: string, context: TenantContext) {
+  const actor = requireTenantContext(context), ref = projectRefFromUrl(projectUrl);
+  if (!ref || !validProjectRef(ref)) throw managementDenied();
+  const read = async <T>(path: string): Promise<T> => {
+    const access = await captureSupabaseAccess(actor);
+    try { return await mgmtFetch<T>(`/projects/${ref}/${path}`, accessToken, undefined, actor, access); } finally { access.close(); }
+  };
+  return {
+    types: async () => String((await read<{ types?: unknown }>('types/typescript?included_schemas=public')).types ?? ''),
+    advice: async (kind: 'security' | 'performance') => (await read<{ lints?: unknown }>(`advisors/${kind}`)).lints ?? [],
+    functions: () => read<unknown>('functions'),
+    errors: async (from: keyof typeof ERROR_LOGS) => {
+      const now = Date.now();
+      const query = new URLSearchParams({ sql: ERROR_LOGS[from], iso_timestamp_start: new Date(now - 86_400_000).toISOString(), iso_timestamp_end: new Date(now).toISOString() });
+      const got = await read<{ result?: unknown; error?: unknown }>(`analytics/endpoints/logs?${query}`);
+      if (got.error || !Array.isArray(got.result)) throw new Error('The logs could not be read.');
+      return got.result;
+    },
+  };
 }
 
 export async function fetchProjectApiKeys(

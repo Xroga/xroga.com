@@ -62,6 +62,7 @@ import {
   listUserCustomMcpToolkits,
   listComposioTriggerTypes,
   listConnectedComposioToolkits,
+  listLapsedComposioToolkits,
   searchComposioActionTools,
   searchComposioTools,
   syncUserCustomMcpToolkit,
@@ -1770,6 +1771,7 @@ router.post(
         .trim()
         .regex(/^trs_[A-Za-z0-9_-]+$/),
       connectedOnly: z.boolean().optional().default(false),
+      includeLapsed: z.boolean().optional(),
       toolkits: z
         .array(
           z
@@ -1804,6 +1806,8 @@ router.post(
       const toolkits = parsed.data.connectedOnly
         ? await listConnectedComposioToolkits(req.userId!, input,requireTenantContext(req.tenantContext))
         : await listComposioToolkits(req.userId!, input,requireTenantContext(req.tenantContext));
+      // An app whose connection stopped working is shown with a way to connect it again; not knowing never hides the others.
+      if (parsed.data.includeLapsed) toolkits.push(...await listLapsedComposioToolkits(toolkits, requireTenantContext(req.tenantContext)).catch(() => []));
 
       res.json({
         ok: true,

@@ -7,6 +7,7 @@
  */
 import type { TenantContext } from '../../security/tenantContext.js';
 import { executePreparedBusinessAction, isFinancialAction, prepareBusinessAction } from './businessAction.js';
+import { connectWords } from './composioClient.js';
 import { confirmBusinessAction, createBusinessActionConfirmation } from './businessActionConfirmations.js';
 import { getUserPluginPermissionMode } from './pluginPermissionPolicy.js';
 import { runsWithoutAsking } from './standingConsent.js';
@@ -68,7 +69,7 @@ export async function prepareScheduledAction(context: TenantContext, request: st
   const wanted = fieldsIn(request);
   const useCase = wanted.length ? `${request}\n(Keep ${wanted.map((name) => `{{${name}}}`).join(', ')} exactly as written, braces included: that text is filled in at each run.)` : request;
   const prepared = await prepareBusinessAction({ userId: context.userId, tenantContext: context, useCase });
-  if (prepared.status === 'connection_required') return { problem: `${prepared.candidate.name} is not connected to Xroga yet. Connect it, then ask again.` };
+  if (prepared.status === 'connection_required') return { problem: connectWords(prepared.candidate, 'and ask again') };
   if (prepared.status === 'provider_choice') return { problem: `Say which app to use: ${prepared.candidates.map((one) => one.name).join(', ')}.` };
   if (prepared.status !== 'ready') return { problem: 'No connected app can do that.' };
   const { plan } = prepared;
@@ -89,6 +90,7 @@ export async function runScheduledAction(context: TenantContext, action: Schedul
   const summary = String(fillFields(action.summary, fields));
   const prepared = await prepareBusinessAction({ userId: context.userId, tenantContext: context, useCase: action.request, fixedSelection: { toolSlug: action.toolSlug, arguments: filled, summary } })
     .catch((caught) => { if ((caught as { code?: string })?.code === 'OUT_OF_TOKENS') throw caught; return null; });
+  if (prepared?.status === 'connection_required') return { done: false, note: `Not done: ${connectWords(prepared.candidate, 'and this task will work')}` };
   if (prepared?.status !== 'ready') return { done: false, note: `Not done: ${action.app} could not be reached. Check that it is still connected to Xroga.` };
   if (isFinancialAction('', prepared.plan.toolSlug) || !runsWithoutAsking(prepared.plan, await getUserPluginPermissionMode(context.userId, prepared.plan.toolkit))) {
     return { done: false, note: `Not done yet, because you are asked before this: ${summary} Turn on Full access under the message box to let your scheduled tasks do it, or ask for it in the chat.` };

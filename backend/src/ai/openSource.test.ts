@@ -51,3 +51,27 @@ test('an api lookup also points at the OpenAPI description of a matching provide
     : new Response('# Payments\n| [Stripe](https://stripe.com) | cards |')) as unknown as typeof fetch;
   assert.match(await readOpenSource(['api stripe'], get), /APIs-guru\/openapi-directory\/APIs\/stripe\.com/);
 });
+
+test('projects in other languages say what they need too', async () => {
+  const { repoProfile, withoutBlobs } = await import('./openSource.js');
+  const said = repoProfile({
+    'go.mod': 'module x\n\ngo 1.24\n\nrequire (\n\tgithub.com/gin-gonic/gin v1.10.0\n\tgolang.org/x/net v0.1.0 // indirect\n)\n',
+    'requirements.txt': '# web\nFlask==3.0\nrequests>=2\n-r other.txt\n',
+    'Cargo.toml': '[package]\nrust-version = "1.80"\n\n[dependencies]\ntokio = { version = "1" }\nserde = "1"\n\n[dev-dependencies]\nrstest = "1"\n',
+    'composer.json': '{"require":{"php":">=8.2","laravel/framework":"^11"}}', Gemfile: "ruby '3.3.0'\ngem 'rails', '~> 8'\n",
+    'pom.xml': '<java.version>21</java.version><dependency><groupId>g</groupId><artifactId>spring-boot</artifactId></dependency>',
+    'build.gradle.kts': 'dependencies {\n  implementation("io.ktor:ktor-server:3.0")\n}\n', Makefile: 'VERSION := 1\nrun: build\n\tgo run .\nbuild:\n\tgo build\n',
+    Dockerfile: 'FROM golang:1.24\nEXPOSE 8080\n', 'compose.yml': 'services:\n  web:\n    build: .\n  db:\n    image: postgres\nvolumes:\n  data:\n',
+  });
+  for (const wanted of [/Needs Go 1\.24/, /Go packages: github\.com\/gin-gonic\/gin$/m, /Python packages: Flask, requests$/m, /Rust packages: tokio, serde$/m, /Needs PHP >=8\.2/, /laravel\/framework/, /Ruby packages: rails/, /Needs Java 21/, /spring-boot/, /io\.ktor:ktor-server/, /make commands: run, build$/m, /golang:1\.24, port 8080/, /together: web, db$/m]) assert.match(said, wanted);
+  const data = 'aB3'.repeat(200);
+  assert.equal(withoutBlobs(`a data:image/png;base64,${data}== b ${data} c https://x.dev/${'a'.repeat(400)}`), `a data:(left out) b (data left out) c https://x.dev/${'a'.repeat(400)}`);
+});
+
+test('named repositories are put side by side, and one that cannot be read is said', async () => {
+  const get = (async (url: string) => url.endsWith('/a/one') ? Response.json({ full_name: 'a/one', stargazers_count: 10, language: 'Go', pushed_at: '2020-01-01T00:00:00Z', license: { spdx_id: 'GPL-3.0' } })
+    : url.endsWith('/b/two') ? Response.json({ full_name: 'b/two', stargazers_count: 9000, language: 'Rust', pushed_at: new Date().toISOString(), license: { spdx_id: 'MIT' }, description: 'fast | small' }) : new Response('', { status: 404 })) as typeof fetch;
+  const said = await readOpenSource(['compare a/one b/two c/gone'], get);
+  assert.match(said, /b\/two \| 9000[\s\S]*fast \/ small[\s\S]*a\/one \| 10[\s\S]*method only/);
+  assert.match(said, /could not be read.*c\/gone/);
+});

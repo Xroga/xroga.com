@@ -3204,11 +3204,10 @@ const explicitResume =
     resumeRunId,
   );
 
-// One message that needs several steps with connected apps (read and then act, a build with an app, files or public facts
-// used in an app) is carried out by the lead.
-const usesApps = semanticPlan.goalContract.requiredCapabilities.some((capability) => capability.startsWith('business.'));
+// One message that needs several steps with connected apps (read and then act, a build with an app, an app's data beside a
+// file, public facts used in an app) is carried out by the lead. One action that sends or uses a file is not: the server does it.
 const factsFirst = searchesThenActs(semanticPlan);
-if (!explicitResume && !incognito && semanticPlan.dispatch !== 'blocked' && (needsTeam(semanticPlan) || factsFirst || (usesApps && Boolean(attachments?.length)))) {
+if (!explicitResume && !incognito && semanticPlan.dispatch !== 'blocked' && (needsTeam(semanticPlan) || factsFirst || (semanticPlan.goalContract.requiredCapabilities.includes('business.read') && Boolean(attachments?.length)))) {
   earlyAnswer?.discard();
   // With a computer connected the lead has read this message once and may have left it to the chat, which cannot do it.
   leadNotes.push('Fact: the ordinary chat cannot do the latest message, because it takes several steps with their connected apps. Only you can: do it with the app tool now, and never hand it back.');

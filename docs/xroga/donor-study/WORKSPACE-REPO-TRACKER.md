@@ -222,3 +222,7 @@ First real signed-in builds on https://xroga.com/workspace found and fixed three
 ## Batch 3 of the owner's kit, repositories 41 to 60 (2026-12-23)
 
 All twenty compared with Xroga's code; core source files read, not every file. Seven faults found and fixed, and what was missing built. Per-repository record: `WORKSPACE-BATCH3-20-REPOS-20261223.md`.
+
+## Batch 3, second pass (2026-12-23)
+
+The first pass read core files only and was rejected by the owner. The second pass read further, built the missing capabilities (files and follow-on reads for connected apps, tasks for new items, open public services, answers as buttons, the person’s own database, upgrade notes, unused files and more) and repaired chat scheduling. Committed, not released. What was read and not read, per repository: `WORKSPACE-BATCH3-SECOND-PASS-20261223.md`.

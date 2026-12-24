@@ -44,6 +44,8 @@ import phase1BusinessPreflightRouter from './routes/phase1BusinessPreflight.js';
 import phase1ChatProgressRouter from './routes/phase1ChatProgress.js';
 import phase1HiddenKeysRouter from './routes/phase1HiddenKeys.js';
 import businessAutomationsRouter from './routes/businessAutomations.js';
+import scheduledTasksRouter from './routes/scheduledTasks.js';
+import appFilesRouter from './routes/appFiles.js';
 import businessAutomationWebhookRouter from './routes/businessAutomationWebhook.js';
 import businessAutomationSchedulerRouter from './routes/businessAutomationScheduler.js';
 import storageReconcileRouter from './routes/storageReconcileScheduler.js';
@@ -260,6 +262,7 @@ app.use(
   phase1ChatProgressRouter,
   phase1BusinessPreflightRouter,
   businessAutomationsRouter,
+  scheduledTasksRouter,
   phase1Router,
 );
 app.use('/api/native-openui', nativeOpenUiEvaluationRouter);
@@ -272,6 +275,8 @@ app.use('/api/referrals', authMiddleware, referralsRouter);
 app.use('/api/community', communityRouter);
 // Read access is token-scoped; create/revoke apply auth inside the router.
 app.use('/api/message-shares', messageSharesRouter);
+// A file a connected app gave back: the random address is the permission, and it lives a few minutes.
+app.use('/api/app-files', appFilesRouter);
 // Team invitations: auth required; permissions are enforced in service-only SQL functions.
 app.use('/api/teams', authMiddleware, teamsRouter);
 app.use('/api/token-distribution', authMiddleware, tokenDistributionRouter);

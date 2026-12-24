@@ -419,6 +419,8 @@ export const xrogaConnect = {
     sessionId: string,
     opts?: {
       connectedOnly?: boolean;
+      /** Also the apps whose connection stopped working. */
+      includeLapsed?: boolean;
       toolkits?: string[];
     },
   ) =>
@@ -430,6 +432,7 @@ export const xrogaConnect = {
       body: JSON.stringify({
         sessionId,
         connectedOnly: opts?.connectedOnly ?? false,
+        ...(opts?.includeLapsed ? { includeLapsed: true } : {}),
         ...(opts?.toolkits?.length
           ? {
               toolkits: opts.toolkits,

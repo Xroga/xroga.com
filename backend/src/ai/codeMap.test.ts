@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dependentNotes, dependents } from './codeMap.js';
+import { dependentNotes, dependents, testsFor } from './codeMap.js';
 
 const file = (path: string, content = '') => ({ path, content });
 
@@ -28,4 +28,19 @@ test('python imports and index files are followed', () => {
 test('an ambiguous alias and an unused file say nothing; a cycle ends', () => {
   assert.equal(dependentNotes([file('a/x.ts'), file('b/x.ts'), file('c.ts', "import '@/x';")], ['a/x.ts']), '');
   assert.deepEqual(dependents([file('a.ts', "import './b';"), file('b.ts', "import './a';")], ['a.ts'])[0]!.files, ['b.ts']);
+});
+
+test('the tests of a file are those that import it and those named after it, when the name is its own', () => {
+  const repo = [file('src/cart.ts'), file('src/cart.test.ts'), file('test/flow.test.ts', "import '../src/cart';"), file('a/util.py'), file('b/util.py'), file('test_util.py'), file('Pay.java'), file('PayTest.java')];
+  assert.deepEqual(testsFor(repo, ['src/cart.ts', 'a/util.py', 'Pay.java', 'src/cart.test.ts']), [{ target: 'src/cart.ts', files: ['test/flow.test.ts', 'src/cart.test.ts'] }, { target: 'Pay.java', files: ['PayTest.java'] }]);
+  assert.match(dependentNotes(repo, ['src/cart.ts']), /used by test\/flow\.test\.ts[\s\S]*Tests that cover it[\s\S]*src\/cart\.test\.ts/);
+});
+
+test('files nothing imports or names are listed, and started or named ones are not', async () => {
+  const { unusedFiles } = await import('./codeMap.js');
+  assert.deepEqual(unusedFiles([
+    { path: 'src/main.ts', content: "import { a } from './used';\nconst page = 'loaded-by-path';" }, { path: 'src/used.ts', content: 'export const a = 1' },
+    { path: 'src/old-cart.ts', content: 'export const b = 1' }, { path: 'src/old-cart.test.ts', content: "import './old-cart'" },
+    { path: 'src/loaded-by-path.ts', content: '' }, { path: 'app/shop/page.tsx', content: '' }, { path: 'vite.config.ts', content: '' },
+  ]), ['src/old-cart.ts']);
 });

@@ -16,6 +16,7 @@ import { MathLine } from "./calculator-maths";
 import { liveRate, type LiveRate } from "@/lib/liveRates";
 import { PriceCard } from "./price-card";
 import { ConnectApps } from "./connect-apps";
+import { AnswerChoices } from "./answer-choices";
 import { BrowserBuild } from "@/components/workspace/BrowserBuilder";
 
 const named = (text: string) => withBrandMarks(text) ?? text;
@@ -33,6 +34,7 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
     </div>
   );
   if (block.kind === "connect") return <ConnectApps apps={block.apps} />;
+  if (block.kind === "choices") return <AnswerChoices items={block.items} />;
   if (block.kind === "xroga-build") return <BrowserBuild id={block.id} />;
   if (block.kind === "places") return <PlacesMap items={block.items} />;
   if (block.kind === "videos") return <AnswerVideos items={block.items} />;

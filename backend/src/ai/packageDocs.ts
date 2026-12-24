@@ -45,10 +45,10 @@ export function declarationsAbout(text: string, topic: string, size: number): st
 
 interface Listed { name: string; size: number }
 
-async function text(get: typeof fetch, address: string): Promise<string> {
+async function text(get: typeof fetch, address: string, largest = LARGEST): Promise<string> {
   try {
     const response = await get(address, { signal: AbortSignal.timeout(10_000), redirect: 'error' });
-    return response.ok && Number(response.headers.get('content-length') ?? 0) <= LARGEST ? await response.text() : '';
+    return response.ok && Number(response.headers.get('content-length') ?? 0) <= largest ? await response.text() : '';
   } catch { return ''; }
 }
 
@@ -84,8 +84,97 @@ async function shipped(get: typeof fetch, name: string, version: string, topic: 
   ].filter(Boolean).join('\n\n');
 }
 
+const parts = (version: string) => version.split('.').map((part) => Number.parseInt(part, 10) || 0);
+/** Which of two release numbers is the later one: above zero when the first is. */
+export function laterRelease(a: string, b: string): number {
+  const [one, two] = [parts(a), parts(b)];
+  for (let at = 0; at < 3; at++) if ((one[at] ?? 0) !== (two[at] ?? 0)) return (one[at] ?? 0) - (two[at] ?? 0);
+  return 0;
+}
+
+/**
+ * What a change log says between two releases: whole entries of new major versions, and of the others only the lines that
+ * can break code (Context7's upgrade guide, done with the package's own change log).
+ */
+export function changesBetween(log: string, from: string, to: string, size = 16_000): string {
+  // "16" as the end means everything called 16.
+  const end = parts(to).length < 3 || !/^\d+\.\d+\.\d+/.test(to) ? `${to.split('.').concat(['99999', '99999']).slice(0, 3).join('.')}` : to;
+  const entries = log.split(/^(?=#{1,3}\s+[^\n]*\d+\.\d+)/m).flatMap((body) => {
+    const version = /^#{1,3}\s+[^\n]*?(\d+\.\d+(?:\.\d+)?)(-[\w.]+)?/.exec(body);
+    return version && !version[2] && laterRelease(version[1]!, from) > 0 && laterRelease(version[1]!, end) <= 0 ? [{ version: version[1]!, body: body.trim() }] : [];
+  });
+  const BREAKS = /break|remov|drop|renam|deprecat|no longer|require|migrat|replac|minimum|must now|by default/i;
+  const told = entries.map(({ version, body }) => ({ major: /^\d+\.0(?:\.0)?$/.test(version), body, lines: body.split('\n') }))
+    .map(({ major, body, lines }) => ({ major, text: major ? body : lines.slice(1).some((line) => BREAKS.test(line)) ? [lines[0], ...lines.slice(1).filter((line) => BREAKS.test(line))].join('\n') : '' })).filter(({ text: body }) => body);
+  let left = size;
+  // The major releases are where code breaks, so they are given room first; the order stays that of the log.
+  const chosen = new Map<number, string>();
+  for (const [at, one] of [...told.entries()].sort((a, b) => Number(b[1].major) - Number(a[1].major))) {
+    if (left < 200) break;
+    const body = one.text.slice(0, Math.min(left, one.major ? 9_000 : 1_500));
+    left -= body.length; chosen.set(at, body);
+  }
+  return [...chosen].sort((a, b) => a[0] - b[0]).map(([, body]) => body).join('\n\n');
+}
+
+/** The names a type file gives out. */
+export function exportedNames(types: string): Set<string> {
+  const names = new Set(Array.from(types.matchAll(/^\s*export\s+(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function|class|interface|type|const|let|var|enum|namespace)\s+([\w$]+)/gm), (match) => match[1]!));
+  for (const group of types.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g)) for (const name of group[1]!.split(',')) { const last = name.trim().split(/\s+as\s+/).at(-1)?.replace(/^type\s+/, ''); if (last && /^[\w$]+$/.test(last)) names.add(last); }
+  return names;
+}
+
+/** What has to change to move from one release of an npm package to another, from what the package itself publishes. */
+async function upgrade(get: typeof fetch, line: string): Promise<string> {
+  const [, name = '', from = '', to = ''] = /^(\S+?)(?:\s+from)?\s+[~^v]?(\d[\d.]*)\s*(?:to|->|→)?\s*[~^v]?(\d[\d.]*|latest)?$/i.exec(line.trim()) ?? [];
+  if (!NPM.test(name) || !from) return 'Write an upgrade as "upgrade <package> <version in use> to <version wanted>".';
+  const entry = await text(get, `https://registry.npmjs.org/${name.replace('/', '%2F')}`, 40_000_000);
+  if (!entry) return `The releases of ${name} could not be read.`;
+  let found: { 'dist-tags'?: Record<string, string>; versions?: Record<string, { peerDependencies?: Record<string, string>; engines?: Record<string, string> }>; repository?: { url?: string; directory?: string } | string };
+  try { found = JSON.parse(entry); } catch { return `The releases of ${name} could not be read.`; }
+  const all = Object.keys(found.versions ?? {}).filter((version) => !version.includes('-')).sort(laterRelease);
+  const newest = (wanted: string) => (found.versions?.[wanted] ? wanted : all.filter((version) => version.startsWith(`${wanted}.`)).at(-1));
+  const start = newest(from), end = !to || to === 'latest' ? found['dist-tags']?.latest : newest(to);
+  if (!start || !end) return `${name} has no release ${start ? to : from}. Its newest is ${found['dist-tags']?.latest ?? 'not known'}.`;
+  const repository = typeof found.repository === 'string' ? { url: found.repository } : found.repository;
+  const repo = /github(?:\.com[/:]|:)([\w.-]+\/[\w.-]+?)(?:\.git)?(?:[#/]|$)/.exec(repository?.url ?? '')?.[1];
+  const folder = repository?.directory?.replace(/^\.?\/|\/$/g, '');
+  const types = async (version: string) => {
+    let files: Listed[] = [];
+    try { files = (JSON.parse(await text(get, `https://data.jsdelivr.com/v1/packages/npm/${name}@${version}?structure=flat`)) as { files?: Listed[] }).files ?? []; } catch { return undefined; }
+    const main = files.map((file) => file.name).filter((file) => /^\/(?:(?:dist|types|lib|build)\/)*(?:index|main)\.d\.[mc]?ts$/i.test(file)).sort((a, b) => a.length - b.length)[0];
+    return main ? exportedNames(await text(get, `https://cdn.jsdelivr.net/npm/${name}@${version}${main}`)) : undefined;
+  };
+  const [before, after, ...logs] = await Promise.all([types(start), types(end), text(get, `https://cdn.jsdelivr.net/npm/${name}@${end}/CHANGELOG.md`),
+    ...(repo ? [...(folder ? [`${folder}/CHANGELOG.md`] : []), 'CHANGELOG.md'].map((path) => text(get, `https://raw.githubusercontent.com/${repo}/HEAD/${path}`)) : [])]);
+  let said = logs.map((log) => changesBetween(log, start, to && to !== 'latest' ? to : end)).find(Boolean) ?? '';
+  if (!said && repo) {
+    // Some projects write their changes only as GitHub releases.
+    try {
+      const releases = JSON.parse(await text(get, `https://api.github.com/repos/${repo}/releases?per_page=100`)) as Array<{ tag_name?: string; body?: string; prerelease?: boolean }>;
+      said = changesBetween(releases.filter((release) => !release.prerelease && (!/@\d/.test(release.tag_name ?? '') || release.tag_name?.startsWith(`${name}@`))).map((release) => `# ${release.tag_name}\n${release.body ?? ''}`).join('\n'), start, to && to !== 'latest' ? to : end);
+    } catch { /* told below */ }
+  }
+  const differs = (kind: 'peerDependencies' | 'engines') => {
+    const [old, now] = [found.versions?.[start]?.[kind] ?? {}, found.versions?.[end]?.[kind] ?? {}];
+    return Object.keys({ ...old, ...now }).filter((key) => old[key] !== now[key]).map((key) => `${key} ${old[key] ?? 'not needed'} → ${now[key] ?? 'not needed'}`);
+  };
+  const needs = [...differs('engines'), ...differs('peerDependencies')];
+  const known = before?.size && after?.size ? { gone: [...before].filter((one) => !after.has(one)), fresh: [...after].filter((one) => !before.has(one)) } : undefined;
+  const list = (names: string[]) => `${names.slice(0, 60).join(', ')}${names.length > 60 ? ` and ${names.length - 60} more` : ''}`;
+  return [
+    `Moving ${name} from ${start} to ${end} (material only):`,
+    needs.length ? `What it needs changes: ${needs.join('; ')}.` : '',
+    known?.gone.length ? `No longer given out by its main types: ${list(known.gone)}.` : '',
+    known?.fresh.length ? `New in its main types: ${list(known.fresh)}.` : '',
+    said ? `Its change log between them:\n${said}` : `Its change log says nothing readable between these releases. Look up its migration guide with "web: ${name} ${from} to ${to || end} migration guide".`,
+  ].filter(Boolean).join('\n');
+}
+
 export async function readPackageDocs(wanted: readonly string[], get: typeof fetch = fetch): Promise<string> {
   const read = async (line: string) => {
+    const moving = /^upgrade[ :]+(?:npm[ :]+)?(\S+\s.+)$/i.exec(line);
+    if (moving) return upgrade(get, moving[1]!);
     const python = /^(?:pypi|pip|python)[ :]+/i.exec(line);
     const [asked = '', ...topic] = (python ? line.slice(python[0].length) : line.replace(/^npm[ :]+/i, '')).trim().split(/\s+/);
     // "react@18" or "flask==3.0" asks for the version the project uses.
