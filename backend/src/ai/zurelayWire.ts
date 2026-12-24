@@ -105,13 +105,16 @@ export async function verifyZurelayResponse(response: Response, apiModel: string
       if(more)usageSeen=false;
     }
     if (chunk.usage) {
-      if(!finishSeen&&!choices.some(c=>c.finish_reason))denied(true, 'usage-before-finish');
+      // A count in the middle of a reply (first seen 2026-12-24, in a thinking reply) is not its receipt and not its end: reading goes
+      // on, and the reply still needs its end and a count after it that is no smaller.
+      const early=!finishSeen&&!choices.some(c=>c.finish_reason);
+      if(early)console.info('[zurelay-early-count]');
       validateZurelayUsage(chunk.usage);
       // Zurelay repeats the count in a second chunk (seen 2026-12-16, cutting finished answers). A repeat for the same
       // input that never goes down is the same receipt; the last one is what gets charged.
       const count = chunk.usage as { prompt_tokens: number; completion_tokens: number };
       if (counted && (count.prompt_tokens !== counted.prompt_tokens || count.completion_tokens < counted.completion_tokens)) denied(true, 'usage-changed');
-      counted = count; usageSeen = true;
+      counted = count; if (!early) usageSeen = true;
     }
     for (const choice of chunk.choices ?? []) if (choice.finish_reason) {
       finishSeen = true; finishedAs = choice.finish_reason;

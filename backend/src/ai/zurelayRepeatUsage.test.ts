@@ -50,3 +50,11 @@ test('late words are refused for a reader that does not put them in order, and a
   await assert.rejects(receive(false, [text, finish, words, count, done]), /could not be verified/);
   await assert.rejects(receive(true, [text, finish, call, count, done]), /could not be verified/);
 });
+
+test('a count in the middle of a reply does not throw it away, and is never taken for its receipt', async () => {
+  const early = chunk({ choices: [], usage: usage(10, 1) });
+  assert.match(await read(text, early, text, finish, done), /Hello/);
+  await assert.rejects(read(text, early, done), /could not be verified/);
+  await assert.rejects(read(text, early, chunk({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }), done), /could not be verified/);
+  await assert.rejects(read(text, chunk({ choices: [], usage: usage(10, 9) }), finish, done), /could not be verified/);
+});
