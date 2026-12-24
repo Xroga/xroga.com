@@ -25,7 +25,16 @@ export interface ModelInfo {
   joined?: Touching;
 }
 
-type Json = Record<string, any>;
+/** Any object of a glTF file. A file may hold anything, so all but the nested objects is unknown until it is looked at. */
+interface Json {
+  [key: string]: unknown;
+  asset?: { version?: unknown };
+  buffers?: Json[];
+  max?: number[];
+  attributes?: Record<string, unknown>;
+  sparse?: Record<'count', unknown> & Partial<Record<'indices' | 'values', Json>>;
+  pbrMetallicRoughness?: { baseColorFactor?: number[]; baseColorTexture?: unknown };
+}
 interface Geometry { name: string; positions: Float32Array; index?: Uint32Array }
 
 const WIDTH: Record<number, [bytes: number, read: (view: DataView, at: number) => number, most: number]> = {
@@ -120,7 +129,7 @@ function readGltf(json: Json, binary: Uint8Array | undefined, info: ModelInfo): 
     if (accessor.sparse) {
       const at = slice(accessor.sparse.indices?.bufferView), values = slice(accessor.sparse.values?.bufferView), step = WIDTH[Number(accessor.sparse.indices?.componentType)];
       if (at && values && step) {
-        const a = new DataView(at.bytes.buffer, at.bytes.byteOffset + Number(accessor.sparse.indices.byteOffset ?? 0)), b = new DataView(values.bytes.buffer, values.bytes.byteOffset + Number(accessor.sparse.values.byteOffset ?? 0));
+        const a = new DataView(at.bytes.buffer, at.bytes.byteOffset + Number(accessor.sparse.indices?.byteOffset ?? 0)), b = new DataView(values.bytes.buffer, values.bytes.byteOffset + Number(accessor.sparse.values?.byteOffset ?? 0));
         for (let i = 0; i < Number(accessor.sparse.count); i += 1) for (let k = 0; k < lanes; k += 1) out[step[1](a, i * step[0]) * lanes + k] = kind[1](b, (i * lanes + k) * kind[0]);
       }
     }

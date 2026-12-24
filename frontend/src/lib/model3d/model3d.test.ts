@@ -134,9 +134,9 @@ test('an attached model travels as its description and becomes a module of the b
   assert.match(words, /from '\.\/xroga-model-my-chair\.js'/);
   const built = withModels({ 'index.html': '<script type="module" src="script.js"></script>', 'script.js': "import { loadModel } from './xroga-model-my-chair.js';" });
   const made = built['xroga-model-my-chair.js']!;
-  const module = await import(`data:text/javascript;base64,${Buffer.from(made).toString('base64')}`) as { loadModel: () => Promise<ArrayBuffer>; parts: string[]; materials: string[] };
-  assert.deepEqual(new Uint8Array(await module.loadModel()), new Uint8Array(await model.arrayBuffer()));
-  assert.deepEqual(module.parts, ['Seat', 'Leg_1', 'Leg_2', 'Leg_3', 'Leg_4']);
+  const loaded = await import(`data:text/javascript;base64,${Buffer.from(made).toString('base64')}`) as { loadModel: () => Promise<ArrayBuffer>; parts: string[]; materials: string[] };
+  assert.deepEqual(new Uint8Array(await loaded.loadModel()), new Uint8Array(await model.arrayBuffer()));
+  assert.deepEqual(loaded.parts, ['Seat', 'Leg_1', 'Leg_2', 'Leg_3', 'Leg_4']);
   // Later requests carry one line of it, never the model.
   assert.ok(withoutRows(built)['xroga-model-my-chair.js']!.length < 500);
   assert.equal(withModels({ 'a.js': "import './xroga-model-other.js'" })['xroga-model-other.js'], undefined);

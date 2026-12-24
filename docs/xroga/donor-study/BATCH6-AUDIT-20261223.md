@@ -90,3 +90,19 @@ frame. The pane drew only a few frames a second while hidden, so smoothness on a
 
 The website and the API can go in either order: without the new API route, package results are said to be unchecked. No
 migration, setting or key is needed. Going back is reverting the commit; an app already built keeps its own files.
+
+## Test runs (2026-12-23, this PC)
+
+| Run | Result |
+|---|---|
+| Type checks, both projects | No errors |
+| Frontend suite | 2,318 tests: 2,312 pass, 1 skipped, 5 fail |
+| Backend suite, first half (AI, security) | 2,214 tests: 2,206 pass, 7 skipped, 1 fail |
+| Backend suite, second half | 4,011 tests: 4,001 pass, 7 skipped, 2 fail, 1 timed out |
+| Mission check | Passes |
+| Production build of the website | Passes. The first try failed on two lint errors in `model3d`, now mended |
+
+Failures, none in code changed here: six need Python, which is not installed on this PC (`tableResources`, `autostart`
+two, `controls`, and the two Python project tests of `existingSource/change`); `privateR2DependencyReachability` fails
+because of `routes/computer.ts`, which another session is mending; one video test and one Chromium test failed while
+everything ran at once and pass alone.
