@@ -1,5 +1,5 @@
 /**
- * xroga-3d and xroga-motion, written into a build when it imports them (see helpers.ts). Both are Xroga's own code; the
+ * xroga-3d, written into a build when it imports it (see helpers.ts). It is Xroga's own code; the
  * ideas come from the projects studied for Workspace Batch 6 (docs/xroga/donor-study/BATCH6-AUDIT-20261223.md).
  */
 
@@ -390,142 +390,300 @@ function placeAt(THREE, root, anchor) {
 }
 
 /**
- * A chosen configuration as short text for a link, and back. catalogue: { revision, options: { colour: ['red', 'blue'] } }.
+ * A chosen configuration as short text for a link, and back. catalogue: { revision, options: { colour: ['red', 'blue'] },
+ * defaults: { colour: 'red' } }. What is as usual is left out of the link.
  * What the catalogue no longer has comes back in missing, for the person to choose again; nothing is replaced silently.
  */
 function saveChoices(choices, catalogue) {
-  return encodeURIComponent(JSON.stringify({ r: catalogue.revision, c: choices }));
+  const usual = catalogue.defaults || {}, own = {};
+  Object.keys(choices).forEach((option) => { if (choices[option] !== usual[option]) own[option] = choices[option]; });
+  return encodeURIComponent(JSON.stringify({ r: catalogue.revision, c: own }));
 }
 function readChoices(text, catalogue) {
   let saved = null;
   try { saved = JSON.parse(text.indexOf('%') < 0 ? text : decodeURIComponent(text)); } catch (error) { saved = null; }
   if (!saved || typeof saved.c !== 'object' || !saved.c) return { choices: {}, missing: [], changed: false, readable: false };
-  const choices = {}, missing = [];
+  const choices = Object.assign({}, catalogue.defaults), missing = [];
   Object.keys(saved.c).forEach((option) => { const allowed = Object.prototype.hasOwnProperty.call(catalogue.options, option) && catalogue.options[option]; if (allowed && allowed.indexOf(saved.c[option]) >= 0) choices[option] = saved.c[option]; else missing.push({ option, value: String(saved.c[option]).slice(0, 80) }); });
   return { choices, missing, changed: saved.r !== catalogue.revision, readable: true };
 }
-`;
-
-const MOTION = String.raw`
-const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** One clock for everything that moves on the page; it stops by itself when nothing does. Return false to leave it. */
-const running = new Set();
-let ticking = 0, before = 0;
-function tick(now) {
-  const step = before ? Math.min((now - before) / 1000, 0.1) : 0;
-  before = now;
-  running.forEach((run) => { if (run(step) === false) running.delete(run); });
-  ticking = running.size ? requestAnimationFrame(tick) : 0;
-  if (!ticking) before = 0;
-}
-function onTick(run) {
-  running.add(run);
-  if (!ticking) ticking = requestAnimationFrame(tick);
-  return () => running.delete(run);
-}
-
-const EASE = {
-  linear: (t) => t, in: (t) => t * t * t, out: (t) => 1 - Math.pow(1 - t, 3), inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
-  back: (t) => 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2),
-  spring: (t) => (t >= 1 ? 1 : 1 - Math.exp(-6 * t) * Math.cos(10 * t)),
-};
 
 /**
- * A timeline whose picture at any second is always the same, so it can be scrubbed, tied to scrolling or saved frame by
- * frame. Each move: { target: element, list, selector or plain object, at, for, from: { x, y, scale, rotate, opacity,
- * '--name', 'position.x' }, to, ease, stagger }. Gives { duration, seek, play, pause, frames, scrub, time }.
+ * Studio light that is drawn once into the scene's surroundings, so metal, glass and paint have something to reflect and
+ * no picture has to be loaded. kind: 'soft', 'product', 'warm', 'night', or your own list of panels
+ * { at: [x, y, z], size: [w, h], colour, power }. Gives back a function that takes it away.
  */
-function timeline(moves, options) {
-  const o = options || {}, tracks = [], first = new Map();
-  moves.forEach((move) => {
-    const list = typeof move.target === 'string' ? Array.from(document.querySelectorAll(move.target)) : move.target && move.target.length !== undefined && !move.target.nodeType ? Array.from(move.target) : [move.target];
-    list.forEach((target, i) => { if (target) tracks.push({ target, start: (move.at || 0) + i * (move.stagger || 0), length: move.for === undefined ? 0.6 : move.for, from: move.from || {}, to: move.to || {}, ease: typeof move.ease === 'function' ? move.ease : EASE[move.ease || 'out'] || EASE.out }); });
+function studio(THREE, stage, kind, options) {
+  const o = options || {}, SETS = {
+    soft: { base: '#d9dde3', panels: [{ at: [0, 5, 0], size: [9, 9], power: 3 }, { at: [6, 2, 3], size: [4, 5], power: 2 }, { at: [-6, 2, 3], size: [4, 5], power: 1.5 }] },
+    product: { base: '#7d828a', panels: [{ at: [0, 5, 1], size: [6, 3], power: 7 }, { at: [6, 1.5, 1], size: [1.2, 6], power: 8 }, { at: [-6, 1.5, 1], size: [1.2, 6], power: 6 }, { at: [0, 1, -6], size: [8, 1], power: 3 }] },
+    warm: { base: '#8a6f5c', panels: [{ at: [5, 2, 4], size: [4, 4], colour: '#ffb874', power: 7 }, { at: [-6, 3, 1], size: [5, 5], colour: '#9db7ff', power: 1.6 }, { at: [0, 6, 0], size: [6, 6], colour: '#ffe2c4', power: 2 }] },
+    night: { base: '#0b0d14', panels: [{ at: [6, 2, 0], size: [1, 7], colour: '#5aa2ff', power: 9 }, { at: [-6, 2, 0], size: [1, 7], colour: '#ff5ac8', power: 8 }, { at: [0, 6, -1], size: [5, 1], power: 4 }] },
+  };
+  const set = Array.isArray(kind) ? { base: o.base || '#60646b', panels: kind } : SETS[kind || 'soft'] || SETS.soft, room = new THREE.Scene();
+  room.background = new THREE.Color(set.base);
+  set.panels.forEach((panel) => {
+    const light = new THREE.Mesh(new THREE.PlaneGeometry(panel.size[0], panel.size[1]), new THREE.MeshBasicMaterial({ color: new THREE.Color(panel.colour || '#ffffff').multiplyScalar(panel.power || 1), side: THREE.DoubleSide }));
+    light.position.fromArray(panel.at); light.lookAt(0, 0, 0); room.add(light);
   });
-  const styled = (target) => target.style && target.setAttribute, still = { x: 0, y: 0, scale: 1, scaleX: 1, scaleY: 1, rotate: 0, opacity: 1 };
-  const owner = (target, path) => path.split('.').slice(0, -1).reduce((at, key) => at[key], target);
-  const read = (target, name) => {
-    if (styled(target)) return name in still ? still[name] : parseFloat(getComputedStyle(target).getPropertyValue(name)) || 0;
-    return owner(target, name)[name.split('.').pop()];
-  };
-  tracks.forEach((track) => { track.names = Array.from(new Set(Object.keys(track.from).concat(Object.keys(track.to)))); if (!first.has(track.target)) first.set(track.target, {}); const known = first.get(track.target); track.names.forEach((name) => { if (known[name] === undefined) known[name] = read(track.target, name); }); });
-  tracks.sort((a, b) => a.start - b.start);
-  const duration = o.duration || tracks.reduce((most, track) => Math.max(most, track.start + track.length), 0);
-  let time = 0, stop = null;
-  const seek = (seconds) => {
-    time = Math.max(0, Math.min(duration, seconds));
-    const now = new Map();
-    tracks.forEach((track) => {
-      if (!now.has(track.target)) now.set(track.target, {});
-      const values = now.get(track.target), base = first.get(track.target), t = track.length ? Math.max(0, Math.min(1, (time - track.start) / track.length)) : time >= track.start ? 1 : 0;
-      track.names.forEach((name) => {
-        // Before a later move starts, what an earlier one left stands.
-        if (time < track.start && values[name] !== undefined) return;
-        const a = track.from[name] !== undefined ? track.from[name] : values[name] !== undefined ? values[name] : base[name], b = track.to[name] !== undefined ? track.to[name] : base[name];
-        values[name] = t <= 0 ? a : t >= 1 ? b : a + (b - a) * track.ease(t);
-      });
-    });
-    now.forEach((values, target) => {
-      if (!styled(target)) { Object.keys(values).forEach((name) => { owner(target, name)[name.split('.').pop()] = values[name]; }); return; }
-      if (['x', 'y', 'scale', 'scaleX', 'scaleY', 'rotate'].some((name) => name in values)) { const v = Object.assign({}, still, values); target.style.transform = 'translate(' + v.x + 'px, ' + v.y + 'px) rotate(' + v.rotate + 'deg) scale(' + v.scale * v.scaleX + ', ' + v.scale * v.scaleY + ')'; }
-      Object.keys(values).forEach((name) => { if (name === 'opacity') target.style.opacity = values[name]; else if (!(name in still)) target.style.setProperty(name, values[name]); });
-    });
-    if (o.onChange) o.onChange(time);
-  };
-  const pause = () => { if (stop) stop(); stop = null; };
-  const line = {
-    duration, seek, pause,
-    get time() { return time; },
-    /** Resolves when it has finished. A person who asked for less motion sees the end at once. */
-    play(from) {
-      pause();
-      if (calm()) { seek(duration); return Promise.resolve(); }
-      seek(from === undefined ? (time >= duration ? 0 : time) : from);
-      return new Promise((done) => { stop = onTick((step) => { seek(time + step); if (time < duration) return true; if (o.loop) { seek(0); return true; } done(); return false; }); });
-    },
-    /** Every frame in order, drawn at its exact time however long that takes: for saving a video or pictures. */
-    async frames(fps, save) { pause(); const total = Math.round(duration * fps); for (let i = 0; i <= total; i++) { seek(i / fps); await save(i, i / fps); } },
-    /** Follows the scrolling past an element: 0 when it enters the window, the end when it leaves. */
-    scrub(element, ends) {
-      const e = ends || {}, begin = e.start === undefined ? 1 : e.start, finish = e.end === undefined ? 0 : e.end, soft = e.soft === undefined ? 12 : e.soft;
-      let stopped = false, live = false, settled = false;
-      const where = () => { const box = element.getBoundingClientRect(), tall = innerHeight, from = box.top - tall * begin, to = box.bottom - tall * finish; return Math.max(0, Math.min(1, from === to ? 0 : -from / (to - from))) * duration; };
-      const follow = () => {
-        if (live || stopped) return;
-        live = true;
-        onTick((step) => {
-          if (stopped) return (live = false);
-          const want = where(), left = want - time;
-          // The same softness on a 60 and a 144 Hz screen, and an end to it, so a still page costs nothing.
-          if (!settled || calm() || !soft || Math.abs(left) < duration * 0.0005) { settled = true; seek(want); return (live = false); }
-          seek(time + left * (1 - Math.exp(-soft * (step || 0.016))));
-          return true;
-        });
-      };
-      addEventListener('scroll', follow, { passive: true }); addEventListener('resize', follow);
-      follow();
-      return () => { stopped = true; removeEventListener('scroll', follow); removeEventListener('resize', follow); };
-    },
-  };
-  if (o.start !== false) seek(0);
-  return line;
+  const maker = new THREE.PMREMGenerator(stage.renderer), made = maker.fromScene(room, 0.03), old = stage.scene.environment;
+  stage.scene.environment = made.texture;
+  if ('environmentIntensity' in stage.scene) stage.scene.environmentIntensity = o.power || 1;
+  stage.renderer.toneMapping = THREE.ACESFilmicToneMapping; stage.renderer.toneMappingExposure = o.exposure || 1;
+  release(room); maker.dispose(); stage.invalidate();
+  return () => { if (stage.scene.environment === made.texture) stage.scene.environment = old; made.dispose(); stage.invalidate(); };
 }
 
-/** Splits an element's text for animating: whole letters in every script (emoji and accents too), read aloud as one text. */
-function splitText(element, by) {
-  const text = element.textContent, unit = by === 'letters' ? 'grapheme' : 'word', out = [];
-  const pieces = typeof Intl !== 'undefined' && Intl.Segmenter ? Array.from(new Intl.Segmenter(document.documentElement.lang || undefined, { granularity: unit }).segment(text), (s) => s.segment) : unit === 'word' ? text.split(/(\s+)/) : Array.from(text);
-  // Joined scripts change shape when letters stand apart, so there the words are the smallest piece.
-  if (unit === 'grapheme' && /[\u0590-\u08FF\u0900-\u0DFF]/.test(text)) return splitText(element, 'words');
-  const whole = document.createElement('span'), shown = document.createElement('span');
-  whole.textContent = text;
-  whole.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
-  shown.setAttribute('aria-hidden', 'true');
-  pieces.forEach((piece) => { if (/^\s+$/.test(piece)) { shown.append(piece); return; } const span = document.createElement('span'); span.textContent = piece; span.style.display = 'inline-block'; shown.append(span); out.push(span); });
-  element.replaceChildren(whole, shown);
-  return out;
+const SURFACES = {
+  plastic: { roughness: 0.35, clearcoat: 0.3 }, matte: { roughness: 0.9 }, rubber: { roughness: 0.95, specularIntensity: 0.3 }, ceramic: { roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 }, paint: { roughness: 0.4, metalness: 0.5, clearcoat: 1, clearcoatRoughness: 0.03 },
+  metal: { roughness: 0.35, metalness: 1 }, chrome: { roughness: 0.03, metalness: 1 }, brushed: { roughness: 0.4, metalness: 1, anisotropy: 0.8 }, gold: { colour: '#ffcf70', roughness: 0.2, metalness: 1 }, copper: { colour: '#e39a72', roughness: 0.25, metalness: 1 },
+  wood: { roughness: 0.6, clearcoat: 0.15, clearcoatRoughness: 0.4 }, leather: { roughness: 0.55, sheen: 0.2 }, fabric: { roughness: 1, sheen: 0.6, sheenRoughness: 0.7 }, velvet: { roughness: 1, sheen: 1, sheenRoughness: 0.3 },
+  glass: { roughness: 0.02, transmission: 1, thickness: 0.05, ior: 1.5 }, frosted: { roughness: 0.45, transmission: 1, thickness: 0.05, ior: 1.45 }, stone: { roughness: 0.8 }, skin: { roughness: 0.6, sheen: 0.25 }, glow: { roughness: 1, emissiveIntensity: 2 },
+};
+/** A material that looks like something: surface(THREE, 'velvet', '#7a1f2b', { map }). */
+function surface(THREE, kind, colour, more) {
+  const s = Object.assign({}, SURFACES[kind] || SURFACES.plastic), tint = new THREE.Color(colour || s.colour || '#ffffff');
+  delete s.colour;
+  const made = new THREE.MeshPhysicalMaterial(Object.assign(s, more || {}));
+  made.color.copy(tint); made.name = kind;
+  if (s.sheen) made.sheenColor.copy(tint).lerp(new THREE.Color('#ffffff'), 0.4);
+  if (kind === 'glow') made.emissive.copy(tint);
+  return made;
+}
+
+/** Changes a material softly instead of at a jump: repaint(THREE, stage, material, { color: '#204030', roughness: 0.2 }, 0.4). */
+function repaint(THREE, stage, material, changes, seconds) {
+  const names = Object.keys(changes), first = {}, last = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  names.forEach((name) => { const now = material[name]; first[name] = now && now.isColor ? now.clone() : now; last[name] = now && now.isColor ? new THREE.Color(changes[name]) : changes[name]; });
+  const job = (material.userData.job = {}), put = (t) => names.forEach((name) => { if (last[name] && last[name].isColor) material[name].copy(first[name]).lerp(last[name], t); else if (typeof first[name] === 'number') material[name] = first[name] + (last[name] - first[name]) * t; else if (t >= 1) { material[name] = last[name]; material.needsUpdate = true; } });
+  Object.defineProperty(material.userData, 'job', { value: job, enumerable: false, configurable: true, writable: true });
+  let at = 0;
+  if (calm || seconds === 0) { put(1); stage.invalidate(); return; }
+  stage.onFrame((step) => { if (material.userData.job !== job) return false; at = Math.min(1, at + step / (seconds || 0.4)); put(1 - Math.pow(1 - at, 3)); return at < 1; });
+}
+
+/**
+ * A texture made in the browser, the same for the same seed and without a seam when it repeats: grain(THREE, 'wood',
+ * { colour: '#9a6b42', repeat: [2, 1] }) gives { map, bumpMap } for a material. Kinds: wood, weave, knit, leather, noise,
+ * brushed, carbon, stone, checker.
+ */
+function grain(THREE, kind, options) {
+  const o = options || {}, n = o.size || 512, seed = o.seed || 1, tint = new THREE.Color(o.colour || '#ffffff').getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace), dots = (x, y, s) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s + seed * 97, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+  // Smooth chance on a grid that goes round, so the right edge meets the left one.
+  const soft = (u, v, cu, cv, s) => { const x = u * cu, y = v * cv, i = Math.floor(x), k = Math.floor(y), a = x - i, b = y - k, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b), at = (dx, dy) => dots((((i + dx) % cu) + cu) % cu, (((k + dy) % cv) + cv) % cv, s); return (at(0, 0) * (1 - p) + at(1, 0) * p) * (1 - q) + (at(0, 1) * (1 - p) + at(1, 1) * p) * q; };
+  const cloud = (u, v, cu, cv) => (soft(u, v, cu, cv, 1) * 8 + soft(u, v, cu * 2, cv * 2, 2) * 4 + soft(u, v, cu * 4, cv * 4, 3) * 2 + soft(u, v, cu * 8, cv * 8, 4)) / 15, TAU = Math.PI * 2;
+  const KINDS = {
+    wood: (u, v) => { const ring = Math.sin((u * 7 + cloud(u, v, 4, 2) * 2.2) * TAU) * 0.5 + 0.5, fibre = soft(u, v, 200, 5, 7); return [0.5 + ring * 0.32 + fibre * 0.18, 0.4 + fibre * 0.6]; },
+    weave: (u, v) => { const x = u * 48, y = v * 48, over = (Math.floor(x) + Math.floor(y)) % 2, a = Math.sin((over ? y : x) * Math.PI) ** 2, b = Math.sin((over ? x : y) * Math.PI) ** 2; const h = 0.35 + 0.65 * Math.abs(a) * (0.6 + 0.4 * b); return [0.72 + h * 0.28 - dots(Math.floor(x), Math.floor(y), 5) * 0.08, h]; },
+    knit: (u, v) => { const x = u * 24, y = v * 32 + Math.abs((x % 1) - 0.5) * 1.4, h = (Math.sin(y * TAU) * 0.5 + 0.5) * Math.sin((x % 1) * Math.PI); return [0.7 + h * 0.3, h]; },
+    leather: (u, v) => { let near = 9, next = 9; const c = 40, x = u * c, y = v * c, i = Math.floor(x), k = Math.floor(y); for (let dx = -1; dx < 2; dx++) for (let dy = -1; dy < 2; dy++) { const a = (i + dx + c) % c, b = (k + dy + c) % c, d = Math.hypot(i + dx + dots(a, b, 1) - x, k + dy + dots(a, b, 2) - y); if (d < near) { next = near; near = d; } else if (d < next) next = d; } const h = Math.min(1, (next - near) * 2.2); return [0.86 + h * 0.14, h]; },
+    noise: (u, v) => { const h = cloud(u, v, 8, 8); return [0.8 + h * 0.2, h]; },
+    brushed: (u, v) => { const h = soft(u, v, 3, n / 2, 3) * 0.6 + soft(u, v, 6, n / 4, 4) * 0.4; return [0.88 + h * 0.12, h]; },
+    carbon: (u, v) => { const x = u * 32, y = v * 32, twill = (Math.floor(x) + Math.floor(y)) % 4 < 2, h = Math.sin((twill ? x : y) * Math.PI) ** 2; return [twill ? 0.5 + h * 0.3 : 0.2 + h * 0.25, h]; },
+    stone: (u, v) => { const h = cloud(u, v, 6, 6), vein = 1 - Math.min(1, Math.abs(cloud(u, v, 3, 3) - 0.5) * 22); return [0.75 + h * 0.25 - vein * 0.35, h]; },
+    checker: (u, v) => { const h = (Math.floor(u * 8) + Math.floor(v * 8)) % 2; return [h ? 1 : 0.55, 1]; },
+  };
+  const draw = KINDS[kind] || KINDS.noise, sheet = () => { const c = document.createElement('canvas'); c.width = c.height = n; const paper = c.getContext('2d'); return { c, paper, data: paper.createImageData(n, n) }; }, a = sheet(), b = sheet();
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = draw(x / n, y / n), i = (y * n + x) * 4, h = Math.max(0, Math.min(1, v[1])) * 255; a.data.data[i] = tint.r * v[0] * 255; a.data.data[i + 1] = tint.g * v[0] * 255; a.data.data[i + 2] = tint.b * v[0] * 255; b.data.data[i] = b.data.data[i + 1] = b.data.data[i + 2] = h; a.data.data[i + 3] = b.data.data[i + 3] = 255; }
+  return Object.fromEntries([['map', a], ['bumpMap', b]].map(([name, one]) => { one.paper.putImageData(one.data, 0, 0); const t = new THREE.CanvasTexture(one.c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (o.repeat) t.repeat.fromArray(o.repeat); t.anisotropy = 8; if (name === 'map') t.colorSpace = THREE.SRGBColorSpace; return [name, t]; }));
+}
+
+/** Words as a picture for a label, a print or an engraving (use it as bumpMap): { font, colour, background, width, align }. */
+function textPicture(THREE, text, options) {
+  const o = options || {}, canvas = document.createElement('canvas'), paper = canvas.getContext('2d'), w = (canvas.width = o.width || 1024), family = o.font || 'system-ui, sans-serif', lines = String(text).split('\n');
+  let px = 200;
+  paper.font = '600 ' + px + 'px ' + family;
+  px = Math.min(o.most || 400, (px * w * 0.92) / Math.max(1, ...lines.map((line) => paper.measureText(line).width)));
+  const h = (canvas.height = o.height || Math.ceil(px * 1.25 * lines.length));
+  if (o.background) { paper.fillStyle = o.background; paper.fillRect(0, 0, w, h); }
+  paper.font = '600 ' + px + 'px ' + family; paper.fillStyle = o.colour || '#ffffff'; paper.textBaseline = 'middle'; paper.textAlign = o.align || 'center';
+  const at = o.align === 'left' ? w * 0.04 : o.align === 'right' ? w * 0.96 : w / 2;
+  lines.forEach((line, i) => paper.fillText(line, at, h / 2 + (i - (lines.length - 1) / 2) * px * 1.25));
+  const made = new THREE.CanvasTexture(canvas);
+  made.colorSpace = THREE.SRGBColorSpace; made.anisotropy = 8; made.userData = { aspect: w / h };
+  return made;
+}
+
+/** Puts a picture on a model where anchorAt found it, wrapped round its shape. Needs DecalGeometry from three/addons/geometries/DecalGeometry.js. */
+function decal(THREE, DecalGeometry, root, anchor, picture, width) {
+  const place = placeAt(THREE, root, anchor), mesh = place && root.getObjectByName(anchor.part);
+  if (!mesh) return null;
+  const image = picture.image || {}, tall = width * ((image.height || 1) / (image.width || 1)), turn = new THREE.Euler().setFromQuaternion(place.quaternion);
+  const made = new THREE.Mesh(new DecalGeometry(mesh, place.position, turn, new THREE.Vector3(width, tall, Math.max(width, tall) / 2).multiplyScalar(place.scale)), new THREE.MeshStandardMaterial({ map: picture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 0.6 }));
+  // Its corners are in the space of the scene; hung on the part, it moves with it.
+  made.name = 'print on ' + anchor.part; made.applyMatrix4(mesh.matrixWorld.clone().invert()); mesh.add(made);
+  return made;
+}
+
+/**
+ * Pointing at, choosing and moving parts. options: { onHover(part, hit), onPick(part, hit), drag: true or a list of names, onDrag(part),
+ * mark: colour }. A turn of the camera never counts as a choice. Gives { pick(name), reset, dispose }.
+ */
+function picker(THREE, stage, root, options) {
+  const o = options || {}, ray = new THREE.Raycaster(), at = new THREE.Vector2(), canvas = stage.renderer.domElement, homes = new Map(), lit = new Map();
+  let over = null, chosen = null, down = null, held = null;
+  const partOf = (item) => { let up = item; while (up && up !== root && !up.name) up = up.parent; return up === root ? item : up; };
+  const look = (event) => { const box = canvas.getBoundingClientRect(); at.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2); ray.setFromCamera(at, stage.camera); const hit = ray.intersectObject(root, true).find((one) => { for (let up = one.object; up; up = up.parent) if (!up.visible) return false; return !!one.face; }); return hit ? { part: partOf(hit.object), hit } : null; };
+  // Each part is lit by a copy of its material: the same material may be on parts that were not chosen.
+  const light = (part, on) => { if (!part || !o.mark) return; part.traverse((item) => { if (!item.isMesh || Array.isArray(item.material)) return; if (on && !lit.has(item) && item.material.emissive) { const copy = item.material.clone(); copy.emissive.set(o.mark); copy.emissiveIntensity = 0.35; lit.set(item, item.material); item.material = copy; } else if (!on && lit.has(item)) { item.material.dispose(); item.material = lit.get(item); lit.delete(item); } }); stage.invalidate(); };
+  const choose = (part, hit) => { if (part !== chosen) { light(chosen, false); chosen = part; light(part, true); } if (o.onPick) o.onPick(part, hit || null); };
+  const mayMove = (part) => o.drag === true || (Array.isArray(o.drag) && o.drag.indexOf(part.name) >= 0);
+  const start = (event) => {
+    const found = look(event);
+    down = { x: event.clientX, y: event.clientY, found };
+    if (!found || !o.drag || !mayMove(found.part)) return;
+    const part = found.part, plane = new THREE.Plane().setFromNormalAndCoplanarPoint(stage.camera.getWorldDirection(new THREE.Vector3()).negate(), found.hit.point);
+    if (!homes.has(part)) homes.set(part, part.position.clone());
+    held = { part, plane, last: found.hit.point.clone() };
+    if (stage.controls) stage.controls.enabled = false;
+    canvas.setPointerCapture(event.pointerId);
+  };
+  const move = (event) => {
+    if (held) {
+      look(event);
+      const now = ray.ray.intersectPlane(held.plane, new THREE.Vector3());
+      if (!now) return;
+      const turn = new THREE.Matrix3().setFromMatrix4(held.part.parent.matrixWorld).invert();
+      held.part.position.add(now.clone().sub(held.last).applyMatrix3(turn)); held.last = now;
+      if (o.onDrag) o.onDrag(held.part);
+      stage.invalidate();
+      return;
+    }
+    if (event.pointerType === 'touch' || event.buttons) return;
+    const found = look(event), part = found ? found.part : null;
+    canvas.style.cursor = part ? 'pointer' : '';
+    if (part !== over) { over = part; if (o.onHover) o.onHover(part, found && found.hit); }
+  };
+  const end = (event) => { const was = down; down = null; if (held) { held = null; if (stage.controls) stage.controls.enabled = true; } if (was && event.type === 'pointerup' && Math.hypot(event.clientX - was.x, event.clientY - was.y) < 6) choose(was.found ? was.found.part : null, was.found && was.found.hit); };
+  const leave = () => { if (over && o.onHover) o.onHover(null, null); over = null; };
+  const events = { pointerdown: start, pointermove: move, pointerup: end, pointercancel: end, pointerleave: leave };
+  Object.keys(events).forEach((name) => canvas.addEventListener(name, events[name]));
+  return {
+    /** Chooses by name: for buttons beside the model, so that keyboards and screen readers can choose too. */
+    pick(name) { choose((name && root.getObjectByName(name)) || null); },
+    reset() { homes.forEach((home, part) => part.position.copy(home)); homes.clear(); stage.invalidate(); },
+    dispose() { light(chosen, false); Object.keys(events).forEach((name) => canvas.removeEventListener(name, events[name])); },
+  };
+}
+
+/** Brings the camera in from further round and away; ends in the view that fit gave. Still for people who asked for less motion. */
+function intro(THREE, stage, seconds, options) {
+  const o = options || {}, c = stage.camera, goal = c.position.clone(), aim = stage.controls ? stage.controls.target.clone() : new THREE.Vector3(), arm = new THREE.Spherical().setFromVector3(goal.clone().sub(aim));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+  let at = 0, over = false;
+  const stop = () => { over = true; }, canvas = stage.renderer.domElement;
+  canvas.addEventListener('pointerdown', stop, { once: true }); canvas.addEventListener('wheel', stop, { once: true, passive: true });
+  return new Promise((done) => stage.onFrame((step) => {
+    if (over) { done(); return false; }
+    at = Math.min(1, at + step / (seconds || 1.6));
+    const left = Math.pow(1 - at, 3);
+    c.position.setFromSpherical(new THREE.Spherical(arm.radius * (1 + left * (o.away || 0.6)), Math.max(0.05, arm.phi - left * (o.above || 0.25)), arm.theta - left * (o.round || 1.2))).add(aim); c.lookAt(aim);
+    if (at < 1) return true;
+    c.position.copy(goal); done(); return false;
+  }));
+}
+
+/** Turns an object slowly while nobody touches the scene. Gives a function that ends it. */
+function idleTurn(stage, object, speed, wait) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  let rest = 0, ended = false;
+  const canvas = stage.renderer.domElement, busy = () => { rest = wait === undefined ? 4 : wait; };
+  ['pointerdown', 'pointermove', 'wheel'].forEach((name) => canvas.addEventListener(name, busy, { passive: true }));
+  const off = stage.onFrame((step) => { if (ended) return false; if (rest > 0) rest -= step; else object.rotation.y += step * (speed || 0.25); return true; });
+  return () => { ended = true; off(); ['pointerdown', 'pointermove', 'wheel'].forEach((name) => canvas.removeEventListener(name, busy)); };
+}
+
+/** Plays the movements a model brought: const film = player(THREE, stage, gltf.scene, gltf.animations); film.play('Walk'). One movement flows into the next. */
+function player(THREE, stage, root, clips) {
+  const mixer = new THREE.AnimationMixer(root), actions = {};
+  clips.forEach((clip) => { actions[clip.name] = mixer.clipAction(clip); });
+  let now = null, off = null, speed = 1;
+  const run = () => { if (!off) off = stage.onFrame((step) => { mixer.update(step * speed); if (now && now.isRunning()) return true; off = null; return false; }); };
+  mixer.addEventListener('finished', () => stage.invalidate());
+  return {
+    names: Object.keys(actions),
+    /** options: { fade: seconds, speed, once }. */
+    play(name, options) {
+      const o = options || {}, next = actions[name];
+      if (!next) throw new Error('The model has no movement ' + name + '. It has: ' + (Object.keys(actions).join(', ') || 'none') + '.');
+      speed = o.speed || 1; next.reset(); next.setLoop(o.once ? THREE.LoopOnce : THREE.LoopRepeat, o.once ? 1 : Infinity); next.clampWhenFinished = !!o.once;
+      if (now && now !== next) next.crossFadeFrom(now, o.fade === undefined ? 0.3 : o.fade, false);
+      now = next; next.play(); run();
+    },
+    pause(on) { if (now) { now.paused = on !== false; if (!now.paused) run(); } },
+    speed(value) { speed = value; },
+    /** Shows one moment, for a slider or for scrolling. */
+    seek(name, seconds) { const one = actions[name]; if (!one) return; if (now !== one) { mixer.stopAllAction(); now = one; one.play(); } one.paused = true; one.time = Math.max(0, Math.min(one.getClip().duration, seconds)); mixer.update(0); stage.invalidate(); },
+    length: (name) => (actions[name] ? actions[name].getClip().duration : 0),
+    stop() { mixer.stopAllAction(); now = null; stage.invalidate(); },
+    dispose() { mixer.stopAllAction(); mixer.uncacheRoot(root); if (off) off(); },
+  };
+}
+
+/** A soft shadow under an object, drawn once from its real shape: far lighter than live shadows. Call its update() after the object changed. */
+function groundShadow(THREE, stage, object, options) {
+  const o = options || {}, n = o.size || 512, box = new THREE.Box3().setFromObject(object), size = box.getSize(new THREE.Vector3()), middle = box.getCenter(new THREE.Vector3()), wide = Math.max(size.x, size.z, 1e-6) * 1.8, tall = Math.max(size.y * (o.reach || 0.5), 1e-6);
+  const target = () => new THREE.WebGLRenderTarget(n, n), a = target(), b = target(), camera = new THREE.OrthographicCamera(-wide / 2, wide / 2, wide / 2, -wide / 2, 0, tall);
+  camera.position.set(middle.x, box.min.y, middle.z); camera.up.set(0, 0, 1); camera.lookAt(middle.x, box.min.y + 1, middle.z);
+  const depth = new THREE.MeshDepthMaterial(); depth.side = THREE.DoubleSide;
+  depth.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace(/gl_FragColor = vec4\( vec3\( 1\.0 - fragCoordZ \), opacity \);/, 'gl_FragColor = vec4( vec3( 0.0 ), 1.0 - fragCoordZ );'); };
+  const blur = new THREE.ShaderMaterial({ uniforms: { map: { value: null }, way: { value: new THREE.Vector2() } }, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D map; uniform vec2 way; varying vec2 v; void main() { float s = 0.0; float w = 0.0; for (int i = -8; i <= 8; i++) { float k = exp(-float(i * i) / 32.0); s += texture2D(map, v + way * float(i)).a * k; w += k; } gl_FragColor = vec4(0.0, 0.0, 0.0, s / w); }', depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blur), flat = new THREE.Scene(), plane = new THREE.Mesh(new THREE.PlaneGeometry(wide, wide), new THREE.MeshBasicMaterial({ map: a.texture, transparent: true, opacity: o.strength || 0.6, depthWrite: false, toneMapped: false }));
+  sheet.frustumCulled = false; flat.add(sheet);
+  // Seen from below, left and right are swapped; the plane lies face up and is turned to match.
+  plane.rotation.x = -Math.PI / 2; plane.scale.y = -1; plane.material.side = THREE.DoubleSide; plane.position.set(middle.x, box.min.y + size.y * 0.001, middle.z); plane.name = 'ground shadow'; plane.renderOrder = -1; plane.raycast = () => {};
+  stage.scene.add(plane);
+  const update = () => {
+    const r = stage.renderer, was = { target: r.getRenderTarget(), background: stage.scene.background, override: stage.scene.overrideMaterial, alpha: r.getClearAlpha(), clear: r.getClearColor(new THREE.Color()), environment: stage.scene.environment }, shown = [];
+    stage.scene.children.forEach((item) => { shown.push([item, item.visible]); let has = item === object; item.traverse((one) => { if (one === object) has = true; }); if (!has) item.visible = false; });
+    stage.scene.background = null; stage.scene.overrideMaterial = depth; r.setClearColor(0x000000, 0); r.setRenderTarget(a); r.clear(); r.render(stage.scene, camera);
+    stage.scene.overrideMaterial = was.override;
+    for (let i = 0; i < 2; i++) for (const [from, to, way] of [[a, b, [(o.soft || 1) / n, 0]], [b, a, [0, (o.soft || 1) / n]]]) { blur.uniforms.map.value = from.texture; blur.uniforms.way.value.fromArray(way).multiplyScalar(i ? 1 : 2.5); r.setRenderTarget(to); r.clear(); r.render(flat, camera); }
+    shown.forEach(([item, on]) => { item.visible = on; });
+    stage.scene.background = was.background; r.setRenderTarget(was.target); r.setClearColor(was.clear, was.alpha); stage.invalidate();
+  };
+  update();
+  return { plane, update, dispose() { plane.removeFromParent(); plane.geometry.dispose(); plane.material.dispose(); sheet.geometry.dispose(); blur.dispose(); depth.dispose(); a.dispose(); b.dispose(); stage.invalidate(); } };
+}
+
+/** Many copies of one shape in a single draw: places are [x, y, z] or { at, turn: [x, y, z], scale, colour }. */
+function many(THREE, geometry, material, places) {
+  const made = new THREE.InstancedMesh(geometry, material, places.length), one = new THREE.Object3D();
+  places.forEach((place, i) => { const p = Array.isArray(place) ? { at: place } : place; one.position.fromArray(p.at); one.rotation.set(0, 0, 0); if (p.turn) one.rotation.fromArray(p.turn); one.scale.setScalar(1); if (Array.isArray(p.scale)) one.scale.fromArray(p.scale); else if (p.scale) one.scale.setScalar(p.scale); one.updateMatrix(); made.setMatrixAt(i, one.matrix); if (p.colour) made.setColorAt(i, new THREE.Color(p.colour)); });
+  made.instanceMatrix.needsUpdate = true; made.computeBoundingSphere();
+  return made;
+}
+
+/** Saves what the person built as a .glb file. Lights, helpers, shadows and hidden parts stay out. Needs GLTFExporter from three/addons/exporters/GLTFExporter.js. */
+async function saveGlb(GLTFExporter, root, name) {
+  const hidden = [], copy = root.clone(true);
+  copy.traverse((item) => { if (item !== copy && (!item.visible || item.isLight || item.isCamera || item.name === 'ground shadow' || /Helper$|Controls/.test(item.type))) hidden.push(item); });
+  hidden.forEach((item) => item.removeFromParent());
+  const bytes = await new GLTFExporter().parseAsync(copy, { binary: true, onlyVisible: true }), blob = new Blob([bytes], { type: 'model/gltf-binary' });
+  if (name) { const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = name.replace(/\.glb$/i, '') + '.glb'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 10000); }
+  return blob;
+}
+
+/**
+ * What a configuration costs, line by line, in the smallest coin so no rounding is lost. catalogue.prices: { base: 19900,
+ * options: { wood: { oak: 0, walnut: 4500 } }, percent: { rush: { yes: 15 } } }. The shop's server must work it out again: a page can be changed.
+ */
+function priceOf(catalogue, choices, quantity) {
+  const p = catalogue.prices || {}, n = Math.max(1, Math.floor(quantity || 1)), has = (table, option, value) => table && Object.prototype.hasOwnProperty.call(table, option) && Object.prototype.hasOwnProperty.call(table[option], value), lines = [{ option: 'base', value: '', amount: p.base || 0 }];
+  Object.keys(choices).forEach((option) => { const value = choices[option]; if (has(p.options, option, value) && p.options[option][value]) lines.push({ option, value, amount: p.options[option][value] }); });
+  const sum = lines.reduce((all, line) => all + line.amount, 0);
+  Object.keys(choices).forEach((option) => { const value = choices[option]; if (has(p.percent, option, value) && p.percent[option][value]) lines.push({ option, value, amount: Math.round((sum * p.percent[option][value]) / 100) }); });
+  const each = lines.reduce((all, line) => all + line.amount, 0);
+  return { lines, each, quantity: n, total: each * n };
+}
+
+/** Undo and redo for anything that is plain data: const steps = history(choices); steps.push(next); steps.undo(). */
+function history(first, most) {
+  const copy = (value) => JSON.parse(JSON.stringify(value)), list = [copy(first)];
+  let at = 0;
+  return { get now() { return copy(list[at]); }, get canUndo() { return at > 0; }, get canRedo() { return at < list.length - 1; }, push(value) { if (JSON.stringify(value) === JSON.stringify(list[at])) return; list.splice(at + 1); list.push(copy(value)); if (list.length > (most || 100)) list.shift(); at = list.length - 1; }, undo() { if (at) at--; return copy(list[at]); }, redo() { if (at < list.length - 1) at++; return copy(list[at]); } };
 }
 `;
 
-export const XROGA_3D = { body: TOUCHING + STAGE, names: ['touching', 'partsOf', 'checkModel', 'mustBeWhole', 'openStage', 'release', 'explode', 'anchorAt', 'placeAt', 'saveChoices', 'readChoices'], global: 'xroga3d' } as const;
-export const XROGA_MOTION = { body: MOTION, names: ['timeline', 'onTick', 'splitText'], global: 'xrogaMotion' } as const;
+export const XROGA_3D = { body: TOUCHING + STAGE, names: ['touching', 'partsOf', 'checkModel', 'mustBeWhole', 'openStage', 'release', 'explode', 'anchorAt', 'placeAt', 'saveChoices', 'readChoices', 'studio', 'surface', 'repaint', 'grain', 'textPicture', 'decal', 'picker', 'intro', 'idleTurn', 'player', 'groundShadow', 'many', 'saveGlb', 'priceOf', 'history'], global: 'xroga3d' } as const;
+export { XROGA_MOTION } from './helpersMotion';

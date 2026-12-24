@@ -41,3 +41,23 @@ test('keys that cannot be mistaken for anything else are never sent to a model o
   for (const [name, value] of secrets) if (!pushOnly.has(name)) assert.equal(containsCredentialSecretText(`my key is ${value}`), true, name);
   for (const [name, value] of open) assert.equal(containsCredentialSecretText(`value ${value}`), false, name);
 });
+
+test('a key that is split, escaped or in base64 is found, and the code still reads when it is taken out', () => {
+  const key = samples.secret.stripeLive!.join('');
+  const ways = {
+    joined: `const k = '${key.slice(0, 5)}' + '${key.slice(5, 14)}' +\n  '${key.slice(14)}';`,
+    escaped: `const k = '${Array.from(key, (letter) => `\\x${letter.charCodeAt(0).toString(16)}`).join('')}';`,
+    entities: `<i data-k="${Array.from(key, (letter) => `&#${letter.charCodeAt(0)};`).join('')}">`,
+    base64: `const k = atob('${Buffer.from(key).toString('base64')}');`,
+    inside: `const k = JSON.parse(atob('${Buffer.from(JSON.stringify({ stripe: key })).toString('base64')}'));`,
+  };
+  for (const [name, content] of Object.entries(ways)) {
+    const files = [{ path: 'src/a.ts', content: `\n${content}\n` }], scan = scanProjectFiles(files);
+    assert.match(scan.findings[0]?.message ?? 'not found', /Stripe secret key, disguised, line 2/, name);
+    const clean = redactCriticalSecrets(files)[0]!.content;
+    assert.ok(!clean.includes(key.slice(14)), name);
+    assert.equal(scanProjectFiles([{ path: 'src/a.ts', content: clean }]).blocked, false, name);
+    if (name === 'joined') assert.equal(clean, `\nconst k = '[REDACTED_SECRET]';\n`);
+  }
+  assert.deepEqual(findSecrets(`const title = 'Hello ' + 'world'; const icon = 'data:image/png;base64,${'iVBORw0KGgo'.repeat(300)}'; const path = '/a/long/path/of/a/file/in/a/folder';`), []);
+});

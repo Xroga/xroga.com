@@ -2,7 +2,7 @@
 import type { BuildFiles, CheckResult } from './loop';
 
 export interface WantedPackage { kind: 'npm' | 'pypi'; name: string; wants: string; dev?: boolean }
-export interface PackageReport { problems: string[]; notes: string[]; checked: number; unchecked: string[] }
+export interface PackageReport { problems: string[]; notes: string[]; checked: number; nested?: number; unchecked: string[] }
 export type AskPackages = (packages: WantedPackage[], signal?: AbortSignal) => Promise<PackageReport>;
 
 const MOST = 150;
@@ -57,7 +57,7 @@ export function lookUpPackages(files: BuildFiles, base: BuildFiles | undefined, 
     const names = `${missed.slice(0, 6).join(', ')}${missed.length > 6 ? ` and ${missed.length - 6} more` : ''}`;
     return {
       failures: report?.problems ?? [],
-      checked: report?.checked ? [`Looked up ${report.checked} ${report.checked === 1 ? 'package' : 'packages'} for known security problems`] : [],
+      checked: report?.checked ? [`Looked up ${report.checked} ${report.checked === 1 ? 'package' : 'packages'}${report.nested ? ` and the ${report.nested} behind ${report.checked === 1 ? 'it' : 'them'}` : ''} for known security problems`] : [],
       unchecked: [...(report?.notes ?? []), ...(missed.length ? [`Known security problems could not be looked up for: ${names}`] : [])],
     };
   };

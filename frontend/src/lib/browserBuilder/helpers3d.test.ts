@@ -35,6 +35,20 @@ test('a saved configuration names what the shop no longer has', () => {
   assert.deepEqual(readChoices(encodeURIComponent('{"r":1,"c":{"constructor":"x"}}'), { revision: 1, options: {} }).choices, {});
 });
 
+test('a link leaves out what is as usual, a price is worked out line by line, and steps can be undone', () => {
+  const { saveChoices, readChoices, priceOf, history } = load(XROGA_3D), catalogue = { revision: 1, options: { wood: ['oak', 'walnut'], rush: ['yes', 'no'] }, defaults: { wood: 'oak', rush: 'no' }, prices: { base: 19_900, options: { wood: { walnut: 4_500 } }, percent: { rush: { yes: 15 } } } };
+  const link = saveChoices({ wood: 'walnut', rush: 'no' }, catalogue);
+  assert.doesNotMatch(link, /rush/);
+  assert.deepEqual(readChoices(link, catalogue).choices, { wood: 'walnut', rush: 'no' });
+  const cost = priceOf(catalogue, { wood: 'walnut', rush: 'yes', constructor: 'x' }, 2);
+  assert.deepEqual([cost.lines.map((line: { amount: number }) => line.amount), cost.each, cost.total], [[19_900, 4_500, 3_660], 28_060, 56_120]);
+  const steps = history({ a: 1 });
+  steps.push({ a: 2 }); steps.push({ a: 2 }); steps.push({ a: 3 });
+  assert.deepEqual([steps.undo(), steps.undo(), steps.canUndo, steps.redo()], [{ a: 2 }, { a: 1 }, false, { a: 2 }]);
+  steps.push({ a: 9 });
+  assert.deepEqual([steps.canRedo, steps.now], [false, { a: 9 }]);
+});
+
 test('a timeline shows the same picture at the same second, whatever came before', async () => {
   const { timeline } = load(XROGA_MOTION), it = { x: 0, deep: { y: 5 } };
   const line = timeline([{ target: it, to: { x: 10 }, for: 1, ease: 'linear' }, { target: it, at: 1, to: { x: 0, 'deep.y': 7 }, for: 1, ease: 'linear' }]);

@@ -1,0 +1,3 @@
+draco_decoder.js is the glTF build of Google's Draco 3D data compression decoder (https://github.com/google/draco), unchanged.
+Copyright The Draco Authors. Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+It is loaded only when an attached 3D model is compressed with Draco.

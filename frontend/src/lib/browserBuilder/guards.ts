@@ -5,6 +5,7 @@
 import { mergesVariants, pretending } from './pretending';
 import type { BuildFiles } from './loop';
 import { wrongModelNames } from '../model3d/modelModule';
+import { newWeakSpots } from '../../../../backend/src/ai/weakSpots';
 
 /** The server's list is backend/src/security/secretRules.ts; secretSamples.json beside it holds both to the same samples. */
 const SECRETS = new RegExp('(?<![A-Za-z0-9_])(?:' + [
@@ -23,8 +24,21 @@ const JWT = /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g;
 const adminKey = (token: string) => {
   try { const said = atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')); return said.includes('"service_role"') && !said.includes('"supabase-demo"'); } catch { return false; }
 };
-const secretsIn = (body: string) => [...(body.match(SECRETS) ?? []), ...(body.match(JWT) ?? []).filter(adminKey),
+const openSecrets = (body: string) => [...(body.match(SECRETS) ?? []), ...(body.match(JWT) ?? []).filter(adminKey),
   ...(body.includes('://') ? Array.from(body.matchAll(DATABASE_URL)).filter((match) => !openAddress(match[1]!, match[2]!)).map((match) => match[0]) : [])];
+
+/** What a disguised piece of code says when it runs: pieces joined with +, characters written as escapes, or base64. */
+const JOINED = /(["'`])[^"'`\n]{1,300}\1(?:\s*\+\s*(["'`])[^"'`\n]{1,300}\2){1,40}/g;
+const ESCAPED = /(?:\\x[0-9a-f]{2}|\\u[0-9a-f]{4}|\\u\{[0-9a-f]{1,6}\}|&#x[0-9a-f]{1,6};|&#\d{1,7};){8,}/gi;
+const ENCODED = /(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/_-]{24,4000}={0,2}(?![A-Za-z0-9+/=_-])/g;
+const plainOf = (text: string) => text.replace(/\\x([0-9a-f]{2})|\\u\{?([0-9a-f]{1,6})\}?|&#x([0-9a-f]{1,6});|&#(\d{1,7});/gi, (_, a, b, c, d) => { const code = d ? Number(d) : Number.parseInt(a ?? b ?? c, 16); return code < 0x11_0000 ? String.fromCodePoint(code) : ''; });
+const decoded = (text: string) => { try { const said = atob(text.replace(/-/g, '+').replace(/_/g, '/')); return /^[\t\n\r -~]+$/.test(said) ? said : ''; } catch { return ''; } };
+/** Keys as they are, and keys that only show when the code runs. */
+function secretsIn(body: string): string[] {
+  const pieces = [...(/["'`]\s*\+\s*["'`]/.test(body) ? Array.from(body.matchAll(JOINED), (match) => Array.from(match[0].matchAll(/(["'`])([^"'`\n]*)\1/g), (part) => part[2]).join('')) : []),
+    ...(/\\[xu]|&#/.test(body) ? (body.match(ESCAPED) ?? []).map(plainOf) : []), ...(body.match(ENCODED) ?? []).map(decoded)].filter((says) => says.length >= 16);
+  return [...openSecrets(body), ...pieces.flatMap(openSecrets)];
+}
 
 /** Files that hold a real secret key, so they are not sent to a repository. */
 export const filesWithSecrets = (files: BuildFiles): string[] => Object.keys(files).filter((name) => secretsIn(files[name]!).length > 0);
@@ -150,7 +164,7 @@ export function dataWarnings(files: BuildFiles, base: BuildFiles = {}): string[]
 }
 
 export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string[] {
-  const problems: string[] = [...missingRouter(files), ...missingExports(files, base), ...wrongModelNames(files, base)];
+  const problems: string[] = [...missingRouter(files), ...missingExports(files, base), ...wrongModelNames(files, base), ...newWeakSpots(files, base)];
   for (const [name, body] of Object.entries(files)) {
     if (body === base[name]) continue;
     if (/\.json$/i.test(name) && !/(^|\/)(tsconfig|jsconfig)[^/]*\.json$|(^|\/)\.vscode\//i.test(name)) {

@@ -7,7 +7,9 @@ import { touching, type Touching } from './touching';
 export interface ModelPart { name: string; loaded: string; triangles: number; materials: string[]; size?: [number, number, number] }
 export interface ModelInfo {
   file: string;
-  kind: 'glb' | 'gltf' | 'stl' | 'obj';
+  kind: 'glb' | 'gltf' | 'stl' | 'obj' | 'ply' | '3mf';
+  /** The compression its shapes came in, when they were unpacked to be measured. */
+  unpacked?: string;
   parts: ModelPart[];
   /** Every name code can ask a loaded model for, parts with no shape of their own included. */
   names: string[];
@@ -26,14 +28,14 @@ export interface ModelInfo {
 }
 
 /** Any object of a glTF file. A file may hold anything, so all but the nested objects is unknown until it is looked at. */
-interface Json {
+export interface Json {
   [key: string]: unknown;
-  asset?: { version?: unknown };
+  asset?: { version?: unknown; generator?: string };
   buffers?: Json[];
   max?: number[];
   attributes?: Record<string, unknown>;
   sparse?: Record<'count', unknown> & Partial<Record<'indices' | 'values', Json>>;
-  pbrMetallicRoughness?: { baseColorFactor?: number[]; baseColorTexture?: unknown };
+  pbrMetallicRoughness?: { baseColorFactor?: number[]; baseColorTexture?: unknown; metallicFactor?: number; roughnessFactor?: number };
 }
 interface Geometry { name: string; positions: Float32Array; index?: Uint32Array }
 
@@ -66,7 +68,7 @@ export function openGlb(bytes: Uint8Array): { json: Json; binary?: Uint8Array; s
   return { json, binary, short: Math.max(0, said - bytes.length) };
 }
 
-function dataUri(uri: string): Uint8Array | undefined {
+export function dataUri(uri: string): Uint8Array | undefined {
   const found = /^data:[^,]*;base64,/.exec(uri);
   if (!found) return undefined;
   const text = atob(uri.slice(found[0].length)), out = new Uint8Array(text.length);
@@ -223,7 +225,7 @@ function sizeOf(p: Float32Array): [number, number, number] {
   return [high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!];
 }
 
-function readStl(bytes: Uint8Array): Geometry[] {
+export function readStl(bytes: Uint8Array): Geometry[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), count = bytes.length >= 84 ? view.getUint32(80, true) : 0;
   if (count && bytes.length >= 84 + count * 50) {
     const positions = new Float32Array(count * 9);
@@ -238,7 +240,7 @@ function readStl(bytes: Uint8Array): Geometry[] {
   });
 }
 
-function readObj(text: string): Geometry[] {
+export function readObj(text: string): Geometry[] {
   const corners: number[] = [], parts = new Map<string, number[]>();
   let name = 'model';
   for (const line of text.split(/\r?\n/)) {
@@ -298,9 +300,10 @@ const some = (names: readonly string[], most = 12) => names.slice(0, most).map((
 
 /** What was found, as evidence for the answer: facts, and what each one means and does not mean. */
 export function describeModel(info: ModelInfo): string {
-  const metres = info.kind === 'glb' || info.kind === 'gltf', long = (value: number) => (metres ? amount(value) : `${+value.toFixed(3)} units`);
+  const metres = /^(?:glb|gltf|3mf)$/.test(info.kind), long = (value: number) => (metres ? amount(value) : `${+value.toFixed(3)} units`);
   const lines = [`3D model ${info.file}, read and measured on the person’s own computer.`,
     `${info.parts.length} ${info.parts.length === 1 ? 'part' : 'parts'}, ${info.triangles.toLocaleString('en')} triangles${info.size ? `, ${info.size.map(long).join(' × ')} (width × ${info.kind === 'stl' ? 'depth × height' : 'height × depth'})` : ''}.`];
+  if (info.unpacked) lines.push(`Its shapes came compressed (${info.unpacked}) and were unpacked, so these are the real ones.`);
   if (info.problems.length) lines.push('Problems with the file:', ...info.problems.map((item) => `- ${item}`));
   const joined = info.joined;
   if (joined) {
