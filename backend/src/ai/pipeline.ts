@@ -25,7 +25,10 @@ import { assessBlackHoleComplexity } from './black-hole/complexity.js';
 import { MODELS, type ModelId } from './models.js';
 import { publicCompletionState } from './completionDiagnostics.js';
 import { NATIVE_UI_FORMAT } from './nativeOpenUi.js';
-import { mediaSkillFor } from './videoInspectionSkill.js';
+import { makeFilesRule, mediaSkillFor } from './videoInspectionSkill.js';
+import { serviceNotes } from './serviceCatalog.js';
+import { askedSkillNotes } from './skillLibrary.js';
+import { asksForPapers, keptPaperRule, paperSkillFor } from './paperSkill.js';
 import { nativeDocumentDelivery, nativeDocumentPrompt, nativeDocumentRequiresAttachment, nativeDocumentRequiresPriorAnswer, plannedNativeDocument, requestedNativeDocumentFormat, type NativeDocumentFormat } from './nativeDocumentDownload.js';
 import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
 import { presentPublicResearchAnswer } from './researchAnswer.js';
@@ -1061,7 +1064,7 @@ async function answerChat(
 ): Promise<ChatPipelineResult> {
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
   const readerText = readerInstruction(opts.reader);
-  const readerHint = [readerText, await opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), keptDataRule(opts.history)]
+  const readerHint = [readerText, await opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), keptDataRule(opts.history), keptPaperRule(opts.history, opts.attachments), opts.workspaceSearch?.prompt ? makeFilesRule(opts.reader, opts.attachments) : '']
     .filter(Boolean).map(rule => '\n\n' + rule).join('');
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'
@@ -1088,7 +1091,7 @@ async function answerChat(
     const attachmentSystem = prepared.hasImages ? VISION_SYSTEM : DOC_SYSTEM;
     const attachmentPlan = native ? prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations).plan : [];
     const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
-    const videoInstruction = mediaSkillFor(opts.attachments);
+    const videoInstruction = mediaSkillFor(opts.attachments) + paperSkillFor(opts.attachments);
     const system = (native ? attachmentSystem + '\n\n' + nativeWrittenPrompt(false)
       + downloadInstruction : attachmentSystem) + videoInstruction + (prepared.data ? DATA_RULES : '') + readerHint;
 
@@ -1155,7 +1158,7 @@ async function answerChat(
       ? quoteSources([...prepared.documents.map(document => document.text), opts.prompt, ...(opts.history ?? []).map(message => message.content)], prepared.data?.tables) : undefined;
     const quoted = sources ? honestQuotes(written, sources).answer : written;
     const response = resolvePictureBlocks(quoted, []);
-    const delivery = answer && nativeDocumentDelivery(requestedDownload, missingDownloadSource, opts.prompt, response, answer.completion);
+    const delivery = answer && !asksForPapers(response) && nativeDocumentDelivery(requestedDownload, missingDownloadSource, opts.prompt, response, answer.completion);
     if (native) opts.onDelta?.(response);
     return {
       ...answer,
@@ -1331,6 +1334,8 @@ async function answerChat(
   const mayReadPages = native && !directPublicLookup && !opts.approvedResearch && !opts.projectEvidence && !searchWithFiles
     && Boolean(opts.workspaceSearch?.prompt) && process.env.XROGA_PAGE_READING !== '0' && process.env.NODE_ENV !== 'test';
   const pageRead = sharedPageRead(opts.workspaceSearch?.signal);
+  // A published skill the person names is read beside the pages; without one nothing is fetched.
+  const skillReady = native && !directPublicLookup && process.env.NODE_ENV !== 'test' ? askedSkillNotes(opts.workspaceSearch?.prompt ?? '') : Promise.resolve('');
   const pageNotesReady = mayReadPages
     ? readPageNotes(opts.workspaceSearch!.prompt!, publicWebRetrieved ? sources.map(source => source.url) : [], pageRead, opts.workspaceSearch?.signal,
       [opts.goalContract?.publicWebQuery, ...(opts.goalContract?.publicWebQueries ?? [])].filter((query): query is string => Boolean(query))).catch(() => '')
@@ -1400,13 +1405,16 @@ async function answerChat(
   const mayKeepLook = native && Boolean(opts.workspaceSearch?.prompt) && !publicWebRetrieved && !researchBlock
     && !opts.projectEvidence && !opts.approvedResearch && !searchWithFiles && process.env.NODE_ENV !== 'test';
   const pageNotes = await pageNotesReady;
+  const skillNotes = await skillReady;
   // A question about building software gets the same working rules the builder follows.
   const workingRules = native && !directPublicLookup && opts.workspaceSearch?.prompt ? answerSkillGuidance(opts.workspaceSearch.prompt) : '';
+  // How a service the question names is called, when the question is about building with it.
+  const serviceText = workingRules ? serviceNotes(opts.workspaceSearch!.prompt!) : '';
   const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
     + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
     + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes))
-    + (workingRules && '\n\n' + workingRules);
+    + (workingRules && '\n\n' + workingRules) + (serviceText && '\n\n' + serviceText) + (skillNotes && '\n\n' + withoutCredentialLines(skillNotes));
   const nativeAnswerBudget = directPublicLookup
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);

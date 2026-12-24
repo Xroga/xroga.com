@@ -188,6 +188,15 @@ describe('semantic request dispatch', () => {
     ]) assert.equal(enforceExplicitPublicResearchControls(plan, prompt).dispatch, 'blocked');
   });
 
+  it('lets research end in something written, and text be changed in the answer', () => {
+    const plan = { goalContract: goal(), dispatch: 'chat' as const, capabilityIds: ['conversation.respond', 'research.public-web'], rationale: '', blockers: [], usage: {} as never };
+    const reasons = enforceExplicitPublicResearchControls(plan, 'Search the web for visa rules and create a checklist for my family').blockers.join(' ');
+    assert.doesNotMatch(reasons, /connected-app action/);
+    assert.equal(dispatchForGoal(goal({ semanticIntent: 'MODIFY' }), ['conversation.respond', 'attachment.analyze']), 'chat');
+    assert.equal(dispatchForGoal(goal({ semanticIntent: 'MODIFY' }), ['business.read']), 'blocked');
+    assert.equal(dispatchForGoal(goal({ semanticIntent: 'MODIFY', projectContext: { repo: 'a/b', branch: 'main' } as never }), ['conversation.respond']), 'blocked');
+  });
+
   it('treats a requested inline chart or table as part of the public answer', () => {
     const originalKey = process.env.DEEPSEEK_WEBSEARCH_FETCH_API;
     process.env.DEEPSEEK_WEBSEARCH_FETCH_API = 'test-key';

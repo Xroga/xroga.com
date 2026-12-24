@@ -74,6 +74,26 @@ Studied and left out, on purpose: 69 wants a separate check of every result agai
 Builder had such a step until `f02fb2490`, where the owner's rule for speed removed it ("drop second passes"). Its server
 side is still there. 79's input checks and 80's step caches work on models Xroga does not run.
 
+## Where each ability can be used, 2026-12-24
+
+Checked in the code. "Handover" means `docs/xroga/handover/BATCH4-COMPUTER-AGENT.md`: ready to be connected, not connected. The computer
+agent's code belongs to another developer and was not changed.
+
+| Ability (entries) | Chat | Builder | Computer agent | How it was tested | Missing |
+|---|---|---|---|---|---|
+| Work on the person's own PDFs: join, split, reorder, turn, crop, number, stamp, sign with a picture, fill in, black out, shrink, change paper size, pages as pictures (65–67) | **New.** Attach and ask; the file appears under the answer and can be worked on again | **New.** `xroga-documents`, the same engine | Handover: function to call | 17 tests on real PDFs, 23 checks in Chromium, an app in the real Builder preview | A signed-in chat with the real model; certified digital signatures; opening locked files |
+| Tables and words out of PDFs as Excel, CSV, Word, Markdown (66, 67) | **New** | **New** (rows and words) | Handover | Same tests: empty cells, tables over two pages, numbers, no formulas | Tables on scans are read by the model, not by the engine; merged cells are not rebuilt |
+| Read long documents with pages, headings, tables, references, scanned pages (65–67) | Yes | Yes | No: its own `read` and `ocr` | Earlier passes | Recognition for thousands of scans needs a program on the computer: playbook in the handover, not tried |
+| Research that looks for what is still missing (63, 64) | Yes | Through its lookups | No | Earlier passes | Checking references against Crossref |
+| Rename, rewrite and safe removal across a project (61, 62) | Sent to Builder | Yes | No: playbook with ast-grep, not tried | Earlier passes | Languages without a reader here |
+| Steps that survive a restart, approvals, schedules, drawn flows (68–77) | An answer is rejoined after a lost connection | `xroga-flow` in built apps | Its own scheduled jobs | Earlier passes | Reminders or repeating work made from a chat sentence: belongs to `businessAutomations` (connected-apps session), no second scheduler was built. Builds that go on with every device closed need a decision |
+| Pictures, sound and video made in steps (78–80) | Batch 5 owns making and editing media in chat | `xroga-media` in built apps | Playbook for ComfyUI on the person's graphics card, not tried | Earlier passes | New filmed scenes from a description: a strong graphics card or a paid service |
+
+The document engine is one file, `frontend/src/lib/papers/engine.js`. `scripts/xroga/write-paper-helper.mjs` copies it for built apps and a test
+fails when the two differ. It is loaded only when a message with a PDF asks for such work; other answers carry nothing new and stream as
+before. The files are changed on the person's device. A blacked-out page becomes a picture, and the result is read again before it is given.
+pdf-lib and pdf.js were installed already; no package and no donor code was added.
+
 ## What was read
 
 Code, in part, unless it says otherwise. What is not named here was not opened.

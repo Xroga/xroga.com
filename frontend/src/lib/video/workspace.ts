@@ -87,9 +87,9 @@ export async function videoAttachments(entries: readonly VideoEntry[], otherFile
 }
 
 /** For a follow-up that is about an earlier video: its evidence again, without listing it as a new file. */
-export async function followUpVideoAttachments(videoIds: readonly string[], message: string, signal?: AbortSignal): Promise<ChatAttachment[]> {
+export async function followUpVideoAttachments(videoIds: readonly string[], message: string, signal?: AbortSignal, asked = false): Promise<ChatAttachment[]> {
   const entries = videoIds.flatMap(id => videoSession.find(id) ?? []);
-  if (!videoIds.length || !mentionsVideo(message)) return [];
+  if (!videoIds.length || (!asked && !mentionsVideo(message))) return [];
   if (!entries.length) {
     // The page was reloaded, so the videos are gone from this computer's memory: say so rather than answer from recollection.
     const note = textAttachment('video note.txt', 'The videos attached earlier are no longer open on this page and cannot be watched again. If this question needs anything not already said in the conversation, ask the user to attach the video again. Do not guess what it shows.');
@@ -191,6 +191,18 @@ export function newMediaAttachments(message: string): ChatAttachment[] {
   const list = textAttachment(PICTURE_INDEX_NAME, pictureIndex([]));
   showCards(list, []);
   return [list];
+}
+
+/** What an answer gets when it asks for the file tools: the media of this message, else of the conversation, else an empty list to make something new from. */
+export async function fileTools(sent: readonly ChatAttachment[], before: ReadonlyArray<{ videoId?: string; pictureId?: string }>, message: string, signal?: AbortSignal): Promise<ChatAttachment[]> {
+  const ids = (list: ReadonlyArray<string | undefined>) => [...new Set(list.flatMap(id => id ?? []))];
+  const own = sent.flatMap(one => cardsFor(one) ?? []), pictures = own.flatMap(card => card.pictureId ? [{ id: card.pictureId, name: card.name }] : []);
+  let list: ChatAttachment[];
+  if (pictures.length) list = [textAttachment(PICTURE_INDEX_NAME, pictureIndex(pictures))];
+  else list = [...await followUpVideoAttachments(ids(before.map(one => one.videoId)), message, signal, true), ...await pictureAttachments([], [], ids(before.map(one => one.pictureId)), message, true)];
+  if (!list.length) list = [textAttachment(PICTURE_INDEX_NAME, pictureIndex([]))];
+  for (const one of list) if (!cardsFor(one)) showCards(one, []);
+  return list;
 }
 
 /**

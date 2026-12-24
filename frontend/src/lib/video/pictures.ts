@@ -14,6 +14,9 @@ export function keepPicture(file: File): string {
 }
 export const keptPicture = (id: string): File | undefined => pictures.get(id);
 
+/** An answer that needs a real file asks for the tools with this, whatever the language or wording of the request. */
+export const FILES_MARK = '[[make-files]]';
+
 /** The words of a request to change a picture. Without one, no editing instructions travel with it. */
 export function wantsPictureEdit(message: string): boolean {
   return /\b(?:edit|crop|resiz\w*|cut ?out|background|bg|transparent|blur\w*|hide|censor\w*|watermark|logo|caption|write|add|put|place|remove|erase|convert|compress\w*|png|jpe?g|webp|gif|mp4|video|slideshow|square|portrait|landscape|vertical|\d+:\d+|\d+ ?[x×] ?\d+|outlines?|line ?art|sketch|colou?ring|merge|combine|collage|rotate|flip|bigger|smaller|bright\w*|dark\w*|contrast|sharp\w*|enhance\w*|improve|denoise|warmer|cooler|sepia|black and white|gr[ae]y ?scale|scan\w*|straighten\w*|flatten|cartoon|painting|filter|retouch\w*|clean ?up|panorama|stitch|join|animate|poster|thumbnail|banner|mask|edges)\b|बैकग्राउंड|हटा|क्रॉप|काट|धुंधला|بیک ?گراؤنڈ|ہٹا|کراپ|خلفية|قص|背景|裁剪|抠图|fondo|recort|fond|détour|hintergrund|zuschneid/iu.test(message);

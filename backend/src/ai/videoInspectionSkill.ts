@@ -71,5 +71,14 @@ export function mediaSkillFor(attachments: ReadonlyArray<{ name?: unknown }> | u
   const video = hasVideoIndex(attachments);
   return (video ? videoInspectionSkill : '') + (video || attachments?.some(item => item?.name === PICTURE_INDEX_NAME) ? mediaEditingSkill : '');
 }
+/**
+ * No list of words decides who may have a file made. Every signed-in answer knows it can be done here, in one sentence, and asks
+ * for the full instructions only when this request needs them.
+ */
+const makes = (reader: unknown, attachments?: ReadonlyArray<{ name?: unknown }>) => Boolean(reader && typeof reader === 'object' && (reader as { files?: unknown }).files === true) && !mediaSkillFor(attachments);
+export const makeFilesRule = (reader: unknown, attachments?: ReadonlyArray<{ name?: unknown }>): string => (makes(reader, attachments)
+  ? 'Xroga can make and change real video, GIF, picture and sound files on this device: from words alone, from what is attached, or from the pictures and videos of this conversation. When what the person wants is such a file and not words about it, or not an app or code, reply with exactly [[make-files]] and nothing else, and Xroga gives you the tools. Never say such a file cannot be made here, and never mention this mark.' : '');
+export const makeFilesPlanning = (reader: unknown, attachments?: ReadonlyArray<{ name?: unknown }>): string => (makes(reader, attachments)
+  ? '\n\nXroga can make and change video, GIF, picture and sound files inside the ordinary answer, from words alone or from attached and earlier media. A request for such a file is conversation.respond with semanticIntent ANSWER and no blockers.' : '');
 /** Said to the planner only when such media is attached. */
 export const MEDIA_PLANNING = 'The attached video or picture index means Xroga can inspect the attached media and make edited files from it (trim, join, crop, captions, text, blur, colours, background removal, counting movement, sound, other formats), or make a short video, title card or tune from words when nothing else is attached, inside the ordinary answer. For any such request choose conversation.respond with attachment.analyze and semanticIntent ANSWER, with no blockers. Choose software.implement only when the person wants an app, a website or code.';
