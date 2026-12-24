@@ -677,6 +677,7 @@ export function whyUnusable(text: string): 'empty' | 'headless' | 'summary' | 'u
   if (unreadable(text)) return 'unreadable';
   const parts = objects(text);
   if (INVENTED.test(outside(text, parts))) return 'invented';
+  if (cutCall(text, parts)) return 'nameless';
   if (headless(outside(text, parts))) return 'headless';
   if (summary(outside(text, parts))) return 'summary';
   if (nameless(text, parts)) return 'nameless';
@@ -747,6 +748,20 @@ function withNames(parts: string[]): string | undefined {
   return calls.join('\n');
 }
 
+/**
+ * A reply that opens with the bare details of a call and has more after them. On 2026-12-24 the names of two calls were lost on the way:
+ * `{"path": ..., "text": ...}}cd ...; python make.py` was shown as the finished answer, just when a wrong workbook was being put right.
+ * A bracket too many right behind the details says a call was around them, so a call whose tool is certain is carried out as it is;
+ * what is left of the next one is not guessed at. Without that bracket it may be an example, and the model is asked.
+ */
+function cutCall(text: string, parts: string[]): { call?: string } | undefined {
+  const [first] = parts, from = text.trimStart();
+  if (!first || !from.startsWith(first) || ACTION.test(first) || !says(outside(text, parts))) return undefined;
+  const call = withNames([first]);
+  if (/^\s*}/.test(from.slice(first.length))) return call ? { call } : {};
+  return call ? {} : undefined;
+}
+
 /** What to tell the model when its reply could not be used, so the second try is not the same mistake again. */
 export function computerStepCorrection(finishReason: string | null | undefined, text: string): { content: string } | undefined {
   if (finishReason === 'length') return { content: 'Your reply was cut off at the length limit, so nothing happened. Reply with one smaller JSON object. Write a long file in parts: the first with write, each next part with write and "append": true.' };
@@ -809,7 +824,10 @@ export function readComputerStep(text: string): ComputerReply | undefined {
   if (text.includes('<｜DSML｜')) return readMarkupCall(text);
   const parts = objects(text);
   if (isMarkup(outside(text, parts)) || (/^\s*</.test(text) && isMarkup(text))) return readMarkupCall(text);
-  if (INVENTED.test(outside(text, parts)) || headless(outside(text, parts)) || summary(outside(text, parts))) return undefined;
+  if (INVENTED.test(outside(text, parts))) return undefined;
+  const cut = cutCall(text, parts);
+  if (cut) return cut.call ? readComputerStep(cut.call) : undefined;
+  if (headless(outside(text, parts)) || summary(outside(text, parts))) return undefined;
   if (nameless(text, parts)) { const calls = withNames(parts); return calls ? readComputerStep(calls) : undefined; }
   // Words with a bracket in them, or data that is no action, are an answer like any other.
   if (!parts.some(part => ACTION.test(part) || /"(?:workspace|each)"\s*:/.test(part))) return text.trim() ? { done: text.trim() } : undefined;

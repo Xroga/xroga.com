@@ -743,3 +743,22 @@ test('a group of steps that goes round with the same results is noticed, whateve
   const wait: any = { tool: 'output', args: { id: 3 }, result: '{"running":true}' };
   assert.equal(stuckNote([wait, wait, wait, wait]), undefined, 'waiting is not going round');
 });
+
+test('a call that lost its name is carried out though the rest of the next one hangs on it, and is never shown as the answer', async () => {
+  const { readComputerStep: read, whyUnusable } = await import('./computerStep.js');
+  const file = { path: 'C:\\r\\make_budget.py', text: 'import openpyxl\nprint("Saved", {"a": 1})\n' };
+  // As it arrived on 2026-12-24: the end of a reply of two calls, with the names and tags of both lost on the way.
+  const got = read(`${JSON.stringify(file)}}cd C:\\r; python make_budget.pyC:\\r`) as any;
+  assert.equal(got?.tool, 'write');
+  assert.deepEqual(got.args, file);
+  assert.equal(got.next, undefined, 'what is left of the next call is not guessed at');
+  // Without the bracket too many it might be an example: nothing is done, and the model is asked.
+  const example = '{"command": "Remove-Item x"} deletes the file.';
+  assert.equal(read(example), undefined);
+  assert.equal(whyUnusable(example), 'nameless');
+  // Details that fit two tools are not guessed at either.
+  assert.equal(read('{"path": "a.txt", "to": "b.txt"}}cd x'), undefined);
+  assert.equal(whyUnusable('{"path": "a.txt", "to": "b.txt"}}cd x'), 'nameless');
+  for (const answer of ['The settings are {"path": "a", "text": "b"} as you asked.', '{"name": "Anna", "age": 3} is the record.', 'Done: see [the file](C:\\r\\a.xlsx).'])
+    assert.deepEqual(read(answer), { done: answer });
+});
