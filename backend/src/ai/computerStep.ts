@@ -35,6 +35,8 @@ export const computerStepSchema = z.object({
   }).strict()).max(25).optional(),
   /** Where the time of this task went so far, in milliseconds, for the server's log. Numbers only. */
   clock: z.object({ total: z.number().nonnegative(), model: z.number().nonnegative(), tools: z.number().nonnegative(), person: z.number().nonnegative(), steps: z.number().int().nonnegative(), asks: z.number().int().nonnegative(), ready: z.number().nonnegative().optional() }).strict().optional(),
+  /** How often the answer to this very step was lost on the way (an error or silence of the service, not a bad answer). */
+  broken: z.number().int().nonnegative().optional(),
   turns: z.array(z.object({ tool: z.enum(COMPUTER_TOOLS), args: z.record(z.unknown()), result: z.string().max(60_000) }).strict()).max(400),
 }).strict();
 export type ComputerStep = z.infer<typeof computerStepSchema>;
@@ -398,6 +400,9 @@ export function stuckNote(turns: ComputerStep['turns']): string | undefined {
  * high for 20 minutes after its two failures were put right, at 45 to 290 seconds a correction instead of 10 to 14.
  */
 export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
+  // Thinking replies were lost four times in a row on 2026-12-24 while quick ones arrived: after two, this one step is asked quickly, so
+  // the task goes on. The next step thinks again when it should.
+  if ((step.broken ?? 0) >= 2) return 'none';
   const failed = step.turns.map(turn => FAILED.test(turn.result));
   const target = (turn: ComputerStep['turns'][number]) => { const at = turn.args.command ?? turn.args.path ?? turn.args.window; return typeof at === 'string' ? `${turn.tool} ${at}` : ''; };
   const works = (index: number) => { const own = target(step.turns[index]!); return own !== '' && step.turns.some((turn, later) => later > index && !failed[later] && target(turn) === own && !measuredOpen(turn.result).some(([, open]) => open > 0)); };

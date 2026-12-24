@@ -61,6 +61,9 @@ test('a correction followed by nothing but new tests has missed: the agent think
   assert.equal(effort(fix, look, look, look), 'high');
   assert.equal(effort(fix, wait, wait, wait, wait), 'none');
   assert.equal(stuckNote([wait, wait, wait]), undefined);
+  // Two thinking answers lost on the way: this one step is asked quickly.
+  assert.equal(computerStepEffort({ ...base, broken: 1, turns: [fix, look, look, look] }), 'high');
+  assert.equal(computerStepEffort({ ...base, broken: 2, turns: [fix, look, look, look] }), 'none');
   // A new correction starts afresh; making something, or looking at its picture, is not testing.
   assert.equal(effort(fix, probe('a'), probe('b'), probe('c'), fix), 'none');
   assert.equal(effort(probe('a'), probe('b'), probe('c'), probe('d')), 'none');

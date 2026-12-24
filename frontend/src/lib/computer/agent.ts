@@ -26,7 +26,7 @@ export interface Turn { tool: string; args: Record<string, unknown>; result: str
 
 export interface AgentDeps {
   /** `others`: further pictures taken since the last question, when several parts each made one. */
-  step(turns: Turn[], signal: AbortSignal, picture?: string, clock?: Clock, others?: string[]): Promise<Reply>;
+  step(turns: Turn[], signal: AbortSignal, picture?: string, clock?: Clock, others?: string[], broken?: number): Promise<Reply>;
   tool(name: string, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer>;
   approve(name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<boolean>;
   /** Starts Xroga's own measurement of a 3D, video or sound file a command has just saved. It only reads. */
@@ -106,7 +106,7 @@ const UNUSABLE = 'Your last replies could not be read, so nothing in them was do
 export const STEP_MS = 1_200_000;
 
 export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSignal, picture?: string, limit = STEP_MS, clock?: Clock, others?: string[]): Promise<Reply> {
-  let unusable = 0, unfunded = 0;
+  let unusable = 0, unfunded = 0, broken = 0;
   for (let attempt = 0; ; attempt += 1) {
     const own = new AbortController();
     const stop = () => own.abort(signal.reason);
@@ -114,7 +114,7 @@ export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSigna
     let late = false;
     const timer = setTimeout(() => { late = true; own.abort(); }, limit);
     try {
-      return await deps.step(trimHistory(unusable >= 2 ? [...turns, { tool: 'info', args: {}, result: UNUSABLE }] : turns), own.signal, picture, clock, others);
+      return await deps.step(trimHistory(unusable >= 2 ? [...turns, { tool: 'info', args: {}, result: UNUSABLE }] : turns), own.signal, picture, clock, others, broken);
     } catch (caught) {
       signal.throwIfAborted();
       const error = late ? Object.assign(new Error('The step took too long to answer.'), { status: 504 }) : caught;
@@ -125,6 +125,8 @@ export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSigna
       // The same question that twice gave nothing usable is asked differently: half-done work is not given up for a badly written reply.
       // Each one is paid for by the person, so a model that cannot be read at all is not asked for ever: the steps are kept for "continue".
       if (/nothing usable/i.test(error instanceof Error ? error.message : '') && (unusable += 1) >= 8) throw error;
+      // The service lost this answer or fell silent. Told how often, so that the next try can be a simpler one.
+      else if (status >= 500) broken += 1;
       const wait = status === 402 ? unfunded * 5_000 : STEP_WAITS[Math.min(attempt, STEP_WAITS.length - 1)]!;
       deps.onProgress?.({ phase: 'waiting', what: 'connection' });
       await (deps.pause ?? sleep)(wait, signal);
