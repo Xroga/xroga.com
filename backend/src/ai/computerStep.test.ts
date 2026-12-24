@@ -726,3 +726,20 @@ test('where the work is to be saved never decides which playbook comes: the work
   assert.ok(pickComputerSkills('set up my new computer', 3).some(skill => skill.id === 'windows-setup'));
   assert.ok(pickComputerSkills('move all pdf files on my computer into a new folder', 3).some(skill => skill.id === 'file-moves'));
 });
+
+test('a group of steps that goes round with the same results is noticed, whatever tools it is made of', async () => {
+  const { stuckNote } = await import('./computerStep.js');
+  let id = 100;
+  const pair = (said = 'target q [-0.364 1.613] wrist [0.42 -0.16 0.302]', x = '0.42'): any[] => [
+    { tool: 'write', args: { path: 'C:\\r\\debug_arm.py', text: `import mujoco\nfor (x,y,z) in [(${x},-0.16,0.302)]: print(ik(x,y,z))` }, result: '{"path":"C:\\\\r\\\\debug_arm.py","written":433}' },
+    { tool: 'run', args: { command: 'python debug_arm.py' }, result: JSON.stringify({ output: said, exitCode: 0, id: ++id }) }];
+  const before: any[] = [{ tool: 'write', args: { path: 'C:\\r\\pick_place.py', text: 'x' }, result: 'ok' }, { tool: 'run', args: { command: 'python pick_place.py' }, result: '{"output":"CUBE IS IN THE BOX","exitCode":0}' }, { tool: 'see', args: { path: 'C:\\r\\a.mp4' }, result: 'seen' }];
+  const step = (turns: any[]) => ({ request: 'make a robot arm', turns }) as any;
+  assert.equal(stuckNote([...before, ...pair()]), undefined);
+  assert.match(stuckNote([...before, ...pair(), ...pair()]) ?? '', /same results/);
+  assert.equal(computerStepEffort(step([...before, ...pair(), ...pair()])), 'none', 'being told costs nothing and comes first');
+  assert.equal(computerStepEffort(step([...before, ...pair(), ...pair(), ...pair()])), 'high');
+  assert.equal(stuckNote([...before, ...pair(), ...pair('wrist reached 0.10 0.14 0.40 now, error 3 mm', '0.10')]), undefined, 'a test that tells something new is work');
+  const wait: any = { tool: 'output', args: { id: 3 }, result: '{"running":true}' };
+  assert.equal(stuckNote([wait, wait, wait, wait]), undefined, 'waiting is not going round');
+});

@@ -379,7 +379,28 @@ function onlyTesting(turns: ComputerStep['turns']): { corrected: string; test: s
  */
 /** Waiting for a command that still runs is the same step each time and nothing is wrong with it. */
 const nearlySame = (last: ComputerStep['turns']): boolean => last[0]!.tool !== 'output' && last[0]!.tool !== 'wait' && last.every((turn, index) => turn.tool === last[0]!.tool && (!index || alike(words(last[index - 1]!.args), words(turn.args)) >= 0.7));
+/**
+ * How often the newest group of two to four steps was done in a row with the same results. Live on 2026-12-24 one test script was written
+ * and run nine times over, word for word, after the robot had already put its cube in the box: single steps compared side by side
+ * (write, run, write, run) never look alike. Waiting for a running command is not a round.
+ */
+function rounds(turns: ComputerStep['turns']): { size: number; times: number } | undefined {
+  // The number of a command and how long it took differ on every run. The same text written again is the same file, whatever is said about it.
+  const told = (result: string) => result.replace(/"id":\d+|\b\d+(?:\.\d+)? ?(?:ms|s|sec|seconds)\b|\b\d\d?:\d\d(?::\d\d)?(?:\.\d+)?\b/g, '#');
+  const same = (one: ComputerStep['turns'][number], other: ComputerStep['turns'][number]) => one.tool === other.tool
+    && JSON.stringify(one.args) === JSON.stringify(other.args) && (one.tool === 'write' || told(one.result) === told(other.result));
+  for (let size = 2; size <= 4; size++) {
+    const group = turns.slice(-size);
+    if (group.length < size || group.every(turn => turn.tool === 'output' || turn.tool === 'wait')) continue;
+    let times = 1;
+    while (turns.length >= size * (times + 1) && group.every((turn, index) => same(turn, turns[turns.length - size * (times + 1) + index]!))) times++;
+    if (times >= 2) return { size, times };
+  }
+  return undefined;
+}
 export function stuckNote(turns: ComputerStep['turns']): string | undefined {
+  const round = rounds(turns);
+  if (round) return `[Xroga check: the last ${round.size} steps were done ${round.times} times in a row, word for word, with the same results: ${turns.slice(-round.size).map(turn => `${turn.tool} ${JSON.stringify(turn.args).slice(0, 120)}`).join(' then ')}. The answer is in those results already and will not change. Take the next step from what they say. When what the person asked for exists and was seen to work, finish now.]`;
   const testing = onlyTesting(turns);
   if (testing) return `[Xroga check: ${testing.corrected} was corrected once, and since then ${testing.test} was written ${testing.times} times to test it, without a change to ${testing.corrected}. Another test will not tell more. The correction missed the cause, and the results already show what is still wrong. Read in ${testing.corrected} everything that sets, limits or covers that value, find the line that gives exactly this result, and correct it in the next reply together with one short check.]`;
   const last = turns.slice(-3);
@@ -426,7 +447,7 @@ export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
   // Files written again and again are work, and are measured above.
   const last = step.turns.slice(-4);
   const sameLook = last.length === 4 && last.every(turn => !FAILED.test(turn.result) && !measuredOpen(turn.result).length) && last[0]!.tool !== 'write' && last[0]!.tool !== 'edit' && nearlySame(last) && last.every((turn, index) => !index || alike(words(last[index - 1]!.result), words(turn.result)) >= 0.7);
-  const lost = (onlyTesting(step.turns)?.times ?? 0) >= 5 || sameLook ? [{ id: 'lost:0' }, { id: 'lost:1' }] : [];
+  const lost = (onlyTesting(step.turns)?.times ?? 0) >= 5 || (rounds(step.turns)?.times ?? 0) >= 3 || sameLook ? [{ id: 'lost:0' }, { id: 'lost:1' }] : [];
   return effortAfterFailures(resolveStartEffort(step.request), attempts.length + measured.length >= 2 ? [...attempts, ...measured] : lost.length ? lost : [...attempts, ...measured]);
 };
 
