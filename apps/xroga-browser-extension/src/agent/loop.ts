@@ -1633,6 +1633,19 @@ ${ledger}` : ''),
       }
       // A reply without a tool call is the answer. Its wording never sends the model round again.
       const open = this.#mutated ? unverifiedLines(this.#debt) : [];
+      // After work, an answer in plain text is a finish like done and gets the same checks: a live hunt answered "7 of 200" in text and the run counted as a
+      // success, with no count check and no self-check (2026-12-24). A reply to a plain question, with no tool used, is not checked.
+      if (this.options.selfCheck && this.#workCalls > 0 && !open.length && reply.text?.trim()) {
+        const call = { toolCallId: `answer-${this.#turns}`, toolName: 'done', input: { outcome: 'success', summary: reply.text } };
+        const judged = await this.#judgeDone(call, 'control', { outcome: 'success', summary: reply.text });
+        if (judged.isError && !judged.done) {
+          await this.writer.appNote(`That answer is not the finish yet. ${judged.text}`);
+          return null;
+        }
+        const end = judged.done ?? { outcome: 'success' as const, summary: reply.text };
+        const added = end.summary.startsWith(reply.text) ? end.summary.slice(reply.text.length).trim() : end.summary;
+        return { status: end.outcome === 'failed' ? 'failed' : 'done', outcome: end.outcome, ...(added ? { summary: added } : {}), usage: this.#usage, turns: this.#turns };
+      }
       return { status: 'done', outcome: open.length ? 'partial' : 'success', usage: this.#usage, turns: this.#turns };
     }
     if (this.#turns >= this.options.turnCap) {

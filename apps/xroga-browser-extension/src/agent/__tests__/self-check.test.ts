@@ -43,6 +43,27 @@ describe('the run checks itself before it says done', () => {
     expect(sent).toContain('the phone number: the trace shows none');
   });
 
+  it('an answer given in plain text after work is checked like done', async () => {
+    const { end, scripted } = await run([
+      { toolCalls: [{ name: 'snapshot', input: {}, id: 's1' }] },
+      { text: 'The shop opens 9 to 5.' },
+      { text: 'INCOMPLETE\n- the phone number: the trace shows none' },
+      { toolCalls: [{ name: 'snapshot', input: {}, id: 's2' }] },
+      { text: 'The shop opens 9 to 5. I could not find a phone number.' },
+      { text: 'INCOMPLETE\n- the phone number: the trace shows none' },
+      { text: 'Same answer.' },
+    ]);
+    expect(JSON.stringify(scripted.calls[3]!.prompt)).toContain('the phone number: the trace shows none');
+    expect(end.outcome).toBe('partial');
+    expect(end.summary).toContain('the phone number');
+  });
+
+  it('a plain answer with no tool used is not checked', async () => {
+    const { end, scripted } = await run([{ text: 'Hello.' }]);
+    expect(scripted.calls.length).toBe(1);
+    expect(end.outcome).toBe('success');
+  });
+
   it('a second done with no new work ends as partial, the missing part named', async () => {
     const { end } = await run([
       done('d1'),

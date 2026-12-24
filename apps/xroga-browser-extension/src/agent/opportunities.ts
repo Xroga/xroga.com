@@ -315,7 +315,7 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
     type: 'object',
     properties: {
       queries: { type: 'array', minItems: 1, items: { type: 'string', minLength: 2, maxLength: 200 }, description: 'Short searches, each a few words' },
-      sources: { type: 'array', items: { type: 'string', enum: Object.keys(SOURCES) }, description: 'Which sources; leave out for all but marketplaces (freelancer is searched only when named)' },
+      sources: { type: 'array', items: { type: 'string', enum: Object.keys(SOURCES) }, description: 'Which sources; leave out for all but marketplaces (freelancer only when the person\'s request names it)' },
       sinceDays: { type: 'integer', minimum: 1, description: 'How far back to look (default 45)' },
       forums: { type: 'array', items: { type: 'string', maxLength: 300 }, description: 'Any Discourse forums found for this business (address): searched too' },
       feeds: { type: 'array', items: { type: 'string', maxLength: 300 }, description: 'Any sites or RSS/Atom feeds found for this business: their newest posts are read too' },
