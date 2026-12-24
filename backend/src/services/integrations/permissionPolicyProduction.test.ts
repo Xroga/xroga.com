@@ -23,7 +23,7 @@ test('in production a saved permission choice is read back, while old unsealed c
     assert.equal(await getUserPluginPermissionMode('owner'), 'no_ask');
     await assert.rejects(loadProviderToken('owner', 'vercel'), /migration window/);
     policy = { type: 'something_else', mode: 'no_ask' };
-    await assert.rejects(loadProviderToken('owner', 'xroga_plugin_permission_policy', { authoritativeOnly: true }), /Invalid plugin permission/);
+    await assert.rejects(loadProviderToken('owner', 'xroga_plugin_permission_policy', { authoritativeOnly: true }), /OAuth authority rejected the stored value/);
   } finally {
     for (const [key, value] of before) if (value === undefined) delete process.env[key]; else process.env[key] = value;
     await new Promise(resolve => server.close(resolve));

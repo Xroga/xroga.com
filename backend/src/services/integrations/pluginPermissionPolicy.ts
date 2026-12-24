@@ -1,5 +1,6 @@
 import {
   loadProviderToken,
+  StoredPolicyRejected,
   storeProviderToken,
 } from './oauthPkceStore.js';
 import { requireTenantContext, type TenantContext } from '../../security/tenantContext.js';
@@ -69,7 +70,7 @@ async function loadMode(
     for (const wait of [0, 150, 500]) {
       if (wait) await sleep(wait);
       try { stored = await loadProviderToken(userId, provider, { authoritativeOnly: true }); failure = undefined; break; }
-      catch (error) { failure = error; }
+      catch (error) { failure = error; if (error instanceof StoredPolicyRejected) break; }
     }
     if (failure) throw failure;
 
@@ -93,8 +94,9 @@ async function loadMode(
       lastKnown.set(key, stored.access_token);
       return stored.access_token;
     }
-    if (stored) return 'always_ask';
-  } catch {
+    if (stored) { lastKnown.delete(key); return 'always_ask'; }
+  } catch (error) {
+    if (error instanceof StoredPolicyRejected) { lastKnown.delete(key); return 'always_ask'; }
     const remembered = lastKnown.get(key);
     console.warn('[pluginPermissionPolicy] authoritative policy unavailable', remembered ? 'using the last answer' : 'closed');
     if (!remembered && toShow) throw new PolicyUnknown();

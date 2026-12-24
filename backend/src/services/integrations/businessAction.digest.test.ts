@@ -26,8 +26,7 @@ function fixture(): BusinessActionPlan {
 }
 
 /** A saved permission as the store writes it: only a complete row of the same person is accepted. */
-const savedPolicy = (url: URL, owner: string, mode: string) => ({ user_id: owner, provider: url.searchParams.get('provider')?.replace(/^eq\./, ''),
-  access_token: mode, refresh_token: null, metadata: { type: 'plugin_permission_policy', mode }, credential_revision: null, provider_user_id: null });
+const savedPolicy = (url: URL, owner: string, mode: string) => ({ ...policyRow(url, mode), user_id: owner, credential_revision: null, provider_user_id: null });
 
 test('original request display requires a digest-verified scoped plan and preserves redacted approval metadata', async t => {
   const owner = '11111111-1111-4111-8111-111111111111';
