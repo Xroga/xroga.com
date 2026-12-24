@@ -69,6 +69,8 @@ export interface BuildSession {
   skills?: string[];
   /** What was looked up for the step being done. */
   notes?: string;
+  /** The lookups those notes answer, so the same one is not run twice for one step. */
+  looked?: string[];
   /** Files completed by replies that were cut off. */
   written?: string[];
   /** Files of the repository changed only by a rule. They are part of the change, and are not sent to the model unless it asks. */
@@ -144,6 +146,30 @@ const more = (session: BuildSession): More => Object.fromEntries(Object.entries(
   skills: session.skills, history: session.history, notes: session.notes, written: session.written, outline: session.repo?.outline ?? session.upload?.outline,
 }).filter(([, value]) => value && value.length));
 
+/** What one lookup runs of each kind, as the server allows. */
+const ROOM = { read: 100, search: 20, web: 9, app: 6, docs: 12, open: 6, database: 1 } as const;
+type Kind = keyof typeof ROOM;
+const KINDS = Object.keys(ROOM) as Kind[];
+/** The most text of files that one step's lookups bring in without the model asking again. */
+const LOOKED_CHARS = 600_000;
+/** The same request written with other spacing or capitals is the same request. A path or a repository is taken exactly. */
+const nameOf = (kind: Kind, item: string) => kind + ': ' + (kind === 'read' || kind === 'open' ? item.trim() : item.trim().replace(/\s+/g, ' ').toLowerCase());
+
+/** Everything a step asked to see that it has not seen, in lookups the server has room for. */
+export function lookups(need: Need, looked: readonly string[] = []): Need[] {
+  const items = [...KINDS.flatMap((kind) => (need[kind] ?? []).map((item) => [kind, item] as const)),
+    ...(need.over ?? []).flatMap((line) => { const [, kind, item] = /^(\w+): ([\s\S]+)$/.exec(line) ?? []; return KINDS.includes(kind as Kind) ? [[kind as Kind, item!] as const] : []; })];
+  const met = new Set(looked), wanted: Record<Kind, string[]> = { read: [], search: [], web: [], app: [], docs: [], open: [], database: [] };
+  for (const [kind, item] of items) if (!met.has(nameOf(kind, item))) { met.add(nameOf(kind, item)); wanted[kind].push(item); }
+  const rounds = Math.max(0, ...KINDS.map((kind) => Math.ceil(wanted[kind].length / ROOM[kind])));
+  return Array.from({ length: rounds }, (_, round) => {
+    const of = (kind: Kind) => wanted[kind].slice(round * ROOM[kind], (round + 1) * ROOM[kind]);
+    return { read: of('read'), search: of('search'), web: of('web'), ...Object.fromEntries((['app', 'docs', 'open', 'database'] as const).flatMap((kind) => (of(kind).length ? [[kind, of(kind)]] : []))) };
+  });
+}
+
+const HAVE_ALL = 'You asked again for what is already shown here. Nothing more can be looked up for it: do the work now with what there is, and say plainly in the app what is not known.';
+
 /** Files that were looked up are no longer listed as unread. */
 const without = (outline: string | undefined, files: BuildFiles) =>
   outline?.split(/\n(?=- )/).filter((entry) => !(entry.slice(2).split('\n')[0]! in files)).join('\n');
@@ -167,32 +193,34 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
   let fault: unknown;
   let need: Need | undefined;
   const missing = () => parts.map((share) => share.filter((path) => files[path] === undefined));
-  // A share that fell short is asked once more, for just what it still lacks, again at the same time as the others.
-  for (let round = 0; round < 2; round++) {
-    const wanted = missing();
-    const asked = wanted.flatMap((share, index) => (share.length ? [index] : []));
-    if (!asked.length || signal?.aborted) break;
-    const settled = await Promise.allSettled(asked.map((index) => deps.write(session.request, titles, 'none', signal, undefined, {
-      ...more(session),
-      part: { files: wanted[index]!, others: parts.flat().filter((path) => !wanted[index]!.includes(path)), agreement: session.agreement ?? '', first: index === 0 },
-    }).then(async (value) => {
-      // A share is shown as soon as it is written, without waiting for the others.
-      const own = read(value).files;
-      const here = Object.fromEntries(wanted[index]!.flatMap((path) => (own[path] === undefined ? [] : [[path, own[path]!]])));
-      if (Object.keys(here).length && !signal?.aborted) await arrived(here);
-      return value;
-    })));
-    settled.forEach((result, at) => {
-      if (result.status === 'rejected') { fault = result.reason; return; }
-      const reply = read(result.value);
-      if (reply.need && !session.notes) need = reply.need;
-      // A reply cut off or with unapplied changes keeps only what it completed.
-      for (const path of wanted[asked[at]!]!) if (reply.files[path] !== undefined) files[path] = reply.files[path]!;
-      report ??= reply.report;
-    });
-    // The others wrote without the data asked for, so every share is written again once it has been read.
-    if (need) return { files: {}, whole: false, need };
-  }
+  const over = new AbortController();
+  const end = () => over.abort(signal?.reason);
+  if (signal?.aborted) end(); else signal?.addEventListener('abort', end, { once: true });
+  const reports: Array<string | undefined> = [];
+  await Promise.all(parts.map(async (share, index) => {
+    // A share that fell short is asked once more, for just what it still lacks, at once: it does not wait for the others.
+    for (let round = 0; round < 2; round++) {
+      const wanted = share.filter((path) => files[path] === undefined);
+      if (!wanted.length || over.signal.aborted) return;
+      try {
+        const reply = read(await deps.write(session.request, titles, 'none', over.signal, undefined, {
+          ...more(session),
+          part: { files: wanted, others: parts.flat().filter((path) => !wanted.includes(path)), agreement: session.agreement ?? '', first: index === 0 },
+        }));
+        if (need || signal?.aborted) return;
+        // The others are writing without the data asked for, and every share is written again once it has been read, so
+        // they stop now instead of being waited for.
+        if (reply.need && !session.notes) { need = reply.need; end(); return; }
+        // A reply cut off or with unapplied changes keeps only what it completed, shown as soon as it is there.
+        const here = Object.fromEntries(wanted.flatMap((path) => (reply.files[path] === undefined ? [] : [[path, reply.files[path]!]])));
+        Object.assign(files, here);
+        reports[index] ??= reply.report;
+        if (Object.keys(here).length) await arrived(here);
+      } catch (error) { fault ??= error; }
+    }
+  })).finally(() => signal?.removeEventListener('abort', end));
+  if (need) return { files: {}, whole: false, need };
+  report = reports.find(Boolean);
   // Nothing at all came back: the refusal or fault is the reader's to see.
   if (!Object.keys(files).length && fault) throw fault;
   return { files, report, whole: missing().every((share) => !share.length) };
@@ -232,7 +260,27 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
       await keep({ status: 'needs_reader', question: 'The builder could not find what it needed to see. Name the files or give more detail.' });
       return false;
     }
-    const found = await deps.look(need, session.repo, signal, session.upload?.id);
+    const asks = lookups(need, session.looked);
+    if (!asks.length && session.notes !== undefined && !session.notes.includes(HAVE_ALL)) { await keep({ notes: session.notes + '\n\n' + HAVE_ALL }); return true; }
+    // What one lookup has no room for follows at once, instead of the model being asked to ask again.
+    const found: { files: BuildFiles; notes: string } = { files: {}, notes: '' };
+    const looked = [...(session.looked ?? [])], left: string[] = [];
+    let used = 0;
+    for (const ask of asks) {
+      const names = KINDS.flatMap((kind) => (ask[kind] ?? []).map((item) => [kind, item] as const));
+      if (used > LOOKED_CHARS) { left.push(...names.map(([kind, item]) => `${kind}: ${item}`)); continue; }
+      const one = await deps.look(ask, session.repo, signal, session.upload?.id);
+      if (stopped()) return true;
+      Object.assign(found.files, one.files);
+      used += Object.values(one.files).reduce((sum, body) => sum + body.length, 0);
+      if (one.notes?.trim()) found.notes += (found.notes ? '\n\n' : '') + one.notes.trim();
+      // One that failed may be asked for again; one that was answered is not run twice.
+      for (const [kind, item] of names) {
+        const failed = kind === 'read' ? one.files[item] === undefined : kind === 'database' ? /database was not read/.test(one.notes ?? '') : new RegExp(`“${item.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}”[^\\n]*(?:did not work|was not read)`).test(one.notes ?? '');
+        if (!failed) looked.push(nameOf(kind, item));
+      }
+    }
+    if (left.length) found.notes += `${found.notes ? '\n\n' : ''}Not looked up, because there was no more room. Ask again for what you still need:\n${left.slice(0, 100).map((item) => '- ' + item).join('\n')}`;
     const far = session.far?.filter((name) => found.files[name] === undefined);
     const known = (name: string) => !session.far?.includes(name) && (session.files[name] !== undefined || session.base?.[name] !== undefined);
     const fresh = Object.keys(found.files).filter((name) => !known(name));
@@ -242,9 +290,10 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
       return false;
     }
     const names = Object.keys(found.files);
-    const notes = [found.notes, names.length ? 'Files now shown: ' + names.join(', ') : ''].filter(Boolean).join('\n\n') || 'Nothing was found.';
+    // What an earlier lookup of this step found stays: dropping it made the model ask for it again.
+    const notes = [session.notes, found.notes, names.length ? 'Files now shown: ' + names.join(', ') : ''].filter(Boolean).join('\n\n') || 'Nothing was found.';
     await keep({
-      notes, far,
+      notes, looked, far,
       ...(names.length ? {
         base: { ...found.files, ...session.base },
         files: Object.keys(session.files).length ? { ...found.files, ...session.files } : session.files,
@@ -302,7 +351,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const done = { files, report, parts: undefined, agreement: undefined };
         if (!whole || !Object.keys(files).length) { await keep({ ...done, written: Object.keys(files).length ? Object.keys(files) : undefined }); continue; }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
-        await keep({ ...done, status: 'checking', plan, notes: undefined });
+        await keep({ ...done, status: 'checking', plan, notes: undefined, looked: undefined });
       } else if (session.status === 'writing') {
         const whole = session.written?.length ? session.files : session.base;
         const base = whole && near(whole);
@@ -320,12 +369,12 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         if (report && !(session.written?.length && session.report)) await keep({ report });
         // A cut-off reply is continued for as long as it keeps adding files.
         if (partial && Object.keys(written).some((path) => !session.written?.includes(path))) {
-          await keep({ files, written: [...new Set([...(session.written ?? []), ...Object.keys(written)])], notes: undefined });
+          await keep({ files, written: [...new Set([...(session.written ?? []), ...Object.keys(written)])], notes: undefined, looked: undefined });
           continue;
         }
         if (!Object.keys(files).length) { await keep({ status: 'needs_reader', question: 'No files were written. Try again, or describe the request differently.' }); return session; }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
-        await keep({ status: 'checking', files, plan, unapplied, notes: undefined, written: undefined });
+        await keep({ status: 'checking', files, plan, unapplied, notes: undefined, looked: undefined, written: undefined });
       } else if (session.status === 'checking') {
         const { picture: _picture, ...ran } = await deps.check(session.files, signal);
         if (stopped()) continue;
@@ -354,7 +403,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const { files: changed, problems } = await spread(everywhere, fixed);
         const unapplied = [...missed, ...problems];
         // The same check runs again on whatever came back; unchanged files are caught there.
-        await keep({ status: 'checking', files: { ...session.files, ...changed }, repairs: session.repairs + 1, unapplied, notes: undefined });
+        await keep({ status: 'checking', files: { ...session.files, ...changed }, repairs: session.repairs + 1, unapplied, notes: undefined, looked: undefined });
       }
     }
   } catch (error) {

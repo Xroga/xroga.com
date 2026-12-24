@@ -4,7 +4,36 @@
  */
 import type { BuilderDeps, BuildFiles, Everywhere, Given, Need, Written } from './loop';
 
-export type SendStep = (body: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
+/** Which run of a step this is. `rejoin` means it may already be under way or finished on the server. */
+export interface StepTurn { id: string; rejoin: boolean }
+export type SendStep = ((body: Record<string, unknown>, signal?: AbortSignal, turn?: StepTurn) => Promise<unknown>) & { stop?: (id: string) => void };
+/** The ids of the steps under way, kept so that a page that reloads joins its step again instead of paying for a second one. */
+export interface StepIds { get(step: string): string | undefined; set(step: string, id?: string): void }
+
+const inMemory = (): StepIds => { const held = new Map<string, string>(); return { get: (step) => held.get(step), set: (step, id) => { if (id) held.set(step, id); else held.delete(step); } }; };
+/** The server keeps a finished step this long. */
+const JOINABLE_MS = 10 * 60_000;
+/** The ids kept in this browser under one build's own key. */
+export function storedStepIds(storage: () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, key: string, now = Date.now): StepIds {
+  // A step may run for longer than its reply is kept, so an id is good for the longest step and the keeping after it.
+  const read = (): Record<string, { id: string; at: number }> => { try { return Object.fromEntries(Object.entries(JSON.parse(storage().getItem(key) ?? '{}') as Record<string, { id: string; at: number }>).filter(([, item]) => now() - item.at < STEP_MS + JOINABLE_MS)); } catch { return {}; } };
+  return {
+    get: (step) => read()[step]?.id,
+    set: (step, id) => {
+      const { [step]: _old, ...held } = read();
+      const next = id ? { ...held, [step]: { id, at: now() } } : held;
+      try { if (Object.keys(next).length) storage().setItem(key, JSON.stringify(next)); else storage().removeItem(key); } catch { /* full or closed storage only loses the rejoining after a reload */ }
+    },
+  };
+}
+/** Tells one step's work from another's. What the person attached is left out: a reloaded page no longer has it. */
+function stepName(body: Record<string, unknown>): string {
+  const { attachments: _attachments, material: _material, ...work } = body;
+  const text = JSON.stringify(work);
+  let a = 2166136261, b = 5381;
+  for (let i = 0; i < text.length; i++) { const code = text.charCodeAt(i); a = Math.imul(a ^ code, 16777619); b = (Math.imul(b, 33) + code) | 0; }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36) + ':' + text.length;
+}
 
 const isFiles = (value: unknown): value is BuildFiles =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value) && Object.values(value as object).every((body) => typeof body === 'string');
@@ -46,9 +75,13 @@ export function backOnline(signal?: AbortSignal, view: Pick<Window, 'addEventLis
   });
 }
 
-export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}, limit = STEP_MS, online = backOnline): Pick<BuilderDeps, 'plan' | 'write' | 'repair'> {
+export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}, limit = STEP_MS, online = backOnline, ids: StepIds = inMemory()): Pick<BuilderDeps, 'plan' | 'write' | 'repair'> {
   const kind = repository ? { repository: true } : {};
   const ask = async (body: Record<string, unknown>, signal?: AbortSignal) => {
+    const name = stepName(body), before = ids.get(name);
+    let turn: StepTurn = { id: before ?? crypto.randomUUID(), rejoin: before !== undefined };
+    ids.set(name, turn.id);
+    const anew = () => { turn = { id: crypto.randomUUID(), rejoin: false }; ids.set(name, turn.id); };
     for (let tried = 1; ; tried++) {
       const own = new AbortController();
       const stop = () => own.abort();
@@ -56,15 +89,25 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       let late = false;
       const timer = setTimeout(() => { late = true; own.abort(); }, limit);
       try {
-        return (await send({ ...body, attempt: newAttempt() }, own.signal)) as Reply;
+        const reply = (await send({ ...body, attempt: newAttempt() }, own.signal, turn)) as Reply;
+        ids.set(name);
+        return reply;
       } catch (error) {
         // A server from before one chat could hold several products refuses the list of them: ask as it expects.
         if (body.projects && (error as { status?: number }).status === 400) { body = { ...body, projects: undefined }; tried = 0; continue; }
-        if (late && !signal?.aborted) error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 });
+        // Stop is said to the server: a connection that only closed is taken for one that will come back.
+        if (signal?.aborted) { ids.set(name); send.stop?.(turn.id); throw error; }
+        const status = late ? 504 : (error as { status?: number }).status;
+        // The id is known there for other work, which can only be a mix-up here: this work is asked for under its own.
+        if (status === 409 && turn.rejoin) { anew(); tried = 0; continue; }
+        // No answer, or a gateway's: the step may still be running or finished there, so the same one is asked for again.
+        const lost = !late && (unreached(error) || (status ?? 0) >= 500);
+        if (lost) turn = { id: turn.id, rejoin: true }; else { if (late) send.stop?.(turn.id); anew(); }
+        if (late) error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 });
         // While the computer is offline nothing was tried, so it is not counted as a try.
         if (unreached(error) && globalThis.navigator?.onLine === false && !signal?.aborted) { await online(signal); if (signal?.aborted) throw error; tried = 0; continue; }
         const asked = Number((error as { data?: { retryAfterMs?: unknown } }).data?.retryAfterMs) || 0;
-        if (tried >= 3 || signal?.aborted || asked > LONGEST_ASKED_MS || !(unreached(error) || PASSING.has((error as { status?: number }).status ?? -1))) throw error;
+        if (tried >= 3 || signal?.aborted || asked > LONGEST_ASKED_MS || !(unreached(error) || PASSING.has((error as { status?: number }).status ?? -1))) { if (!unreached(error)) ids.set(name); throw error; }
         await wait(Math.max(asked, 1_000 * 2 ** (tried - 1)) * (asked ? 1 : 0.75 + Math.random() * 0.5), signal);
         if (signal?.aborted) throw error;
       } finally {

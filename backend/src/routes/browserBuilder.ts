@@ -27,6 +27,8 @@ const LONGEST_STEP_MS = 900_000;
 
 import { liveFiles, liveFilesFromWhole } from '../ai/liveFiles.js';
 import { withPartialSink } from '../ai/progressChannel.js';
+import { askedFor, joinStep, startStep, stepStores, stopStep, type StepWatcher } from '../ai/builderTurns.js';
+import { turnId } from '../ai/turnRelay.js';
 import { readOpenSource } from '../ai/openSource.js';
 import { readPackageDocs } from '../ai/packageDocs.js';
 
@@ -85,15 +87,11 @@ router.post('/step', (req, res, next) => {
 
   // The step's own attempt id joins these times to the browser's request; the log holds only a short hash of it.
   const trace = createTurnTrace(body.data.attempt);
-  const controller = new AbortController();
-  const cancel = () => { if (!res.writableEnded) controller.abort(); };
-  res.once('close', cancel);
   // A caller that can read lines is told each file's name as the model starts writing it, then given the reply.
   const live = req.headers.accept === 'application/x-ndjson' && (body.data.step === 'write' || body.data.step === 'repair');
   // A reply that arrives in pieces is working within seconds. One that sends nothing for this long is stuck, and asking
   // again is quick (a failed request is not charged); waiting out the full minute and a quarter made a one-line edit take
   // a minute and a half when the first call stalled and the second answered in twelve seconds.
-  const quiet = stallGuard(controller.signal, live ? 25_000 : undefined);
   let shown = false;
   const said = (writing: string) => {
     if (res.destroyed) return;
@@ -101,22 +99,49 @@ router.post('/step', (req, res, next) => {
     if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
     res.write(JSON.stringify({ writing }) + '\n');
   };
-  const tell = liveFiles(said);
+  const reply = (status: number, body: object) => {
+    if (res.destroyed || res.writableEnded) return;
+    if (res.headersSent) res.end(JSON.stringify(status === 200 ? { result: body } : { ...body, status }) + '\n');
+    else res.status(status).json(body);
+  };
+
+  // A step with an id carries on when its connection drops, and the same step asked again joins it: one model call, one
+  // charge. Only Stop ends it. One without an id, from an older page, still ends with its connection.
+  const id = turnId(req.headers['x-xroga-turn']), owner = req.tenantContext?.userId;
+  const watcher: StepWatcher = { writing: said, result: reply, open: () => !res.destroyed && !res.writableEnded, closed: (run) => { if (res.destroyed) run(); else res.once('close', run); } };
+  const asked = id && owner ? askedFor(body.data) : '';
+  const store = id && owner ? stepStores.storeFor(req.tenantContext) : undefined;
+  if (id && owner) {
+    const met = await joinStep(owner, id, asked, watcher, req.query.rejoin === '1' ? store : undefined);
+    if (met === 'joined') return;
+    if (met === 'changed') return reply(409, { error: 'This step is already under way for other work.', code: 'STEP_CHANGED' });
+    // Gone again while looking: nobody is waiting, so nothing is started or charged for them.
+    if (!watcher.open()) return;
+  }
+  const step = id && owner ? startStep(owner, id, asked, watcher, store) : undefined;
+  // Two reconnects that looked at the same time: one runs it, the other joins.
+  if (id && owner && !step) { await joinStep(owner, id, asked, watcher); return; }
+  const controller = new AbortController();
+  const cancel = () => { if (!res.writableEnded) controller.abort(); };
+  if (!step) res.once('close', cancel);
+  const signal = step?.signal ?? controller.signal;
+  const quiet = stallGuard(signal, live ? 25_000 : undefined);
+  const heard = () => { quiet.alive(); step?.alive(); };
+  const started = step?.writing ?? said;
+  const tell = liveFiles(started);
   // The early-text channel hands over the whole text so far while it is written, so a file is named as it is started.
-  const early = liveFilesFromWhole(said);
+  const early = liveFilesFromWhole(started);
   const whileWriting = <T,>(run: () => Promise<T>): Promise<T> => (live ? withPartialSink(early, run) : run());
-  const answer = (status: number, reply: object) => {
+  const answer = (status: number, given: object) => {
     console.info('[builder-step-timing]', JSON.stringify({ step: body.data.step, status, ...finishedTrace(trace) }));
-    return res.headersSent
-      ? res.end(JSON.stringify(status === 200 ? { result: reply } : { ...reply, status }) + '\n')
-      : res.status(status).json(reply);
+    if (step) step.finish(status, given); else reply(status, given);
   };
   try {
     const context = requireTenantContext(req.tenantContext);
     // Budget is checked first, so nothing is fetched for an account that may not use the model.
     await assertCanUseModel(context.userId, modelId);
     // The person's saved notes are read beside the pages and files, so they add no wait.
-    const [seen, remembered] = await Promise.all([seenBy(body.data, controller.signal), body.data.step === 'plan' || body.data.step === 'write' ? loadMemoryBlock(context, 'builder', body.data.request) : '']);
+    const [seen, remembered] = await Promise.all([seenBy(body.data, signal), body.data.step === 'plan' || body.data.step === 'write' ? loadMemoryBlock(context, 'builder', body.data.request) : '']);
     const messages: ChatMessage[] = builderStepMessages(body.data, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
     const limits = builderStepLimits(body.data);
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
@@ -125,7 +150,7 @@ router.post('/step', (req, res, next) => {
       scope: {
         context, userId: context.userId, connectedAccountId: 'platform',
         revalidateBeforeDispatch: async () => {
-          if (controller.signal.aborted || closed()) throw new Error('The builder step was cancelled or closed');
+          if (signal.aborted || closed()) throw new Error('The builder step was cancelled or closed');
         },
       },
       modelId, payload: { messages }, idempotencyKey: body.data.attempt,
@@ -141,8 +166,8 @@ router.post('/step', (req, res, next) => {
         // Silence means a hung call only when the reply arrives in pieces. A reply that arrives whole is silent while
         // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
-        beforeDispatch: dispatch.beforeDispatch, onDispatch: () => quiet.alive(),
-        onActivity: () => quiet.alive(), signal: quiet.signal,
+        beforeDispatch: dispatch.beforeDispatch, onDispatch: heard,
+        onActivity: heard, signal: quiet.signal,
         credentialOverride: dispatch.credentialOverride,
         ...(live ? { onDelta: tell } : {}),
       }).finally(() => quiet.done()),
@@ -155,7 +180,9 @@ router.post('/step', (req, res, next) => {
     }
     return answer(200, 'files' in read && seen.tables?.length ? { ...read, files: withTables(read.files, seen.tables, 'files' in body.data ? body.data.files : undefined) } : read);
   } catch (error) {
-    if (controller.signal.aborted || res.destroyed) return;
+    // Stopped, or given up with nobody waiting. It is not an answer, so asking again runs it again.
+    if (signal.aborted) return step?.finish(504, { error: 'The step was stopped.' });
+    if (!step && res.destroyed) return;
     if (quiet.stalled) return answer(504, { error: 'The model stopped answering. Asking again.' });
     const failure = publicRuntimeFailure(error);
     // Without this line a failed step leaves no trace of why. Neither the request nor any credential is written.
@@ -171,6 +198,13 @@ router.post('/step', (req, res, next) => {
     quiet.done();
     res.removeListener('close', cancel);
   }
+});
+
+/** Stop for one step. A closed connection alone does not mean Stop, because a dropped one comes back for its answer. */
+router.post('/step/stop', (_req, res, next) => (closed() ? res.status(404).json(unavailable) : next()), authMiddleware, async (req: AuthRequest, res) => {
+  const id = turnId(req.headers['x-xroga-turn']), owner = req.tenantContext?.userId;
+  if (!id || !owner) return res.status(400).json({ error: 'Which step to stop is missing.' });
+  return res.json({ stopped: await stopStep(owner, id, stepStores.storeFor(req.tenantContext)) });
 });
 
 /** The signed-in account's own repository, read through its GitHub connection, as the starting point of a change. */

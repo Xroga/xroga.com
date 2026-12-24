@@ -105,7 +105,7 @@ export function createTurnRelay(timing: { later?: (run: () => void, ms: number) 
           for (const listener of [...turn.listeners]) listener(event);
           if (fromHandler) giveUp();
         },
-        finish(event: TurnEvent) {
+        finish(event: TurnEvent, keepMs = KEEP_FINISHED_MS) {
           if (turn.result) return;
           turn.result = event;
           for (const listener of [...turn.listeners]) listener(event);
@@ -113,7 +113,7 @@ export function createTurnRelay(timing: { later?: (run: () => void, ms: number) 
           // A server failure is not kept: asking again should run again, not repeat the failure.
           const status = Number((event.data as { status?: unknown } | null)?.status ?? 200);
           if (status >= 500) { if (turn.forget) clearTimeout(turn.forget); turns.delete(name); }
-          else forgetIn(name, turn, KEEP_FINISHED_MS);
+          else forgetIn(name, turn, keepMs);
         },
       };
     },

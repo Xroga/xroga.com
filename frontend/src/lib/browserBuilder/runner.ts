@@ -9,6 +9,7 @@ import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCh
 import { dataWarnings, staticProblems } from './guards';
 import { projectKind } from './programs';
 import { folderPlans, runPlan, runWords } from './runPlan';
+import { storedStepIds, type StepIds } from './modelSteps';
 import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given, type Need } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
 import { lookInProject, openedProject, type UploadedProject } from '../uploadedProject';
@@ -46,7 +47,7 @@ export async function readNamed(names: string[], look: (names: string[]) => Prom
   return files;
 }
 
-export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given) => Promise<Deps>, readRepository?: (repo: Repo, also?: string[]) => Promise<{ files: Record<string, string>; outline?: string }>) {
+export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given, ids?: StepIds) => Promise<Deps>, readRepository?: (repo: Repo, also?: string[]) => Promise<{ files: Record<string, string>; outline?: string }>) {
   const views = new Map<string, BuildView>();
   const stops = new Map<string, AbortController>();
   const listeners = new Set<() => void>();
@@ -103,7 +104,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
         show(start, true);
       }
       saveSession(storage(), mine, start);
-      const steps = await deps(Boolean(start.repo || start.upload), given.get(start.id));
+      const steps = await deps(Boolean(start.repo || start.upload), given.get(start.id), storedStepIds(storage, `xroga_build_steps:${mine}:${start.id}`));
       const finished = await runBuild(start, {
         ...steps,
         ...routes.get(start.id),
@@ -111,13 +112,13 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
         check: async (files, signal) => {
           // Only what this build touched is read, so mistakes that were already there are not its failures.
           const changed = () => Object.fromEntries(Object.entries(files).filter(([name, body]) => latest.base?.[name] !== body));
-          const ran = !((start.repo || start.upload) && projectKind(files) === 'other') ? await steps.check(files, signal)
-            : steps.syntax ? await steps.syntax(changed(), signal) : { failures: [], checked: [], unchecked: [NOT_RUN] };
+          // The page and the database are tried at the same time; neither needs the other's result.
+          const [ran, branch] = await Promise.all([!((start.repo || start.upload) && projectKind(files) === 'other') ? steps.check(files, signal)
+            : steps.syntax ? steps.syntax(changed(), signal) : { failures: [], checked: [], unchecked: [NOT_RUN] }, steps.database?.(files, latest.base, signal)]);
           // What cannot run in a browser is said together with how to run it on a computer.
           const plan = projectKind(files) === 'other' ? runPlan(files) : undefined;
           if (plan) ran.unchecked = [...ran.unchecked, runWords(plan)];
           else if (projectKind(files) === 'other') ran.unchecked = [...ran.unchecked, ...folderPlans(files).map((part) => runWords(part.plan, part.folder))];
-          const branch = await steps.database?.(files, latest.base, signal);
           if (branch) { ran.failures = [...ran.failures, ...branch.failures]; ran.checked = [...ran.checked, ...branch.checked]; ran.unchecked = [...ran.unchecked, ...branch.unchecked]; }
           const warnings = dataWarnings(files, latest.base);
           if (warnings.length) ran.unchecked = [...warnings, ...ran.unchecked];
@@ -303,12 +304,13 @@ export async function lookInUpload(id: string, need: Need, ask: (need: Need) => 
 
 export const builds = createRunner(
   () => window.localStorage,
-  async (repository, given) => {
+  async (repository, given, ids) => {
     const [{ apiFetch, apiFetchLines }, { modelSteps }] = await Promise.all([import('@/lib/api'), import('./modelSteps')]);
     const watch: NonNullable<Deps['watch']> = {};
     return {
-      ...modelSteps((body, signal) => apiFetchLines('/api/browser-builder/step', body, signal,
-        (line) => { if (typeof line.writing === 'string') watch.file?.(line.writing); }), undefined, repository, undefined, given),
+      ...modelSteps(Object.assign((body: Record<string, unknown>, signal?: AbortSignal, turn?: { id: string; rejoin: boolean }) => apiFetchLines(`/api/browser-builder/step${turn?.rejoin ? '?rejoin=1' : ''}`, body, signal,
+        (line) => { if (typeof line.writing === 'string') watch.file?.(line.writing); }, turn ? { 'X-Xroga-Turn': turn.id } : {}),
+      { stop: (id: string) => { void apiFetch('/api/browser-builder/step/stop', { method: 'POST', headers: { 'X-Xroga-Turn': id }, keepalive: true }).catch(() => undefined); } }), undefined, repository, undefined, given, undefined, undefined, ids),
       watch,
       look: async (need, repo, signal, upload) => {
         const ask = (what: typeof need) => apiFetch<{ files: Record<string, string>; notes: string }>('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...what, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal });
