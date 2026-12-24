@@ -189,8 +189,13 @@ If running it is needed: run with sandbox true and the file in files. Inside it 
 export const CROSSWALK = `This computer is not Windows, so the skills' PowerShell commands and PC Doctor do not apply. Do the same jobs with native tools: hardware (macOS system_profiler, sysctl; Linux lscpu, lspci, lsblk, free, sensors), crashes and logs (macOS log show, /Library/Logs/DiagnosticReports; Linux journalctl, dmesg), disks (macOS diskutil, smartctl; Linux smartctl, df, du), processes and services (ps, top, launchctl, systemctl), network (ping, dig, networksetup, scutil, ip, ss, nmcli), updates (softwareupdate, brew; apt, dnf, pacman), security (macOS spctl, codesign, XProtect, Gatekeeper; Linux ClamAV if present, rkhunter, last, lastb, ss -tulpn), startup items (macOS launchctl, login items; Linux systemctl list-unit-files, crontab). Use see for a picture, and run selfcheck first to learn what is installed. Everything about evidence, backups and approval still applies.`;
 
 const TOKEN = /[a-z0-9][a-z0-9.+#-]*/g;
-const STOP = new Set(['the', 'a', 'an', 'my', 'is', 'are', 'it', 'to', 'of', 'and', 'or', 'on', 'in', 'for', 'me', 'i', 'you', 'this', 'that', 'with', 'what', 'how', 'why', 'please', 'can', 'do', 'does', 'was', 'be']);
-const tokens = (text: string): string[] => (text.toLowerCase().match(TOKEN) ?? []).filter(word => word.length > 1 && !STOP.has(word));
+const STOP = new Set(['the', 'a', 'an', 'my', 'is', 'are', 'it', 'to', 'of', 'and', 'or', 'on', 'in', 'for', 'me', 'i', 'you', 'this', 'that', 'with', 'what', 'how', 'why', 'please', 'can', 'do', 'does', 'was', 'be',
+  'new', 'into', 'from', 'up', 'all', 'after', 'check', 'give', 'make', 'everything', 'small']);
+/** Where the work is saved says nothing about what it is: "on my computer, in the new folder Documents\\x" is in nearly every request. */
+const PLACE = /[a-z]:\\\S*|\S+\\\S*|\b(?:on|to|from) (?:my|this|the) (?:own )?(?:computer|pc|laptop|machine)\b|\b(?:in|into|to|on|from) (?:my |the )?(?:downloads|documents|desktop|pictures|videos)\b|\b(?:in|into|to|under) (?:my |the |a )?(?:new )?(?:folder|directory)(?= ?[a-z]:\\| ?\S+[\\/])/g;
+/** simulated, simulation and simulates are one word here. */
+const stem = (word: string): string => (/^[a-z]{6,}$/.test(word) ? word.replace(/(?:ations?|at(?:ed|ing|es?|ors?)|ings?|ed|es|s|e)$/, '') : word.replace(/^([a-z]{3,})s$/, '$1'));
+const tokens = (text: string): string[] => (text.toLowerCase().replace(PLACE, ' ').match(TOKEN) ?? []).filter(word => word.length > 1 && !STOP.has(word)).map(stem);
 
 /** Every playbook by name, so the model itself can ask for any of them, whatever words or language the task is in. */
 export const skillCatalogue = (): string => COMPUTER_SKILLS.map(skill => `${skill.id} (${skill.title})`).join(', ');

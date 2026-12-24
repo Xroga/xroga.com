@@ -712,3 +712,17 @@ test('work of every kind finds its playbook: games, figures, robots and programs
     ['my arduino servo robot arm does not move', 'robots-and-boards'], ['make a small desktop app that converts units', 'make-a-program']] as const)
     assert.ok(pickComputerSkills(request, 3).some(skill => skill.id === id), request);
 });
+
+test('where the work is to be saved never decides which playbook comes: the work itself does', () => {
+  const folder = 'On my computer, in the new folder Documents\\Work\\job2, ';
+  for (const [request, id] of [
+    [`${folder}make a simulated robot arm with real physics that picks up a small cube from a table and puts it into a box. Give me the program and a video of it, and check that the cube really ends up in the box.`, 'robots-and-boards'],
+    [`${folder}make a 3D arcade racing game I can start with a double click, and check it can be played`, 'make-a-game'],
+    [`${folder}make a small cartoon dragon character with a walk cycle and give me a video`, 'characters'],
+    [`${folder}make a bracket as a step file for 3d print and check the holes`, 'exact-3d-and-people'],
+  ] as const) assert.equal(pickComputerSkills(request, 3)[0]?.id, id, request);
+  const wordsOfPlace = pickComputerSkills(`${folder}write a poem`, 3).map(skill => skill.id);
+  assert.ok(!wordsOfPlace.includes('windows-setup') && !wordsOfPlace.includes('file-moves'), wordsOfPlace.join());
+  assert.ok(pickComputerSkills('set up my new computer', 3).some(skill => skill.id === 'windows-setup'));
+  assert.ok(pickComputerSkills('move all pdf files on my computer into a new folder', 3).some(skill => skill.id === 'file-moves'));
+});
