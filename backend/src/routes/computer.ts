@@ -31,6 +31,12 @@ const COPIES = 3;
 const COPY = ['', 'second', 'third'] as const;
 /** An uncertain cost or a security refusal is the answer at once. A second request the balance has no room for is not: the first is still being answered. */
 const endsRace = (error: unknown) => isTerminalModelFailure(error) && (error as { code?: string } | null)?.code !== 'PAID_PROVIDER_CAPACITY_UNAVAILABLE';
+/**
+ * Every reply of a step is one JSON object, so the provider is asked for exactly that. Without it the model now and then writes a call in its own
+ * markup, which the provider takes out on the way: 19 of 445 steps on 2026-12-24 came without their tool or their beginning, billed whole, and cost
+ * 18 s each. After an empty reply the next one is asked for without it. `XROGA_COMPUTER_JSON=off` turns it off.
+ */
+const asJson = (again: boolean, last: ChatResult | undefined) => process.env.XROGA_COMPUTER_JSON?.trim().toLowerCase() !== 'off' && (!again || Boolean(last?.text.trim()));
 const router = Router();
 /** `XROGA_COMPUTER_CONNECT=off` closes it. */
 const closed = () => process.env.XROGA_COMPUTER_CONNECT?.trim().toLowerCase() === 'off';
@@ -62,7 +68,8 @@ router.post('/step', (_req, res, next) => {
     // Thinking is billed as output, so a hard step gets room for it.
     const maxTokens = MAX_TOKENS;
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
-    const askOnce = (turn: ChatMessage[], key: string, first: boolean, signal: AbortSignal, claim: () => boolean) => withTenantModelReservation({
+    const answers: ChatResult[] = [];
+    const askOnce = (turn: ChatMessage[], key: string, first: boolean, json: boolean, signal: AbortSignal, claim: () => boolean) => withTenantModelReservation({
       scope: {
         context, userId: context.userId, connectedAccountId: 'platform',
         revalidateBeforeDispatch: async () => {
@@ -74,7 +81,7 @@ router.post('/step', (_req, res, next) => {
       estimatedInputTokens: Buffer.byteLength(JSON.stringify(turn), 'utf8') - pictures.length + pictures.count * 4_000,
       maximumOutputTokens: maxTokens, raced: signal,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
-        maxTokens, temperature: 0.2, reasoningMode: effort,
+        maxTokens, temperature: 0.2, reasoningMode: effort, json,
         // A step that is still thinking or writing is never cut by the clock: 310 s threw away a whole scene on 2026-12-22 and
         // began it again. Silence is what ends it (`quiet`), and the person's Stop.
         totalTimeoutMs: 0,
@@ -89,11 +96,10 @@ router.post('/step', (_req, res, next) => {
       }),
     });
     const ask = (turn: ChatMessage[], again: boolean) => firstWordRace((index, signal, claim) =>
-      askOnce(turn, stepCallKey(body.data.attempt, again ? (index ? `retry:${COPY[index] as 'second' | 'third'}` : 'retry') : COPY[index]!), index === 0, signal, claim),
+      askOnce(turn, stepCallKey(body.data.attempt, again ? (index ? `retry:${COPY[index] as 'second' | 'third'}` : 'retry') : COPY[index]!), index === 0, asJson(again, answers.at(-1)), signal, claim),
       quiet.signal, effort === 'none' ? HEDGE_AFTER_MS : HEDGE_THINKING_MS, endsRace, COPIES).finally(() => quiet.done());
     // One path: a reply that is not an action or an answer is corrected here, at once, with the model's own words shown
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
-    const answers: ChatResult[] = [];
     const read = await takeComputerStep(messages, async (turn, again) => { const result = await ask(turn, again); answers.push(result); return result; });
     // One line a step: which model answered, how hard it thought, and where the time of the whole task went. Nothing of the person's.
     const receipt = answers.at(-1);
