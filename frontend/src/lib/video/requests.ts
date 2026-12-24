@@ -13,7 +13,9 @@ export type VideoRequest =
   | { tool: 'window'; video: string; start: number; end: number; fps?: number; region?: Region }
   | { tool: 'zoom'; video: string; at: number; region: Region }
   | { tool: 'compare'; a: { video: string; at: number }; b: { video: string; at: number } }
-  | { tool: 'transcript'; video: string; query?: string; lines?: boolean };
+  | { tool: 'transcript'; video: string; query?: string; lines?: boolean }
+  /** Counts and follows what moves in front of a camera that stands still. */
+  | { tool: 'watch'; video: string; start?: number; end?: number; line?: [number, number, number, number]; region?: Region };
 
 const BLOCK = /(?:^|\n)[ \t]*(`{3,}|~{3,})[ \t]*xroga-video[^\n]*\n([\s\S]*?)(?:\n[ \t]*\1[ \t]*(?=\n|$)|$)/g;
 const idOf = (value: unknown, kind: RegExp) => typeof value === 'string' && kind.test(value.trim()) ? value.trim().toUpperCase() : undefined;
@@ -52,6 +54,11 @@ function one(value: unknown): VideoRequest | undefined {
   if (item.tool === 'zoom') {
     const at = parseTime(item.at), area = region(item.region);
     return at !== undefined && area ? { tool: 'zoom', video, at, region: area } : undefined;
+  }
+  if (item.tool === 'watch') {
+    const start = parseTime(item.start), end = parseTime(item.end), area = region(item.region), line = Array.isArray(item.line) && item.line.length === 4 && item.line.every(value => typeof value === 'number' && value >= 0 && value <= 1) ? item.line as [number, number, number, number] : undefined;
+    if (start !== undefined && end !== undefined && end <= start) return;
+    return { tool: 'watch', video, ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }), ...(line ? { line } : {}), ...(area ? { region: area } : {}) };
   }
   if (item.tool === 'transcript') {
     const query = typeof item.query === 'string' ? item.query.slice(0, 200).trim() : '';

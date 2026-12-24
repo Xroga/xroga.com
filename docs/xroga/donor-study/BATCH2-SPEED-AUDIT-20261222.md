@@ -398,3 +398,13 @@ builds pass. Not checked: signed-in use, live models and a real browser session 
 - Calls counted at the same moment could be refused as "daily limit of null". Without a limit nothing is counted now.
 - The plan of every chat message loaded each API's whole description; it now reads only the names. The search for a matching operation runs beside the app search.
 - When the app a person named was not connected, an unrelated API of theirs could be used instead. It no longer can.
+
+## Newer Batch 4, 5 and 6 work merged, 2026-12-24
+
+Merged locally: Batch 6 (`a6fd9fdef`), Batch 4 (`4e40978bb`), Batch 5 (`54370e974`). Where two sides changed the same thing, both were kept. Fixed while merging, each with a test:
+
+- Batch 4 can edit a file of which only a part was shown. A mark standing for a secret key in such an edit is now turned back into the key, and the
+  part itself shows the mark instead of leaving the key out, so a key in a long file can be found and taken out.
+- The ready libraries (`xroga-….js`) were listed three times by hand, and each batch had to add its own to every list. They are now found from the one list of libraries.
+- "Make a video game" was taken for a request to make a video.
+- Batch 5's on-device AI runner (`frontend/public/local-ai`) is unfinished and nothing loads it; see `LOCAL_AI_HANDOVER.md`. Its own browser rule covers only its worker file.

@@ -58,6 +58,36 @@ the product being built needs it. Paths without a folder are in `frontend/src/li
 | 99 | 3d-virtual-store, MIT in README | **Know-how.** Nearest visible hit, stable ids, tap told from drag | skill `three-d` |
 | 101 | suburbia, Apache-2.0 | **Know-how.** Options as data, choice in the address, camera moves to the edited part | skill `three-d` |
 
+## Second pass, the same day
+
+Every repository was read again for what the first pass had left out. All of the following is Xroga's own code and is
+reached by asking in the Workspace, or, for shops, through a build. No dependency was added.
+
+| From | Added | Where |
+|---|---|---|
+| 81 ControlNet | Edge and surface (normal) pictures, sketch, cartoon and painting styles, a mask picture | `pixels.ts`, `stills.ts` |
+| 82 Ultralytics | Counting of moving things, by line and direction, time in an area, heat picture, table, marked video | `watch.ts` |
+| 83 rembg | Mask only, green screen, the same change to many pictures | `stills.ts`, `workspace.ts` |
+| 84 OpenCV | Steady picture, page straightening, object removal, panorama, sharpen and denoise, automatic levels | `steady.ts`, `pixels.ts` |
+| 85 FFmpeg | webm, mov and ogg; transitions, side by side, picture in picture, reverse, hold, turn, flip, looks, sound bars, bass, treble, echo, blurred bars | `edits.ts`, `render.ts`, `compose.ts` |
+| 86 Whisper | Coloured words, plain text and table output | `cues.ts`, `compose.ts` |
+| 87 RVC, 89 so-vits-svc-fork | Voice or music kept from a stereo song, steady noise removed, robot and phone sounds | `effects.ts` |
+| 91 VideoDB | Title cards, composed music that goes quiet under speech, bleep, screen recording | `effects.ts`, `recordScreen.ts` |
+| 92–99, 101 shops | A cart, filter and search part, and a 3D clothes, rail and walk-through part, written into a build that uses them | `browserBuilder/shopHelper.ts` |
+
+88 Fish Speech and 90 Omni-IO gave nothing further that runs without a paid or downloaded model.
+
+Tried in a real browser on generated clips and pictures with known content. Mistakes found there and corrected: blurred
+bars were slow (9.3 s to about 3.7 s for a similar clip), cartoon style changed colours, automatic levels made pictures
+too dark, a straightened page had the wrong proportions, a removed object left a smear, and sleeves stood off the clothes.
+
+Still approximate: the filled place after an object is removed can show on brickwork and other regular patterns; voice
+and music are told apart only by their place in a stereo recording; counting sees movement and does not name things.
+
+Not built, because each needs a trained model or a new paid service: photographic pictures or film scenes from a
+description, spoken audio files, imitating a voice, naming objects, body pose, telling speakers apart. QR and barcode
+reading was not built either.
+
 ## The kit's twelve reference implementations
 
 Verified publication, caption alignment, corrupted-media detection and demonstration-data checks are built above.
@@ -113,3 +143,17 @@ and the mission check pass. Lint of the changed website files has no errors.
   helpers. Nothing in them was changed by this batch, but they were not seen passing here.
 - `tableResources.test.ts` needs the local maintenance runner, which also needs Python (known).
 - `privateR2DependencyReachability.test.ts` fails only for `backend/src/routes/computer.ts` (known, left to its developer).
+
+### Second pass
+
+Both type checks, the lockfile check, the capability check and the mission check pass; lint has no errors.
+
+| Suite | Result |
+|---|---|
+| Backend, 6,253 tests | 6,236 passed, 14 skipped, 2 failed, 1 stopped at the time limit |
+| Frontend, 2,408 tests | 2,403 passed, 1 skipped, 4 failed |
+
+The two backend failures and three of the frontend failures need Python, and `tableResources.test.ts` needs the local
+maintenance runner, as before. The stopped one, `browserReadOnlyTransport.security.test.ts`, passes when run alone (3 of 3).
+Two texts changed while the suites ran, the product facts and the guest check in `TerminalChatBar.tsx`: the tests that
+read the product facts were run again and pass; the guest check has no test of its own.

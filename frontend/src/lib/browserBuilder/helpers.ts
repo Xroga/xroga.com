@@ -16,6 +16,7 @@ import { FLOW, FLOW_NAMES } from './flowHelper';
 import { FLOW_PLANS, FLOW_PLAN_NAMES } from './flowPlans';
 import type { BuildFiles } from './loop';
 import { MEDIA, MEDIA_NAMES } from './mediaHelper';
+import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
 import { XROGA_AI } from './helpersAi';
 import { XROGA_PRODUCT } from './helpersProduct';
@@ -641,8 +642,15 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-ai': XROGA_AI,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
   'xroga-flow': { body: FLOW + FLOW_PLANS, names: [...FLOW_NAMES, ...FLOW_PLAN_NAMES], global: 'xrogaFlow' },
+  'xroga-shop': { body: SHOP, names: SHOP_NAMES, global: 'xrogaShop' },
+  'xroga-shop3d': { body: SHOP3D, names: SHOP3D_NAMES, global: 'xrogaShop3d' },
   'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
 };
+
+/** Every library by name, longest first, so a new one is found without being listed a second time. */
+const NAMED = Object.keys(HELPERS).sort((a, b) => b.length - a.length).join('|');
+const LOADED = new RegExp(`<script\\b[^>]*\\ssrc\\s*=\\s*["']([^"']*?(${NAMED})\\.js)["']`, 'gi');
+const IMPORTED = new RegExp(`(?:\\bfrom\\s+|\\bimport\\s*\\(\\s*|\\brequire\\(\\s*)["']((?:\\.{1,2}/|@/)[^"']*?(${NAMED}))(?:\\.js)?["']`, 'g');
 
 /** The manifest with what a helper imports, so the downloaded app installs it. */
 function withDependencies(text: string, needs: Record<string, readonly [string, string]>): string {
@@ -662,7 +670,7 @@ export function withHelpers(files: BuildFiles): BuildFiles {
     if (!/\.(?:[cm]?[jt]sx?|html?)$/i.test(from)) continue;
     const html = /\.html?$/i.test(from);
     // A page can load a library with src, or import it in a module script written into the page.
-    const asked = [...(html ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|flow|media|3d|motion|product|ai))\.js)["']/gi) : []), ...body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|flow|media|3d|motion|product|ai)))(?:\.js)?["']/g)];
+    const asked = [...(html ? body.matchAll(LOADED) : []), ...body.matchAll(IMPORTED)];
     for (const match of asked) {
       const page = html && match[0].startsWith('<');
       const spec = match[1]!, helper = HELPERS[match[2]!.toLowerCase()]!;

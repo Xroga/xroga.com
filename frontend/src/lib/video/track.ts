@@ -22,7 +22,7 @@ function halved(image: Grey): Grey {
   }
   return { width, height, data };
 }
-const pyramid = (image: Grey) => { const levels = [image]; while (levels.length < 4 && Math.min(levels.at(-1)!.width, levels.at(-1)!.height) >= 32) levels.push(halved(levels.at(-1)!)); return levels; };
+export const pyramid = (image: Grey) => { const levels = [image]; while (levels.length < 4 && Math.min(levels.at(-1)!.width, levels.at(-1)!.height) >= 32) levels.push(halved(levels.at(-1)!)); return levels; };
 
 const HALF = 6;
 function sample(image: Grey, x: number, y: number): number {
@@ -44,7 +44,7 @@ function square(image: Grey, x: number, y: number, half: number, out: Float32Arr
 
 type Point = [number, number];
 /** Where a point went, or nothing when the picture around it has no detail to follow or it left the frame. */
-function flow(from: readonly Grey[], to: readonly Grey[], [px, py]: Point): Point | undefined {
+export function flowBetween(from: readonly Grey[], to: readonly Grey[], [px, py]: Point): Point | undefined {
   let dx = 0, dy = 0;
   for (let level = from.length - 1; level >= 0; level -= 1) {
     const scale = 1 / 2 ** level, x = px * scale, y = py * scale, a = from[level]!, b = to[level]!;
@@ -120,7 +120,7 @@ export function createTracker(first: Grey, region: Region) {
         for (let v = 1; v <= 6; v += 1) for (let u = 1; u <= 6; u += 1) {
           const from: Point = [box.x + box.width * u / 7, box.y + box.height * v / 7];
           if (from[0] < 0 || from[1] < 0 || from[0] >= W || from[1] >= H) continue;
-          const to = flow(before, after, from), back = to && flow(after, before, to);
+          const to = flowBetween(before, after, from), back = to && flowBetween(after, before, to);
           if (to && back && Math.abs(back[0] - from[0]) < 1 && Math.abs(back[1] - from[1]) < 1) moved.push({ from, to });
         }
         if (moved.length >= 5) {
