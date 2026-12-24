@@ -18,6 +18,12 @@ test('the model\'s own tool-call markup is read as the same call and is never sh
   assert.deepEqual(readComputerStep(wrap(invoke('done', param('done', true, 'All done.')))), { done: 'All done.' });
   assert.equal(readComputerStep(wrap(invoke('approve', param('path', true, 'a')))), undefined);
   assert.equal(readComputerStep('<｜DSML｜ calls>\n<｜DSML｜ invoke name="write">'), undefined);
+  // As it really arrived on 2026-12-24, without the mark: shown as an empty answer, it ended the job.
+  assert.deepEqual(readComputerStep('<invoke name="output">\n<parameter name="id">24</parameter>\n<parameter name="waitMs">60000</parameter>\n</invoke>'), { tool: 'output', args: { id: 24, waitMs: 60000 }, say: '' });
+  assert.deepEqual(readComputerStep('I will write it.\n<function_calls><invoke name="write"><parameter name="path">a.json</parameter><parameter name="text">{"b":1}</parameter></invoke></function_calls>'), { tool: 'write', args: { path: 'a.json', text: '{"b":1}' }, say: '' });
+  assert.equal(readComputerStep('<invoke name="output">\n<parameter name="id">24'), undefined);
+  assert.ok('done' in readComputerStep('Use `<invoke name="x">` like this:\n```xml\n<invoke name="x"></invoke>\n```')!);
+  assert.equal((readComputerStep('{"tool":"write","args":{"path":"a","text":"<invoke name=\\"x\\">"}}') as { tool: string }).tool, 'write');
 });
 
 test('results are given as untrusted data and the model cannot name an approval', () => {

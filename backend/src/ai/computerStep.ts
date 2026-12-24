@@ -399,13 +399,26 @@ export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
   return effortAfterFailures(resolveStartEffort(step.request), [...attempts, ...measured]);
 };
 
+/** What stands before a name in tool-call markup. The model writes it with its own mark, or as plain tags. */
+const MARK = '(?:[|｜]DSML[|｜] ?|antml:)?';
+const INVOKE = new RegExp(`<${MARK}invoke name="([^"]+)"[^>]*>([\\s\\S]*?)</${MARK}invoke>`, 'g');
+const PARAMETER = new RegExp(`<${MARK}parameter name="([^"]+)"(?: string="(true|false)")?[^>]*>([\\s\\S]*?)</${MARK}parameter>`, 'g');
+/**
+ * Whether a reply is a call in markup. On 2026-12-24 `<invoke name="output">...` came without the mark, was shown to the person
+ * as an empty finished answer and ended a repair before anything was corrected. Code shown in an answer is only code.
+ */
+const isMarkup = (left: string) => new RegExp(`<${MARK}(?:invoke|parameter) name="`).test(left.replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/g, ' '));
+/** Details that are text whatever they look like. */
+const WORDS = ['path', 'to', 'text', 'old', 'new', 'command', 'say', 'done', 'task', 'name', 'window', 'find'];
+
 /** The model sometimes answers in its own tool-call markup instead of the JSON asked for. Every call in it is read, in order. */
 function readMarkupCall(text: string): ComputerReply | undefined {
   const found: Array<Record<string, unknown>> = [];
-  for (const invoke of text.matchAll(/<｜DSML｜ invoke name="([^"]+)">([\s\S]*?)<\/｜DSML｜ invoke>/g)) {
+  for (const invoke of text.matchAll(INVOKE)) {
     const values: Record<string, unknown> = {};
-    for (const [, name, isText, raw] of invoke[2]!.matchAll(/<｜DSML｜ parameter name="([^"]+)" string="(true|false)">([\s\S]*?)<\/｜DSML｜ parameter>/g)) {
-      try { values[name!] = isText === 'true' ? raw : JSON.parse(raw!); } catch { return undefined; }
+    for (const [, name, isText, raw] of invoke[2]!.matchAll(PARAMETER)) {
+      if (isText === 'true' || (!isText && WORDS.includes(name!))) { values[name!] = raw; continue; }
+      try { values[name!] = JSON.parse(raw!); } catch { if (isText) return undefined; values[name!] = raw; }
     }
     const { args, say, done, status, ...rest } = values;
     found.push({ tool: invoke[1], args: args ?? rest, say, done, status });
@@ -743,6 +756,7 @@ export function readComputerStep(text: string): ComputerReply | undefined {
   if (unreadable(text) || !says(text)) return undefined;
   if (text.includes('<｜DSML｜')) return readMarkupCall(text);
   const parts = objects(text);
+  if (isMarkup(outside(text, parts)) || (/^\s*</.test(text) && isMarkup(text))) return readMarkupCall(text);
   if (INVENTED.test(outside(text, parts)) || headless(outside(text, parts)) || summary(outside(text, parts))) return undefined;
   if (nameless(text, parts)) { const calls = withNames(parts); return calls ? readComputerStep(calls) : undefined; }
   // Words with a bracket in them, or data that is no action, are an answer like any other.
