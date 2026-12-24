@@ -85,10 +85,11 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   session.check?.checked.forEach((text, index) => stream.push({ type: 'step', id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));
   // What went wrong is said in everyday words; the raw message stays in the terminal for whoever wants it.
   [...new Set(session.check?.failures.map(inPlainWords))].filter(Boolean).forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text }));
-  const doing = NOW_DOING[session.status as keyof typeof NOW_DOING];
+  const doing = session.after ? 'Waiting for the change before this one' : NOW_DOING[session.status as keyof typeof NOW_DOING];
   // Before any file has a name, the thinking line says what is being worked out.
   // While it works, one or two plain sentences say what is happening now and why.
-  if (running && session.status === 'planning') say('plan', 'I am reading your request and working out the pages, the files and the design before writing any code.');
+  if (running && session.after) say('plan', 'I start on this as soon as the change before it is finished, so that both are in the result.');
+  else if (running && session.status === 'planning') say('plan', 'I am reading your request and working out the pages, the files and the design before writing any code.');
   const current = session.writing?.at(-1);
   if (running && session.status === 'writing') say('now', `I am writing the code now${current ? `, currently ${current}` : ''}. Each file appears here as soon as it is started.`);
   if (running && session.status === 'checking') say('now', 'The files are written. I am opening the app and trying it, to catch anything that does not work before you see it.');

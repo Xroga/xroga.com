@@ -4,6 +4,7 @@
  */
 import type { BuildSession } from './loop';
 import { recall, recallWords } from './recall';
+import { rulesIn } from '../standingRules';
 
 export interface ChatProject { project: string; latest: BuildSession; about: string; words: Set<string> }
 
@@ -47,7 +48,7 @@ export function changeOf(from: BuildSession, project: string, request: string): 
   // Every earlier request is kept with the build; what is sent is the first, the most recent and any older one that
   // bears on this request, so a requirement given long ago is not lost by position alone.
   const asked = [...askedBefore(from), from.request + (from.question ? ` (you asked: ${from.question})` : '')].map((item) => item.slice(0, 2_000));
-  const history = recall(asked, (item) => item, request, 11);
+  const history = recall(asked, (item) => item, request, 11, 4, (item) => rulesIn(item).length > 0);
   return {
     base: Object.keys(from.files).length ? from.files : undefined, project,
     history: history.length ? history : undefined, all: asked.length > history.length ? asked : undefined,

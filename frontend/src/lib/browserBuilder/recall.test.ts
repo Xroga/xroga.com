@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { recall } from './recall';
+import { newBuildSession } from './loop';
+import { changeOf } from './projects';
 import { givenWithBuild } from './given';
 
 const same = (item: string) => item;
@@ -31,5 +33,18 @@ test('a requirement far up the chat reaches the builder with the new request', (
   const given = givenWithBuild(history, undefined, undefined, 'Show GST on the invoice totals page as well');
   assert.match(given?.material ?? '', /18 percent GST/);
   assert.match(given?.material ?? '', /turn 39/);
-  assert.doesNotMatch(givenWithBuild(history)?.material ?? '', /18 percent GST/, 'without a request, only the first and the latest turns go');
+  history[12] = { role: 'user', content: 'The invoice page looks good with the bigger logo' };
+  assert.doesNotMatch(givenWithBuild(history)?.material ?? '', /bigger logo/, 'without a request, only the first and the latest turns go');
+});
+
+test('a rule given long ago goes with every later request, whatever that is about', () => {
+  const history = Array.from({ length: 40 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `turn ${i}` }));
+  history[10] = { role: 'user', content: 'Looks nice. Never use red anywhere. Now the menu' };
+  history[11] = { role: 'assistant', content: 'I will always do that.' };
+  const material = givenWithBuild(history, undefined, undefined, 'Add a contact form')?.material ?? '';
+  assert.match(material, /own words[^\n]*\n- Never use red anywhere\.\n/);
+  assert.doesNotMatch(material, /I will always/);
+  const asked = ['A shop', 'Never use red anywhere', ...Array.from({ length: 30 }, (_, i) => `tweak ${i}`)];
+  const from = { ...newBuildSession('1', 'last tweak'), files: { 'a.html': 'x' }, all: asked };
+  assert.ok(changeOf(from, 'p', 'Add a contact form').history!.includes('Never use red anywhere'));
 });

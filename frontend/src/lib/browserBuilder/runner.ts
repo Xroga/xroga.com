@@ -79,6 +79,30 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       void locks.request(`xroga-build-${id}`, { ifAvailable: true }, (lock) => (lock ? new Promise<void>((done) => ready(done)) : ready(undefined)));
     });
   };
+  const isOver = (session?: BuildSession) => !session || session.status === 'done' || session.status === 'needs_reader' || session.status === 'cancelled';
+  /** Still being worked on, here or in another tab. */
+  const busy = (id: string) => stops.has(id) || (!isOver(view(id).session) && Boolean(storage().getItem(liveKey(owner, id))));
+  /** The newest build of a product that is still at work. */
+  const atWork = (ids: readonly string[], project: string) => [...ids].reverse().find((id) => { const { session } = view(id); return session && (session.project ?? id) === project && busy(id); });
+  /** Waits until a build has ended, and gives what it left. One that was cut off is carried on first. */
+  const ended = async (id: string, signal?: AbortSignal): Promise<BuildSession | undefined> => {
+    const mine = owner;
+    if (!stops.has(id) && busy(id)) void run(view(id).session!);
+    await new Promise<void>((done) => {
+      const look = () => { if (stops.has(id) && !signal?.aborted && owner === mine) return; listeners.delete(look); signal?.removeEventListener('abort', look); done(); };
+      listeners.add(look);
+      signal?.addEventListener('abort', look);
+      look();
+    });
+    if (signal?.aborted || owner !== mine) return undefined;
+    // Another tab may be the one running it; its lock is free when it has ended, and its result is in the storage both share.
+    const locks = globalThis.navigator?.locks;
+    if (locks) await locks.request(`xroga-build-${id}`, { signal }, () => undefined).catch(() => undefined);
+    const left = loadSessions(storage(), mine).find((item) => item.id === id) ?? view(id).session;
+    // One that ended before it wrote anything leaves the product as it was.
+    return left && !Object.keys(left.files).length && left.base ? { ...left, files: left.base } : left;
+  };
+  const changed = (from: BuildSession, project: string, request: string) => Object.fromEntries(Object.entries(changeOf(from, project, request)).filter(([, value]) => value !== undefined));
   const run = async (start: BuildSession) => {
     const mine = owner;
     const controller = new AbortController();
@@ -100,7 +124,17 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       if (next.check) time('checked');
     };
     try {
-      if (start.repo && !start.base) {
+      if (start.after) {
+        saveSession(storage(), mine, start);
+        const from = await ended(start.after, controller.signal);
+        if (from) {
+          const { after: _, ...rest } = start;
+          const next: BuildSession = { ...rest, ...changed(from, start.project ?? start.id, start.request) };
+          latest = start = next.repo && next.base ? { ...next, repo: { ...next.repo, outline: from.repo?.outline } } : next;
+          show(start, true);
+        }
+      }
+      if (start.repo && !start.base && !controller.signal.aborted) {
         if (!readRepository) throw new Error('The repository could not be read.');
         const read = await readRepository(start.repo);
         latest = start = { ...start, base: read.files, repo: { ...start.repo, outline: read.outline } };
@@ -153,7 +187,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
   const carryOn = () => {
     if (!owner) return;
     for (const session of loadSessions(storage(), owner)) {
-      if (session.status !== 'done' && session.status !== 'needs_reader' && session.status !== 'cancelled' && !stops.has(session.id) && storage().getItem(liveKey(owner, session.id))) void run(session);
+      if (!isOver(session) && !stops.has(session.id) && storage().getItem(liveKey(owner, session.id))) void run(session);
     }
   };
   globalThis.window?.addEventListener?.('online', carryOn);
@@ -201,9 +235,13 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
         routes.set(id, {
           projects: () => others().map(describeProject),
           // One move to the right project, and each other project's files once, so this always comes to an end.
-          turnTo: ({ project, use }) => {
-            const other = project === 'new' ? undefined : others()[project - 1];
-            if (project !== 'new' && !other) return undefined;
+          turnTo: async ({ project, use }) => {
+            const chosen = project === 'new' ? undefined : others()[project - 1];
+            // A project that is being worked on is taken as it is when that work has ended.
+            const working = chosen && atWork(ids, chosen.project);
+            const now = working ? await ended(working, stops.get(id)?.signal) : undefined;
+            const other = chosen && now ? { ...chosen, latest: now } : chosen;
+            if ((project !== 'new' && !other) || (working && !now)) return undefined;
             if (use && other) {
               const files = `The files of ${describeProject(other)}, to put into this project as the person asked:\n${Object.entries(other.latest.files).map(([name, body]) => `### ${name}\n\`\`\`\n${body}\n\`\`\``).join('\n\n')}`;
               if (used.includes(files)) return undefined;
@@ -212,7 +250,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
             }
             if (moved) return undefined;
             moved = true;
-            current = other;
+            current = chosen;
             // The steps hold this same object, so the rule about locked files follows the project.
             told.material = material(other?.latest.locked);
             return other ? { ...changeOf(other.latest, other.project, request), ...(Object.keys(other.latest.files).length ? {} : { status: 'planning' as const, plan: [] }) }
@@ -220,8 +258,9 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           },
         });
       }
-      const change = same ? changeOf(from, root!, request) : {};
-      const session: BuildSession = { ...newBuildSession(id, request), project: id, ...Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined)) };
+      // A second request while the first is still being built starts from what that one ends with, not from half of it.
+      const after = same ? atWork(ids, root!) : undefined;
+      const session: BuildSession = { ...newBuildSession(id, request), project: id, ...(after ? { project: root!, after } : same ? changed(from, root!, request) : {}) };
       // Files carried over keep the map of the files that were never read.
       return run(repo ? { ...session, repo: same && session.base ? { ...repo, outline: from.repo?.outline } : repo } : session);
     },

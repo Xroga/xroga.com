@@ -40,6 +40,8 @@ export interface CheckResult {
 export type BuildStatus = 'planning' | 'writing' | 'checking' | 'repairing' | 'done' | 'needs_reader' | 'cancelled';
 
 export interface BuildSession {
+  /** The build of the same product that has to finish first, because this one starts from its files. */
+  after?: string;
   /** Files the model has started writing in the step now running. */
   writing?: string[];
   id: string;
@@ -112,7 +114,7 @@ export interface BuilderDeps {
   projects?(): string[] | undefined;
   /** What the session becomes when the request is about another project, a new one, or needs another one's files.
    *  Undefined when that was already done or there is no such project, which ends the asking. */
-  turnTo?(turn: Turn): Partial<BuildSession> | undefined;
+  turnTo?(turn: Turn): Partial<BuildSession> | undefined | Promise<Partial<BuildSession> | undefined>;
   look?(need: Need, repo: BuildSession['repo'], signal?: AbortSignal, upload?: string): Promise<{ files: BuildFiles; notes: string }>;
   /** Takes a rename or a rewrite rule to the files of the repository that are not among `shown`. `held` are those an earlier rule changed, as they are now. */
   across?(change: Everywhere, repo: BuildSession['repo'], shown: string[], held: BuildFiles, signal?: AbortSignal, upload?: string): Promise<Across>;
@@ -383,7 +385,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const others = session.base && !session.repo && !session.routed && !session.written?.length ? deps.projects?.() : undefined;
         const { files: fresh, removed, unapplied: missed, partial, need, question, report, turn, everywhere } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, { ...more(session), ...(others ? { projects: others } : {}) }));
         // Nothing was written: the same request goes on with the right files, and the project first shown is untouched.
-        if (turn) { await keep(deps.turnTo?.(turn) ?? { routed: true }); continue; }
+        if (turn) { await keep(await deps.turnTo?.(turn) ?? { routed: true }); continue; }
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         const { files: written, problems } = await spread(everywhere, fresh, removed);
