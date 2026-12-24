@@ -246,5 +246,5 @@ public GitHub project, a better code map, more package registries, stricter SQL 
 
 ## Batch 3, seventh pass (2026-12-25)
 
-Own web APIs: connected by address alone, extra keys, the right action found in large APIs, more ways of signing in. Not live yet. The definitions of 41 and 43 were counted by a script; most other
+Own web APIs: connected by address alone, extra keys, the right action found in large APIs, more ways of signing in. Live since 2026-12-24 (b4e92d70b). The definitions of 41 and 43 were counted by a script; most other
 remaining files were seen by name and first comment only, not read line by line. The same file says which.

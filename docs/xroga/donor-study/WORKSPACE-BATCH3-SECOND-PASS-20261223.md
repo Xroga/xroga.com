@@ -344,7 +344,7 @@ After the merge both type checks and 17 server test files around the changes ran
 
 ## Seventh pass, 2026-12-25: the parts named as unread
 
-**Not live, not pushed.** Commits 7d8c6aa37, c3751923b, 96d8bf267 and 384fa041f, on top of the live 7774eef83. Written for Xroga; no code was copied.
+**Live since 2026-12-24 21:00 UTC as b4e92d70b, not pushed.** Commits 7d8c6aa37, c3751923b, 96d8bf267 and 384fa041f, with the live 78a52a5ac merged. Written for Xroga; no code was copied.
 
 Built and wired, all in own web APIs (`customApi.ts`, `customApiDescription.ts`):
 
@@ -364,3 +364,6 @@ How far each repository was gone through. Three different things, not to be mixe
 
 Looked at and not built: signed requests (27 services in 41), sign-in with a user name and password for a token (part of the 85 two-step services in 43), XML answers as data (47 services in 41), browser sign-in for own APIs.
 Wait headers used by one to three services each: a growing wait covers them. Servers, command lines, sign-in proxies and admin screens run those products themselves.
+
+Checks on the released code: type checks and website lint clean; 854 server test files (6,466 tests passed) and 451 website test files (2,453 passed). Four files failed in the full run for reasons of this computer: `qaBoundary` and
+`voicePcm` need a browser that is not installed; `tableResources` passes in its own runner; `leftOpen` passes alone. Live: health, pages, minute ticks, 401 without sign-in, no server errors. Not tried with a signed-in account.
