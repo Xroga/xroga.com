@@ -155,12 +155,16 @@ export type Worker =
   | { kind: 'apps'; search: string[] };
 
 const HAND_ON = '[[more]]';
+/** The chat's own word for "this has to be done on their computer or in their browser". Taken for an answer, it cancelled the lead that
+ *  was already doing the job and started it a second time (found live 2026-12-24). */
+const USE_DEVICE = '[[use-device]]';
 /** The search service takes 128 characters: a longer line ends at a word. */
 const fitSearch = (text: string) => { const line = text.replace(/\s+/g, ' ').replace(/^[\s,:]+/, '').trim(); return [...line].length <= 128 ? line : [...line].slice(0, 128).join('').replace(/\s+\S*$/, ''); };
 const searchesIn = (text: string) => [...new Set(text.split('|').map(fitSearch).filter((line) => /[\p{L}\p{N}]/u.test(line)))].slice(0, 8);
 
 /** The worker a marker names. Undefined while the marker is not complete or there is none; false for one that names nobody. */
 export function workerIn(reply: string): Worker | false | undefined {
+  if (reply.trimStart().startsWith(USE_DEVICE)) return { kind: 'computer' };
   const marker = /^\[\[more\b[\s:,]*([^\]]*)\]\]/.exec(reply.trimStart());
   if (!marker) return undefined;
   const [, name = '', rest = ''] = /^([a-z]*)\b[\s,:]*([\s\S]*)$/i.exec(marker[1]!.trim()) ?? [];
@@ -185,8 +189,8 @@ export function workerIn(reply: string): Worker | false | undefined {
 /** Undefined while the first characters could still turn out to be the marker. */
 export function wordsAreTheAnswer(text: string): boolean | undefined {
   const start = text.trimStart();
-  if (start.startsWith(HAND_ON.slice(0, 6))) return false;
-  return HAND_ON.startsWith(start) ? undefined : true;
+  if (start.startsWith(HAND_ON.slice(0, 6)) || start.startsWith(USE_DEVICE)) return false;
+  return HAND_ON.startsWith(start) || USE_DEVICE.startsWith(start) ? undefined : true;
 }
 
 export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSignal, run: RunAnswer): EarlyAnswer {

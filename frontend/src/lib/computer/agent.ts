@@ -25,7 +25,7 @@ export interface AgentDeps {
   /** Short live narration for the thinking view: working out, doing, did. */
   onProgress?(event: Progress): void;
   /** Told about a finished task that went straight, so it can be remembered as a playbook. */
-  learn?(turns: Turn[]): void;
+  learn?(turns: Turn[], took: { ms: number; asks: number }, said: boolean): void;
   /** The actions that carried out this same request before: run first, without asking the model for each one. */
   routine?: Array<{ tool: string; args: Record<string, unknown> }>;
   /** Told that a saved action no longer works, so it is not replayed again. */
@@ -517,7 +517,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       }
       deps.onProgress?.({ phase: 'planEnd', complete: reply.status === 'complete' });
       deps.finish?.(reply);
-      if (reply.status === 'complete') deps.learn?.(turns);
+      // Most finished work comes back without a status. It taught as much when nothing in it was left open.
+      if (reply.status === 'complete' || ended && !reply.status && !unsettled(turns).length) deps.learn?.(turns, { ms: now() - began - clock.person, asks: clock.asks }, reply.status === 'complete');
       const badge = reply.status && BADGES[reply.status];
       const record = reply.status !== 'question' && unchanged(turns.filter(turn => turn.tool !== 'info'), reply.done) ? `\n\n${NOTHING_CHANGED}` : '';
       return `${badge ? `${badge}\n\n` : ''}${reply.done}${record}`;

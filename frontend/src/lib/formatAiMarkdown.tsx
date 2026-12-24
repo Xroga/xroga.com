@@ -41,7 +41,7 @@ import {
 } from './oauthPopupResult';
 
 import { xrogaConnect } from './xrogaConnect';
-import { compactConnectedAppConfirmationMarkdown, readableActionResult, readableActionSpend, workspaceReviewId } from './connectedAppResult';
+import { compactConnectedAppConfirmationMarkdown, holdsAppCard, readableActionResult, readableActionSpend, workspaceReviewId } from './connectedAppResult';
 import { RESEARCH_RECEIPT_AVAILABLE } from './researchHandoff';
 
 function joinClasses(
@@ -1681,7 +1681,7 @@ const components:
   };
 
 export function FormattedAiMarkdown(props: Parameters<typeof PlainAiMarkdown>[0]) {
-  if (!props.streaming && !props.afterIntro && usesWorkspaceMarks(props.content)) {
+  if (!props.streaming && !props.afterIntro && !holdsAppCard(props.content) && usesWorkspaceMarks(props.content)) {
     const text = props.sources?.length ? props.content : withoutOrphanCitations(props.content);
     // Numbered source marks become the same source chips the live answer drew.
     const evidence = new Map((props.sources ?? []).map((source, index) => ['source-' + (index + 1), { ...source, id: 'source-' + (index + 1) }]));

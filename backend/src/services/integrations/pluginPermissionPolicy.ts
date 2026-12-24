@@ -59,6 +59,8 @@ const sleep = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
 async function loadMode(
   userId: string,
   provider: string,
+  /** For showing the choice: without an answer it is unknown. Only a decision whether to act treats that as "ask". */
+  toShow = false,
 ): Promise<PluginPermissionMode | null> {
   const key = `${userId}|${provider}`;
   try {
@@ -95,10 +97,23 @@ async function loadMode(
   } catch {
     const remembered = lastKnown.get(key);
     console.warn('[pluginPermissionPolicy] authoritative policy unavailable', remembered ? 'using the last answer' : 'closed');
+    if (!remembered && toShow) throw new PolicyUnknown();
     return remembered ?? 'always_ask';
   }
 
   return null;
+}
+
+/** The database did not answer and nothing was read before. */
+export class PolicyUnknown extends Error { constructor() { super('Your permission setting could not be read just now.'); } }
+
+/**
+ * The person's own choice, to show it. On 2026-12-24 a first read that failed was shown as "Ask for approval": the page took it for
+ * the choice and put a computer with full access back into asking, so tasks stood waiting for clicks nobody expected.
+ */
+export async function chosenPluginPermissionMode(userId: string, toolkit?: string): Promise<PluginPermissionMode> {
+  if (cleanToolkitPermissionKey(toolkit)) return getUserPluginPermissionMode(userId, toolkit);
+  return (await loadMode(userId, PROVIDER, true)) ?? DEFAULT_MODE;
 }
 
 /**

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, stepCallKey, stepFailureReceipt, takeComputerStep } from './computerStep.js';
+import { whyUnusable, COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, stepCallKey, stepFailureReceipt, takeComputerStep } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -587,4 +587,53 @@ test('a reply that arrives without its beginning is asked for again, never shown
   }
   for (const whole of ['Use arr[0] and f(x) }.', 'The list is ["a","b"].', 'Done :]']) assert.deepEqual(readComputerStep(whole), { done: whole });
   assert.ok(readComputerStep('{"tool":"run","args":{"command":"dir"}}}'), 'one bracket too many is still clear');
+});
+
+test('the effort goes back down as soon as what failed works', () => {
+  const run = (result: string, command = 'python make.py') => ({ tool: 'run' as const, args: { command }, result });
+  const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'make a chair', computer: '{}', earlier: [] };
+  const open = (count: number) => JSON.stringify({ measured: `CHECK RESULT chair.blend: ${count ? `${count} open (0.2 s)` : 'nothing open'}`, exitCode: 0 });
+  const bad = '{"exitCode":1}', good = '{"exitCode":0}';
+  assert.equal(computerStepEffort({ ...base, turns: [run(open(7)), run(open(7)), run(open(8))] }), 'high');
+  assert.equal(computerStepEffort({ ...base, turns: [run(open(7)), run(open(7)), run(open(8)), run(open(2))] }), 'none');
+  assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad)] }), 'high');
+  assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad), run(good)] }), 'none');
+  // Something else that works does not settle it.
+  assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad), run(good, 'dir')] }), 'high');
+});
+
+test('a summary of the conversation is never shown as the answer, and the work goes on', async () => {
+  const { computerStepCorrection, readComputerStep: read, whyUnusable } = await import('./computerStep.js');
+  const lost = '2. Key Technical Concepts:\n   - Blender 5.3\n\n3. Files and Code Sections:\n   - mug.py\n\n4. Errors and fixes:\n   - none\n\n6. All user messages:\n   - "continue"\n\n7. Pending Tasks:\n   - the video\n\n9. Optional Next Step: go on';
+  assert.equal(read(lost), undefined);
+  assert.equal(whyUnusable(lost), 'summary');
+  assert.match(computerStepCorrection('stop', lost)!.content, /nobody asked/);
+  // An ordinary answer with numbered headings stays an answer.
+  assert.ok('done' in read('1. Problem Solving:\n - done\n2. Next: nothing')!);
+  assert.ok('done' in read(JSON.stringify({ done: lost, status: 'complete' }))!);
+});
+
+test('what earlier tasks taught reaches the model as advice', () => {
+  const step = { attempt: '11111111-1111-4111-8111-111111111111', request: 'make a table', computer: '{}', earlier: [], turns: [], learned: ['"a chair" was finished in 80 s.\nWhat worked: write chair.py'] };
+  const text = String(computerStepMessages(computerStepSchema.parse(step))[1]!.content);
+  assert.ok(text.includes('finished in 80 s') && text.includes('for your judgement'));
+});
+
+test('the details of a call without its tool are asked for again, never shown as the answer', async () => {
+  // Word for word what closed a live job on 2026-12-24.
+  const bare = '{"path": "C:\\\\Users\\\\me\\\\chair\\\\chair.png"}{"path": "C:\\\\Users\\\\me\\\\chair2\\\\chair.png"}';
+  for (const text of [bare, '```json\n' + bare + '\n```', ` ${bare}\n`]) {
+    assert.equal(whyUnusable(text), 'nameless');
+    assert.equal(readComputerStep(text), undefined);
+  }
+  assert.match(computerStepCorrection('stop', bare)!.content, /without the tool/);
+  const said: string[] = [];
+  const reply = await takeComputerStep([{ role: 'user', content: 'look' }], async (messages, again) => {
+    said.push(messages.at(-1)!.content as string);
+    return { finishReason: 'stop', text: again ? '{"tool":"see","args":{"path":"C:/a.png"}}' : bare };
+  });
+  assert.equal(said.length, 2);
+  assert.equal((reply as { tool?: string }).tool, 'see');
+  // Words with data in them are still an answer.
+  assert.deepEqual(readComputerStep('The setting is {"path": "C:/a.png"} in that file.'), { done: 'The setting is {"path": "C:/a.png"} in that file.' });
 });

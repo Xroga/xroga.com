@@ -216,3 +216,15 @@ test('every worker gets a valid contract, and the lead keeps only what is its ow
   assert.deepEqual(plan('[[more:browser]]', false).blockers, ['BROWSER_NOT_CONNECTED']);
   assert.equal(plan('[[more:schedule]]').goalContract.scheduledTask, true);
 });
+
+test('a message for the connected computer stays with the lead that is already doing it', async () => {
+  const early = startEarlyAnswer({ message: 'look at my pictures' }, new AbortController().signal, async (_body, { onPartial }) => {
+    onPartial?.('[[use'); onPartial?.('[[use-device]]');
+    return { response: '[[use-device]]' } as Awaited<ReturnType<Parameters<typeof startEarlyAnswer>[2]>>;
+  });
+  assert.equal(await early.words, false);
+  const worker = await early.worker;
+  assert.deepEqual(worker, { kind: 'computer' });
+  assert.equal(leadIsFree(writtenPlanFor('look at my pictures', worker as Worker, { connected: true })), false);
+  assert.equal(wordsAreTheAnswer('[[use'), undefined);
+});

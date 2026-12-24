@@ -52,9 +52,9 @@ export default function ModeMenu() {
   return (
     <>
       <button ref={button} type="button" className={`${startStyles.tool} ${state.mode === 'full' ? styles.warnTool : ''}`}
-        aria-haspopup="menu" aria-expanded={open} aria-label={`Permission: ${selected.label}`}
+        aria-haspopup="menu" aria-expanded={open} aria-label={state.modeKnown ? `Permission: ${selected.label}` : 'Permission: reading your choice'}
         onClick={() => setOpen(value => !value)}>
-        <selected.Icon aria-hidden="true" /><span>{selected.label}</span>
+        <selected.Icon aria-hidden="true" /><span>{state.modeKnown ? selected.label : 'Permission'}</span>
       </button>
 
       <AnchoredPortalPopover open={open} onClose={() => setOpen(false)} anchorRef={button} placement="top-start" width={330}
@@ -62,11 +62,11 @@ export default function ModeMenu() {
         <div className={styles.panel}>
           <p className={styles.question}>How should Xroga’s actions be approved?</p>
           {MODES.map(({ id, label, about, Icon }) => (
-            <button key={id} type="button" role="menuitemradio" aria-checked={id === state.mode}
+            <button key={id} type="button" role="menuitemradio" aria-checked={state.modeKnown && id === state.mode}
               className={`${styles.row} ${id === 'full' ? styles.warn : ''}`} onClick={() => choose(id)}>
               <Icon aria-hidden="true" />
               <span><strong>{label}</strong><small>{about}</small></span>
-              {id === state.mode ? <Check className={styles.check} aria-hidden="true" /> : null}
+              {state.modeKnown && id === state.mode ? <Check className={styles.check} aria-hidden="true" /> : null}
             </button>
           ))}
         </div>

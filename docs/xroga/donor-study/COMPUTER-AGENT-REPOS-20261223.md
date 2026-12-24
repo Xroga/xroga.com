@@ -238,3 +238,17 @@ Built here, not copied: `officecheck.ps1` and `officecheck.py` (19 files, same l
 | 40 s to measure 1,194 parts | Plain Python loops | NumPy and one shared tree: 7 s, same findings |
 | A 66 minute job ended with an empty message | One invisible character counted as an answer | An answer needs a letter, a number or a symbol |
 | A launch pack stopped after 2 minutes with the end of a command as its answer (twice) | The provider delivered only the end of a short reply: 117 tokens written, 95 characters received | Recognised by brackets that close and never opened; the model is asked again |
+
+## 2026-12-24, after 6f96f0f53 went live: defects found on the live site, corrected here, not live yet
+
+| Defect | Cause | Correction |
+|---|---|---|
+| "Full access" became "Ask for approval" after each server restart, so jobs waited for clicks | The saved choice was held to the rule for old unsealed credentials, so production could never read it | It is read as the plain preference it is; credentials stay closed |
+| The computer was told "approve for me" before the saved choice was known | The page started from a default and sent it | "Ask" until the choice is known, and nothing is sent before that |
+| Work for the computer was started, cancelled and started again (about 6 s and one more model call) | The chat's `[[use-device]]` was taken for a finished answer | It names the computer as the worker, so the lead that began carries on |
+| `{"path": ...}{"path": ...}` was shown as the finished answer | The details of a call arrived without the tool's name | Recognised and asked for again |
+| Computer answers lost Xroga's look and printed `{shield}` | Only `{icon-...}` marks were known, so ordinary icons went to a plainer view | All icon marks are known; computer answers always use the Workspace view; answers with app cards keep the view that draws the cards |
+| Repairs took minutes | Once thinking was raised to high it never went back | Back to fast steps once the failing thing works |
+| Runs were recorded for learning, never used | The notes were not sent to the model | Working steps and what fixed a failure go with a similar later request (kept in this browser only) |
+
+Not explained: 25 of 36 thinking steps on 2026-12-23 were asked twice. The reason is now in the step log. One live job stood still for 80 s because the page was not given processor time (laptop on battery, 75% load from test suites).

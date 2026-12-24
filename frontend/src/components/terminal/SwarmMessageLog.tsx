@@ -522,7 +522,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                 <NativeWorkspaceAnswer answer={nativeAnswer} sources={msg.webSources} />
               </ChatErrorBoundary>
             ) : (
-                        <ResponseExperienceGate message={msg} streaming={msg.id === animatingId && loading}>
+                        <ResponseExperienceGate message={msg} streaming={msg.id === animatingId && loading} workspace={Boolean(msg.executionActivity?.some((row) => row.id.includes('computer-step')))}>
                         <ResponseSourceScope>
                         {isRenderedFeature ? (
                           <ChatErrorBoundary>

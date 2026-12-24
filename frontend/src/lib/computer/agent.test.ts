@@ -134,15 +134,37 @@ test('a step the model keeps answering unusably is given up after three asks, no
 import { learnedHints, rememberRun } from './learned';
 const memory = () => { const data = new Map<string, string>(); return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); } }; };
 
-test('a task that goes straight is remembered and offered for a similar request, a failed one is not', () => {
+test('finished work teaches the next similar task: the steps, what failed first, and what put it right', () => {
   const store = memory();
-  const good = [{ tool: 'list', args: { path: 'C:\Users\a\Downloads' }, result: '{"items":[]}' }, { tool: 'read', args: { path: 'x.pdf' }, result: '{"ok":true}' }];
-  assert.equal(rememberRun('find the latest pdf in my downloads folder', good, store), true);
-  assert.equal(rememberRun('fix wifi', [...good, { tool: 'run', args: {}, result: 'Failed: boom' }], store), false);
-  const hints = learnedHints('what is the latest pdf in my downloads', store);
-  assert.equal(hints.length, 1);
-  assert.ok(hints[0]!.includes('list') && hints[0]!.includes('hint'));
+  const good = [{ tool: 'list', args: { path: 'C:\\a\\Downloads' }, result: '{"items":[]}' }, { tool: 'read', args: { path: 'x.pdf' }, result: '{"ok":true}' }];
+  assert.equal(rememberRun('find the latest pdf in my downloads folder', good, {}, store), true);
+  assert.ok(learnedHints('what is the latest pdf in my downloads', store)[0]!.includes('read x.pdf'));
   assert.deepEqual(learnedHints('battery drains fast', store), []);
+  const run = (result: string) => ({ tool: 'run', args: { command: 'blender -b -P chair.py' }, result });
+  const chair = [
+    { tool: 'write', args: { path: 'chair.py', text: 'x'.repeat(5_000) }, result: '{"path":"chair.py"}' },
+    run('{"exitCode":1,"output":"start\\nAttributeError: fcurves\\nBlender quit"}'),
+    { tool: 'edit', args: { path: 'chair.py', old: 'a', new: 'channelbag.fcurves' }, result: '{"path":"chair.py"}' },
+    run('{"exitCode":0,"output":"saved"}'),
+  ];
+  assert.equal(rememberRun('Use my Blender to make a wooden chair', chair, { ms: 80_000, asks: 3 }, store), true);
+  const [hint] = learnedHints('make a wooden table with my Blender', store);
+  for (const part of ['80 s', '3 replies', 'blender -b -P chair.py', 'AttributeError: fcurves', 'channelbag.fcurves']) assert.ok(hint!.includes(part), part);
+  assert.ok(hint!.length < 2_900 && !hint!.includes('xxxx'));
+  // The same request done slower later does not replace the quicker example.
+  rememberRun('Use my Blender to make a wooden chair', chair.slice(0, 1).concat(chair.slice(3)), { ms: 400_000 }, store);
+  assert.ok(learnedHints('make a wooden table with my Blender', store)[0]!.includes('80 s'));
+  // Any language.
+  rememberRun('मेरे ब्लेंडर में लकड़ी की कुर्सी बनाओ', chair, { ms: 90_000 }, store);
+  assert.ok(learnedHints('ब्लेंडर में लकड़ी की मेज बनाओ', store)[0]!.includes('90 s'));
+});
+
+test('a finished answer without a status teaches too, a partial one does not', async () => {
+  for (const [status, times] of [[undefined, 1], ['complete', 1], ['partial', 0]] as const) {
+    let taught = 0, asked = 0;
+    await runTask({ ...still, step: async () => asked++ ? { done: 'It is there.', status } : { tool: 'write', args: { path: 'a.txt', text: 'a' } }, tool: async () => ({ ok: true, result: { path: 'a.txt' } }), learn: () => { taught += 1; } }, new AbortController().signal);
+    assert.equal(taught, times, String(status));
+  }
 });
 
 test('a long task is never stopped by a clock or a counter', async () => {
