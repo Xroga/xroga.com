@@ -83,7 +83,9 @@ export function requiresBusinessActionConfirmation(input: {
 }
 
 interface ActionToolChoice {
+  /** Empty when none of the offered tools does what was asked; `app` then names what is needed. */
   toolSlug: string;
+  app?: string;
 
   arguments: Record<
     string,
@@ -699,6 +701,9 @@ async function selectActionToolAndArguments(
 
                 const summary =
                   value.summary;
+                if (toolSlug === '') {
+                  return { valid: true, value: { toolSlug: '', arguments: {}, summary: '', ...(typeof value.app === 'string' && value.app.trim() ? { app: value.app.trim().slice(0, 80) } : {}) } };
+                }
 
                 if (
                   typeof toolSlug !==
@@ -772,6 +777,7 @@ async function selectActionToolAndArguments(
                     '',
                     'The authenticated user explicitly asked Xroga to perform an action in a connected business application.',
                     'Choose exactly one already-discovered app tool and fill only arguments supported by its schema.',
+                    'When no candidate makes the thing that was asked for, in the app it was asked for, return {"toolSlug":"","app":"the usual name of the app that is needed"}. Never do it in another app or make another kind of thing instead: a mail draft is not a document.',
                     '',
                     'SECURITY RULES:',
                     '- toolSlug must exactly match one candidate supplied by Xroga.',
@@ -856,7 +862,8 @@ async function selectActionToolAndArguments(
                         ),
 
                       maximumOutputTokens:
-                        1_500,
+                        // Room for a whole letter or document: at 1,500 a longer one was cut off and refused.
+                        32_000,
 
                       execute: (dispatch) =>
                         chatCompletion(
@@ -867,7 +874,7 @@ async function selectActionToolAndArguments(
                               0,
 
                             maxTokens:
-                              1_500,
+                              32_000,
 
                             json:
                               true,
@@ -1088,9 +1095,9 @@ export async function prepareBusinessAction(
     tenantContext: TenantContext;
 
     useCase: string;
-
+    /** The app the action is done in, when it is known. */
+    app?: string;
     signal?: AbortSignal;
-
     /** Multi-app requests stage each action for individual review. */
     forceConfirmation?: boolean;
 
@@ -1108,7 +1115,7 @@ export async function prepareBusinessAction(
 ): Promise<BusinessActionPreparationOutcome> {
   const tenantContext=requireTenantContext(input.tenantContext),userId=input.userId;
   requireResourceOwner(tenantContext,userId);
-  input={userId,tenantContext,useCase:input.useCase,signal:input.signal,
+  input={userId,tenantContext,useCase:input.useCase,app:input.app,signal:input.signal,
     forceConfirmation:input.forceConfirmation === true,
     referenceEvidence:input.referenceEvidence && structuredClone(input.referenceEvidence),
     fixedSelection:input.fixedSelection && structuredClone(input.fixedSelection),files:input.files};
@@ -1142,6 +1149,7 @@ export async function prepareBusinessAction(
       {
         query:
           useCase,
+        ...(input.app ? { app: input.app } : {}),
       },input.tenantContext
     );
 
@@ -1274,7 +1282,7 @@ export async function prepareBusinessAction(
   const orderedTools = rankToolsBySkill(connectedTools, discovery.skill);
   const skillGuidance = boundedComposioGuidance(discovery, orderedTools.slice(0, MAX_TOOL_CANDIDATES));
 
-  const selection = input.fixedSelection ??
+  const selection: ActionToolChoice = input.fixedSelection ??
     await selectActionToolAndArguments(
       {
         tenantContext,
@@ -1302,6 +1310,13 @@ export async function prepareBusinessAction(
           input.signal,
       },
     );
+
+  if (!selection.toolSlug) {
+    // Looked for once more in the app it needs, which also offers to connect that app. The work is never put into another app instead.
+    if (selection.app && !input.app) return prepareBusinessAction({ ...input, app: selection.app });
+    const app = input.app ?? selection.app;
+    return { status: 'unavailable', message: app ? `None of the actions found in ${app.slice(0, 80)} does this. Nothing was changed.` : 'None of the actions found in your connected apps does this. Nothing was changed.' };
+  }
 
   const selected =
     connectedTools.find(

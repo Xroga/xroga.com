@@ -190,6 +190,7 @@ async function advance(context: TenantContext, row: RunRow): Promise<BusinessWor
         userId: current.user_id,
         tenantContext: context,
         useCase: step.request,
+        app: step.app,
         referenceEvidence,
         forceConfirmation: alwaysShown,
         files,

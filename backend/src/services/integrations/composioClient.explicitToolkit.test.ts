@@ -31,6 +31,12 @@ test('multi-app and unnamed requests are not silently pinned to one app', () => 
   );
 });
 
+test('an app named in the singular is the same app, so where facts come from is not taken for where the work goes', () => {
+  const withMail = [...connected, { toolkit: 'gmail', name: 'Gmail' }];
+  assert.equal(explicitlyNamedConnectedToolkit('Create a Google Doc of my latest Gmail subjects', withMail), undefined);
+  assert.equal(explicitlyNamedConnectedToolkit('Create a Google Doc called Plan', withMail), 'googledocs');
+});
+
 test('tool search sends only the named app slug, even with several connected apps', async (t) => {
   const owner = '11111111-1111-4111-8111-111111111111';
   const context = createTenantContext({ userId: owner, via: 'remote_getuser' });

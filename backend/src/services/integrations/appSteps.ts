@@ -4,9 +4,10 @@ import type { BusinessWorkflowStep } from './businessWorkflow.js';
 /** One saved run holds this many steps. The approval of each step and the saved row are what bound it, not its number. */
 export const MAX_APP_STEPS = 20;
 
-const SPLIT = `You split one request about a person's connected apps into the separate jobs it holds, in the order they must happen. Reply with JSON only: {"steps":[{"kind":"read" or "action","request":"...","usesEarlier":true or false}],"rest":"","needsTalk":true or false,"readsFiles":true or false,"publicFacts":[]}.
+const SPLIT = `You split one request about a person's connected apps into the separate jobs it holds, in the order they must happen. Reply with JSON only: {"steps":[{"kind":"read" or "action","request":"...","app":"...","usesEarlier":true or false}],"rest":"","needsTalk":true or false,"readsFiles":true or false,"publicFacts":[]}.
 - "read" looks up something of the person in one app, never a public fact. "action" changes something in one app: it creates, sends, edits, moves or deletes. One step is one job in one app. The same job for many records is one step when the app can do it in one call, otherwise one step for each record that the person named.
 - Write each request so that it is understood alone, in the person's own language, with every name, date, text, amount and app they gave for it. Add nothing they did not say, and leave nothing out.
+- "app" is the app the step itself is done in, by its usual name such as Google Docs, not the app its facts come from. It is empty when the person did not say and it is not clear.
 - "usesEarlier" is true when the step needs what an earlier step finds or creates. Add a read step before an action only when the action needs facts from an app that the person did not write in the request, such as finding the clients who are to be emailed.
 - Writing, summarising or explaining for the person is not a step: it is part of the answer or of the action that uses it. Looking up a public fact is not a step either: it goes into "publicFacts" and is given to every step. So "put the weather of tomorrow in my notes" is one action with one public fact, and no read. One job is one step.
 - "rest" is what they ask for beyond their apps and the web, such as a website or a program to be built, as a request that is understood alone; otherwise it is empty.
@@ -24,10 +25,10 @@ export function readAppSteps(reply: string): AppSteps | null {
   const raw = said.steps;
   if (!Array.isArray(raw) || !raw.length || raw.length > MAX_APP_STEPS) return null;
   const steps: BusinessWorkflowStep[] = [];
-  for (const one of raw as Array<{ kind?: unknown; request?: unknown; usesEarlier?: unknown } | null>) {
+  for (const one of raw as Array<{ kind?: unknown; request?: unknown; app?: unknown; usesEarlier?: unknown } | null>) {
     // A step that cannot be read is never skipped: leaving out a job unsaid is worse than not splitting.
     if (!one || (one.kind !== 'read' && one.kind !== 'action') || typeof one.request !== 'string' || one.request.trim().length < 2) return null;
-    steps.push({ kind: one.kind, request: one.request.trim(), dependsOnPrevious: steps.length > 0 && one.usesEarlier === true });
+    steps.push({ kind: one.kind, request: one.request.trim(), dependsOnPrevious: steps.length > 0 && one.usesEarlier === true, ...(typeof one.app === 'string' && one.app.trim() ? { app: one.app.trim().slice(0, 80) } : {}) });
   }
   return { steps, rest: typeof said.rest === 'string' ? said.rest.trim() : '', needsTalk: said.needsTalk === true, readsFiles: said.readsFiles === true,
     publicFacts: (Array.isArray(said.publicFacts) ? said.publicFacts : []).filter((one): one is string => typeof one === 'string' && Boolean(one.trim())).map((one) => one.trim().slice(0, 300)).slice(0, 4) };

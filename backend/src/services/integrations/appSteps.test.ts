@@ -4,7 +4,7 @@ import { createTenantContext } from '../../security/tenantContext.js';
 import { appStepsIn, readAppSteps } from './appSteps.js';
 
 const user = '11111111-1111-4111-8111-111111111111';
-type Prepared = { useCase: string; forceConfirmation?: boolean; referenceEvidence?: Array<{ data: string }>; files?: unknown[] };
+type Prepared = { useCase: string; app?: string; forceConfirmation?: boolean; referenceEvidence?: Array<{ data: string }>; files?: unknown[] };
 let prepared: Prepared[] = [], reads: Array<{ useCase: string; referenceEvidence?: Array<{ data: string }> }> = [], ran: string[] = [], shown: string[] = [];
 let found = 'Ana owes 40, Ben owes 25', mode = 'full_access', confirmFails = false;
 const plan = (input: Prepared) => ({ toolkit: 'gmail', toolSlug: 'GMAIL_CREATE_DRAFT', risk: 'write', arguments: { body: input.useCase }, summary: input.useCase, ...(input.forceConfirmation ? { forceConfirmation: true } : {}) });
@@ -102,6 +102,14 @@ test('an attached file is still there after an approval, and one that is gone st
   assert.deepEqual(prepared[1]?.files, [file]);
   const gone = await run(steps, undefined, [file], (row) => { (row.steps as Array<{ files: Array<{ sha256: string }> }>)[0]!.files[0]!.sha256 = 'f'.repeat(64); });
   assert.deepEqual([gone.progress?.run.status, gone.progress?.run.failureCode, prepared.length], ['setup_required', 'APP_FILE_GONE', 1]);
+});
+
+test('a step keeps the app it is done in and passes it on', async () => {
+  mode = 'always_ask';
+  const steps = readAppSteps('{"steps":[{"kind":"action","request":"Create a Google Doc of my Gmail subjects","app":" Google Docs "}]}')!.steps;
+  assert.equal(steps[0]?.app, 'Google Docs');
+  await run(steps);
+  assert.equal(prepared[0]?.app, 'Google Docs');
 });
 
 test('the names of attached files are given, and what is inside them only when a step needs it', async () => {

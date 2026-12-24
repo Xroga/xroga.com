@@ -7,6 +7,8 @@ export interface BusinessWorkflowStep {
   kind: 'read' | 'action';
   request: string;
   dependsOnPrevious: boolean;
+  /** The app this step is done in. */
+  app?: string;
   /** On the first step only: the marks of the files that came with the request. */
   files?: unknown;
 }
