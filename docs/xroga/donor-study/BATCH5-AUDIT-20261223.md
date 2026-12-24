@@ -97,3 +97,19 @@ The one addition is a single sentence in the product facts, so the assistant kno
 - Edits work in current Chrome and Edge. Safari and Firefox were not tried; where an encoder is missing the reason is said.
 - Made files live in the browser tab. After a reload the card says so.
 - Read aloud needs a device voice for the language; when there is none, it says so. Sound itself was not listened to.
+
+## Tests on 2026-12-23
+
+Run on the code merged with Batches 2 and 4 (`ef67c5cdc`). Both type checks, the lockfile check, the capability check
+and the mission check pass. Lint of the changed website files has no errors.
+
+| Suite | Result |
+|---|---|
+| Backend, 6,207 tests | 6,189 passed, 14 skipped, 3 failed, 1 stopped at the time limit |
+| Frontend, 2,314 tests | 2,309 passed, 1 skipped, 4 failed |
+
+- `repair.integration.test.ts` reached the five minute limit on the busy computer; run alone it passes, 9 of 9.
+- Five need Python, which is not installed here: two Builder tests of Python projects and three of the Computer Agent's
+  helpers. Nothing in them was changed by this batch, but they were not seen passing here.
+- `tableResources.test.ts` needs the local maintenance runner, which also needs Python (known).
+- `privateR2DependencyReachability.test.ts` fails only for `backend/src/routes/computer.ts` (known, left to its developer).
