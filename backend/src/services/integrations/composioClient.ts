@@ -18,7 +18,8 @@ import {intendedApps} from './appIntent.js';
 const COMPOSIO_API_BASE = 'https://backend.composio.dev/api/v3.1';
 
 const DEFAULT_TIMEOUT_MS = 15_000;
-const EXECUTE_TIMEOUT_MS = 30_000;
+// A hang guard only: a slow app action (a large export or report) gets two minutes before it is reported, never a silent stall.
+const EXECUTE_TIMEOUT_MS = 120_000;
 const MAX_RESPONSE_SIZE = 8_000_000;
 const MAX_SEARCH_RESULTS = 20;
 // Composio's session toolkit endpoint rejects limit values above 50.
@@ -2020,7 +2021,7 @@ export async function searchComposioTools(
   // existing selector. Metadata never supplies execution authority.
   const connected=await listSessionComposioToolkits(userId,{sessionId:session.session_id,mode,connectedOnly:true},actor);
   const explicitlyRequestedToolkit=explicitlyNamedConnectedToolkit(query,connected);
-  const apps=connected.filter(item=>item.connected&&!item.toolkit.toLowerCase().startsWith('custom_')&&/^[a-z0-9_-]{1,80}$/i.test(item.toolkit)).map(item=>item.toolkit.toLowerCase()).filter(slug=>!explicitlyRequestedToolkit||slug===explicitlyRequestedToolkit).slice(0,20);
+  const apps=connected.filter(item=>item.connected&&!item.toolkit.toLowerCase().startsWith('custom_')&&/^[a-z0-9_-]{1,80}$/i.test(item.toolkit)).map(item=>item.toolkit.toLowerCase()).filter(slug=>!explicitlyRequestedToolkit||slug===explicitlyRequestedToolkit);
   const vocabulary=['get','list','find','search','read','send','create','update','delete','archive','upload','download','publish','message','email','task','issue','file','event','contact','row','record','invoice','calendar','channel','document','spreadsheet',
     'add','append','insert','write','retrieve','fetch','query','page','database','block','heading','table','sheet','draft','comment','folder','label','note','value','cell','column','append'];
   const words=new Set(query.toLowerCase().match(/[a-z]+/g)??[]),terms=vocabulary.filter(word=>words.has(word));

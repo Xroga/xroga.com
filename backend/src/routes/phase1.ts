@@ -76,6 +76,7 @@ import {
 
 import {
   splitExplicitBusinessWorkflow,
+  plannedWorkflowSteps,
 } from '../services/integrations/businessWorkflow.js';
 
 import { connectionCardMarkdown } from '../services/integrations/businessConnectionUi.js';
@@ -818,7 +819,7 @@ router.post(
           capability === 'business.read' ||
           capability === 'conversation.respond',
         )
-        ? splitExplicitBusinessWorkflow(message)
+        ? plannedWorkflowSteps(message, semanticGoal.data.appSteps) ?? splitExplicitBusinessWorkflow(message)
         : null;
 
       if (explicitWorkflow) {
