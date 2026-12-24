@@ -188,12 +188,30 @@ The owner asked that nothing end in "Xroga cannot support that". Live since 08:5
 - SQL look-ups are sent with the database's own read-only switch where the tool has one, so a change hidden in a function is refused by the
   database. SQL asked for as a change always asks first.
 
-Limits that remain: files are kept in memory only, so a step after an approval no longer has them. Tools without a read-only switch are judged by
+Limits that remain: tools without a read-only switch are judged by
 the text of their SQL. Not run signed in: connected apps, the split by the real model, and a real approval in the middle of a run.
 
 Release: 018d3e0a4 (1b22cdcec with the computer agent's live 1b5cc91d1 merged). API revision xroga-api-build-018d3e0a, job and fence. The website stays on the
 computer agent's deployment of 1b5cc91d1, whose files are the same. Way back: revision xroga-api-build-1b5cc91d, fence 1b5cc91d1e073ba17dc540a1ea6b3291566c356d
 and the job of that version. Seen after the switch: ready, sign-in still required, pages, minute ticks 204, no server error in the first two minutes.
+
+## The first signed-in run (2026-12-24), committed and not live
+
+Request, from the owner's own signed-in Chrome: "Look up the subjects of my 3 latest emails in Gmail, then create a Google Doc called Xroga test
+that lists those subjects". Nothing was sent, created, deleted or paid; the prepared action was cancelled.
+
+- First try: the person saw "[[more:apps]]" and nothing was done. The provider had put a zero-width space before the reply, so the marker was
+  not recognised. Of 13 saved replies that day 2 began with one, and none in the ten days before. It is now taken off where every reply enters.
+- Second try: the three subjects were right and the run stopped for approval, after 98 s. But the prepared action was a Gmail draft, not a
+  Google Doc. Only "Gmail" was recognised as an app name, and the picker could not say that nothing fits. A step now carries its app, and the
+  picker names the app that is needed. With the real model and made-up tools: 18 of 18 right.
+- The first decision also wrote web searches for things inside a person's own apps ("stripe unpaid invoices"). The split now names the public
+  facts it needs: 20 of 20 right.
+- Attached files are still there for steps after an approval, for 20 minutes from the last step. After a restart they are gone, and the run says so.
+- The minute tick cleans storage every six hours: unfinished uploads, their reservations and started deletions. Finished files are not touched.
+  Its first run live removes two uploads of 2026-10-27 that were never finished.
+
+Not run signed in: these corrections themselves, an attached file across a real approval, and the storage clean-up.
 
 ## Open
 
