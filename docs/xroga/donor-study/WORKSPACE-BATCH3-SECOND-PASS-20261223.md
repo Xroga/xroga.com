@@ -291,3 +291,16 @@ branch itself was not touched. 29 files clashed. Where both sides had built the 
 
 Added at the merge: own web APIs in direct app work; tools of own MCP servers in every permission mode (`ownMcpTools.ts`), with the planner told
 their names. Every change on an own server asks. Their RFC is now RFC-005. The security check is in `docs/xroga/security/rfcs/RFC-CUSTOM-MCP-EXECUTION.md`.
+
+### Released 2026-12-24 15:51 UTC as afad56fd8
+
+- API `xroga-api-build-afad56fd`, job and fence on the same commit; website `dpl_5etTZBdmvXL5cjF5NEMD6yf6iowu` (built from ffcc4684b, same website code).
+- `XROGA_CUSTOM_MCP_EXECUTION` and `XROGA_CUSTOM_API` are `on` in the service and the job; table `custom_api_connections` is applied.
+- Way back, all together: API and job `ffb79716`, fence `ffb79716f0e4f49cb76fd1bb6b97d84b0a5e4bec`, website `dpl_5XGBhzvY8VYmYYShEmLE96fr9QPW`. Or only switch a flag off.
+- Release trap: `gcloud ... --format=export` writes `value: on` without quotes and the import refuses it. Quote `on` before `services replace`.
+- Found by the full test run and fixed: "a Google Doc" was not recognised as Google Docs in the merged app choice; a damaged or revoked
+  permission row fell back to the last remembered choice instead of asking.
+- Tests: 853 server and 449 website files. Run them with `NODE_ENV=test`: the key-store failures noted earlier for this PC came from its absence.
+  Not passing here: `qaBoundary.security` (no test browser installed) and `tableResources` (needs its own runner).
+- After the switch: ready, scheduled ticks 204, sign-in required, pages answer, no server error. Not tried signed in: own APIs, own MCP servers,
+  Reconnect, direct app work. The repository on GitHub does not have this work yet.
