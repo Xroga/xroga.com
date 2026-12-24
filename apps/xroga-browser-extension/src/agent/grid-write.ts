@@ -208,7 +208,7 @@ export const WRITE_GRID_TOOL: AgentTool = {
     'Fill a grid on the page (Google Sheets, Excel Online, any table editor) with a whole table in ONE call: rows [[cell, …]] (= starts a formula), or fromLeads true for the saved leads not yet written (no retyping; call it each round). cell: "A1" or "end" (below the last row). Never type cells one by one or paste. Existing data is kept unless overwrite. It checks its own result.',
   parameters: {
     type: 'object',
-    properties: { rows: { type: 'array', items: { type: 'array' } }, fromLeads: { type: 'boolean' }, fields: { type: 'array', items: { type: 'string' } }, cell: { type: 'string' }, tabId: { type: 'number' }, overwrite: { type: 'boolean' } },
+    properties: { rows: { type: 'array', items: { type: 'array' } }, fromLeads: { type: 'boolean' }, withEmail: { type: 'boolean', description: 'With fromLeads: only leads that have an e-mail' }, fields: { type: 'array', items: { type: 'string' } }, cell: { type: 'string' }, tabId: { type: 'number' }, overwrite: { type: 'boolean' } },
     additionalProperties: false,
   },
 };

@@ -398,6 +398,17 @@ export function stopsBatch(call: ToolCallRequest, outcome: CallOutcome): boolean
 const PROGRESS_REVIEW_TURNS = [20, 35, 50];
 
 const MODEL_STALL_MS = 240_000;
+/**
+ * How long a turn without thinking may take to say its first word, judged by this run's own turns: five times their usual wait, and at least 25 s. Over 519
+ * measured turns half began within 5 s and 95 in 100 within 18 s, while a few hung for 65 to 72 s (a live hunt lost over two minutes to three of them,
+ * 2026-12-24): those are asked again instead of waited out. Undefined until three turns show what is usual here, so a slow model of the person's own is
+ * never hurried.
+ */
+export function firstWordLimit(waits: number[]): number | undefined {
+  if (waits.length < 3) return undefined;
+  const sorted = [...waits].sort((a, b) => a - b);
+  return Math.max(25_000, 5 * sorted[Math.floor(sorted.length / 2)]!);
+}
 
 /** A short message is tried as conversation first; a longer one is a task by its length alone. */
 
@@ -1525,8 +1536,9 @@ ${ledger}` : ''),
     // Client hunting that drew almost everything from one site is sent back once: the person asked for many kinds of places, and a marketplace's own listings are not direct clients.
     if (outcomeArg === 'success' && !this.#spreadRefused && !this.#recoveryReadOnly && this.options.startedAt) {
       const mine = await browserLeadStore.get().then(all => all.filter(l => l.createdAt >= this.options.startedAt!)).catch(() => [] as Lead[]);
-      const c = concentration(mine);
-      if (c) {
+      // Only the leads offered as the result are weighed, and a place the person named themselves is where they wanted to look.
+      const c = concentration(mine.filter(l => !l.tags?.includes('pending')));
+      if (c && !this.#requestText.toLowerCase().includes(c.host.split('.').at(-2) ?? c.host)) {
         this.#spreadRefused = true;
         return { call, kind, isError: true, text: `Not accepted as success yet: ${c.n} of the ${c.total} leads saved in this run come from ${c.host}${c.hosts > 1 ? ' and one other place' : ''}. The person asked for many different kinds of places, and a marketplace's own listings are not direct clients. Keep what is good, and now look in the person's own tabs at places where people ask in their own words: Reddit threads and communities, LinkedIn posts, Facebook and Discord groups, niche forums and boards, blog and news comments, local business sites that show the need. Search with web_search (site:reddit.com, site:linkedin.com/posts and others), open the pages, and save each new lead with its source. Then call done again with the counts per place.` };
       }
@@ -1949,32 +1961,42 @@ ${ledger}` : ''),
       reasoning,
       noneRetry,
       signal: callSignal,
-      onActivity: () => touch(),
+      onActivity: part => touch(part),
       onTextDelta: (delta: string) => {
         text += delta;
         emit({ type: 'message_update', id, text });
       },
     });
     // A model call that sends nothing for a long time is a hung connection, not thinking: it is cut and asked once more, so a stall costs minutes, never the whole run. Stop by the person is never retried.
-    let touch = (): void => undefined;
+    let touch = (_part: string): void => undefined;
     let steered = false;
-    const guarded = async () => {
+    const guarded = async (firstWord?: number) => {
       const ctl = new AbortController();
       const onStop = () => ctl.abort();
       signal.addEventListener('abort', onStop, { once: true });
       // How long silence is believed: a turn without thinking that has said nothing for a minute and a half is a dead connection; deeper thinking is given longer. Cut, it is asked again at once.
       const stallMs = reasoning === 'none' ? 90_000 : reasoning === 'high' ? 150_000 : MODEL_STALL_MS;
-      let timer = setTimeout(() => ctl.abort(), stallMs);
-      touch = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), stallMs); };
+      let timer = setTimeout(() => ctl.abort(), Math.min(firstWord ?? stallMs, stallMs));
+      let begun = firstWord === undefined;
+      touch = part => {
+        // The server's "stream open" is not a word yet: only the reply itself lifts the shorter limit.
+        begun ||= /^(text|reasoning|tool)-/.test(part);
+        if (!begun) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => ctl.abort(), stallMs);
+      };
       // A message the person sends while the model is thinking is not made to wait for that reply: the call is dropped (nothing of it was used yet) and the next request carries the message.
       const watch = setInterval(() => { if (interruptible && this.hasSteering()) { steered = true; ctl.abort(); } }, 400);
       try { return await callOnce(ctl.signal); } finally { clearTimeout(timer); clearInterval(watch); signal.removeEventListener('abort', onStop); }
     };
-    let reply = await guarded();
+    let reply = await guarded(reasoning === 'none' ? firstWordLimit(this.#firstWaits) : undefined);
     if (steered && !signal.aborted) return 'steered';
     if (reply.finish === 'aborted' && !signal.aborted) { text = ''; reply = await guarded(); if (steered && !signal.aborted) return 'steered'; }
     learnFrom(model, reply);
-    if (reply.firstTokenMs !== undefined) this.options.timings?.add('model.first', reply.firstTokenMs);
+    if (reply.firstTokenMs !== undefined) {
+      this.options.timings?.add('model.first', reply.firstTokenMs);
+      this.#firstWaits.push(reply.firstTokenMs);
+    }
     if (reply.reasoningDropped) await this.#noteDropped();
     if (reply.imagesDropped) await this.#noteOnce('images', IMAGES_DROPPED);
     const sent = reply.noneRefused ? noneRetry : reasoning;
@@ -2019,6 +2041,8 @@ ${ledger}` : ''),
   }
 
   #replyId = '';
+  /** How long each turn of this run took to its first word. */
+  #firstWaits: number[] = [];
   /** The run has looked at or acted on a page. */
   #pageSeen = false;
   /** Leads write_grid fromLeads has put in a sheet in this run. */
@@ -3272,9 +3296,9 @@ ${renderSkill(top)}`);
       // The leads saved in this task go in from the lead book: the model does not type 200 rows of values again (minutes of output, and copies drift).
       // Only leads not yet written in this run go in, so the sheet can be filled round by round while the search goes on, never twice.
       const book = this.options.leadBook ? await this.options.leadBook().catch(() => []) : [];
-      const mine = book.filter(l => !this.#leadsWritten.has(String(l.id)));
+      const mine = book.filter(l => !this.#leadsWritten.has(String(l.id)) && (args.withEmail !== true || !!l.email));
       if (!book.length) return { call, kind, isError: true, text: 'error: no lead was saved in this conversation yet. Save them with leads action save, then call write_grid with fromLeads again; or give rows.' };
-      if (!mine.length) return { call, kind, isError: false, text: `write_grid · nothing new: all ${book.length} leads saved so far are already in the sheet. Save more, then call again.` };
+      if (!mine.length) return { call, kind, isError: false, text: `write_grid · nothing new: all ${args.withEmail === true ? `${book.filter(l => l.email).length} leads with an e-mail` : `${book.length} leads`} saved so far are already in the sheet. Save more, then call again.` };
       const grid = leadGrid(mine as Array<Record<string, unknown>>, args.fields);
       args = { ...args, rows: grid.rows, header: this.#leadsWritten.size ? undefined : grid.header, cell: typeof args.cell === 'string' ? args.cell : 'end', leadIds: mine.map(l => String(l.id)) };
     }

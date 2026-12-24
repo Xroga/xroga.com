@@ -45,7 +45,7 @@ describe('source memory', () => {
     const refused = new Map<string, string>();
     const deps = { signal: new AbortController().signal, fetch: fetch as never, wrap: (t: string) => t, now, refused, stats };
     const first = await findOpportunities({ queries: ['web designer'] }, deps);
-    expect(first.text).toContain('bluesky (asked us to slow down)');
+    expect(first.text).toContain('bluesky (refused the request (403))');
     expect(first.text).toContain('past hunts on this device: hackernews 2 buyers/9 posts in 3 searches');
     expect(saved.bluesky?.refused).toBe(1);
     expect(saved.hackernews?.searches).toBe(4);
@@ -76,5 +76,9 @@ describe('reading the numbers the model gives', () => {
     expect(goesOn.map(j => j?.kind)).toEqual(['asks_for_service', 'seller', 'unrelated']);
     const normal = parseJudged('2|5|seller|offers sites\n1|90|asks_for_service|wants a site', 3);
     expect(normal.map(j => j?.kind)).toEqual(['asks_for_service', 'seller', undefined]);
+  });
+
+  it('takes the site an author names as their own apart from the reason', () => {
+    expect(parseJudged('1|90|asks_for_service|wants a shop rebuilt|site=acme-shop.com', 1)[0]).toEqual({ intent: 90, kind: 'asks_for_service', reason: 'wants a shop rebuilt', site: 'acme-shop.com' });
   });
 });

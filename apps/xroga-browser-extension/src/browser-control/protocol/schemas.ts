@@ -253,10 +253,11 @@ export const ExtractRowsArgsSchema = z.strictObject({
 
 export const WebSearchArgsSchema = z.strictObject({
   ...readCommon,
-  query: z.string().trim().min(2).max(300).describe('Words to search for'),
-  engine: z.enum(['duckduckgo', 'bing', 'google']).optional().describe('Default duckduckgo; try another if one asks for a human check'),
-  limit: z.number().int().min(1).max(30).optional().describe('Results to return, default 10'),
+  query: z.string().trim().min(2).max(300),
+  engine: z.enum(['duckduckgo', 'bing', 'google']).optional().describe('Default duckduckgo; another if one asks for a check'),
+  limit: z.number().int().min(1).max(30).optional(),
   more: z.array(z.string().trim().min(2).max(300)).optional(),
+  days: z.number().int().min(1).max(3650).optional().describe('Only the last N days'),
 });
 
 export const FormModelArgsSchema = z.strictObject({

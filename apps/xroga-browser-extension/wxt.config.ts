@@ -7,6 +7,7 @@ import { defineConfig } from 'wxt';
 import react from '@vitejs/plugin-react-swc';
 import tailwindcss from 'tailwindcss';
 import autoprefixer from 'autoprefixer';
+import { CONNECT_SRC, extensionPagesPolicy } from './src/ui/extension-csp';
 import { permissionLists } from './src/ui/manifest-permissions';
 
 // The autorun build (fixtures/autorun.mjs) keeps the optional permissions required, unless it is asked to build with the
@@ -81,7 +82,7 @@ export default defineConfig({
           action: { default_icon: 'icon-32.png', default_title: '__MSG_actionTitle__' },
           icons: { 128: 'icon-128.png' },
           // The text recognition engine is WebAssembly, which a Manifest V3 page may only compile when its policy says so (the product build carries the same word).
-          content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'", sandbox: "sandbox allow-scripts; script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; default-src 'none'" },
+          content_security_policy: { extension_pages: `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; ${CONNECT_SRC}`, sandbox: "sandbox allow-scripts; script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; default-src 'none'" },
         }
       : {
           // Every web page, http as well as https, so a plain-http site never ends as a blank tab (founder, 2026-12-23: all sites enabled by default).
@@ -93,8 +94,7 @@ export default defineConfig({
           // Chrome matches the path with its query. The listener validates the exact pathname.
           externally_connectable: { matches: [`${workspaceOrigin}/workspace*`], ids: [] },
           content_security_policy: {
-            extension_pages:
-              `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; img-src 'self' data: https://logos.composio.dev ${workspaceOrigin}; connect-src 'self' blob: https://raw.githubusercontent.com https://api.github.com https://huggingface.co https://*.hf.co https://api.gold-api.com https://api.frankfurter.dev https://cdn.jsdelivr.net https://latest.currency-api.pages.dev https://www.freelancer.com https://dns.google https://nominatim.openstreetmap.org https://overpass.private.coffee https://overpass.kumi.systems https://overpass-api.de https://boards-api.greenhouse.io https://api.lever.co https://api.ashbyhq.com https://apply.workable.com https://*.recruitee.com https://hn.algolia.com https://api.bsky.app https://mastodon.social https://lemmy.world https://api.stackexchange.com https://remotive.com https://remoteok.com https://jobicy.com https://www.arbeitnow.com${apiOrigin ? ' ' + apiOrigin : ''}; base-uri 'none'; form-action 'none'`,
+            extension_pages: extensionPagesPolicy(workspaceOrigin),
             // run_code programs: evaluated only in this sandboxed page, which has no network (every action goes through the agent's tools).
             sandbox: "sandbox allow-scripts; script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; default-src 'none'"
           },

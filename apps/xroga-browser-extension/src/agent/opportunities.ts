@@ -2,11 +2,11 @@
 // call. No key, no page loads, no clicks. The source adapters follow the ones in VladUZH/harken (MIT) and
 // Paul-Taiwo/openlisten (MIT), written here for the browser; the job-board sources follow those projects' public endpoints.
 // It only reads. Which of the results is a real prospect is the model's judgement, not a word list's.
-import { ACCEPT_PARAM, acceptedKinds, qualifies, windowDays } from './task-spec';
+import { ACCEPT_PARAM, DIRECT_KINDS, acceptedKinds, qualifies, windowDays } from './task-spec';
 import { authorKey, type AuthorContact, type AuthorPost } from './author-contacts';
 import type { AgentTool } from './tools';
 
-import type { Judged, PostForJudge } from './intent-judge';
+import type { IntentKind, Judged, PostForJudge } from './intent-judge';
 
 export interface Opportunity {
   source: string;
@@ -29,6 +29,12 @@ interface Source {
   reach?: string;
   /** A marketplace where the buyer is reached only through the site (an account there, no published address): searched like any other place; its posts carry no buyer e-mail. */
   marketplace?: boolean;
+  /**
+   * What every post here is, when the place holds one kind only (job ads, public tenders, marketplace projects). Such a place is read when the call accepts
+   * that kind or names the place; read for a request it cannot answer, it only costs time and judging (a live hunt spent 151 of its 200 on projects whose
+   * buyers no page shows an address for, 2026-12-24).
+   */
+  holds?: IntentKind;
   read(query: string, ask: Ask, since: Date, limit: number): Promise<Opportunity[]>;
 }
 
@@ -91,6 +97,7 @@ async function hnThread(name: string, title: RegExp, query: string, ask: Ask, li
 export const SOURCES: Record<string, Source> = {
   freelancer: {
     marketplace: true,
+    holds: 'marketplace_project',
     about: 'projects clients have posted on Freelancer.com, with budgets; name the service, e.g. "website design"',
     clients: true,
     reach: 'reply through this link; Freelancer.com never shows a client’s e-mail, on any page',
@@ -123,6 +130,7 @@ export const SOURCES: Record<string, Source> = {
     read: (q, ask, _since, limit) => hnThread('hn_freelance', /freelancer/i, q, ask, limit),
   },
   hn_hiring: {
+    holds: 'hiring_staff',
     about: 'this month’s Hacker News "Who is hiring?" thread',
     read: (q, ask, _since, limit) => hnThread('hn_hiring', /who is hiring/i, q, ask, limit),
   },
@@ -186,6 +194,7 @@ export const SOURCES: Record<string, Source> = {
     },
   },
   uktenders: {
+    holds: 'public_tender',
     about: 'UK public bodies asking for a supplier (Contracts Finder tenders, with the buyer\'s own contact e-mail); name the service, e.g. "website", "video production", "cleaning"',
     clients: true,
     read: async (_q, ask, since) => {
@@ -210,6 +219,7 @@ export const SOURCES: Record<string, Source> = {
     },
   },
   findtender: {
+    holds: 'public_tender',
     about: 'Larger UK tenders (Find a Tender, buyer e-mail)',
     clients: true,
     read: async (_q, ask, since) => {
@@ -252,6 +262,7 @@ export const SOURCES: Record<string, Source> = {
     },
   },
   eutenders: {
+    holds: 'public_tender',
     about: 'EU public bodies asking for a supplier (TED tender notices, all member states); name the service, e.g. "software development", "graphic design"',
     clients: true,
     read: async (q, ask, since, limit) => {
@@ -273,6 +284,7 @@ export const SOURCES: Record<string, Source> = {
     },
   },
   remotive: {
+    holds: 'hiring_staff',
     about: 'Remotive remote jobs and contracts',
     read: async (q, ask, _since, limit) =>
       rows(obj(await ask(`https://remotive.com/api/remote-jobs?search=${enc(q)}&limit=${limit}`)).jobs).map(j =>
@@ -280,6 +292,7 @@ export const SOURCES: Record<string, Source> = {
       ),
   },
   remoteok: {
+    holds: 'hiring_staff',
     about: 'Remote OK remote jobs',
     read: async (_q, ask) =>
       rows(await ask('https://remoteok.com/api'))
@@ -287,6 +300,7 @@ export const SOURCES: Record<string, Source> = {
         .map(j => item('remoteok', `${str(j.position)} at ${str(j.company)}`, `${str(j.location)} ${str(j.description)}`, j.url, j.company, j.date)),
   },
   jobicy: {
+    holds: 'hiring_staff',
     about: 'Jobicy remote jobs',
     read: async (_q, ask) =>
       rows(obj(await ask('https://jobicy.com/api/v2/remote-jobs?count=50')).jobs).map(j =>
@@ -294,6 +308,7 @@ export const SOURCES: Record<string, Source> = {
       ),
   },
   arbeitnow: {
+    holds: 'hiring_staff',
     about: 'Arbeitnow jobs, mostly Europe',
     read: async (_q, ask) =>
       rows(obj(await ask('https://www.arbeitnow.com/api/job-board-api')).data).map(j =>
@@ -309,7 +324,7 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
   description:
     'Find people and companies asking for help or offering paid work, across many public sources at once, in one call: ' +
     Object.entries(SOURCES).map(([id, s]) => `${id} (${s.about})`).join(', ') +
-    '. One quick source among many for client hunting, job or freelance hunting and finding demand: never the whole hunt. Follow the route the person wants (direct businesses with emails, platforms, communities, niche boards). Marketplace listings are not direct clients, and a run whose leads nearly all come from one site is sent back. Then go on to the places in the person\'s own tabs (Reddit, LinkedIn posts, groups, forums, niche boards). ' +
+    '. One quick source among many for client hunting, job or freelance hunting and finding demand: never the whole hunt. Follow the route the person wants (direct businesses with emails, platforms, communities, niche boards). Job boards, public tenders and marketplace projects are read when accept includes their kind (or sources names them), because they are not people asking for a supplier. Then go on to the places in the person\'s own tabs (Reddit, LinkedIn posts, groups, forums, niche boards). ' +
     'Give several short queries in the words the other side would write ("need a web designer", "react contract", "looking for bookkeeper"); more queries find more. ' +
     'Results start with the closest matches of each source, and a later search leaves out what you already saw. Each has their address, author and any email in the post; judge each one (someone selling the same service is not a client). ' +
     'For LinkedIn, Facebook, X and other sites not listed, and Reddit when its source is refused, also use web_search with site: (for example site:reddit.com) or open them in the person’s own tabs.',
@@ -317,7 +332,7 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
     type: 'object',
     properties: {
       queries: { type: 'array', minItems: 1, items: { type: 'string', minLength: 2, maxLength: 200 }, description: 'Short searches, each a few words' },
-      sources: { type: 'array', items: { type: 'string', enum: Object.keys(SOURCES) }, description: 'Which sources; leave out for all. Pick by the person\'s goal; places they name or exclude come first' },
+      sources: { type: 'array', items: { type: 'string', enum: Object.keys(SOURCES) }, description: 'Which sources; leave out for all that hold what this request counts. Pick by the person\'s goal; places they name or exclude come first' },
       sinceDays: { type: 'integer', minimum: 1, description: 'How far back to look, in days. Left out, the window the person named in their request is used (45 when they named none)' },
       accept: ACCEPT_PARAM,
       forums: { type: 'array', items: { type: 'string', maxLength: 300 }, description: 'Any Discourse forums found for this business (address): searched too' },
@@ -383,6 +398,8 @@ export type SourceStats = Record<string, {
   lastExploredAt?: string; newestPost?: string;
   /** Posts that carried an e-mail, and posts judged suspicious. */
   withEmail?: number; suspicious?: number;
+  /** Over past hunts: buyers it gave that the hunt tried to reach, and how many of them had a published e-mail anywhere (post, profile, own site). */
+  asks?: number; reached?: number;
   /** Writing systems seen in its posts (Latin, Arabic, Devanagari, ...): which languages it serves, read from the text, not from a list of words. */
   scripts?: string[];
 }>;
@@ -423,6 +440,8 @@ export interface OpportunityDeps {
   authors?: (posts: AuthorPost[]) => Promise<Map<string, AuthorContact>>;
   /** Buyer intent for many posts at once against what the person sells (see intent-judge.ts); without it posts are only ranked by their words. */
   judge?: (offer: string, posts: PostForJudge[]) => Promise<Array<Judged | null>>;
+  /** Given every post the search kept, at once, for a caller that works on them itself (hunt_leads) instead of reading pages of text. */
+  collect?: (posts: Array<Opportunity & { judged?: Judged | null }>) => void;
   /** Told what the search has done so far, as each source answers and as posts are judged. */
   progress?: (line: string) => void;
   /** Reads a data address in a real tab of the person's browser, with their session: used when a site refuses the plain request. */
@@ -437,6 +456,12 @@ export interface OpportunityDeps {
 }
 
 /** A found forum or feed reads like a client-posted source: posts are kept on one matching word and ranked by the judge. */
+/** The kinds a call accepts, with those of the places it names: naming a place asks for what it holds. */
+export function kindsFor(accept: unknown, sources?: unknown): readonly IntentKind[] {
+  const named = (Array.isArray(sources) ? sources.map(String) : []).flatMap(id => SOURCES[id]?.holds ?? []);
+  return [...new Set([...acceptedKinds(accept), ...named])];
+}
+
 const sourceOf = (id: string): Source => SOURCES[id] ?? { about: id, clients: true, read: async () => [] };
 
 function originOf(v: string): string | null {
@@ -453,34 +478,68 @@ const tag = (xml: string, name: string) => {
   return m ? m[1]!.replace(/^<!\[CDATA\[|\]\]>$/g, '').trim() : '';
 };
 
+/** What a site's answer means, in words the model and the person can act on: a refusal, a busy site, a missing page and a broken server are different things. */
+export function httpTrouble(status: number): string {
+  if (status === 401) return 'wants a sign-in (401)';
+  if (status === 403) return 'refused the request (403)';
+  if (status === 429) return 'asked us to slow down (429)';
+  if (status === 404 || status === 410) return `nothing at that address (${status})`;
+  return status >= 500 ? `its server failed twice (${status})` : `answered ${status}`;
+}
+/** The answers that will not change by asking again in the same task. */
+const REFUSED = /\((?:401|403|429|404|410)\)|blocked in Settings/;
+
 /** The newest posts of a feed, or of a site whose page names its feed (link rel alternate) or serves one at a usual address. */
 export async function readFeed(address: string, get: typeof fetch, deps: { signal: AbortSignal; allowed?: (url: string) => boolean }): Promise<Opportunity[]> {
   const read = async (url: string) => {
     if (deps.allowed && !deps.allowed(url)) throw new Error('blocked in Settings');
     const r = await get(url, { credentials: 'omit', signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]) });
-    if (!r.ok) throw new Error(`answered ${r.status}`);
+    if (deps.allowed && r.url && !deps.allowed(r.url)) throw new Error('blocked in Settings');
+    if (!r.ok) throw new Error(httpTrouble(r.status));
     return { url: r.url || url, text: await r.text() };
   };
   let page = await read(address);
-  if (!/<(rss|feed|rdf:RDF)[\s>]/i.test(page.text.slice(0, 2000))) {
-    const named = [...page.text.matchAll(/<link\b[^>]*>/gi)].map(m => m[0]).find(l => /rel=["'][^"']*alternate/i.test(l) && /(rss|atom)\+xml/i.test(l));
+  const isFeed = (text: string) => /<(rss|feed|rdf:RDF)[\s>]/i.test(text.slice(0, 2000)) || isJsonFeed(text);
+  if (!isFeed(page.text)) {
+    const named = [...page.text.matchAll(/<link\b[^>]*>/gi)].map(m => m[0]).find(l => /rel=["'][^"']*alternate/i.test(l) && /(rss|atom|feed)\+(xml|json)/i.test(l));
     const href = named && /href=["']([^"']+)["']/i.exec(named)?.[1];
     const tries = href ? [new URL(href.replace(/&amp;/g, '&'), page.url).href] : ['/feed', '/rss.xml', '/atom.xml', '/index.xml', '/feed.xml'].map(p => new URL(p, page.url).href);
     let found: typeof page | null = null;
     for (const t of tries) {
       try {
         const got = await read(t);
-        if (/<(rss|feed|rdf:RDF)[\s>]/i.test(got.text.slice(0, 2000))) { found = got; break; }
+        if (isFeed(got.text)) { found = got; break; }
       } catch { /* the next usual address */ }
     }
     if (!found) throw new Error('no feed found on the site');
     page = found;
   }
   const host = new URL(page.url).host;
+  if (isJsonFeed(page.text)) return jsonFeed(page.text, host);
   const entries = [...page.text.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/gi)].map(m => m[0]);
   return entries.map(e => {
-    const link = tag(e, 'link') || /<link\b[^>]*href=["']([^"']+)["']/i.exec(e)?.[1] || tag(e, 'guid');
-    return item(`feed ${host}`, decodeXml(tag(e, 'title')), decodeXml(tag(e, 'description') || tag(e, 'summary') || tag(e, 'content') || tag(e, 'content:encoded')), decodeXml(link), decodeXml(tag(e, 'author') || tag(e, 'dc:creator') || tag(e, 'name')), tag(e, 'pubDate') || tag(e, 'published') || tag(e, 'updated') || tag(e, 'dc:date'));
+    const links = [...e.matchAll(/<link\b([^>]*?)\/?>/gi)].map(m => ({ href: /href=["']([^"']+)["']/i.exec(m[1]!)?.[1], rel: /rel=["']([^"']+)["']/i.exec(m[1]!)?.[1] ?? 'alternate' })).filter(l => l.href);
+    // An Atom entry can name its replies, its edit address and its feed beside itself: the post is the "alternate" one.
+    const link = tag(e, 'link') || (links.find(l => l.rel === 'alternate') ?? links[0])?.href || tag(e, 'guid');
+    const by = tag(e, 'author');
+    // RSS writes an author as "mail@site.com (Name)", Atom as <name>, <email> inside <author>: the address is the author's own publication.
+    const mail = tag(by, 'email') || /[^\s<>()"':;,]+@[^\s<>()"':;,]+\.[a-z]{2,}/i.exec(decodeXml(by.replace(/<[^>]+>/g, ' ')))?.[0] || '';
+    const name = tag(by, 'name') || (/<\w/.test(by) ? '' : /\(([^)]+)\)/.exec(by)?.[1] ?? by) || tag(e, 'dc:creator') || tag(e, 'name');
+    // The full post when the feed carries it: people write how to reach them at the end, which a summary cuts.
+    const body = ['content:encoded', 'content', 'description', 'summary'].map(n => decodeXml(tag(e, n))).sort((x, y) => y.length - x.length)[0]!;
+    return item(`feed ${host}`, decodeXml(tag(e, 'title')), mail && !body.includes(mail) ? `${body}\nAuthor's e-mail in the feed: ${mail}` : body, decodeXml(link), decodeXml(name), tag(e, 'pubDate') || tag(e, 'published') || tag(e, 'updated') || tag(e, 'dc:date'));
+  }).filter(o => /^https?:\/\//.test(o.url));
+}
+
+const isJsonFeed = (text: string): boolean => /^\s*\{/.test(text) && /"version"\s*:\s*"https?:\\?\/\\?\/jsonfeed\.org/.test(text.slice(0, 2000));
+
+/** A JSON Feed (jsonfeed.org), which some blogs and communities publish instead of RSS. */
+function jsonFeed(text: string, host: string): Opportunity[] {
+  let feed: { items?: Array<Record<string, unknown>> };
+  try { feed = JSON.parse(text) as typeof feed; } catch { throw new Error('its feed is not readable'); }
+  return (feed.items ?? []).map(e => {
+    const who = (Array.isArray(e.authors) ? e.authors[0] : e.author) as { name?: unknown } | undefined;
+    return item(`feed ${host}`, str(e.title), decodeXml(str(e.content_html) || str(e.content_text) || str(e.summary)), str(e.url) || str(e.external_url) || str(e.id), str(who?.name), str(e.date_published) || str(e.date_modified));
   }).filter(o => /^https?:\/\//.test(o.url));
 }
 
@@ -493,12 +552,14 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const queries = [...new Set((Array.isArray(args.queries) ? args.queries : []).map(q => str(q).trim()).filter(q => q.length >= 2))];
   if (!queries.length) return { text: 'error INVALID_ARGUMENT: give at least one query', isError: true };
   const asked = (Array.isArray(args.sources) ? args.sources.map(str) : []).filter(id => id in SOURCES);
+  const accept = kindsFor(args.accept, asked);
+  // Places that hold only a kind this request does not count are not read; they are named in the result with the kind that adds them.
+  const unasked = asked.length ? [] : Object.keys(SOURCES).filter(id => SOURCES[id]!.holds && !accept.includes(SOURCES[id]!.holds!));
   const skipped = asked.length ? [] : [...(deps.refused ?? new Map<string, string>())].filter(([id]) => id in SOURCES);
-  const ids = asked.length ? asked : Object.keys(SOURCES).filter(id => !deps.refused?.has(id));
+  const ids = asked.length ? asked : Object.keys(SOURCES).filter(id => !deps.refused?.has(id) && !unasked.includes(id));
   const now = deps.now?.() ?? Date.now();
   const named = windowDays(deps.request);
   const sinceDays = Number(args.sinceDays) >= 1 ? Math.floor(Number(args.sinceDays)) : (named ?? 45);
-  const accept = acceptedKinds(args.accept);
   const since = new Date(now - sinceDays * 86_400_000);
   const limit = Number(args.perSource) >= 1 ? Math.min(100, Math.floor(Number(args.perSource))) : 25;
   const get = deps.fetch ?? fetch;
@@ -511,11 +572,17 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     if (going) return going;
     const read = (async () => {
       if (deps.allowed && !deps.allowed(url)) throw new Error('blocked in Settings');
-      const response = await get(url, {
+      const once = () => get(url, {
         credentials: session ? 'include' : 'omit',
         signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]),
         ...(post === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(post) }),
       });
+      // A server that failed or a line that dropped is asked once more after a short, uneven pause: one 504 used to put a whole source aside for the rest
+      // of the task. A silent one is not (it has already had its full time).
+      const again = async () => { await new Promise(done => setTimeout(done, 400 + Math.random() * 500)); return once(); };
+      let response = await once().catch((error: Error) => { if (deps.signal.aborted || error.name === 'TimeoutError') throw error; return again(); });
+      if (response.status >= 500) response = await again();
+      if (deps.allowed && response.url && !deps.allowed(response.url)) throw new Error('blocked in Settings');
       if (!response.ok) {
         // A site that refuses a request made without the person's session often answers the same address in their own browser (Reddit's search refused
         // every plain request in live hunts, 2026-12-24): it is read there, in a tab beside their work, before it is counted as refused.
@@ -526,7 +593,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
             return seen;
           }
         }
-        throw new Error(response.status === 403 || response.status === 429 ? 'asked us to slow down' : `answered ${response.status}`);
+        throw new Error(httpTrouble(response.status));
       }
       const value: unknown = await response.json();
       deps.kept?.set(key, value);
@@ -537,6 +604,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   };
 
   const failed = new Map<string, string>();
+  const troubled = new Set<string>();
   // Each source's posts are judged as soon as that source answers, while slower sources are still being read: a search used to wait for the slowest source
   // (UK tenders, about 12 s) and only then start judging (about 13 s more for 200 posts), measured 2026-12-24. Verdicts are kept by address and reused below.
   const offer = str(args.offer).trim() || (deps.request ?? '').trim();
@@ -589,7 +657,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
           // A board of clients' own projects is read deeply: it costs one request and ranking finds the fitting ones.
           const found = await source.read(query, ask, since, source.clients ? 100 : limit);
           const kept = found
-            .filter(o => /^https?:\/\//.test(o.url) && (!o.posted || o.posted >= since.toISOString().slice(0, 10) || id.startsWith('hn_')))
+            .filter(o => /^https?:\/\//.test(o.url) && (!o.posted || o.posted >= since.toISOString().slice(0, 10) || (id.startsWith('hn_') && !named)))
             .map(o => ({ ...o, query }));
           judgeEarly(kept);
           tell(id, kept.length);
@@ -598,7 +666,8 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
           const why = deps.signal.aborted ? 'stopped' : error instanceof Error && error.name !== 'TimeoutError' ? error.message : 'no answer in time';
           failed.set(id, why);
           tell(id, why);
-          if (!deps.signal.aborted) deps.refused?.set(id, why);
+          // A place that refused is not asked again in this task. One whose server or line failed gets another call to recover in ("~" marks the first time).
+          if (!deps.signal.aborted && deps.refused) deps.refused.set(REFUSED.test(why) || (deps.refused.has(`~${id}`) && !troubled.has(id)) ? id : `~${id}`, why), troubled.add(id);
           return [];
         }
       }),
@@ -610,18 +679,33 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const forums = [...new Set((Array.isArray(args.forums) ? args.forums : []).map(f => originOf(str(f))).filter(Boolean))] as string[];
   const feeds = [...new Set((Array.isArray(args.feeds) ? args.feeds : []).map(f => str(f).trim()).filter(f => /^https?:\/\//.test(f)))];
   const extra = await Promise.all([
-    ...forums.flatMap(origin =>
-      queries.map(async query => {
+    ...forums.map(async origin => {
+      const name = `forum ${new URL(origin).host}`;
+      const search = async (query: string) => {
+        const found = obj(await ask(`${origin}/search.json?q=${enc(`${query} after:${since.toISOString().slice(0, 10)} order:latest`)}`));
+        const titles = new Map(rows(found.topics).map(t => [str(obj(t).id), str(obj(t).title)]));
+        return rows(found.posts).map(p => ({ ...item(name, titles.get(str(p.topic_id)) ?? '', p.blurb, `${origin}/t/${str(p.topic_id)}/${str(p.post_number)}`, p.username, p.created_at), query }));
+      };
+      let got: Array<Opportunity & { query: string; fromFeed?: boolean }> = [];
+      try {
+        // The first search shows whether this is a forum that answers searches; only then are the others asked, together.
+        got = await search(queries[0]!);
+        const rest = await Promise.all(queries.slice(1).map(q => search(q).catch(() => [])));
+        got.push(...rest.flat());
+        got = await askers(origin, name, got, ask, since);
+      } catch (error) {
+        // Not a forum of that kind (or its search is closed): its newest posts are read from the feed its page names.
         try {
-          const found = obj(await ask(`${origin}/search.json?q=${enc(`${query} after:${since.toISOString().slice(0, 10)} order:latest`)}`));
-          const titles = new Map(rows(found.topics).map(t => [str(obj(t).id), str(obj(t).title)]));
-          return rows(found.posts).map(p => ({ ...item(`forum ${new URL(origin).host}`, titles.get(str(p.topic_id)) ?? '', p.blurb, `${origin}/t/${str(p.topic_id)}/${str(p.post_number)}`, p.username, p.created_at), query }));
-        } catch (error) {
+          got = (await readFeed(origin, get, deps)).flatMap(o => queries.map(query => ({ ...o, source: name, query, fromFeed: true })));
+        } catch {
           failed.set(new URL(origin).host, error instanceof Error ? error.message : 'no answer');
-          return [];
         }
-      }),
-    ),
+      }
+      got = got.filter(o => !o.posted || o.posted >= since.toISOString().slice(0, 10));
+      judgeEarly(got);
+      deps.progress?.(`${name}: ${got.length} posts`);
+      return got;
+    }),
     ...feeds.map(async address => {
       try {
         const posts = await readFeed(address, get, deps);
@@ -654,7 +738,10 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     .sort((a, b) => b.score - a.score || (b.posted ?? '').localeCompare(a.posted ?? ''))
     .filter(o => {
       const same = `${o.author ?? ''} ${(o.text || o.title).slice(0, 160)}`.toLowerCase();
-      if (seen.has(o.url) || seen.has(same)) {
+      // The same post found by several phrases is one post, not a copy; the same words posted at another address are.
+      if (seen.has(o.url)) return false;
+      if (seen.has(same)) {
+        seen.add(o.url);
         copies++;
         return false;
       }
@@ -662,18 +749,8 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
       seen.add(same);
       return true;
     });
-  // withEmail keeps only posts that carry an address, so a hunt that needs emails sees all of those at once instead of a page of mostly addressless posts.
-  // A post with no address in it is not the end: its author's public profile often holds their e-mail or their website. Those are read now (once per
-  // author per task), so the address the author published counts like one in the post, with the profile as its source.
-  const profiles = deps.authors
-    ? await deps.authors(unique.filter(o => o.author && !(o.text.match(EMAIL)?.length))).catch(() => new Map<string, AuthorContact>())
-    : new Map<string, AuthorContact>();
-  for (const o of unique) {
-    const c = profiles.get(authorKey(o));
-    if (c) (o as Opportunity & { profile?: AuthorContact }).profile = c;
-  }
-  const reachable = args.withEmail === true ? unique.filter(o => (o.text.match(EMAIL)?.length ?? 0) > 0 || !!profiles.get(authorKey(o))?.emails.length) : unique;
-  let fresh: Array<(typeof reachable)[number] & { judged?: Judged | null }> = deps.shown ? reachable.filter(o => !deps.shown!.has(o.url)) : reachable;
+  let fresh: Array<(typeof unique)[number] & { judged?: Judged | null; profile?: AuthorContact }> = deps.shown ? unique.filter(o => !deps.shown!.has(o.url)) : unique;
+  const earlier = unique.length - fresh.length;
   // offer: every new post is judged for buyer intent against what the person sells. Buyers come first, by intent; sellers, closed and unrelated posts are set
   // aside and counted by kind, so a hunt that read 800 posts knows why each was kept or dropped.
   // Without an offer the person's own request is the yardstick: every search is judged for buyers, not only those where the model remembered to say it.
@@ -684,15 +761,29 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     const late = rest.length ? deps.judge(offer, rest.map(o => ({ source: o.source, title: o.title, text: o.text, ...(o.posted ? { posted: o.posted } : {}) }))) : Promise.resolve([]);
     const lateBy = late.then(v => new Map(rest.map((o, i) => [o.url, v[i] ?? null] as const)));
     const verdicts = await Promise.all(fresh.map(o => early.get(o.url) ?? lateBy.then(m => m.get(o.url) ?? null)));
-    fresh = fresh.map((o, i) => ({ ...o, judged: verdicts[i] ?? null }));
+    // On a place that holds one kind only, a buyer's post is that kind, whatever it sounds like: a job ad is not someone looking for a supplier.
+    const kindHere = (id: string, v: Judged | null): Judged | null => {
+      const holds = SOURCES[id]?.holds;
+      return v && holds && (v.kind === 'marketplace_project' || DIRECT_KINDS.includes(v.kind)) ? { ...v, kind: holds } : v;
+    };
+    fresh = fresh.map((o, i) => ({ ...o, judged: kindHere(o.source, verdicts[i] ?? null) }));
     judgedCount = verdicts.filter(Boolean).length;
     // Set-aside posts are counted, never listed: a switch to list them was turned on by habit in live runs and undid the sorting (2026-12-23).
     // The person's request decides which kinds count (task-spec.ts): a job ad or a business that just opened is a lead only when they asked for those.
     const keep = fresh.filter(o => qualifies(o.judged, accept));
     for (const o of fresh) if (!qualifies(o.judged, accept)) setAside.set(o.judged!.kind, (setAside.get(o.judged!.kind) ?? 0) + 1);
+    const unread = verdicts.filter(v => !v).length;
+    deps.progress?.(`${verdicts.length} posts judged: ${keep.length - unread} buyers${[...setAside].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k, n]) => `, ${n} ${k.replace(/_/g, ' ')}`).join('')}${unread ? `, ${unread} could not be judged` : ''}`);
     fresh = keep.sort((a, b) => (b.judged?.intent ?? 25) - (a.judged?.intent ?? 25) || b.score - a.score);
   }
-  const earlier = reachable.length - fresh.length - [...setAside.values()].reduce((a, b) => a + b, 0);
+  // A post with no address in it is not the end: its author's public profile often holds their e-mail or their website. Those are read once per author per
+  // task, and only for posts that passed the judge: reading the profiles of every seller and off-topic poster too was most of a search's time (2026-12-24).
+  if (deps.authors && fresh.length) {
+    const profiles = await deps.authors(fresh.filter(o => o.author && !o.text.match(EMAIL)?.length)).catch(() => new Map<string, AuthorContact>());
+    fresh = fresh.map(o => (profiles.has(authorKey(o)) ? { ...o, profile: profiles.get(authorKey(o))! } : o));
+  }
+  // withEmail keeps only posts with a published address, in the post or its author's profile, so a hunt that needs e-mails sees those at once.
+  if (args.withEmail === true) fresh = fresh.filter(o => !!o.text.match(EMAIL)?.length || !!o.profile?.emails.length);
   // brief: one line each (source, day, title, address, emails), so a single call shows well over a hundred posts instead of about fifty (a 200-client hunt saw
   // 47 of 853 per call and delivered 4 in 21 minutes, 2026-12-23).
   const brief = args.brief === true;
@@ -706,6 +797,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   if (judgedCount) all.push(...fresh);
   else for (let round = 0; all.length < fresh.length; round++) for (const id of order) { const o = bySource.get(id)![round]; if (o) all.push(o); }
 
+  deps.collect?.(all);
   const { lines, shown } = renderPosts(all, brief, deps);
   // What did not fit is kept for `more`, not dropped.
   for (const o of all.slice(shown)) if (!deps.waiting?.has(o.url)) deps.waiting?.set(o.url, o);
@@ -729,7 +821,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
         const newest = mine.map(o => o.posted ?? '').filter(Boolean).sort().at(-1);
         const scripts = [...new Set([...(was.scripts ?? []), ...mine.map(o => scriptOf(`${o.title} ${o.text}`)).filter((x): x is string => !!x)])].slice(0, 8);
         next[id] = { ...was, ...(address ? { address } : {}), lastExploredAt: day, ...(newest && newest > (was.newestPost ?? '') ? { newestPost: newest } : {}),
-          withEmail: (was.withEmail ?? 0) + mine.filter(o => /[\w.+-]+@[\w-]+\.[\w.-]+/.test(o.text)).length,
+          withEmail: (was.withEmail ?? 0) + mine.filter(o => /[\w.+-]+@[\w-]+\.[\w.-]+/.test(o.text) || !!o.profile?.emails.length).length,
           suspicious: (was.suspicious ?? 0) + mine.filter(o => o.judged?.kind === 'suspicious').length,
           ...(scripts.length ? { scripts } : {}),
           searches: was.searches + 1, found: was.found + (count.get(id) ?? 0), buyers: was.buyers + (buyersBy.get(id) ?? 0), ...(why && why !== 'stopped' ? { refused: was.refused + 1, lastRefused: new Date(now).toISOString().slice(0, 10), why } : {}) };
@@ -751,6 +843,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     ...(count.size ? [`by source: ${[...count].map(([id, n]) => `${id} ${n}`).join(', ')}`] : []),
     'Each entry is the post itself, with every e-mail address it holds: list it from here without opening its page. Sites that hide a buyer’s address hide it on the page too.',
     ...(failed.size ? [`not read: ${[...failed].map(([id, why]) => `${id} (${why})`).join(', ')}`] : []),
+    ...(unasked.length ? [`not read because this request does not count what they hold (add the kind to accept to include them): ${[...new Set(unasked.map(id => SOURCES[id]!.holds!))].map(k => `${k}: ${unasked.filter(id => SOURCES[id]!.holds === k).join(', ')}`).join('; ')}`] : []),
     ...(skipped.length ? [`not asked again (refused earlier in this task; name it in sources to retry): ${skipped.map(([id]) => id).join(', ')}`] : []),
     ...(memory ? [memory] : []),
     // A live hunt searched only these built-in places eleven times and never looked for the buyers' own (2026-12-23): said where it is read.
@@ -818,4 +911,82 @@ function nextWaiting(deps: OpportunityDeps, brief: boolean): { text: string; isE
   const left = ready.length - shown;
   const head = `find_opportunities · more · ${shown} of the ${ready.length} kept posts shown${left ? `; ${left} still kept: call again with more:true` : '; that was the last of them'}`;
   return { text: `${head}\n${deps.wrap(lines.join('\n'))}`, isError: false };
+}
+
+export interface HuntAsk {
+  queries: string[];
+  offer: string;
+  sinceDays: number;
+  accept?: unknown;
+  sources?: string[];
+  communities?: string[];
+}
+
+/** Every new post the sources give for one round of a hunt, judged, with only the kinds the request counts. */
+type Hit = Opportunity & { query: string; fromFeed?: boolean };
+
+/**
+ * A forum's search finds words in replies too, and a reply is mostly someone offering help. The person with the need opened the thread, so a reply is
+ * replaced by its thread's opening post, read once per thread. Live, 2026-12-24: two agencies answering a shop owner were saved as the clients.
+ */
+async function askers(origin: string, name: string, hits: Hit[], ask: Ask, since: Date): Promise<Hit[]> {
+  const topicOf = (h: Hit) => /\/t\/(\d+)\/(\d+)$/.exec(h.url);
+  const opened = new Set(hits.flatMap(h => { const m = topicOf(h); return m && m[2] === '1' ? [m[1]!] : []; }));
+  const replies = new Map<string, Hit>();
+  for (const h of hits) { const m = topicOf(h); if (m && m[2] !== '1' && !opened.has(m[1]!) && !replies.has(m[1]!)) replies.set(m[1]!, h); }
+  const queue = [...replies];
+  const first: Hit[] = [];
+  await Promise.all(Array.from({ length: Math.min(6, queue.length) }, async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [id, h] = next;
+      const topic = obj(await ask(`${origin}/t/${id}.json`).catch(() => null));
+      const post = obj(rows(obj(topic.post_stream).posts)[0]);
+      if (Number(post.post_number) !== 1 || !str(post.cooked) || (Date.parse(str(post.created_at)) || 0) < since.getTime()) continue;
+      first.push({ ...item(name, str(topic.title) || h.title, post.cooked, `${origin}/t/${id}/1`, post.username, post.created_at), query: h.query });
+    }
+  }));
+  return [...hits.filter(h => !topicOf(h) || topicOf(h)![2] === '1'), ...first];
+}
+
+export async function collectPosts(ask: HuntAsk, deps: OpportunityDeps): Promise<Array<Opportunity & { judged?: Judged | null }>> {
+  let got: Array<Opportunity & { judged?: Judged | null }> = [];
+  const { authors: _later, ...rest } = deps;
+  const out = await findOpportunities(
+    { queries: ask.queries, ...(ask.offer ? { offer: ask.offer } : {}), brief: true, perSource: 100, sinceDays: ask.sinceDays, ...(ask.accept ? { accept: ask.accept } : {}), ...(ask.sources?.length ? { sources: ask.sources } : {}), forums: ask.communities ?? [] },
+    // The hunt reads the authors itself, while the next round is already searching.
+    { ...rest, collect: posts => { got = posts; } },
+  );
+  // A post nobody judged is not a buyer. Live, 2026-12-24: a stopped run left its last posts unjudged and 179 job ads for engineers were saved as ad clients.
+  if (deps.judge) got = got.filter(p => p.judged);
+  for (const p of got) deps.shown?.add(p.url);
+  if (out.isError && !got.length) throw new Error(/not read: (.*)/.exec(out.text)?.[1] ?? out.text.split('\n')[0]);
+  return got;
+}
+
+/** The hunt's memory of places on this device: communities that gave reachable buyers before, best first, and where each hunt adds what its places gave. */
+export function placeMemory(stats: NonNullable<OpportunityDeps['stats']>) {
+  return {
+    best: async (): Promise<string[]> =>
+      Object.values(await stats.read())
+        .filter(v => v.address && (v.asks ?? 0) > 0)
+        // Share of its buyers who could be reached, with two imagined unreachable ones added so a place seen once does not lead on luck.
+        .sort((a, b) => (b.reached ?? 0) / ((b.asks ?? 0) + 2) - (a.reached ?? 0) / ((a.asks ?? 0) + 2) || (b.asks ?? 0) - (a.asks ?? 0))
+        .slice(0, 12)
+        .map(v => v.address!),
+    /** Every site that gave buyers before, the most reachable first, as "site found/reached": what the next hunt's planning learns from. */
+    past: async (): Promise<string[]> =>
+      Object.entries(await stats.read())
+        .filter(([, v]) => (v.asks ?? 0) > 0)
+        .sort(([, a], [, b]) => (b.reached ?? 0) - (a.reached ?? 0) || (b.asks ?? 0) - (a.asks ?? 0))
+        .slice(0, 15)
+        .map(([site, v]) => `${site} ${v.asks}/${v.reached ?? 0}`),
+    add: async (yields: Array<{ place: string; asks: number; mail: number }>): Promise<void> => {
+      const all = { ...(await stats.read()) };
+      for (const y of yields) {
+        const was = all[y.place] ?? { searches: 0, found: 0, buyers: 0, refused: 0 };
+        all[y.place] = { ...was, asks: (was.asks ?? 0) + y.asks, reached: (was.reached ?? 0) + y.mail };
+      }
+      await stats.write(all);
+    },
+  };
 }

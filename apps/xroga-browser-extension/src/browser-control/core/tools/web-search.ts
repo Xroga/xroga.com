@@ -13,10 +13,19 @@ const gate = new SearchGate<SearchHit>();
 export const searchGate = gate;
 const TRANSIENT = /context with specified id|Detached|detached|Target closed|ERR_ABORTED|Execution context was destroyed|No frame/;
 
+/** A results page that never answers is skipped for the next engine. */
+const inTime = <T,>(work: Promise<T>): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([work, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('the results page did not answer in 15 s')), 15_000); })]).finally(() => clearTimeout(timer));
+};
+const epochDay = () => Math.floor(Date.now() / 86_400_000);
+const isoDay = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+
 export const ENGINES = {
-  duckduckgo: (q: string) => `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`,
-  bing: (q: string) => `https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=en`,
-  google: (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}&hl=en`,
+  // `days` is each engine's own date filter: the same one a person picks under "past week" or a custom range.
+  duckduckgo: (q: string, days?: number) => `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}${days ? `&df=${isoDay(days)}..${isoDay(0)}` : ''}`,
+  bing: (q: string, days?: number) => `https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=en${days ? `&filters=${encodeURIComponent(`ex1:"ez5_${epochDay() - days}_${epochDay()}"`)}` : ''}`,
+  google: (q: string, days?: number) => `https://www.google.com/search?q=${encodeURIComponent(q)}&hl=en${days ? `&tbs=qdr:d${days}` : ''}`,
 } as const;
 export type Engine = keyof typeof ENGINES;
 const busy = new Set<number>();
@@ -51,13 +60,27 @@ export function queryWords(query: string): string[] {
   const plain = query.replace(/\b(?:site|inurl|intitle|filetype):\S+/gi, ' ');
   return [...new Set((plain.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(w => !OPERATOR.test(w)))];
 }
-/** The hits that share at least one word of the question in their title, snippet or address. A query with no such words keeps every hit. */
+/** The sites a query asks for with site:, as host and path beginnings. */
+const sitesOf = (query: string): string[] => [...query.matchAll(/(?<![-\w])site:([^\s"')]+)/gi)].map(m => m[1]!.toLowerCase().replace(/^\*?\.?(?:www\.)?/, '').replace(/\/+$/, ''));
+const onSite = (url: string, site: string): boolean => {
+  try { const u = new URL(url); const [host, ...path] = site.split('/'); return (u.hostname === host || u.hostname.endsWith(`.${host}`)) && u.pathname.toLowerCase().startsWith(path.length ? `/${path.join('/')}` : '/'); } catch { return false; }
+};
+/** An engine that answers a site: search only with other sites is not searching: it gives filler to a visitor it doubts (Bing, live 2026-12-24: game and
+ * login pages for "site:reddit.com ..."). It is left alone like one that asked for a check. */
+export const givesFiller = (query: string, hits: SearchHit[]): boolean => {
+  const sites = sitesOf(query);
+  return hits.length > 2 && sites.length > 0 && !hits.some(h => sites.some(s => onSite(h.url, s)));
+};
+/** The hits about the question: on the site it names, and sharing one word of a short question or two of a longer one in title, snippet or address. A query with no such words keeps every hit. */
 export function relatedHits(query: string, hits: SearchHit[]): SearchHit[] {
   const words = queryWords(query).map(w => (w.length > 5 ? w.slice(0, -2) : w));
+  const sites = sitesOf(query);
+  const needed = words.length > 2 ? 2 : 1;
+  if (sites.length) hits = hits.filter(h => sites.some(s => onSite(h.url, s)));
   if (!words.length) return hits;
   return hits.filter(h => {
     const text = `${h.title} ${h.snippet ?? ''} ${h.url}`.toLowerCase();
-    return words.some(w => text.includes(w));
+    return words.filter(w => text.includes(w)).length >= needed;
   });
 }
 
@@ -82,7 +105,8 @@ async function searchOnce(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOu
   const asked: Engine = args.engine ?? 'duckduckgo';
   const query = args.query.trim();
   // The same question read lately is answered from that read; an engine that just asked for a human check is left alone and another is used.
-  const cachedHit = gate.cached(asked, query);
+  const asking = args.days ? `${query} (last ${args.days} days)` : query;
+  const cachedHit = gate.cached(asked, asking);
   if (cachedHit) return { data: { engine: asked, query, hits: cachedHit.hits }, lines: [`(read earlier in this run; reused)`, ...describeHits(asked, query, cachedHit.hits)] };
   const chosen = gate.pick(asked, Object.keys(ENGINES));
   if (!chosen) {
@@ -96,12 +120,13 @@ async function searchOnce(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOu
   let blocked: string | undefined;
   const skipped: string[] = [];
   for (const candidate of order) {
+    if (ctx.signal?.aborted) break;
     if (candidate !== order[0] && gate.pick(candidate, [candidate]) !== candidate) continue;
     engine = candidate;
     const pause = gate.wait(engine);
     if (pause > 0) await new Promise(r => setTimeout(r, pause));
     const previous = ctx.session.activeTabId;
-    const target = (engineOverride[engine] ?? ENGINES[engine])(query);
+    const target = (engineOverride[engine] ?? ENGINES[engine])(query, args.days);
     // The person's own tab is used when it is only a start page or an earlier results page: the search happens where they are looking, not in a hidden tab. Two searches at the same moment
     // cannot share one tab, so the second falls back to a tab of its own.
     const here = ctx.tabId;
@@ -124,7 +149,7 @@ async function searchOnce(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOu
       if (inPlace) await attachment.page.goto(target, 30_000);
       // A results page that redirects or reloads while it is read loses its script context ("Cannot find context with specified id", a detached frame): it is
       // read again once it has settled, and an engine that still cannot be read is skipped for the next one instead of failing the whole search (4 live hunts, 2026-12-22..24).
-      const readHits = async () => child.tab().probe!.callGlobal<{ hits: SearchHit[]; blocked?: string }>((await attachment.topology.frames())[0], 'searchResults', engine, args.limit ?? 10);
+      const readHits = async () => inTime(child.tab().probe!.callGlobal<{ hits: SearchHit[]; blocked?: string }>((await attachment.topology.frames())[0], 'searchResults', engine, args.limit ?? 10));
       let found: { hits: SearchHit[]; blocked?: string } | undefined;
       for (let attempt = 0; attempt < 2 && !found; attempt++) {
         try {
@@ -151,8 +176,10 @@ async function searchOnce(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOu
     // An engine that answered with pages unrelated to the question (a degraded page, a trending list) has not answered it: those are dropped, and when
     // nothing related is left the next engine is asked in the same call, so the model never reads junk and searches again.
     const found = hits.length;
+    const all = hits;
     hits = relatedHits(query, hits);
-    gate.record(engine, query, { hits, ...(blocked ? { blocked } : {}) });
+    const filler = !blocked && givesFiller(query, all);
+    gate.record(engine, asking, { hits, ...(blocked || filler ? { blocked: blocked ?? 'filler results' } : {}) });
     if (hits.length) break;
     skipped.push(`${engine} ${unreadable ? `could not be read (${unreadable})` : blocked ? 'asked for a check' : found ? 'returned only unrelated pages' : 'returned nothing'}`);
   }

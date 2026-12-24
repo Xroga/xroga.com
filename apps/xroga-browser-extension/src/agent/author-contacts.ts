@@ -145,7 +145,7 @@ export function pageAuthor(html: string, pageUrl: string): { name?: string; prof
 }
 
 /** Reads one post author's public profile. Undefined when the source has no public profile reader or the author is unknown. */
-export async function authorContact(post: AuthorPost, get: JsonGet, getHtml?: HtmlGet): Promise<AuthorContact | undefined> {
+export async function authorContact(post: AuthorPost, get: JsonGet, getHtml?: HtmlGet, getText?: HtmlGet): Promise<AuthorContact | undefined> {
   const name = (post.author ?? '').trim().replace(/^@/, '');
   if (/^\[?deleted\]?$/i.test(name)) return undefined;
   if (!name) return getHtml ? fromPage(post, get, getHtml) : undefined;
@@ -188,6 +188,12 @@ export async function authorContact(post: AuthorPost, get: JsonGet, getHtml?: Ht
     const person = obj(v.person);
     return result(str(person.actor_id) || `https://${host}/u/${enc(name)}`, `${str(person.bio)}\n${str(person.display_name)}`, [], [host]);
   }
+  // Networks whose profiles are only drawn for a visitor's browser: read as the person sees them, the head of the profile (name, bio, link), not its posts.
+  if ((source === 'x.com' || source === 'linkedin.com') && getText) {
+    const profile = source === 'x.com' ? `https://x.com/${enc(name)}` : `https://www.linkedin.com/in/${enc(name)}`;
+    const text = await getText(profile);
+    return text ? result(profile, text.slice(0, 1_500), [], ['x.com', 'twitter.com', 't.co', 'linkedin.com']) : undefined;
+  }
   // Any Discourse forum: its public user card holds the bio and the website the member gave (/u/{name}.json, the forum's own API).
   if (source.startsWith('forum ')) {
     let origin = '';
@@ -220,7 +226,7 @@ async function fromPage(post: AuthorPost, get: JsonGet, getHtml: HtmlGet): Promi
 }
 
 /** Profiles of many authors at once, `width` at a time; one author is read once even when they posted several times. Failures are left out. */
-export async function authorContacts(posts: AuthorPost[], get: JsonGet, width = 12, signal?: AbortSignal, cache?: Map<string, AuthorContact | null>, getHtml?: HtmlGet): Promise<Map<string, AuthorContact>> {
+export async function authorContacts(posts: AuthorPost[], get: JsonGet, width = 12, signal?: AbortSignal, cache?: Map<string, AuthorContact | null>, getHtml?: HtmlGet, getText?: HtmlGet): Promise<Map<string, AuthorContact>> {
   const byAuthor = new Map<string, AuthorPost>();
   // A post without an author name is read through its page when pages can be read (the page names its author).
   for (const p of posts) if (p.author || getHtml) byAuthor.set(authorKey(p), p);
@@ -231,7 +237,7 @@ export async function authorContacts(posts: AuthorPost[], get: JsonGet, width = 
   await Promise.all(
     Array.from({ length: Math.min(width, queue.length) }, async () => {
       for (let next = queue.shift(); next && !signal?.aborted; next = queue.shift()) {
-        const c = await authorContact(next[1], get, getHtml).catch(() => undefined);
+        const c = await authorContact(next[1], get, getHtml, getText).catch(() => undefined);
         const useful = c && (c.emails.length || c.sites.length) ? c : null;
         if (useful) found.set(next[0], useful);
         cache?.set(next[0], useful);

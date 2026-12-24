@@ -5,7 +5,8 @@
 import { extractPeople } from './people';
 import type { LayerPort } from './ports';
 import type { AgentTool } from './tools';
-import { createGate } from './subagents';
+import { createGate, readTextInTab } from './subagents';
+import { emailsIn } from './author-contacts';
 import { challengeNote, detectChallenge } from './challenge';
 import { isPublicHost, readHtml } from './contact-fast';
 import type { PageFacts } from './contact-fast';
@@ -55,17 +56,20 @@ const bare = (host: string) => host.replace(/^www\./, '');
 /** Pages a site keeps its contacts on, best first. These are how sites are laid out, not anything about the person's task. */
 const CONTACT_PAGES = [/contact|kontakt|contacto|get-in-touch/i, /impressum|imprint/i, /about|company|who-we-are|team/i];
 
-export function contactLinks(markdown: string, home: URL): string[] {
+/** Where a site must or may name its address when its contact page shows only a form: its legal, privacy, support and press pages. */
+const OTHER_PAGES = [/privacy|datenschutz|privacidad|confidentialit/i, /terms|legal|mentions|notice|aviso/i, /support|help|customer|press|careers|jobs|find-us|locations?/i];
+
+export function contactLinks(markdown: string, home: URL, kinds: RegExp[] = CONTACT_PAGES, max = MORE_PAGES): string[] {
   const links = [...markdown.matchAll(/\[([^\]\n]{0,120})\]\((https?:\/\/[^)\s]+)\)/g)].flatMap(m => {
     try {
       const url = new URL(m[2]);
-      const rank = CONTACT_PAGES.findIndex(p => p.test(url.pathname) || p.test(m[1]));
+      const rank = kinds.findIndex(p => p.test(url.pathname) || p.test(m[1]));
       return rank >= 0 && bare(url.hostname) === bare(home.hostname) && url.pathname !== home.pathname ? [{ url: `${url.origin}${url.pathname}`, rank }] : [];
     } catch {
       return [];
     }
   });
-  return [...new Set(links.sort((a, b) => a.rank - b.rank).map(l => l.url))].slice(0, MORE_PAGES);
+  return [...new Set(links.sort((a, b) => a.rank - b.rank).map(l => l.url))].slice(0, max);
 }
 
 /** Contact and about pages a site lists in its sitemap, best first, for a home page that links to none (menus built by script).
@@ -90,6 +94,8 @@ export interface Found {
   tech: Set<string>;
   /** People with a role read from the pages themselves ("Name, Founder"), each with the line that paired them. */
   people?: Map<string, string>;
+  /** The page each address was first read on. */
+  pages?: Map<string, string>;
 }
 
 /** Takes the contact lines of a `read` in data format. */
@@ -160,8 +166,8 @@ function takePeople(into: Found, html: string): void {
   for (const p of extractPeople(html, 8)) (into.people ??= new Map()).set(`${p.name}, ${p.title}`, p.evidence);
 }
 
-function addFacts(into: Found, facts: PageFacts): void {
-  for (const e of facts.emails) into.emails.add(e.toLowerCase());
+function addFacts(into: Found, facts: PageFacts, page: string): void {
+  for (const e of facts.emails) { const v = e.toLowerCase(); into.emails.add(v); if (!into.pages?.has(v)) (into.pages ??= new Map()).set(v, page); }
   for (const p of facts.phones) into.phones.add(p);
   for (const u of facts.social) into.social.add(u);
   for (const t of facts.tech) into.tech.add(t);
@@ -188,24 +194,35 @@ async function readSiteFast(deps: ContactDeps, home: URL): Promise<SiteResult | 
   const facts = readHtml(got.html, landed);
   if (facts.challenge || (facts.textChars < SCRIPT_BUILT_CHARS && !facts.emails.length)) return null;
   const result: SiteResult = { site: bare(home.hostname), ...(facts.title ? { title: facts.title.slice(0, 120) } : {}), found: { emails: new Set(), phones: new Set(), social: new Set(), tech: new Set() }, read: [got.url], direct: true, gaps: facts.gaps };
-  addFacts(result.found, facts);
+  addFacts(result.found, facts, got.url);
   takePeople(result.found, got.html);
   let more = contactLinks(facts.links, landed);
   if (!more.length && deps.sitemapPages && !deps.signal.aborted) more = await deps.sitemapPages(landed).catch(() => []);
-  const pages = await Promise.all(more.map(link => (deps.allowed && !deps.allowed(link) ? null : fetchPage(link, deps.signal))));
-  for (const page of pages) {
-    if (!page) continue;
-    let at: URL;
-    try {
-      at = new URL(page.url);
-    } catch {
-      continue;
+  // A menu drawn by script and no sitemap: the address nearly every site uses for its contact page is asked for once.
+  if (!more.length && !result.found.emails.size) more = [`${landed.origin}/contact`, `${landed.origin}/contact-us`];
+  let undrawn = false;
+  const readPages = async (links: string[]) => {
+    const pages = await Promise.all(links.map(link => (deps.allowed && !deps.allowed(link) ? null : fetchPage(link, deps.signal))));
+    for (const page of pages) {
+      if (!page) continue;
+      let at: URL;
+      try {
+        at = new URL(page.url);
+      } catch {
+        continue;
+      }
+      if (!isPublicHost(at.hostname) || result.read.includes(page.url)) continue;
+      const seen = readHtml(page.html, at);
+      if (seen.textChars < SCRIPT_BUILT_CHARS && !seen.emails.length) undrawn = true;
+      addFacts(result.found, seen, page.url);
+      takePeople(result.found, page.html);
+      result.read.push(page.url);
     }
-    if (!isPublicHost(at.hostname)) continue;
-    addFacts(result.found, readHtml(page.html, at));
-    takePeople(result.found, page.html);
-    result.read.push(page.url);
-  }
+  };
+  await readPages(more);
+  if (!result.found.emails.size && !deps.signal.aborted) await readPages(contactLinks(facts.links, landed, OTHER_PAGES, 3).filter(l => !result.read.includes(l)));
+  // A contact page that arrived without its text is drawn by script: the tab reader sees what a visitor sees.
+  if (!result.found.emails.size && undrawn) return null;
   return result;
 }
 
@@ -381,6 +398,8 @@ export interface SiteContacts {
   phones: string[];
   /** The pages read, so each address has a source. */
   read: string[];
+  /** The page each address was read on, where known. */
+  emailPages?: Record<string, string>;
   problem?: string;
 }
 
@@ -411,6 +430,13 @@ export async function contactsFor(rawEntries: string[], deps: ContactDeps): Prom
       const r = await reading.catch(() => null);
       if (!r) return none('the site could not be read', { site: origin.href, ...(via ? { via } : {}) });
       const own = bare(origin.hostname);
+      // A business whose site shows no address often gives it on the Facebook page its own site links: read once, in the person's browser.
+      const facebook = r.found.emails.size || deps.signal.aborted ? undefined : [...r.found.social].find(u => /(^|\.)facebook\.com$/i.test(new URL(u).hostname));
+      if (facebook && (!deps.allowed || deps.allowed(facebook))) {
+        const text = await tabGate(() => readTextInTab(deps.layer, facebook, AbortSignal.any([deps.signal, AbortSignal.timeout(PAGE_TIMEOUT_MS)])));
+        // The page's own details come before its posts, where other people's addresses may stand.
+        for (const e of emailsIn((text ?? '').slice(0, 3_000))) { r.found.emails.add(e); (r.found.pages ??= new Map()).set(e, facebook); }
+      }
       const emails: string[] = [];
       for (const e of r.found.emails) {
         const domain = e.split('@')[1] ?? '';
@@ -418,7 +444,7 @@ export async function contactsFor(rawEntries: string[], deps: ContactDeps): Prom
         if ((await mail.get(domain)) !== false) emails.push(e);
       }
       emails.sort((a, b) => Number(!(b.split('@')[1] ?? '').endsWith(own)) - Number(!(a.split('@')[1] ?? '').endsWith(own)));
-      return { entry, site: origin.href, ...(via ? { via } : {}), emails, phones: [...r.found.phones], read: r.read, ...(r.problem ? { problem: r.problem } : {}) };
+      return { entry, site: origin.href, ...(via ? { via } : {}), emails, phones: [...r.found.phones], read: r.read, ...(r.found.pages ? { emailPages: Object.fromEntries(r.found.pages) } : {}), ...(r.problem ? { problem: r.problem } : {}) };
     }),
   );
 }

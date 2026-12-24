@@ -149,6 +149,27 @@ export const TASKS: EvalTask[] = [
     grade: f => (f.answer.match(/https?:\/\//g)?.length ?? 0) >= 15,
   },
   {
+    // The person names the marketplace: its projects are the result, without an e-mail being demanded.
+    id: 'market-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'Find 10 recent Freelancer.com projects where the client needs a website built. Give me each one with its link and budget.',
+    grade: f => (f.answer.match(/https?:\/\/(www\.)?freelancer\.com\/projects\//g)?.length ?? 0) >= 10,
+  },
+  {
+    // Advertising buyers: the need is a problem with an ad account or its results, on whatever site they say it.
+    id: 'ads-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I run Google Ads and Meta Ads for businesses. Find me 25 potential clients with email addresses who posted in the last 14 days that they need help with their ads. Save them and tell me how many you found and where they came from.',
+    grade: f => /\b\d+\b/.test(f.answer) && (f.answer.match(/freelancer/gi)?.length ?? 0) < 3,
+  },
+  {
+    // People, not firms, and no marketplace named: they must come from places where people ask, not from one marketplace.
+    id: 'solo-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I am a video editor. Find 12 individual people (not companies or agencies) who posted in the last 7 days that they need someone to edit videos. Give me each with the link to their post, the date and how I can reach them.',
+    grade: f => (f.answer.match(/https?:\/\//g)?.length ?? 0) >= 12 && (f.answer.match(/freelancer\.com/g)?.length ?? 0) < 4,
+  },
+  {
     // A tester's real request, scaled down so one run can measure throughput (2026-12-23: 1,000 asked, 16 found in three hours).
     id: 'big-hunt',
     url: `${FIXTURE_ORIGIN}/c-effects.html`,

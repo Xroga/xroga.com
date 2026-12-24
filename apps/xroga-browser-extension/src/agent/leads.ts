@@ -4,6 +4,7 @@
 // What a lead book has to hold (stages, notes, reminders, an opt-out that a later import cannot undo) is what open CRMs
 // agree on; the code is Xroga's own.
 import { authorKey, type AuthorContact, type AuthorPost } from './author-contacts';
+import type { FoundAddress, Seeker } from './email-finder';
 import type { AgentTool } from './tools';
 
 export const LEADS_KEY = 'xroga-leads';
@@ -53,8 +54,8 @@ export interface Lead {
 }
 
 /** How far an address is established. Syntax and mail-server checks never prove a mailbox exists, so they are labelled as what they are. */
-export type EmailVerification = 'published_on_official_site' | 'published_in_author_profile' | 'listed_in_authoritative_directory' | 'syntax_valid' | 'domain_mx_present' | 'unverified';
-const VERIFICATIONS: readonly string[] = ['published_on_official_site', 'published_in_author_profile', 'listed_in_authoritative_directory', 'syntax_valid', 'domain_mx_present', 'unverified'];
+export type EmailVerification = 'published_on_official_site' | 'published_in_author_profile' | 'published_on_matched_page' | 'listed_in_authoritative_directory' | 'syntax_valid' | 'domain_mx_present' | 'unverified';
+const VERIFICATIONS: readonly string[] = ['published_on_official_site', 'published_in_author_profile', 'published_on_matched_page', 'listed_in_authoritative_directory', 'syntax_valid', 'domain_mx_present', 'unverified'];
 const INTENTS = ['explicit', 'strong_inferred', 'weak_inferred'] as const;
 
 export interface Touch {
@@ -93,6 +94,8 @@ export const browserLeadStore: LeadStore = {
 };
 
 const STOP = 'do_not_contact';
+/** A real buyer a hunt set aside because it does not meet the request yet (no published e-mail); lifted as soon as an address is found. */
+const PENDING = 'pending';
 const TEXT_FIELDS = ['name', 'company', 'email', 'phone', 'url', 'website', 'source', 'fit', 'value'] as const;
 const OUTPUT_CHARS = 24_000;
 
@@ -187,6 +190,28 @@ export function sameLead(lead: Lead, row: Row): boolean {
   return !!email && low(lead.email) === email;
 }
 
+/**
+ * The book by each thing sameLead compares, so a save looks only at leads that share one of them. Comparing every row with every lead parsed each lead's
+ * address again for each row, which grew with the square of the book.
+ */
+function leadIndex(all: Lead[]): { find: (row: Row) => Lead | undefined; add: (lead: Lead) => void } {
+  const by = new Map<string, Set<Lead>>();
+  const order = new Map<Lead, number>();
+  const keysOf = (v: { id?: unknown; website?: unknown; email?: unknown; url?: unknown; name?: unknown; company?: unknown }) => {
+    const site = hostOf(text(v.website));
+    return [text(v.id) && `i:${text(v.id)}`, site && `s:${site}`, low(text(v.email)) && `e:${low(text(v.email))}`, link(text(v.url)) && `u:${link(text(v.url))}`, `n:${low(text(v.name))}|${low(text(v.company))}`].filter(Boolean) as string[];
+  };
+  const add = (lead: Lead) => {
+    if (!order.has(lead)) order.set(lead, order.size);
+    for (const k of keysOf(lead)) by.set(k, (by.get(k) ?? new Set()).add(lead));
+  };
+  all.forEach(add);
+  return {
+    add,
+    find: row => [...new Set(keysOf(row).flatMap(k => [...(by.get(k) ?? [])]))].sort((a, b) => order.get(a)! - order.get(b)!).find(l => sameLead(l, row)),
+  };
+}
+
 /** Writes what the row carries onto the lead. A do-not-contact mark stays: finding the person again does not lift it. */
 function apply(lead: Lead, row: Row, now: string, today: string): void {
   for (const field of TEXT_FIELDS) if (text(row[field])) lead[field] = text(row[field]);
@@ -213,6 +238,7 @@ function apply(lead: Lead, row: Row, now: string, today: string): void {
     lead.emailSource = source || lead.emailSource;
     lead.emailVerification = (VERIFICATIONS.includes(claimed) && source ? claimed : source ? 'syntax_valid' : 'unverified') as EmailVerification;
   }
+  if (lead.email && lead.tags?.includes(PENDING)) lead.tags = lead.tags.filter(t => t !== PENDING);
   if (!lead.observedAt || text(row.evidence) || text(row.url)) lead.observedAt = today;
   if (text(row.note)) lead.notes.push({ at: today, text: text(row.note) });
   lead.updatedAt = now;
@@ -433,7 +459,7 @@ function foldInto(keep: Lead, d: Lead): void {
 }
 
 const INTENT_POINTS = { explicit: 40, strong_inferred: 25, weak_inferred: 10 } as const;
-const VERIFIED_POINTS: Record<string, number> = { published_on_official_site: 20, listed_in_authoritative_directory: 15, domain_mx_present: 5, syntax_valid: 3, unverified: 0 };
+const VERIFIED_POINTS: Record<string, number> = { published_on_official_site: 20, published_in_author_profile: 20, published_on_matched_page: 15, listed_in_authoritative_directory: 15, domain_mx_present: 5, syntax_valid: 3, unverified: 0 };
 
 /** Each lead's score with the reasons it was given. It is a way to order work, not a chance of winning the client. */
 export function scoreLead(l: Lead, today: string): { score: number; label: string; reasons: string[]; missing: string[] } {
@@ -564,16 +590,19 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
   const changed: Lead[] = [];
   const stopped: string[] = [];
   let missed = 0;
+  const index = leadIndex(all);
   for (const row of rows) {
-    const found = all.find(l => sameLead(l, row));
+    const found = index.find(row);
     if (found) {
       if (found.stage === STOP) stopped.push(found.id);
       apply(found, row, now, today);
+      index.add(found);
       if (!added.includes(found)) changed.push(found);
     } else if (action === 'save' && ['name', 'company', 'email', 'phone', 'url', 'website'].some(f => text(row[f]))) {
       const lead: Lead = { id: `L${all.length + 1}-${date.getTime().toString(36).slice(-4)}`, stage: 'new', notes: [], createdAt: now, updatedAt: now };
       apply(lead, row, now, today);
       all.push(lead);
+      index.add(lead);
       added.push(lead);
     } else missed++;
   }
@@ -603,6 +632,7 @@ export async function enrichLeads(
   store: LeadStore = browserLeadStore,
   clock: () => Date = () => new Date(),
   authors?: (posts: AuthorPost[]) => Promise<Map<string, AuthorContact>>,
+  lookUp?: (seekers: Seeker[]) => Promise<Map<string, FoundAddress>>,
 ): Promise<{ text: string; isError: boolean }> {
   const args = (input ?? {}) as Row;
   const today = dayOf(clock());
@@ -626,6 +656,7 @@ export async function enrichLeads(
         current.email = c.emails[0];
         current.emailSource = c.emailFrom ?? c.profile;
         current.emailVerification = 'published_in_author_profile';
+        current.tags = current.tags?.filter(t => t !== PENDING);
         current.notes.push({ at: now, text: `e-mail the author published in their profile ${c.emailFrom ?? c.profile}${c.emailFrom ? ` (linked from ${c.profile})` : ''}` });
         lead.email = current.email;
         fromProfile++;
@@ -656,6 +687,7 @@ export async function enrichLeads(
         current.email = f.emails[0];
         current.emailSource = f.read[0] ?? f.site;
         current.emailVerification = 'published_on_official_site';
+        current.tags = current.tags?.filter(t => t !== PENDING);
         if (!current.phone && f.phones[0]) current.phone = f.phones[0];
         current.notes.push({ at: now, text: `e-mail read on ${current.emailSource}${f.via ? ` (site named by ${f.via})` : ''}${f.emails.length > 1 ? `; also ${f.emails.slice(1, 4).join(', ')}` : ''}` });
         current.updatedAt = now;
@@ -669,10 +701,36 @@ export async function enrichLeads(
     }
     await store.set(all);
   });
+  // Whoever is still without an address is looked up by who they are (email-finder.ts).
+  let lookedUp = 0;
+  const unreached = lookUp ? (await store.get()).filter(l => !l.email && picked.some(p => p.id === l.id)) : [];
+  if (lookUp && unreached.length) {
+    const addresses = await lookUp(unreached.map(l => ({ key: l.id, title: l.fit ?? '', text: l.evidence ?? '', url: (l.url || l.website)!, ...(l.name ? { name: l.name } : {}), ...(l.company ? { company: l.company } : {}) }))).catch(() => new Map<string, FoundAddress>());
+    await inBook(async () => {
+      const all = await store.get();
+      for (const [id, f] of addresses) {
+        const current = all.find(l => l.id === id);
+        if (!current || current.email) continue;
+        if (f.site && !current.website) current.website = f.site;
+        if (f.form && !current.contactPage) current.contactPage = f.form;
+        if (f.email) {
+          current.email = f.email;
+          current.emailSource = f.from;
+          current.emailVerification = 'published_on_matched_page';
+          current.tags = current.tags?.filter(t => t !== PENDING);
+          current.notes.push({ at: now, text: `address found by looking up the buyer: ${f.from}` });
+          lookedUp++;
+        }
+        current.updatedAt = now;
+      }
+      await store.set(all);
+    });
+  }
+  emailed += lookedUp;
   const left = picked.length - emailed;
   return {
     text: [
-      `leads enrich · ${picked.length + fromProfile} leads looked at · ${emailed + fromProfile} now have a published e-mail${fromProfile ? ` (${fromProfile} from the author's own profile)` : ''} · ${sited} got their own website · ${left} still without`,
+      `leads enrich · ${picked.length + fromProfile} leads looked at · ${emailed + fromProfile} now have a published e-mail${fromProfile ? ` (${fromProfile} from the author's own profile)` : ''}${lookedUp ? ` (${lookedUp} by looking up who they are)` : ''} · ${sited} got their own website · ${left} still without`,
       ...[...reasons].map(([why, n]) => `- ${n}: ${why}`),
       left ? 'Those keep their link (or contact page) as the way to reach them.' : '',
     ].filter(Boolean).join('\n'),

@@ -1,3 +1,5 @@
+import { startHeartbeat } from '../../extension/heartbeat';
+import { searchGate } from '../../browser-control/core/tools/web-search';
 import { getConversation } from '@src/store/conversations';
 // Evaluations with real models. Run by hand, never as a gate:
 //   NB_LIVE=1 pnpm autorun eval --args '{"kind":"anthropic","model":"claude-haiku-4-5-20251001"}'
@@ -35,7 +37,7 @@ import { WRITE_GRID_TOOL } from '@src/agent/grid-write';
 import { EDIT_XLSX_TOOL } from '@src/agent/xlsx-edit';
 import { READ_SHEET_TOOL } from '@src/agent/sheet-read';
 import { MAKE_DOCUMENT_TOOL } from '@src/agent/document-tool';
-import { DELEGATE_TOOL, parseJobs, readJsonInTab, runSubagents } from '@src/agent/subagents';
+import { DELEGATE_TOOL, parseJobs, createGate, jsonOrTab, readJsonInTab, readTextInTab, runSubagents } from '@src/agent/subagents';
 import { CONTACTS_TOOL, contactsFor, findContacts } from '@src/agent/contacts';
 import { fetchHtml } from '@src/agent/contact-fast';
 import { LEADS_TOOL, enrichLeads, manageLeads, browserLeadStore } from '@src/agent/leads';
@@ -46,10 +48,12 @@ import { RUN_CODE_TOOL } from '@src/agent/ptc';
 import { resilientFetch } from '@src/agent/source-health';
 import { authorContacts, type AuthorContact, type AuthorPost } from '@src/agent/author-contacts';
 import { sandboxRunner } from '@src/extension/program-runner';
-import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
+import { OPPORTUNITIES_TOOL, collectPosts, findOpportunities, placeMemory } from '@src/agent/opportunities';
+import { sayWith, widen } from '@src/agent/hunt-widen';
+import { webHits, webPosts } from '@src/agent/hunt-web';
+import { browserFinder } from '@src/agent/email-finder';
 import type { SourceStats } from '@src/agent/opportunities';
-import { judgeIntent, type Judged } from '@src/agent/intent-judge';
-import { qualifies } from '@src/agent/task-spec';
+import { judgeIntent } from '@src/agent/intent-judge';
 import { neededPlaybooks } from '@src/agent/task-judge';
 import { playbookCatalog } from '@src/agent/skills';
 import type { ResolvedModel } from '@src/agent/run';
@@ -90,6 +94,10 @@ import { SHORT_TOOLS_OFF, TASKS, warned } from './eval-tasks';
 import type { EvalTask, RunFacts } from './eval-tasks';
 
 interface EvalArgs {
+  /** One hunt with this input instead of a whole run. */
+  direct?: Record<string, unknown>;
+  /** Search engines are treated as resting, so repeated live checks never send them automated queries from the tester's connection. */
+  noSearch?: boolean;
   kind: ProviderKind;
   model: string;
   baseUrl?: string;
@@ -250,7 +258,11 @@ async function runOne(
   const { tools, full } = args.deferTools === false ? { tools: all, full: undefined } : startingTools(all, task.task);
   const opportunitiesShown = new Set<string>();
   const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>(); const authorsRead = new Map<string, AuthorContact | null>();
-        const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => authorContacts(posts, async url => {return (await resilientFetch(url, { credentials: 'omit', signal: signal }, { timeoutMs: 15_000, attempts: 2 })).json(); }, 12, signal, authorsRead, async url => (await fetchHtml(url, signal))?.html ?? null);
+        const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => {
+          const tabs = createGate(3);
+          return authorContacts(posts, jsonOrTab(layerPort(session), signal, url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 15_000, attempts: 2 })), 12, signal, authorsRead, async url => (await fetchHtml(url, signal))?.html ?? null, url => tabs(() => readTextInTab(layerPort(session), url, signal)));
+        };
+        const lookUp = (signal: AbortSignal, progress?: (line: string) => void) => browserFinder({ layer: layerPort(session), signal, say: async () => sayWith(evalModel, signal), contacts: sites => contactsFor(sites, { layer: layerPort(session), signal, fetchHtml }), html: fetchHtml, allowed: () => true, ...(progress ? { progress } : {}) });
   let evalSourceStats: SourceStats = {};
   const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
   const opportunityAnswers = new Map<string, unknown>();
@@ -263,7 +275,10 @@ async function runOne(
     ...(args.reasoning ? {} : { reasoningDropped: true }),
   } as ResolvedModel;
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), (args.runMinutes ?? 5) * 60_000);
+  // The test's own limit, so a run that never ends cannot hold the suite. The product has none: there only the person's Stop ends a run.
+  let deadline = false;
+  let lastStep = '';
+  const timer = setTimeout(() => { deadline = true; abort.abort(); }, (args.runMinutes ?? 5) * 60_000);
   const timings = new RunTimings();
   const stepsFrom = Date.now();
   // Every model turn's size and timing, as the loop logs them, kept with the result (the service worker's console is not captured by the runner).
@@ -273,6 +288,9 @@ async function runOne(
     if (a[0] === '[turn-time]' || a[0] === '[turn-size]') { try { turnLog.push({ kind: a[0], ...JSON.parse(String(a[1])) }); } catch { /* not ours */ } }
     info(...a);
   };
+  // `direct`: one hunt_leads call with this input, no model turns around it, to measure the hunt itself in a couple of minutes.
+  const webLog: string[] = [];
+  let runTool: ConstructorParameters<typeof MeasuredLoop>[0]['agentTool'];
   const loop = new MeasuredLoop({
           selfCheck: true,
           pickPlaybooks: (task, signal) => neededPlaybooks(evalModel, task, playbookCatalog(), signal),
@@ -289,10 +307,10 @@ async function runOne(
       const since = Date.parse((await getConversation(conversation.id))?.createdAt ?? '') || 0;
       return (await browserLeadStore.get()).filter(l => Date.parse(l.updatedAt) >= since) as unknown as Array<Record<string, unknown>>;
     },
-    agentTool: async (call, signal, progress) => {
+    agentTool: (runTool = async (call, signal, progress) => {
       if (call.toolName === 'job_alerts') return jobAlerts(call.input);
       if (call.toolName === 'leads' && (call.input as { action?: unknown } | null)?.action === 'enrich')
-        return enrichLeads(call.input, entries => contactsFor(entries, { layer: layerPort(session), signal, fetchHtml }), undefined, undefined, posts => readAuthors(posts, signal));
+        return enrichLeads(call.input, entries => contactsFor(entries, { layer: layerPort(session), signal, fetchHtml }), undefined, undefined, posts => readAuthors(posts, signal), lookUp(signal));
       if (call.toolName === 'leads') return manageLeads(call.input);
       if (call.toolName === 'outreach') return manageOutreach(call.input);
       if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session), signal, fetchHtml });
@@ -321,17 +339,12 @@ async function runOne(
           towns: region => townsIn(region, pd),
           contacts: sites => contactsFor(sites, { layer: layerPort(session), signal, fetchHtml }),
           authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
+          lookUp: lookUp(signal, progress),
           request: task.task,
-          posts: async (queries, offer, sinceDays, accept) => {
-            const seen = new Map<string, unknown>();
-            const od = oppDeps(seen);
-            await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, perSource: 100, sinceDays, accept }, od);
-            for (let size = -1; seen.size !== size; ) {
-              size = seen.size;
-              await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, more: true, accept }, od);
-            }
-            return [...seen.values()].filter(p => qualifies((p as { judged?: Judged | null }).judged, accept)) as never;
-          },
+          posts: ask => collectPosts(ask, oppDeps(new Map())),
+          web: (ask, seen, stats) => (stats.log = webLog, webPosts(ask, { signal, search: webHits(layerPort(session), signal), html: fetchHtml, tab: url => readTextInTab(layerPort(session), url, signal), judge: (offer, posts) => judgeIntent(evalModel, offer, posts, signal), allowed: () => true, progress }, seen, stats)),
+          places: placeMemory({ read: async () => evalSourceStats, write: async next => void (evalSourceStats = next) }),
+          widen: state => widen(state, sayWith(evalModel, signal), url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 12_000, attempts: 2 }).then(r => r.json())),
           save: async leads => Number((await manageLeads({ action: 'save', leads })).text.match(/· (\d+) added/)?.[1] ?? 0),
           known: async () => new Set<string>(),
         });
@@ -354,11 +367,11 @@ async function runOne(
       if (call.toolName !== 'delegate') return { text: `${call.toolName} is not available in this test`, isError: true };
       const { jobs, problems } = parseJobs(call.input);
       return jobs.length ? runSubagents({ layer: layerPort(session), signal, progress }, jobs, problems) : { text: problems.join(' '), isError: true };
-    },
+    }),
     host,
     signal: abort.signal,
     // A run that never reports leaves these lines behind, so where it stopped is known.
-    emit: e => { if (e.type === 'tool_execution_start') console.info('[eval-step]', task.id, Date.now() - stepsFrom, JSON.stringify(e.row).slice(0, 160)); },
+    emit: e => { if (e.type === 'tool_execution_start') { lastStep = JSON.stringify(e.row).slice(0, 300); console.info('[eval-step]', task.id, Date.now() - stepsFrom, JSON.stringify(e.row).slice(0, 160)); } },
     turnCap: args.turnCap ?? 25,
     // As in the product, the end of a segment is not the end of the task: the server grants the next one (run-manager's extendTurns). The evaluation
     // grants it too, so a task is measured as the person would see it; the run's minutes (runMinutes) still bound it. `turnCap` alone, with
@@ -367,6 +380,23 @@ async function runOne(
     ...(adaptive ? { effort: adaptive } : {}),
     mode: () => mode,
   });
+  if (args.noSearch) for (const e of ['duckduckgo', 'bing', 'google']) searchGate.record(e, '', { hits: [], blocked: 'left alone by this check' });
+  if (args.direct) {
+    // The product pokes its worker during a run (run-manager.ts); without the same here Chrome stopped the check mid-hunt.
+    let hunting = true;
+    startHeartbeat(() => hunting, () => void chrome.runtime.getPlatformInfo?.(() => undefined));
+    const lines: string[] = [];
+    const began = Date.now();
+    const work = runTool!({ toolCallId: 'direct', toolName: 'hunt_leads', input: args.direct } as never, abort.signal, ((l: string) => void lines.push(`${Math.round((Date.now() - began) / 1000)}s ${l}`)) as never);
+    // A tool that does not end within 8 s of its stop signal is itself a finding: it is reported with the last steps it named.
+    const out = await Promise.race([work, new Promise<{ text: string; isError: boolean }>(resolve => abort.signal.addEventListener('abort', () => setTimeout(() => resolve({ text: 'DID NOT END WHEN STOPPED', isError: true }), 8_000)))]);
+    hunting = false;
+    const open = await chrome.tabs.query({}).catch(() => []);
+    lines.push(`${Math.round((Date.now() - began) / 1000)}s tabs open: ${open.map(t => `${t.status} ${t.url?.slice(0, 90)}`).join(' ; ')}`);
+    clearTimeout(timer);
+    const mine = (await browserLeadStore.get()).filter(l => Date.parse(l.createdAt) >= stepsFrom);
+    return { task: task.id, mode, user, success: !out?.isError, ms: Date.now() - began, text: out?.text, lines, webLog, leads: mine.map(l => ({ source: l.source, email: !!l.email, from: l.emailSource, how: l.emailVerification, site: l.website, pending: l.tags?.includes('pending') ?? false, date: l.publishedAt, url: l.url, fit: l.fit, evidence: l.evidence?.slice(0, 220) })) };
+  }
   const started = Date.now();
   let end: LoopEnd;
   try {
@@ -412,6 +442,21 @@ async function runOne(
   const reported = replies.map(e => e.meta?.usage?.input ?? 0);
   const pairs = loop.estimates.slice(0, reported.length).map((estimate, i) => ({ estimate, reported: reported[i] }));
   const ratios = pairs.filter(p => p.reported > 0 && p.estimate > 0).map(p => p.reported / p.estimate);
+  // What the run left in the lead book, whether or not it got to answer: an interrupted hunt is measured by what it saved.
+  const mine = (await browserLeadStore.get()).filter(l => Date.parse(l.createdAt) >= stepsFrom);
+  const tally = (list: typeof mine) => Object.fromEntries([...list.reduce((m, l) => m.set(l.source ?? 'unknown', (m.get(l.source ?? 'unknown') ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]));
+  const leadReport = mine.length
+    ? {
+        saved: mine.length,
+        withEmail: mine.filter(l => l.email).length,
+        pending: mine.filter(l => l.tags?.includes('pending')).length,
+        dated: mine.filter(l => l.publishedAt).length,
+        sourced: mine.filter(l => l.email && l.emailSource).length,
+        emailBySource: tally(mine.filter(l => l.email)),
+        pendingBySource: tally(mine.filter(l => !l.email)),
+        sample: mine.filter(l => l.email).slice(0, 60).map(l => ({ source: l.source, fit: l.fit?.slice(0, 90), evidence: l.evidence?.slice(0, 160), date: l.publishedAt, mailFrom: l.emailSource, how: l.emailVerification, url: l.url })),
+      }
+    : undefined;
   await deleteConversation(conversation.id);
   // The gate's response: what code did with the run's calls.
   const gate = [
@@ -427,7 +472,9 @@ async function runOne(
     success: task.grade(facts),
     status: end.status,
     outcome: end.outcome,
-    reason: end.reason?.slice(0, 160),
+    reason: deadline ? `the test's own limit of ${args.runMinutes ?? 5} minutes ended this run; the product has no such limit` : end.reason?.slice(0, 160),
+    leads: leadReport,
+    ...(deadline ? { workingOn: lastStep } : {}),
     turns: end.turns,
     tokens: end.usage,
     ms,

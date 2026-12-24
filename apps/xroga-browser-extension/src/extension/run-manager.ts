@@ -63,11 +63,13 @@ import type { Session, UserStepDetails } from '@src/browser-control';
 import { agentSystemPrompt, canvasRules, LAZY_CANVAS_RULES } from '@src/agent/prompt';
 import { toolsForRun } from '@src/agent/tools';
 import { skillFetch } from '@src/xroga/skill-fetch';
-import { DELEGATE_TOOL, parseJobs, readJsonInTab, runSubagents } from '@src/agent/subagents';
-import { OPPORTUNITIES_TOOL, findOpportunities, type OpportunityDeps } from '@src/agent/opportunities';
+import { DELEGATE_TOOL, parseJobs, createGate, jsonOrTab, readJsonInTab, readTextInTab, runSubagents } from '@src/agent/subagents';
+import { OPPORTUNITIES_TOOL, collectPosts, findOpportunities, placeMemory, type OpportunityDeps } from '@src/agent/opportunities';
+import { sayWith, widen } from '@src/agent/hunt-widen';
+import { webHits, webPosts } from '@src/agent/hunt-web';
+import { browserFinder } from '@src/agent/email-finder';
 import type { SourceStats } from '@src/agent/opportunities';
-import { judgeIntent, type Judged } from '@src/agent/intent-judge';
-import { qualifies } from '@src/agent/task-spec';
+import { judgeIntent } from '@src/agent/intent-judge';
 import { neededPlaybooks } from '@src/agent/task-judge';
 import { playbookCatalog } from '@src/agent/skills';
 import { isStartOrResults } from '@src/browser-control/core/tools/web-search';
@@ -2228,7 +2230,12 @@ export class RunManager {
         // Posts this run has already been shown, so a repeat search brings only new ones.
         const opportunitiesShown = new Set<string>();
         const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>(); const authorsRead = new Map<string, AuthorContact | null>();
-        const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => authorContacts(posts, async url => { if (!((url: string) => !isBlockedSite(url, this.permissions.blockedSites()))(url)) throw new Error('blocked'); return (await resilientFetch(url, { credentials: 'omit', signal: signal }, { timeoutMs: 15_000, attempts: 2 })).json(); }, 12, signal, authorsRead, async url => (isBlockedSite(url, this.permissions.blockedSites()) ? null : ((await fetchHtml(url, signal))?.html ?? null)));
+        const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => {
+          const open = (url: string) => !isBlockedSite(url, this.permissions.blockedSites());
+          const json = jsonOrTab(layerPort(session, this.border), signal, url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 15_000, attempts: 2 }));
+          const tabs = createGate(3);
+          return authorContacts(posts, async url => { if (!open(url)) throw new Error('blocked'); return json(url); }, 12, signal, authorsRead, async url => (open(url) ? ((await fetchHtml(url, signal))?.html ?? null) : null), async url => (open(url) ? tabs(() => readTextInTab(layerPort(session, this.border), url, signal)) : null));
+        };
         // What this run already fetched; a new run starts empty, so every client hunt brings fresh results.
         const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
         const opportunityAnswers = new Map<string, unknown>();
@@ -2319,14 +2326,20 @@ export class RunManager {
               };
               return runSubagents({ layer: layerPort(session, this.border), signal, direct, progress }, jobs, problems);
             }
-            if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session, this.border), signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml, allowed: url => !isBlockedSite(url, this.permissions.blockedSites()) });
+            // Addresses that came from posts, pages or the model: the public web only, never this computer or its network, nor a site the person blocked. A page
+            // that sends the reader on to such an address is dropped too.
+            const reachable = (url: string): boolean => allows({ allow: [], deny: [], publicHttps: true, blocked: this.permissions.blockedSites() }, url);
+            const pageHtml: typeof fetchHtml = async (url, sig, get) => { const page = await fetchHtml(url, sig, get); return page && reachable(page.url) ? page : null; };
+            if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session, this.border), signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
             if (call.toolName === 'outreach') return manageOutreach(call.input);
             if (call.toolName === 'job_alerts') return jobAlerts(call.input);
-            const contactDeps = () => ({ layer: layerPort(session, this.border), signal, sitemapPages: (home: URL) => this.#sitemapContactPages(home, signal), fetchHtml, allowed: (url: string) => !isBlockedSite(url, this.permissions.blockedSites()) });
+            const contactDeps = () => ({ layer: layerPort(session, this.border), signal, sitemapPages: (home: URL) => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
+            // Who a buyer is and where they publish an address, when their post and profile show none (email-finder.ts).
+            const lookUp = (progress?: (line: string) => void) => browserFinder({ layer: layerPort(session, this.border), signal, say: async () => sayWith(await resolveModel(await livePair(conversationId)), signal), contacts: sites => contactsFor(sites, contactDeps()), html: pageHtml, allowed: reachable, ...(progress ? { progress } : {}) });
             if (call.toolName === 'leads' && (call.input as { action?: unknown } | null)?.action === 'enrich') {
               // Contacts for every saved lead at once, read on this device from each lead's own site.
               const deps = contactDeps();
-              return enrichLeads(call.input, entries => contactsFor(entries, deps), undefined, undefined, posts => readAuthors(posts, signal));
+              return enrichLeads(call.input, entries => contactsFor(entries, deps), undefined, undefined, posts => readAuthors(posts, signal), lookUp());
             }
             if (call.toolName === 'leads') {
               const done = await manageLeads(call.input);
@@ -2348,10 +2361,14 @@ export class RunManager {
               return (call.toolName === 'find_businesses' ? findBusinesses : findHiring)(call.input, {
                 signal,
                 kept: businessLists,
-                allowed: url => !isBlockedSite(url, this.permissions.blockedSites()),
+                allowed: reachable,
                 wrap: text => session.wrap(text, { site: 'OpenStreetMap and public job boards' }),
               });
             }
+            const sourceStats = {
+              read: async () => ((await chrome.storage.local.get('xroga.sourceStats'))['xroga.sourceStats'] ?? {}) as SourceStats,
+              write: async (next: SourceStats) => chrome.storage.local.set({ 'xroga.sourceStats': next }),
+            };
             const opportunityDeps = async (seen: Map<string, unknown>): Promise<OpportunityDeps> => {
               // The person's latest request: the yardstick for buyer intent when the call names no offer.
               const said = (await activeBranch(conversationId).catch(() => [])).findLast(e => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
@@ -2366,11 +2383,8 @@ export class RunManager {
                 refused: sourcesRefused,
                 inTab: url => readJsonInTab(layerPort(session, this.border), url, signal),
                 progress,
-                stats: {
-                  read: async () => ((await chrome.storage.local.get('xroga.sourceStats'))['xroga.sourceStats'] ?? {}) as SourceStats,
-                  write: async next => chrome.storage.local.set({ 'xroga.sourceStats': next }),
-                },
-                allowed: url => !isBlockedSite(url, this.permissions.blockedSites()),
+                stats: sourceStats,
+                allowed: reachable,
                 wrap: text => session.wrap(text, { site: 'public posts and job boards' }),
                 authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
               };
@@ -2378,7 +2392,7 @@ export class RunManager {
             if (call.toolName === 'find_opportunities') return findOpportunities(call.input, await opportunityDeps(opportunitiesSeen));
             if (call.toolName === 'hunt_leads') {
               const deps = contactDeps();
-              const prospectDeps = { signal, kept: businessLists, allowed: (url: string) => !isBlockedSite(url, this.permissions.blockedSites()), wrap: (text: string) => text };
+              const prospectDeps = { signal, kept: businessLists, allowed: reachable, wrap: (text: string) => text };
               const said = (await activeBranch(conversationId).catch(() => [])).findLast(e => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
               return huntLeads(call.input, {
                 signal,
@@ -2388,17 +2402,19 @@ export class RunManager {
                 towns: region => townsIn(region, prospectDeps),
                 contacts: sites => contactsFor(sites, deps),
                 authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
-                posts: async (queries, offer, sinceDays, accept) => {
-                  // Every post the sources give for these words, read in pages until none is left, judged against the offer; buyers only.
-                  const seen = new Map<string, unknown>();
-                  const od = await opportunityDeps(seen);
-                  await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, perSource: 100, sinceDays, accept }, od);
-                  for (let size = -1; seen.size !== size; ) {
-                    size = seen.size;
-                    await findOpportunities({ queries, ...(offer ? { offer } : {}), brief: true, more: true, accept }, od);
-                  }
-                  return [...seen.values()].filter(p => qualifies((p as { judged?: Judged | null }).judged, accept)) as never;
-                },
+                lookUp: lookUp(progress),
+                posts: async ask => collectPosts(ask, await opportunityDeps(new Map())),
+                web: async (ask, seen, stats) => webPosts(ask, {
+                  signal,
+                  search: webHits(layerPort(session, this.border), signal),
+                  html: pageHtml,
+                  tab: url => readTextInTab(layerPort(session, this.border), url, signal),
+                  judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
+                  allowed: reachable,
+                  progress,
+                }, seen, stats),
+                widen: async state => widen(state, sayWith(await resolveModel(await livePair(conversationId)), signal), url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 12_000, attempts: 2 }).then(r => r.json())),
+                places: placeMemory(sourceStats),
                 save: async leads => Number((await manageLeads({ action: 'save', leads })).text.match(/· (\d+) added/)?.[1] ?? 0),
                 known: async () => new Set((await browserLeadStore.get()).flatMap(l => [l.email, l.website, l.url].filter(Boolean).map(v => String(v).trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '')))),
               });

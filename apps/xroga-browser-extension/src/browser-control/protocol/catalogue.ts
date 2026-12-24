@@ -173,7 +173,7 @@ export const TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: 'web_search',
-    description: 'Search the web in one call: results (title, address, snippet) from a background tab that is closed again. Several at once with more. A human check is reported, not bypassed.',
+    description: 'Search the web in one call: results (title, address, snippet) from a background tab that is closed again. More searches at once in more. Human checks are never bypassed.',
     args: WebSearchArgsSchema,
     readOnly: true,
     capability: 'core',

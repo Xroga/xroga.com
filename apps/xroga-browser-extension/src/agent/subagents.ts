@@ -354,6 +354,41 @@ export async function readJsonInTab(layer: LayerPort, url: string, signal: Abort
   }
 }
 
+/** Public JSON read without a tab (`fetchIt` throws with the status of a refusal), or, when the site turns a signed-out reader away (Reddit does, 2026-12-24), in a tab of the person's browser, a few at a time. */
+export function jsonOrTab(layer: LayerPort, signal: AbortSignal, fetchIt: (url: string) => Promise<Response>): (url: string) => Promise<unknown> {
+  const gate = createGate(3);
+  const refused = new Set<string>();
+  return async url => {
+    const origin = new URL(url).origin;
+    if (!refused.has(origin)) {
+      try {
+        return await (await fetchIt(url)).json();
+      } catch (error) {
+        const status = (error as { status?: number }).status;
+        if (status !== 401 && status !== 403 && status !== 429) throw error;
+        refused.add(origin);
+      }
+    }
+    return gate(() => readJsonInTab(layer, url, signal));
+  };
+}
+
+/** The drawn text of a page, read in a tab of the person's browser with their session and closed again; null when it could not be read. */
+export async function readTextInTab(layer: LayerPort, url: string, signal: AbortSignal): Promise<string | null> {
+  let tabId: number | undefined;
+  try {
+    const opened = await layer.call('tabs', { action: 'open', url, reader: true }, signal);
+    tabId = (opened.data as { opened?: number } | undefined)?.opened;
+    if (!opened.ok || tabId === undefined) return null;
+    const page = await layer.call('read', { tabId, format: 'text', maxChars: 12_000 }, signal);
+    return page.ok ? pageBody(page.text) || null : null;
+  } catch {
+    return null;
+  } finally {
+    if (tabId !== undefined) await layer.call('tabs', { action: 'close', tabId }).catch(() => undefined);
+  }
+}
+
 const host = (url: string) => {
   try {
     return new URL(url).host;

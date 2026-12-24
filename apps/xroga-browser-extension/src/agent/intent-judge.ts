@@ -14,12 +14,15 @@ export const INTENT_KINDS = [
   'asks_quote', // "How much would it cost to build this?"
   'replacing_vendor', // "Our agency isn't delivering"
   'urgent_problem', // "Our checkout is broken, need help now"
-  'outsourcing', // a team that needs extra capacity, a tender, a contract
+  'outsourcing', // a business that needs extra capacity, a contract, its own request for proposals
+  'public_tender', // a public body's formal tender, with its own bidding procedure
+  'marketplace_project', // a project on a freelance marketplace, where the buyer is reached only through the site; built-in sources that hold only these set it themselves
   'hiring_staff', // a company hiring an employee for the skill
   'business_change', // opening, launching, expanding, funding
   'seller', // offers the same service or promotes their own product
   'closed', // already found someone, filled, expired
   'suspicious', // upfront fees, credentials, mass e-mail collection, impersonation: held for review, never offered as a client
+  'other_place', // a real buyer, but outside the places the person wants
   'unrelated',
 ] as const;
 export type IntentKind = (typeof INTENT_KINDS)[number];
@@ -28,6 +31,8 @@ export interface Judged {
   intent: number;
   kind: IntentKind;
   reason: string;
+  /** The author's own website, when their post names it as theirs. */
+  site?: string;
 }
 
 export interface PostForJudge {
@@ -49,15 +54,18 @@ For each post decide what its author wants, from the author's own words, in any 
 - asks_quote: asks what it would cost or for proposals.
 - replacing_vendor: unhappy with their current provider of it.
 - urgent_problem: has a broken or failing thing this work fixes and needs help.
-- outsourcing: a business needing outside capacity, a contract, a tender or RFP for it.
+- outsourcing: a business needing outside capacity, a contract, or its own request for proposals for it.
+- public_tender: a council, government or other public body's formal tender for it.
+- marketplace_project: a project or gig listed on a freelance marketplace or bidding site, where providers answer through that site (judge by its source and form, whatever it asks for).
 - hiring_staff: a company hiring an employee with this skill (a sign of need, not a request for a provider).
 - business_change: opening, launching, expanding or funded, so it may need this soon.
 - seller: offers this service or promotes their own product, a freelancer looking for work, an agency advertising.
 - closed: already hired someone, filled, expired or removed.
 - suspicious: asks providers to pay a fee to apply, asks for passwords or account access, collects many providers' e-mails in public, poses as a known company, or copies another brief with different contacts. A solo person or a new account without a website is not suspicious by that alone.
+- other_place: a buyer, but the person names where buyers must be and the author's words show they are somewhere else. When the post does not say where they are, judge it as if it fits.
 - unrelated: anything else, and any post about a different kind of work than the person sells, whatever its form (a tender, a hire, a request).
-intent is 0-100: how strongly the author wants to buy what the person sells right now (asks_for_service with a clear fit 80-100; asks_recommendation, asks_quote, replacing_vendor, urgent_problem, outsourcing 60-95 by fit; hiring_staff 30-60; business_change 20-50; seller, closed, suspicious, unrelated 0-15).
-Reply with one line per post and nothing else: number|intent|kind|reason (reason under 15 words).`;
+intent is 0-100: how strongly the author wants to buy what the person sells right now (asks_for_service with a clear fit 80-100; asks_recommendation, asks_quote, replacing_vendor, urgent_problem, outsourcing, marketplace_project 60-95 by fit; hiring_staff 30-60; business_change 20-50; seller, closed, suspicious, other_place, unrelated 0-15).
+Reply with one line per post and nothing else: number|intent|kind|reason (reason under 15 words). When the author names a website as their own, add |site=its address, copied exactly from the post; never a site they only mention, admire or complain about.`;
 }
 
 export function intentPrompt(posts: PostForJudge[]): string {
@@ -68,8 +76,8 @@ export function intentPrompt(posts: PostForJudge[]): string {
 
 /** A score for a kind when the reply leaves the number out. */
 const KIND_INTENT: Record<IntentKind, number> = {
-  asks_for_service: 85, asks_recommendation: 75, asks_quote: 75, replacing_vendor: 70, urgent_problem: 75, outsourcing: 70,
-  hiring_staff: 45, business_change: 35, seller: 5, closed: 5, suspicious: 5, unrelated: 5,
+  asks_for_service: 85, asks_recommendation: 75, asks_quote: 75, replacing_vendor: 70, urgent_problem: 75, outsourcing: 70, public_tender: 65, marketplace_project: 60,
+  hiring_staff: 45, business_change: 35, seller: 5, closed: 5, suspicious: 5, other_place: 5, unrelated: 5,
 };
 
 /**
@@ -84,12 +92,14 @@ export function parseJudged(reply: string, count: number): Array<Judged | null> 
     const line = raw.replace(/^[\s*#>-]+/, '');
     const m = /^(\d{1,4})\s*[|.):]\s*(.*)$/.exec(line);
     if (!m) continue;
-    const fields = m[2]!.split('|').map(f => f.trim()).filter(Boolean);
+    const all = m[2]!.split('|').map(f => f.trim()).filter(Boolean);
+    const site = all.map(f => /^site\s*=\s*(\S+\.\S+)$/i.exec(f)?.[1]).find(Boolean);
+    const fields = all.filter(f => !/^site\s*=/i.test(f));
     const kind = fields.map(f => f.toLowerCase().replace(/[\s-]+/g, '_')).find((f): f is IntentKind => (INTENT_KINDS as readonly string[]).includes(f));
     if (!kind) continue;
     const num = fields.find(f => /^\d{1,3}$/.test(f));
     const reason = fields.filter(f => f !== num && f.toLowerCase().replace(/[\s-]+/g, '_') !== kind).sort((a, b) => b.length - a.length)[0] ?? '';
-    lines.push({ n: Number(m[1]), judged: { intent: num === undefined ? KIND_INTENT[kind] : Math.max(0, Math.min(100, Number(num))), kind, reason: reason.slice(0, 160) } });
+    lines.push({ n: Number(m[1]), judged: { intent: num === undefined ? KIND_INTENT[kind] : Math.max(0, Math.min(100, Number(num))), kind, reason: reason.slice(0, 160), ...(site ? { site } : {}) } });
   }
   if (!lines.length) return out;
   // The model does not always count from 1: a reply may start at 0, or go on from an earlier batch (50, 51, ...). Measured live, 2026-12-24: a quarter of the

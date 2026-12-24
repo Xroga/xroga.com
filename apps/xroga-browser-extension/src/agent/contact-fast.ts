@@ -144,6 +144,19 @@ export function readHtml(html: string, page: URL): PageFacts {
     if (local && domain && /^[a-z0-9._%+-]+$/i.test(local) && /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(domain)) em.set(`${local}@${domain}`.toLowerCase(), true);
   }
 
+  // A page drawn by script (Wix, Squarespace, Next.js, Nuxt) carries its text as data in a script. An address there is taken only on the site's own domain, so a
+  // library author's or a tracking service's address is never read as the business's.
+  const own = page.hostname.replace(/^www\./, '').toLowerCase();
+  for (const m of html.replace(/\\u0040|\\x40/gi, '@').matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi))
+    for (const e of m[1]!.match(EMAIL) ?? []) { const d = e.toLowerCase().split('@')[1]!; if ((d === own || own.endsWith(`.${d}`)) && !junkEmail(e)) em.set(e.toLowerCase(), true); }
+  // An address hidden in an attribute as base64 (data-email="aGVsbG9A…"), as anti-spam plugins write it.
+  for (const m of html.matchAll(/\bdata-(?:e-?mail|mailto|contact|enc(?:oded)?(?:-email)?)\s*=\s*["']([^"']{6,200})["']/gi)) {
+    let v = decodeEntities(m[1]!);
+    if (!v.includes('@') && /^[A-Za-z0-9+/=]+$/.test(v)) { try { v = atob(v); } catch { /* not base64 */ } }
+    const e = /^(?:mailto:)?([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})$/.exec(v.trim())?.[1];
+    if (e && !junkEmail(e)) em.set(e.toLowerCase(), true);
+  }
+
   const social = new Map<string, string[]>();
   const links: string[] = [];
   let anchors = 0;

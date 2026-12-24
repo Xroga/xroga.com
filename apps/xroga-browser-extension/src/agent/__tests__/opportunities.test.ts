@@ -28,7 +28,7 @@ describe('find_opportunities', () => {
     const out = await run({ queries: ['web designer'], sources: ['hackernews', 'hn_freelance', 'remoteok', 'bluesky'] });
     expect(out.isError).toBe(false);
     expect(out.text).toContain('3 found');
-    expect(out.text).toContain('not read: bluesky (asked us to slow down)');
+    expect(out.text).toContain('not read: bluesky (asked us to slow down (429))');
     expect(out.text).toContain('emails: hire@shop.example');
     expect(out.text).toContain('https://news.ycombinator.com/item?id=10');
     expect(out.text).not.toContain('Accountant');
@@ -71,11 +71,15 @@ describe('find_opportunities', () => {
     expect(out.text).toContain('Budget 250-750 USD fixed. Build it');
   });
 
-  it('searches the freelance marketplace with the rest when no source is named, and leaves it out when other sources are named', async () => {
+  it('reads places that hold one kind only (marketplaces, job boards, tenders) when the call accepts that kind or names the place', async () => {
     answers['freelancer.com/api'] = { result: { projects: [{ title: 'Shop website', seo_url: 'php/shop', time_submitted: Date.parse('2026-12-16T00:00:00Z') / 1000, description: 'Build it' }] } };
-    expect((await run({ queries: ['website'] })).text).toContain('freelancer.com/projects');
+    const direct = (await run({ queries: ['website'] })).text;
+    expect(direct).not.toContain('freelancer.com/projects');
+    expect(direct).toContain('marketplace_project: freelancer');
     resetOpportunityCache();
-    expect((await run({ queries: ['website'], sources: ['hackernews'] })).text).not.toContain('freelancer.com/projects');
+    expect((await run({ queries: ['website'], accept: ['asks_for_service', 'marketplace_project'] })).text).toContain('freelancer.com/projects');
+    resetOpportunityCache();
+    expect((await run({ queries: ['website'], sources: ['freelancer'] })).text).toContain('freelancer.com/projects');
   });
 
   it('counts words near each other, and a rare word for more than a common one', () => {

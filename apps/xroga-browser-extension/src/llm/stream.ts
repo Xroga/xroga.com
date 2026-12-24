@@ -102,7 +102,7 @@ export interface TurnRequest {
   signal?: AbortSignal;
   onTextDelta?: (delta: string) => void;
   /** Called for everything that arrives (text, reasoning, a tool call being written), so a caller can tell a working stream from a hung one. */
-  onActivity?: () => void;
+  onActivity?: (part: string) => void;
   retry?: RetryPolicy;
   /** For tests: how a retry waits. */
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
@@ -252,7 +252,7 @@ async function streamTurnNow(request: TurnRequest): Promise<TurnResult> {
       });
       for await (const part of result.fullStream) {
         if (/^(text|reasoning|tool)-/.test(part.type)) firstTokenMs ??= Date.now() - start;
-        request.onActivity?.();
+        request.onActivity?.(part.type);
         switch (part.type) {
           case 'text-delta':
             started = true;
