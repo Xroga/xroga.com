@@ -154,7 +154,7 @@ export function BrowserBuild({ id }: { id: string }) {
 
   // Only a build that passed its check is offered to be opened; until then there is nothing finished to show.
   const ready = session.status === 'done' && !running;
-  const changed = session.repo ? names.filter((name) => session.base?.[name] !== session.files[name]) : [];
+  const changed = session.repo || session.upload ? names.filter((name) => session.base?.[name] !== session.files[name]) : [];
   return <section aria-live="polite" data-xroga-build="" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 14 }}>
     <BuildThinking session={session} running={running} />
     {running && session.status === 'checking' ? <LiveTest /> : null}
@@ -173,7 +173,7 @@ export function BrowserBuild({ id }: { id: string }) {
     </BuildPreviewPanel> : null}
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button></p> : null}
-    {running ? null : <BuildFilesCard locked={session.locked} onLock={session.repo ? undefined : (name) => builds.lock(id, name)} names={session.repo ? changed : names} base={session.base} files={session.files} onOpen={(name) => (session.repo ? showPreview(id, name) : openInPanel('changes'))} actions={[
+    {running ? null : <BuildFilesCard locked={session.locked} onLock={session.repo ? undefined : (name) => builds.lock(id, name)} names={session.repo || session.upload ? changed : names} base={session.base} files={session.files} onOpen={(name) => (session.repo ? showPreview(id, name) : openInPanel('changes'))} actions={[
       { label: 'Open side panel', icon: PanelRight, run: () => openInPanel('changes') },
       session.base && !session.repo && Object.keys(session.base).length ? { label: session.undone ? 'Put the change back' : 'Undo this change', icon: session.undone ? Redo2 : Undo2, run: () => builds.undo(id) } : undefined,
       session.future?.length ? { label: 'Redo the change', icon: Redo2, run: () => builds.redo(id) } : undefined,

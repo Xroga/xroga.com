@@ -14,6 +14,8 @@ import { acrossRepository } from '../ai/acrossRepository.js';
 import { dependentNotes } from '../ai/codeMap.js';
 import { prepareAttachments } from '../ai/attachments.js';
 import { documentEvidence } from '../ai/documentText.js';
+import { dataLinks } from '../ai/dataFiles.js';
+import { builderTables, withTables, type BuilderTable } from '../ai/builderTables.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { readPageLooks } from '../ai/pageLook.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
@@ -53,10 +55,12 @@ export function retryAfterMs(error: unknown, now = Date.now()): number | undefin
 }
 
 /** Reads what the request points at: the attached files, and the pages whose addresses the person wrote. */
-async function seenBy(step: BuilderStep, signal: AbortSignal): Promise<BuilderSeen> {
+async function seenBy(step: BuilderStep, signal: AbortSignal): Promise<BuilderSeen & { tables?: BuilderTable[] }> {
   if (step.step === 'repair') return {};
   const screenshot = step.step === 'review' ? step.picture : undefined;
-  const prepared = step.attachments?.length ? await prepareAttachments(step.attachments, { maxImages: 4, maxDocs: 8 }) : undefined;
+  const links = step.step === 'review' ? [] : dataLinks(step.request).map(({ sheet, ...link }) => ({ ...link, linked: sheet ? 'sheet' as const : 'file' as const }));
+  const prepared = step.attachments?.length || links.length ? await prepareAttachments([...(step.attachments ?? []), ...links], { maxImages: 4, maxDocs: 8, keepData: true }) : undefined;
+  const tables = prepared?.data ? await builderTables(prepared.data, containsCredentialSecretText).finally(() => prepared.data!.close()) : [];
   // A long file gives the parts of it that bear on the request, from its whole length.
   const files = prepared?.documents ?? [];
   const evidence = documentEvidence(files.map((file) => ({ name: file.name, text: containsCredentialSecretText(file.text) ? '(left out: it holds secret keys)' : file.text })), step.request, 118_000);
@@ -65,7 +69,7 @@ async function seenBy(step: BuilderStep, signal: AbortSignal): Promise<BuilderSe
   const linked = step.step !== 'review' && process.env.XROGA_PAGE_READING !== '0';
   const [words, looks] = linked ? await Promise.all([readPageNotes(step.request, [], read, signal).catch(() => ''), readPageLooks(step.request, read, signal)]) : ['', ''];
   const pages = [words, looks].filter(Boolean).join('\n\n');
-  return { text: [documents.join('\n\n').slice(0, 120_000), pages].filter(Boolean).join('\n\n'), images: prepared?.images.map((image) => image.url), ...(screenshot ? { screenshot } : {}) };
+  return { tables, text: [documents.join('\n\n').slice(0, 120_000), tables.map((table) => table.note).join('\n'), pages].filter(Boolean).join('\n\n'), images: prepared?.images.map((image) => image.url), ...(screenshot ? { screenshot } : {}) };
 }
 /** Open to every signed-in account, paid from its own plan balance. `XROGA_BROWSER_BUILDER=off` closes it. */
 const closed = () => process.env.XROGA_BROWSER_BUILDER?.trim().toLowerCase() === 'off';
@@ -149,7 +153,7 @@ router.post('/step', (req, res, next) => {
       console.warn('[builder-step-unusable]', { step: body.data.step, finishReason: String(result.finishReason), characters: result.text.length });
       return answer(502, { error: 'The builder step returned nothing usable. Try it again.' });
     }
-    return answer(200, read);
+    return answer(200, 'files' in read && seen.tables?.length ? { ...read, files: withTables(read.files, seen.tables, 'files' in body.data ? body.data.files : undefined) } : read);
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
     if (quiet.stalled) return answer(504, { error: 'The model stopped answering. Asking again.' });
@@ -337,7 +341,7 @@ async function readConnectedDatabase(context: ReturnType<typeof requireTenantCon
 
 const newRepository = z.object({
   name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{2,60}$/),
-  files: z.array(z.object({ path: z.string().min(1).max(200), content: z.string().max(400_000) })).min(1).max(40),
+  files: z.array(z.object({ path: z.string().min(1).max(200), content: z.string().max(400_000) })).min(1).max(400),
 }).strict();
 
 /** Prepares a new private repository for a build. Nothing is written until the account approves the exact action. */

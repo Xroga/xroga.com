@@ -9,17 +9,24 @@
   ],
   "state": "IN_PROGRESS",
   "risk": "high",
-  "scope": "Workspace Batch 2 (sources 21-40): remove artificial waits from chat and Builder, rejoin a dropped answer and stop one from any server, return plan budget a dead server left locked, recover a payment webhook whose server died, keep several products apart in one Builder chat, read the structure of a connected Supabase database, and trace one chat turn from the browser to the model.",
+  "scope": "Workspace Batch 2 (sources 21-40): remove artificial waits from chat and Builder, rejoin a dropped answer and stop one from any server, return plan budget a dead server left locked, recover a payment webhook whose server died, keep several products apart in one Builder chat, read the structure of a connected Supabase database, and trace one chat turn from the browser to the model. Answer exactly from attached or linked data files, label many texts, and carry whole tables into built apps.",
   "changedFiles": [
     "backend/src/ai/answerTiming.test.ts",
+    "backend/src/ai/attachments.pdf.test.ts",
+    "backend/src/ai/attachments.ts",
     "backend/src/ai/browserBuilderStep.test.ts",
     "backend/src/ai/browserBuilderStep.ts",
     "backend/src/ai/builderAttempt.test.ts",
     "backend/src/ai/builderAttempt.ts",
     "backend/src/ai/builderSkills.ts",
+    "backend/src/ai/builderTables.test.ts",
+    "backend/src/ai/builderTables.ts",
     "backend/src/ai/codeMap.test.ts",
     "backend/src/ai/codeMap.ts",
     "backend/src/ai/computerStep.ts",
+    "backend/src/ai/dataEngine.ts",
+    "backend/src/ai/dataFiles.test.ts",
+    "backend/src/ai/dataFiles.ts",
     "backend/src/ai/latencyGuard.test.ts",
     "backend/src/ai/modelSilenceLimit.test.ts",
     "backend/src/ai/openaiCompat.egress.test.ts",
@@ -52,6 +59,7 @@
     "backend/src/builder/operations.ts",
     "backend/src/builder/providerBoundary.security.test.ts",
     "backend/src/builder/providerTransports.ts",
+    "backend/src/capabilities/modules/attachmentAnalyze.ts",
     "backend/src/capabilities/modules/conversationRespond.ts",
     "backend/src/capabilities/modules/publicResearch.ts",
     "backend/src/capabilities/modules/softwareImplement.ts",
@@ -92,6 +100,7 @@
     "docs/xroga/missions/response-experience-v2-906.json",
     "docs/xroga/missions/workspace-batch2-20261222.json",
     "docs/xroga/secret-inventory.md",
+    "frontend/src/components/terminal/TerminalChatBar.tsx",
     "frontend/src/context/TerminalChatContext.tsx",
     "frontend/src/lib/api.ts",
     "frontend/src/lib/browserBuilder/capabilities.test.ts",
@@ -104,16 +113,30 @@
     "frontend/src/lib/browserBuilder/recall.ts",
     "frontend/src/lib/browserBuilder/runner.ts",
     "frontend/src/lib/browserBuilder/sessionStore.ts",
+    "frontend/src/lib/browserBuilder/tables.test.ts",
     "frontend/src/lib/chatTurnReconnect.test.ts",
+    "frontend/src/lib/chatUploads.test.ts",
+    "frontend/src/lib/chatUploads.ts",
     "frontend/src/lib/computer/buildWorker.test.ts",
     "frontend/src/lib/computer/buildWorker.ts",
+    "frontend/src/lib/documents.ts",
+    "frontend/src/lib/fileMemory.test.ts",
+    "frontend/src/lib/fileMemory.ts",
     "frontend/src/lib/turnTiming.test.ts",
     "frontend/src/lib/turnTiming.ts",
     "frontend/src/lib/voicePcm.test.ts",
     "frontend/src/lib/writeWhilePlanning.test.ts",
     "frontend/src/lib/writeWhilePlanning.ts",
     "scripts/xroga/measure-chat-delay.mts",
-    "supabase/migrations/20261222120000_chat_turns.sql"
+    "supabase/migrations/20261222120000_chat_turns.sql",
+    "frontend/src/lib/uploadedProject.ts",
+    "frontend/src/lib/uploadedProject.test.ts",
+    "frontend/src/lib/projectZip.ts",
+    "frontend/src/lib/browserBuilder/runPlan.ts",
+    "frontend/src/lib/browserBuilder/runPlan.test.ts",
+    "frontend/src/components/terminal/DevWorkspacePanel.tsx",
+    "frontend/src/components/workspace/BrowserBuilder.tsx",
+    "frontend/src/components/workspace/BuildDelivery.tsx"
   ],
   "decisions": {
     "keep": [
@@ -156,15 +179,15 @@
     },
     "credentials": {
       "changed": false,
-      "description": "The existing pinned Supabase connection is used. No credential is stored, returned or logged."
+      "description": "The existing pinned Supabase connection is used. No credential is stored, returned or logged. Queries over attached data run in a separate process with an empty environment that can only read. Lines that hold a credential are removed before a result reaches the model, and a table that holds one is not put into an app."
     },
     "egress": {
       "changed": true,
-      "description": "Three fixed catalog SELECT statements join the exact allow list for Supabase management reads. They return structure, never rows of the tables the person keeps data in. A report that contains a secret is withheld. One read of the Vercel release list joins the fixed provider addresses; it is refused unless it asks for one release by its random mark. Builder hosting gains one read of the same list, allowed only inside a running approved preview and only for that operation's id and project."
+      "description": "Four fixed catalog SELECT statements join the exact allow list for Supabase management reads. They return structure, never rows of the tables the person keeps data in. A report that contains a secret is withheld. One read of the Vercel release list joins the fixed provider addresses; it is refused unless it asks for one release by its random mark. Builder hosting gains one read of the same list, allowed only inside a running approved preview and only for that operation's id and project. A data file address or public Google Sheet the person writes in a message is fetched through the existing guarded public fetch (HTTPS, public addresses only, 16 MB, 20 seconds, three redirects), at most three for one message, without any credential."
     },
     "cost": {
       "changed": true,
-      "description": "A rejoined answer, researched or not, is not run again while the server writing it is alive and reachable through the database, and Stop ends the model call. One model call runs for 60 minutes at most. Builder may use one more model call when a request moves to another project or asks for a lookup. A plain question reuses the quota check already under way for the same request; the reservation still decides. A model call hold older than two hours is charged for what was sent, never more, and the rest is returned (owner decision 2026-12-22)."
+      "description": "A rejoined answer, researched or not, is not run again while the server writing it is alive and reachable through the database, and Stop ends the model call. One model call runs for 60 minutes at most. Builder may use one more model call when a request moves to another project or asks for a lookup. A plain question reuses the quota check already under way for the same request; the reservation still decides. A model call hold older than two hours is charged for what was sent, never more, and the rest is returned (owner decision 2026-12-22). A question over data files may use up to eight model calls, and labelling reads at most 2,000 different texts for one block, in batches of up to 60. Every call goes through the same admission, reservation and settlement, and a refusal stops the rest."
     },
     "billing": {
       "changed": true,
@@ -231,6 +254,18 @@
       "scope": "Membership events out of order or at the same moment end at what Whop holds; a record of another account or plan is refused.",
       "negative": true,
       "reference": "backend/src/services/BillingService.checkoutOwnership.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/dataFiles.test.ts src/ai/builderTables.test.ts",
+      "scope": "Exact totals over whole files, an endless or writing query, a private sheet, labels never offered, a refused budget, a table with credentials, a table too large to ship.",
+      "negative": true,
+      "reference": "backend/src/ai/dataFiles.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/uploadedProject.test.ts frontend/src/lib/browserBuilder/runPlan.test.ts",
+      "scope": "A project ZIP read without packages and secrets, a file that unpacks too large, the download with only changed files, and Builder going on from an attached project.",
+      "negative": true,
+      "reference": "frontend/src/lib/uploadedProject.test.ts"
     }
   ],
   "rollout": "The API first, then the website: the website sends the X-Xroga-Turn header with chat and planning, and an API from before this work refuses it. Owner approval is required before any push, merge or deploy.",
@@ -246,7 +281,10 @@
     "A reader who rejoined through another server is not counted as waiting by the server that writes the answer.",
     "Finding a release by its mark was tried against a stand-in, not the live Vercel API.",
     "The reviewed record of publishingProviderRequest.ts describes the version before the release lookup and needs a fresh independent security review.",
-    "The review records covering builder/hosting/authority.ts describe the version before the preview lookup and need the same review."
+    "The review records covering builder/hosting/authority.ts describe the version before the preview lookup and need the same review.",
+    "No live model was used for the data questions or labels; how well a real model writes them is not measured.",
+    "The database report query for links without an index has not run on a real Postgres.",
+    "The project ZIP upload is proven by tests, not in a signed-in browser or with a live model."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [

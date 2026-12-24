@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { runPlan } from './runPlan';
+import { folderPlans, runPlan, runWords } from './runPlan';
 
 test('each kind of project says how it is installed and started', () => {
   const start = (files: Record<string, string>) => runPlan(files)?.start;
@@ -15,4 +15,11 @@ test('each kind of project says how it is installed and started', () => {
   assert.equal(start({ 'mix.exs': ':phoenix' }), 'mix phx.server');
   assert.equal(start({ 'pubspec.yaml': 'flutter:\n' }), 'flutter run');
   assert.equal(runPlan({ 'notes.txt': 'x' }), undefined);
+});
+
+test('a project with its parts in folders says how to start each of them', () => {
+  const files = { 'README.md': 'x', 'web/package.json': '{"scripts":{"dev":"vite"}}', 'web/tools/package.json': '{}', 'services/api/requirements.txt': 'fastapi', 'services/api/main.py': 'from fastapi import FastAPI', 'scripts/clean.py': '' };
+  assert.equal(runPlan(files), undefined);
+  assert.deepEqual(folderPlans(files).map((part) => part.folder), ['web', 'services/api']);
+  assert.equal(runWords(folderPlans(files)[1]!.plan, 'services/api'), 'To run the part in services/api on your computer (Python): cd services/api, then pip install -r requirements.txt, then uvicorn main:app');
 });

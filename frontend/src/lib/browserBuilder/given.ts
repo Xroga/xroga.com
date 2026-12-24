@@ -5,6 +5,9 @@
 import type { Given } from './loop';
 import { recall } from './recall';
 
+/** What the server accepts for one file, as it is sent. */
+const LARGEST = 7_900_000;
+
 export function givenWithBuild(
   history: ReadonlyArray<{ role: string; content: string }> = [],
   attachments?: ReadonlyArray<{ url: string; name?: string; mimeType?: string }>,
@@ -23,6 +26,10 @@ export function givenWithBuild(
     .join('\n\n')
     .slice(-30_000);
   // Only files held as data are sent; the server never fetches an address given as a file.
-  const files = (attachments ?? []).filter((file) => file.url.startsWith('data:')).slice(0, 8).map(({ url, name, mimeType }) => ({ url, name, mimeType }));
-  return said || files.length ? { ...(said ? { material: `Earlier in this chat:\n${said}` } : {}), ...(files.length ? { attachments: files } : {}) } : undefined;
+  const held = (attachments ?? []).filter((file) => file.url.startsWith('data:'));
+  const files = held.filter((file) => file.url.length <= LARGEST).slice(0, 8).map(({ url, name, mimeType }) => ({ url, name, mimeType }));
+  // One file over the limit used to refuse the whole build; now the rest goes on and the builder says which was left out.
+  const left = held.filter((file) => file.url.length > LARGEST).map((file) => file.name ?? 'a file');
+  const material = [said && `Earlier in this chat:\n${said}`, left.length && `These attached files are too large to read for a build, so say that and do not guess what they hold: ${left.join(', ')}.`].filter(Boolean).join('\n\n');
+  return material || files.length ? { ...(material ? { material } : {}), ...(files.length ? { attachments: files } : {}) } : undefined;
 }

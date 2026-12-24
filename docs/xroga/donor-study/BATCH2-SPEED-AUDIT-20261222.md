@@ -297,6 +297,59 @@ medium and six low findings. Each was checked in the code, and all eight led to 
 One limit stays: a person who rejoined through **another** server is not seen by the server that writes the answer, so
 five silent minutes still end it there. These latest changes were tested, but not reviewed again.
 
+## Second study of the source, 2026-12-23: what the review had not named
+
+The owner asked for the repositories themselves to be studied, not only the parts the review names. The gaps below were
+found that way and built in the Workspace's own chat and Builder. No donor code was copied and nothing was installed.
+
+| From | What the Workspace can do now | Where |
+|------|-------------------------------|-------|
+| 34 DuckDB (header and delimiter detection), 35 ClickHouse (AI agent tools, one reading statement only) | **Exact answers over attached data.** Excel, CSV, TSV, JSON and JSON Lines are opened as tables and the model writes the query, sees the result and corrects a failed one. Totals come from every row, not from the part that fits in a prompt. **Fault fixed:** an attached Excel file was dropped without a word. | `ai/dataEngine.ts`, `ai/dataFiles.ts`, `ai/attachments.ts` |
+| 35 ClickHouse (AI functions over rows, call limits, one shared budget) | **Meaning of every row.** "What do people complain about?" has each different text read and labelled in batches at the same time, then counted by query. Only offered labels are kept, a skipped text is asked again once, and a refused budget stops all of it. At most 2,000 different texts for one question, because each is paid from the reader's plan. | `ai/dataFiles.ts` (`labelTexts`) |
+| 36 Airbyte (sources by address) | **Data from a link.** A CSV, Excel or JSON address, a file on GitHub or a public Google Sheet in the message is read as a table, through the existing guarded fetch. A private sheet is said to be private. | `dataLinks` in `ai/dataFiles.ts` |
+| 34 DuckDB, 36 Airbyte | **Whole tables in built apps.** Builder adds every row of an attached table to the app as a ready file. The model sees its columns and never retypes or shortens the data. A table too large to ship leads to an app that opens the file instead. | `ai/builderTables.ts`, `lib/browserBuilder/modelSteps.ts` |
+| 30 Supabase (28 advisor rules) | **More of the advisor's checks** in the database report: write rules that are always true, rules that trust data a person can edit, private columns left open, links without an index, tables without a primary key, sign-in checks repeated per row. | `builder/data/databaseReport.ts` |
+
+| 25 saas-genai-starter (page kept with each piece of a document) | **Page numbers in PDFs.** Each page's text is named, so an answer can say where something stands. | `ai/attachments.ts` |
+| 24 velobase (support agent), 25 and 32 Redis (filtered search by meaning) | Builder knows how to make an assistant whose changes are saved proposals a person approves once, and how to keep and check search by meaning. | `ai-features` in `ai/builderSkills.ts` |
+| 23 agentflowing (funnel, visit collector) | Builder knows how to count visitors and conversion from real records, without keeping private values. | new skill `visitors-and-funnels` |
+| 36 Airbyte, 37 dbt | Builder knows how to load data from other systems and turn it into tested report tables. Rewritten from the source in the third pass below. | new skill `data-pipelines` |
+| 40 workers-sdk (configuration difference and secret checks before a deploy) | Builder reads the settings a host holds now before it replaces a release. The two files read only hand over to a helper package that was not downloaded. | `deploy-and-hosting` |
+
+Limits: 16 MB for a file and 60 MB unpacked, 2.5 million cells, because the API server has 1 GB of memory. The queries run in a
+separate process with an empty environment. The new query for links without an index has not run on a real Postgres.
+No live model was used: how well a real model writes the queries and labels is not measured.
+
+Read at source in this pass, in the parts named: 21 (outbound webhooks), 23 (funnel, collector), 24 (support agent and its
+tools), 25 (document search and chat agent), 29 (start of the benchmark scoring), 30, 31 (query insights), 32 (vector set guide), 33
+(event trigger guide), 34, 35, 36, 38 (address rules of its agent vault, which is under a commercial licence and gives ideas
+only). Also read: 22 (image jobs, file ownership), 26 (image provider, storage), 28 (path safety, retry), 39 (waiting for a dependency), 40 (deploy
+checks). Nothing there was missing in Xroga beyond the rows above. 27 and 37 were read in the third pass below.
+
+Not built, with the reason: a list of the slowest queries of a connected database (31). The statement store can hold raw
+text, passwords included, and there is no Supabase project here to prove that it is read safely.
+
+## Third pass, 2026-12-23: the parts not downloaded before
+
+| From | What the Workspace can do now | Where |
+|------|-------------------------------|-------|
+| 27 NexusAI (project ZIP reading) | **A whole project from a ZIP.** The chat reads its source and names every file; Builder starts from it, asks for files it was not shown, and hands back the person's own ZIP with only the changed files replaced. A ZIP of documents becomes those documents. Packages, build output, lock files and secret files are left out on the person's own computer. What comes out is counted while it is unpacked, which the donor does only afterwards. Source files can also be attached one by one. | `frontend/src/lib/uploadedProject.ts`, `chatUploads.ts`, `browserBuilder/runner.ts`, `projectZip.ts` |
+| 40 workers-sdk (framework detection in workspaces) | A project whose website and server sit in separate folders says how to start each. | `browserBuilder/runPlan.ts` |
+| 36 Airbyte (resuming, GitHub source rules), 37 dbt (state reuse, grouped tests) | Builder's rules for data pipelines now come from the source: save the place after storing, write by id, tell a rate limit from a refusal, rebuild a table only when its query, settings or inputs changed, test a table in one query. | `data-pipelines` in `ai/builderSkills.ts` |
+| 30 Supabase (ready blocks) | Safe return address after sign-in, long lists that load on, live cursors, sending again only the failed files. | same file |
+| 38 Infisical (key rotation; ideas only, commercial licence) | Checks before a new key is issued, one worker at a time. | `secrets-and-config` |
+| 40 workers-sdk (workflow steps and their undo) | Steps that are not repeated after a restart, undone from last to first. | `files-and-background-work` |
+
+Read and rejected in this pass: 33 Hasura's security guide (its limits and allow lists are for a GraphQL server; Xroga's own rules
+for public addresses already hold limits per caller), 31 Neon's compute tools and 35 ClickHouse's storage engine (they run a database, not a workspace), 39 Compose's
+file list (starting containers belongs to the computer agent), 40's deploy helpers beyond the settings comparison (they publish to one provider with its own keys), 36's
+readers for Parquet, fixed-width and binary Excel files (each needs a new package; CSV, Excel, JSON and ZIP are covered).
+
+The large repositories (30, 33, 35, 36, 37, 38) are still not read file by file; what is named here and above was.
+
+Limits: 60 MB of source text or 300 MB of documents out of one ZIP. An opened project lives in the page: after a reload the ZIP must be attached again
+before a full download or a save to GitHub, and the app says so. How well a real model works on an uploaded project is not measured.
+
 ## Not done, stated plainly
 
 - No live P50/P90/P95 before/after numbers: they need the running API with real model credentials. Nothing

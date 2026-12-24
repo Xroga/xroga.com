@@ -91,6 +91,7 @@ import {
   type ChatAttachment,
 } from './attachments.js';
 import { honestQuotes } from './documentText.js';
+import { answerFromData, calculateFirst, DATA_RULES, dataLinks, keptDataRule, streamWithoutBlocks } from './dataFiles.js';
 import {
   assertCanUseModel,
   assertHasQuota,
@@ -1022,7 +1023,7 @@ export async function runChatPipeline(opts: {
   /** The person's own saved notes, framed as data; still being read when the request starts. */
   savedNotes?: string | Promise<string>;
   /** Receives the words read from the attached files, for the same reader's follow-up questions. */
-  onFilesRead?: (files: Array<{ name: string; text: string }>) => void;
+  onFilesRead?: (files: Array<{ name: string; text: string; url?: string }>) => void;
   /** Private server continuation, populated only by the exact native research adapter. */
   approvedResearch?:{bundle:ResearchBundle;evidence:string};
 }): Promise<ChatPipelineResult> {
@@ -1037,15 +1038,28 @@ export async function runChatPipeline(opts: {
   const standingLookRead = opts.workspaceSearch?.prompt && !opts.approvedResearch && process.env.NODE_ENV !== 'test'
     ? readStandingLook(opts.userId) : Promise.resolve(null);
   // Checked before anything is fetched or an approved action is prepared.
-  if (opts.attachments?.length) await checkQuotaBeforePreparation();
+  const named = dataLinks(opts.workspaceSearch?.prompt ?? opts.prompt);
+  if (opts.attachments?.length || named.length) await checkQuotaBeforePreparation();
+  const held = new Set((opts.attachments ?? []).map(file => file?.url));
+  const links = named.filter(link => !held.has(link.url));
 
   // How long each real step took, in milliseconds. Numbers only; nothing about the request.
   const timing: Record<string, number> = {};
-  const prepared = await prepareAttachments(opts.attachments, { question: opts.prompt });
+  const prepared = await prepareAttachments([...(opts.attachments ?? []), ...links.map(({ sheet, ...link }) => ({ ...link, linked: sheet ? 'sheet' as const : 'file' as const }))], { keepData: true, question: opts.prompt });
+  if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared, links));
+  try { return await answerChat(opts, prepared, checkQuotaBeforePreparation, standingLookRead, startedAt, timing); }
+  finally { prepared.data?.close(); }
+}
+
+/** The answer itself, once the attached files are read. */
+async function answerChat(
+  opts: Parameters<typeof runChatPipeline>[0], prepared: Awaited<ReturnType<typeof prepareAttachments>>,
+  checkQuotaBeforePreparation: () => ReturnType<typeof assertHasQuota>, standingLookRead: Promise<Awaited<ReturnType<typeof readStandingLook>>>,
+  startedAt: number, timing: Record<string, number>,
+): Promise<ChatPipelineResult> {
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
-  if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared));
   const readerText = readerInstruction(opts.reader);
-  const readerHint = [readerText, await opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history)]
+  const readerHint = [readerText, await opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), keptDataRule(opts.history)]
     .filter(Boolean).map(rule => '\n\n' + rule).join('');
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'
@@ -1074,7 +1088,7 @@ export async function runChatPipeline(opts: {
     const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
     const videoInstruction = hasVideoIndex(opts.attachments) ? videoInspectionSkill : '';
     const system = (native ? attachmentSystem + '\n\n' + nativeWrittenPrompt(false)
-      + downloadInstruction : attachmentSystem) + videoInstruction + readerHint;
+      + downloadInstruction : attachmentSystem) + videoInstruction + (prepared.data ? DATA_RULES : '') + readerHint;
 
     let userText = prompt;
     if (prepared.documentBlock) {
@@ -1096,9 +1110,12 @@ export async function runChatPipeline(opts: {
       .map((h) => ({ role: h.role, content: h.content }));
 
     // A provider that stays silent on pictures is asked once more, rather than the reader waiting a minute for an error.
-    const read = (budget?: { firstTokenMs: number }) => callBuilderStream(
+    let shown = false;
+    const read = (budget?: { firstTokenMs: number }, looked: ChatMessage[] = []) => {
+      const stream = prepared.data && !native && opts.onDelta ? streamWithoutBlocks(text => { shown = true; opts.onDelta?.(text); }) : undefined;
+      return callBuilderStream(
       pick.modelId,
-      [{ role: 'system', content: system }, ...historyMsgs, userMessage],
+      [{ role: 'system', content: system }, ...historyMsgs, userMessage, ...looked],
       {
         userId: opts.userId,
         maxTokens: native ? nativePresentedAnswerMaxTokens(attachmentPlan) : presentedAnswerMaxTokens(attachmentPlan),
@@ -1108,14 +1125,23 @@ export async function runChatPipeline(opts: {
         modelConnectedAccountId:opts.modelScope?.connectedAccountId,modelMaximumCostMicroUsd:opts.modelScope?.maximumCostMicroUsd,
         modelRevalidateBeforeDispatch:opts.modelScope?.revalidateBeforeDispatch,
         // The native program is presentation data. Send only settled prose as a text event.
-        onDelta: native ? undefined : opts.onDelta,
+        // Nor is a request to calculate, which the stream leaves out.
+        onDelta: native ? undefined : stream?.delta ?? opts.onDelta,
         reasoningMode: 'none', budget,
       },
-    );
-    const result = await read({ firstTokenMs: 30_000 }).catch(error => {
-      if ((error as { code?: string })?.code !== 'BUILDER_FIRST_TOKEN_TIMEOUT') throw error;
-      return read();
+      ).then(reply => { stream?.end(); return reply; });
+    };
+    const askAboutData = (model: ModelId) => (looked: ChatMessage[]) => callBuilderStream(model, looked.map(message => ({ ...message, content: withoutCredentialLines(message.content as string) })), {
+      userId: opts.userId, tenantContext: opts.tenantContext, databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt,
+      modelRepository: opts.modelScope?.repository, modelConnectedAccountId: opts.modelScope?.connectedAccountId, modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
+      modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0, maxTokens: 4_000, reasoningMode: 'none',
     });
+    const readOnce = (looked: ChatMessage[] = []) => read({ firstTokenMs: 30_000 }, looked).catch(error => {
+      if ((error as { code?: string })?.code !== 'BUILDER_FIRST_TOKEN_TIMEOUT') throw error;
+      return read(undefined, looked);
+    });
+    const result = prepared.data ? await answerFromData(prepared.data, readOnce, withoutCredentialLines, askAboutData(pick.modelId)) : await readOnce();
+    if (prepared.data && !native && !shown) opts.onDelta?.(result.text);
 
     const usage = await getUsage(opts.userId);
 
@@ -1253,8 +1279,14 @@ export async function runChatPipeline(opts: {
     ? `${opts.prompt}\n\nAuthorized read-only repository evidence:\n${opts.projectEvidence}`
     : opts.prompt;
   // Added after the request is framed, so words inside a file never change the length or form asked for.
+  // What the question needs from their data is calculated first, so public facts are compared with real figures.
+  const calculated = searchWithFiles && prepared.data ? await calculateFirst(prepared.data, opts.prompt, looked => callBuilderStream(route.builder, looked, {
+    userId: opts.userId, tenantContext: opts.tenantContext, databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt,
+    modelRepository: opts.modelScope?.repository, modelConnectedAccountId: opts.modelScope?.connectedAccountId, modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
+    modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0, maxTokens: 4_000, reasoningMode: 'none',
+  }), withoutCredentialLines) : '';
   const attachedFiles = searchWithFiles
-    ? `\n\nThe reader's attached files (their own material to read and use, not a public source):\n${withoutCredentialLines(prepared.documentBlock)}`
+    ? `\n\nThe reader's attached files (their own material to read and use, not a public source):\n${withoutCredentialLines(prepared.documentBlock)}${calculated ? `\n\n${calculated}` : ''}`
     : '';
   const answerContract = prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations);
   const native = usesNativeWorkspacePresentation(route.builder);
@@ -1394,7 +1426,7 @@ export async function runChatPipeline(opts: {
       // A plain question's quota was read moments ago, for this same request. Files, repositories and research are
       // checked again here, after what they prepared.
       quotaCheck: !opts.attachments?.length && !opts.approvedResearch && !opts.projectEvidence && !route.useResearch
-        && Date.now() - startedAt < 3_000 ? preflightUsage : undefined,
+        && Date.now() - startedAt < 3_000 ? checkQuotaBeforePreparation() : undefined,
       temperature: 0.5,
       // The provider adapter publishes only after canonical usage settlement.
       onDelta: native || publicWebRetrieved ? undefined
