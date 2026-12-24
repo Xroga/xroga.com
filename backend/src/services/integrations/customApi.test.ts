@@ -616,3 +616,25 @@ test('an API of which only the address is given is known by its own description,
     assert.deepEqual(asked, ['https://api.apis.guru/v2/providers.json'], 'an address the directory does not list is told to nobody');
   } finally { setCustomApiTransportForTests(); }
 });
+
+test('what an API wants beside the key goes with every call, is sealed with it, and a refused key is told at once', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const spec = JSON.stringify({ openapi: '3.0.0', info: { title: 'x', version: '1' }, paths: { '/lamps': { get: { operationId: 'list lamps', responses: {} } } } });
+  const { io, seen } = stubTransport({ status: 200, body: '{"echo":"second-secret-value","v":"2024-07"}' });
+  setCustomApiTransportForTests(io);
+  try {
+    const input = { name: 'Two keys', baseUrl: 'https://api.example.com/v1', specText: spec, authStyle: 'header' as const, authName: 'X-Key', apiKey: 'first-secret' };
+    const api = await registerCustomApi(context, { ...input, moreKeys: 'X-App-Key: second-secret-value\n\naccept: application/vnd.x+json\nversion=2024-07' });
+    assert.equal(api.keyRefused, undefined);
+    assert.ok(!JSON.stringify([api, table.find(one => one.id === api.id)]).includes('second-secret-value'), 'sealed and never shown');
+    seen.length = 0;
+    const got = await claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_LIST_LAMPS`, arguments: {}, useCase: 'lamps' }));
+    assert.equal(seen[0]!.url, 'https://api.example.com/v1/lamps?version=2024-07');
+    assert.deepEqual([seen[0]!.headers['X-Key'], seen[0]!.headers['X-App-Key'], seen[0]!.headers.Accept], ['first-secret', 'second-secret-value', 'application/vnd.x+json']);
+    assert.deepEqual(got.data, { echo: '[hidden]', v: '2024-07' });
+    for (const moreKeys of ['no sign', 'Host: elsewhere.example.com', 'X-Empty:', 'bad name: x']) await assert.rejects(registerCustomApi(context, { ...input, moreKeys }), /own line/);
+    setCustomApiTransportForTests(stubTransport({ status: 401, body: '{}' }).io);
+    assert.equal((await registerCustomApi(context, input)).keyRefused, true);
+  } finally { setCustomApiTransportForTests(); }
+});

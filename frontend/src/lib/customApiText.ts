@@ -9,6 +9,8 @@ export interface SafeCustomApi {
   authStyle: CustomApiAuthStyle;
   hasKey: boolean;
   operations: Array<{ title: string; kind: 'reads' | 'changes' | 'asks first' | 'not offered' }>;
+  /** Only right after connecting: the API answered a first test read with "not signed in". */
+  keyRefused?: true;
 }
 export interface CustomApiInput {
   name: string;
@@ -18,6 +20,8 @@ export interface CustomApiInput {
   authStyle: CustomApiAuthStyle;
   authName?: string;
   apiKey?: string;
+  /** One on each line: "Name: value" or "name=value". */
+  moreKeys?: string;
   tokenUrl?: string;
   clientId?: string;
   scope?: string;

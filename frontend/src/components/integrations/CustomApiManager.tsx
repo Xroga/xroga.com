@@ -34,6 +34,7 @@ export function CustomApiManager() {
   const [authStyle, setAuthStyle] = useState<CustomApiAuthStyle>('bearer');
   const [authName, setAuthName] = useState('');
   const [apiKey, setApiKey] = useState('');
+  const [moreKeys, setMoreKeys] = useState('');
   const [tokenUrl, setTokenUrl] = useState('');
   const [clientId, setClientId] = useState('');
   const [scope, setScope] = useState('');
@@ -66,10 +67,12 @@ export function CustomApiManager() {
         authStyle,
         ...(choice.needsName ? { authName: authName.trim() } : {}),
         ...(authStyle !== 'none' ? { apiKey } : {}),
+        ...(moreKeys.trim() ? { moreKeys } : {}),
         ...(authStyle === 'oauth2' ? { tokenUrl: tokenUrl.trim(), clientId: clientId.trim(), ...(scope.trim() ? { scope: scope.trim() } : {}) } : {}),
       });
-      toast.success(`${result.api.name} is connected. Ask for it in the chat.`);
-      setApiKey('');
+      if (result.api.keyRefused) toast.error(`${result.api.name} is saved, but it did not accept the key. Remove it and connect it again with the right key.`);
+      else toast.success(`${result.api.name} is connected. Ask for it in the chat.`);
+      setApiKey(''); setMoreKeys('');
       setName(''); setBaseUrl(''); setSpecUrl(''); setSpecText(''); setAuthName(''); setTokenUrl(''); setClientId(''); setScope('');
       setOpen(false);
       await load();
@@ -185,13 +188,19 @@ export function CustomApiManager() {
               <p className={hint}>Saved encrypted. Xroga never shows it again, and the AI never sees it.</p>
             </div>
           ) : null}
+          <div>
+            <label className={label} htmlFor="custom-api-more-keys">Extra keys or headers (optional)</label>
+            <textarea id="custom-api-more-keys" autoComplete="off" spellCheck={false} className={`${field} h-16 font-mono text-[11px]`} value={moreKeys}
+              onChange={(e) => setMoreKeys(e.target.value)} placeholder={'X-App-Id: 12345\nversion=2024-07'} />
+            <p className={hint}>For an API that wants more than one. One on each line: &ldquo;Name: value&rdquo; goes in a header, &ldquo;name=value&rdquo; in the address. Saved encrypted too.</p>
+          </div>
           <div className="flex gap-2">
             <button type="submit" disabled={busy === 'save'}
               className="inline-flex items-center gap-1.5 rounded-token-sm bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
               {busy === 'save' ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
               Connect
             </button>
-            <button type="button" onClick={() => { setOpen(false); setApiKey(''); }}
+            <button type="button" onClick={() => { setOpen(false); setApiKey(''); setMoreKeys(''); }}
               className="rounded-token-sm border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]">
               Cancel
             </button>

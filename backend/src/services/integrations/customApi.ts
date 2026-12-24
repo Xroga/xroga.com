@@ -428,9 +428,36 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
 }
 
 const FORBIDDEN_HEADERS = /^(?:host|content-length|content-type|transfer-encoding|connection|cookie|accept-encoding|te|upgrade|proxy-.*)$/i;
+/** What some services want beside the key on every call: an app id, a second key, the version of the API. */
+export interface MoreKey { in: 'header' | 'query'; name: string; value: string }
+/** One on each line: "Name: value" is sent as a header, "name=value" in the address. */
+export function moreKeysOf(text: string | undefined): MoreKey[] {
+  return (text ?? '').split(/\r?\n/).filter(line => line.trim()).map(line => {
+    const [, name = '', sign, value = ''] = /^\s*([^:=\s]+)\s*([:=])\s*(.*?)\s*$/.exec(line) ?? [];
+    const query = sign === '=';
+    if (!name || !value || /[\r\n\u0000]/.test(value) || (query ? !/^[A-Za-z0-9_.-]{1,100}$/.test(name) : !/^[A-Za-z0-9_.!#$%&'*+^`|~-]{1,100}$/.test(name) || FORBIDDEN_HEADERS.test(name))) {
+      throw fail('Write each extra key on its own line, as "Name: value" or "name=value".', 'CUSTOM_API_KEY_INVALID');
+    }
+    return { in: query ? 'query' as const : 'header' as const, name, value };
+  });
+}
+const WITH_MORE = 'xroga-more-keys:';
+/** The key and what goes with it are sealed as one text. A key saved before this is the text itself. */
+const packKeys = (key: string, more: readonly MoreKey[]): string => (more.length ? WITH_MORE + JSON.stringify({ key, more }) : key);
+function unpackKeys(text: string): { key: string; more: MoreKey[] } {
+  if (!text.startsWith(WITH_MORE)) return { key: text, more: [] };
+  const { key, more } = JSON.parse(text.slice(WITH_MORE.length)) as { key: string; more: MoreKey[] };
+  return { key, more };
+}
+
 /** Adds the key the way the person chose. Returns the headers to send; a query key is set on the URL copy. */
-export function applyCustomApiAuth(req: CustomApiRequest, style: CustomApiAuthStyle, name: string | null, key: string): { url: URL; headers: Record<string, string> } {
+export function applyCustomApiAuth(req: CustomApiRequest, style: CustomApiAuthStyle, name: string | null, key: string, more: readonly MoreKey[] = []): { url: URL; headers: Record<string, string> } {
   const url = new URL(req.url.href), headers: Record<string, string> = { ...req.headers, ...(req.contentType ? { 'Content-Type': req.contentType } : {}) };
+  for (const one of more) {
+    if (one.in === 'query') { url.searchParams.set(one.name, one.value); continue; }
+    for (const name of Object.keys(headers)) if (name.toLowerCase() === one.name.toLowerCase()) delete headers[name];
+    headers[one.name.toLowerCase() === 'accept' ? 'Accept' : one.name] = one.value;
+  }
   if (style === 'none') return { url, headers };
   if (!key || /[\r\n\u0000]/.test(key)) throw fail('The saved key cannot be used.', 'CUSTOM_API_KEY_INVALID', 409);
   if (style === 'bearer' || style === 'oauth2') headers.Authorization = `Bearer ${key}`;
@@ -609,6 +636,8 @@ const vaultBinding = (context: TenantContext, row: Pick<CustomApiRow, 'id' | 'cr
 
 export interface CustomApiRegistration {
   name: string; baseUrl: string; specText?: string; specUrl?: string; authStyle: CustomApiAuthStyle; authName?: string; apiKey?: string;
+  /** What the API wants beside the key on every call, one on each line: "Name: value" (header) or "name=value" (address). */
+  moreKeys?: string;
   /** OAuth 2 client credentials: the token address, the client id (apiKey is the client secret) and an optional scope. */
   tokenUrl?: string; clientId?: string; scope?: string;
   /** Optional: the most calls Xroga may make to this API in a day. No limit when left out. */
@@ -617,6 +646,8 @@ export interface CustomApiRegistration {
 export interface SafeCustomApi {
   id: string; toolkit: string; name: string; host: string; authStyle: CustomApiAuthStyle; hasKey: boolean;
   operations: Array<{ title: string; kind: 'reads' | 'changes' | 'asks first' | 'not offered' }>;
+  /** Told once, right after connecting: a first plain read was answered with "not signed in". */
+  keyRefused?: true;
 }
 const kindOf = (consent: CustomApiConsent): SafeCustomApi['operations'][number]['kind'] =>
   consent === 'read' ? 'reads' : consent === 'everyday' ? 'changes' : consent === 'asks' ? 'asks first' : 'not offered';
@@ -648,6 +679,7 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
     || (input.authStyle === 'query' && !/^[A-Za-z0-9_.-]{1,100}$/.test(authName))) throw fail('The key name is not valid.', 'CUSTOM_API_AUTH_INVALID');
   const apiKey = input.apiKey ?? '';
   if (input.authStyle !== 'none' && (!apiKey || apiKey.length > 8000 || /[\r\n\u0000]/.test(apiKey))) throw fail(input.authStyle === 'oauth2' ? 'Paste the client secret.' : 'Paste the API key.', 'CUSTOM_API_KEY_REQUIRED');
+  const more = moreKeysOf(input.moreKeys);
   let specText = input.specText;
   if (!specText?.trim() && input.specUrl?.trim()) {
     try {
@@ -663,19 +695,35 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
   };
   // For OAuth 2 the sealed value holds the client id and secret together; the plain secret is never stored.
   const sealed = input.authStyle === 'oauth2' ? JSON.stringify({ clientId: input.clientId!.trim(), clientSecret: apiKey, scope: input.scope?.trim() || undefined }) : apiKey;
-  const said = !specText?.trim() && looksLikeGraphql(base) ? await askGraphqlApi(row, sealed) : undefined;
-  const found = said || specText?.trim() ? undefined : await findDescription(row, base, sealed);
+  const said = !specText?.trim() && looksLikeGraphql(base) ? await askGraphqlApi(row, sealed, more) : undefined;
+  const found = said || specText?.trim() ? undefined : await findDescription(row, base, sealed, more);
   Object.assign(row, said ?? found ?? parseCustomApiSpec(specText));
   // A GraphQL API has one address, kept as it was typed.
   if (!found && !row.operations.some(op => op.graphql)) row.baseUrl = baseWithSpecPath(base, specText);
-  if (input.authStyle !== 'none') row.keyCiphertext = await runtimeCredentialVault().seal(actor, vaultBinding(actor, row), sealed);
-  await store.insert(row);
-  return safeCustomApi(row);
+  const [refused] = await Promise.all([keyRefused(row, sealed, more), (async () => {
+    if (input.authStyle !== 'none' || more.length) row.keyCiphertext = await runtimeCredentialVault().seal(actor, vaultBinding(actor, row), packKeys(sealed, more));
+    await store.insert(row);
+  })()]);
+  return { ...safeCustomApi(row), ...(refused ? { keyRefused: true as const } : {}) };
+}
+
+/** Whether the API says "not signed in" to one plain read, so a mistyped key is told now and not at the first request. */
+async function keyRefused(row: CustomApiRow, sealed: string, more: readonly MoreKey[]): Promise<boolean> {
+  const op = row.operations.find(one => one.consent === 'read' && one.method === 'GET' && !one.graphql && !/[*{]/.test(one.path) && !one.parameters.some(parameter => parameter.required));
+  if (row.authStyle === 'none' || !op) return false;
+  const ask = async () => {
+    try {
+      const key = row.authStyle === 'oauth2' ? (await oauthClientCredentialsToken(row, sealed)).token : sealed;
+      const signed = applyCustomApiAuth(buildCustomApiRequest(row.baseUrl, op, {}), row.authStyle, row.authName, key, more);
+      return (await sendCustomApiRequest(signed.url, 'GET', signed.headers)).statusCode === 401;
+    } catch { return false; }
+  };
+  return Promise.race([ask(), new Promise<boolean>(resolve => { setTimeout(() => resolve(false), 10_000).unref(); })]);
 }
 
 const LOOKING_MS = 15_000;
 /** The description of an API of which only the address was given: its own first, then the public one. Without either it keeps the general operations. */
-async function findDescription(row: CustomApiRow, base: URL, sealed: string): Promise<Pick<CustomApiRow, 'baseUrl' | 'operations' | 'specDigest'> | undefined> {
+async function findDescription(row: CustomApiRow, base: URL, sealed: string, more: readonly MoreKey[]): Promise<Pick<CustomApiRow, 'baseUrl' | 'operations' | 'specDigest'> | undefined> {
   const ready = (found: FoundDescription | undefined) => {
     if (!found) return undefined;
     try { const { operations, specDigest } = parseCustomApiSpec(found.specText, LARGEST_SPEC); return operations.length ? { baseUrl: publicHttpsUrl(found.baseUrl).href.replace(/\/+$/, ''), operations, specDigest } : undefined; } catch { return undefined; }
@@ -684,7 +732,7 @@ async function findDescription(row: CustomApiRow, base: URL, sealed: string): Pr
   const own = Promise.all(placesOf(base).map(async place => {
     try {
       // The key goes only to the address the person gave it for.
-      const asked = row.authStyle === 'oauth2' ? { url: place, headers: {} } : applyCustomApiAuth({ url: place, method: 'GET', headers: {} }, row.authStyle, row.authName, sealed);
+      const asked = row.authStyle === 'oauth2' ? { url: place, headers: {} } : applyCustomApiAuth({ url: place, method: 'GET', headers: {} }, row.authStyle, row.authName, sealed, more);
       const answer = await sendCustomApiRequest(asked.url, 'GET', asked.headers);
       if (answer.statusCode !== 200 || answer.text.trimStart().startsWith('<')) return undefined;
       return ready(fitDescription(readSpec(answer.text), answer.text, base, true));
@@ -695,10 +743,10 @@ async function findDescription(row: CustomApiRow, base: URL, sealed: string): Pr
 }
 
 /** What a GraphQL API says about itself. One that keeps it private, or cannot be reached now, gets a general read and a general change. */
-async function askGraphqlApi(row: CustomApiRow, sealed: string): Promise<{ operations: CustomApiOperation[]; specDigest: string }> {
+async function askGraphqlApi(row: CustomApiRow, sealed: string, more: readonly MoreKey[]): Promise<{ operations: CustomApiOperation[]; specDigest: string }> {
   try {
     const key = row.authStyle === 'oauth2' ? (await oauthClientCredentialsToken(row, sealed)).token : sealed;
-    const signed = applyCustomApiAuth({ url: new URL(row.baseUrl), method: 'POST', headers: {}, contentType: 'application/json' }, row.authStyle, row.authName, key);
+    const signed = applyCustomApiAuth({ url: new URL(row.baseUrl), method: 'POST', headers: {}, contentType: 'application/json' }, row.authStyle, row.authName, key, more);
     for (const query of DESCRIBE_YOURSELF) {
       const said = (await sendCustomApiRequest(signed.url, 'POST', signed.headers, Buffer.from(JSON.stringify({ query })))).text;
       if (graphqlOperations(readSpec(said))?.length) return parseCustomApiSpec(said);
@@ -908,12 +956,14 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
     declaredClass: 'USER_PRIVATE', toolTrust: 'SERVER_REGISTERED' }, receipt => persistReceipt(context, receipt));
   await consumeAuthorityPermit(permit, binding);
   let key = '';
-  if (row.authStyle !== 'none') {
+  let more: MoreKey[] = [];
+  if (row.authStyle !== 'none' || row.keyCiphertext) {
     if (!row.keyCiphertext) throw denied('CUSTOM_API_ACCOUNT_CHANGED');
-    try { key = await runtimeCredentialVault().open(context, vaultBinding(context, row), row.keyCiphertext); }
+    try { ({ key, more } = unpackKeys(await runtimeCredentialVault().open(context, vaultBinding(context, row), row.keyCiphertext))); }
     catch { throw fail('The saved key for this API could not be opened. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409); }
   }
-  const sealed = key, secrets = [key];
+  // A short value, like the version of an API, is no secret, and hiding it would spoil the answer.
+  const sealed = key, secrets = [key, ...more.map(one => one.value).filter(value => value.length >= 12)];
   let kept = false;
   const signIn = async (refused?: string) => {
     const got = await oauthClientCredentialsToken(row, sealed, refused);
@@ -921,7 +971,7 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
     ({ token: key, kept } = got);
   };
   if (row.authStyle === 'oauth2') await signIn();
-  const send = () => { const signed = applyCustomApiAuth(req, row.authStyle, row.authName, key); return sendCustomApiRequest(signed.url, req.method, signed.headers, req.body); };
+  const send = () => { const signed = applyCustomApiAuth(req, row.authStyle, row.authName, key, more); return sendCustomApiRequest(signed.url, req.method, signed.headers, req.body); };
   let response = await send();
   // A kept token can be withdrawn before its time. A 401 means that nothing was done, so the call is made with a new one.
   if (response.statusCode === 401 && kept) { await signIn(key); response = await send(); }
