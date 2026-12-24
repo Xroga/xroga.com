@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { prepareAttachments } from './attachments.js';
-import { documentEvidence, honestQuotes, pdfText, placesOf, wordText } from './documentText.js';
+import { documentEvidence, honestQuotes, pdfText, placesOf, quoteSources, wordText } from './documentText.js';
 
 async function pdf(pages: Array<Array<[number, number, string]>>): Promise<Uint8Array> {
   const file = await PDFDocument.create(), font = await file.embedFont(StandardFonts.Helvetica);
@@ -80,4 +80,11 @@ test('other work goes on while a long PDF is read', async () => {
   reading = false;
   await others;
   assert.ok(turns >= 40, `only ${turns} turns for other work`);
+});
+
+test('a quotation from a row that was not shown keeps its marks, and a table too long to hold is not judged', () => {
+  const said = 'One buyer wrote “the parcel came two weeks late, again”.';
+  assert.equal(honestQuotes(said, quoteSources(['sales.csv: 9,000 rows'])!).changed, 1);
+  assert.equal(honestQuotes(said, quoteSources(['sales.csv: 9,000 rows'], [{ csv: 'id,note\n7,"The parcel came two weeks late, again"' }])!).changed, 0);
+  assert.equal(quoteSources([], [{ csv: 'x'.repeat(400_001) }]), undefined);
 });

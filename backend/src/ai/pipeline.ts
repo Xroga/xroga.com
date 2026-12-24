@@ -90,7 +90,7 @@ import {
   readFileTexts,
   type ChatAttachment,
 } from './attachments.js';
-import { honestQuotes } from './documentText.js';
+import { honestQuotes, quoteSources } from './documentText.js';
 import { answerFromData, calculateFirst, DATA_RULES, dataLinks, keptDataRule, streamWithoutBlocks } from './dataFiles.js';
 import {
   assertCanUseModel,
@@ -1149,8 +1149,9 @@ async function answerChat(
       console.warn('[native-openui-validation]', diagnostic), formats) : undefined;
     // An attached file cannot make the reader's browser load a picture address, and a quotation must be in the file.
     const written = answer?.response ?? result.text;
-    const quoted = prepared.hasDocuments && !prepared.hasImages
-      ? honestQuotes(written, [...prepared.documents.map(document => document.text), opts.prompt, ...(opts.history ?? []).map(message => message.content)]).answer : written;
+    const sources = prepared.hasDocuments && !prepared.hasImages
+      ? quoteSources([...prepared.documents.map(document => document.text), opts.prompt, ...(opts.history ?? []).map(message => message.content)], prepared.data?.tables) : undefined;
+    const quoted = sources ? honestQuotes(written, sources).answer : written;
     const response = resolvePictureBlocks(quoted, []);
     const delivery = answer && nativeDocumentDelivery(requestedDownload, missingDownloadSource, opts.prompt, response, answer.completion);
     if (native) opts.onDelta?.(response);

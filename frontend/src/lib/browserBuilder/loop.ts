@@ -305,9 +305,11 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
 
   /** The files the model works on: those changed only by a rule stay out of its sight, and out of what it costs. */
   const near = (files: BuildFiles) => (session.far?.length ? Object.fromEntries(Object.entries(files).filter(([name]) => !session.far!.includes(name))) : files);
-  /** Takes a rule to the rest of the repository. When that cannot be done the change is not whole, and that is said. */
+  /** Takes a rule to the rest of the repository or attached project. When that cannot be done the change is not whole, and that is said. */
   const spread = async (change: Everywhere | undefined, files: BuildFiles): Promise<{ files: BuildFiles; problems: string[] }> => {
     if (!change || !(session.repo || session.upload) || !deps.across) return { files, problems: [] };
+    // An attached project that was shown whole has no other files; a rule that fits none of them still did nothing.
+    if (!session.repo && !session.upload!.outline && !session.far?.length) return { files, problems: change.rewrites.filter((rule) => !rule.found).map((rule) => `The rewrite of “${rule.search.trim().slice(0, 120)}” fits nowhere in the project. Check how the code is really written.`) };
     const shown = [...new Set([...Object.keys(session.base ?? {}), ...Object.keys(files)])].filter((name) => !session.far?.includes(name));
     let done: Across;
     // What an earlier rule changed is sent as it is now: the branch may hold it from before that rule, or from after a save.

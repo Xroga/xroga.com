@@ -23,7 +23,7 @@ const MOST_BYTES = 60 * 1024 * 1024;
 const MOST_CELLS = 2_500_000;
 const RESULT_ROWS = 200;
 /** What of a table is also given as plain rows, for steps that cannot calculate. */
-const CSV_CHARS = 400_000;
+export const CSV_CHARS = 400_000;
 
 type Cell = string | number | null;
 

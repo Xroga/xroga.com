@@ -24,7 +24,7 @@ test('a rename in an attached project reaches the files the model was not shown'
   const deps: BuilderDeps = { plan: async () => ['a'], repair: async () => ({}), check: async () => ({ ...clean }), save: async () => {},
     write: async () => ({ files: { 'a.ts': 'sum' }, everywhere: { renames: [['total', 'sum']], rewrites: [] } }),
     across: async (_change, repo, shown, held, _signal, upload) => { seen.push([repo, shown, upload, held]); return { before: { 'far.ts': 'total' }, after: { 'far.ts': 'sum' }, problems: [], notes: [] }; } };
-  const done = await runBuild({ ...newBuildSession('i', 'rename', { 'a.ts': 'total' }), upload: { id: 'zip', name: 'shop.zip' } }, deps);
+  const done = await runBuild({ ...newBuildSession('i', 'rename', { 'a.ts': 'total' }), upload: { id: 'zip', name: 'shop.zip', outline: '- far.ts' } }, deps);
   assert.deepEqual(seen, [[undefined, ['a.ts'], 'zip', { 'a.ts': 'total' }]], 'the old name is still defined in what is sent');
   assert.equal(done.files['far.ts'], 'sum');
   assert.match(done.check!.unchecked.join(), /1 more file of the project: far\.ts/);

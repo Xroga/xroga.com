@@ -320,13 +320,14 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
 /** How much of a repository a search or a change everywhere reads. What is past it is always named. */
 const SEARCHED = { files: 600, bytes: 8_000_000 };
 
+const heldFiles = z.record(z.string().max(300), z.string().max(400_000)).refine((value) => Object.keys(value).length <= SEARCHED.files);
 const everywhere = z.object({
   // Without a repository, `held` is the whole project: one attached as a ZIP, whose files are only in the person's browser.
   repo: z.string().regex(/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/).optional(),
   branch: z.string().min(1).max(100).optional(),
   removed: z.array(z.object({ path: z.string().min(1).max(300), name: z.string().regex(/^[A-Za-z_$][\w$]{0,120}$/) }).strict()).max(50).default([]),
   shown: z.array(z.string().max(300)).max(1_000),
-  held: z.record(z.string().max(300), z.string().max(400_000)).refine((value) => Object.keys(value).length <= SEARCHED.files).default({}),
+  held: heldFiles.default({}),
   renames: z.array(z.tuple([z.string().regex(/^[A-Za-z_$][\w$-]{0,120}$/), z.string().regex(/^[A-Za-z_$][\w$-]{0,120}$/)])).max(50),
   rewrites: z.array(z.object({ search: z.string().min(1).max(4_000), replace: z.string().max(8_000), only: z.array(z.string().max(2_000)).max(10).optional(), found: z.number().int().min(0) }).strict()).max(30),
 }).strict();

@@ -140,4 +140,21 @@ These protect the server and the account's balance; each says what it left out.
 
 ## Tests on 2026-12-23
 
-Written after the last full run; see the end of this branch.
+Run on the finished code, after Batch 2's later work was merged in. Both type checks pass.
+
+- Frontend: 2,339 tests, 2,334 pass, 1 skipped, 4 fail. Three of the four need Python, which is not installed here
+  (`computer/autostart.test.ts` twice, `computer/controls.test.ts`). `tableResources.test.ts` needs the local maintenance runner.
+- Backend: all 805 test files ran, in two parts: the first run met a 25 minute limit, so the files it had not finished
+  were run afterwards. Three failures: `Golden C: Python API fix` and `a Python project` (no Python here), and
+  `privateR2DependencyReachability.test.ts` (the computer agent's code, left to its developer). Six files that the limit cut
+  off passed when run again (39 of 39).
+- The commit before this work, `169cce7dc`, had left one of Batch 4's own tests failing (`tables.test.ts`, a changed wording). It is
+  corrected here.
+- Real Chromium: schedules across the New York clock change with two servers on PGlite (one start), undo through an inner
+  flow, a drawn flow, polling, an approval with one payment, media parts after a reload.
+
+## Merged with Batch 2's later work
+
+Batch 2 had merged Batch 4 at `3aba6e79a` and built the change across an attached ZIP too (`e9116e13c`). Here one version is kept:
+this branch's, because the check for removed names uses it as well. Batch 2's check of quotations against whole data
+files, and its rule that a project shown whole needs no extra request, are kept.

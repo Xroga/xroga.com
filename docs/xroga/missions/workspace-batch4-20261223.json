@@ -12,7 +12,7 @@
   ],
   "state": "IN_PROGRESS",
   "risk": "high",
-  "scope": "Workspace Batch 4 (sources 61-80): structural rewrites, renames and safe removal that reach a whole repository or attached project, complete lookups, steps that are rejoined after a lost connection, finished shares kept, documents read with pages, ranked evidence, references and scanned pages, and two libraries written into built apps for durable workflows and for media made in steps.",
+  "scope": "Workspace Batch 4 (sources 61-80): structural rewrites, renames and safe removal that reach a whole repository or attached project, complete lookups, steps that are rejoined after a lost connection, finished shares kept, documents read with pages, ranked evidence, references and scanned pages, and two libraries written into built apps for durable workflows (with schedules, drawn flows and undo) and for media made in steps.",
   "changedFiles": [
     "backend/src/ai/acrossRepository.test.ts",
     "backend/src/ai/acrossRepository.ts",
@@ -23,6 +23,7 @@
     "backend/src/ai/builderSkills.ts",
     "backend/src/ai/builderTurns.test.ts",
     "backend/src/ai/builderTurns.ts",
+    "backend/src/ai/dataEngine.ts",
     "backend/src/ai/documentText.test.ts",
     "backend/src/ai/documentText.ts",
     "backend/src/ai/openSource.ts",
@@ -140,7 +141,7 @@
     },
     {
       "command": "tsx --test src/routes/browserBuilderRepository.test.ts",
-      "scope": "The real loop and routes change a file the model never saw; without sign-in or with a wrong shape nothing is read.",
+      "scope": "The real loop and routes change a file the model never saw, in a repository or in an attached project; without sign-in or with a wrong shape nothing is read.",
       "negative": true,
       "reference": "backend/src/routes/browserBuilderRepository.test.ts"
     },
@@ -203,6 +204,18 @@
       "scope": "Only changed parts are made again; a paid job is ordered once and an unknown order is not repeated.",
       "negative": true,
       "reference": "frontend/src/lib/browserBuilder/mediaHelper.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/pdfLayout.test.ts",
+      "scope": "Columns, raised numbers, repeated page frames and line numbers; rows of a table that count are never dropped.",
+      "negative": true,
+      "reference": "backend/src/ai/pdfLayout.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/browserBuilder/flowMore.test.ts",
+      "scope": "Schedules across clock changes, drawings refused with their fault, undo, rounds, shared limits, inner flows.",
+      "negative": true,
+      "reference": "frontend/src/lib/browserBuilder/flowMore.test.ts"
     }
   ],
   "rollout": "The API first, then the website: the website calls /across and /step/stop, sends a step id and larger lookups, which an earlier API refuses or ignores. Owner approval is required before any push, merge or deploy.",
@@ -214,7 +227,8 @@
     "A build does not go on while every device of the person is closed.",
     "Reviewed records that bind githubDeploy.ts, github.ts or pipeline.ts describe earlier versions and need a fresh security review.",
     "xroga-flow and xroga-media were tested on their own and in Chromium, not through a live model that chooses them.",
-    "A removed name is checked in JavaScript, TypeScript and Python only."
+    "A removed name is checked in JavaScript, TypeScript and Python only.",
+    "Schedules, undo and drawn flows run inside apps people build; no live build has used them yet."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
