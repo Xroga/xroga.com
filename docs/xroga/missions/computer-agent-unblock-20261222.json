@@ -167,11 +167,12 @@
   "release": {
     "state": "BLOCKED",
     "blockers": [
-      "e2b8af20b was released to production on 2026-12-23 with the owner's approval and FAILED the live chair test the same evening. The automatic measurement and the tab priority after it need a new approval and have not run with the live model. Still to prove live: the chair, video, animation, several-program, parallel, reconnection and cancellation tasks, a step that borrows the screen, Chromium and Office windows, macOS, and the USB stick."
+      "e2b8af20b was released to production on 2026-12-23 with the owner's approval and FAILED the live chair test the same evening. The automatic measurement and the tab priority after it need a new approval and have not run with the live model. Still to prove live: the chair, video, animation, several-program, parallel, reconnection and cancellation tasks, a step that borrows the screen, Chromium and Office windows, macOS, and the USB stick.",
+      "In production since 2026-12-24: e4606c9956e524d3b802f0ce6e590109cf705d43 (API and website). Not live: every later commit of this branch, and migration 20261224150000."
     ],
     "authenticatedE2e": "BLOCKED",
     "stagedSecurity": "NOT_APPLICABLE",
     "liveUrl": null,
-    "deployedSha": "e4606c9956e524d3b802f0ce6e590109cf705d43"
+    "deployedSha": null
   }
 }
