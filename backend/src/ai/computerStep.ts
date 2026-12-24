@@ -678,7 +678,7 @@ export function whyUnusable(text: string): 'empty' | 'headless' | 'summary' | 'u
   if (unreadable(text)) return 'unreadable';
   const parts = objects(text);
   if (INVENTED.test(outside(text, parts))) return 'invented';
-  if (cutCall(text, parts)) return 'nameless';
+  if (cutCall(text, parts) || barePaths(text).length) return 'nameless';
   if (headless(outside(text, parts)) || tailOfCall(text)) return 'headless';
   if (summary(outside(text, parts))) return 'summary';
   if (nameless(text, parts)) return 'nameless';
@@ -783,6 +783,16 @@ function cutCall(text: string, parts: string[]): { call?: string } | undefined {
   return call ? {} : undefined;
 }
 
+/**
+ * Files named and nothing said about them: `C:\\a\\1.pngC:\\a\\2.png` was all that arrived of two calls on 2026-12-24, and it was shown as
+ * the finished answer. Several run together are calls that lost their frame, and looking at them changes nothing. One alone may be
+ * meant as the answer, so the model is asked.
+ */
+function barePaths(text: string): string[] {
+  const paths = text.trim().split(/(?<=\.\w{1,8})\s*(?=[A-Za-z]:[\\/])/);
+  return paths.every(path => /^(?:[A-Za-z]:[\\/]|~?\/)[^<>:"|?*\r\n]+\.\w{1,8}$/.test(path)) ? paths : [];
+}
+
 /** What to tell the model when its reply could not be used, so the second try is not the same mistake again. */
 export function computerStepCorrection(finishReason: string | null | undefined, text: string): { content: string } | undefined {
   if (finishReason === 'length') return { content: 'Your reply was cut off at the length limit, so nothing happened. Reply with one smaller JSON object. Write a long file in parts: the first with write, each next part with write and "append": true.' };
@@ -855,6 +865,9 @@ export function readComputerStep(text: string): ComputerReply | undefined {
   const parts = objects(text);
   if (isMarkup(outside(text, parts)) || (/^\s*</.test(text) && isMarkup(text))) return readMarkupCall(text);
   if (INVENTED.test(outside(text, parts))) return undefined;
+  const files = barePaths(text);
+  if (files.length > 1) return readComputerStep(files.map(path => JSON.stringify({ path })).join('\n'));
+  if (files.length) return undefined;
   const cut = cutCall(text, parts);
   if (cut) return cut.call ? readComputerStep(cut.call) : undefined;
   const beheaded = beheadedCall(text, parts);

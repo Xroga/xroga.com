@@ -793,6 +793,12 @@ test('the end of a call whose beginning was lost is never the answer, also with 
   assert.deepEqual(readComputerStep('name="run","args":{"command":"dir \\"$d\\\\x\\""}}'), { tool: 'run', args: { command: 'dir "$d\\x"' }, say: '' });
   assert.deepEqual(readComputerStep('tool":"read","args":{"path":"a.txt"}}'), { tool: 'read', args: { path: 'a.txt' }, say: '' });
   assert.equal(readComputerStep('name="nosuch","args":{"command":"x"}}'), undefined);
+  // Only the pictures' paths arrived, run together: both are looked at. One path alone is asked about.
+  assert.deepEqual(readComputerStep('C:\\game one\\shots\\02-playing.pngC:\\game one\\shots\\03-after.png'), readComputerStep('{"tool":"see","args":{"path":"C:\\\\game one\\\\shots\\\\02-playing.png"}}{"tool":"see","args":{"path":"C:\\\\game one\\\\shots\\\\03-after.png"}}'));
+  assert.equal(readComputerStep('C:\\a\\report.pdf'), undefined);
+  assert.equal(whyUnusable('C:\\a\\report.pdf'), 'nameless');
+  assert.ok('done' in readComputerStep('It is in C:\\a\\report.pdf')!);
+  assert.ok('done' in readComputerStep('{"done":"C:\\\\a\\\\report.pdf"}')!);
   // Answers that only talk about such things stay answers.
   for (const words of ['Your settings are now {"theme":{"name":"dark"}}', 'I set name="run" in the file and it works.', 'The page ends with:\n```html\n</html>\n```', 'Use `{"a":"b"}}` never: it has one bracket too many.'])
     assert.ok('done' in (readComputerStep(words) ?? {}), words);
