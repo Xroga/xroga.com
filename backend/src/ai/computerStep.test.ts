@@ -807,14 +807,14 @@ test('the end of a call whose beginning was lost is never the answer, also with 
 test('one check run again word for word is named the second time, though a number in its result counts down', async () => {
   const { stuckNote, computerStepEffort } = await import('./computerStep.js');
   // Live on 2026-12-25: the game was right each time, the shield of its ship was counting down.
-  const check = (shield: string, rocks = 2) => ({ tool: 'run', args: { command: 'node dbg.mjs' }, result: `{"id":${shield.length},"running":false,"exitCode":0,"output":"after shot {\\"score\\":20,\\"rocks\\":${rocks},\\"alive\\":true,\\"invuln\\":${shield}}"}` });
+  const check = (shield: string, rocks = 2) => ({ tool: 'run' as const, args: { command: 'node dbg.mjs' }, result: `{"id":${shield.length},"running":false,"exitCode":0,"output":"after shot {\\"score\\":20,\\"rocks\\":${rocks},\\"alive\\":true,\\"invuln\\":${shield}}"}` });
   assert.equal(stuckNote([check('0.98')]), undefined);
   assert.match(stuckNote([check('0.98'), check('1.2357')])!, /run 2 times in a row, word for word.*your own test/);
   assert.equal(stuckNote([check('0.98'), { ...check('1.23'), result: '{"exitCode":0,"output":"after shot: nothing was hit"}' }]), undefined, 'a result in other words tells something new');
-  assert.equal(stuckNote([check('0.98'), { tool: 'edit', args: { path: 'main.js', old: 'a', new: 'b' }, result: 'ok' }, check('0.97')]), undefined, 'run again after a change is work');
+  assert.equal(stuckNote([check('0.98'), { tool: 'edit' as const, args: { path: 'main.js', old: 'a', new: 'b' }, result: 'ok' }, check('0.97')]), undefined, 'run again after a change is work');
   assert.equal(computerStepEffort({ request: 'make a game', turns: [check('0.98'), check('1.23')] } as never), 'none', 'the note costs nothing');
   // Three that went well are not told that their way fails.
-  const near = [1, 2, 3].map(n => ({ tool: 'run', args: { command: `node look.mjs --part game --side left --count ${n}` }, result: `{"exitCode":0,"output":"part ${n} is ${'abc'[n - 1]}"}` }));
+  const near = [1, 2, 3].map(n => ({ tool: 'run' as const, args: { command: `node look.mjs --part game --side left --count ${n}` }, result: `{"exitCode":0,"output":"part ${n} is ${'abc'[n - 1]}"}` }));
   assert.match(stuckNote(near)!, /each went well/);
   assert.doesNotMatch(stuckNote(near)!, /not working/);
   assert.match(stuckNote(near.map(turn => ({ ...turn, result: 'Failed: no' })))!, /all failed.*not working/s);
