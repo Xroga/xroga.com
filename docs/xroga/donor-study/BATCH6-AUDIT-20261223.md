@@ -56,7 +56,7 @@ picks when the product needs it. **Nothing is "verified live"**: no signed-in se
 | 115 | langfuse `6e96cfb3` MIT outside `ee/` | Built: prompt versions with labels, stable sampling, agreement between judges, alarms that ring once. Recording for Xroga itself was already met | connected |  |
 | 116 | posthog `91bf421c` MIT outside `ee/` | Built: stable split, exposure, sample ratio, relative effect with range, sample size, error grouping, survey scores. Leases for Xroga’s workers were already met | connected | Fixed-length tests only; peeking every day still raises false wins, so the running time is given first |
 | 117 | helicone `e50da43d` Apache-2.0 | Built: spending limits that reserve and settle, answer cache separate per person, next provider with rest after failures. Unknown price is not zero: already met | connected | `ai/black-hole/gateway.ts:235` returns 0 for an unknown price, in code nothing imports; not changed |
-| 118 | semgrep `1ddf6763` LGPL-2.1 | Not called. Built: `browserBuilder/weakSpots.ts` follows a value from a request or address to where it acts, for JavaScript, TypeScript, Python and (within one file) PHP, also through functions of other files, two steps deep; and settings files | connected | Other languages are not followed |
+| 118 | semgrep `1ddf6763` LGPL-2.1 | Not called. Built: `backend/src/ai/weakSpots.ts` follows a value from a request or address to where it acts, for JavaScript, TypeScript, Python and (within one file) PHP, also through functions of other files, two steps deep; and settings files | connected | Other languages are not followed |
 | 119 | trivy `9d934e0d` Apache-2.0 | Built: known problems of direct packages and of those behind them, invented packages, licence notes, open settings in Docker, compose, Kubernetes, Terraform and workflows | connected | Container images are not opened |
 | 120 | trufflehog `569617c8` AGPL | Never copied (AGPL). Built from the providers’ public formats, also when disguised (base64, joined pieces) | connected | A found key is not tried at its provider |
 | 121 | presidio `3efad132` MIT | Built: about 40 kinds proven by check digits, form or column name, also inside notes | connected | Names and postal addresses in free text are not found; automatic detection misses some |
@@ -69,7 +69,7 @@ picks when the product needs it. **Nothing is "verified live"**: no signed-in se
 | Unpacking, shrinking, converting models | `model3d/{glb,unpack,meshopt,squeeze,simplify,lighter,fit,convert,aside}.ts`, `public/draco/` | `model3d/fit.test.ts` |
 | Stage and motion libraries | `browserBuilder/{helpers3d,helpersMotion,helpers}.ts` | `helpers3d.test.ts`, `helpersMotion.test.ts` |
 | Experiments, AI features | `browserBuilder/{helpersProduct,helpersAi}.ts` | `helpersProduct.test.ts`, `helpersAi.test.ts` |
-| Weak spots | `browserBuilder/weakSpots.ts` | `weakSpots.test.ts` |
+| Weak spots | `backend/src/ai/weakSpots.ts` | `weakSpots.test.ts` |
 | Keys | `backend/src/security/secretRules.ts`, `ai/{builderKeys,securityScan}.ts`, `security/egress/dataClassification.ts`, `routes/browserBuilder.ts`, `browserBuilder/guards.ts` | `secretRules.test.ts`, `builderKeys.test.ts`, `guards.test.ts` |
 | Packages | `backend/src/ai/{packageAdvisories,packageGraph}.ts`, `routes/browserBuilder.ts`, `browserBuilder/{packages,runner}.ts` | `packageAdvisories.test.ts`, `packages.test.ts` |
 | Personal data | `backend/src/ai/{personalData,builderTables}.ts` | `personalData.test.ts` |
@@ -128,3 +128,14 @@ Failures, none in code changed here: six need Python, which is not installed on 
 two, `controls`, and the two Python project tests of `existingSource/change`); `privateR2DependencyReachability` fails
 because of `routes/computer.ts`, which another session is mending; one video test and one Chromium test failed while
 everything ran at once and pass alone.
+
+## Second pass: state when work paused (2026-12-23)
+
+- Type checks of both projects: no errors. Frontend suite: 2,355 tests, 2,349 pass, 1 skipped, 5 fail (four need Python, one
+  is the video test that fails under load), run before the last three commits; the tests of the parts changed since then pass.
+- Backend, AI and security half: 2,223 tests, 2,215 pass, 7 skipped, 1 fails (`privateR2DependencyReachability`, known). It
+  ran before weak spots were wired into `ai/pipeline.ts`; no test covers that wiring yet.
+- Backend, other half: not finished; 2,043 passed and 2 failed (both need Python) when this was written.
+- **Still open:** a production build of this state; a compressed model in the built website; weak spots in the two other
+  server paths (`existingSource/change/service.ts`, `synthesis/universalExecution.ts`); the package lookup in all three server
+  paths (only Builder has it); the mission check. The test tables above this section are from the first pass.

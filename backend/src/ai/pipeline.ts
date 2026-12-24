@@ -230,6 +230,7 @@ import {
 } from './projectMemory.js';
 import { summarizeRepoForUpdates } from './repoSummarize.js';
 import { scanProjectFiles, redactCriticalSecrets } from './securityScan.js';
+import { newWeakSpots } from './weakSpots.js';
 import {
   pruneUnusedEmptyAssets,
   repairReferencedEmptyClassicAssets,
@@ -3842,6 +3843,11 @@ publicationReason:
       fixHints: [...staticPre.fixHints, ...qa.fixHints],
     };
   }
+  // Weak places this build brings in go to the same one repair pass as the reviewer's own remarks; they never block a ship.
+  const asRecord = (list: typeof nextFiles) => Object.fromEntries(list.map((file) => [file.path, file.content ?? '']));
+  const weakPlaces = () => newWeakSpots(asRecord(nextFiles), isUpdate ? asRecord(previousFiles) : {}).slice(0, 8);
+  const weak = weakPlaces();
+  if (weak.length) qa = { ...qa, issues: [...qa.issues, ...weak], fixHints: [...qa.fixHints, ...weak] };
   if (qa.inputTokens || qa.outputTokens) {
     usage = await getUsage(opts.userId);
   }
@@ -4074,6 +4080,8 @@ publicationReason:
       if (qa.inputTokens || qa.outputTokens) {
         usage = await getUsage(opts.userId);
       }
+      // What is still weak after the repair is told, not hidden.
+      qa = { ...qa, issues: [...qa.issues, ...weakPlaces()] };
       // Re-compile after fix pass
       executionState.currentWorkingSnapshot=nextFiles.map(file=>({...file}));
       await executionStore.save(executionState);

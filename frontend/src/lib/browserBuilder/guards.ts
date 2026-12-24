@@ -4,7 +4,7 @@
  */
 import type { BuildFiles } from './loop';
 import { wrongModelNames } from '../model3d/modelModule';
-import { newWeakSpots } from './weakSpots';
+import { newWeakSpots } from '../../../../backend/src/ai/weakSpots';
 
 /** The server's list is backend/src/security/secretRules.ts; secretSamples.json beside it holds both to the same samples. */
 const SECRETS = new RegExp('(?<![A-Za-z0-9_])(?:' + [

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { newWeakSpots, weakSpots } from './weakSpots';
+import { newWeakSpots, weakSpots } from '../../../../backend/src/ai/weakSpots';
 
 const keys = (name: string, body: string) => weakSpots(name, body).map((spot) => `${spot.key}:${spot.line}`);
 
