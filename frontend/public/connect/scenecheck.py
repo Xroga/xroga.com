@@ -4,7 +4,7 @@
 # Inside a script that builds the scene, after the last object is made:
 #   import runpy; runpy.run_path(r'...\scenecheck.py')['check'](only=None)     gives a dict; ['open'] counts what is to be put right
 # Every line that starts with CHECK is a measurement. What was not measured is said, never passed over.
-import bpy, json, math, os, sys, time
+import bpy, json, math, os, re, sys, time
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -12,7 +12,7 @@ from mathutils.bvhtree import BVHTree
 SHAPES = {'MESH', 'CURVE', 'SURFACE', 'FONT', 'META'}
 MOST_POLYGONS = 1500000
 # What is almost always a fault. The other lines are facts to read. A lamp may hang free on purpose: that is for the answer to say.
-OPEN = tuple('CHECK ' + kind for kind in ('LEANS', 'LOOSE', 'surface', 'picture file not found', 'no camera', 'no light', 'jump', 'below the ground',
+OPEN = tuple('CHECK ' + kind for kind in ('LEANS', 'LOOSE', 'SHORT', 'surface', 'picture file not found', 'no camera', 'no light', 'jump', 'below the ground',
                                           'comes apart', 'foot slides', 'bone changes', 'nothing moves', 'has keys', 'no visible shape'))
 
 
@@ -223,6 +223,29 @@ def swung(part, tol):
     return world.translation.length < 1e-6 and away > tol and world.to_quaternion().angle > math.radians(.5)
 
 
+def short_of(parts, touch, skip):
+    """A part that ends just before something all its likes reach: one leg of four that stops under the seat, although a rail still holds it."""
+    kind = {n: re.sub(r'[\W_\d]+', '', n).lower() for n in parts}
+    likes = {}
+    for n in parts:
+        likes.setdefault(kind[n], []).append(n)
+    found = []
+    for kin in likes.values():
+        if len(kin) < 3 or len(kin) > 60:
+            continue
+        for n in kin:
+            others = [k for k in kin if k != n]
+            for m in set.intersection(*(touch[k] for k in others)) - touch[n] - set(kin):
+                most = parts[n].size * 0.1
+                # a branch that misses one tuft of leaves and holds another is not short
+                if n in skip or m in skip or any(kind[t] == kind[m] for t in touch[n]) or box_gap(parts[n], parts[m]) > most:
+                    continue
+                d = gap(parts[n], parts[m], most)
+                if d and d[1] is not None:
+                    found.append((d, n, m, len(others)))
+    return sorted(found, key=lambda f: -f[0][0])
+
+
 def structure(parts, sight, say, facts):
     tol = sight.tol
     touch, near, groups = joined(parts, sight)
@@ -282,6 +305,11 @@ def structure(parts, sight, say, facts):
         say(f'CHECK and {len(told) - 12} more loose with smaller gaps')
     if loose and leaning:
         say(f'CHECK put the leaning parts right first: {names(leaning)}; then measure again, the rest may be joined by that')
+    short = short_of(parts, touch, set().union(*loose, leaning))
+    for (d, a, b), n, m, count in short[:10]:
+        move = b - a
+        say(f'CHECK SHORT: {n} ends {mm(d)} before {m}, which the other {count} like it reach; closed by ({move.x:+.4f}, {move.y:+.4f}, {move.z:+.4f}). Correct its length or place where it is worked out')
+    facts['short'] = [[n, m, d[0]] for d, n, m, _ in short]
     close = [(d[0], *sorted((n, m))) for (n, m), d in near.items() if sight.exact]
     for d, n, m in sorted(close)[:10]:
         say(f'CHECK almost touching: {n} and {m}, {mm(d)} apart')
