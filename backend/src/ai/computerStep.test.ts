@@ -588,3 +588,33 @@ test('a reply that arrives without its beginning is asked for again, never shown
   for (const whole of ['Use arr[0] and f(x) }.', 'The list is ["a","b"].', 'Done :]']) assert.deepEqual(readComputerStep(whole), { done: whole });
   assert.ok(readComputerStep('{"tool":"run","args":{"command":"dir"}}}'), 'one bracket too many is still clear');
 });
+
+test('the effort goes back down as soon as what failed works', () => {
+  const run = (result: string, command = 'python make.py') => ({ tool: 'run' as const, args: { command }, result });
+  const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'make a chair', computer: '{}', earlier: [] };
+  const open = (count: number) => JSON.stringify({ measured: `CHECK RESULT chair.blend: ${count ? `${count} open (0.2 s)` : 'nothing open'}`, exitCode: 0 });
+  const bad = '{"exitCode":1}', good = '{"exitCode":0}';
+  assert.equal(computerStepEffort({ ...base, turns: [run(open(7)), run(open(7)), run(open(8))] }), 'high');
+  assert.equal(computerStepEffort({ ...base, turns: [run(open(7)), run(open(7)), run(open(8)), run(open(2))] }), 'none');
+  assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad)] }), 'high');
+  assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad), run(good)] }), 'none');
+  // Something else that works does not settle it.
+  assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad), run(good, 'dir')] }), 'high');
+});
+
+test('a summary of the conversation is never shown as the answer, and the work goes on', async () => {
+  const { computerStepCorrection, readComputerStep: read, whyUnusable } = await import('./computerStep.js');
+  const lost = '2. Key Technical Concepts:\n   - Blender 5.3\n\n3. Files and Code Sections:\n   - mug.py\n\n4. Errors and fixes:\n   - none\n\n6. All user messages:\n   - "continue"\n\n7. Pending Tasks:\n   - the video\n\n9. Optional Next Step: go on';
+  assert.equal(read(lost), undefined);
+  assert.equal(whyUnusable(lost), 'summary');
+  assert.match(computerStepCorrection('stop', lost)!.content, /nobody asked/);
+  // An ordinary answer with numbered headings stays an answer.
+  assert.ok('done' in read('1. Problem Solving:\n - done\n2. Next: nothing')!);
+  assert.ok('done' in read(JSON.stringify({ done: lost, status: 'complete' }))!);
+});
+
+test('what earlier tasks taught reaches the model as advice', () => {
+  const step = { attempt: '11111111-1111-4111-8111-111111111111', request: 'make a table', computer: '{}', earlier: [], turns: [], learned: ['"a chair" was finished in 80 s.\nWhat worked: write chair.py'] };
+  const text = String(computerStepMessages(computerStepSchema.parse(step))[1]!.content);
+  assert.ok(text.includes('finished in 80 s') && text.includes('for your judgement'));
+});

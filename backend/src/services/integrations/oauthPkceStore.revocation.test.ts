@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { clearPkceSession, clearProviderToken, loadProviderToken, storePkceSession, storeProviderToken } from './oauthPkceStore.js';
-import { getUserPluginPermissionMode, setUserPluginPermissionMode } from './pluginPermissionPolicy.js';
+import { chosenPluginPermissionMode, getUserPluginPermissionMode, PolicyUnknown, setUserPluginPermissionMode } from './pluginPermissionPolicy.js';
 import { getSupabaseOAuthAccessToken } from './supabaseAuth.js';
 import { createTenantContext } from '../../security/tenantContext.js';
 const context=createTenantContext({userId:'11111111-1111-4111-8111-111111111111',via:'remote_getuser'});
@@ -76,6 +76,8 @@ test('shared OAuth requires authority, persists revocation and rejects path trav
     assert.equal(calls.length, 0);
     outage = true;
     assert.equal(await getUserPluginPermissionMode('owner', 'github'), 'always_ask');
+    // To act it stays closed; to show it, an unread choice is unknown and never "ask".
+    await assert.rejects(chosenPluginPermissionMode('owner'), PolicyUnknown);
     await assert.rejects(setUserPluginPermissionMode(context, 'full_access'), /could not be saved/);
     await assert.rejects(storePkceSession(context, 'supabase_oauth_pkce', session), /could not be saved/);
     await assert.rejects(clearProviderToken('owner', 'supabase_oauth'), /could not be recorded/);

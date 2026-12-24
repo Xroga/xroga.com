@@ -261,7 +261,12 @@ export async function loadProviderToken(
           ...(currentRefreshLease ? { refresh_lease_marker: currentRefreshLease } : {}) },
         credential_revision: data.credential_revision };
     }
-    requireLegacyCredentialMigrationWindow();
+    // A permission choice is no credential and is never sealed. Held to the credentials' window it could not be read in production
+    // at all, so after every restart each person's choice fell back to "ask" (found live 2026-12-24).
+    if (isPolicyProvider(provider)) {
+      if (data.user_id !== userId || data.provider !== provider || data.refresh_token || data.metadata?.type !== 'plugin_permission_policy'
+        || data.metadata.mode !== data.access_token) throw new Error('Invalid plugin permission preference.');
+    } else requireLegacyCredentialMigrationWindow();
     return {
       access_token: data.access_token.trim(),
       refresh_token: data.refresh_token,

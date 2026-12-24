@@ -4,7 +4,7 @@ import { computersTool, describeDevices, devices, overInternet, runOn, type Devi
 import { announce } from '../work/leases';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
 import { runTask, trimHistory, describeCall, type Reply, type ToolAnswer } from './agent';
-import { rememberRun } from './learned';
+import { learnedHints, rememberRun } from './learned';
 import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
 import { stayAwake } from './awake';
 import { beginGoal, dropTask, interruptedTask, stoppedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
@@ -216,9 +216,15 @@ export const computer = {
     // A computer added for internet access can be worked on from here, with nothing connected to this browser.
     return Boolean(state.folder) || (computer.paired() && await computer.check()) || (await devices(apiFetch)).some(device => device.online);
   },
-  /** Reads the saved choice, so it is the same on every visit. */
+  /** Reads the saved choice, so it is the same on every visit. It is asked for until it is known: never guessed, never replaced by "ask". */
   async loadMode() {
-    const saved = await xrogaConnect.permissionPolicy.get().catch(() => undefined);
+    let saved: Awaited<ReturnType<typeof xrogaConnect.permissionPolicy.get>> | undefined;
+    for (const wait of [0, 1_000, 3_000, 8_000, 20_000]) {
+      if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+      if (chosenMode) return;
+      saved = await xrogaConnect.permissionPolicy.get().catch(() => undefined);
+      if (saved) break;
+    }
     if (!saved) return;
     if (!chosenMode) change({ mode: modeOfApps(saved.mode) });
     if (state.connected) await helper('/mode', { mode: state.mode }).catch(() => change({ connected: false }));
@@ -289,6 +295,9 @@ export const computer = {
     let release = () => {};
     void globalThis.navigator?.locks?.request(TASK_LOCK, { mode: 'shared' }, () => new Promise<void>(done => { release = done; }));
     const awake = stayAwake();
+    // Read once, so the text sent with every step of this task stays the same and is not paid for again.
+    let learned: string[] = [];
+    try { learned = learnedHints(saved?.request ?? request); } catch { /* storage may be unavailable */ }
     // While a task runs, the helper is asked every 10 seconds which mode it holds, and told again if it restarted and fell back to "ask".
     const keepMode = state.connected ? setInterval(() => void computer.check(), 10_000) : undefined;
     try {
@@ -296,7 +305,7 @@ export const computer = {
         resume: saved?.turns,
         sketch: sketchPicture,
         keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, runId, turns: trimHistory(turns) }); },
-        step: async (turns, stepSignal, picture, clock) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...stopped, ...builtNote(link.buildId, builds)], earlier), turns, picture, ...(clock ? { clock } : {}), ...(given ? { attached: given } : {}), ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
+        step: async (turns, stepSignal, picture, clock) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...stopped, ...builtNote(link.buildId, builds)], earlier), turns, picture, ...(clock ? { clock } : {}), ...(given ? { attached: given } : {}), ...(about ? { about } : {}), ...(learned.length ? { learned } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
           : name === 'app'
@@ -349,7 +358,7 @@ export const computer = {
           if (reply.status === 'complete') { markDone(line); setRemaining([]); }
           else if (reply.status === 'partial' || reply.status === 'blocked') { forgetRoutine(request); setRemaining(reply.remaining ?? []); markBlocked(line); }
         },
-        learn: turns => { try { rememberRun(request, turns); if (state.connected) saveRoutine(request, turns); } catch { /* storage may be unavailable */ } },
+        learn: (turns, took, said) => { try { rememberRun(saved?.request ?? request, turns, took); if (said && state.connected) saveRoutine(request, turns); } catch { /* storage may be unavailable */ } },
       }, signal);
       dropTask(saved?.request ?? request);
       return answer;

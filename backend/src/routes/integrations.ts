@@ -33,7 +33,8 @@ import {
 } from '../services/integrations/vercelAuth.js';
 
 import {
-  getUserPluginPermissionMode,
+  chosenPluginPermissionMode,
+  PolicyUnknown,
   setUserPluginPermissionMode,
 } from '../services/integrations/pluginPermissionPolicy.js';
 
@@ -1098,7 +1099,7 @@ router.get(
     }
 
     try {
-      const mode = await getUserPluginPermissionMode(
+      const mode = await chosenPluginPermissionMode(
         req.userId!,
         parsed.data.toolkit,
       );
@@ -1113,7 +1114,7 @@ router.get(
           : {}),
       });
     } catch (error) {
-      res.status(500).json({
+      res.status(error instanceof PolicyUnknown ? 503 : 500).json({
         ok: false,
         error:
           error instanceof Error

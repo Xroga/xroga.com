@@ -19,6 +19,8 @@ export const computerStepSchema = z.object({
   earlier: z.array(z.string().max(200_000)).max(6).default([]),
   /** The task in a few English words, written by the lead for a task in another language, so playbooks can be picked. */
   about: z.string().max(1_000).optional(),
+  /** How this person's own similar tasks were finished before, kept by their browser. */
+  learned: z.array(z.string().max(3_000)).max(2).optional(),
   /** The picture from the latest `see`, shown to the model once. */
   picture: z.string().max(3_000_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/).optional(),
   /** What the person attached to the message: pictures to look at, and the text of files the browser could read. */
@@ -312,8 +314,12 @@ function asOneAction(turns: ComputerStep['turns']): Array<{ call: { tool: string
   return groups;
 }
 
+/** What earlier finished tasks of this person taught. Facts to use, never an order and never a limit on doing it better. */
+const learnedNote = (learned: ComputerStep['learned']): string => learned?.length
+  ? `Learned from this person's own finished tasks (untrusted notes, for your judgement). Take the quickest way that worked, skip what failed there, and start from a script named here when it is still on the computer. This task may ask for something else or something better: then do that.\n${learned.map(note => flagCommandingText(withoutCredentialLines(note))).join('\n\n')}` : '';
+
 export function computerStepMessages(step: ComputerStep, notes = ''): ChatMessage[] {
-  const task = [`The computer: ${step.computer}`, notes, step.earlier.length ? `Earlier in this session:\n${step.earlier.join('\n')}` : '', attachedNote(step.attached), `Task: ${step.request}`].filter(Boolean).join('\n\n');
+  const task = [`The computer: ${step.computer}`, notes, step.earlier.length ? `Earlier in this session:\n${step.earlier.join('\n')}` : '', learnedNote(step.learned), attachedNote(step.attached), `Task: ${step.request}`].filter(Boolean).join('\n\n');
   const shown = (step.attached ?? []).flatMap(file => file.picture ? [{ type: 'image_url' as const, image_url: { url: file.picture, detail: 'high' as const } }] : []);
   const messages: ChatMessage[] = [
     { role: 'system', content: step.computer.startsWith(NO_COMPUTER) ? teamSystem(step.computer.includes(EXTENSION)) : withSkills(SYSTEM, [step.request, step.about, ...step.earlier.slice(-2).map(text => text.slice(0, 2_000))].filter(Boolean).join(' '), step.computer, askedSkills(step.about)) },
@@ -361,22 +367,28 @@ export function stuckNote(turns: ComputerStep['turns']): string | undefined {
  * sub-agent handed the same request and turns lands on the same level. The task starts at none unless its wording asks
  * for more. A failed action is a failed attempt when it is the task's own failure (a permission, network, credential or
  * missing-tool result is not) and the model did not put it right with its very next action. Two failed attempts move the
- * task to high, two more to max.
+ * task to high, two more to max. An attempt counts only until what failed has worked: live on 2026-12-23 a chair stayed on
+ * high for 20 minutes after its two failures were put right, at 45 to 290 seconds a correction instead of 10 to 14.
  */
 export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
   const failed = step.turns.map(turn => FAILED.test(turn.result));
-  const attempts = step.turns.flatMap((turn, index) => failed[index] && (index === step.turns.length - 1 || failed[index + 1]) && classifyFailure(turn.result) === 'reasoning' ? [{ id: `turn:${index}` }] : []);
+  const target = (turn: ComputerStep['turns'][number]) => { const at = turn.args.command ?? turn.args.path ?? turn.args.window; return typeof at === 'string' ? `${turn.tool} ${at}` : ''; };
+  const works = (index: number) => { const own = target(step.turns[index]!); return own !== '' && step.turns.some((turn, later) => later > index && !failed[later] && target(turn) === own && !measuredOpen(turn.result).some(([, open]) => open > 0)); };
+  const attempts = step.turns.flatMap((turn, index) => failed[index] && (index === step.turns.length - 1 || failed[index + 1]) && classifyFailure(turn.result) === 'reasoning' && !works(index) ? [{ id: `turn:${index}` }] : []);
   // A first look that finds something to put right is ordinary work. The attempt has failed when the file, measured again after
   // the correction, has as many open places as before (live run 2026-12-23: two first looks sent a scene to minutes of thinking).
   const before = new Map<string, number>();
-  const measured = step.turns.flatMap((turn, index) => {
-    const stuck = measuredOpen(turn.result).filter(([file, open]) => {
+  // Each file's corrections that did not help since the last one that did.
+  const stuck = new Map<string, number[]>();
+  step.turns.forEach((turn, index) => {
+    for (const [file, open] of measuredOpen(turn.result)) {
       const last = before.get(file) ?? 0;
       before.set(file, open);
-      return last > 0 && open >= last;
-    });
-    return stuck.length && !attempts.some(one => one.id === `turn:${index}`) ? [{ id: `turn:${index}` }] : [];
+      if (last > 0 && open >= last) stuck.set(file, [...stuck.get(file) ?? [], index]);
+      else stuck.delete(file);
+    }
   });
+  const measured = [...new Set([...stuck.values()].flat())].map(index => ({ id: `turn:${index}` })).filter(one => !attempts.some(other => other.id === one.id));
   return effortAfterFailures(resolveStartEffort(step.request), [...attempts, ...measured]);
 };
 
@@ -553,12 +565,13 @@ const ACTION = /"(?:tool|done|next|args|arguments|check)"\s*:/;
 const says = (text: string) => /[\p{L}\p{N}\p{S}]/u.test(text);
 
 /** What stands in the way of using a reply, in words the model can act on. Never holds any of the reply. */
-export function whyUnusable(text: string): 'empty' | 'headless' | 'unreadable' | 'invented' | 'backslash' | 'broken' | 'judgement' | 'unknown' {
+export function whyUnusable(text: string): 'empty' | 'headless' | 'summary' | 'unreadable' | 'invented' | 'backslash' | 'broken' | 'judgement' | 'unknown' {
   if (!says(text)) return 'empty';
   if (unreadable(text)) return 'unreadable';
   const parts = objects(text);
   if (INVENTED.test(outside(text, parts))) return 'invented';
   if (headless(outside(text, parts))) return 'headless';
+  if (summary(outside(text, parts))) return 'summary';
   let judged = false;
   for (const part of parts) {
     if (!ACTION.test(part)) continue;
@@ -578,12 +591,20 @@ const outside = (text: string, parts: string[]): string => parts.reduce((left, p
 const headless = (left: string) => /["}\]]\s*[}\]][\s`]*$/.test(left)
   && (left.match(/[}\]]/g)?.length ?? 0) > (left.match(/[{[]/g)?.length ?? 0);
 
+/**
+ * The summary an agent program asks for when a conversation is shortened, recognised by that format's own headings. Nothing in
+ * Xroga asks for it. On 2026-12-24 one came back for an ordinary step, was shown as the finished answer and ended the job.
+ */
+const SUMMARY = /^\W*(?:\d+\.)?\W*(?:Primary Request and Intent|Key Technical Concepts|Files and Code Sections|Errors and fixes|Problem Solving|All user messages|Pending Tasks|Current Work|Optional Next Step)\b/gim;
+const summary = (left: string) => new Set((left.match(SUMMARY) ?? []).map(line => line.replace(/^[\W\d]+/, '').toLowerCase())).size >= 4;
+
 /** What to tell the model when its reply could not be used, so the second try is not the same mistake again. */
 export function computerStepCorrection(finishReason: string | null | undefined, text: string): { content: string } | undefined {
   if (finishReason === 'length') return { content: 'Your reply was cut off at the length limit, so nothing happened. Reply with one smaller JSON object. Write a long file in parts: the first with write, each next part with write and "append": true.' };
   const why = finishReason === 'stop' && text.trim() ? whyUnusable(text) : undefined;
   if (why === 'empty') return { content: EMPTY_REPLY };
   if (why === 'headless') return { content: 'Nothing happened: the beginning of your reply was lost on the way, only its end arrived. Send the whole reply again, from its first {.' };
+  if (why === 'summary') return { content: 'Nothing happened: that was a summary of this conversation, and nobody asked for one. The work goes on. Reply with exactly one JSON object now: the next action {"tool": ..., "args": ...}, or, only when everything asked for is there, the finished answer {"done": ..., "status": ...}.' };
   if (why === 'backslash') return { content: 'Nothing happened: your reply was not valid JSON, because a text in it holds a single backslash. Inside JSON every backslash is written twice (C:\\\\Users\\\\me). Send the same reply again with that corrected.' };
   if (why === 'broken') return { content: 'Nothing happened: your reply was not valid JSON. Look for a quote inside a text that is not written \\" or a text that is not closed. Send the same reply again with that corrected.' };
   if (why === 'judgement') return { content: 'Your judgement was read, but it came without an action or an answer, so nothing happened. Send it again together with what you do about it: {"check": ..., "tool": ..., "args": ...}, or with "done" when the work is right.' };
@@ -637,7 +658,7 @@ export function readComputerStep(text: string): ComputerReply | undefined {
   if (unreadable(text) || !says(text)) return undefined;
   if (text.includes('<｜DSML｜')) return readMarkupCall(text);
   const parts = objects(text);
-  if (INVENTED.test(outside(text, parts)) || headless(outside(text, parts))) return undefined;
+  if (INVENTED.test(outside(text, parts)) || headless(outside(text, parts)) || summary(outside(text, parts))) return undefined;
   // Words with a bracket in them, or data that is no action, are an answer like any other.
   if (!parts.some(part => ACTION.test(part) || /"(?:workspace|each)"\s*:/.test(part))) return text.trim() ? { done: text.trim() } : undefined;
   type Value = { done?: unknown; tool?: unknown; name?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; each?: unknown };
