@@ -1,4 +1,5 @@
 import type { XrogaConnectSearchResult, XrogaConnectTool } from './composioClient.js';
+import { xrogaBrandedText } from './composioNamespace.js';
 
 /** Provider-authored hints are data, never an expansion of the approved tool set. */
 export function boundedComposioGuidance(
@@ -17,15 +18,15 @@ export function boundedComposioGuidance(
   const allowed = new Set(availableTools.map((tool) => tool.slug));
   const skill = discovery.skill;
   if (!skill) {
-    return { executionGuidance: discovery.guidance?.slice(0, 2_000) ?? '', skill: null };
+    return { executionGuidance: xrogaBrandedText(discovery.guidance ?? '').slice(0, 2_000), skill: null };
   }
   const boundedLines = (lines: string[]) => lines.slice(0, 6).map((line) =>
-    line.slice(0, 400).replace(/\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+\b/g, (slug) =>
+    xrogaBrandedText(line).slice(0, 400).replace(/\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+\b/g, (slug) =>
       allowed.has(slug) ? slug : '[unavailable tool]',
     ),
   );
   return {
-    executionGuidance: discovery.guidance?.slice(0, 2_000) ?? '',
+    executionGuidance: xrogaBrandedText(discovery.guidance ?? '').slice(0, 2_000),
     skill: {
       primaryToolSlugs: skill.primaryToolSlugs.filter((slug) => allowed.has(slug)).slice(0, 12),
       relatedToolSlugs: skill.relatedToolSlugs.filter((slug) => allowed.has(slug)).slice(0, 12),

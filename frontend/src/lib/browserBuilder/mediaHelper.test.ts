@@ -53,10 +53,16 @@ test('a paid job is ordered once across reloads, and its first ending stands', a
   await assert.rejects(page().run('film', { a: 2 }), /already ordered with other input/);
   status = 'working';
   const jobs = page(), going = jobs.run('two', {});
-  await new Promise((done) => setTimeout(done, 10));
+  while (jobs.get('two')?.status !== 'working') await new Promise((done) => setTimeout(done, 1));
   await jobs.stop('two');
   status = 'done';
   assert.deepEqual([(await going).status, stops], ['stopped', ['job-9']]);
+  // Stop pressed in the same moment as the order: it never goes out, so it is never paid.
+  const early = jobs.run('three', {}), ordered = orders.length;
+  assert.equal(await jobs.stop('three'), true);
+  assert.deepEqual([(await early).status, orders.length], ['stopped', ordered]);
+  assert.equal((await page().run('three', {})).status, 'stopped', 'and stays stopped after a reload');
+  assert.equal(orders.length, ordered);
 });
 
 test('an order whose answer was lost is unknown and not ordered again', async () => {

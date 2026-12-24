@@ -58,6 +58,10 @@ in the table.
 | Thorough research ended with its first round | What is still missing is looked up once more; retracted papers are marked | 63, 64, 65 |
 | EPUB, OpenDocument, RTF and Word notes were not read | They are, and the picture of the page a question points at is shown to the model | 65, 66 |
 | A picture an app made lost its settings | `withRecipe` saves them inside the PNG and `readRecipe` gives them back | 78 |
+| "efﬁcient" set with a joined letter, or a word with a hidden hyphen, was not found in a PDF | It is | 66 |
+| A table cell that wrapped onto a second line ended the table | It is put back into its row when its words show that it goes on; a list in a column stays a list | 66 |
+| A step lying unconnected beside a drawn flow would have run, and really sent or paid | The drawing is refused and the step named | 73 |
+| Built apps that send webhooks followed redirects and trusted an address checked earlier | The Builder is told to check the address when sending, follow no redirect, and never repeat a passing failure for a key | 69, 79 |
 
 Studied and left out, on purpose: 69 wants a separate check of every result against the request (RFC 0090), and 72 has one too. The
 Builder had such a step until `f02fb2490`, where the owner's rule for speed removed it ("drop second passes"). Its server
@@ -84,6 +88,11 @@ engine, inspector, lint store. 71 flow executor, batches, error handling. 72 cod
 remediation, start nodes. 73 waiting nodes, ignored branches and loop limits, in part. 74 steering, repeat guard, stall watch, standing instructions, digest.
 75 transactions, cache policies. 76 retries and re-execution. 77 trigger rules in full. 78 caching, input validation, loops, job records, saved
 recipes. 79 input validation in full; of the orchestrator the outline only. 80 first-block cache, components manager in part, outline of modular pipelines.
+
+Read after that: 66 title levels, joining of cell lines and the question it asks about rows cut by a page (a model call per table, not taken).
+69 the binding rules of RFCs 0041, 0053, 0054, 0058, 0061, 0063, 0084, 0093, 0111 and 0115. 73 the three validation files in full. 79 webhook sender and the main part of the
+prediction states. 80 block choice and the start of the offload hook; the list of its picture functions. The models themselves in 66 and 80 were not read:
+they need a graphics card and Xroga runs none.
 
 ## Outcome per repository
 

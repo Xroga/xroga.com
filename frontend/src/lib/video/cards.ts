@@ -1,5 +1,5 @@
 /** What a message lists for its attachments, kept beside them rather than inside the request. */
-export interface AttachmentCard { name: string; type: string; videoId?: string; thumbnail?: string; seconds?: number; repeated?: boolean }
+export interface AttachmentCard { name: string; type: string; videoId?: string; pictureId?: string; thumbnail?: string; seconds?: number; repeated?: boolean }
 
 const cards = new WeakMap<object, AttachmentCard[]>();
 export const showCards = (attachment: object, list: AttachmentCard[]) => { cards.set(attachment, list); };

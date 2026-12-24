@@ -1,9 +1,9 @@
 'use client';
 
 import { builds } from '@/lib/browserBuilder/runner';
-import { isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
+import { isAudioFile, isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
 import { pastedTextFile } from '@/lib/pastedText';
-import { followUpVideoAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
+import { followUpVideoAttachments, pictureAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
 import ComputerCard from './ComputerCard';
 import ModeMenu, { ComputerButton } from './ModeMenu';
 import { computer } from '@/lib/computer/store';
@@ -322,16 +322,19 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     let attachments: ChatAttachment[] | undefined;
     const uploadable = files.filter(isChatAttachment);
     // Videos added now, or the earlier videos this follow-up is about.
-    const earlierVideos = [...new Set(messages.flatMap(message => message.attachedFiles?.flatMap(file => file.videoId ? [file.videoId] : []) ?? []))];
+    const earlierFiles = messages.flatMap(message => [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])]);
+    const earlierVideos = [...new Set(earlierFiles.flatMap(file => file.videoId ? [file.videoId] : []))];
+    const earlierPictures = [...new Set(earlierFiles.flatMap(file => file.pictureId ? [file.pictureId] : []))];
     const newVideos = videoIds.flatMap(id => videoSession.find(id) ?? []);
-    if (uploadable.length > 0 || newVideos.length > 0 || earlierVideos.length > 0) {
+    if (uploadable.length > 0 || newVideos.length > 0 || earlierVideos.length > 0 || earlierPictures.length > 0) {
       setUploading(true);
       try {
         const own = uploadable.length ? await readyToSend(uploadable, text) : [];
         const video = newVideos.length
-          ? await videoAttachments(newVideos, own.length, text)
+          ? await videoAttachments(newVideos, own.length + (uploadable.some(file => file.type.startsWith('image/')) ? 1 : 0), text)
           : await followUpVideoAttachments(earlierVideos, text);
-        const all = [...video, ...own].slice(0, MAX_CHAT_ATTACHMENTS);
+        const pictures = own.length >= MAX_CHAT_ATTACHMENTS ? [] : await pictureAttachments(uploadable, own, earlierPictures, text, video.length > 0);
+        const all = [...video, ...pictures, ...own].slice(0, MAX_CHAT_ATTACHMENTS);
         if (all.reduce((size, attachment) => size + attachment.url.length, 0) > 21_000_000) {
           throw new Error('These files are too large to send together. Send fewer or smaller files.');
         }
@@ -351,7 +354,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     const promptText =
       text ||
       (hasAttach
-        ? newVideos.length ? 'Study the attached video and describe what happens, with times.'
+        ? newVideos.length ? newVideos.every(entry => isAudioFile(entry.file)) ? 'Summarise what is said in the attached recording, with times.' : 'Study the attached video and describe what happens, with times.'
           : (await import('@/lib/parseImageContent')).defaultAttachmentPrompt('', uploadable)
         : undefined);
 
@@ -417,9 +420,9 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
       return;
     }
     const incoming = Array.from(list).filter(isChatAttachment);
-    const videos = [...list].filter(isVideoFile);
+    const videos = [...list].filter(file => isVideoFile(file) || isAudioFile(file));
     if (!incoming.length && !videos.length) {
-      toast.error('Supported: images, videos, PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), CSV, JSON, text, source code and ZIP');
+      toast.error('Supported: images, videos, sound recordings, PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), CSV, JSON, text, source code and ZIP');
       return;
     }
     triggerComposerSignal(1800);
@@ -823,7 +826,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
             <input
               ref={fileRef}
               type="file"
-              accept="image/*,video/*,.mp4,.mov,.webm,.pdf,.txt,.md,.csv,.tsv,.json,.jsonl,.docx,.xlsx,.pptx,.odt,.odp,.ods,.epub,.rtf,.zip,.log,.ts,.tsx,.js,.jsx,.mjs,.cjs,.vue,.svelte,.html,.css,.scss,.py,.ipynb,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.cc,.cpp,.h,.hpp,.cs,.dart,.lua,.r,.scala,.sql,.sh,.ps1,.yaml,.yml,.toml,.ini,.xml,.graphql,.proto,.tf,.sol,application/zip,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept="image/*,video/*,audio/*,.mp4,.mov,.webm,.pdf,.txt,.md,.csv,.tsv,.json,.jsonl,.docx,.xlsx,.pptx,.odt,.odp,.ods,.epub,.rtf,.zip,.glb,.gltf,.stl,.obj,.log,.ts,.tsx,.js,.jsx,.mjs,.cjs,.vue,.svelte,.html,.css,.scss,.py,.ipynb,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.cc,.cpp,.h,.hpp,.cs,.dart,.lua,.r,.scala,.sql,.sh,.ps1,.yaml,.yml,.toml,.ini,.xml,.graphql,.proto,.tf,.sol,application/zip,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               multiple
               className="hidden"
               onChange={(e) => addFiles(e.target.files)}

@@ -110,7 +110,7 @@ const isList = (value: unknown) => Array.isArray(value) && value.every(item => B
 const isRecord = (value: unknown) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 /** Everything else a message was saved with. Whatever is left off this list disappears on the next reload. */
 const ALSO_SAVED: Array<[keyof ChatMessage, (value: unknown) => boolean]> = [
-  ['attachedFiles', isList], ['modelReceiptId', isText], ['buildStopped', value => value === true], ['stoppedRunId', isText],
+  ['attachedFiles', isList], ['madeFiles', isList], ['modelReceiptId', isText], ['buildStopped', value => value === true], ['stoppedRunId', isText],
   ['stoppedTodos', isList], ['stoppedPhase', value => typeof value === 'number'], ['stoppedActivityLog', isList],
   ['originalBuildPrompt', isText], ['githubRepoName', isText],
   ['capacityUnavailable', value => isRecord(value) && isText((value as { prompt?: unknown }).prompt)],

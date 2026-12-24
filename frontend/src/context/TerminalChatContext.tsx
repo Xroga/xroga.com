@@ -24,6 +24,8 @@ import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
 import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
+import { PICTURE_INDEX_NAME } from '@/lib/video/pictures';
+import type { MadeCard } from '@/lib/video/made';
 import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, buildPlan, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
@@ -502,6 +504,8 @@ export interface ChatMessage {
   buildNote?: { id: string; text: string };
   /** Names and kinds of the files sent with this message, shown above it. File contents are not kept. */
   attachedFiles?: AttachmentCard[];
+  /** Files made on this device for this answer. Their content stays in the browser tab. */
+  madeFiles?: MadeCard[];
   agent?: string;
   createdAt?: number;
   featureOutput?: unknown;
@@ -3335,7 +3339,7 @@ if (
               kind: needsCurrentSources || semanticPlan.goalContract.requiredCapabilities.includes('research.public-web')
                 ? 'source-backed' : 'standard',
             });
-            const looksAtVideo = Boolean(attachments?.some(file => file.name === VIDEO_INDEX_NAME));
+            const looksAtVideo = Boolean(attachments?.some(file => file.name === VIDEO_INDEX_NAME || file.name === PICTURE_INDEX_NAME));
             const handlers = { signal: controller.signal, onProgress: (frame: Record<string, unknown>) => pushTerminalEvent('progress', frame),
               // The answer appears while it is written; the checked reply below replaces it.
               onPartial: (text: string, written?: boolean) => {
@@ -3375,10 +3379,13 @@ if (
             // Only the reply's own picture field, never its text, decides which picture addresses may load.
             rememberPictures((firstResult as { pictureUrls?: unknown }).pictureUrls);
             // An answer about a video may ask to look closer; the same request goes again with those pictures.
-            const result = !looksAtVideo ? firstResult : await import('@/lib/video/workspace').then(({ lookCloser, combinedEvidence }) =>
+            const result = !looksAtVideo ? firstResult : await import('@/lib/video/workspace').then(({ lookCloser, combinedEvidence, makeFiles }) =>
               continueInspection(firstResult, {
                 signal: controller.signal,
                 look: requests => lookCloser(requests, controller.signal),
+                make: edits => makeFiles(edits, text => {
+                  if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text);
+                }, controller.signal),
                 ask: ({ note, attachments: closer }) => {
                   sentAttachments = combinedEvidence(note, closer, attachments ?? []);
                   return askForAnswer();
@@ -3420,6 +3427,7 @@ if (
                       content: enhanced.content,
                       featureOutput: enhanced.output,
                       agent: 'Xroga AI Brain',
+                      ...((result as { madeFiles?: MadeCard[] }).madeFiles?.length ? { madeFiles: (result as { madeFiles?: MadeCard[] }).madeFiles } : {}),
                       // A follow-up that rewrites or translates keeps the numbered sources of the answer it repeats.
                       webSources: result.webSources?.length ? result.webSources : earlierSources(current, assistantId, enhanced.content),
                       pictureUrls: savedPictures([...((firstResult as { pictureUrls?: string[] }).pictureUrls ?? []), ...((result as { pictureUrls?: string[] }).pictureUrls ?? []).filter((url) => !(firstResult as { pictureUrls?: string[] }).pictureUrls?.includes(url))]),

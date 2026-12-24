@@ -1,4 +1,5 @@
 import { readerPlaceRule } from '../ai/readerContext.js';
+import { customApiPlannerNote } from '../services/integrations/customApi.js';
 import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
 import { publicWorkspaceResearchAnswer } from '../ai/researchAnswer.js';
 import {readModelResult} from '../services/integrations/modelResult.js';
@@ -79,9 +80,11 @@ import {
 
 import {
   splitExplicitBusinessWorkflow,
+  plannedWorkflowSteps,
 } from '../services/integrations/businessWorkflow.js';
 
 import { connectionCardMarkdown } from '../services/integrations/businessConnectionUi.js';
+import { xrogaBrandedText } from '../services/integrations/composioNamespace.js';
 
 import {
   createBusinessWorkflowRun,
@@ -222,6 +225,8 @@ function toolUiLink(
 function displayToolkitName(
   toolkit: string,
 ): string {
+  // The person's own custom API (RFC-004): its id means nothing to a reader.
+  if (/^customapi_\d{10}$/.test(toolkit)) return 'your own connected API';
   return toolkit
     .split(
       /[_-]/g,
@@ -335,11 +340,12 @@ function businessRuntimeFailure(
       }
     )?.code;
 
-  const message =
+  // Users see Xroga Connect, never the provider behind it, even in a raw code.
+  const message = xrogaBrandedText(
     error instanceof
     Error
       ? error.message
-      : fallbackMessage;
+      : fallbackMessage);
 
   const upstreamStatus =
     (
@@ -527,7 +533,11 @@ router.post(
       res.once('close', onGone);
       const tenant = requireTenantContext(req.tenantContext);
       // The person's saved notes are read while the plan is prepared; a failure simply leaves them out.
-      const savedNotes = await loadMemoryBlock(tenant, 'chat', message);
+      // The names of the person's own connected APIs (RFC-004) are read at the same time, so the planner knows them; no added wait.
+      const [savedNotes, customApis] = await Promise.all([
+        loadMemoryBlock(tenant, 'chat', message),
+        customApiPlannerNote(tenant).catch(() => ''),
+      ]);
       trace.mark('handler');
       const plan =
         await trace.run(() => planSemanticRequest(
@@ -536,6 +546,7 @@ router.post(
             signal: gone.signal,
             tenantContext: tenant,
             savedNotes,
+            customApis,
 
             message,
 
@@ -820,7 +831,7 @@ router.post(
           capability === 'business.read' ||
           capability === 'conversation.respond',
         )
-        ? splitExplicitBusinessWorkflow(message)
+        ? plannedWorkflowSteps(message, semanticGoal.data.appSteps) ?? splitExplicitBusinessWorkflow(message)
         : null;
 
       if (explicitWorkflow) {
@@ -933,6 +944,7 @@ router.post(
                 useCase:
                   message
                     .trim(),
+                ...(semanticGoal.data.appSearch ? { appSearch: semanticGoal.data.appSearch } : {}),
               },
             );
         } catch (error) {
@@ -1280,6 +1292,7 @@ router.post(
                 useCase:
                   message
                     .trim(),
+                ...(semanticGoal.data.appSearch ? { appSearch: semanticGoal.data.appSearch } : {}),
               },
             );
         } catch (error) {

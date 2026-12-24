@@ -5,6 +5,7 @@
  */
 import type { DataResult, DataTable } from './dataEngine.js';
 import type { DataSession } from './dataFiles.js';
+import { coverPersonal, personalColumns } from './personalData.js';
 
 /** Every place a build is saved or published accepts files up to 400,000 characters. */
 const MOST_CHARS = 390_000;
@@ -35,10 +36,14 @@ export async function builderTables(session: DataSession, secret: (text: string)
   for (const [index, table] of session.tables.entries()) {
     const name = moduleName(table, index), file = `${name}.js`;
     const rows = await session.rows(table.name, MOST_CHARS * 4).catch(() => undefined);
-    const code = rows && tableCode(table, rows);
+    // An app that is published is open to everyone, so a card or identity number never goes into it whole.
+    const personal = rows ? personalColumns(table.columns.map((column) => column.name), rows) : [], covered = personal.filter((item) => item.grave);
+    const code = rows && tableCode(table, coverPersonal(rows, personal) as DataResult['rows']);
+    const said = (list: typeof personal) => list.map((item) => `${item.name} (${item.what})`).join(', ');
+    const care = !personal.length ? '' : ` ${table.file} holds personal data: ${said(personal)}.${covered.length ? ` In the rows of the app ${said(covered)} ${covered.length === 1 ? 'shows' : 'show'} only the last four characters, because anyone who can open the published app could read them; say so in your answer.` : ''} Show only what the request needs of it, and in your answer say plainly which of these columns become readable by anyone with the published app, and that a sign-in with a database is the way to keep them private.`;
     if (code && secret(code)) continue;
     out.push(code && code.length <= MOST_CHARS
-      ? { name, file, code, note: `All ${table.rows} rows of ${table.file}${table.sheet ? ` (sheet ${table.sheet})` : ''} are ready for the app. In a module: import { rows, columns } from './${name}.js' (the path from the file that imports it). In a plain page: <script src="${file}"></script> before your script, then window.xrogaTables["${name.slice(12)}"].rows. rows is a list of objects with the column names described (dates are text as YYYY-MM-DD, empty is null). Calculate every figure in the app from rows. Never type rows or totals by hand, and do not write that file: it is added for you.` }
+      ? { name, file, code, note: `All ${table.rows} rows of ${table.file}${table.sheet ? ` (sheet ${table.sheet})` : ''} are ready for the app. In a module: import { rows, columns } from './${name}.js' (the path from the file that imports it). In a plain page: <script src="${file}"></script> before your script, then window.xrogaTables["${name.slice(12)}"].rows. rows is a list of objects with the column names described (dates are text as YYYY-MM-DD, empty is null). Calculate every figure in the app from rows. Never type rows or totals by hand, and do not write that file: it is added for you.${care}` }
       : { name, file, note: `${table.file} has ${table.rows} rows, too many to carry inside the app. Never ship only the rows shown as if they were all. Build the app so the person opens the file in it (a file button and drag and drop, reading the CSV with xroga-data), and say so.` });
   }
   if (out.some((table) => table.code)) out[0]!.note += '\nThe rows become part of the app, so in your answer say that anyone who can open the published app can read them.';

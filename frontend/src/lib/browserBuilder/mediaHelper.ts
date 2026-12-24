@@ -144,7 +144,7 @@ async function makeAll(steps, options) {
  * again. An order whose answer was lost is "unknown", never ordered twice on its own: jobs.forget(id) allows a new one.
  */
 function createJobs(service, options) {
-  var o = options || {}, prefix = 'job:' + (o.name || 'media') + ':', kept = o.storage || (typeof localStorage === 'undefined' ? null : localStorage), memory = {}, going = {};
+  var o = options || {}, prefix = 'job:' + (o.name || 'media') + ':', kept = o.storage || (typeof localStorage === 'undefined' ? null : localStorage), memory = {}, going = {}, halted = {};
   var read = function (id) { var text = kept ? kept.getItem(prefix + id) : memory[id]; return text ? JSON.parse(text) : null; };
   var write = function (job) { var text = JSON.stringify(job); if (kept) kept.setItem(prefix + job.id, text); else memory[job.id] = text; if (o.onChange) o.onChange(JSON.parse(text)); return job; };
   var OVER = { done: 1, failed: 1, stopped: 1 };
@@ -181,6 +181,8 @@ function createJobs(service, options) {
         if (job && job.status === 'ordering') job = write(Object.assign(job, { status: 'unknown', error: 'The order was sent and its answer was lost. Look at the service before ordering again.' }));
         if (job && job.status !== 'working') return job;
         if (!job) {
+          // Stopped before the order went out: nothing is ordered, so nothing is paid.
+          if (halted[id]) return write({ id: id, asked: asked, status: 'stopped', progress: 0, started: Date.now(), ended: Date.now() });
           write({ id: id, asked: asked, status: 'ordering', progress: 0, started: Date.now() });
           var given;
           try { given = await service.start({ input: input, key: id + '-' + asked.slice(0, 16) }); }
@@ -194,7 +196,7 @@ function createJobs(service, options) {
           write(Object.assign(job, { status: 'working', job: given }));
         }
         return follow(id);
-      })().finally(function () { delete going[id]; });
+      })().finally(function () { delete going[id]; delete halted[id]; });
     },
     /** What the service says on its own, by a webhook or a stream, in the form look gives. The first ending stands, and progress never goes back. */
     heard: function (id, seen) {
@@ -205,7 +207,7 @@ function createJobs(service, options) {
       else if (seen.progress > job.progress) write(Object.assign(job, { progress: seen.progress }));
       return true;
     },
-    stop: async function (id) { var job = read(id); if (!job || OVER[job.status]) return false; end(id, 'stopped'); if (job.job !== undefined && service.stop) await service.stop({ job: job.job, id: id }); return true; },
+    stop: async function (id) { var job = read(id); if (!job && going[id]) { halted[id] = true; return true; } if (!job || OVER[job.status]) return false; end(id, 'stopped'); if (job.job !== undefined && service.stop) await service.stop({ job: job.job, id: id }); return true; },
     forget: function (id) { if (kept) kept.removeItem(prefix + id); else delete memory[id]; }
   };
 }

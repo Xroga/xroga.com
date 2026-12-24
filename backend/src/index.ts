@@ -188,6 +188,8 @@ app.use('/api/browser/local/documents', (req, res, next) => {
   // The device token is verified BEFORE the large body is read, so an unauthenticated caller cannot make the server parse 36 MB.
   return documentsAuth(req, res, (error?: unknown) => (error ? next(error) : express.json({ limit: '36mb' })(req, res, next)));
 });
+// A pasted API description may be up to 10 MiB (RFC-004); this one route gets room for it plus the other fields.
+app.use('/api/integrations/custom-api', express.json({ limit: '12mb' }));
 app.use(express.json({ limit: '10mb' }));
 
 app.get('/', (_req, res) => {

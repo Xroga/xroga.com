@@ -9,7 +9,7 @@ import { createTurnTrace, finishedTrace } from '../ai/turnTrace.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { builderStepLimits, builderStepMessages, builderStepSchema, instructionRank, lookInRepository, LOOKUP_ROOM, lookupGaps, readFinished, readParts, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { builderStepLimits, builderStepMessages, builderStepSchema, instructionRank, lookInRepository, APP_WORDS, LOOKUP_ROOM, lookupGaps, readFinished, readParts, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
 import { partAsked } from '../ai/symbolParts.js';
 import { acrossRepository, usesOfRemoved } from '../ai/acrossRepository.js';
 import { dependentNotes } from '../ai/codeMap.js';
@@ -17,6 +17,7 @@ import { prepareAttachments } from '../ai/attachments.js';
 import { documentEvidence } from '../ai/documentText.js';
 import { dataLinks } from '../ai/dataFiles.js';
 import { builderTables, withTables, type BuilderTable } from '../ai/builderTables.js';
+import { hideKeys } from '../ai/builderKeys.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { readPageLooks } from '../ai/pageLook.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
@@ -32,6 +33,7 @@ import { askedFor, joinStep, startStep, stepStores, stopStep, type StepWatcher }
 import { turnId } from '../ai/turnRelay.js';
 import { readOpenSource } from '../ai/openSource.js';
 import { readPackageDocs } from '../ai/packageDocs.js';
+import { packageReport } from '../ai/packageAdvisories.js';
 
 const router = Router();
 
@@ -147,7 +149,9 @@ router.post('/step', (req, res, next) => {
     await assertCanUseModel(context.userId, modelId);
     // The person's saved notes are read beside the pages and files, so they add no wait.
     const [seen, remembered] = await Promise.all([seenBy(body.data, signal), body.data.step === 'plan' || body.data.step === 'write' ? loadMemoryBlock(context, 'builder', body.data.request) : '']);
-    const messages: ChatMessage[] = builderStepMessages(body.data, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
+    // The files as the model sees them, with a mark where a secret key stands; the reply gets the keys back.
+    const { step: shown, restore, restoreReply } = hideKeys(body.data);
+    const messages: ChatMessage[] = builderStepMessages(shown, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
     const limits = builderStepLimits(body.data);
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
     trace.mark('handler');
@@ -177,13 +181,15 @@ router.post('/step', (req, res, next) => {
         ...(live ? { onDelta: tell } : {}),
       }).finally(() => quiet.done()),
     })));
-    const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined, 'repository' in body.data && body.data.repository === true);
+    const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in shown ? shown.files : undefined, 'outline' in body.data ? body.data.outline : undefined, 'repository' in body.data && body.data.repository === true);
     if (!read) {
       // How the reply ended and how long it was say which fault this is; its text is not written.
       console.warn('[builder-step-unusable]', { step: body.data.step, finishReason: String(result.finishReason), characters: result.text.length });
       return answer(502, { error: 'The builder step returned nothing usable. Try it again.' });
     }
-    return answer(200, 'files' in read && seen.tables?.length ? { ...read, files: withTables(read.files, seen.tables, 'files' in body.data ? body.data.files : undefined) } : read);
+    if (!('files' in read)) return answer(200, read);
+    const written = restore(read.files);
+    return answer(200, { ...restoreReply(read), files: seen.tables?.length ? withTables(written, seen.tables, 'files' in body.data ? body.data.files : undefined) : written });
   } catch (error) {
     // Stopped, or given up with nobody waiting. It is not an answer, so asking again runs it again.
     if (signal.aborted) return step?.finish(504, { error: 'The step was stopped.' });
@@ -269,11 +275,11 @@ const look = z.object({
   read: z.array(z.string().max(300)).max(LOOKUP_ROOM.read).default([]),
   search: z.array(z.string().max(300)).max(LOOKUP_ROOM.search).default([]),
   web: z.array(z.string().max(300)).max(LOOKUP_ROOM.web).default([]),
-  app: z.array(z.string().min(2).max(300)).max(LOOKUP_ROOM.app).default([]),
+  app: z.array(z.string().trim().min(1).max(APP_WORDS)).max(LOOKUP_ROOM.app).default([]),
   docs: z.array(z.string().max(300)).max(LOOKUP_ROOM.docs).default([]),
   open: z.array(z.string().max(300)).max(LOOKUP_ROOM.open).default([]),
   database: z.array(z.string().max(300)).max(LOOKUP_ROOM.database).default([]),
-  over: z.array(z.string().max(320)).max(100).default([]),
+  over: z.array(z.string().max(APP_WORDS + 20)).max(100).default([]),
 }).strict();
 
 /** What the model asked to see: files of the account's own repository, and public web results. */
@@ -318,6 +324,16 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
   }
 });
 
+const packagesAsked = z.object({ packages: z.array(z.object({ kind: z.enum(['npm', 'pypi']), name: z.string().min(1).max(214), wants: z.string().max(100), dev: z.boolean().optional() }).strict()).min(1).max(150) }).strict();
+
+/** Known problems of the packages a build adds. Public lists are asked; only names and versions are sent. */
+router.post('/packages', open, authMiddleware, async (req: AuthRequest, res) => {
+  const body = packagesAsked.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: 'This package list is not valid.' });
+  requireTenantContext(req.tenantContext);
+  return res.json(await packageReport(body.data.packages));
+});
+
 /** How much of a repository a search or a change everywhere reads. What is past it is always named. */
 const SEARCHED = { files: 600, bytes: 8_000_000 };
 
@@ -358,7 +374,7 @@ async function readConnectedApps(context: ReturnType<typeof requireTenantContext
   const found = await Promise.all(wanted.map(async (useCase) => {
     const result = await readBusinessData({ userId: context.userId, tenantContext: context, useCase }).catch(() => undefined);
     if (result?.status === 'success') return `From ${result.toolkit} (“${useCase}”):\n${result.evidenceText.slice(0, 12_000)}`;
-    const why = result?.status === 'connection_required' ? `${result.toolkit} is not connected; the person can connect it with Connect Apps`
+    const why = result?.status === 'connection_required' ? `${result.toolkit} is not connected; the person can connect it with Connect Apps in Xroga`
       : result?.status === 'confirmation_required' ? `it needs the person’s approval first: ${result.reviewUrl}` : 'it could not be read';
     return `“${useCase}” was not read: ${why}. Show a clearly marked place for this data and say so; never invent it.`;
   }));

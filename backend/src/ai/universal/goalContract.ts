@@ -205,6 +205,12 @@ export const goalContractSchema =
     publicWebQuery: z.string().trim().min(1).refine(query => [...query].length <= DEEPSEEK_QUERY_MAX).nullish(),
     /** Further public lookups the same question needs. Each passes the same checks and is priced like the first. */
     publicWebQueries: z.array(z.string().trim().min(1).refine(query => [...query].length <= DEEPSEEK_QUERY_MAX)).max(EXTRA_PUBLIC_SEARCHES).optional(),
+    /** The planner's plain description of the app operation a connected-app request needs ("update an event's time in Google Calendar"),
+     * with no names, addresses, values or private text. Used only to find the right action among all apps; never authority. */
+    appSearch: z.string().trim().min(1).max(200).nullish(),
+    /** The planner's split of a request with several connected-app steps, each step quoted from the person's own words. Checked against
+     * the message before use (plannedWorkflowSteps); never authority. */
+    appSteps: z.array(z.object({ kind: z.enum(['read', 'action']), request: z.string().trim().min(1).max(1500), usesPrevious: z.boolean().optional() })).max(25).nullish(),
 
     previewRequirement:
   z
@@ -320,6 +326,8 @@ const GOAL_KEYS =
     'sourcePolicy',
     'publicWebQuery',
     'publicWebQueries',
+    'appSearch',
+    'appSteps',
     'previewRequirement',
     'publicationRequirement',
     'deploymentRequirement',
@@ -785,6 +793,8 @@ export function normalizePlannerDecisionCandidate(
 
     ...(decision.publicWebQuery !== undefined ? { publicWebQuery } : {}),
     ...(publicWebQueries.length ? { publicWebQueries } : {}),
+    ...(appSearchFrom(decision.appSearch) ? { appSearch: appSearchFrom(decision.appSearch) } : {}),
+    ...(Array.isArray(decision.appSteps) && decision.appSteps.length > 1 ? { appSteps: decision.appSteps } : {}),
 
     previewRequirement:
       explicitPreviewRequirement ===
@@ -917,4 +927,12 @@ export async function interpretGoalContract(
   }
 
   return parsed.data;
+}
+
+/** A planner app-operation description is kept only when it carries no address, link, long number or code-like text. */
+export function appSearchFrom(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const text = value.trim().replace(/\s+/g, ' ').slice(0, 200);
+  if (!text || /[^\s@]+@[^\s@]+\.[^\s@]{2,}|https?:\/\/|www\.|\d{4,}|[{}<>`$]/.test(text)) return null;
+  return text;
 }

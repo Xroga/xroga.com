@@ -371,3 +371,30 @@ before a full download or a save to GitHub, and the app says so. How well a real
 - `privateR2DependencyReachability.test.ts` fails because `routes/computer.ts` (computer agent, commit `7bfafc5d5`) builds its own private-storage client. The allow list is a security control, so its owner should review it; it was not changed here.
 - The recorded security reviews of `billingWebhook.ts` and `providerTransports.ts` describe earlier versions, and `routes/billing.ts`, `pipeline.ts` and two new service-role entries (`chat_turn_sweep`, `stale_provider_hold_recovery`) changed here. The author read them again and found one fault, fixed (a finished server failure was replayed across servers). An independent review is still needed before release; no record was signed here.
 - Nothing pushed or deployed.
+
+## Combined with Batches 4, 5 and 6, the storage fix and connected apps, 2026-12-23
+
+Merged locally in this order: Batch 4 (`f49950b81`), storage fix (`592d294fd`), Batch 5 (`9fc5037a4`), Batch 6 (`7806cbf62`),
+connected apps (`3522cf539`). Where two sides changed the same thing, both were kept. Decisions worth knowing:
+
+- Batch 6 shows the model a mark in place of a secret key; Batch 4 lets it give a rewrite rule for files it was not shown. A mark in
+  such a rule is now turned back into the key (`restoreReply` in `ai/builderKeys.ts`), or the mark itself would have been written into the person's files.
+- Builder reads up to 6 connected apps in one lookup, each request up to 1,000 characters. What does not fit is still named and asked for again.
+- The package check, the page check, the database check and the search for removed names run at the same time.
+- The custom API branch was merged afterwards; see the next section.
+- The storage fix changes the computer agent's `routes/computer.ts`, and connected apps changes `routes/localBrowser.ts` (length limits). Their developers should look them over.
+
+Checked on the combined code (`d86309760`): 8,676 tests, 8,661 pass, 14 skipped, 1 fails only because it must run inside the local
+maintenance runner, where it passes. Both type checks, lint (warnings only), the mission check, the capability check and both production
+builds pass. Not checked: signed-in use, live models and a real browser session on the combined code.
+
+## Custom API merged, 2026-12-23
+
+`claude/custom-api-connect-isolated` (`6d2a879bb`) is merged; it holds everything of `claude/custom-api-connect`. The feature stays off until
+`XROGA_CUSTOM_API=on` and its table (`20261223120000_custom_api_connections.sql`) are in place. Fixed while merging, each with a test:
+
+- An API connected without a description ran every create or change as an everyday edit, so `POST /refunds` could run without asking.
+  Its class now comes from each exact call: payments are refused, every change asks, and the card names the address.
+- Calls counted at the same moment could be refused as "daily limit of null". Without a limit nothing is counted now.
+- The plan of every chat message loaded each API's whole description; it now reads only the names. The search for a matching operation runs beside the app search.
+- When the app a person named was not connected, an unrelated API of theirs could be used instead. It no longer can.

@@ -6,14 +6,15 @@
  * A reader who picks "Full access" in the chat bar (owner decision, 2026-12-08) is asked only about money.
  */
 import type { PluginPermissionMode } from './pluginPermissionPolicy.js';
+import { verbForms } from './composioClient.js';
 
-const EVERYDAY = new Set(['CREATE', 'UPDATE', 'EDIT', 'MODIFY', 'ADD', 'SET', 'SAVE', 'RENAME', 'MOVE', 'UPLOAD', 'WRITE', 'DUPLICATE', 'COPY', 'APPEND', 'INSERT', 'DRAFT', 'MARK', 'STAR', 'PIN', 'LABEL']);
+const EVERYDAY = new Set(['CREATE', 'UPDATE', 'PATCH', 'PUT', 'RESTORE', 'UNTRASH', 'EDIT', 'MODIFY', 'ADD', 'SET', 'SAVE', 'RENAME', 'MOVE', 'UPLOAD', 'WRITE', 'DUPLICATE', 'COPY', 'APPEND', 'INSERT', 'DRAFT', 'MARK', 'STAR', 'PIN', 'LABEL']);
 
 /** A word in the action's name that means it cannot be quietly undone, or that someone else will see it. */
-const ASKS = /^(?:DELETE|DESTROY|DROP|PURGE|REMOVE|REVOKE|TRASH|EMPTY|CLEAR|RESET|WIPE|CANCEL|CLOSE|DISABLE|DEACTIVATE|SUSPEND|BAN|ARCHIVE|OVERWRITE|REPLACE|BULK|BATCH|PAY|PAYMENT|PAYMENTS|CHARGE|REFUND|TRANSFER|PURCHASE|BUY|ORDER|CHECKOUT|INVOICE|PAYOUT|SUBSCRIPTION|SEND|SENDS|REPLY|FORWARD|POST|PUBLISH|UNPUBLISH|TWEET|MESSAGE|EMAIL|MAIL|SMS|COMMENT|BROADCAST|CAMPAIGN|NOTIFY|CALL|SHARE|INVITE|GRANT|PERMISSION|PERMISSIONS|ROLE|ROLES|MEMBER|MEMBERS|COLLABORATOR|ACCESS|ACL|VISIBILITY|PUBLIC|OWNER|KEY|KEYS|SECRET|TOKEN|PASSWORD|WEBHOOK|DEPLOY|MERGE|RELEASE|EXECUTE|RUN|SQL|QUERY)$/;
+export const ASKS = /^(?:DELETE|DESTROY|DROP|PURGE|REMOVE|REVOKE|TRASH|EMPTY|CLEAR|RESET|WIPE|CANCEL|CLOSE|DISABLE|DEACTIVATE|SUSPEND|BAN|ARCHIVE|OVERWRITE|REPLACE|BULK|BATCH|PAY|PAYMENT|PAYMENTS|CHARGE|REFUND|TRANSFER|PURCHASE|BUY|ORDER|CHECKOUT|INVOICE|PAYOUT|SUBSCRIPTION|SEND|SENDS|REPLY|FORWARD|POST|PUBLISH|UNPUBLISH|TWEET|MESSAGE|EMAIL|MAIL|SMS|COMMENT|BROADCAST|CAMPAIGN|NOTIFY|CALL|SHARE|INVITE|GRANT|PERMISSION|PERMISSIONS|ROLE|ROLES|MEMBER|MEMBERS|COLLABORATOR|COLLABORATORS|GUEST|GUESTS|USER|USERS|TEAMMATE|TEAMMATES|FOLLOWER|FOLLOWERS|ACCESS|ACL|VISIBILITY|PUBLIC|OWNER|KEY|KEYS|SECRET|TOKEN|PASSWORD|WEBHOOK|DEPLOY|MERGE|RELEASE|EXECUTE|RUN|SQL|QUERY)$/;
 
 /** Money: asks even when the reader chose to be asked nothing, because a page or message Xroga reads could mislead it. */
-const MONEY = /^(?:PAY|PAYMENT|PAYMENTS|CHARGE|REFUND|TRANSFER|PURCHASE|BUY|ORDER|CHECKOUT|INVOICE|PAYOUT|SUBSCRIPTION)S?$/;
+export const MONEY = /^(?:PAY|PAYMENT|PAYMENTS|CHARGE|REFUND|TRANSFER|PURCHASE|BUY|ORDER|CHECKOUT|INVOICE|PAYOUT|SUBSCRIPTION)S?$/;
 const MONEY_APPS = /^(?:stripe|paypal|square|razorpay|paddle|braintree|plaid|wise|coinbase|lemonsqueezy)/i;
 
 /** Arguments that reach other people or open access, whatever the action is called. */
@@ -25,7 +26,7 @@ const CONSEQUENTIAL_VALUE = /^(?:public|published?|live|active|closed|cancell?ed
 /** Files that run by themselves or hold secrets once written. */
 const SENSITIVE_PATH = /(?:^|\/)(?:\.github\/|\.env|\.npmrc|\.ssh\/)|(?:^|\/)(?:Dockerfile|vercel\.json|package\.json)$/i;
 
-function reachesOthers(value: unknown, depth = 0): boolean {
+export function reachesOthers(value: unknown, depth = 0): boolean {
   if (typeof value === 'string') return ADDRESS.test(value) || SENSITIVE_PATH.test(value);
   if (!value || typeof value !== 'object') return false;
   if (depth > 8) return true;
@@ -38,16 +39,29 @@ function reachesOthers(value: unknown, depth = 0): boolean {
 }
 
 export function runsWithoutAsking(
-  plan: { toolkit: string; toolSlug: string; risk: string; arguments: Record<string, unknown>; forceConfirmation?: boolean },
+  plan: { toolkit: string; toolSlug: string; risk: string; arguments: Record<string, unknown>; forceConfirmation?: boolean; requiredScopes?: readonly string[] },
   mode: PluginPermissionMode,
 ): boolean {
   if (plan.forceConfirmation) return false;
   if (mode !== 'no_ask' && (mode !== 'full_access' || plan.risk !== 'write')) return false;
+  // A custom API the person connected (RFC-004): the operation's class was set on the server from its spec and is bound into
+  // the plan. Money never runs (it is not even offered); "asks" runs only when the reader chose to be asked about money alone.
+  if (/^customapi_/.test(plan.toolkit)) {
+    const consent = plan.requiredScopes?.length === 1 ? plan.requiredScopes[0] : undefined;
+    if (!consent?.startsWith('customapi:') || consent === 'customapi:money') return false;
+    if (mode === 'no_ask') return true;
+    return consent === 'customapi:everyday' && !reachesOthers(plan.arguments);
+  }
   // Xroga's own paid and publishing steps are never ordinary app edits.
   if (/^(?:xroga|zurelay|parallel)/i.test(plan.toolkit)) return false;
+  // Plain verb forms count too (UPDATES -> UPDATE, DELETES -> DELETE), the same as the risk classifier.
   const words = plan.toolSlug.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
   // The first word names the app, such as GMAIL_ or SLACK_, not what is done.
-  const action = words.slice(1);
+  const action = words.slice(1).flatMap(verbForms);
   if (mode === 'no_ask') return !MONEY_APPS.test(plan.toolkit) && !action.some(word => MONEY.test(word));
-  return action.some(word => EVERYDAY.has(word)) && !action.some(word => ASKS.test(word)) && !reachesOthers(plan.arguments);
+  // A draft reaches no one until it is sent: its EMAIL/MESSAGE/REPLY words do not make it communication. Sending still asks,
+  // and a draft whose arguments already name other people still asks (reachesOthers).
+  const draftOnly = action.includes('DRAFT') && !action.some(word => /^(?:SEND|SENDS|POST|PUBLISH|SHARE|INVITE)$/.test(word));
+  const asks = action.some(word => ASKS.test(word) && !(draftOnly && /^(?:EMAIL|MAIL|MESSAGE|REPLY|FORWARD|COMMENT)$/.test(word)));
+  return action.some(word => EVERYDAY.has(word)) && !asks && !reachesOthers(plan.arguments);
 }

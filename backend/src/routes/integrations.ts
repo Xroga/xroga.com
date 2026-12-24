@@ -1,4 +1,5 @@
 import { supabaseCustomMcpPinStore, customMcpExecutionEnabled } from '../services/integrations/customMcpPins.js';
+import { customApiEnabled, listCustomApis, registerCustomApi, removeCustomApi } from '../services/integrations/customApi.js';
 import {AuthorityError} from '../security/authority/enforce.js';
 import {EgressDenied} from '../security/egress/egressPolicy.js';
 import {requireTenantContext,requireResourceOwner} from '../security/tenantContext.js';
@@ -46,6 +47,8 @@ import {
   canUserAccessComposioToolSlug,
   canUserAccessComposioToolkit,
   createComposioConnectionLink,
+  startComposioReconnect,
+  finishComposioReconnect,
   createReadOnlyComposioSession,
   createUserCustomMcpToolkit,
   deleteUserCustomMcpToolkit,
@@ -67,6 +70,7 @@ import {
   syncUserCustomMcpToolkit,
   pinUserCustomMcpTool,
 } from '../services/integrations/composioClient.js';
+import { xrogaBrandedCode } from '../services/integrations/composioNamespace.js';
 
 const router = Router();
 
@@ -1036,7 +1040,7 @@ function sendComposioError(
   res: Response,
   error: unknown,
 ): void {
-  if(error instanceof AuthorityError||error instanceof EgressDenied){res.status(403).json({ok:false,error:'Connection access or approved scope was denied.',code:'COMPOSIO_SECURITY_DENIED'});return;}
+  if(error instanceof AuthorityError||error instanceof EgressDenied){res.status(403).json({ok:false,error:'Connection access or approved scope was denied.',code:'XROGA_CONNECT_SECURITY_DENIED'});return;}
   if (
     error instanceof
     ComposioClientError
@@ -1050,7 +1054,7 @@ function sendComposioError(
         error.message,
 
       code:
-        error.code,
+        xrogaBrandedCode(error.code),
     });
 
     return;
@@ -1615,8 +1619,7 @@ router.post(
         query: z
           .string()
           .trim()
-          .min(2)
-          .max(500),
+          .min(1),
 
         sessionId: z
           .string()
@@ -1697,7 +1700,7 @@ router.post(
     res,
   ) => {
     const schema = z.object({
-      query: z.string().trim().min(2).max(500),
+      query: z.string().trim().min(1),
       sessionId: z
         .string()
         .trim()
@@ -1938,6 +1941,55 @@ router.post(
   },
 );
 
+/**
+ * Custom APIs the person connects with their own key (RFC-004, flag XROGA_CUSTOM_API). Only safe fields come back: never the key,
+ * its ciphertext or the full address with any secret. Every row is read and written for the verified owner only.
+ */
+router.get('/custom-api', async (req: AuthRequest, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, enabled: customApiEnabled(), items: await listCustomApis(requireTenantContext(req.tenantContext)) });
+  } catch (error) {
+    sendComposioError(res, error);
+  }
+});
+
+router.post('/custom-api', async (req: AuthRequest, res) => {
+  const parsed = z.object({
+    name: z.string().trim().min(1).max(60),
+    baseUrl: z.string().trim().min(10).max(500),
+    specText: z.string().max(10 * 1024 * 1024).optional(),
+    specUrl: z.string().trim().max(1000).optional(),
+    authStyle: z.enum(['bearer', 'header', 'query', 'basic', 'oauth2', 'none']),
+    authName: z.string().trim().max(60).optional(),
+    apiKey: z.string().max(8000).optional(),
+    tokenUrl: z.string().trim().max(1000).optional(),
+    clientId: z.string().trim().max(500).optional(),
+    scope: z.string().trim().max(1000).optional(),
+    dailyCallLimit: z.number().int().positive().optional(),
+  }).strict().safeParse(req.body ?? {});
+  // The parse error never echoes the submitted values (the key is one of them).
+  if (!parsed.success) { res.status(400).json({ ok: false, error: 'Some details are missing or too long.', code: 'CUSTOM_API_INPUT_INVALID' }); return; }
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, api: await registerCustomApi(requireTenantContext(req.tenantContext), parsed.data) });
+  } catch (error) {
+    sendComposioError(res, error);
+  }
+});
+
+router.delete('/custom-api/:id', async (req: AuthRequest, res) => {
+  const id = String(req.params.id ?? '');
+  if (!/^\d{10}$/.test(id)) { res.status(404).json({ ok: false, error: 'That API was not found.', code: 'CUSTOM_API_NOT_FOUND' }); return; }
+  try {
+    const removed = await removeCustomApi(requireTenantContext(req.tenantContext), id);
+    if (!removed) { res.status(404).json({ ok: false, error: 'That API was not found.', code: 'CUSTOM_API_NOT_FOUND' }); return; }
+    res.json({ ok: true });
+  } catch (error) {
+    sendComposioError(res, error);
+  }
+});
+
 /** Custom MCP tool pins (RFC-CUSTOM-MCP-EXECUTION, stage 1). Pinning only prepares the exact review; the pin is written after the owner confirms it. */
 router.post('/xroga-connect/custom-mcp/:toolkit/pin', async (req: AuthRequest, res) => {
   const parsed = z.object({
@@ -2119,6 +2171,30 @@ router.post(
   },
 );
 
+const reconnectToolkit=z.string().trim().min(2).max(80).regex(/^[A-Za-z0-9_-]+$/);
+
+/** Sign in again to an app that is already connected, for example with another account. */
+router.post('/xroga-connect/reconnect', async (req: AuthRequest, res) => {
+  const parsed=z.object({toolkit:reconnectToolkit}).safeParse(req.body);
+  if(!parsed.success){res.status(400).json({ok:false,error:parsed.error.flatten()});return;}
+  if(!canUserAccessComposioToolkit(req.userId!,parsed.data.toolkit)){res.status(404).json({ok:false,error:'Plugin not found.'});return;}
+  const frontendUrl=process.env.FRONTEND_URL?.trim()||'https://xroga.com';
+  try{
+    const result=await startComposioReconnect(req.userId!,{toolkit:parsed.data.toolkit,callbackUrl:`${frontendUrl.replace(/\/$/,'')}/dashboard/integrations/connect/callback`},requireTenantContext(req.tenantContext));
+    res.json({ok:true,...result});
+  }catch(error){sendComposioError(res,error);}
+});
+
+/** After the new sign-in, switch off the replaced account(s) of that app. */
+router.post('/xroga-connect/reconnect/finish', async (req: AuthRequest, res) => {
+  const parsed=z.object({toolkit:reconnectToolkit,connectedAccountId:z.string().trim().regex(/^ca_[A-Za-z0-9_-]{4,80}$/)}).safeParse(req.body);
+  if(!parsed.success){res.status(400).json({ok:false,error:parsed.error.flatten()});return;}
+  try{
+    const result=await finishComposioReconnect(req.userId!,parsed.data,requireTenantContext(req.tenantContext));
+    res.json({ok:true,...result});
+  }catch(error){sendComposioError(res,error);}
+});
+
 /**
  * Execute ONLY a tool that
  * survives the read-only session
@@ -2142,8 +2218,7 @@ router.post(
         useCase: z
           .string()
           .trim()
-          .min(2)
-          .max(500),
+          .min(1),
 
         toolSlug: z
           .string()
