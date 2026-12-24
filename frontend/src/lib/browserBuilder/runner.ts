@@ -9,7 +9,7 @@ import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCh
 import { dataWarnings, staticProblems } from './guards';
 import { projectKind } from './programs';
 import { folderPlans, runPlan, runWords } from './runPlan';
-import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given, type Need } from './loop';
+import { newBuildSession, runBuild, type Across, type BuildSession, type BuilderDeps, type Everywhere, type Given, type Need } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
 import { lookInProject, openedProject, type UploadedProject } from '../uploadedProject';
 import { changeOf, chatProjects, describeProject, likelyProject, lockRule } from './projects';
@@ -301,6 +301,29 @@ export async function lookInUpload(id: string, need: Need, ask: (need: Need) => 
   return { files: { ...other.files, ...files }, notes: [gone, other.notes].filter(Boolean).join('\n\n') };
 }
 
+/** The server takes ten million bytes at once; this leaves room for the rest of the message. */
+const ACROSS_BYTES = 8_000_000, ACROSS_FILES = 600;
+
+/** A rename or a rewrite rule for an attached project: its files go along, as no server holds them. What did not fit is named. */
+export async function acrossInUpload(id: string, change: Everywhere, shown: string[], held: Record<string, string>, ask: (body: object) => Promise<Across>): Promise<Across> {
+  const project = openedProject(id);
+  if (!project) throw new Error('the attached ZIP is no longer open in this page, so it has to be attached again');
+  const all = { ...project.files, ...project.rest }, seen = new Set(shown), names = change.renames.map(([from]) => from);
+  const size = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
+  const concerns = (path: string) => names.some((name) => all[path]!.includes(name));
+  // Files that hold the name come first; the others are there to follow imports through them, or for a rewrite rule.
+  const order = Object.keys(all).filter((path) => held[path] === undefined).map((path) => ({ path, first: concerns(path) })).sort((a, b) => Number(b.first) - Number(a.first));
+  const files: Record<string, string> = {}, missed: string[] = [];
+  let room = ACROSS_BYTES - size({ ...change, shown, held }), count = 0;
+  for (const { path, first } of order) {
+    const bytes = size(path) + size(all[path]) + 2;
+    if (bytes <= room && count < ACROSS_FILES) { files[path] = all[path]!; room -= bytes; count += 1; }
+    else if (!seen.has(path) && (first || change.rewrites.length)) missed.push(path);
+  }
+  const done = await ask({ ...change, files, shown, held });
+  return missed.length ? { ...done, notes: [...done.notes, `${missed.length} ${missed.length === 1 ? 'file was' : 'files were'} not checked for this change: ${missed.slice(0, 10).join(', ')}${missed.length > 10 ? ' and others' : ''}`] } : done;
+}
+
 export const builds = createRunner(
   () => window.localStorage,
   async (repository, given) => {
@@ -314,7 +337,10 @@ export const builds = createRunner(
         const ask = (what: typeof need) => apiFetch<{ files: Record<string, string>; notes: string }>('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...what, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal });
         return upload ? lookInUpload(upload, need, ask) : ask(need);
       },
-      across: (change, repo, shown, held, signal) => apiFetch('/api/browser-builder/across', { method: 'POST', body: JSON.stringify({ ...change, repo: repo.name, branch: repo.branch, shown, held }), signal }),
+      across: async (change, repo, shown, held, signal, upload) => {
+        const ask = (body: object) => apiFetch<Across>('/api/browser-builder/across', { method: 'POST', body: JSON.stringify(body), signal });
+        return upload && !repo ? acrossInUpload(upload, change, shown, held, ask) : ask({ ...change, repo: repo!.name, branch: repo!.branch, shown, held });
+      },
       check: checkInBrowser,
       syntax: checkSyntax,
       database: checkDatabase,

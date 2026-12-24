@@ -282,24 +282,31 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
 /** How much of a repository a search or a change everywhere reads. What is past it is always named. */
 const SEARCHED = { files: 600, bytes: 8_000_000 };
 
+const heldFiles = z.record(z.string().max(300), z.string().max(400_000)).refine((value) => Object.keys(value).length <= SEARCHED.files);
 const everywhere = z.object({
-  repo: z.string().regex(/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/),
-  branch: z.string().min(1).max(100),
+  repo: z.string().regex(/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/).optional(),
+  branch: z.string().min(1).max(100).optional(),
+  /** A project attached as a ZIP is held by the person's browser, so its files come along instead of a repository. */
+  files: heldFiles.optional(),
   shown: z.array(z.string().max(300)).max(1_000),
-  held: z.record(z.string().max(300), z.string().max(400_000)).refine((value) => Object.keys(value).length <= SEARCHED.files).default({}),
+  held: heldFiles.default({}),
   renames: z.array(z.tuple([z.string().regex(/^[A-Za-z_$][\w$-]{0,120}$/), z.string().regex(/^[A-Za-z_$][\w$-]{0,120}$/)])).max(50),
   rewrites: z.array(z.object({ search: z.string().min(1).max(4_000), replace: z.string().max(8_000), found: z.number().int().min(0) }).strict()).max(30),
-}).strict();
+}).strict().refine((value) => (value.files ? !value.repo && !value.branch : Boolean(value.repo && value.branch)));
 
 /** Takes a rename or a rewrite rule to the files of the repository that the model was not shown. Nothing is written to GitHub. */
 router.post('/across', open, authMiddleware, async (req: AuthRequest, res) => {
   const body = everywhere.safeParse(req.body);
   if (!body.success) return res.status(400).json({ error: 'This change is not valid.' });
-  const { repo, branch, shown, held, renames, rewrites } = body.data;
+  const { repo, branch, files: attached, shown, held, renames, rewrites } = body.data;
+  if (attached) {
+    try { return res.json(acrossRepository(Object.entries(attached).map(([path, content]) => ({ path, content })), { renames, rewrites }, new Set(shown), held)); }
+    catch { return res.status(422).json({ error: 'The rest of the project could not be read.' }); }
+  }
   try {
     const context = requireTenantContext(req.tenantContext);
     const { readRepositorySnapshot } = await import('../services/integrations/githubDeploy.js');
-    const { files, unread, partial } = await readRepositorySnapshot(context.userId, repo, branch, context, SEARCHED);
+    const { files, unread, partial } = await readRepositorySnapshot(context.userId, repo!, branch!, context, SEARCHED);
     const done = acrossRepository(files, { renames, rewrites }, new Set(shown), held);
     if (partial || unread.length) done.notes.push(partial ? 'the repository has more files than GitHub lists at once, so some were not checked for this change' : `${unread.length} files were not checked for this change: ${unread.slice(0, 10).join(', ')}${unread.length > 10 ? ' and others' : ''}`);
     return res.json(done);

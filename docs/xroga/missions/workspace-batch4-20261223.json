@@ -114,7 +114,7 @@
     },
     {
       "command": "tsx --test src/routes/browserBuilderRepository.test.ts",
-      "scope": "The real loop and routes change a file the model never saw; without sign-in or with a wrong shape nothing is read.",
+      "scope": "The real loop and routes change a file the model never saw, in a repository or in an attached project; without sign-in or with a wrong shape nothing is read.",
       "negative": true,
       "reference": "backend/src/routes/browserBuilderRepository.test.ts"
     },
@@ -145,7 +145,7 @@
     "Renames follow imports in JavaScript, TypeScript and Python only.",
     "A build does not go on while every device of the person is closed.",
     "Reviewed records that bind githubDeploy.ts, github.ts or pipeline.ts describe earlier versions and need a fresh security review.",
-    "Uncommitted work in the main checkout touches attachments.ts, pipeline.ts, routes/browserBuilder.ts and modelSteps.ts and must be merged by hand."
+    "Batch 2 is merged here. A rename in an attached ZIP starts from the ZIP as it was attached: a name first made by a later build is not followed into files the model was not shown; they are named instead."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
@@ -157,7 +157,7 @@
     "state": "BLOCKED",
     "blockers": [
       "Owner release approval.",
-      "Merge with Batch 2 and the connected-app work.",
+      "Merge with the connected-app work.",
       "Authenticated and live verification."
     ],
     "authenticatedE2e": "BLOCKED",

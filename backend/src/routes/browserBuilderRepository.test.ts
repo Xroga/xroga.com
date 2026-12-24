@@ -80,6 +80,12 @@ test('one rename and one rewrite reach a file the model never saw, after it look
   // Nobody reaches a repository without signing in, and a change of the wrong shape is refused.
   await assert.rejects(call('/api/browser-builder/across', { repo: 'owned/repository', branch: 'main', shown: [], renames: [['a', 'b']], rewrites: [] }, {}), { status: 401 });
   await assert.rejects(call('/api/browser-builder/across', { repo: 'owned/repository', branch: 'main', shown: [], renames: [['a b', '../c']], rewrites: [] }), { status: 400 });
+  // A project attached as a ZIP sends its own files, needs the same sign-in, and never reads a repository.
+  const attached = { files: { 'src/money.ts': 'export function total(a) { return a; }', 'src/all.ts': 'export * from "./money";', 'src/cart.ts': 'import { total } from "./money";\nexport const x = total(2); // total' }, shown: ['src/money.ts'], renames: [['total', 'sum']], rewrites: [] };
+  await assert.rejects(call('/api/browser-builder/across', attached, {}), { status: 401 });
+  await assert.rejects(call('/api/browser-builder/across', { ...attached, repo: 'owned/repository', branch: 'main' }), { status: 400 });
+  await assert.rejects(call('/api/browser-builder/across', { ...attached, files: undefined }), { status: 400 });
+  assert.deepEqual((await call('/api/browser-builder/across', attached) as { after: object }).after, { 'src/cart.ts': 'import { sum } from "./money";\nexport const x = sum(2); // total' });
   assert.equal(blobReads, 0);
 
   // The addresses are worked out here so that this server project does not take the website's files into its own build.

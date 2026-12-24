@@ -114,3 +114,10 @@ Backend failures and what became of them:
 After those runs the repository-wide change was altered once more (files changed by an earlier rule are sent as they
 are now, so a rule is never applied twice after a save). Its unit, route and Builder tests were run again and pass; the
 full suites were not.
+
+## Merged with Batch 2, 2026-12-23
+
+Two gaps between the batches were found while checking the merge, and fixed:
+
+- A rename or rewrite rule was dropped without a word for the unseen files of a project attached as a ZIP, because only a GitHub repository was reached. The browser now sends the project's files to `/api/browser-builder/across` (up to 600 files and 8 MB, those holding the name first) and names what did not fit. A ZIP that is no longer open is said to be, and the change is not called done.
+- The quotation check compared an answer only with the shown part of a data file, so a true quotation from another row lost its marks. It now reads the table's rows, and does not judge when a table is too long to hold whole.

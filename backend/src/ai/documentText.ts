@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { setImmediate as othersFirst } from 'node:timers/promises';
+import { CSV_CHARS } from './dataEngine.js';
 import { relevantPassages } from './pagePassages.js';
 
 interface Item { str: string; width?: number; transform: number[] }
@@ -129,6 +130,11 @@ export function documentEvidence(documents: readonly ReadDocument[], question: s
     waiting = waiting.slice(1);
   }
   return out;
+}
+
+/** What quotations are checked against: a data file's rows count too, though only some are shown. Undefined when a table is too long to hold whole, since a true quotation could then look false. */
+export function quoteSources(texts: readonly string[], tables: ReadonlyArray<{ csv: string }> = []): string[] | undefined {
+  return tables.some((table) => table.csv.length > CSV_CHARS) ? undefined : [...texts, ...tables.map((table) => table.csv)];
 }
 
 const bare = (text: string) => text.toLowerCase().normalize('NFKC').replace(/\[(?:page|slide) \d+\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, '');

@@ -57,6 +57,24 @@ test('when the rest of the repository cannot be read the change is not called do
   assert.equal(done.status, 'done');
 });
 
+test('a rule reaches the files of an attached project that the model was not shown', async () => {
+  const project = (outline?: string) => repository({ repo: undefined, upload: { id: 'zip', name: 'shop.zip', outline } });
+  const done = await runBuild(project('- far.ts'), deps({
+    write: async () => ({ files: { 'a.ts': 'sum' }, everywhere: rule }),
+    across: async (_change, repo, _shown, _held, _signal, upload) => { assert.deepEqual([repo, upload], [undefined, 'zip']); return { before: { 'far.ts': 'total' }, after: { 'far.ts': 'sum' }, problems: [], notes: [] }; },
+  }));
+  assert.equal(done.files['far.ts'], 'sum');
+  assert.match(done.check!.unchecked.join(), /1 more file of the project: far\.ts/);
+
+  // Shown whole: there is nothing else to change, and a rule that fits nothing is still told to the model.
+  const told: string[] = [];
+  await runBuild(project(), deps({
+    write: async () => ({ files: { 'a.ts': 'sum' }, everywhere: { renames: [], rewrites: [{ search: 'log($A)', replace: 'x($A)', found: 0 }] } }),
+    across: async () => assert.fail('no other files'), repair: async (_r, _f, failures) => { told.push(...failures); return {}; },
+  }));
+  assert.match(told[0]!, /fits nowhere in the project/);
+});
+
 test('a file changed only by a rule can still be opened by the model, as it is now', async () => {
   let writes = 0, given: Record<string, string> | undefined;
   await runBuild(repository({ base: { 'a.ts': 'x', 'far.ts': 'sum' }, far: ['far.ts'] }), deps({

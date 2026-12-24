@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import JSZip from 'jszip';
-import { createRunner, lookInUpload } from './browserBuilder/runner';
+import { acrossInUpload, createRunner, lookInUpload } from './browserBuilder/runner';
 import { readyToSend } from './chatUploads';
-import { attachedProject, changedArchive, isZip, lookInProject, openZip, projectSinceBuild, projectText, rememberProject } from './uploadedProject';
+import { attachedProject, changedArchive, isZip, keepProject, lookInProject, openZip, projectSinceBuild, projectText, rememberProject } from './uploadedProject';
 
 const zipOf = async (files: Record<string, string | Uint8Array>, name = 'shop.zip') => {
   const zip = new JSZip();
@@ -103,4 +103,20 @@ test('Builder changes the attached project itself, and the next change goes on f
   assert.equal(runner.view('two').session!.files['src/cart.js'], shop.files['src/cart.js']);
   assert.equal(runner.view('two').session!.upload!.id, shop.id);
   assert.deepEqual(repositories, [true, true]);
+});
+
+test('a rename sends the files of the attached ZIP, those that hold the name first, and names what did not fit', async () => {
+  const big = 'x'.repeat(390_000);
+  const id = crypto.randomUUID();
+  keepProject({}, { id, name: 'p.zip', root: '', archive: new Blob([]), files: { 'a.js': 'total' }, rest: { ...Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`big${i}.js`, big + (i > 1 ? '' : 'total')])), 'last.js': 'total()' }, outline: '- last.js', left: 0 });
+  const change = { renames: [['total', 'sum']] as Array<[string, string]>, rewrites: [] };
+  let body: { files: Record<string, string> } | undefined;
+  const ask = async (sent: object) => { body = sent as typeof body; return { before: {}, after: {}, problems: [], notes: [] }; };
+  assert.deepEqual((await acrossInUpload(id, change, ['a.js'], {}, ask)).notes, [], 'files without the name need no change');
+  assert.deepEqual(Object.keys(body!.files).slice(0, 4), ['a.js', 'big0.js', 'big1.js', 'last.js']);
+  assert.ok(JSON.stringify(body).length < 9_000_000);
+  const ruled = await acrossInUpload(id, { ...change, rewrites: [{ search: 'a', replace: 'b', found: 0 }] }, ['a.js'], { 'big0.js': 'sum' }, ask);
+  assert.equal(body!.files['big0.js'], undefined, 'a file changed before goes as it is now');
+  assert.match(ruled.notes[0]!, /files were not checked for this change: big/);
+  await assert.rejects(acrossInUpload('gone', change, [], {}, ask), /attached again/);
 });
