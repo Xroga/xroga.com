@@ -38,7 +38,7 @@ function stepName(body: Record<string, unknown>): string {
 const isFiles = (value: unknown): value is BuildFiles =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value) && Object.values(value as object).every((body) => typeof body === 'string');
 
-interface Reply { everywhere?: Everywhere; parts?: unknown; agreement?: unknown; plan?: unknown; skills?: unknown; question?: unknown; findings?: unknown; files?: unknown; unapplied?: unknown; partial?: boolean; project?: unknown; use?: unknown; need?: Partial<Need>; report?: unknown }
+interface Reply { everywhere?: Everywhere; parts?: unknown; agreement?: unknown; plan?: unknown; skills?: unknown; question?: unknown; findings?: unknown; files?: unknown; removed?: unknown; unapplied?: unknown; partial?: boolean; project?: unknown; use?: unknown; need?: Partial<Need>; report?: unknown }
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
 
 /** An attached table that Xroga put into the app. Its rows are the person's own and stay here: the model sees what it holds. */
@@ -126,8 +126,10 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
     if (!isFiles(reply.files)) throw new Error('The builder step returned no files.');
     const missed = strings(reply.unapplied);
     const told = typeof reply.report === 'string' && reply.report ? { report: reply.report } : {};
+    const removed = strings(reply.removed);
+    const gone = removed.length ? { removed } : {};
     const far = reply.everywhere ? { everywhere: reply.everywhere } : {};
-    return missed.length || reply.partial || told.report || reply.everywhere ? { files: reply.files, unapplied: missed, ...(reply.partial ? { partial: true } : {}), ...told, ...far } : reply.files;
+    return missed.length || removed.length || reply.partial || told.report || reply.everywhere ? { files: reply.files, ...gone, unapplied: missed, ...(reply.partial ? { partial: true } : {}), ...told, ...far } : reply.files;
   };
   return {
     plan: async (request, _effort, signal, history) => {

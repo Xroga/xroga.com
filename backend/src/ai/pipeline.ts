@@ -42,6 +42,7 @@ import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
 import { addCardPagePhotos } from './cardPagePhotos.js';
 import { readPageNotes, sharedPageRead } from './pageText.js';
+import { missingFrom } from './researchGaps.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
 import { answerSkillGuidance } from './builderSkills.js';
@@ -1219,7 +1220,12 @@ async function answerChat(
           researchAnswer:{prompt:opts.prompt,...(opts.history?{history:opts.history.slice(-12).map(h=>({role:h.role,content:h.content.slice(0,8000)}))}:{}),
             ...(opts.goalContract?{goalContract:opts.goalContract}:{}),...(opts.projectEvidence?{projectEvidence:opts.projectEvidence}:{} )}},
         prompt: opts.prompt,
-        workspaceSearch: opts.workspaceSearch,
+        workspaceSearch: opts.workspaceSearch && { ...opts.workspaceSearch, missing: (found, asked) => missingFrom(opts.workspaceSearch?.prompt ?? '', asked, found, looked => callBuilderStream(route.builder, looked, {
+          userId: opts.userId, tenantContext: opts.tenantContext, databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt,
+          modelRepository: opts.modelScope?.repository, modelConnectedAccountId: 'platform', modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
+          modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0, maxTokens: 16_384, reasoningMode: 'none',
+          signal: AbortSignal.any([AbortSignal.timeout(6_000), ...(opts.workspaceSearch?.signal ? [opts.workspaceSearch.signal] : [])]),
+        })) },
         decision,
       });
 
@@ -1326,7 +1332,8 @@ async function answerChat(
     && Boolean(opts.workspaceSearch?.prompt) && process.env.XROGA_PAGE_READING !== '0' && process.env.NODE_ENV !== 'test';
   const pageRead = sharedPageRead(opts.workspaceSearch?.signal);
   const pageNotesReady = mayReadPages
-    ? readPageNotes(opts.workspaceSearch!.prompt!, publicWebRetrieved ? sources.map(source => source.url) : [], pageRead, opts.workspaceSearch?.signal).catch(() => '')
+    ? readPageNotes(opts.workspaceSearch!.prompt!, publicWebRetrieved ? sources.map(source => source.url) : [], pageRead, opts.workspaceSearch?.signal,
+      [opts.goalContract?.publicWebQuery, ...(opts.goalContract?.publicWebQueries ?? [])].filter((query): query is string => Boolean(query))).catch(() => '')
     : Promise.resolve('');
   // Pictures come only from pages this search returned. XROGA_ANSWER_PICTURES=0 switches them off.
   let everyPagePicture: Promise<PagePicture[]> | undefined;

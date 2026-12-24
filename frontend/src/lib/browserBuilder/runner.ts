@@ -9,6 +9,7 @@ import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCh
 import { dataWarnings, staticProblems } from './guards';
 import { lookUpPackages, type AskPackages } from './packages';
 import { MODEL_FILE } from '../model3d/kinds';
+import { messageOf } from './places';
 import { projectKind } from './programs';
 import { removedNames, type RemovedName } from './removedNames';
 import { folderPlans, runPlan, runWords } from './runPlan';
@@ -81,6 +82,30 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       void locks.request(`xroga-build-${id}`, { ifAvailable: true }, (lock) => (lock ? new Promise<void>((done) => ready(done)) : ready(undefined)));
     });
   };
+  const isOver = (session?: BuildSession) => !session || session.status === 'done' || session.status === 'needs_reader' || session.status === 'cancelled';
+  /** Still being worked on, here or in another tab. */
+  const busy = (id: string) => stops.has(id) || (!isOver(view(id).session) && Boolean(storage().getItem(liveKey(owner, id))));
+  /** The newest build of a product that is still at work. */
+  const atWork = (ids: readonly string[], project: string) => [...ids].reverse().find((id) => { const { session } = view(id); return session && (session.project ?? id) === project && busy(id); });
+  /** Waits until a build has ended, and gives what it left. One that was cut off is carried on first. */
+  const ended = async (id: string, signal?: AbortSignal): Promise<BuildSession | undefined> => {
+    const mine = owner;
+    if (!stops.has(id) && busy(id)) void run(view(id).session!);
+    await new Promise<void>((done) => {
+      const look = () => { if (stops.has(id) && !signal?.aborted && owner === mine) return; listeners.delete(look); signal?.removeEventListener('abort', look); done(); };
+      listeners.add(look);
+      signal?.addEventListener('abort', look);
+      look();
+    });
+    if (signal?.aborted || owner !== mine) return undefined;
+    // Another tab may be the one running it; its lock is free when it has ended, and its result is in the storage both share.
+    const locks = globalThis.navigator?.locks;
+    if (locks) await locks.request(`xroga-build-${id}`, { signal }, () => undefined).catch(() => undefined);
+    const left = loadSessions(storage(), mine).find((item) => item.id === id) ?? view(id).session;
+    // One that ended before it wrote anything leaves the product as it was.
+    return left && !Object.keys(left.files).length && left.base ? { ...left, files: left.base } : left;
+  };
+  const changed = (from: BuildSession, project: string, request: string) => Object.fromEntries(Object.entries(changeOf(from, project, request)).filter(([, value]) => value !== undefined));
   const run = async (start: BuildSession) => {
     const mine = owner;
     const controller = new AbortController();
@@ -102,7 +127,17 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       if (next.check) time('checked');
     };
     try {
-      if (start.repo && !start.base) {
+      if (start.after) {
+        saveSession(storage(), mine, start);
+        const from = await ended(start.after, controller.signal);
+        if (from) {
+          const { after: _, ...rest } = start;
+          const next: BuildSession = { ...rest, ...changed(from, start.project ?? start.id, start.request) };
+          latest = start = next.repo && next.base ? { ...next, repo: { ...next.repo, outline: from.repo?.outline } } : next;
+          show(start, true);
+        }
+      }
+      if (start.repo && !start.base && !controller.signal.aborted) {
         if (!readRepository) throw new Error('The repository could not be read.');
         const read = await readRepository(start.repo);
         latest = start = { ...start, base: read.files, repo: { ...start.repo, outline: read.outline } };
@@ -119,12 +154,12 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           const changed = () => Object.fromEntries(Object.entries(files).filter(([name, body]) => latest.base?.[name] !== body));
           const packages = lookUpPackages(files, latest.base, steps.packages, signal);
           // The page and the database are tried at the same time; neither needs the other's result.
-          const gone = start.repo || start.upload ? removedNames(files, latest.base) : [];
+          const gone = start.repo || start.upload ? removedNames(files, latest.base, latest.removed) : [];
           const used = gone.length ? steps.uses?.(gone, start.repo, start.upload ? files : changed(), signal, start.upload?.id).then((found) => ({ found, missed: '' }), (error: unknown) => ({ found: [], missed: error instanceof Error ? error.message : 'it could not be read' })) : undefined;
           const [ran, branch, uses] = await Promise.all([!((start.repo || start.upload) && projectKind(files) === 'other') ? steps.check(files, signal)
             : steps.syntax ? steps.syntax(changed(), signal) : { failures: [], checked: [], unchecked: [NOT_RUN] }, steps.database?.(files, latest.base, signal), used]);
-          if (uses?.missed) ran.unchecked = [...ran.unchecked, `Whether other files still use ${gone.slice(0, 5).map((item) => item.name).join(', ')}, which this change took away: ${uses.missed}`];
-          if (uses?.found.length) ran.failures = [...uses.found.map(({ path, name, files: users }) => `“${name}” was taken out of ${path}, but ${users.slice(0, 12).join(', ')}${users.length > 12 ? ` and ${users.length - 12} more` : ''} still ${users.length === 1 ? 'uses' : 'use'} it. Keep the name working there, or change those files too.`), ...ran.failures];
+          if (uses?.missed) ran.unchecked = [...ran.unchecked, `Whether other files still use ${gone.slice(0, 5).map((item) => (item.name === '*' ? item.path : item.name)).join(', ')}, which this change took away: ${uses.missed}`];
+          if (uses?.found.length) ran.failures = [...uses.found.map(({ path, name, files: users }) => `${name === '*' ? `${path} was deleted` : `“${name}” was taken out of ${path}`}, but ${users.slice(0, 12).join(', ')}${users.length > 12 ? ` and ${users.length - 12} more` : ''} still ${users.length === 1 ? 'uses' : 'use'} it. ${name === '*' ? 'Change those files too, or put it back.' : 'Keep the name working there, or change those files too.'}`), ...ran.failures];
           // What cannot run in a browser is said together with how to run it on a computer.
           const plan = projectKind(files) === 'other' ? runPlan(files) : undefined;
           if (plan) ran.unchecked = [...ran.unchecked, runWords(plan)];
@@ -163,7 +198,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
   const carryOn = () => {
     if (!owner) return;
     for (const session of loadSessions(storage(), owner)) {
-      if (session.status !== 'done' && session.status !== 'needs_reader' && session.status !== 'cancelled' && !stops.has(session.id) && storage().getItem(liveKey(owner, session.id))) void run(session);
+      if (!isOver(session) && !stops.has(session.id) && storage().getItem(liveKey(owner, session.id))) void run(session);
     }
   };
   globalThis.window?.addEventListener?.('online', carryOn);
@@ -211,9 +246,13 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
         routes.set(id, {
           projects: () => others().map(describeProject),
           // One move to the right project, and each other project's files once, so this always comes to an end.
-          turnTo: ({ project, use }) => {
-            const other = project === 'new' ? undefined : others()[project - 1];
-            if (project !== 'new' && !other) return undefined;
+          turnTo: async ({ project, use }) => {
+            const chosen = project === 'new' ? undefined : others()[project - 1];
+            // A project that is being worked on is taken as it is when that work has ended.
+            const working = chosen && atWork(ids, chosen.project);
+            const now = working ? await ended(working, stops.get(id)?.signal) : undefined;
+            const other = chosen && now ? { ...chosen, latest: now } : chosen;
+            if ((project !== 'new' && !other) || (working && !now)) return undefined;
             if (use && other) {
               const files = `The files of ${describeProject(other)}, to put into this project as the person asked:\n${Object.entries(other.latest.files).map(([name, body]) => `### ${name}\n\`\`\`\n${body}\n\`\`\``).join('\n\n')}`;
               if (used.includes(files)) return undefined;
@@ -222,16 +261,17 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
             }
             if (moved) return undefined;
             moved = true;
-            current = other;
+            current = chosen;
             // The steps hold this same object, so the rule about locked files follows the project.
             told.material = material(other?.latest.locked);
             return other ? { ...changeOf(other.latest, other.project, request), ...(Object.keys(other.latest.files).length ? {} : { status: 'planning' as const, plan: [] }) }
-              : { status: 'planning', plan: [], base: undefined, history: undefined, all: undefined, locked: undefined, upload: undefined, project: id };
+              : { status: 'planning', plan: [], base: undefined, history: undefined, all: undefined, locked: undefined, upload: undefined, removed: undefined, project: id };
           },
         });
       }
-      const change = same ? changeOf(from, root!, request) : {};
-      const session: BuildSession = { ...newBuildSession(id, request), project: id, ...Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined)) };
+      // A second request while the first is still being built starts from what that one ends with, not from half of it.
+      const after = same ? atWork(ids, root!) : undefined;
+      const session: BuildSession = { ...newBuildSession(id, request), project: id, ...(after ? { project: root!, after } : same ? changed(from, root!, request) : {}) };
       // Files carried over keep the map of the files that were never read.
       return run(repo ? { ...session, repo: same && session.base ? { ...repo, outline: from.repo?.outline } : repo } : session);
     },
@@ -254,8 +294,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       if (running || !session?.repo || !readRepository) return undefined;
       const repo = branch ? { ...session.repo, branch } : session.repo;
       // Every file changed here is read again, also one the first look leaves out, so another person's newer copy is never replaced unseen.
-      const remote = await readRepository(repo, Object.keys(session.files).filter((name) => session.files[name] !== session.base?.[name]));
-      const got = (repo.branch === session.repo.branch ? pullMerge : switchMerge)(session.base ?? {}, session.files, remote.files);
+      const remote = await readRepository(repo, [...Object.keys(session.files).filter((name) => session.files[name] !== session.base?.[name]), ...(session.removed ?? [])]);
+      const got = (repo.branch === session.repo.branch ? pullMerge : switchMerge)(session.base ?? {}, session.files, remote.files, session.removed);
       const next = { ...session, repo, base: got.base, files: got.files };
       saveSession(storage(), owner, next);
       put(id, { session: next, running: false });
@@ -265,8 +305,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
      *  The same error a second time is shown to them instead, so nothing is spent going round. */
     heal: (id: string, error: string) => {
       const { session, running } = view(id);
-      if (running || session?.status !== 'done' || session.healed?.includes(error)) return false;
-      void run({ ...session, status: 'repairing', healed: [...(session.healed ?? []), error], check: { failures: ['The preview raised this while it was being used: ' + error], checked: [], unchecked: [] } });
+      if (running || session?.status !== 'done' || session.healed?.includes(messageOf(error))) return false;
+      void run({ ...session, status: 'repairing', healed: [...(session.healed ?? []), messageOf(error)], check: { failures: ['The preview raised this while it was being used: ' + error], checked: [], unchecked: [] } });
       return true;
     },
     /** Locks a file against changes, or unlocks it. */
@@ -343,13 +383,14 @@ export const builds = createRunner(
         return upload ? lookInUpload(upload, need, ask) : ask(need);
       },
       across: async (change, repo, shown, held, signal, upload) => {
-        const words = [...change.renames.map(([from]) => from), ...change.rewrites.map((rule) => /[A-Za-z_][\w]{2,}/.exec(rule.search.replace(/\$+[A-Z_]+/g, ''))?.[0] ?? '')].filter(Boolean);
+        const words = [...change.renames.map(([from]) => from), ...(change.moves ?? []).map(([from]) => from.split('/').at(-1)!.replace(/\.[^.]+$/, '')), ...change.rewrites.map((rule) => /[A-Za-z_][\w]{2,}/.exec(rule.search.replace(/\$+[A-Z_]+/g, ''))?.[0] ?? '')].filter(Boolean);
+        words.push(...(change.edits ?? []).map((edit) => edit.search.split('\n').find((line) => line.trim())!.trim()));
         const whole = !repo && upload ? uploaded(upload, held, words) : undefined;
         const done = await apiFetch<Across>('/api/browser-builder/across', { method: 'POST', body: JSON.stringify({ ...change, ...(repo ? { repo: repo.name, branch: repo.branch } : {}), shown, held: whole?.files ?? held }), signal });
         return whole?.left.length ? { ...done, problems: [...done.problems, `These files hold the old form and were too many to change at once: ${whole.left.slice(0, 40).join(', ')}. Read them and change them.`] } : done;
       },
       uses: async (removed, repo, now, signal, upload) => {
-        const whole = !repo && upload ? uploaded(upload, now, removed.map((item) => item.name)) : undefined;
+        const whole = !repo && upload ? uploaded(upload, now, removed.map((item) => (item.name === '*' ? item.path.split('/').at(-1)!.replace(/\.[^.]+$/, '') : item.name))) : undefined;
         const held = whole?.files ?? now;
         const uses = (await apiFetch<{ uses?: StillUsed[] }>('/api/browser-builder/across', { method: 'POST', body: JSON.stringify({ renames: [], rewrites: [], removed, shown: [], held, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal })).uses ?? [];
         if (!uses.length && whole?.left.length) throw new Error(`these files were too many to check at once: ${whole.left.slice(0, 20).join(', ')}`);

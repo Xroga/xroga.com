@@ -95,3 +95,61 @@ test('a build whose page died carries on when the account is back, and a finishe
   await new Promise((done) => setTimeout(done, 20));
   assert.equal(runs, 0);
 });
+
+test('a second request while the first is being built waits, and starts from everything the first one made', async () => {
+  const store = memory();
+  let release!: () => void;
+  const gate = new Promise<void>((done) => { release = done; });
+  const bases: unknown[] = [];
+  const make = () => createRunner(() => store, async () => ({
+    ...(await deps()),
+    write: async (request: string, _p: readonly string[], _e: 'none' | 'high', signal?: AbortSignal, base?: Record<string, string>): Promise<Record<string, string>> => {
+      if (request === 'a page') { await Promise.race([gate, new Promise((_, no) => signal?.addEventListener('abort', () => no(new Error('stopped'))))]); return { 'index.html': '<h1>Hello</h1>' }; }
+      bases.push(base);
+      return { [request + '.css']: 'x' };
+    },
+  }));
+  const runner = make();
+  runner.setOwner('one');
+  const first = runner.start('a', 'a page');
+  const second = runner.start('b', 'blue', ['a']);
+  const third = runner.start('c', 'big', ['a', 'b']);
+  await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual([runner.view('b').running, runner.view('b').session?.after, runner.view('c').session?.after, bases.length], [true, 'a', 'b', 0]);
+  // Something separate does not wait for it.
+  await runner.start('d', 'other', []);
+  release();
+  await Promise.all([first, second, third]);
+  assert.deepEqual(Object.keys(bases[1] as object), ['index.html']);
+  assert.deepEqual(Object.keys(runner.view('c').session!.files).sort(), ['big.css', 'blue.css', 'index.html']);
+  assert.deepEqual(runner.view('c').session!.history, ['a page', 'blue']);
+  assert.equal(runner.view('c').session!.after, undefined);
+});
+
+test('a waiting request survives a reload, and stopping it leaves the first build alone', async () => {
+  const store = memory();
+  const wait = { ...newBuildSession('a', 'a page'), project: 'a' };
+  saveSession(store as Storage, 'one', wait);
+  saveSession(store as Storage, 'one', { ...newBuildSession('b', 'blue'), project: 'a', after: 'a' });
+  store.setItem('xroga_build_live:one:a', '1');
+  store.setItem('xroga_build_live:one:b', '1');
+  const runner = createRunner(() => store, async () => ({ ...(await deps()), write: async (request: string) => ({ [request === 'blue' ? 'b.css' : 'index.html']: '<h1>x</h1>' }) }));
+  runner.setOwner('one');
+  await new Promise((done) => setTimeout(done, 60));
+  assert.deepEqual(Object.keys(runner.view('b').session!.files).sort(), ['b.css', 'index.html']);
+
+  let release!: () => void;
+  const gate = new Promise<void>((done) => { release = done; });
+  const kept = memory();
+  const other = createRunner(() => kept, async () => ({ ...(await deps()), write: async () => { await gate; return { 'index.html': 'x' }; } }));
+  other.setOwner('one');
+  const one = other.start('a', 'a page'), two = other.start('b', 'blue', ['a']);
+  await new Promise((done) => setTimeout(done, 5));
+  other.stop('b');
+  await two;
+  assert.equal(other.view('b').session?.status, 'cancelled');
+  assert.equal(other.view('a').running, true);
+  release();
+  await one;
+  assert.equal(other.view('a').session?.status, 'done');
+});

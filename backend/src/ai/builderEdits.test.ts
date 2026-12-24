@@ -45,7 +45,7 @@ test('a file named in a heading above its block is read too', async () => {
 test('files that did not fit are mapped, and are never overwritten unseen', async () => {
   const { readBuilderStep, repositoryForBuilder } = await import('./browserBuilderStep.js');
   const read = repositoryForBuilder([{ path: 'a.ts', content: 'x' }, { path: 'big/util.ts', content: 'export function money(n: number) {\n' + 'y'.repeat(100) }], 20);
-  assert.equal(read.outline, '- big/util.ts\n  export function money(n: number)');
+  assert.equal(read.outline, '- big/util.ts\n  export function money(n: number)  [1]');
   const reply = readBuilderStep('write', '```ts path=big/util.ts\nexport const money = 1;\n```', read.files, read.outline) as { files: object; unapplied: string[] };
   assert.deepEqual(reply.files, {});
   assert.match(reply.unapplied[0]!, /was not shown/);

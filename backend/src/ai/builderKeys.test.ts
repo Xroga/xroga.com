@@ -54,3 +54,13 @@ test('a rule for files the model was not shown carries the key itself, never its
   const plain = hideKeys(step({ 'a.css': 'p { color: red }' }));
   assert.equal(plain.restoreReply(reply), reply);
 });
+
+test('a key in the part of a long file that was read can be found and taken out', () => {
+  const hidden = hideKeys({ ...step({ 'a.js': 'go();' }), repository: true, notes: `### src/long.ts (lines 900 to 902)\nexport const pay = open('${key}');` } as BuilderStep);
+  const sent = JSON.stringify(builderStepMessages(hidden.step));
+  assert.ok(!sent.includes(key));
+  assert.match(sent, /open\('<hidden-key-1>'\)/);
+  const edits = [{ path: 'src/long.ts', search: "open('<hidden-key-1>')", replace: "open(process.env.PAY_KEY)" }, { path: 'src/other.ts', search: 'x', replace: "y('<hidden-key-1>')" }];
+  const back = hidden.restoreReply({ files: {}, everywhere: { renames: [], rewrites: [], edits } }).everywhere.edits;
+  assert.deepEqual(back, [{ path: 'src/long.ts', search: `open('${key}')`, replace: 'open(process.env.PAY_KEY)' }, { path: 'src/other.ts', search: 'x', replace: `y('${key}')` }]);
+});

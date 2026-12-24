@@ -71,6 +71,10 @@ export default function BuildThinking({ session, running }: { session: BuildSess
       // Opening the row shows what was written, as opening a command shows what it printed.
       evidence: { diff: change ? change.lines : asAdded(now_) } });
   }
+  for (const name of session.removed ?? []) if (session.base?.[name] !== undefined && session.files[name] === undefined) {
+    const lines = session.base[name]!.replace(/\n$/, '').split('\n').length;
+    stream.push({ type: 'step', id: 'gone:' + name, family: 'write', state: 'done', text: `Removed ${name}`, detail: `−${lines}`, change: { file: name, added: 0, removed: lines }, evidence: { diff: lineChanges(session.base[name]!, '').lines } });
+  }
   // A file shows as soon as the model starts on it, so there is always something true to read while it works.
   if (running) for (const name of session.writing ?? []) if (session.files[name] === undefined || session.status === 'repairing') {
     stream.push({ type: 'step', loose: true, id: 'writing:' + name, family: 'write', state: 'live', text: `${session.files[name] === undefined ? 'Writing' : 'Fixing'} ${name}` });
@@ -81,10 +85,11 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   session.check?.checked.forEach((text, index) => stream.push({ type: 'step', id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));
   // What went wrong is said in everyday words; the raw message stays in the terminal for whoever wants it.
   [...new Set(session.check?.failures.map(inPlainWords))].filter(Boolean).forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text }));
-  const doing = NOW_DOING[session.status as keyof typeof NOW_DOING];
+  const doing = session.after ? 'Waiting for the change before this one' : NOW_DOING[session.status as keyof typeof NOW_DOING];
   // Before any file has a name, the thinking line says what is being worked out.
   // While it works, one or two plain sentences say what is happening now and why.
-  if (running && session.status === 'planning') say('plan', 'I am reading your request and working out the pages, the files and the design before writing any code.');
+  if (running && session.after) say('plan', 'I start on this as soon as the change before it is finished, so that both are in the result.');
+  else if (running && session.status === 'planning') say('plan', 'I am reading your request and working out the pages, the files and the design before writing any code.');
   const current = session.writing?.at(-1);
   if (running && session.status === 'writing') say('now', `I am writing the code now${current ? `, currently ${current}` : ''}. Each file appears here as soon as it is started.`);
   if (running && session.status === 'checking') say('now', 'The files are written. I am opening the app and trying it, to catch anything that does not work before you see it.');

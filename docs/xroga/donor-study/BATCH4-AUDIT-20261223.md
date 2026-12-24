@@ -44,6 +44,25 @@ in the table.
 | Questions in Chinese, Japanese or Thai matched no passage of a document | They match |
 | `xroga-flow` had no schedules, drawings, undo, rounds or shared limits | It has them; `xroga-media` makes only the chosen way, lets heavy steps take turns and hears webhooks |
 
+### Fourth pass
+
+| Before | Now | Idea from |
+|---|---|---|
+| A repair was told only the words of an error | It is told the file, the line and the code there, and who called it: plain pages, React and TypeScript (followed back to the source as written), Express, Workers, Flask and FastAPI, the app's own checks, and a file that cannot be read at all | 62, 70 |
+| A 500 from Flask came without its reason | The reason and its line are told | found while testing the row above |
+| A repair that only made things worse was kept | It is taken back, and the next one is told what it caused | 72, 75 |
+| Faults a project already had held a change back | They are told apart by running the project as it was, and reported | 72 |
+| The Builder could not delete or move a file; a long file was read whole or not at all | It can, and reads long files by function | 62, 70 |
+| A second request during a build ran into the first | It waits for it when both are on the same product; other products are not held up | 68, 74 |
+| "Always…" and "never…" could be folded away in a long chat | A person's standing rules stay, in the chat and in the Builder | 74 |
+| Thorough research ended with its first round | What is still missing is looked up once more; retracted papers are marked | 63, 64, 65 |
+| EPUB, OpenDocument, RTF and Word notes were not read | They are, and the picture of the page a question points at is shown to the model | 65, 66 |
+| A picture an app made lost its settings | `withRecipe` saves them inside the PNG and `readRecipe` gives them back | 78 |
+
+Studied and left out, on purpose: 69 wants a separate check of every result against the request (RFC 0090), and 72 has one too. The
+Builder had such a step until `f02fb2490`, where the owner's rule for speed removed it ("drop second passes"). Its server
+side is still there. 79's input checks and 80's step caches work on models Xroga does not run.
+
 ## What was read
 
 Code, in part, unless it says otherwise. What is not named here was not opened.
@@ -58,6 +77,13 @@ Code, in part, unless it says otherwise. What is not named here was not opened.
   watch, checks before a run. 75 transactions. 76 active execution. 77 trigger rules, time zones of schedules.
 - 78 graph, choice of the next step, map of the caching functions. 79 prediction states, webhook sender. 80 tiled decoding with
   blending, list of hooks.
+
+Fourth pass, more of the core code: 61 rewriter and pattern matching. 62 symbol editing and reading. 63, 64 research loops. 65 readers and retraction
+check. 66 office readers, in part. 68 retry policy. 69 RFCs 0032, 0033, 0041, 0053, 0058, 0090, 0097 and 0111, in part; the list of the others. 70 chat loop, file
+engine, inspector, lint store. 71 flow executor, batches, error handling. 72 code builder agent, warning tracker, verification and
+remediation, start nodes. 73 waiting nodes, ignored branches and loop limits, in part. 74 steering, repeat guard, stall watch, standing instructions, digest.
+75 transactions, cache policies. 76 retries and re-execution. 77 trigger rules in full. 78 caching, input validation, loops, job records, saved
+recipes. 79 input validation in full; of the orchestrator the outline only. 80 first-block cache, components manager in part, outline of modular pipelines.
 
 ## Outcome per repository
 
@@ -138,9 +164,23 @@ These protect the server and the account's balance; each says what it left out.
   send a person's document or its references there by itself; that is the owner's decision.
 - The quotation check covers curly quotation marks. Straight ones are left alone, since code and measurements use them.
 
-## Tests on 2026-12-23
+## Tests after the fourth pass
 
-Run on the finished code, after Batch 2's later work was merged in. Both type checks pass.
+Both type checks pass, lint has no errors.
+
+- Frontend: 2,362 tests, 2,357 pass, 1 skipped, 4 fail: the same four as below.
+- Backend: all test files ran. Known failures: `Golden C: Python API fix`, `a Python project` (no Python here) and
+  `privateR2DependencyReachability.test.ts`. Two more came from this pass and were corrected: a limit of 300 tokens on the call that
+  asks what research still misses, and an expected text without the line numbers file maps now show. Their files, and every
+  backend test file that names the pipeline, were run again afterwards; the whole suite was not.
+- `browserReadOnlyTransport.security.test.ts`: its test with real Chrome ran into its 30 s limit, twice. Nothing it reads was
+  changed on this branch. Cause: with the processor at 100%, Chrome needed over 10 s just to exit. With a limit of 150 s the same test passed in 14 s.
+- Real Chromium: the place of an error in a plain page, a React and TypeScript app, an Express app, a Flask app, an app's own
+  checks and a file with a syntax error; a picture opened again with its recipe; five PDFs through the upload path.
+
+## Tests before the fourth pass, 2026-12-23
+
+Run after Batch 2's later work was merged in. Both type checks pass.
 
 - Frontend: 2,339 tests, 2,334 pass, 1 skipped, 4 fail. Three of the four need Python, which is not installed here
   (`computer/autostart.test.ts` twice, `computer/controls.test.ts`). `tableResources.test.ts` needs the local maintenance runner.

@@ -2,7 +2,7 @@
  * What can be attached to a message, and how a large picture or a video is made small enough to send.
  * Nothing is stored. Videos are read in the browser by lib/video.
  */
-import { documentKind, packedTable, readDocument, textFile, withScannedPages } from './documents';
+import { documentKind, packedTable, readDocument, textFile, withInnerPictures, withScannedPages } from './documents';
 import { MODEL_FILE, OTHER_MODEL, otherModelNote } from './model3d/kinds';
 import { isZip, keepProject, openZip, projectText, SOURCE_FILE, type UploadedProject } from './uploadedProject';
 
@@ -32,7 +32,7 @@ export function isAudioFile(file: Pick<File, 'type' | 'name'>): boolean {
 
 export function isChatAttachment(file: Pick<File, 'type' | 'name'>): boolean {
   return file.type.startsWith('image/') || file.type === 'application/pdf' || file.type.startsWith('text/')
-    || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|log|csv|tsv|json|jsonl|ndjson|docx|xlsx|pptx)$/i.test(file.name)
+    || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|log|csv|tsv|json|jsonl|ndjson|docx|xlsx|pptx|epub|od[tps]|rtf)$/i.test(file.name)
     || isZip(file) || SOURCE_FILE.test(file.name) || MODEL_FILE.test(file.name) || OTHER_MODEL.test(file.name);
 }
 
@@ -134,15 +134,15 @@ export async function readyToSend(files: readonly File[], request = ''): Promise
   // One document at a time: each may be hundreds of megabytes while it is being read.
   for (const file of attached) {
     if (!large.includes(file)) {
-      if (documentKind(file) !== 'pdf') { chosen.push(file); continue; }
-      const read = await withScannedPages(file, pageSlots + (large.length ? 0 : 1));
+      if (documentKind(file) !== 'pdf' && !/\.(?:docx|pptx)$/i.test(file.name)) { chosen.push(file); continue; }
+      const read = documentKind(file) === 'pdf' ? await withScannedPages(file, pageSlots + (large.length ? 0 : 1), request) : await withInnerPictures(file, pageSlots, request);
       pageSlots -= read.length - 1;
       chosen.push(...read);
       continue;
     }
     const table = await packedTable(file, Math.floor(MAX_SEND_BYTES * 0.8 / readers));
     if (table) { chosen.push(table); continue; }
-    const read = await readDocument(file, documentKind(file)!, Math.floor(DOCUMENT_CHARS / readers), 1 + Math.floor(pageSlots / large.length));
+    const read = await readDocument(file, documentKind(file)!, Math.floor(DOCUMENT_CHARS / readers), 1 + Math.floor(pageSlots / large.length), request);
     pageSlots -= read.length - 1;
     chosen.push(...read);
   }

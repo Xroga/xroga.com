@@ -12,8 +12,8 @@ const MARK = /<hidden-key-(\d+)>/g;
 const NOTE = '\n\n(Secret keys in the files are shown as marks such as <hidden-key-1>. Copy a mark exactly where it stays. To take a key out of the code, replace its mark with a setting read on the server.)';
 
 export interface HiddenKeys<T> { step: T; restore: (files: Record<string, string>) => Record<string, string>;
-  /** A rule for files the model was not shown is written into them, so a mark in it becomes what it stands for as well. */
-  restoreReply: <R extends { everywhere?: { rewrites: Array<{ search: string; replace: string; only?: string[] }> } }>(reply: R) => R }
+  /** Rules and edits for files the model was not shown whole are written into them, so a mark in one becomes what it stands for as well. */
+  restoreReply: <R extends { everywhere?: { rewrites: Array<{ search: string; replace: string; only?: string[] }>; edits?: Array<{ path: string; search: string; replace: string }> } }>(reply: R) => R }
 
 export function hideKeys<T extends object>(step: T): HiddenKeys<T> {
   const held: string[] = [], known = new Map<string, number>();
@@ -39,7 +39,8 @@ export function hideKeys<T extends object>(step: T): HiddenKeys<T> {
     return containsCredentialSecretText(lines) ? byWord(lines) : lines;
   };
   const visit = (value: unknown, key = ''): unknown => {
-    if (typeof value === 'string') return withoutCredentialLines(value);
+    // Parts of long files are read as notes and changed from there, so a key in them is a mark that can be put back, as in a file.
+    if (typeof value === 'string') return withoutCredentialLines(key === 'notes' ? inFile(value) : value);
     if (Array.isArray(value)) return value.some((item) => typeof item === 'string' && containsCredentialSecretText(item)) ? value.map((item) => visit(item)) : value;
     if (key === 'files' && value && typeof value === 'object') return !containsCredentialSecretText(`\n${Object.values(value).join('\n')}`) ? value : Object.fromEntries(Object.entries(value).map(([path, body]) => [path, inFile(body as string)]));
     return value;
@@ -51,6 +52,7 @@ export function hideKeys<T extends object>(step: T): HiddenKeys<T> {
     step: shown,
     restore: (files) => (held.length ? Object.fromEntries(Object.entries(files).map(([path, body]) => [path, back(body)])) : files),
     restoreReply: (reply) => (held.length && reply.everywhere
-      ? { ...reply, everywhere: { ...reply.everywhere, rewrites: reply.everywhere.rewrites.map((rule) => ({ ...rule, search: back(rule.search), replace: back(rule.replace), ...(rule.only ? { only: rule.only.map(back) } : {}) })) } } : reply),
+      ? { ...reply, everywhere: { ...reply.everywhere, rewrites: reply.everywhere.rewrites.map((rule) => ({ ...rule, search: back(rule.search), replace: back(rule.replace), ...(rule.only ? { only: rule.only.map(back) } : {}) })),
+        ...(reply.everywhere.edits ? { edits: reply.everywhere.edits.map((edit) => ({ ...edit, search: back(edit.search), replace: back(edit.replace) })) } : {}) } } : reply),
   };
 }

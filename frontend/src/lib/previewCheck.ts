@@ -5,6 +5,7 @@
  */
 import { buildInlinePreviewDocument } from './landingPreview';
 import { withMemoryStorage } from './isolatedPreview';
+import { WHERE } from './browserBuilder/places';
 
 /** Scripts, and forms so that a form's own handler runs. The guard stops every submission; there is no origin or popup. */
 export const CHECK_SANDBOX = 'allow-scripts allow-forms';
@@ -23,8 +24,8 @@ const CONTROLS = 'button,[role="button"],input[type="button"],input[type="submit
 
 const GUARD = `<script>(function(){var errors=window.__xrogaErrors=[];
 addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&/^https:/.test(t.src))errors.push('The picture '+t.src.slice(0,200)+' did not load. Use one that exists, or draw it.')},true);
-addEventListener('error',function(e){errors.push(String(e.message||'A file did not load'))});
-addEventListener('unhandledrejection',function(e){errors.push(String(e.reason&&e.reason.message||e.reason))});
+addEventListener('error',function(e){errors.push(String(e.message||'A file did not load')+(window.__at?__at(e.error,e.filename):''))});
+addEventListener('unhandledrejection',function(e){errors.push(String(e.reason&&e.reason.message||e.reason)+(window.__where?__where(e.reason):''))});
 window.alert=function(){window.__xrogaSaid=true};window.confirm=function(){window.__xrogaSaid=true;return true};window.prompt=function(){window.__xrogaSaid=true;return ''};
 window.open=function(){return null};window.print=function(){window.__xrogaSaid=true};
 // A sealed page resolves every link, even "#section", against another address and would be replaced, so no link navigates.
@@ -52,12 +53,12 @@ parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},step:i+1},'*');await new
 var rests=el.matches('[aria-pressed="true"],[aria-selected="true"],[aria-current],.active,.current,.selected,input[type="radio"]:checked,input[type="reset"]')||(el.form&&el.type==='submit'&&!el.form.checkValidity())||!!document.querySelector('canvas');
 var before=errors.length,moved=0,place=scrollY+location.hash,state=String(el.checked)+el.value;window.__xrogaSaid=false;
 var watch=new MutationObserver(function(m){moved+=m.length});watch.observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});
-try{if(el.tagName==='SELECT'){if(el.options.length>1){el.selectedIndex=(el.selectedIndex+1)%el.options.length;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}}else el.click()}catch(error){errors.push(String(error&&error.message||error))}
+try{if(el.tagName==='SELECT'){if(el.options.length>1){el.selectedIndex=(el.selectedIndex+1)%el.options.length;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}}else el.click()}catch(error){errors.push(String(error&&error.message||error)+(window.__where?__where(error):''))}
 await wait();
 // What answers a little later is given that moment before it is called silent.
 if(!moved&&!window.__xrogaSaid&&place===scrollY+location.hash)await new Promise(function(r){setTimeout(r,400)});
 watch.disconnect();pressed++;
-if(errors.length>before)failed.push({name:name(el),error:String(errors[before]).slice(0,160)});
+if(errors.length>before)failed.push({name:name(el),error:String(errors[before])});
 else if(!rests&&!moved&&place===scrollY+location.hash&&state===String(el.checked)+el.value&&!window.__xrogaSaid)quiet.push(name(el));}
 pointer.remove();
 parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,failed:failed,quiet:quiet,loadErrors:loadErrors}},'*');
@@ -79,15 +80,21 @@ export function previewCheckOf(document: string, nonce: string): string {
 
 const text = (value: unknown) => String(value ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 160);
 
+/** An error's own words and the place it happened, each cut to size. */
+const problem = (value: unknown) => {
+  const [said, ...at] = String(value ?? '').split(WHERE);
+  return text(said) + (at.length ? WHERE + at.join(' ').replace(/[\u0000-\u001f]/g, ' ').slice(0, 700) : '');
+};
+
 /** The frame runs untrusted code, so its report is read field by field. */
 export function readPreviewCheckReport(value: unknown): PreviewCheckReport | undefined {
   const report = value as Partial<PreviewCheckReport> | undefined;
   if (!report || typeof report.pressed !== 'number' || !Array.isArray(report.failed) || !Array.isArray(report.quiet) || !Array.isArray(report.loadErrors)) return;
   return {
     pressed: Math.max(0, Math.min(40, Math.floor(report.pressed))),
-    failed: report.failed.slice(0, 10).map(item => ({ name: text(item?.name), error: text(item?.error) })),
+    failed: report.failed.slice(0, 10).map(item => ({ name: text(item?.name), error: problem(item?.error) })),
     quiet: report.quiet.slice(0, 10).map(text),
-    loadErrors: report.loadErrors.slice(0, 5).map(text),
+    loadErrors: report.loadErrors.slice(0, 5).map(problem),
   };
 }
 

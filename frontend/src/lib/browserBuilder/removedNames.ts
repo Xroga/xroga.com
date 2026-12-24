@@ -4,6 +4,7 @@
  */
 import type { BuildFiles } from './loop';
 
+/** `*` stands for the whole file: it was deleted, so anything that still imports it is broken. */
 export interface RemovedName { path: string; name: string }
 const NAME = '[A-Za-z_$][\\w$]*';
 const DECLARED = new RegExp(`^[ \\t]*export\\s+(?:declare\\s+)?(?:abstract\\s+)?(?:async\\s+)?(?:function\\s*\\*?|class|const|let|var|type|interface|enum|namespace)\\s+(${NAME})`, 'gm');
@@ -18,11 +19,12 @@ function offered(path: string, body: string): Set<string> | undefined {
   return names;
 }
 
-export function removedNames(files: BuildFiles, base: BuildFiles = {}): RemovedName[] {
-  return Object.entries(base).flatMap(([path, before]) => {
+export function removedNames(files: BuildFiles, base: BuildFiles = {}, removed: readonly string[] = []): RemovedName[] {
+  const deleted = removed.filter((path) => files[path] === undefined && base[path] !== undefined && /\.(?:[cm]?[jt]sx?|vue|svelte|css|scss|py)$/i.test(path)).map((path) => ({ path, name: '*' }));
+  return [...deleted, ...Object.entries(base).flatMap(([path, before]) => {
     const now = files[path];
     if (now === undefined || now === before || !/\.(?:[cm]?[jt]sx?|py)$/i.test(path)) return [];
     const had = offered(path, before), has = offered(path, now);
     return had && has ? [...had].filter((name) => !has.has(name)).map((name) => ({ path, name })) : [];
-  }).slice(0, 50);
+  })].slice(0, 50);
 }

@@ -254,5 +254,61 @@ async function eachTile(source, work, options) {
     }
   }
 }
+
+/**
+ * A PNG that carries how it was made, as ComfyUI's do: save withRecipe(png, { prompt, seed, size }), and when that picture is
+ * dropped on the page again, await readRecipe(file) gives the settings back, so it can be made again or varied. Of a
+ * picture from another tool it gives the texts it holds ({ prompt, workflow, parameters }), and null when there are none.
+ * Whoever gets the picture can read the recipe: never put a key or a person's details in it.
+ */
+var PNG_START = [137, 80, 78, 71, 13, 10, 26, 10], RECIPE = 'recipe';
+function pngParts(bytes) {
+  if (!PNG_START.every(function (one, i) { return bytes[i] === one; })) return null;
+  var parts = [], view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (var at = 8; at + 12 <= bytes.length;) {
+    var size = view.getUint32(at), end = at + 12 + size;
+    if (end > bytes.length) return null;
+    parts.push({ at: at, end: end, type: String.fromCharCode(bytes[at + 4], bytes[at + 5], bytes[at + 6], bytes[at + 7]), body: bytes.subarray(at + 8, at + 8 + size) });
+    at = end;
+  }
+  return parts;
+}
+async function pngText(part) {
+  var body = part.body, stop = body.indexOf(0), name = new TextDecoder('latin1').decode(body.subarray(0, stop));
+  if (part.type === 'tEXt') return [name, new TextDecoder('latin1').decode(body.subarray(stop + 1))];
+  var packed = part.type === 'zTXt' || body[stop + 1] === 1, from = stop + 2;
+  if (part.type === 'iTXt') from = body.indexOf(0, body.indexOf(0, stop + 3) + 1) + 1;
+  var text = body.subarray(from);
+  if (packed) {
+    // A small file can unpack into a huge one, so reading stops at 20 MB.
+    var reader = new Blob([text]).stream().pipeThrough(new DecompressionStream('deflate')).getReader(), got = [], size = 0;
+    for (var one = await reader.read(); !one.done; one = await reader.read()) { size += one.value.length; if (size > 20e6) { await reader.cancel(); return [name, '']; } got.push(one.value); }
+    text = new Uint8Array(await new Blob(got).arrayBuffer());
+  }
+  return [name, new TextDecoder(part.type === 'iTXt' ? 'utf-8' : 'latin1').decode(text)];
+}
+async function withRecipe(png, recipe) {
+  var bytes = new Uint8Array(await png.arrayBuffer()), parts = pngParts(bytes);
+  if (!parts) throw new Error('Only a PNG can carry its recipe');
+  var body = new TextEncoder().encode('iTXt' + RECIPE + '\0\0\0\0\0' + JSON.stringify(recipe)), chunk = new Uint8Array(body.length + 8), view = new DataView(chunk.buffer), crc = -1;
+  for (var i = 0; i < body.length; i++) { crc ^= body[i]; for (var bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0); }
+  view.setUint32(0, body.length - 4); chunk.set(body, 4); view.setUint32(body.length + 4, (crc ^ -1) >>> 0);
+  var out = [bytes.subarray(0, 8)];
+  for (var p = 0; p < parts.length; p++) {
+    if (parts[p].type === 'IEND') out.push(chunk);
+    // One made from another picture has its own recipe, not both.
+    if (parts[p].type !== 'iTXt' || (await pngText(parts[p]))[0] !== RECIPE) out.push(bytes.subarray(parts[p].at, parts[p].end));
+  }
+  return new Blob(out, { type: 'image/png' });
+}
+async function readRecipe(file) {
+  var parts = pngParts(new Uint8Array(await file.arrayBuffer())), texts = {};
+  if (!parts) return null;
+  for (var i = 0; i < parts.length; i++) if (/^(tEXt|iTXt|zTXt)$/.test(parts[i].type)) { var one = await pngText(parts[i]).catch(function () { return null; }); if (one) Object.defineProperty(texts, one[0], { value: one[1], enumerable: true, configurable: true }); }
+  var read = function (text) { try { return JSON.parse(text); } catch (error) { return text; } };
+  if (Object.prototype.hasOwnProperty.call(texts, RECIPE)) return read(texts[RECIPE]);
+  var found = {}; ['prompt', 'workflow', 'parameters'].forEach(function (name) { if (Object.prototype.hasOwnProperty.call(texts, name)) found[name] = read(texts[name]); });
+  return Object.keys(found).length ? found : null;
+}
 `;
-export const MEDIA_NAMES = ['makeAll', 'memoryCache', 'browserCache', 'createJobs', 'deviceRoom', 'eachTile'] as const;
+export const MEDIA_NAMES = ['makeAll', 'memoryCache', 'browserCache', 'createJobs', 'deviceRoom', 'eachTile', 'withRecipe', 'readRecipe'] as const;

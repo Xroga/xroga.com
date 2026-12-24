@@ -1,3 +1,5 @@
+import { RULES_NOTE, standingRules } from './standingRules.js';
+
 export interface HistoryTurn { role: 'user' | 'assistant'; content: string }
 
 const RECENT_BUDGET = 30_000;
@@ -30,9 +32,11 @@ export function condenseHistory(history: readonly HistoryTurn[], recentBudget = 
   const middle = older.slice(START_TURNS).map(turn => `- ${turn.role === 'user' ? 'Person' : 'You'}: ${turn.content.replace(/\s+/g, ' ').slice(0, DIGEST_LINE)}`);
   let digest = middle.join('\n');
   if (digest.length > DIGEST_BUDGET) digest = `${digest.slice(0, DIGEST_BUDGET / 2)}\n…\n${digest.slice(-DIGEST_BUDGET / 2)}`;
+  const rules = standingRules(older.filter(turn => turn.role === 'user').map(turn => turn.content));
   const note = [
     'Earlier in this same chat, folded to keep the conversation short. It is this chat only, never another one.',
     start.length ? `How it began:\n${start.join('\n')}` : '',
+    rules.length ? `${RULES_NOTE}\n${rules.map(rule => `- ${rule}`).join('\n')}` : '',
     digest ? `What followed, one line each:\n${digest}` : '',
     'The recent turns follow in full. If the person points back to something earlier, use this note.',
   ].filter(Boolean).join('\n\n');

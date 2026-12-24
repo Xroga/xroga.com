@@ -41,7 +41,7 @@ export default function BuildDelivery({ id }: { id: string }) {
     // An attached project is saved with the files the model never needed to see.
     const own = openedProject(session.upload?.id);
     if (session.upload?.outline && !own) return setSaved({ note: 'Attach the ZIP again before saving: only part of the project is still open here.' });
-    if (own) for (const [path, body] of Object.entries(own.rest)) outgoing[path] ??= body;
+    if (own) for (const [path, body] of Object.entries(own.rest)) if (!session.removed?.includes(path)) outgoing[path] ??= body;
     const leaked = filesWithSecrets(outgoing);
     if (leaked.length) return setSaved({ note: `Not saved: a secret key is written in ${leaked.join(', ')}. Move it to your host’s settings, then save again.` });
     setSaved({ note: 'Saving…', busy: true });
@@ -54,7 +54,10 @@ export default function BuildDelivery({ id }: { id: string }) {
         const fresh = builds.view(id).session!;
         const all = withSupabase(fresh.files, {});
         const changed = Object.keys(all).filter((path) => fresh.base?.[path] !== all[path]);
-        const result = await api.github.pushBuild({ repoName: session.repo.name, branch: session.repo.branch, incremental: true, files: changed.map((path) => ({ path, content: all[path]! })) });
+        const deletePaths = (fresh.removed ?? []).filter((path) => all[path] === undefined);
+        // A save has to carry a file. When the change only takes files away, one that stays goes along exactly as it is there.
+        const same = !changed.length && deletePaths.length ? Object.keys(all).filter((path) => all[path]).sort((a, b) => all[a]!.length - all[b]!.length)[0] : undefined;
+        const result = await api.github.pushBuild({ repoName: session.repo.name, branch: session.repo.branch, incremental: true, files: (same ? [same] : changed).map((path) => ({ path, content: all[path]! })), ...(deletePaths.length ? { deletePaths } : {}) });
         setSaved(result.needsConfirmation ? { note: 'Review and approve the change', link: result.reviewUrl }
           : { note: 'Saved to GitHub', link: result.pullRequestUrl ?? result.githubRepoUrl });
       } else {
@@ -120,7 +123,7 @@ export default function BuildDelivery({ id }: { id: string }) {
       <li className={styles.rowItem}>
         <Download className={styles.glyph} aria-hidden="true" />
         <div><strong>ZIP</strong><span>{openedProject(session.upload?.id) ? 'Your own ZIP with the changes in it.' : session.upload ? 'Only the files shown here. Attach your ZIP again for all of it.' : `${files.length} ${files.length === 1 ? 'file' : 'files'}, ready to upload anywhere.`}</span></div>
-        <button type="button" className={styles.secondary} onClick={() => void downloadProject(session.request, Object.entries((session.upload ? (own: Record<string, string>) => own : withDockerfile)(Object.fromEntries(files.map((file) => [file.path, file.content])))).map(([path, content]) => ({ path, content })), session.upload?.id)}>Download</button>
+        <button type="button" className={styles.secondary} onClick={() => void downloadProject(session.request, Object.entries((session.upload ? (own: Record<string, string>) => own : withDockerfile)(Object.fromEntries(files.map((file) => [file.path, file.content])))).map(([path, content]) => ({ path, content })), session.upload?.id, session.removed)}>Download</button>
       </li>
     </ul>
     <h4 className={styles.section}>Put it online <em>{plan.kind}</em></h4>

@@ -5,7 +5,8 @@
 import type { ModelId } from './models.js';
 import { boundedPublicGet, publicHttpsUrl } from '../security/egress/urlPolicy.js';
 import { withoutCredentialLines } from './safeContext.js';
-import { documentEvidence, pdfText, wordText } from './documentText.js';
+import { documentEvidence, pdfText } from './documentText.js';
+import { EPUB_PART, epubText, odfText, rtfText, wordText } from './officeText.js';
 import { dataKind, describeTable, openData, tableRows, type DataSession } from './dataFiles.js';
 import type { DataFile } from './dataEngine.js';
 
@@ -170,8 +171,8 @@ async function zipParts(buf: Buffer, wanted: RegExp): Promise<Map<string, string
 
 async function extractDocxText(buf: Buffer): Promise<string> {
   try {
-    const packed = (await zipParts(buf, /^word\/document\.xml$/)).get('word/document.xml');
-    if (packed) return wordText(packed);
+    const parts = await zipParts(buf, /^word\/(?:document|footnotes|endnotes|comments)\.xml$/), packed = parts.get('word/document.xml');
+    if (packed) return wordText(packed, { footnotes: parts.get('word/footnotes.xml'), endnotes: parts.get('word/endnotes.xml'), comments: parts.get('word/comments.xml') });
     const plain = buf.toString('utf8');
     return plain.includes('<w:t') ? wordText(plain) : '';
   } catch (err) {
@@ -179,6 +180,14 @@ async function extractDocxText(buf: Buffer): Promise<string> {
     return '';
   }
 }
+
+/** A book, an OpenDocument file or RTF. '' when the file is none of these. */
+async function otherText(name: string, mime: string, buf: Buffer): Promise<string> {
+  if (/\.epub$/i.test(name) || /epub/i.test(mime)) return epubText(await zipParts(buf, EPUB_PART));
+  if (/\.od[tps]$/i.test(name) || /opendocument/i.test(mime)) return odfText((await zipParts(buf, /^content\.xml$/)).get('content.xml') ?? '');
+  return buf.toString('latin1', 0, 5) === '{\\rtf' ? rtfText(buf.toString('latin1')) : '';
+}
+const OTHER = /\.(?:epub|od[tps]|rtf)$/i, OTHER_MIME = /epub|opendocument|\/rtf\b/i;
 
 /** Every slide in order, with the speaker's notes that belong to it. */
 async function extractSlides(buf: Buffer): Promise<string> {
@@ -269,6 +278,10 @@ export async function prepareAttachments(
           text,
           chars: text.length,
         });
+      } else if (OTHER.test(name) || OTHER_MIME.test(mime)) {
+        const text = await otherText(name, mime, await fetchAsBuffer(att.url));
+        if (!text) throw new Error('no words were found in it');
+        documents.push({ name, mimeType: mime, text, chars: text.length });
       } else if (isTextishMime(mime, name)) {
         const buf = await fetchAsBuffer(att.url);
         const text = buf.toString('utf8');
@@ -279,7 +292,7 @@ export async function prepareAttachments(
           chars: text.length,
         });
       } else if (!isImageMime(mime)) {
-        documents.push({ name, mimeType: mime, chars: 0, text: `[${name} is a kind of file that cannot be read here. Say so plainly, do not guess what it holds, and ask for it as PDF, Word, PowerPoint, Excel (.xlsx), CSV or text.]` });
+        documents.push({ name, mimeType: mime, chars: 0, text: `[${name} is a kind of file that cannot be read here. Say so plainly, do not guess what it holds, and ask for it as PDF, Word, PowerPoint, Excel (.xlsx), OpenDocument, EPUB, RTF, CSV or text.]` });
       }
     } catch (err) {
       console.warn('[attachments] extract failed:', name, (err as Error).message);

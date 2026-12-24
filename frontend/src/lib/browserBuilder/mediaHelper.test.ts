@@ -109,3 +109,23 @@ test('a webhook ends a job once, and what comes after it is not taken', async ()
   assert.equal(jobs.get('one').progress, 0.6);
   assert.deepEqual([jobs.heard('one', { status: 'done', output: 'film' }), jobs.heard('one', { status: 'failed' }), (await over).output], [true, false, 'film']);
 });
+
+test('a made picture carries its recipe, and one from another tool gives what it holds', async () => {
+  const { withRecipe, readRecipe } = new Function(HELPERS['xroga-media']!.body + 'return { withRecipe, readRecipe };')() as any;
+  const { deflateSync, crc32 } = await import('node:zlib') as any;
+  const part = (type: string, body: Buffer) => { const head = Buffer.alloc(4), tail = Buffer.alloc(4), said = Buffer.concat([Buffer.from(type), body]); head.writeUInt32BE(body.length); tail.writeUInt32BE(crc32(said)); return Buffer.concat([head, said, tail]); };
+  const png = (...more: Buffer[]) => new Blob([Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0, 0, 0])), part('IDAT', deflateSync(Buffer.from([0, 9]))), ...more, part('IEND', Buffer.alloc(0))])]);
+  const recipe = { prompt: 'चाय की दुकान', seed: 7 };
+  const once = await withRecipe(png(), recipe);
+  assert.deepEqual(await readRecipe(once), recipe);
+  const twice = await withRecipe(once, { ...recipe, seed: 8 });
+  assert.equal((await readRecipe(twice)).seed, 8);
+  assert.equal(twice.size, once.size);
+  // Its checksum is right, so other programs open it.
+  const bytes = Buffer.from(await once.arrayBuffer()), at = bytes.indexOf('iTXt'), size = bytes.readUInt32BE(at - 4);
+  assert.equal(bytes.readUInt32BE(at + 4 + size), crc32(bytes.subarray(at, at + 4 + size)));
+  assert.equal(await readRecipe(png()), null);
+  assert.deepEqual(await readRecipe(png(part('tEXt', Buffer.from('prompt\0{"3":{"seed":5}}')), part('zTXt', Buffer.concat([Buffer.from('parameters\0\0'), deflateSync(Buffer.from('a cat, Steps: 20'))])))), { prompt: { 3: { seed: 5 } }, parameters: 'a cat, Steps: 20' });
+  assert.equal(await readRecipe(new Blob(['not a picture'])), null);
+  await assert.rejects(withRecipe(new Blob(['jpeg']), {}), /Only a PNG/);
+});

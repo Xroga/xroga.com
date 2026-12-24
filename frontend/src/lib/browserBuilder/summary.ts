@@ -1,3 +1,4 @@
+import { messageOf } from './places';
 import type { BuildSession } from './loop';
 
 const bullets = (items: readonly string[]) => items.map((item) => `- ${item.replace(/\n+/g, ' ')}`).join('\n');
@@ -33,7 +34,8 @@ function checks(passed: readonly string[], broken: readonly string[], untried: r
 }
 
 /** A check's finding in everyday words. The technical text is kept further down for those who want it. */
-export function inPlainWords(failure: string): string {
+export function inPlainWords(problem: string): string {
+  const failure = messageOf(problem);
   const lacking = /^The package (\S+) could not be loaded/.exec(failure)?.[1];
   if (lacking) return `A building block the app needs (${lacking}) could not be downloaded, so parts of the screen may stay empty.`;
   if (/^(Uncaught )?(\w*Error)\b/.test(failure)) return 'The app hit a coding error while it was opening, so some or all of the screen may be blank.';
@@ -57,11 +59,12 @@ export function inPlainWords(failure: string): string {
  */
 export function buildSummary(session: BuildSession): string {
   const changed = Object.keys(session.files).filter((name) => session.base?.[name] !== session.files[name]);
-  if (!changed.length) return '';
+  const gone = (session.removed ?? []).filter((name) => session.base?.[name] !== undefined && session.files[name] === undefined);
+  if (!changed.length && !gone.length) return '';
   const failures = session.check?.failures ?? [];
   const finished = session.status === 'done' && !failures.length;
-  const files = `${changed.length} ${changed.length === 1 ? 'file' : 'files'}`;
-  const verb = session.base ? 'Updated' : 'Built';
+  const files = `${changed.length || gone.length} ${(changed.length || gone.length) === 1 ? 'file' : 'files'}`;
+  const verb = !changed.length ? 'Removed' : session.base ? 'Updated' : 'Built';
   // A lead-in such as "Here are the files:" was written before the work, so it does not report on it.
   const said = session.report?.trim() ?? '';
   const own = said.endsWith(':') ? '' : said;
@@ -76,6 +79,7 @@ export function buildSummary(session: BuildSession): string {
     opening,
     made.length ? `Made with ${made.map(logoed).join(', ')}` : '',
     services(changed.map((name) => session.files[name]!)),
+    gone.length ? `Removed: ${gone.slice(0, 20).map((name) => '`' + name + '`').join(', ')}${gone.length > 20 ? ` and ${gone.length - 20} more` : ''}` : '',
     // The model's own words already say what was made; the plan stands in when it said nothing.
     own ? '' : part('hammer blue', finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),

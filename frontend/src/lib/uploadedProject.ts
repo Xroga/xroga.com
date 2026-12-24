@@ -4,6 +4,7 @@
  * (installed packages, built output, secrets, pictures of a project) never leaves it.
  */
 import { recallWords } from './browserBuilder/recall';
+import { outlineLines, partAsked, partsHolding, partsOf, readPart } from './symbolParts';
 
 type Files = Record<string, string>;
 type Zip = import('jszip');
@@ -41,7 +42,7 @@ const SAFE = /^[A-Za-z0-9_.@[(][A-Za-z0-9_ .@()[\]+\-/]{0,190}$/;
 /** Source code, by its file name. Attached on its own it is read as text. */
 export const SOURCE_FILE = /\.(tsx?|jsx?|mjs|cjs|mts|cts|vue|svelte|astro|html?|css|scss|sass|less|py|ipynb|rb|php|java|kts?|swift|go|rs|c|cc|cpp|h|hpp|cs|dart|lua|r|scala|exs?|sql|sh|ps1|tf|gradle|graphql|proto|sol|ya?ml|toml|ini|xml|svg)$/i;
 const PROJECT_FILE = /\.(tsx?|jsx?|mjs|cjs|vue|svelte|astro|html?|css|scss|py|ipynb|rb|php|java|kts?|swift|go|rs|c|cc|cpp|h|hpp|cs|dart|lua|r|scala|exs?|sql|sh|ps1|tf|gradle|sol)$|(^|\/)(package\.json|requirements\.txt|pyproject\.toml|Dockerfile|Makefile)$/i;
-const CONTENT_FILE = /\.(pdf|docx|xlsx|pptx|csv|tsv|jsonl?|ndjson|txt|md|log|png|jpe?g|webp|gif)$/i;
+const CONTENT_FILE = /\.(pdf|docx|xlsx|pptx|epub|od[tps]|rtf|csv|tsv|jsonl?|ndjson|txt|md|log|png|jpe?g|webp|gif)$/i;
 const TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', log: 'text/plain', csv: 'text/csv' };
 
 export const isZip = (file: Pick<File, 'type' | 'name'>): boolean => /\.zip$/i.test(file.name) || /^application\/(x-)?zip(-compressed)?$/i.test(file.type);
@@ -76,7 +77,7 @@ const DEFINITION = /^[ \t]*(?:export\s+(?:default\s+)?)?(?:(?:public|private|pro
 export function outlineOf(files: Files, limit = 20_000): string {
   let outline = '';
   for (const [path, body] of Object.entries(files)) {
-    const defined = Array.from(body.matchAll(DEFINITION), ([line]) => '  ' + line.trim().replace(/\s*[{=:]\s*$/, '').slice(0, 120)).slice(0, 8);
+    const defined = outlineLines(partsOf(body), 12);
     const entry = ['- ' + path, ...defined].join('\n') + '\n';
     if (outline.length + entry.length > limit) break;
     outline += entry;
@@ -168,6 +169,8 @@ export function projectText(project: UploadedProject, text: Files, limit: number
 }
 
 const SEEN_CHARS = 150_000;
+/** A file longer than this is read by its parts. */
+const LARGE = 120_000;
 
 /** The files Builder asked to see: by name, or by what they define and then by what they mention. */
 export function lookInProject(files: Files, read: readonly string[], search: readonly string[]): Files {
@@ -181,7 +184,7 @@ export function lookInProject(files: Files, read: readonly string[], search: rea
   const found: Files = {};
   let used = 0;
   for (const path of new Set(wanted)) {
-    if (used + files[path]!.length > SEEN_CHARS) continue;
+    if (files[path]!.length > LARGE || used + files[path]!.length > SEEN_CHARS) continue;
     found[path] = files[path]!;
     used += files[path]!.length;
   }
@@ -190,9 +193,18 @@ export function lookInProject(files: Files, read: readonly string[], search: rea
 
 /** What a lookup in the project should say beside the files it gives: where names stand, what else matched and what did not fit. */
 export function lookupNotes(files: Files, found: Files, read: readonly string[], search: readonly string[]): string {
+  const parts: string[] = [];
+  let room = 120_000;
+  const put = (text: string) => { if (text) { parts.push(text); room -= text.length; } };
+  for (const item of read) {
+    const asked = files[item] === undefined ? partAsked(item) : undefined;
+    if (asked) put(files[asked.path] === undefined ? `${asked.path} is not in the project` : room < 400 ? `${item} did not fit in this lookup; ask for it again with fewer parts` : readPart(item, files[asked.path]!, Math.min(room, 60_000)));
+  }
+  for (const text of search) for (const path of Object.keys(files).filter((path) => found[path] === undefined && files[path]!.length > LARGE && files[path]!.toLowerCase().includes(text.toLowerCase())).slice(0, 3)) if (room > 400) put(partsHolding(path, files[path]!, text, Math.min(room, 40_000)));
   const said: string[] = [], list = (paths: string[]) => paths.slice(0, 40).join(', ') + (paths.length > 40 ? ` and ${paths.length - 40} more` : '');
   for (const path of read) {
-    if (found[path] !== undefined) continue;
+    if (found[path] !== undefined || (files[path] === undefined && partAsked(path))) continue;
+    if ((files[path]?.length ?? 0) > LARGE) { said.push(`${path} is too large to show whole. Read the part you need with "read: ${path}#Name" or "read: ${path}:120-400". It holds:\n${outlineLines(partsOf(files[path]!), 120).join('\n')}`); continue; }
     const near = Object.keys(files).filter((other) => other.split('/').at(-1) === path.split('/').at(-1)).slice(0, 5);
     said.push(files[path] !== undefined ? `${path} did not fit in this lookup; ask for it again with fewer files` : `${path} is not in the project, or is a kind that is not read${near.length ? `; there is ${near.join(', ')}` : ''}`);
   }
@@ -204,7 +216,8 @@ export function lookupNotes(files: Files, found: Files, read: readonly string[],
     if (defined.length) said.push(`“${text}” is defined at ${defined.join('; ')}`);
     if (also.length) said.push(`“${text}” is also in ${list(also)}, which are not shown; read those that matter`);
   }
-  return said.length ? `About this lookup:\n${said.map((item) => '- ' + item).join('\n')}` : '';
+  return [parts.length ? `Parts of files, as they are written there. To change one, return SEARCH and REPLACE edits for that path, with lines copied from here:\n\n${parts.join('\n\n')}` : '',
+    said.length ? `About this lookup:\n${said.map((item) => '- ' + item).join('\n')}` : ''].filter(Boolean).join('\n\n');
 }
 
 /** What the server takes in one request, as it is sent. */
@@ -259,9 +272,10 @@ export function projectSinceBuild(messages: ReadonlyArray<{ id: string; role: st
 }
 
 /** The person's own ZIP with the changed files put in, so its pictures and settings are still there. */
-export async function changedArchive(project: UploadedProject, files: Files): Promise<Uint8Array> {
+export async function changedArchive(project: UploadedProject, files: Files, removed: readonly string[] = []): Promise<Uint8Array> {
   const { default: JSZip } = await import('jszip');
   const zip = await JSZip.loadAsync(await project.archive.arrayBuffer());
   for (const [path, body] of Object.entries(files)) if (project.files[path] !== body && project.rest[path] !== body) zip.file(project.root + path, body);
+  for (const path of removed) if (files[path] === undefined) zip.remove(project.root + path);
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }

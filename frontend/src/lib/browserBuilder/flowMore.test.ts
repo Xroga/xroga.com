@@ -231,3 +231,10 @@ test('undo, rounds and inner flows also hold in a database', async () => {
   const run = await flows.start('o', {}, { id: 'k' });
   assert.deepEqual([run.status, (await flows.get('k/i')).status, (await flows.list()).length], ['undone', 'undone', 0]);
 });
+
+test('a step left beside the drawing is named and not run', () => {
+  const { checkDrawing } = new Function(HELPERS['xroga-flow']!.body + 'return { checkDrawing };')();
+  const kinds = { say: { run: async () => 1 } }, node = (id: string) => ({ id, type: 'say', data: {} });
+  assert.deepEqual(checkDrawing({ nodes: ['a', 'b', 'stray'].map(node), edges: [{ source: 'a', target: 'b' }] }, kinds), [{ node: 'stray', message: 'No line leads to or from this step' }]);
+  assert.deepEqual(checkDrawing({ nodes: [node('a')], edges: [] }, kinds), []);
+});

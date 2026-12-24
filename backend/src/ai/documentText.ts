@@ -10,6 +10,8 @@ import { createRequire } from 'node:module';
 import { setImmediate as othersFirst } from 'node:timers/promises';
 import { CSV_CHARS } from './dataEngine.js';
 import { relevantPassages } from './pagePassages.js';
+
+export { wordText } from './officeText.js';
 import { paperNotes } from './paperStructure.js';
 import { linesOf, pagesText, type Item, type Line } from './pdfLayout.js';
 
@@ -41,33 +43,6 @@ export async function pdfText(bytes: Uint8Array, max = 0): Promise<string> {
   if (blank.length) parts.push(`[no readable text on ${blank.length === 1 ? 'page' : 'pages'} ${blank.slice(0, 60).join(', ')}${blank.length > 60 ? ' and others' : ''}: a picture, a scan or an empty page. Say so if the answer may be there.]`);
   if (read < numpages) parts.push(`[the file has ${numpages} pages; only the first ${read} were read]`);
   return parts.join('\n\n');
-}
-
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-const plain = (xml: string) => xml.replace(/<w:(?:tab|br|cr)\b[^>]*\/>/g, ' ').replace(/<w:(?:delText|instrText)\b[^>]*>[\s\S]*?<\/w:(?:delText|instrText)>/g, '')
-  .replace(/<[^>]+>/g, '').replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi, (all, decimal: string, hex: string, name: string) => {
-    if (name) return ENTITIES[name.toLowerCase()] ?? all;
-    const code = decimal ? Number(decimal) : parseInt(hex, 16);
-    return code > 31 && code < 0x110000 ? String.fromCodePoint(code) : ' ';
-  }).replace(/\s+/g, ' ').trim();
-
-/** The text of a Word document's main part: a line a paragraph, # before headings, - before list items, | between cells. */
-export function wordText(xml: string): string {
-  const lines: string[] = [];
-  let cells: string[] | undefined;
-  for (const found of xml.matchAll(/<w:p(?:\s[^>]*)?>([\s\S]*?)<\/w:p>|<w:tr(?:\s[^>]*)?>|<w:tc(?:\s[^>]*)?>|<\/w:tr>/g)) {
-    const [tag, body] = found;
-    if (tag.startsWith('<w:tr')) { cells = []; continue; }
-    if (tag.startsWith('<w:tc')) { cells?.push(''); continue; }
-    if (tag === '</w:tr>') { if (cells?.some(Boolean)) lines.push(cells.join(' | ')); cells = undefined; continue; }
-    const text = plain(body ?? '');
-    if (!text) continue;
-    if (cells?.length) { cells[cells.length - 1] = [cells.at(-1), text].filter(Boolean).join(' '); continue; }
-    const style = /<w:pStyle\s[^>]*w:val="([^"]+)"/.exec(body!)?.[1] ?? '';
-    const level = /^heading\s*([1-6])$/i.exec(style)?.[1] ?? (/^title$/i.test(style) ? '1' : undefined);
-    lines.push(level ? `${'#'.repeat(Number(level))} ${text}` : /<w:numPr\b/.test(body!) ? `- ${text}` : text);
-  }
-  return lines.join('\n');
 }
 
 const PAGE = /^\[(Page|Slide) (\d+)\]$/i;
