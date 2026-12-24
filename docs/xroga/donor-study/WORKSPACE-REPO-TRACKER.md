@@ -242,4 +242,9 @@ More of the unread parts were read. Built: why a GitHub check failed, database h
 ## Batch 3, sixth pass (2026-12-25)
 
 The parts left open were read further and what helps was built: GraphQL for own web APIs, exact ids and opened answers for own tools, source and upgrade look-ups for Python, Rust and any
-public GitHub project, a better code map, more package registries, stricter SQL check. Not live yet. What stays unread is named in the same file.
+public GitHub project, a better code map, more package registries, stricter SQL check. Live since 2026-12-24 (7774eef83). What stays unread is named in the same file.
+
+## Batch 3, seventh pass (2026-12-25)
+
+Own web APIs: connected by address alone, extra keys, the right action found in large APIs, more ways of signing in. Not live yet. The definitions of 41 and 43 were counted by a script; most other
+remaining files were seen by name and first comment only, not read line by line. The same file says which.

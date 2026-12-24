@@ -307,7 +307,7 @@ their names. Every change on an own server asks. Their RFC is now RFC-005. The s
 
 ## Sixth pass, 2026-12-25: the parts still open
 
-**Not live, not pushed.** On branch `claude/workspace-batch4-20261215`, on top of the live 6fb1c71b2. Written for Xroga; no code was copied.
+**Live since 2026-12-24 20:11 UTC as 7774eef83, not pushed.** On branch `claude/workspace-batch4-20261215`, built on 6fb1c71b2. Written for Xroga; no code was copied.
 
 Built and wired:
 
@@ -341,3 +341,26 @@ terminal programs; 48 app views; 49 most of its host; 57 pipeline, emit, validat
 Checks: type check of server and website clean, website lint without errors. All 854 server and 449 website test files ran before the merge of the live commit; four failed for reasons of this
 computer: `qaBoundary` and `voicePcm` need a browser that is not installed, `tableResources` has its own runner, `leftOpen` passes alone. `customApi` was being edited during that run and passes.
 After the merge both type checks and 17 server test files around the changes ran again and passed. Not tried with a signed-in account.
+
+## Seventh pass, 2026-12-25: the parts named as unread
+
+**Not live, not pushed.** Commits 7d8c6aa37, c3751923b, 96d8bf267 and 384fa041f, on top of the live 7774eef83. Written for Xroga; no code was copied.
+
+Built and wired, all in own web APIs (`customApi.ts`, `customApiDescription.ts`):
+
+- **A web API is known by its address alone.** Its own description is looked for, then the public directory (53).
+- **More than one key.** 84 of the services in 43 need a second key, an app id or a version header. They are saved encrypted with the key. A refused key
+  is told right after connecting.
+- **The right action in a large API.** The 12 actions shown to the model are ranked by the request; the idea is from the search in 41. With the real descriptions of GitHub,
+  Stripe and Spotify, read without a key, the right action was among the 12 for 21 of 21 requests.
+- **Sign-in with a client id and secret.** Services that read only JSON, want an audience, or give the token another name or put it inside another field.
+
+How far each repository was gone through. Three different things, not to be mixed up:
+
+- **Every entry counted by a script:** the 1,866 service definitions of 43; 1,799 of the 1,838 service folders of 41 (39 could not be read by the script) with their 19,230 actions.
+- **Opened, whole or first part:** search, cache, streaming and set-up of 41; parts of the agent tools of 43; status, sanitizing, cache and errors of 47; the 20 remaining tools of 50.
+- **Only file names, first comment and exported names:** most of 43 to 46, 48, 49, 55 to 57, 59 and 60, screens and admin servers included. The function bodies of these files were not read,
+  so an ability that shows only inside a body can have been missed.
+
+Looked at and not built: signed requests (27 services in 41), sign-in with a user name and password for a token (part of the 85 two-step services in 43), XML answers as data (47 services in 41), browser sign-in for own APIs.
+Wait headers used by one to three services each: a growing wait covers them. Servers, command lines, sign-in proxies and admin screens run those products themselves.
