@@ -48,3 +48,17 @@ test('a fault the project came with is tried once and then told, and does not ho
   const fresh = await runBuild(newBuildSession('2', 'x', { 'a.js': 'old' }), deps({ check: async () => says('missing image'), repair: async () => ({}) }));
   assert.equal(fresh.status, 'needs_reader');
 });
+
+test('a file looked up for the repair stays in view when the repair is taken back', async () => {
+  const start = { ...newBuildSession('1', 'x', { 'a.js': 'old' }), repo: { name: 'o/r', branch: 'main', outline: 'lib.js' } };
+  const results: Record<string, CheckResult> = { v0: says('total is wrong'), v1: says('total is wrong', 'the page is blank'), v2: says() };
+  const seen: string[][] = [];
+  const done = await runBuild(start, deps({
+    check: async (files) => results[files['a.js']!] ?? says(),
+    look: async () => ({ files: { 'lib.js': 'lib' }, notes: '' }),
+    repair: async (_r, files) => { seen.push(Object.keys(files).sort()); return seen.length === 1 ? { need: { read: ['lib.js'], search: [], web: [] } } : { 'a.js': 'v' + (seen.length - 1) }; },
+  }));
+  assert.equal(done.status, 'done');
+  assert.deepEqual(seen, [['a.js'], ['a.js', 'lib.js'], ['a.js', 'lib.js']]);
+  assert.deepEqual(Object.keys(done.files).sort(), ['a.js', 'lib.js']);
+});

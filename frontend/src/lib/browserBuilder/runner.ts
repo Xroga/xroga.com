@@ -7,6 +7,7 @@ import { pullMerge, switchMerge } from './gitSync';
 import { turnTiming } from '../turnTiming';
 import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
 import { dataWarnings, staticProblems } from './guards';
+import { messageOf } from './places';
 import { projectKind } from './programs';
 import { removedNames, type RemovedName } from './removedNames';
 import { folderPlans, runPlan, runWords } from './runPlan';
@@ -294,8 +295,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
      *  The same error a second time is shown to them instead, so nothing is spent going round. */
     heal: (id: string, error: string) => {
       const { session, running } = view(id);
-      if (running || session?.status !== 'done' || session.healed?.includes(error)) return false;
-      void run({ ...session, status: 'repairing', healed: [...(session.healed ?? []), error], check: { failures: ['The preview raised this while it was being used: ' + error], checked: [], unchecked: [] } });
+      if (running || session?.status !== 'done' || session.healed?.includes(messageOf(error))) return false;
+      void run({ ...session, status: 'repairing', healed: [...(session.healed ?? []), messageOf(error)], check: { failures: ['The preview raised this while it was being used: ' + error], checked: [], unchecked: [] } });
       return true;
     },
     /** Locks a file against changes, or unlocks it. */

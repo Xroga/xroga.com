@@ -11,6 +11,7 @@ import dynamic from 'next/dynamic';
 import { AppWindow, PanelRight, Redo2, Undo2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { panelBuild, previewWaits } from '@/lib/browserBuilder/panelBuild';
+import { messageOf } from '@/lib/browserBuilder/places';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import { localName, sitePage } from '@/lib/browserBuilder/browserCheck';
@@ -96,7 +97,7 @@ export function BrowserBuild({ id }: { id: string }) {
   }, [needsSupabase]);
   const files = useMemo(() => withSupabase(session?.files ?? {}, project), [session, project]);
   const preview = useMemo(() => {
-    const page = session && (sitePage(files, shown && files[shown] !== undefined ? shown : undefined));
+    const page = session && (sitePage(files, shown && files[shown] !== undefined ? shown : undefined, true));
     return page ? withPointer(withMemoryStorage(page), nonce) : '';
   }, [session, files, shown, nonce]);
   useEffect(() => {
@@ -171,7 +172,7 @@ export function BrowserBuild({ id }: { id: string }) {
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaImage: nonce }, '*')}>Save as image</button>
       </div> : null}
     </BuildPreviewPanel> : null}
-    {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
+    {raised && !running ? <p role="alert">The preview raised: {messageOf(raised)}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button></p> : null}
     {running ? null : <BuildFilesCard locked={session.locked} onLock={session.repo ? undefined : (name) => builds.lock(id, name)} names={session.repo || session.upload ? changed : names} base={session.base} files={session.files} onOpen={(name) => (session.repo ? showPreview(id, name) : openInPanel('changes'))} actions={[
       { label: 'Open side panel', icon: PanelRight, run: () => openInPanel('changes') },

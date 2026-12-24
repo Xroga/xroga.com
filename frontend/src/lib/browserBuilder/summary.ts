@@ -1,3 +1,4 @@
+import { messageOf } from './places';
 import type { BuildSession } from './loop';
 
 const bullets = (items: readonly string[]) => items.map((item) => `- ${item.replace(/\n+/g, ' ')}`).join('\n');
@@ -33,7 +34,8 @@ function checks(passed: readonly string[], broken: readonly string[], untried: r
 }
 
 /** A check's finding in everyday words. The technical text is kept further down for those who want it. */
-export function inPlainWords(failure: string): string {
+export function inPlainWords(problem: string): string {
+  const failure = messageOf(problem);
   const lacking = /^The package (\S+) could not be loaded/.exec(failure)?.[1];
   if (lacking) return `A building block the app needs (${lacking}) could not be downloaded, so parts of the screen may stay empty.`;
   if (/^(Uncaught )?(\w*Error)\b/.test(failure)) return 'The app hit a coding error while it was opening, so some or all of the screen may be blank.';

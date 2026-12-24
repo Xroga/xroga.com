@@ -4,6 +4,7 @@
  * requires.
  */
 import { withHelpers } from './helpers';
+import { messageOf } from './places';
 export type Effort = 'none' | 'high';
 export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
@@ -241,7 +242,7 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
  */
 const DEAD = /Nothing happens when “/;
 /** The same problem, though it now stands on another line. */
-const problemOf = (failure: string) => failure.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
+const problemOf = (failure: string) => messageOf(failure).replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
 const among = (failures: readonly string[]) => { const set = new Set(failures.map(problemOf)); return (failure: string) => set.has(problemOf(failure)); };
 
 export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: AbortSignal): Promise<BuildSession> {
@@ -418,30 +419,32 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         }
         const old = among(already ?? []);
         if (!check.failures.length || (session.repairs > 0 && check.failures.every((failure) => DEAD.test(failure) || old(failure)))) {
-          await keep({ status: 'done', best: undefined, already: undefined, check: { ...check, failures: [], unchecked: [...check.failures.map((failure) => (old(failure) ? 'This was already so before the change: ' + failure : failure)), ...check.unchecked] }, plan: mark(session.plan, 'done') });
+          await keep({ status: 'done', best: undefined, already: undefined, check: { ...check, failures: [], unchecked: [...check.failures.map((failure) => (old(failure) ? 'This was already so before the change: ' : '') + messageOf(failure)), ...check.unchecked] }, plan: mark(session.plan, 'done') });
           return session;
         }
-        const met = fingerprint([...check.failures].sort()) + '|' + fingerprint(sorted(session.files));
+        const met = fingerprint(check.failures.map(messageOf).sort()) + '|' + fingerprint(sorted(session.files));
         // Every problem of the best state is still here and others came with the repair: it did harm, so it is taken back.
-        const best = session.best, now = among(check.failures);
+        // Files that were looked up since stay in view.
+        const best = session.best && { ...session.best, files: { ...Object.fromEntries(Object.entries(session.base ?? {}).filter(([name]) => !session.best!.removed?.includes(name))), ...session.best.files } };
+        const now = among(check.failures);
         const worse = best && session.repairs > 0 && check.failures.length > best.failures.length && best.failures.every(now);
         if (session.seen.includes(met)) {
           // The reader is left with the best state, not with the last one.
           await keep({ status: 'needs_reader', already, ...(worse ? { files: best.files, removed: best.removed } : {}), best: undefined, check: worse ? { ...check, failures: best.failures } : check, plan: mark(session.plan, 'failed', (step) => step.id === CHECK_STEP),
-            question: 'The same problem is still there and the last repair changed nothing: ' + check.failures[0] });
+            question: 'The same problem is still there and the last repair changed nothing: ' + messageOf(check.failures[0]!) });
           return session;
         }
         if (worse) {
           const added = check.failures.filter((failure) => !among(best.failures)(failure));
           await keep({ status: 'repairing', files: best.files, removed: best.removed, already, seen: [...session.seen, met],
-            check: { ...check, failures: [...best.failures, TAKEN_BACK + added.slice(0, 6).join(' | ')] } });
+            check: { ...check, failures: [...best.failures, TAKEN_BACK + added.slice(0, 6).map(messageOf).join(' | ')] } });
           continue;
         }
         await keep({ status: 'repairing', check, already, seen: [...session.seen, met], best: { files: session.files, removed: session.removed, failures: check.failures } });
       } else {
         const failures = session.check?.failures ?? [];
         // The same problem met on different files: the earlier fix did not work.
-        const before = failures.some((failure) => failure.startsWith(TAKEN_BACK)) || session.seen.slice(0, -1).some((met) => met.startsWith(fingerprint([...failures].sort()) + '|'));
+        const before = failures.some((failure) => failure.startsWith(TAKEN_BACK)) || session.seen.slice(0, -1).some((met) => met.startsWith(fingerprint(failures.map(messageOf).sort()) + '|'));
         const { files: fixed, removed, unapplied: missed, need, question, everywhere } = read(await deps.repair(session.request, near(session.files), before ? [AGAIN, ...failures] : failures, before ? 'high' : 'none', signal, more(session)));
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
