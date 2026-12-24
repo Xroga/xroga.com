@@ -26,6 +26,8 @@ import { MODELS, type ModelId } from './models.js';
 import { publicCompletionState } from './completionDiagnostics.js';
 import { NATIVE_UI_FORMAT } from './nativeOpenUi.js';
 import { hasVideoIndex, videoInspectionSkill } from './videoInspectionSkill.js';
+import { shapeGuidance } from './shapeSkill.js';
+import { experimentGuidance } from './experimentSkill.js';
 import { nativeDocumentDelivery, nativeDocumentPrompt, nativeDocumentRequiresAttachment, nativeDocumentRequiresPriorAnswer, plannedNativeDocument, requestedNativeDocumentFormat, type NativeDocumentFormat } from './nativeDocumentDownload.js';
 import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
 import { presentPublicResearchAnswer } from './researchAnswer.js';
@@ -1062,6 +1064,7 @@ async function answerChat(
   const readerText = readerInstruction(opts.reader);
   const readerHint = [readerText, await opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), keptDataRule(opts.history)]
     .filter(Boolean).map(rule => '\n\n' + rule).join('');
+  const shapes = opts.approvedResearch ? '' : shapeGuidance(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), tests = opts.approvedResearch ? '' : experimentGuidance(opts.workspaceSearch?.prompt ?? opts.prompt), shapeRules = [shapes, tests].filter(Boolean).map(rule => '\n\n' + rule).join('');
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'
     ? plannedNativeDocument(opts.prompt, opts.goalContract?.answerObligations) : undefined;
@@ -1089,7 +1092,7 @@ async function answerChat(
     const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
     const videoInstruction = hasVideoIndex(opts.attachments) ? videoInspectionSkill : '';
     const system = (native ? attachmentSystem + '\n\n' + nativeWrittenPrompt(false)
-      + downloadInstruction : attachmentSystem) + videoInstruction + (prepared.data ? DATA_RULES : '') + readerHint;
+      + downloadInstruction : attachmentSystem) + videoInstruction + shapeRules + (prepared.data ? DATA_RULES : '') + readerHint;
 
     let userText = prompt;
     if (prepared.documentBlock) {
@@ -1399,7 +1402,7 @@ async function answerChat(
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
     + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
     + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes))
-    + (workingRules && '\n\n' + workingRules);
+    + (workingRules && '\n\n' + workingRules) + (directPublicLookup ? '' : shapeRules);
   const nativeAnswerBudget = directPublicLookup
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);

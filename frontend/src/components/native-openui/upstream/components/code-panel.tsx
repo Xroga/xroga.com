@@ -9,9 +9,15 @@ import { offeredOnly } from "@/lib/offeredPictures";
 import { IN_EXTENSION } from "@/lib/surface";
 import { AnswerBlockView, FlowRows } from "./answer-blocks";
 import { MarkdownBlocks } from "./markdown";
-import React, { useEffect, useState, type CSSProperties } from "react";
+import React, { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import type { HighlightedToken } from "@/lib/codeHighlight";
+import { checkable, codeNotes } from "@/lib/codeNotes";
 import { isPresentationLanguage } from "@/lib/publicAnswerText";
+
+/** 3D models written in an answer. Loaded only when an answer holds one. */
+const ModelCard = lazy(() => import("@/components/terminal/ModelCard"));
+/** The counted result of a test between versions. */
+const TestCard = lazy(() => import("@/components/terminal/TestCard"));
 
 const languageLabels: Record<string, string> = {
   py: "Python", python: "Python",
@@ -25,6 +31,12 @@ const languageLabels: Record<string, string> = {
 };
 
 export function CodePanel(written: { code: string; language?: string; file?: string; inProject?: boolean }) {
+  if (written.language?.toLowerCase() === "model3d") return <Suspense fallback={null}><ModelCard code={written.code} /></Suspense>;
+  if (written.language?.toLowerCase() === "abtest") return <Suspense fallback={null}><TestCard code={written.code} /></Suspense>;
+  return <WrittenCode {...written} />;
+}
+
+function WrittenCode(written: { code: string; language?: string; file?: string; inProject?: boolean }) {
   const { code, language } = drawnFence(written.code, written.language);
   const [copied, setCopied] = useState(false);
   const key = language?.toLowerCase() ?? "";
@@ -53,6 +65,14 @@ export function CodePanel(written: { code: string; language?: string; file?: str
       if (current && lines) setHighlight({ code, language, lines });
     }).catch(() => {});
     return () => { current = false; };
+  }, [code, internal, language]);
+  const [notes, setNotes] = useState<{ code: string; list: string[] }>();
+  useEffect(() => {
+    if (!language || internal || !checkable(language)) return;
+    let current = true;
+    // Code still being written changes many times a second; it is checked once it stands still.
+    const wait = setTimeout(() => void codeNotes(code, language).then(list => { if (current) setNotes({ code, list }); }).catch(() => {}), 900);
+    return () => { current = false; clearTimeout(wait); };
   }, [code, internal, language]);
   if (internal) return null;
   const colored = highlight?.code === code && highlight.language === language ? highlight.lines : undefined;
@@ -122,6 +142,7 @@ export function CodePanel(written: { code: string; language?: string; file?: str
         ? <iframe allow="clipboard-write" key={code} className="xv-run-preview" data-output={showsPage(runs) ? undefined : ""} title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" src={RUN_FRAME}
             onLoad={event => event.currentTarget.contentWindow?.postMessage({ xrogaRun: previewDocument(code, runs) }, "*")} />
         : <iframe allow="clipboard-write" className="xv-run-preview" data-output={showsPage(runs) ? undefined : ""} title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" srcDoc={previewDocument(code, runs)} /> : null}
+      {!open && notes?.code === code && notes.list.length ? <details className="xv-code-notes"><summary>{notes.list.length === 1 ? "1 weak place in this code" : notes.list.length + " weak places in this code"}</summary><ul>{notes.list.map(note => <li key={note}>{note}</li>)}</ul></details> : null}
     </div>
   );
 }

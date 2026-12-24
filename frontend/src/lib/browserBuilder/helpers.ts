@@ -5,6 +5,7 @@
  *  xroga-data  reads paged APIs and CSV, checks rows and merges updates (the ideas of Airbyte's loaders and dbt's tests)
  *  xroga-sql   analytical SQL over files and rows in the browser (DuckDB, MIT)
  *  xroga-rest  a ready API over named database tables (the idea of Hasura's instant APIs)
+ *  xroga-shape solid 3D objects from measures, with cuts, joints, words and movement, saved as GLB, STL, OBJ or 3MF
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
  *  xroga-product  fair experiments, switches, error groups and survey scores
@@ -14,6 +15,7 @@ import type { BuildFiles } from './loop';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
 import { XROGA_AI } from './helpersAi';
 import { XROGA_PRODUCT } from './helpersProduct';
+import { XROGA_SHAPE } from './helpersShape';
 
 const DATA = `
 async function fetchAll(url, options) {
@@ -634,6 +636,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-motion': XROGA_MOTION,
   'xroga-product': XROGA_PRODUCT,
   'xroga-ai': XROGA_AI,
+  'xroga-shape': XROGA_SHAPE,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
 };
 
@@ -655,7 +658,7 @@ export function withHelpers(files: BuildFiles): BuildFiles {
     if (!/\.(?:[cm]?[jt]sx?|html?)$/i.test(from)) continue;
     const html = /\.html?$/i.test(from);
     // A page can load a library with src, or import it in a module script written into the page.
-    const asked = [...(html ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|3d|motion|product|ai))\.js)["']/gi) : []), ...body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|3d|motion|product|ai)))(?:\.js)?["']/g)];
+    const asked = [...(html ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|3d|motion|product|ai|shape))\.js)["']/gi) : []), ...body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|3d|motion|product|ai|shape)))(?:\.js)?["']/g)];
     for (const match of asked) {
       const page = html && match[0].startsWith('<');
       const spec = match[1]!, helper = HELPERS[match[2]!.toLowerCase()]!;

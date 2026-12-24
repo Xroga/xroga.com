@@ -37,9 +37,11 @@ export interface Json {
   max?: number[];
   attributes?: Record<string, unknown>;
   sparse?: Record<'count', unknown> & Partial<Record<'indices' | 'values', Json>>;
-  pbrMetallicRoughness?: { baseColorFactor?: number[]; baseColorTexture?: unknown; metallicFactor?: number; roughnessFactor?: number };
+  pbrMetallicRoughness?: { baseColorFactor?: number[]; baseColorTexture?: unknown; metallicFactor?: number; roughnessFactor?: number; metallicRoughnessTexture?: unknown };
 }
 interface Geometry { name: string; positions: Float32Array; index?: Uint32Array }
+/** One shape with what it looks like, for showing the model rather than measuring it. */
+export interface Seen { name: string; positions: Float32Array; index: Uint32Array; uv?: Float32Array; colors?: Float32Array; /** Its material as the file describes it. */ material?: Json; picture?: { bytes: Uint8Array; mime: string } }
 
 const WIDTH: Record<number, [bytes: number, read: (view: DataView, at: number) => number, most: number]> = {
   5120: [1, (v, i) => v.getInt8(i), 127], 5121: [1, (v, i) => v.getUint8(i), 255], 5122: [2, (v, i) => v.getInt16(i, true), 32767],
@@ -97,7 +99,7 @@ function pictureSize(b: Uint8Array): [number, number] | undefined {
   return undefined;
 }
 
-function readGltf(json: Json, binary: Uint8Array | undefined, info: ModelInfo): Geometry[] {
+function readGltf(json: Json, binary: Uint8Array | undefined, info: ModelInfo, show?: (piece: Seen) => void): Geometry[] {
   const list = (key: string): Json[] => (Array.isArray(json[key]) ? json[key] as Json[] : []);
   const problem = (text: string) => { if (!info.problems.includes(text) && info.problems.length < 30) info.problems.push(text); };
   const nodes = list('nodes'), meshes = list('meshes'), accessors = list('accessors'), views = list('bufferViews'), materials = list('materials');
@@ -198,6 +200,12 @@ function readGltf(json: Json, binary: Uint8Array | undefined, info: ModelInfo): 
           for (let i = 2; i < from.length; i += 1) out.push(...(mode === 6 ? [from[0]!, from[i - 1]!, from[i]!] : i % 2 ? [from[i - 1]!, from[i - 2]!, from[i]!] : [from[i - 2]!, from[i - 1]!, from[i]!]));
           tri = Uint32Array.from(out);
         }
+        if (show) {
+          const material = materials[Number(shape.material)], drawn = material?.pbrMetallicRoughness?.baseColorTexture as { index?: unknown; texCoord?: unknown } | undefined;
+          const image = drawn && list('images')[Number(list('textures')[Number(drawn.index)]?.source)], held = image && (image.uri !== undefined ? dataUri(String(image.uri)) : slice(image.bufferView)?.bytes);
+          const uv = held ? numbers(shape.attributes?.[`TEXCOORD_${Number(drawn?.texCoord ?? 0)}`]) as Float32Array | undefined : undefined, own = shape.attributes?.COLOR_0 !== undefined ? numbers(shape.attributes.COLOR_0) as Float32Array | undefined : undefined;
+          show({ name: title, positions: moved, index: tri, material, ...(uv && held ? { uv, picture: { bytes: held, mime: String(image!.mimeType ?? (held[0] === 0x89 ? 'image/png' : 'image/jpeg')) } } : {}), ...(own ? { colors: own } : {}) });
+        }
         points.push(moved);
         faces.push(tri.map((at) => at + start));
         start += n;
@@ -265,7 +273,7 @@ export function readObj(text: string): Geometry[] {
   });
 }
 
-export function readModel(bytes: Uint8Array, file: string, budgetMs = 4_000): ModelInfo {
+export function readModel(bytes: Uint8Array, file: string, budgetMs = 4_000, show?: (piece: Seen) => void): ModelInfo {
   const kind = /\.(\w+)$/.exec(file)![1]!.toLowerCase() as ModelInfo['kind'];
   const info: ModelInfo = { file, kind, parts: [], names: [], materials: [], animations: [], textures: [], triangles: 0, skinned: false, extensions: [], problems: [], measured: false };
   let shapes: Geometry[];
@@ -277,11 +285,13 @@ export function readModel(bytes: Uint8Array, file: string, budgetMs = 4_000): Mo
       if (!json || typeof json !== 'object' || !json.asset) throw new ModelFileError('it is not a glTF file, whatever its name says');
     }
     if (short) info.problems.push(`The file is cut short: ${short.toLocaleString('en')} bytes that it says it has are missing.`);
-    shapes = readGltf(json, binary, info);
+    shapes = readGltf(json, binary, info, show);
   } else {
     shapes = kind === 'stl' ? readStl(bytes) : readObj(new TextDecoder().decode(bytes));
     info.parts = shapes.map((shape) => ({ name: shape.name, loaded: shape.name, triangles: Math.floor((shape.index?.length ?? shape.positions.length / 3) / 3), materials: [], size: sizeOf(shape.positions) }));
   }
+  // Whoever only wants to see it does not wait for the measuring.
+  if (show) { if (kind !== 'glb' && kind !== 'gltf') for (const one of shapes) show({ name: one.name, positions: one.positions, index: one.index ?? Uint32Array.from({ length: one.positions.length / 3 }, (_, i) => i) }); return info; }
   info.names = [...new Set([...info.names, ...info.parts.map((part) => part.loaded)])];
   info.triangles = info.parts.reduce((sum, part) => sum + part.triangles, 0);
   if (!info.parts.length) info.problems.push('It holds no shapes: an empty scene was exported.');

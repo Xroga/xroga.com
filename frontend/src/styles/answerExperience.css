@@ -311,6 +311,9 @@
 
 /* Drawn answer blocks: headline figures, amount bars, cards and timelines. */
 .xv-block.xv-block.xv-block { margin: 1rem 0; }
+.xv-code-notes { padding: .6rem 1rem; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); font-size: .85rem; line-height: 1.5; }
+.xv-code-notes summary { cursor: pointer; font-weight: 600; }
+.xv-code-notes ul { margin: .4rem 0 0; padding-inline-start: 1.1rem; }
 .xv-block.xv-block.xv-block :is(ul, ol, dl) { margin: 0; padding: 0; list-style: none; }
 .xv-block.xv-block.xv-block :is(li, dt, dd, p) { margin: 0; }
 .xv-block.xv-block.xv-block :is(small, .xv-note) { display: block; font-size: .84rem; font-weight: 400; line-height: 1.45; opacity: .75; }
