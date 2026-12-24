@@ -325,3 +325,37 @@ Measured on one laptop (i7-1355U, 32 GB):
 | `info` on Linux (asked every 10 s) | 350 ms | 1 to 3 ms |
 
 Not shown: a real 4 GB computer, a Mac, a phone, and whether the live model follows the new guidance.
+
+## Less work for the same result (17 repositories, 2026-12-24)
+
+Read: the named source files at the commit given, not every line of each repository. "Code" means Xroga itself does it;
+"playbook" means the model is handed the facts when a task fits. GPL and LGPL sources were read for the idea only.
+
+| Repository (commit, licence) | Read | What Xroga has from it |
+|---|---|---|
+| Netflix/vmaf (159f2da61, BSD+patent) | ffmpeg.md, faq.md | Code: `mediacheck after.mp4 before.mp4` scores a film out of 100 beside its original, with its worst moment; small films brought to 1080 lines as the FAQ says, the 4K model for 4K |
+| FFmpeg and intel/libvpl (ec718e8ed, MIT) | dispatcher loader | Code: `mediacheck encoders` tries each hardware encoder; 12 listed here, 3 work |
+| sharkdp/fd (d5e53849c), BurntSushi/ripgrep (496a9db8a) | in use since 2026-12-15 | Code: program and cache folders are searched only on `all: true` |
+| SQLite, Parcel Watcher (own index idea) | judged | Not a second index: Windows Search and now Spotlight already keep one current for free. What the person opened lately comes first (Windows Recent, Linux recently-used.xbel) |
+| shirou/gopsutil (c2d51bb75), GuillaumeGomez/sysinfo (a33a0fdb7, MIT) | cpu_windows.go, windows/system.rs | Code: memory limit of a Linux container or session |
+| sebhildebrandt/systeminformation (a2dc23600, MIT) | cpu-topology and darwin/cpu for the three systems | Code: `fastCores` where a processor mixes two kinds; the true memory of a graphics card (Windows' usual field stops at 4 GB). Own code, not the package: the helper is PowerShell and Python, not Node |
+| sharkdp/hyperfine (c51615249, Apache/MIT) | outlier_detection.rs, benchmark/mod.rs | Playbook `optimize`: warm-up, repeats, medians, runs in turns |
+| mozilla/sccache (cb39ffe5a, Apache), ccache/ccache (3fa7435b6, GPL) | README, Rust.md, manual.adoc | Playbook `compile-once` |
+| piscinajs/piscina (251859216, MIT), Comlink (114a4a644, Apache) | src/index.ts; the exports of comlink.ts | Playbook `fast-programs` |
+| uxlfoundation/oneTBB (ad6a3a59d, Apache), open-mpi/hwloc (dc05e0155, BSD) | arena.cpp, topology-windows.c | Playbook `fast-programs`: small pieces from one queue on mixed cores |
+| fastify/under-pressure (9b8515776, MIT) | index.js | Playbook `fast-programs`. Xroga's own API is Express and is not changed |
+| microsoft/onnxruntime (b9b351c16, MIT) | inference collection | Playbook `local-ai-models`: the silent return to the processor |
+| libvips/libvips (e5f525ece, LGPL) | thumbnail.c, region.c | Playbook `light-methods`: pyvips thumbnail and sequential reading |
+| libusb/libusb (3ba7178e1, LGPL) | hotplug.c | Already there: `wait {device}` sees a device arrive or go, also between calls (Windows) |
+
+Measured on the test laptop while other work ran, old and new in turns:
+
+- Name that exists nowhere: 35 s before, 5 to 9 s now. A name the index knows: 2.0 to 3.0 s before, 3.0 to 4.0 s now, because
+  results come newest first and files deleted long ago no longer fill the 200 places.
+- Mac and Linux: "budget", `*.{mp4,mkv}` and an age found nothing and said the search was complete. They now find them (test
+  `find.test.ts`, real files on Linux; Spotlight not tried, there is no Mac here).
+- Eight pieces of arithmetic in Node: 3.5 to 7.9 s with a pause as long as the work, against 1.4 to 2.6 s and 14 to 60 ms
+  with four workers.
+
+Not measured: ccache, sccache, ONNX Runtime, pyvips and oneTBB on this computer (none is installed), and whether the live
+model uses the new playbooks as meant.

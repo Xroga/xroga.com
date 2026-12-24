@@ -73,7 +73,11 @@
     "frontend/src/lib/work/leases.test.ts",
     "frontend/src/lib/work/leases.ts",
     "frontend/src/lib/workspaceEmptyComposer.test.ts",
-    "supabase/migrations/20261224150000_computer_operations.sql"
+    "supabase/migrations/20261224150000_computer_operations.sql",
+    "frontend/public/connect/mediacheck.ps1",
+    "frontend/public/connect/mediacheck.py",
+    "frontend/src/lib/computer/find.test.ts",
+    "frontend/src/lib/computer/measure.test.ts"
   ],
   "decisions": {
     "keep": [

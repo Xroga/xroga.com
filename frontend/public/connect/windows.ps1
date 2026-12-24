@@ -619,6 +619,21 @@ public static long[] Times() { long i, k, u; return GetSystemTimes(out i, out k,
 [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool GetSystemPowerStatus(out Power into);
 // The charge in percent while running from the battery, otherwise -1.
 public static int Battery() { Power p; return GetSystemPowerStatus(out p) && p.plugged == 0 && p.percent <= 100 ? p.percent : -1; }
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool GetLogicalProcessorInformationEx(int kind, System.IntPtr into, ref uint size);
+// How many of the cores are the fast kind; 0 when all are the same.
+public static int FastCores() {
+  uint size = 0; GetLogicalProcessorInformationEx(0, System.IntPtr.Zero, ref size); if (size == 0) return 0;
+  var at = System.Runtime.InteropServices.Marshal.AllocHGlobal((int)size);
+  try {
+    if (!GetLogicalProcessorInformationEx(0, at, ref size)) return 0;
+    int all = 0, best = -1, fast = 0;
+    for (int i = 0; i < size; i += System.Runtime.InteropServices.Marshal.ReadInt32(at, i + 4)) {
+      int rank = System.Runtime.InteropServices.Marshal.ReadByte(at, i + 9); all++;
+      if (rank > best) { best = rank; fast = 1; } else if (rank == best) fast++;
+    }
+    return fast < all ? fast : 0;
+  } finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(at); }
+}
 public struct Last { public uint size; public uint time; }
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref Last info);
 public static uint LastInput() { Last i = new Last(); i.size = 8; GetLastInputInfo(ref i); return i.time; }
@@ -1135,11 +1150,11 @@ function Find-Indexed([string]$root, [string]$name, [string]$text) {
     # Never longer than the walk it saves.
     $link.CommandTimeout = 6
     $link.Open("Provider=Search.CollatorDSO;Extended Properties='Application=Windows';")
-    $rows = $link.Execute("SELECT TOP 200 System.ItemPathDisplay FROM SystemIndex WHERE $where")
-    while (-not $rows.EOF) {
+    $rows = $link.Execute("SELECT System.ItemPathDisplay FROM SystemIndex WHERE $where ORDER BY System.DateModified DESC")
+    # The index still names files deleted a while ago: they are passed over, not counted.
+    for ($n = $seen = 0; -not $rows.EOF -and $n -lt 200 -and $seen -lt 3000; $seen++) {
       $path = [string]$rows.Fields.Item(0).Value
-      $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
-      if ($item) { $item }
+      if ([IO.File]::Exists($path)) { [IO.FileInfo]$path; $n++ } elseif ([IO.Directory]::Exists($path)) { [IO.DirectoryInfo]$path; $n++ }
       $rows.MoveNext()
     }
   } catch { } finally { if ($link -and $link.State) { $link.Close() } }
@@ -1222,9 +1237,10 @@ function Get-LikelyPlaces([string]$root) {
 
 # One pass of fd or ripgrep. Hidden and ignored files are looked at too, so only the named folders are left out.
 function Find-WithTool([string]$exe, [string[]]$roots, [string]$name, [string]$text, [int]$days, [string[]]$skip) {
-  $were = [Console]::OutputEncoding
+  # Without a console window there is no encoding to set, and that must not lose what was found.
+  $were = $null
+  try { $were = [Console]::OutputEncoding; [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch { }
   try {
-    [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
     if ($text) {
       $leave = @($skip | ForEach-Object { '--glob'; $(if ($_.StartsWith('/')) { "!$_/**" } else { "!**/$_/**" }) })
       $lines = & $exe --fixed-strings --ignore-case --hidden --no-ignore --no-messages --max-count 1 --line-number --no-heading --with-filename --max-filesize 200M --glob $name @leave -e $text -- @roots | Select-Object -First 200
@@ -1234,7 +1250,7 @@ function Find-WithTool([string]$exe, [string[]]$roots, [string]$name, [string]$t
       if ($days -gt 0) { $more += '--changed-within', "${days}d" }
       foreach ($path in (& $exe --glob --ignore-case --hidden --no-ignore --absolute-path --max-results 200 @more -- $name @roots)) { @{ path = $path.TrimEnd('\') } }
     }
-  } finally { [Console]::OutputEncoding = $were }
+  } finally { if ($were) { try { [Console]::OutputEncoding = $were } catch { } } }
 }
 
 # The likely places first, then the rest of the folder, then everything. The first pass that finds something answers.
@@ -1246,7 +1262,8 @@ function Find-Staged([string]$exe, [string]$root, [string]$name, [string]$text, 
       if ($hits.Count) { return @{ hits = $hits; looked = 'the Desktop, Downloads, Documents, picture, video, music and OneDrive folders' } }
     }
     $hits = @(Find-WithTool $exe @($root) $name $text $days $script:noise)
-    if ($hits.Count) { return @{ hits = $hits; looked = "$root without program and cache folders" } }
+    # Program and cache folders hold most of the files and next to none of the person's: only when asked for, or when the search began inside one place.
+    if ($hits.Count -or $likely.Count) { return @{ hits = $hits; looked = "$root without program and cache folders" } }
   }
   @{ hits = @(Find-WithTool $exe @($root) $name $text $days @()); looked = '' }
 }
@@ -1744,6 +1761,27 @@ function Format-Entry($item) {
   $size = $null
   if (-not $isFolder) { $size = $item.Length }
   return @{ path = $item.FullName; folder = $isFolder; bytes = $size; changed = $item.LastWriteTime.ToString('yyyy-MM-dd HH:mm') }
+}
+
+# Windows keeps a shortcut for each file a person opens. What was opened lately is the likeliest meaning of "my budget file".
+function Add-Opened($entries) {
+  $shell = $null
+  $named = @{}
+  foreach ($e in $entries) { $named[[IO.Path]::GetFileName($e.path)] += 1 }
+  $links = @{}
+  $recent = [Environment]::GetFolderPath('Recent')
+  if ($recent -and @($entries).Count) { foreach ($l in ([IO.DirectoryInfo]$recent).GetFiles('*.lnk')) { $links[[IO.Path]::GetFileNameWithoutExtension($l.Name)] = $l } }
+  foreach ($e in $entries) {
+    $file = [IO.Path]::GetFileName($e.path)
+    $link = $links[$file]
+    if (-not $link) { continue }
+    # Reading a shortcut takes 30 ms, so only when two files share the name.
+    try {
+      if ($named[$file] -gt 1 -and -not $shell) { $shell = New-Object -ComObject WScript.Shell }
+      if ($named[$file] -eq 1 -or $shell.CreateShortcut($link.FullName).TargetPath -eq $e.path) { $e.opened = $link.LastWriteTime.ToString('yyyy-MM-dd HH:mm') }
+    } catch { }
+  }
+  $entries | Sort-Object { [string]$_.opened }, { $_.changed } -Descending
 }
 
 function Read-Job($job) {
@@ -2392,13 +2430,19 @@ function Invoke-Work([string]$op, $a) {
       $drives = @([IO.DriveInfo]::GetDrives() | Where-Object IsReady | ForEach-Object { @{ name = $_.Name; freeBytes = $_.AvailableFreeSpace; totalBytes = $_.TotalSize } })
       # These take almost two seconds to read, cannot change while this runs, and are asked for every 10 seconds of a task: read once.
       if (-not $state.about) {
-        $video = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object { @{ name = $_.Name; memoryMB = [int]($_.AdapterRAM / 1MB) } })
+        $video = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object {
+          # AdapterRAM cannot say more than 4 GB; the driver's own entry can.
+          $name = $_.Name
+          $real = @(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*' -ErrorAction SilentlyContinue | Where-Object { $_.DriverDesc -eq $name } | ForEach-Object { $_.'HardwareInformation.qwMemorySize' } | Where-Object { $_ -is [long] -or $_ -is [uint64] })
+          @{ name = $name; memoryMB = [int](((@($real) + [long]$_.AdapterRAM) | Measure-Object -Maximum).Maximum / 1MB) } })
         $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
         $ram = [int]((Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).TotalPhysicalMemory / 1GB)
         # What Windows really is, read from it: without this an answer about the version is a guess.
         $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
         $release = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue
         $state.about = @{ windows = @{ edition = $os.Caption; version = $release.DisplayVersion; build = "$($release.CurrentBuild).$($release.UBR)" }; hardware = @{ cpu = $cpu.Name; cores = $cpu.NumberOfCores; ramGB = $ram; gpus = $video } }
+        $fast = [Xroga.Mouse]::FastCores()
+        if ($fast) { $state.about.hardware.fastCores = $fast }
       }
       return @{ windows = $state.about.windows; hardware = $state.about.hardware; now = (Get-Now); system = 'Windows'; user = $env:USERNAME; home = $env:USERPROFILE; mode = $state.mode; drives = $drives
         folders = @{ desktop = [Environment]::GetFolderPath('Desktop'); documents = [Environment]::GetFolderPath('MyDocuments'); pictures = [Environment]::GetFolderPath('MyPictures'); videos = [Environment]::GetFolderPath('MyVideos'); downloads = (Join-Path $env:USERPROFILE 'Downloads') } }
@@ -2432,8 +2476,8 @@ function Invoke-Work([string]$op, $a) {
       if (-not $a.all -and -not $days -and ($name -ne '*' -or $a.text)) {
         $hits = @(Find-Indexed $root $name ([string]$a.text))
         if ($hits.Count) {
-          return @{ path = $root; matches = @($hits | ForEach-Object { Format-Entry $_ }); complete = $false; source = 'Windows index'
-            note = 'Answered from the Windows index, newest first. If what you want is not here, or you need every match, search again with all: true.' }
+          return @{ path = $root; matches = @(Add-Opened @($hits | ForEach-Object { Format-Entry $_ })); complete = $false; source = 'Windows index'
+            note = 'Answered from the Windows index: what the person opened lately first, then newest first. If what you want is not here, or you need every match, search again with all: true.' }
         }
       }
       $exe = if ($name -ne '*' -or $a.text -or $days) { Get-SearchTool $(if ($a.text) { 'rg' } else { 'fd' }) }
@@ -2447,7 +2491,8 @@ function Invoke-Work([string]$op, $a) {
           $null = $found.Add($entry)
         }
         $answer = @{ path = $root; matches = @($found | Sort-Object { $_.changed } -Descending); complete = -not $done.looked -and $found.Count -lt 200 }
-        if ($done.looked) { $answer.note = "Found in $($done.looked). For every match anywhere in the folder, search again with all: true." }
+        if ($done.looked) { $answer.note = "$(if ($found.Count) { 'Found' } else { 'Nothing' }) in $($done.looked). For every match anywhere in the folder, hidden and program folders (AppData) too, search again with all: true." }
+        $answer.matches = @(Add-Opened $answer.matches)
         return $answer
       }
       foreach ($item in (Get-Entries $root 2000000 $name)) {

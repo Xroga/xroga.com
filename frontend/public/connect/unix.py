@@ -3,7 +3,7 @@
 # Xroga website that holds the pairing key, and enforces the permission mode itself. Nothing is installed.
 # Same protocol and rules as connect/windows.ps1. Uses only Python's standard library.
 import contextlib, hashlib, hmac, json, os, platform, re, shutil, signal, subprocess, sys, tempfile, time, zipfile
-import fnmatch, shlex, threading
+import fnmatch, shlex, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from xml.etree import ElementTree
 
@@ -371,7 +371,7 @@ def entry(path):
             'changed': time.strftime('%Y-%m-%d %H:%M', time.localtime(info.st_mtime))}
 
 
-def walk(root, limit, state=None):
+def walk(root, limit, state=None, hidden=True):
     """The person's own folders first; hidden and program-data folders after them. state['cut'] says whether the walk
     ended before everything was seen."""
     seen, until = 0, time.time() + 120
@@ -379,6 +379,8 @@ def walk(root, limit, state=None):
         names = folders + files
         folders[:] = [n for n in folders if n not in ('node_modules', '.git', '.Trash', 'proc', 'sys', 'dev')
                       and not SECRET_PATHS.search(os.path.join(folder, n))]
+        if not hidden:
+            folders[:] = [n for n in folders if not n.startswith('.') and not (MAC and n == 'Library')]
         folders.sort(key=lambda n: n.startswith('.') or (MAC and n == 'Library'))
         for name in names:
             path = os.path.join(folder, name)
@@ -390,6 +392,70 @@ def walk(root, limit, state=None):
             if state is not None:
                 state['cut'] = True
             return
+
+
+def patterns(name):
+    """The name asked for as lower case patterns: a plain word means anything with that word in it, {a,b} means either."""
+    name = str(name or '*').lower()
+    if not re.search(r'[*?{\[]', name):
+        return ['*' + name + '*']
+    names = [name]
+    while True:
+        at = next((i for i, n in enumerate(names) if re.search(r'\{[^{}]*\}', n)), None)
+        if at is None:
+            return names
+        found = re.search(r'\{([^{}]*)\}', names[at])
+        names[at:at + 1] = [names[at][:found.start()] + part + names[at][found.end():] for part in found[1].split(',')]
+
+
+def places(root, names, everywhere, found, state):
+    """Where people keep things first; the rest of the folder only when nothing was found there, and hidden and program
+    folders only when all was asked for or the search began inside one place."""
+    likely = []
+    if not everywhere:
+        named = ('Desktop', 'Documents', 'Downloads', 'Pictures', 'Movies' if MAC else 'Videos', 'Music')
+        try:
+            with open(os.path.join(HOME, '.config/user-dirs.dirs'), encoding='utf-8') as lines:
+                named += tuple(line.split('"')[1].replace('$HOME/', '') for line in lines if line.startswith('XDG_') and '"' in line)
+        except (OSError, IndexError):
+            pass
+        inside = os.path.join(root, '')
+        likely = [p for p in dict.fromkeys(os.path.realpath(os.path.join(HOME, n)) for n in named) if p != os.path.realpath(HOME) and p.startswith(inside) and os.path.isdir(p)]
+    if likely and MAC and names != ['*']:
+        # Spotlight already knows every name.
+        for n in names:
+            for path in sh(['mdfind', '-onlyin', root, 'kMDItemFSName == "%s"cd' % n.replace('\\', '').replace('"', '')], 6).splitlines()[:200]:
+                if os.path.lexists(path) and not SECRET_PATHS.search(path) and not SECRET_PATHS.search(os.path.realpath(path)):
+                    yield path
+        if found:
+            state['looked'] = 'what Spotlight has listed'
+            return
+    seen = set()
+    for place in likely:
+        for path in walk(place, 2000000, state):
+            seen.add(path)
+            yield path
+    if found:
+        state['looked'] = 'the Desktop, Documents, Downloads, picture, video and music folders'
+        return
+    for path in walk(root, 2000000, state, hidden=not likely):
+        if path not in seen:
+            yield path
+    if likely:
+        state['looked'] = root + ' without hidden and program folders'
+
+
+def opened_lately():
+    """What the person opened, by path, from the list the desktop keeps (Linux)."""
+    when = {}
+    try:
+        for mark in ElementTree.parse(os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.join(HOME, '.local/share'), 'recently-used.xbel')).getroot().iter('bookmark'):
+            link = mark.get('href') or ''
+            if link.startswith('file://'):
+                when[urllib.parse.unquote(link[7:])] = (mark.get('visited') or mark.get('modified') or '')[:16].replace('T', ' ')
+    except (OSError, ElementTree.ParseError):
+        pass
+    return when
 
 
 def plain_files(root, limit):
@@ -773,6 +839,28 @@ def sh(command, seconds=20):
         return ''
 
 
+def group_room():
+    """In a container or a limited session this much is ours, whatever the whole computer has. Free and most, in MB."""
+    try:
+        with open('/proc/self/cgroup') as lines:
+            at = next(line[3:].strip() for line in lines if line.startswith('0::'))
+        best = None
+        while True:
+            folder = '/sys/fs/cgroup' + at
+            if os.path.exists(folder + '/memory.max'):
+                most, used, kept = open(folder + '/memory.max').read().strip(), int(open(folder + '/memory.current').read()), 0
+                for line in open(folder + '/memory.stat'):
+                    if line.startswith('inactive_file '):
+                        kept = int(line.split()[1])
+                if most != 'max' and (not best or int(most) >> 20 < best[1]):
+                    best = max(0, int(most) - used + kept) >> 20, int(most) >> 20
+            if at in ('/', ''):
+                return best
+            at = os.path.dirname(at)
+    except (OSError, ValueError, StopIteration):
+        return None
+
+
 def memory():
     """Free and whole memory in MB, and whether the system itself says it is short of it."""
     free = whole = 0
@@ -790,6 +878,9 @@ def memory():
             free, whole = (int(rows[name].split()[0]) >> 10 for name in ('MemAvailable', 'MemTotal'))
         except (OSError, KeyError, ValueError):
             pass
+        room = group_room()
+        if room and room[1] < whole:
+            free, whole = min(free, room[0]), room[1]
     return free, whole, short or bool(whole and free * 10 < whole)
 
 
@@ -919,7 +1010,23 @@ def read_hardware():
                 if line.startswith('MemTotal'): ram = round(int(line.split()[1]) / 2**20); break
         except OSError: ram = 0
         gpus = [line.split(': ', 1)[-1] for line in sh(['lspci'], 10).splitlines() if re.search('VGA|3D|Display', line)] if shutil.which('lspci') else []
-    return {'cpu': cpu or platform.processor() or platform.machine(), 'cores': cores, 'ramGB': ram, 'gpus': gpus}
+    about = {'cpu': cpu or platform.processor() or platform.machine(), 'cores': cores, 'ramGB': ram, 'gpus': gpus}
+    fast = fast_cores()
+    if fast and fast < cores:
+        about['fastCores'] = fast
+    return about
+
+
+def fast_cores():
+    """How many of the cores are the fast kind, where a processor mixes two; otherwise 0."""
+    if MAC:
+        said = sh(['sysctl', '-n', 'hw.perflevel0.logicalcpu', 'hw.perflevel1.logicalcpu']).split()
+        return int(said[0]) if len(said) == 2 and all(n.isdigit() for n in said) else 0
+    try:
+        with open('/sys/devices/cpu_core/cpus') as kinds:
+            return sum(int(b or a) - int(a) + 1 for a, _, b in (part.partition('-') for part in kinds.read().strip().split(',')))
+    except (OSError, ValueError):
+        return 0
 
 
 def displays():
@@ -2008,10 +2115,16 @@ def work(op, a):
             return {'path': path, 'bytes': os.path.getsize(path), 'from': skipped, 'more': bool(stream.read(1)), 'text': hide(text)}
     if op == 'search':
         root = safe(a.get('path'))
-        name, needle, found = str(a.get('name') or '*'), str(a.get('text') or ''), []
+        names, needle, found = patterns(a.get('name')), str(a.get('text') or ''), []
+        since = time.time() - 86400 * float(a.get('days') or 0) if a.get('days') else 0
         state = {}
-        for path in walk(root, 2000000, state):
-            if not fnmatch.fnmatch(os.path.basename(path).lower(), name.lower()):
+        for path in places(root, names, bool(a.get('all')) or bool(needle and names == ['*']), found, state):
+            if not any(fnmatch.fnmatchcase(os.path.basename(path).lower(), n) for n in names):
+                continue
+            try:
+                if since and os.lstat(path).st_mtime < since:
+                    continue
+            except OSError:
                 continue
             if needle:
                 if not os.path.isfile(path) or os.path.getsize(path) > 200 * 1024 * 1024:
@@ -2028,7 +2141,15 @@ def work(op, a):
                 found.append(entry(path))
             if len(found) >= 200:
                 break
-        answer = {'path': root, 'matches': found, 'complete': not (state.get('cut') or len(found) >= 200)}
+        when = opened_lately() if found else {}
+        for hit in found:
+            if hit['path'] in when:
+                hit['opened'] = when[hit['path']]
+        found.sort(key=lambda hit: (hit.get('opened') or '', hit['changed']), reverse=True)
+        looked = state.get('looked')
+        answer = {'path': root, 'matches': found, 'complete': not (looked or state.get('cut') or len(found) >= 200)}
+        if looked:
+            answer['note'] = ('Found' if found else 'Nothing') + ' in ' + looked + '. For every match anywhere in the folder, hidden and program folders too, search again with all: true.'
         if state.get('cut'):
             answer['note'] = 'The search ran out of time before looking everywhere. Not finding something is not proof it is not there: search a narrower folder.'
         return answer
