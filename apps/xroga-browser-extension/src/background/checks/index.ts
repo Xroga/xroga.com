@@ -69,6 +69,7 @@ import './snapshot-rows';
 import './observe-timing';
 import './navigation-policy';
 import './open-pages';
+import './drag-bench';
 import './scenarios';
 import './probe';
 import './record-layout';

@@ -16,13 +16,14 @@ describe('refusedWrites', () => {
 });
 
 describe('a write the server refused', () => {
-  it('nudges the first time and stops the second time for the same write', () => {
+  it('says it did not happen, asks for another way on a repeat, and never ends the run', () => {
     const g = new Guards();
     const first = g.record('click', { target: { ref: 'a7' } }, click500, false);
     expect(first.nudge).toMatch(/did NOT happen/);
     expect(first.stop).toBeUndefined();
     const second = g.record('click', { target: { ref: 'a14' } }, click500, false);
-    expect(second.stop).toMatch(/refused the same write twice/);
+    expect(second.nudge).toMatch(/refused the same write 2 times .*another way/);
+    expect(second.stop).toBeUndefined();
   });
   it('different writes are counted separately, and a succeeding write is not counted', () => {
     const g = new Guards();
@@ -36,6 +37,6 @@ describe('a write the server refused', () => {
     const a = new Guards();
     a.record('click', {}, click500, false);
     const b = new Guards(a.state);
-    expect(b.record('click', {}, click500, false).stop).toMatch(/twice/);
+    expect(b.record('click', {}, click500, false).nudge).toMatch(/2 times/);
   });
 });

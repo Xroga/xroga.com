@@ -204,11 +204,13 @@ export async function authorContact(post: AuthorPost, get: JsonGet, getHtml?: Ht
     return result(`${origin}/u/${enc(name)}`, `${str(u.bio_raw) || str(u.bio_cooked)}\n${str(u.website)}\n${str(u.location)}`, [str(u.website)].filter(Boolean), [new URL(origin).hostname]);
   }
   // Any other site: the author's own page there, as the person sees it. Its head holds the name, the bio and the link; other people's posts come after.
-  if (post.authorPage && getText) {
-    const text = await getText(post.authorPage);
+  // Many sites keep a member's posts below the member's own address (/@name/post/…), so that page is known from the post's link alone.
+  const own = post.authorPage ?? /^https?:\/\/[^/]+\/@[\w.-]+(?=\/)/.exec(post.url)?.[0];
+  if (own && getText) {
+    const text = await getText(own);
     const head = text?.slice(0, 2_500) ?? '';
-    const host = new URL(post.authorPage).hostname.replace(/^www\./, '');
-    const c = head ? result(post.authorPage, head.replace(/\]\([^)]*\)/g, ']'), bioLinks(head, host), [host]) : undefined;
+    const host = new URL(own).hostname.replace(/^www\./, '');
+    const c = head ? result(own, head.replace(/\]\([^)]*\)/g, ']'), bioLinks(head, host), [host]) : undefined;
     if (c && (c.emails.length || c.sites.length)) return c;
   }
   return getHtml ? fromPage(post, get, getHtml) : undefined;

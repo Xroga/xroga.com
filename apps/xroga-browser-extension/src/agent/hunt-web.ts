@@ -46,7 +46,19 @@ export function dateInUrl(url: string): string | undefined {
   if (linkedin) return day(Number(BigInt(linkedin) >> 22n));
   const x = /(?:twitter|x)\.com\/[^/]+\/status\/(\d{15,20})/i.exec(url)?.[1];
   if (x) return day(Number(BigInt(x) >> 22n) + 1_288_834_974_657);
-  return undefined;
+  // Other networks build the time into the post's own id as well, so a post is dated even where the page shows none.
+  const sane = (ms: number) => (ms > Date.UTC(2006, 0) && ms < Date.now() + DAY ? day(ms) : undefined);
+  const digits = (code: string, alphabet: string) => [...code].reduce((n, c) => n * BigInt(alphabet.length) + BigInt(alphabet.indexOf(c)), 0n);
+  const meta = /(?:threads\.(?:net|com)|instagram\.com)\/(?:[^?#]*\/)?(?:post|p|reel|reels|tv)\/([\w-]{11})(?![\w-])/i.exec(url)?.[1];
+  if (meta) return sane(Number(digits(meta, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_') >> 23n) + 1_314_220_021_721);
+  const bluesky = /bsky\.app\/profile\/[^/]+\/post\/([2-7a-z]{13})(?![\w-])/.exec(url)?.[1];
+  if (bluesky) return sane(Number(digits(bluesky, '234567abcdefghijklmnopqrstuvwxyz') >> 10n) / 1000);
+  const tiktok = /tiktok\.com\/.*?\/(?:video|photo)\/(\d{19})/i.exec(url)?.[1];
+  if (tiktok) return sane(Number(BigInt(tiktok) >> 32n) * 1000);
+  const discord = /discord\.com\/channels\/[^/]+\/\d+\/(\d{17,20})/i.exec(url)?.[1];
+  if (discord) return sane(Number(BigInt(discord) >> 22n) + 1_420_070_400_000);
+  const path = /\/(20\d\d)\/(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])(?=\/|$)/.exec(url.split(/[?#]/)[0]!);
+  return path ? sane(Date.UTC(Number(path[1]), Number(path[2]) - 1, Number(path[3]))) : undefined;
 }
 
 /** "3 days ago", "Dec 22, 2026" or "22 Dec 2026" at the start of a search snippet or by a post's heading. */
@@ -71,6 +83,13 @@ export function dateInHtml(html: string): string | undefined {
     /<meta[^>]+(?:article:published_time|datePublished|og:published_time)["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1] ??
     /<time[^>]+datetime=["']([^"']+)["']/i.exec(html)?.[1];
   return at ? day(Date.parse(at)) : undefined;
+}
+
+/** The day a post was published when the page it was found on showed none: from its own address, else from its own page. */
+export async function postedOn(url: string, html: (url: string) => Promise<string | null>): Promise<string | undefined> {
+  if (url.includes('#:~:text=')) return undefined;
+  const page = dateInUrl(url) ? null : await html(url).catch(() => null);
+  return dateInUrl(url) ?? (page ? dateInHtml(page) : undefined);
 }
 
 /** The words of a page without its menus and scripts; the post's own block when the page marks one. */

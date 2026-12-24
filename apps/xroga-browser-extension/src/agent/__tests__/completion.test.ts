@@ -110,24 +110,43 @@ describe('done and verification debt', () => {
   it.each([
     ok('Ambiguous response', { receipt: receipt({ dispatched: 'unknown' }) }),
     failed('INTERRUPTED', 'Ambiguous response', { delivered: 'unknown' }),
-  ])('stops browser writes as soon as a canonical run cannot confirm delivery', async result => {
-    const layer = new FakeLayer({ click: () => result, snapshot: () => ok('s', { page: page(4, 'full') }) });
+  ])('looks at the page once after an action of unknown outcome, then goes on to the end', async result => {
+    let clicks = 0;
+    const layer = new FakeLayer({ click: () => (clicks++ ? effect(5) : result), snapshot: () => ok('Order form, still empty', { page: page(4, 'full') }) });
     const { end, texts } = await run(
       [
-        { toolCalls: [call('click', { target: { ref: 'a1' } }, 'first'), call('click', { target: { ref: 'a1' } }, 'batch')] },
-        { toolCalls: [call('snapshot', {}, 'observe')] },
-        { toolCalls: [call('click', { target: { ref: 'a1' } }, 'replay')] },
+        { toolCalls: [call('click', { target: { ref: 'a1' }, tabId: 1 }, 'first'), call('click', { target: { ref: 'a1' }, tabId: 1 }, 'batch')] },
+        { toolCalls: [call('click', { target: { ref: 'a2' }, tabId: 1 }, 'next')] },
+        { toolCalls: [call('snapshot', { tabId: 1 }, 'observe')] },
         doneCall('success', 'end'),
       ],
       layer,
       { protectUncertainWrites: true },
     );
-    expect(layer.calls.map(c => c.tool)).toEqual(['click', 'snapshot']);
-    expect(texts.first).toContain('Further changes were paused');
+    // The second click of the same reply was planned before anyone knew: it is never sent blindly.
+    expect(layer.calls.map(c => c.tool)).toEqual(['click', 'snapshot', 'click', 'snapshot']);
+    expect(texts.first).toContain('may or may not have happened');
+    expect(texts.first).toContain('Order form, still empty');
     expect(texts.batch).toMatch(/^skipped/);
-    expect(texts.replay).toContain('an earlier write might have been delivered');
-    expect(end).toMatchObject({ status: 'done', outcome: 'partial' });
-    expect(end.summary).toContain('A browser action may have been delivered');
+    expect(end).toMatchObject({ status: 'done', outcome: 'success' });
+  });
+
+  it('asks for a look first when the page could not be read after such an action, and after a restart', async () => {
+    const layer = new FakeLayer({ click: () => effect(5), snapshot: () => ok('s', { page: page(5, 'full') }) });
+    const { texts, end } = await run(
+      [
+        { toolCalls: [call('click', { target: { ref: 'a1' } }, 'early')] },
+        { toolCalls: [call('snapshot', {}, 'look')] },
+        { toolCalls: [call('click', { target: { ref: 'a1' } }, 'after')] },
+        { toolCalls: [call('snapshot', {}, 'see')] },
+        doneCall('success', 'end'),
+      ],
+      layer,
+      { protectUncertainWrites: true, lookFirst: true },
+    );
+    expect(texts.early).toMatch(/^Not sent yet/);
+    expect(layer.calls.map(c => c.tool)).toEqual(['snapshot', 'click', 'snapshot']);
+    expect(end.outcome).toBe('success');
   });
 
   it('refuses done(success) while debt is left, and accepts it after a read', async () => {

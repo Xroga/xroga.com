@@ -14,6 +14,7 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 
 - An earlier 200-lead run saved 200 leads, only 11 with an e-mail. Job adverts nobody had judged were being counted as buyers in the ads hunt; that is fixed (`collectPosts`), so honest counts are now much lower.
 - Forum replies were saved as the buyer; now the person who opened the thread is.
+- 25 Dec 2026, video editing, signed out, search engines at rest, 3 minutes: 10 buyers, every one dated inside the 14 days asked for, 3 with a published e-mail (2 profiles, 1 own site). The run before it reported 25 buyers with 1 e-mail, but 11 of those had no date, some were old, and undated buyers were never looked up. Dates are now read from the page's hidden time and from post ids (`enrich.ts`, `hunt-web.ts`).
 - Bing answered this automated test browser with unrelated filler, and Google, Ecosia, Mojeek and Startpage refused the connection as automated. Filler is now recognised and the engine left alone. **Search in the person's own Chrome was not tested.**
 - LinkedIn, Facebook groups, X and Reddit need a signed-in person. **They were not tested**, and they are where most direct buyers post.
 - The web look-up of a buyer's address (`email-finder.ts`) ran on 6 buyers with every search engine at rest, so it found 0. It is proven by automated tests only.

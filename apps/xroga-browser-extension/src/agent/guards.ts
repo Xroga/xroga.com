@@ -157,7 +157,7 @@ export class Guards {
     return waste && !verdict.stop && !verdict.nudge ? { ...verdict, nudge: waste } : verdict;
   }
 
-  /** A write the server refused: a nudge the first time, a stop the second time for the same write. */
+  /** A write the server refused: the cause is named each time, and a repeat asks for another way. It never ends the run: the rest of the task goes on. */
   #refusedWrite(result: Result | undefined): GuardVerdict | undefined {
     const refused = refusedWrites(result?.text);
     if (!refused.length) return undefined;
@@ -168,7 +168,7 @@ export class Guards {
       if (!worst || counts[r.write]! > worst.n) worst = { ...r, n: counts[r.write]! };
     }
     if (!worst) return undefined;
-    if (worst.n >= 2) return { stop: `the server refused the same write twice (${worst.write}: ${worst.why}); it did not happen, whatever the page shows.`, guard: 'errors' };
+    if (worst.n >= 2) return { nudge: `The server refused the same write ${worst.n} times (${worst.write}: ${worst.why}): it did NOT happen, whatever the page now shows, and the same try will be refused again. Change what it was refused for or take another way (another control, page or tool). If this one part cannot be done, go on with the rest of the task and say at the end exactly what was refused.` };
     return { nudge: `The server refused this write (${worst.write}: ${worst.why}): it did NOT happen, whatever the page now shows. Do not press the control again to see what happens. Check the saved state, then fix the cause (a required field, the account, a stale page) or report the failure with what you verified.` };
   }
 

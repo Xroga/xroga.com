@@ -3,6 +3,7 @@
 // them. The planner (hunt-widen.ts) names the pages for this request; nothing here knows any site. Many are open at once, each on its own: a page that is
 // slow, closed or empty is left and the others go on. A small model call reads each page and points at the posts; the words are then taken from the page
 // itself, so a post that is not on the page can never enter the hunt. Reading only: nothing is clicked, sent or signed in to.
+import { tabsAtOnce } from '../extension/capacity';
 import { detectChallenge } from './challenge';
 import { dateInUrl, placeOf } from './hunt-web';
 import type { IntentKind, Judged, PostForJudge } from './intent-judge';
@@ -47,8 +48,6 @@ export interface PageDeps {
   progress?: (line: string) => void;
 }
 
-/** Pages open side by side. Chrome renders this many background tabs well; the rest wait their turn. */
-const PAGES_AT_ONCE = 12;
 /** A page that has not been read by then is left. */
 const PAGE_MS = 60_000;
 const PART_CHARS = 24_000;
@@ -126,6 +125,18 @@ function authorPage(part: string, links: string[], p: Pointed, post?: string): s
   return [...part.slice(Math.max(0, at - 800), at + 100).matchAll(/\[([^\]]*)\]\{(\d+)\}/g)].filter(m => m[1]!.toLowerCase().includes(who)).map(m => links[Number(m[2]) - 1]).find(u => !!u && u !== post);
 }
 
+/** The exact time the page gives beside a post, and the link that carries it (on most sites the post's own address). The time stands above the post on some sites
+ * and below it on others: the one that agrees with the days the model read is taken, else the one above. */
+function timeBeside(part: string, links: string[], p: Pointed, now: number): { day: string; link?: string } | undefined {
+  const at = part.toLowerCase().indexOf(p.start.toLowerCase().slice(0, 30));
+  if (at < 0) return undefined;
+  const from = Math.max(0, at - 800);
+  const all = [...part.slice(from, at + POST_CHARS).matchAll(/\((20\d\d-\d\d-\d\d)(?: \d\d:\d\d)?\)(?:\]\{(\d+)\})?/g)].map(m => ({ at: from + m.index, day: m[1]!, link: m[2] ? links[Number(m[2]) - 1] : undefined }));
+  const near = [all.findLast(t => t.at < at), all.find(t => t.at >= at)].filter(t => !!t);
+  const agrees = (t: { day: string }) => p.days !== undefined && Math.abs(Math.round((now - Date.parse(t.day)) / DAY) - p.days) <= 1;
+  return near.find(agrees) ?? near[0];
+}
+
 /** The posts a reply points at, with the words the page really holds; one whose words are not on the page is dropped. */
 export function postsOn(url: string, part: string, links: string[], pointed: Pointed[], now = Date.now()): Opportunity[] {
   const body = flat(part);
@@ -143,13 +154,14 @@ export function postsOn(url: string, part: string, links: string[], pointed: Poi
     const stop = last.length > 3 ? lower.indexOf(last, at) : -1;
     const cut = body.slice(at, Math.min(next, at + POST_CHARS, stop >= 0 ? stop + last.length : at + Math.max(200, flat(p.start).length)));
     const text = (stop >= 0 ? cut : cut.replace(/\s\S+@\S+\.[\s\S]*$/, '')).trim();
-    const own = postLink(part, links, p);
+    const time = timeBeside(part, links, p, now);
+    const own = postLink(part, links, p) ?? time?.link;
     const profile = authorPage(part, links, p, own);
     // Without a link of its own the post is reached on the page it was read from, at its words.
     const link = own ?? `${url.split('#')[0]}#:~:text=${encodeURIComponent(text.slice(0, 50))}`;
     const place = placeOf(link, '');
-    const posted = dateInUrl(link) ?? (p.days !== undefined && p.days < 4_000 ? new Date(now - p.days * DAY).toISOString().slice(0, 10) : undefined);
-    const author = p.author ?? place.author;
+    const posted = dateInUrl(link) ?? time?.day ?? (p.days !== undefined && p.days < 4_000 ? new Date(now - p.days * DAY).toISOString().slice(0, 10) : undefined);
+    const author = p.author ?? place.author ?? /^https?:\/\/[^/]+\/@([\w.-]+)/.exec(link)?.[1];
     return { source: place.source, title: text.slice(0, 120), text, url: link, ...(author ? { author } : {}), ...(posted ? { posted } : {}), ...(p.replies !== undefined ? { replies: p.replies } : {}), ...(profile ? { authorPage: profile } : {}) };
   });
 }
@@ -246,7 +258,7 @@ export async function sitePagePosts(
     deps.progress?.(`${site}: ${good.length} of ${posts.length} posts fit`);
   };
   const busy = new Map<string, number>();
-  await Promise.all(Array.from({ length: Math.min(PAGES_AT_ONCE, queue.length) }, async () => {
+  await Promise.all(Array.from({ length: Math.min(tabsAtOnce(), queue.length) }, async () => {
     while (queue.length && !deps.signal.aborted) {
       const at = queue.findIndex(u => (busy.get(siteName(u)) ?? 0) < SAME_SITE_AT_ONCE);
       // Only pages of sites already busy are left: the workers on those sites take them.

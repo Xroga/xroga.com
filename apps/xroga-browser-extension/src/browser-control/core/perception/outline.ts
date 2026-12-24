@@ -158,6 +158,8 @@ export interface ONode {
   sessionId: SessionId;
   loaderId: string;
   url?: string;
+  /** The exact time the page's markup gives for this text ("3d" on the screen), as "2026-12-22 04:33" in UTC. */
+  when?: string;
   /** Shown after the line, for example why a frame was not captured. */
   note?: string;
   /** An iframe whose document is on another site than the page's. */

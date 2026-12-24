@@ -127,7 +127,11 @@ describe('hunt_leads', () => {
     const old = new Date(Date.now() - 9 * 86_400_000).toISOString().slice(0, 10);
     const d = deps({ request: 'clients from the last 6 days', posts: async () => [ask(1, { text: 'a@one.test', posted: undefined }), ask(2, { text: 'b@two.test', posted: old }), ask(3, { text: 'c@three.test' })] });
     const out = await huntLeads({ target: 5, queries: ['need help'] }, d);
-    expect(d.saved.filter(l => l.email).map(l => l.email)).toEqual(['c@three.test']);
+    const waits = (l: Record<string, unknown>) => ((l.tags as string[] | undefined) ?? []).includes('pending');
+    expect(d.saved.filter(l => l.email && !waits(l)).map(l => l.email)).toEqual(['c@three.test']);
+    // The undated buyer's address is kept with them, outside the count.
+    expect(d.saved.filter(waits).map(l => l.email)).toEqual(['a@one.test']);
+    expect(out.text).toMatch(/older than the days asked for/);
     expect(out.text).toMatch(/shows no date/);
   });
 

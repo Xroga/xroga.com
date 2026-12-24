@@ -91,6 +91,8 @@ export interface HuntDeps {
   request?: string;
   /** The public profiles of post authors: the e-mails and websites each author published there (author-contacts.ts). */
   authors?: (posts: AuthorPost[]) => Promise<Map<string, AuthorContact>>;
+  /** The day a post was published, for one whose listing shows no date (hunt-web.ts postedOn). */
+  postedOn?: (url: string) => Promise<string | undefined>;
   /** Looks up who a buyer is and the address they publish elsewhere (email-finder.ts), for those whose post, profile and own site showed none. */
   lookUp?: (seekers: Seeker[], enough: () => boolean) => Promise<Map<string, FoundAddress>>;
   /** Saves leads; returns how many were new to the book. */
@@ -223,9 +225,10 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
   /** One round's buyers: the address in the post, then the author's profile, then the author's own sites; whoever has none is set aside with the route. */
   /** Everyone found so far, each once: a source that shows the same people again has brought nothing new. */
   const met = new Set<string>();
+  /** Buyers whose post is older than the days asked for: left out, and said so. */
+  let older = 0;
   const reach = async (found: Post[], last = false): Promise<number> => {
     let counted = 0;
-    for (const p of found) met.add(p.url);
     // On a marketplace the buyer is reached only by bidding there. Unless the hunt is for those, those projects wait until direct buyers have been searched
     // for, and fill only what is still missing then (live, 2026-12-24: 21 of 25 were Freelancer projects, saved before anyone else was read).
     const spare = found.filter(p => !last && !wantsMarketplace && p.judged?.kind === 'marketplace_project');
@@ -235,28 +238,35 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
     await setAside(crowded.map(p => lead(p, { route: routeFor(p) })), `already has more than ${maxReplies} replies or bids`);
     const posts = found.filter(p => !spare.includes(p) && !crowded.includes(p));
     // A window the person named holds only posts whose date is shown and inside it.
-    const dated = named ? posts.filter(p => p.cold || (p.posted && p.posted >= firstDay)) : posts;
-    if (named) await setAside(posts.filter(p => !p.cold && !p.posted).map(p => lead(p, { route: routeFor(p) })), 'the post shows no date, so it cannot be counted in the days asked for');
+    if (deps.postedOn) await Promise.all(posts.filter(p => !p.cold && !p.posted).map(async p => { const day = await deps.postedOn!(p.url).catch(() => undefined); if (day) p.posted = day; }));
+    older += posts.filter(p => !p.cold && p.posted && p.posted < firstDay).length;
+    const inDays = posts.filter(p => p.cold || !p.posted || p.posted >= firstDay);
+    const dated = named ? inDays.filter(p => p.cold || p.posted) : inDays;
+    // A buyer whose post still shows no date does not count, but is looked up like the others: a missing date must not cost the address too.
+    const undated = inDays.filter(p => !dated.includes(p));
     const mailed = new Set<Post>();
     const row = async (list: Array<[Post, Record<string, unknown>]>) => {
       for (const [p, extra] of list) if (extra.email) mailed.add(p);
       counted += await keep(list.map(([p, extra]) => lead(p, extra)), true);
     };
+    for (const p of inDays) met.add(p.url);
     const inPost = (p: Post) => p.email || p.text.match(EMAIL)?.[0];
     await row(dated.filter(inPost).map(p => [p, { email: inPost(p), route: 'email', email_source: p.url }]));
-    let open = dated.filter(p => !mailed.has(p));
+    let open = inDays.filter(p => !mailed.has(p) && !(undated.includes(p) && inPost(p)));
     let profiles = new Map<string, AuthorContact>();
     if (open.length && deps.authors && !done()) {
       tell(`reading the profiles of ${open.length} buyers`);
       profiles = await deps.authors(open).catch(() => profiles);
       authorStats.read += open.length;
-      const direct = open.filter(p => profiles.get(authorKey(p))?.emails.length);
+      const direct = open.filter(p => !undated.includes(p) && profiles.get(authorKey(p))?.emails.length);
       authorStats.profileMail += direct.length;
       await row(direct.map(p => { const c = profiles.get(authorKey(p))!; return [p, { email: c.emails[0], route: 'email', email_source: c.emailFrom ?? c.profile, email_verification: 'published_in_author_profile' }]; }));
       open = open.filter(p => !mailed.has(p));
     }
     // The author's own sites: those their profile links, and the one their post names as theirs (only when the post really holds it).
     const siteOf = new Map<string, Post>();
+    /** Addresses of buyers whose post shows no date: kept with them in the pending list. */
+    const found0 = new Map<Post, Record<string, unknown>>();
     for (const p of open) {
       const said = p.judged?.site?.replace(/^https?:\/\//i, '').replace(/[).,;]+$/, '');
       const own = said && p.text.toLowerCase().includes(said.toLowerCase()) ? [`https://${said}`] : [];
@@ -274,6 +284,7 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
         const p = siteOf.get(c.entry);
         if (!p || mailed.has(p)) return [];
         const form = c.read.find(u => /contact/i.test(u));
+        if (undated.includes(p)) { if (c.emails[0]) found0.set(p, { email: c.emails[0], email_source: c.emailPages?.[c.emails[0]] ?? c.read[0] ?? c.entry, email_verification: 'published_on_official_site' }); return []; }
         if (!c.emails[0]) { if (form) forms.set(p, form); return []; }
         authorStats.siteMail++;
         mailed.add(p);
@@ -295,7 +306,12 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
       authorStats.lookedMail += matched.length;
       await row(matched);
     }
-    for (const p of posts) {
+    await setAside(undated.map(p => {
+      const c = profiles.get(authorKey(p));
+      const mail = inPost(p) ? { email: inPost(p), email_source: p.url } : c?.emails.length ? { email: c.emails[0], email_source: c.emailFrom ?? c.profile, email_verification: 'published_in_author_profile' } : found0.get(p);
+      return lead(p, { route: mail ? 'email' : routeFor(p), ...mail });
+    }), 'the post shows no date, so it cannot be counted in the days asked for');
+    for (const p of inDays) {
       const y = yields.get(p.source) ?? { asks: 0, mail: 0 };
       y.asks++;
       if (mailed.has(p)) y.mail++;
@@ -552,6 +568,7 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
       webStats.searches ? `Searched the open web in the person's Chrome: ${webStats.searches} searches, ${webStats.results} results, ${webStats.opened} pages opened, ${webStats.buyers} buyers there.${webStats.blocked ? ` ${webStats.blocked}` : ''}` : '',
       before ? `This went on from the hunt already under way in this chat: ${before.pages.length} pages and ${before.posts.length} posts read then were not read again.` : '',
       pageInfo.opened ? `Opened ${pageInfo.opened} pages of sites themselves in the person's Chrome, up to ${pageInfo.atOnce} at once: ${pageInfo.posts} posts, ${pageInfo.buyers} that fit.` : '',
+      older ? `Left out: ${older} buyers whose posts are older than the days asked for.` : '',
       pageInfo.signIn.size ? `Sign-in needed: ${[...pageInfo.signIn].join(', ')}. The hunt chose these because this person's clients are likely there, and they show their posts, or more of them, only to someone signed in. Never pass over this: ask the person now, by site name and in their own language: "This site is asking me to sign in. Sign in here, or tell me to create the account, and I will bring you clients from it too." Open the site's sign-in page in their tab for it. With no account, open its sign-up page and fill in everything up to the password; they type the password, any code or human check, and accept the terms. When they say it is done, call hunt_leads again: it goes on from here and opens those sites.` : '',
 walls.length ? `These sites asked for a human check: ${walls.join(', ')}. Ask the person to pass it in their own tab when they want clients from there; the next hunt opens them again.` : '',
       fromReserve ? `${fromReserve} are marketplace projects, used only to fill what direct buyers left open: say so.` : '',

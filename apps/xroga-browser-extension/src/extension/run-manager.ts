@@ -66,7 +66,7 @@ import { skillFetch } from '@src/xroga/skill-fetch';
 import { DELEGATE_TOOL, parseJobs, createGate, jsonOrTab, readJsonInTab, readTextInTab, runSubagents } from '@src/agent/subagents';
 import { OPPORTUNITIES_TOOL, collectPosts, findOpportunities, placeMemory, type OpportunityDeps } from '@src/agent/opportunities';
 import { sayWith, widen } from '@src/agent/hunt-widen';
-import { webHits, webPosts } from '@src/agent/hunt-web';
+import { postedOn, webHits, webPosts } from '@src/agent/hunt-web';
 import { readFeedInTab, sitePagePosts } from '@src/agent/hunt-pages';
 import { conversationMemory } from '@src/agent/hunt-memory';
 import { browserFinder } from '@src/agent/email-finder';
@@ -75,7 +75,7 @@ import { judgeIntent } from '@src/agent/intent-judge';
 import { neededPlaybooks } from '@src/agent/task-judge';
 import { playbookCatalog } from '@src/agent/skills';
 import { isStartOrResults } from '@src/browser-control/core/tools/web-search';
-import { AdaptiveCapacity } from './capacity';
+import { AdaptiveCapacity, tabsAtOnce } from './capacity';
 import { localContent } from '../local';
 import { JobTable } from '../local/job-table';
 import { requestPersistence } from '../local/content-store';
@@ -2075,7 +2075,7 @@ export class RunManager {
       // A measuring setting for developers: `xroga_effort_mode` in extension storage is none, adaptive or high. Unset means adaptive.
       const mode = ((await chrome.storage.local.get('xroga_effort_mode').catch(() => ({})) as { xroga_effort_mode?: unknown }).xroga_effort_mode);
       const effort = mode === 'none' ? new EffortControl('none', { fixed: true }) : mode === 'high' ? new EffortControl('high', { fixed: true }) : new EffortControl('none', { ladder: true, onChange: snap => void chrome.storage.local.set({ [`xroga_effort_${conversationId}`]: snap }).catch(() => undefined) });
-      let recoveryReadOnly = false;
+      let lookFirst = false;
       let interrupted: ReturnType<typeof planRestore>['results'] = [];
       try {
         if (!resumed) await this.#setStatus(record, 'running');
@@ -2083,7 +2083,7 @@ export class RunManager {
           const branch = await activeBranch(conversationId);
           if (resumed) {
             interrupted = planRestore(resumed, branch).results;
-            recoveryReadOnly =
+            lookFirst =
               hasUncertainBrowserWrite(runId, branch) ||
               interrupted.some(result => result.text.includes('delivery unknown'));
           }
@@ -2151,13 +2151,13 @@ export class RunManager {
           }
         }
         if (note) await new RunWriter(conversationId, runId).appNote(note);
-        if (recoveryReadOnly) {
+        if (lookFirst) {
           await new RunWriter(conversationId, runId).appNote(
-            'a previous write might have been delivered. Recovery is read-only. Inspect what can be verified, report uncertainty, and never claim that action completed.',
+            'a previous action may already have happened before the interruption. Look at the page first: what shows as done is not repeated, what is missing is done now, and then the task goes on to its end. Anything that would pay, send, publish or delete a second time is repeated only when the page proves the first try did not happen.',
           );
           await this.#notice(
             conversationId,
-            'A previous action might have gone through. Xroga will inspect the page without repeating it.',
+            'A previous action might have gone through. Xroga checks the page first, then goes on.',
             'warn',
           );
         }
@@ -2235,7 +2235,7 @@ export class RunManager {
         const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => {
           const open = (url: string) => !isBlockedSite(url, this.permissions.blockedSites());
           const json = jsonOrTab(layerPort(session, this.border), signal, url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 15_000, attempts: 2 }));
-          const tabs = createGate(8);
+          const tabs = createGate(tabsAtOnce());
           return authorContacts(posts, async url => { if (!open(url)) throw new Error('blocked'); return json(url); }, 12, signal, authorsRead, async url => (open(url) ? ((await fetchHtml(url, signal))?.html ?? null) : null), async url => (open(url) ? tabs(() => readTextInTab(layerPort(session, this.border), url, signal, 'markdown')) : null));
         };
         // What this run already fetched; a new run starts empty, so every client hunt brings fresh results.
@@ -2404,6 +2404,7 @@ export class RunManager {
                 towns: region => townsIn(region, prospectDeps),
                 contacts: sites => contactsFor(sites, deps),
                 authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
+                postedOn: url => postedOn(url, async u => (reachable(u) ? ((await fetchHtml(u, signal))?.html ?? null) : null)),
                 lookUp: lookUp(progress),
                 posts: async ask => collectPosts(ask, await opportunityDeps(new Map())),
                 web: async (ask, seen, stats) => webPosts(ask, {
@@ -2529,7 +2530,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
           },
           restore: restore ? { debt: restore.debt as DebtEntry[], guards: restore.guards } : undefined,
           checkpointBase: resumed ? { turns: resumed.turns, usage: resumed.usage } : undefined,
-          recoveryReadOnly,
+          lookFirst,
           protectUncertainWrites: !!canonical,
           approveMcp: (q, sig) => this.broker.open<string>(conversationId, 'mcp-approve', q as unknown as Record<string, unknown>, sig).then(a => a === 'approve'),
           takeSteering: () => {

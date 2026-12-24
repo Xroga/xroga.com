@@ -34,6 +34,9 @@ const BLOCK_CONTAINERS = new Set([
 const FIELD_ROLES = new Set(['textbox', 'searchbox', 'combobox', 'spinbutton', 'slider']);
 const TOGGLE_ROLES = new Set(['checkbox', 'radio', 'switch', 'menuitemcheckbox', 'menuitemradio']);
 
+/** "3d (2026-12-22 04:33)": what the page shows, with the exact time its markup holds. */
+const dated = (n: ONode): string => (n.when && !n.name.includes(n.when.slice(0, 10)) ? `${n.name} (${n.when})` : n.name);
+
 export function renderContent(roots: ONode[], format: 'markdown' | 'text'): string {
   const md = format === 'markdown';
   const lines: string[] = [];
@@ -41,7 +44,7 @@ export function renderContent(roots: ONode[], format: 'markdown' | 'text'): stri
     if (line.trim()) lines.push(line);
   };
   const walk = (n: ONode, listDepth: number) => {
-    if (n.kind === 'text') return push(n.name);
+    if (n.kind === 'text') return push(dated(n));
     const value = n.masked ? MASK : n.value;
     switch (n.role) {
       case 'heading': {
@@ -49,7 +52,7 @@ export function renderContent(roots: ONode[], format: 'markdown' | 'text'): stri
         return push(md ? `${'#'.repeat(Math.min(6, level))} ${n.name}` : n.name);
       }
       case 'link':
-        return push(md && n.url ? `[${n.name || n.url}](${n.url})` : n.name);
+        return push(md && n.url ? `[${dated(n) || n.url}](${n.url})` : dated(n));
       case 'listitem': {
         const indent = '  '.repeat(Math.max(0, listDepth - 1));
         const own = n.name && !n.children.length ? n.name : '';
@@ -87,7 +90,7 @@ export function renderContent(roots: ONode[], format: 'markdown' | 'text'): stri
       if (lines.length && lines[lines.length - 1] !== '') lines.push('');
       return;
     }
-    if (!n.children.length) return push(n.name);
+    if (!n.children.length) return push(dated(n));
     n.children.forEach(c => walk(c, listDepth));
   };
   roots.forEach(r => walk(r, 0));

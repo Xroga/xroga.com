@@ -9,12 +9,13 @@
 // `follow` turns one web search into the whole research step: the search page is read, the links of its top results are taken
 // (one per site), and those pages are read at the same time, all inside the one call, so a "compare / research / open N sites"
 // task is one model turn of planning and one of answering.
+import { tabsAtOnce } from '../extension/capacity';
 import type { LayerPort } from './ports';
 import type { AgentTool } from './tools';
 import type { Search } from './server-search';
 import { challengeNote, detectChallenge } from './challenge';
 
-export const MAX_JOBS = 100;
+export const MAX_JOBS = 1_000;
 export const MAX_FOLLOW = 100;
 /** One page's whole read, a site's own "checking your browser" wait included. */
 const PAGE_TIMEOUT_MS = 35_000;
@@ -27,7 +28,7 @@ const THIN_PAGE = 200;
  * together left most of them on about:blank and the rest "empty". More pages than this wait their turn in a queue, so every tab that is
  * open is a tab that is loading, and nothing is dropped.
  */
-const READ_CONCURRENCY = 8;
+const READ_CONCURRENCY = tabsAtOnce();
 /** Plain pages fetched without a tab at the same moment: no rendering, so far more than tabs, without flooding the person's connection. */
 const DIRECT_CONCURRENCY = 24;
 const TOTAL_CHARS = 42_000;
@@ -380,8 +381,11 @@ export async function readTextInTab(layer: LayerPort, url: string, signal: Abort
     const opened = await layer.call('tabs', { action: 'open', url, reader: true }, signal);
     tabId = (opened.data as { opened?: number } | undefined)?.opened;
     if (!opened.ok || tabId === undefined) return null;
-    const page = await layer.call('read', { tabId, format, maxChars: 12_000 }, signal);
-    return page.ok ? pageBody(page.text) || null : null;
+    const look = async () => { const r = await layer.call('read', { tabId, format, maxChars: 12_000 }, signal); return r.ok ? pageBody(r.text) : ''; };
+    let text = await look();
+    // Drawn by script a moment after it loaded: looked at again as soon as there is more, for up to two seconds.
+    for (let i = 0; i < 5 && text.length < 300 && !signal.aborted; i++) { await new Promise(r => setTimeout(r, 400)); text = await look(); }
+    return text || null;
   } catch {
     return null;
   } finally {

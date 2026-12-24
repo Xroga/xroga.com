@@ -119,7 +119,7 @@ describe('a site that puts up a wall', () => {
     let open = 0, most = 0;
     const asked: string[] = [];
     const stats = pageStats();
-    await sitePagePosts({ pages: [...Array.from({ length: 10 }, (_, i) => `https://wall.test/${i}`), 'https://b.test/1', 'https://c.test/1'], offer: 'ads', sinceDays: 7, accept: ['explicit_request'] }, {
+    await sitePagePosts({ pages: [...Array.from({ length: 10 }, (_, i) => `https://wall.test/${i}`), 'https://b.test/1', 'https://c.test/1'], offer: 'ads', sinceDays: 7, accept: ['asks_for_service'] }, {
       signal: new AbortController().signal, allowed: () => true,
       page: async url => { asked.push(url); if (url.includes('wall')) { most = Math.max(most, ++open); await new Promise(r => setTimeout(r, 5)); open--; } return 'Sign in to go on'; },
       say: async (_s, p) => (p.includes('wall.test') ? 'STATE|signin' : 'STATE|empty'), judge: async () => [],

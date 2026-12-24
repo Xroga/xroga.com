@@ -50,7 +50,8 @@ import { authorContacts, type AuthorContact, type AuthorPost } from '@src/agent/
 import { sandboxRunner } from '@src/extension/program-runner';
 import { OPPORTUNITIES_TOOL, collectPosts, findOpportunities, placeMemory } from '@src/agent/opportunities';
 import { sayWith, widen } from '@src/agent/hunt-widen';
-import { webHits, webPosts } from '@src/agent/hunt-web';
+import { tabsAtOnce } from '@src/extension/capacity';
+import { postedOn, webHits, webPosts } from '@src/agent/hunt-web';
 import { readFeedInTab, sitePagePosts } from '@src/agent/hunt-pages';
 import { browserFinder } from '@src/agent/email-finder';
 import type { SourceStats } from '@src/agent/opportunities';
@@ -260,7 +261,7 @@ async function runOne(
   const opportunitiesShown = new Set<string>();
   const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>(); const authorsRead = new Map<string, AuthorContact | null>();
         const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => {
-          const tabs = createGate(8);
+          const tabs = createGate(tabsAtOnce());
           return authorContacts(posts, jsonOrTab(layerPort(session), signal, url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 15_000, attempts: 2 })), 12, signal, authorsRead, async url => (await fetchHtml(url, signal))?.html ?? null, url => tabs(() => readTextInTab(layerPort(session), url, signal, 'markdown')));
         };
         const lookUp = (signal: AbortSignal, progress?: (line: string) => void) => browserFinder({ layer: layerPort(session), signal, say: async () => sayWith(evalModel, signal), contacts: sites => contactsFor(sites, { layer: layerPort(session), signal, fetchHtml }), html: fetchHtml, allowed: () => true, ...(progress ? { progress } : {}) });
@@ -340,6 +341,7 @@ async function runOne(
           towns: region => townsIn(region, pd),
           contacts: sites => contactsFor(sites, { layer: layerPort(session), signal, fetchHtml }),
           authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
+          postedOn: url => postedOn(url, async u => (await fetchHtml(u, signal))?.html ?? null),
           lookUp: lookUp(signal, progress),
           request: task.task,
           posts: ask => collectPosts(ask, oppDeps(new Map())),

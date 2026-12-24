@@ -2,6 +2,7 @@
 // Each site opens in its own background tab of the person's browser, so pages built by scripts are read and no server is
 // asked; the home page is read first, then its contact and about pages. It only reads: nothing is clicked or sent.
 // Which pages hold contacts, and reading technology beside them, follow Houseofmvps/opentechalyzer (MIT); written here.
+import { tabsAtOnce } from '../extension/capacity';
 import { extractPeople, titleRank } from './people';
 import type { LayerPort } from './ports';
 import type { AgentTool } from './tools';
@@ -11,7 +12,7 @@ import { challengeNote, detectChallenge } from './challenge';
 import { isPublicHost, readHtml } from './contact-fast';
 import type { PageFacts } from './contact-fast';
 
-const SITE_CONCURRENCY = 10;
+const SITE_CONCURRENCY = tabsAtOnce();
 /** Pages fetched without a tab cost almost nothing, so many sites are read at once. */
 const FAST_CONCURRENCY = 30;
 /** A page whose HTML holds fewer characters of text than this draws its contents by script. */
