@@ -10,6 +10,7 @@ import type { ChatMessage } from './openaiCompat.js';
 import { withoutCredentialLines } from './safeContext.js';
 import { readingShapeRule } from './nativeOpenUiPrompt.js';
 
+import { isWholeAnswer, proseOf } from './wholeAnswer.js';
 export const COMPUTER_TOOLS = ['info', 'map', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'build', 'save_build', 'browser', 'app', 'registry', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record', 'table', 'undo', 'cover', 'layout', 'share', 'transfer', 'computers', 'save_attached'] as const;
 
 export const computerStepSchema = z.object({
@@ -694,7 +695,7 @@ const ACTION = /"(?:tool|done|next|args|arguments|check)"\s*:/;
 const says = (text: string) => /[\p{L}\p{N}\p{S}]/u.test(text);
 
 /** What stands in the way of using a reply, in words the model can act on. Never holds any of the reply. */
-export function whyUnusable(text: string): 'empty' | 'headless' | 'summary' | 'unreadable' | 'invented' | 'backslash' | 'broken' | 'judgement' | 'nameless' | 'unknown' {
+export function whyUnusable(text: string): 'empty' | 'headless' | 'summary' | 'unreadable' | 'invented' | 'backslash' | 'broken' | 'judgement' | 'nameless' | 'mixed' | 'unknown' {
   if (!says(text)) return 'empty';
   if (unreadable(text)) return 'unreadable';
   const parts = objects(text);
@@ -703,6 +704,7 @@ export function whyUnusable(text: string): 'empty' | 'headless' | 'summary' | 'u
   if (headless(outside(text, parts)) || tailOfCall(text) || detailsBehind(text, parts)) return 'headless';
   if (summary(outside(text, parts))) return 'summary';
   if (nameless(text, parts)) return 'nameless';
+  if (!parts.some(part => ACTION.test(part)) && !isWholeAnswer(text)) return 'mixed';
   let judged = false;
   for (const part of parts) {
     if (!ACTION.test(part)) continue;
@@ -832,6 +834,7 @@ export function computerStepCorrection(finishReason: string | null | undefined, 
   if (why === 'headless') return { content: 'Nothing happened: the beginning of your reply was lost on the way, only its end arrived. Send the whole reply again, from its first {.' };
   if (why === 'summary') return { content: 'Nothing happened: that was a summary of this conversation, and nobody asked for one. The work goes on. Reply with exactly one JSON object now: the next action {"tool": ..., "args": ...}, or, only when everything asked for is there, the finished answer {"done": ..., "status": ...}.' };
   if (why === 'nameless') return { content: 'Nothing happened: only the details of the call arrived, without the tool they are for. Send it again as one JSON object with its name: {"tool": ..., "args": ...}. Several calls that do not wait for each other go in "also" of that same object.' };
+  if (why === 'mixed') return { content: 'Nothing happened: your reply mixes words with loose pieces of code or JSON, so it is neither an action nor an answer a person can read. If you meant to do something, send the whole action as one JSON object {"tool": ..., "args": ...}. If the work is finished, send {"done": ..., "status": ...}, and put any code the person should see in a code box.' };
   if (why === 'backslash') return { content: 'Nothing happened: your reply was not valid JSON, because a text in it holds a single backslash. Inside JSON every backslash is written twice (C:\\\\Users\\\\me). Send the same reply again with that corrected.' };
   if (why === 'broken') return { content: 'Nothing happened: your reply was not valid JSON. Look for a quote inside a text that is not written \\" or a text that is not closed. Send the same reply again with that corrected.' };
   if (why === 'judgement') return { content: 'Your judgement was read, but it came without an action or an answer, so nothing happened. Send it again together with what you do about it: {"check": ..., "tool": ..., "args": ...}, or with "done" when the work is right.' };
@@ -890,6 +893,20 @@ export function stepFailureReceipt(error: unknown): { status: number | null; cod
 /** A reply that is mostly undecodable characters. On 2026-12-22 one closed a finished 3D job as its final message. */
 const unreadable = (text: string) => (text.match(/\uFFFD/g)?.length ?? 0) > text.length / 5;
 
+/** Whole data somebody is told about, `your settings are now {"theme":"dark"}`, is shown as code. Details that would be a call are not data. */
+function answerOf(text: string, parts: string[]): ComputerReply | undefined {
+  let shown = text;
+  const prose = proseOf(text);
+  for (const part of parts) {
+    if (!prose.includes(part) || !/^\{\s*"/.test(part)) continue;
+    let value: unknown;
+    try { value = JSON.parse(part); } catch { return undefined; }
+    if (toolOf(value) && text.trimEnd().endsWith(part)) return undefined;
+    shown = shown.replace(part, () => part.includes('\n') || part.length > 160 ? `\n\`\`\`json\n${part}\n\`\`\`\n` : `\`${part}\``);
+  }
+  return isWholeAnswer(shown) ? { done: shown.trim() } : undefined;
+}
+
 export function readComputerStep(text: string): ComputerReply | undefined {
   if (unreadable(text) || !says(text)) return undefined;
   if (text.includes('<｜DSML｜')) return readMarkupCall(text);
@@ -905,8 +922,8 @@ export function readComputerStep(text: string): ComputerReply | undefined {
   if (beheaded) return readComputerStep(beheaded);
   if (headless(outside(text, parts)) || tailOfCall(text) || detailsBehind(text, parts) || summary(outside(text, parts))) return undefined;
   if (nameless(text, parts)) { const calls = withNames(parts); return calls ? readComputerStep(calls) : undefined; }
-  // Words with a bracket in them, or data that is no action, are an answer like any other.
-  if (!parts.some(part => ACTION.test(part) || /"(?:workspace|each)"\s*:/.test(part))) return text.trim() ? { done: text.trim() } : undefined;
+  // Words are an answer only when nothing but words is left: whole data in them is put in a code box, and anything else is asked for again.
+  if (!parts.some(part => ACTION.test(part) || /"(?:workspace|each)"\s*:/.test(part))) return answerOf(text.trim(), parts);
   type Value = { done?: unknown; tool?: unknown; name?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; each?: unknown };
   const values: Value[] = [];
   for (const part of parts) {

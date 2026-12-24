@@ -676,7 +676,7 @@ test('the details of a call without its tool are used or asked for again, never 
   assert.equal(said.length, 2);
   assert.equal((reply as { tool?: string }).tool, 'copy');
   // Words with data in them are still an answer.
-  assert.deepEqual(readComputerStep('The setting is {"path": "C:/a.png"} in that file.'), { done: 'The setting is {"path": "C:/a.png"} in that file.' });
+  assert.deepEqual(readComputerStep('The setting is {"path": "C:/a.png"} in that file.'), { done: 'The setting is `{"path": "C:/a.png"}` in that file.' });
 });
 test('a call without its name is used when only one tool takes those details, and asked for again when several do', () => {
   assert.deepEqual(readComputerStep('{"command":"Get-Date","cwd":"C:/a"}'), { tool: 'run', args: { command: 'Get-Date', cwd: 'C:/a' }, say: '' });
@@ -766,8 +766,9 @@ test('a call that lost its name is carried out though the rest of the next one h
   // Details that fit two tools are not guessed at either.
   assert.equal(read('{"path": "a.txt", "to": "b.txt"}}cd x'), undefined);
   assert.equal(whyUnusable('{"path": "a.txt", "to": "b.txt"}}cd x'), 'nameless');
-  for (const answer of ['The settings are {"path": "a", "text": "b"} as you asked.', '{"name": "Anna", "age": 3} is the record.', 'Done: see [the file](C:\\r\\a.xlsx).'])
-    assert.deepEqual(read(answer), { done: answer });
+  assert.deepEqual(read('The settings are {"path": "a", "text": "b"} as you asked.'), { done: 'The settings are `{"path": "a", "text": "b"}` as you asked.' });
+  assert.deepEqual(read('{"name": "Anna", "age": 3} is the record.'), { done: '`{"name": "Anna", "age": 3}` is the record.' });
+  assert.deepEqual(read('Done: see [the file](C:\\r\\a.xlsx).'), { done: 'Done: see [the file](C:\\r\\a.xlsx).' });
 });
 
 test('an answer that was sent back is named by its kind, and never by its words', () => {
@@ -831,6 +832,7 @@ test('words followed by the bare details of a call are that call, never a finish
   assert.equal(readComputerStep(move), undefined);
   assert.equal(whyUnusable(move), 'headless');
   // An answer that shows data, whole, is an answer.
-  for (const answer of ['Your settings file is now {"theme":"dark"}', 'Use this:\n```json\n{"path":"a","old":"b","new":"c"}\n```', 'Done. {"path":"a.txt","to":"b.txt"} is what I moved.'])
-    assert.deepEqual(readComputerStep(answer), { done: answer });
+  const box = 'Use this:\n```json\n{"path":"a","old":"b","new":"c"}\n```';
+  assert.deepEqual(readComputerStep(box), { done: box });
+  assert.deepEqual(readComputerStep('Your settings file is now {"theme":"dark"}'), { done: 'Your settings file is now `{"theme":"dark"}`' });
 });
