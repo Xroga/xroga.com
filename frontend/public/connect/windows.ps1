@@ -2450,7 +2450,14 @@ function Invoke-Work([string]$op, $a) {
     'list' {
       $path = Resolve-Safe $a.path
       $all = @(Get-ChildItem -LiteralPath $path -Force)
-      return @{ path = $path; total = $all.Count; from = [int]$a.from; entries = @($all | Select-Object -Skip ([int]$a.from) -First 500 | ForEach-Object { Format-Entry $_ }) }
+      $answer = @{ path = $path; total = $all.Count; from = [int]$a.from; entries = @($all | Select-Object -Skip ([int]$a.from) -First 500 | ForEach-Object { Format-Entry $_ }) }
+      # A small project comes with the text of its code, so that changing it does not take one more round for every file.
+      $code = @($all | Where-Object { -not $_.PSIsContainer -and $_.Length -and $_.Name -match '\.(html?|css|scss|m?jsx?|tsx?|vue|svelte|py|php|rb|go|rs|java|kt|cs|c|h|cpp|hpp|swift|lua|gd|ino|sql|sh|ps1|bat|md)$' })
+      if ($all.Count -le 20 -and $code.Count -and ($code | Measure-Object Length -Sum).Sum -le 24000) {
+        $answer.texts = @{}
+        foreach ($file in $code) { try { $answer.texts[$file.Name] = Hide-Secrets ([IO.File]::ReadAllText($file.FullName)) } catch { } }
+      }
+      return $answer
     }
     'read' {
       $path = Resolve-Safe $a.path

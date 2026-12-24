@@ -102,7 +102,7 @@ Reply with ONE JSON object and nothing else:
 Tools (paths may start with ~ for the user folder):
 info {}                                   drives, personal folders and the hardware (CPU, RAM, graphics cards with memory; now: free memory, processor load, and the charge when on battery)
 map {name?}                               installed programs with their place, project folders and main folders matching name. A named program is found with this in one step, wherever it is installed: never spend several steps on whether or where it is. When they name a folder or a file, go straight there, and never open files one by one to find one
-list {path, from?}                        what is in a folder, 500 at a time
+list {path, from?}                        what is in a folder, 500 at a time. A small project comes with the text of its code files under "texts": they are read already, so go straight to the change
 read {path, from?}                        text of a file of any size, 60000 characters at a time
 search {path, name?, text?, days?, all?}   find files by a word or pattern in the name ("*.{mp4,mkv}" for kinds), by text inside, or changed in the last days. Likely personal folders are searched first. People describe things, they do not know names or places: turn the description into a few likely words, kinds and an age, start at ~ , and try another word before asking them anything. Standard folders, Windows itself and installed programs are asked from the system (info, map), never searched for
 largest {path}                            total size and the biggest files
@@ -783,7 +783,7 @@ export function computerStepCorrection(finishReason: string | null | undefined, 
  * ledger's column is a UUID, so `<attempt>:retry` was refused by the database and every correction failed before it was
  * sent, reported as "capacity could not be reserved" (found 2026-12-22).
  */
-export function stepCallKey(attempt: string, call: '' | 'second' | 'retry' | 'retry:second'): string {
+export function stepCallKey(attempt: string, call: '' | 'second' | 'third' | 'retry' | 'retry:second' | 'retry:third'): string {
   if (!call) return attempt;
   const hex = createHash('sha256').update(`computer-step:${attempt}:${call}`).digest('hex');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;

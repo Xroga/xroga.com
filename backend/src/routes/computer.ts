@@ -8,7 +8,7 @@ import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
 import { stallGuard } from '../ai/stall.js';
 import { isTerminalModelFailure } from '../ai/providerRuntime.js';
-import { firstWordRace, lost, STALL_AFTER_MS } from '../workers/stallRace.js';
+import { firstWordRace, lost } from '../workers/stallRace.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
 
@@ -22,9 +22,13 @@ import { getPrivateBucket } from '../storage/runtime.js';
 const modelId = 'deepseek_v4_1_flash_1017';
 // No step cap of its own: a step may write a whole large file, and the account pays only for what is used.
 const MAX_TOKENS = WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS;
-/** Half of all model calls begin to answer within 9 s, and 11% take over 25 s (697 calls, 2026-12-20 to 22). Past this an
- * identical second request is sent and the first one to write is used, instead of waiting out the whole quiet limit. */
-const HEDGE_AFTER_MS = STALL_AFTER_MS;
+/** Half of the quick steps begin to answer within 3.8 s, three in four within 5.4, and one in eight takes over 10 (331 steps, to
+ * 2026-12-24). Past this an identical request is sent, and a third as long after it, and the first one to write is used. */
+const HEDGE_AFTER_MS = 8_000;
+/** A step that thinks first is quiet for longer when nothing is wrong. */
+const HEDGE_THINKING_MS = 15_000;
+const COPIES = 3;
+const COPY = ['', 'second', 'third'] as const;
 /** An uncertain cost or a security refusal is the answer at once. A second request the balance has no room for is not: the first is still being answered. */
 const endsRace = (error: unknown) => isTerminalModelFailure(error) && (error as { code?: string } | null)?.code !== 'PAID_PROVIDER_CAPACITY_UNAVAILABLE';
 const router = Router();
@@ -78,13 +82,15 @@ router.post('/step', (_req, res, next) => {
         // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
         beforeDispatch: dispatch.beforeDispatch, onDispatch: () => { sent ??= Date.now() - began; if (first) quiet.alive(); },
-        onActivity: () => { firstWord ??= Date.now() - began; if (claim()) quiet.alive(); }, signal,
+        // One blank character is not a reply: on 2026-12-24 it cancelled the copy that would have answered, and nothing followed it.
+        onProviderDelta: piece => { if (piece.trim()) { firstWord ??= Date.now() - began; if (claim()) quiet.alive(); } },
+        onActivity: (_answer, thought) => { if (thought) { firstWord ??= Date.now() - began; if (claim()) quiet.alive(); } }, signal,
         credentialOverride: dispatch.credentialOverride,
       }),
     });
     const ask = (turn: ChatMessage[], again: boolean) => firstWordRace((index, signal, claim) =>
-      askOnce(turn, stepCallKey(body.data.attempt, again ? (index ? 'retry:second' : 'retry') : (index ? 'second' : '')), index === 0, signal, claim),
-      quiet.signal, HEDGE_AFTER_MS, endsRace).finally(() => quiet.done());
+      askOnce(turn, stepCallKey(body.data.attempt, again ? (index ? `retry:${COPY[index] as 'second' | 'third'}` : 'retry') : COPY[index]!), index === 0, signal, claim),
+      quiet.signal, effort === 'none' ? HEDGE_AFTER_MS : HEDGE_THINKING_MS, endsRace, COPIES).finally(() => quiet.done());
     // One path: a reply that is not an action or an answer is corrected here, at once, with the model's own words shown
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
     const answers: ChatResult[] = [];

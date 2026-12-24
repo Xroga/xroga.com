@@ -18,7 +18,7 @@ export const wasSuperseded = (signal: AbortSignal | undefined): boolean =>
   Boolean(signal?.aborted && signal.reason && typeof signal.reason === 'object' && superseded.has(signal.reason as object));
 
 /** The signal of one copy. When the whole race is stopped before either copy won, the second is still the extra one. */
-function laneSignal(index: 0 | 1, parent: AbortSignal | undefined, own: AbortController, won: () => boolean): AbortSignal {
+function laneSignal(index: number, parent: AbortSignal | undefined, own: AbortController, won: () => boolean): AbortSignal {
   if (!parent) return own.signal;
   if (index === 0) return AbortSignal.any([parent, own.signal]);
   const stop = () => own.abort(won() ? parent.reason : lost());
@@ -63,17 +63,20 @@ export function stallRace<T>(attempt: (index: 0 | 1, signal: AbortSignal) => Pro
 /** The same held-request cure for a streamed answer, where the first words arrive long before the end. The first attempt
  * to write anything is the one the reader sees; the other is cancelled at once. `claim` is called by an attempt on each
  * piece it produces and says whether that attempt is the one being shown. When the first attempt has written nothing after
- * `afterMs`, an identical second one is sent. A failure is never retried: only silence starts the second attempt. */
-export function firstWordRace<T>(attempt: (index: 0 | 1, signal: AbortSignal, claim: () => boolean) => Promise<T>,
-  signal: AbortSignal | undefined, afterMs: number, final: (error: unknown) => boolean = () => false): Promise<T> {
+ * `afterMs`, an identical second one is sent. A failure is never retried: only silence starts the second attempt.
+ * `copies`: how many may be under way together, each sent `afterMs` after the one before. On 2026-12-24 a request and its second
+ * copy were both held, and a step of 71 tokens took 107 s with nothing left to try. */
+export function firstWordRace<T>(attempt: (index: number, signal: AbortSignal, claim: () => boolean) => Promise<T>,
+  signal: AbortSignal | undefined, afterMs: number, final: (error: unknown) => boolean = () => false, copies = 2): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const attempts: AbortController[] = [];
-    let running = 0, settled = false, winner: number | undefined, firstError: unknown;
+    let running = 0, settled = false, winner: number | undefined, firstError: unknown, timer: NodeJS.Timeout | undefined;
     const cancelOthers = (keep: number) => attempts.forEach((other, index) => { if (index !== keep) other.abort(lost()); });
-    const start = (index: 0 | 1) => {
+    const start = (index: number) => {
       const own = new AbortController();
       attempts[index] = own;
       running++;
+      if (index + 1 < copies) timer = setTimeout(() => { if (!settled && winner === undefined && !signal?.aborted) start(index + 1); }, afterMs);
       const claim = () => {
         if (winner === undefined && !settled) { winner = index; clearTimeout(timer); cancelOthers(index); }
         return winner === index;
@@ -91,7 +94,6 @@ export function firstWordRace<T>(attempt: (index: 0 | 1, signal: AbortSignal, cl
         if (running === 0 && winner === undefined) { settled = true; clearTimeout(timer); reject(firstError); }
       });
     };
-    const timer = setTimeout(() => { if (!settled && winner === undefined && !signal?.aborted) start(1); }, afterMs);
     start(0);
   });
 }

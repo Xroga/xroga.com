@@ -432,9 +432,9 @@ test('stuckNote names three failures or three near-identical steps and stays qui
 
 test('every further call for a step has its own ledger key, and it is a UUID the database accepts', () => {
   const attempt = '3f2b8c1e-0000-4000-8000-000000000000';
-  const keys = (['', 'second', 'retry', 'retry:second'] as const).map(call => stepCallKey(attempt, call));
+  const keys = (['', 'second', 'retry', 'retry:second', 'third', 'retry:third'] as const).map(call => stepCallKey(attempt, call));
   assert.equal(keys[0], attempt);
-  assert.equal(new Set(keys).size, 4);
+  assert.equal(new Set(keys).size, 6);
   for (const key of keys) assert.match(key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.equal(stepCallKey(attempt, 'retry'), keys[2]);
   assert.notEqual(stepCallKey('3f2b8c1e-0000-4000-8000-000000000001', 'retry'), keys[2]);

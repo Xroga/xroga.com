@@ -64,6 +64,9 @@ SECRET_PATHS = re.compile(
 SECRET_LINE = re.compile(r'(?im)^(\s*(?:export\s+)?[\w.-]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|CONNECTION_STRING)[\w.-]*\s*[=:]\s*)\S.*$')
 
 
+CODE = re.compile(r'\.(html?|css|scss|m?jsx?|tsx?|vue|svelte|py|php|rb|go|rs|java|kt|cs|c|h|cpp|hpp|swift|lua|gd|ino|sql|sh|ps1|bat|md)$', re.I)
+
+
 def hide(text):
     return SECRET_LINE.sub(r'\1[hidden]', text)
 
@@ -2100,7 +2103,18 @@ def work(op, a):
         path = safe(a.get('path'))
         names = sorted(os.listdir(path))
         start = int(a.get('from') or 0)
-        return {'path': path, 'total': len(names), 'from': start, 'entries': [entry(os.path.join(path, n)) for n in names[start:start + 500]]}
+        answer = {'path': path, 'total': len(names), 'from': start, 'entries': [entry(os.path.join(path, n)) for n in names[start:start + 500]]}
+        # A small project comes with the text of its code, so that changing it does not take one more round for every file.
+        code = [n for n in names if CODE.search(n) and os.path.isfile(os.path.join(path, n)) and os.path.getsize(os.path.join(path, n))]
+        if len(names) <= 20 and code and sum(os.path.getsize(os.path.join(path, n)) for n in code) <= 24000:
+            answer['texts'] = {}
+            for n in code:
+                try:
+                    with open(os.path.join(path, n), encoding='utf-8-sig', errors='replace', newline='') as stream:
+                        answer['texts'][n] = hide(stream.read())
+                except OSError:
+                    pass
+        return answer
     if op == 'read':
         path = safe(a.get('path'))
         start = int(a.get('from') or 0)
