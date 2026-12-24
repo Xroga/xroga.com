@@ -252,3 +252,20 @@ Built here, not copied: `officecheck.ps1` and `officecheck.py` (19 files, same l
 | Runs were recorded for learning, never used | The notes were not sent to the model | Working steps and what fixed a failure go with a similar later request (kept in this browser only) |
 
 Not explained: 25 of 36 thinking steps on 2026-12-23 were asked twice. The reason is now in the step log. One live job stood still for 80 s because the page was not given processor time (laptop on battery, 75% load from test suites).
+
+## Blender hand-over from the Workspace Batch 6 session (2026-12-24)
+
+Source: branch `claude/blender-handover-20261223`, commit `b82d49b85` (three documents; its author had no Blender, so nothing in it had been run). Based on
+blender/blender (GPL: facts only, no code copied). Tried here in Blender 5.3.1.
+
+| Point | Result here | Now |
+|---|---|---|
+| `export_apply` is off by default | True: 12 of 24 triangles arrive for a mirrored part | in the Blender skill |
+| Procedural colours are lost in a .glb | True: they arrive plain white. Their `check_model.py` passes such a file | in the skill, with a baking recipe that was run |
+| Names become `Leg.001`; `mesh.validate()` gives True on a fault | True | in the skill |
+| A mesh without faces is left out | Not in 5.3.1: a mesh with only an edge was kept | not taken |
+| `--python-exit-code`, `view_layer.update()`, evaluated meshes, scale before bevel | Already in the skill or in `scenecheck.py` | no change |
+| A chair with one leg short must fail | `scenecheck.py` missed it while a rail held the leg; `check_model.py` found it, given the joint by name | `scenecheck.py` finds it without being told (`CHECK SHORT`), three new self-tests |
+| `check_model.py`, `touching.mjs` | Work of `scenecheck.py`, which also measures leaning, hidden parts, framing and motion | not copied |
+
+Not tried: their test 5 (rigged figure and hinge after export).

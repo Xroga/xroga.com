@@ -619,21 +619,37 @@ test('what earlier tasks taught reaches the model as advice', () => {
   assert.ok(text.includes('finished in 80 s') && text.includes('for your judgement'));
 });
 
-test('the details of a call without its tool are asked for again, never shown as the answer', async () => {
+test('the details of a call without its tool are used or asked for again, never shown as the answer', async () => {
   // Word for word what closed a live job on 2026-12-24.
   const bare = '{"path": "C:\\\\Users\\\\me\\\\chair\\\\chair.png"}{"path": "C:\\\\Users\\\\me\\\\chair2\\\\chair.png"}';
   for (const text of [bare, '```json\n' + bare + '\n```', ` ${bare}\n`]) {
-    assert.equal(whyUnusable(text), 'nameless');
-    assert.equal(readComputerStep(text), undefined);
+    const looks = readComputerStep(text) as { tool: string; next?: Array<{ tool: string }> };
+    assert.deepEqual([looks.tool, ...(looks.next ?? []).map(call => call.tool)], ['see', 'see']);
   }
-  assert.match(computerStepCorrection('stop', bare)!.content, /without the tool/);
+  const unclear = '{"path": "C:/a.png", "to": "C:/b.png"}';
+  assert.equal(readComputerStep(unclear), undefined);
+  assert.match(computerStepCorrection('stop', unclear)!.content, /without the tool/);
   const said: string[] = [];
   const reply = await takeComputerStep([{ role: 'user', content: 'look' }], async (messages, again) => {
     said.push(messages.at(-1)!.content as string);
-    return { finishReason: 'stop', text: again ? '{"tool":"see","args":{"path":"C:/a.png"}}' : bare };
+    return { finishReason: 'stop', text: again ? '{"tool":"copy","args":{"path":"C:/a.png","to":"C:/b.png"}}' : unclear };
   });
   assert.equal(said.length, 2);
-  assert.equal((reply as { tool?: string }).tool, 'see');
+  assert.equal((reply as { tool?: string }).tool, 'copy');
   // Words with data in them are still an answer.
   assert.deepEqual(readComputerStep('The setting is {"path": "C:/a.png"} in that file.'), { done: 'The setting is {"path": "C:/a.png"} in that file.' });
+});
+test('a call without its name is used when only one tool takes those details, and asked for again when several do', () => {
+  assert.deepEqual(readComputerStep('{"command":"Get-Date","cwd":"C:/a"}'), { tool: 'run', args: { command: 'Get-Date', cwd: 'C:/a' }, say: '' });
+  const two = readComputerStep('{"path":"C:/a/s.py","old":"1","new":"2"}\n{"path":"C:/a/s.py","old":"3","new":"4"}{"command":"python s.py"}') as { tool: string; next?: Array<{ tool: string }> };
+  assert.equal(two.tool, 'edit');
+  assert.deepEqual(two.next?.map(call => call.tool), ['edit', 'run']);
+  assert.equal((readComputerStep('```json\n{"path":"C:/a/s.py","text":"x = 1"}\n```') as { tool: string }).tool, 'write');
+  // Reading and deleting take the same details: only the one that looks is ever taken.
+  assert.deepEqual(['{"path":"C:/a/r.PNG"}', '{"path":"C:/a/s.py"}', '{"id":3}'].map(text => (readComputerStep(text) as { tool: string }).tool), ['see', 'read', 'output']);
+  // Moving and copying take the same too, and both change something: never guessed, not even beside a clear one.
+  for (const text of ['{"path":"C:/a"}', '{"path":"C:/a.txt","to":"C:/b"}', '{"command":"x"}{"path":"C:/a","to":"C:/b"}', '{"command":"x","target":"y"}']) {
+    assert.equal(readComputerStep(text), undefined, text);
+    assert.equal(whyUnusable(text), 'nameless', text);
+  }
 });
