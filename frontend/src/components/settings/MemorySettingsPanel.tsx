@@ -37,9 +37,10 @@ export function MemorySettingsPanel() {
     if (!text) return;
     try {
       const note = await apiFetch<Note>('/api/memory', { method: 'POST', body: JSON.stringify({ text }) });
-      setNotes((all) => [note, ...all]);
+      const there = notes.some((one) => one.id === note.id);
+      setNotes((all) => [note, ...all.filter((one) => one.id !== note.id)]);
       setDraft('');
-      setMessage('');
+      setMessage(there ? 'You already saved this note.' : '');
     } catch (error) { fail(error); }
   };
   const remove = async (id: string) => {

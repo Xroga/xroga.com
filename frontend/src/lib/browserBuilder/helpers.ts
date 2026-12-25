@@ -7,15 +7,19 @@
  *  xroga-rest  a ready API over named database tables (the idea of Hasura's instant APIs)
  *  xroga-flow  work in steps that survives a restart, asks a person and never pays twice (flowHelper.ts)
  *  xroga-media pictures, sound and video made in steps, again only where something changed (mediaHelper.ts)
+ *  xroga-documents  joins, changes, fills, signs, blacks out and reads PDFs (paperHelper.ts, from papers/engine.js)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
  *  xroga-product  fair experiments, switches, error groups and survey scores
  *  xroga-ai    tests, attacks, spending limits, caching and fallback for AI features
  */
+import { SEARCH, SEARCH_NAMES } from './searchHelper';
+import { WIDGET, WIDGET_NAMES } from './widgetHelper';
 import { FLOW, FLOW_NAMES } from './flowHelper';
 import { FLOW_PLANS, FLOW_PLAN_NAMES } from './flowPlans';
 import type { BuildFiles } from './loop';
 import { MEDIA, MEDIA_NAMES } from './mediaHelper';
+import { PAPERS, PAPER_NAMES, PAPER_NEEDS } from './paperHelper';
 import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
 import { XROGA_AI } from './helpersAi';
@@ -642,8 +646,11 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-ai': XROGA_AI,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
   'xroga-flow': { body: FLOW + FLOW_PLANS, names: [...FLOW_NAMES, ...FLOW_PLAN_NAMES], global: 'xrogaFlow' },
+  'xroga-documents': { body: PAPERS, names: PAPER_NAMES, global: 'xrogaDocuments', needs: PAPER_NEEDS },
   'xroga-shop': { body: SHOP, names: SHOP_NAMES, global: 'xrogaShop' },
   'xroga-shop3d': { body: SHOP3D, names: SHOP3D_NAMES, global: 'xrogaShop3d' },
+  'xroga-widget': { body: WIDGET, names: WIDGET_NAMES, global: 'xrogaWidget' },
+  'xroga-search': { body: SEARCH, names: SEARCH_NAMES, global: 'xrogaSearch' },
   'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
 };
 
@@ -682,7 +689,7 @@ export function withHelpers(files: BuildFiles): BuildFiles {
       const names = helper.names.join(', ');
       const commonJs = !html && /\brequire\(\s*["']/.test(body) && !/^\s*import\s/m.test(body);
       const tail = page ? `window.${helper.global} = { ${names} };\n` : commonJs ? `module.exports = { ${names} };\n` : `export { ${names} };\n`;
-      const uses = Object.entries(helper.needs ?? {}).map(([name, [wanted]]) => (commonJs ? `const ${wanted} = require('${name}');\n` : `import ${wanted} from '${name}';\n`)).join('');
+      const uses = Object.entries(helper.needs ?? {}).map(([name, [wanted]]) => (commonJs ? `const ${wanted.replace('* as ', '')} = require('${name}');\n` : `import ${wanted} from '${name}';\n`)).join('');
       out = { ...out, [path]: HEADER + uses + helper.body + tail };
       if (helper.needs && out['package.json'] !== undefined) out = { ...out, 'package.json': withDependencies(out['package.json'], helper.needs) };
     }

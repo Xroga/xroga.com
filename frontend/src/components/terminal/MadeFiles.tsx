@@ -1,6 +1,6 @@
 'use client';
 
-import { AudioLines, Captions, Download, Film, Image as ImageIcon } from 'lucide-react';
+import { AudioLines, Captions, Download, FileText, Film, Image as ImageIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatTime } from '@/lib/video/analysis';
 import { madeFile, type MadeCard } from '@/lib/video/made';
@@ -16,7 +16,7 @@ function MadeFileCard({ card }: { card: MadeCard }) {
     setUrl(address);
     return () => { setUrl(undefined); URL.revokeObjectURL(address); };
   }, [card.id]);
-  const kind = card.type.split('/')[0], Icon = kind === 'video' ? Film : kind === 'audio' ? AudioLines : kind === 'image' ? ImageIcon : Captions;
+  const kind = card.type.split('/')[0], Icon = kind === 'video' ? Film : kind === 'audio' ? AudioLines : kind === 'image' ? ImageIcon : kind === 'application' ? FileText : Captions;
   const facts = [card.seconds ? formatTime(card.seconds) : '', card.width ? `${card.width}×${card.height}` : '', sizeOf(card.size)].filter(Boolean).join(' · ');
   return <li>
     {url && kind === 'video' ? <video src={url} poster={card.thumbnail} controls playsInline preload="metadata" aria-label={card.name} /> : null}
@@ -28,12 +28,12 @@ function MadeFileCard({ card }: { card: MadeCard }) {
       <span><strong dir="auto">{card.name}</strong><small>{facts}</small></span>
       {url ? <a href={url} download={card.name} aria-label={`Download ${card.name}`}><Download size={16} aria-hidden="true" /> Download</a> : null}
     </div>
-    {url ? null : <p>This file was made in an earlier visit and is no longer kept. Ask for it again with the video attached.</p>}
+    {url ? null : <p>This file was made in an earlier visit and is no longer kept. Ask for it again with the original file attached.</p>}
     {card.notes?.map(note => <p key={note}>{note}</p>)}
   </li>;
 }
 
-/** Files made from the person's videos, ready to play and save. */
+/** Files made for the person from their videos, sound, pictures and PDFs, ready to look at and save. */
 export function MadeFiles({ files }: { files?: ReadonlyArray<MadeCard> }) {
   return files?.length ? <ul className="xv-made-files" aria-label="Files made for you">{files.map(card => <MadeFileCard key={card.id} card={card} />)}</ul> : null;
 }

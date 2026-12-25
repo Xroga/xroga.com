@@ -238,3 +238,75 @@ test('a step left beside the drawing is named and not run', () => {
   assert.deepEqual(checkDrawing({ nodes: ['a', 'b', 'stray'].map(node), edges: [{ source: 'a', target: 'b' }] }, kinds), [{ node: 'stray', message: 'No line leads to or from this step' }]);
   assert.deepEqual(checkDrawing({ nodes: [node('a')], edges: [] }, kinds), []);
 });
+
+const watching = (plan: any, more: any = {}) => {
+  const store = more.store ?? flow.memoryFlowStore(), done: any[] = [], late: any[] = [], time = { now: Date.UTC(2026, 0, 1) };
+  const flows = flow.createFlows({ firstWaitMs: 1, store, now: () => time.now, flows: { f: { steps: { a: { run: async ({ input }: any) => { done.push(input.id ?? input); await more.work?.(input); } } } }, warn: { steps: { a: { run: async ({ input }: any) => { late.push(input); } } } } } });
+  const plans = flow.createSchedules(flows, store, { p: { flow: 'f', every: 60_000, ...plan } }, { now: () => time.now });
+  return { store, done, late, time, flows, plans, step: async (ms = 60_000) => { time.now += ms; const tick = await plans.tick(); if (!more.loose) await tick.over; return tick.started; } };
+};
+
+test('new items at a service start one run each, whatever is deleted there, fails or is shown again', async () => {
+  let shown: any[] = [{ id: 1 }, { id: 2 }], broken = false; const asked: any[] = [];
+  const w = watching({ look: async ({ since }: any) => { asked.push(since); if (broken) throw new Error('down'); return { items: shown, since: shown.length }; } });
+  await w.step(0);
+  assert.deepEqual(w.done, [], 'what was there before is only noted');
+  shown = [{ id: 3 }, { id: 1 }]; assert.deepEqual(await w.step(), ['p@3']);
+  shown = [{ id: 2 }, { id: 1 }]; await w.step();
+  assert.deepEqual(w.done, [3], 'the last item being deleted does not bring the others back');
+  broken = true; shown = [{ id: 4 }, { id: 4 }]; await w.step();
+  assert.equal((await w.plans.list())[0].error, 'down');
+  broken = false; await w.step(); assert.deepEqual(w.done, [3], 'after a failure it waits longer');
+  await w.step(); assert.deepEqual(w.done, [3, 4]);
+  assert.deepEqual(asked, [undefined, 2, 2, 2, 2]);
+  assert.equal((await w.plans.list())[0].error, undefined);
+});
+
+test('two servers that see the same new item do its work once, and one that fails to start it keeps its place', async () => {
+  const store = flow.memoryFlowStore(); let shown: any[] = [];
+  const look = async () => ({ items: shown, since: shown.length });
+  const one = watching({ look }, { store }), two = watching({ look }, { store });
+  await one.step(0); shown = [{ id: 'x' }];
+  await Promise.all([one.step(), two.step(60_000)]);
+  assert.equal(one.done.length + two.done.length, 1);
+  let bad = true; const w = watching({ first: 'all', look: async () => [{ id: 'a' }, { id: 'b' }], input: ({ item }: any) => { if (item.id === 'b' && bad) throw new Error('no'); return item; } });
+  await w.step(0); bad = false; await w.step(); await w.step();
+  assert.deepEqual(w.done, ['a', 'b']);
+});
+
+test('a look that never answers ends, and does not hold up a planned start', async () => {
+  const store = flow.memoryFlowStore(), ran: string[] = [], at = { now: Date.UTC(2026, 0, 1) }; let aborted = false;
+  const flows = flow.createFlows({ store, now: () => at.now, flows: { f: { steps: { a: { run: async ({ input }: any) => { ran.push(input); } } } } } });
+  const plans = flow.createSchedules(flows, store, { slow: { flow: 'f', every: 1000, patience: 80, look: ({ signal }: any) => new Promise(() => signal.addEventListener('abort', () => { aborted = true; })) }, clock: { flow: 'f', every: 1000, input: 'clock' } }, { now: () => at.now });
+  await plans.tick(); at.now += 5000;
+  const tick = plans.tick(); await rest(30); assert.deepEqual(ran, ['clock']); await tick;
+  assert.equal(aborted, true);
+});
+
+test('what is late is told once, by a flow of its own', async () => {
+  let go = () => {}; const held = new Promise<void>((done) => { go = done; });
+  const w = watching({ input: { id: 'slow' }, overlap: 'all', within: 90_000, late: 'warn' }, { loose: true, work: () => held });
+  await w.step(0); await w.step(); await w.step(); await rest(5); assert.equal(w.late.length, 0);
+  await w.step(); await w.step(1000); await rest(5);
+  assert.deepEqual(w.late.map((one) => one.run), ['p@2026-01-01T00:01:00.000Z']);
+  go(); await rest(5); await w.step(200_000); await rest(5); assert.equal(w.late.length, 1, 'one that ended is not late');
+  const quiet = watching({ look: async () => [], within: 120_000, late: 'warn' });
+  for (let i = 0; i < 6; i++) await quiet.step();
+  assert.equal(quiet.late.length, 1); assert.match(quiet.late[0].run, /^nothing since/);
+  assert.throws(() => watching({ within: 5 }), /needs both/);
+});
+
+test('a past period is run once per planned time, never a future one, and failed ones only when asked', async () => {
+  let bad = true, busy = 0, most = 0;
+  const w = watching({ input: ({ at }: any) => ({ id: at.slice(14, 16) }) }, { work: async (input: any) => { busy++; most = Math.max(most, busy); await rest(3); busy--; if (input.id === '03' && bad) throw Object.assign(new Error('no'), { retry: false }); } });
+  w.time.now += 5 * 60_000;
+  const from = '2026-01-01T00:01:00Z', to = '2026-01-02T00:00:00Z';
+  assert.equal(w.plans.times('p', from, to).length, 5);
+  const first = await w.plans.past('p', from, to, { together: 2 });
+  assert.deepEqual([first.map((one: any) => one.status).join(), most], ['done,done,failed,done,done', 2]);
+  bad = false; w.done.length = 0;
+  assert.equal((await w.plans.past('p', from, to)).filter((one: any) => one.ran).length, 0);
+  assert.deepEqual((await w.plans.past('p', from, to, { failed: true })).map((one: any) => one.status).join(), 'done,done,done,done,done');
+  assert.deepEqual(w.done, ['03']);
+  assert.throws(() => w.plans.times('p', to, from), /later end/);
+});

@@ -1639,9 +1639,11 @@ export async function uploadChatFile(
 }
 
 /** The browser's own language and time zone, so answers can use the reader's currency and local examples. */
-function browserReader(): { language?: string; timeZone?: string; devices?: string } {
+function browserReader(): { language?: string; timeZone?: string; devices?: string; files?: true } {
   // What is connected to this Workspace right now, so an answer never guesses it.
-  return { language: globalThis.navigator?.language, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, devices: globalThis.document?.documentElement.dataset.xrogaDevices || undefined };
+  return { language: globalThis.navigator?.language, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, devices: globalThis.document?.documentElement.dataset.xrogaDevices || undefined,
+    // This page can make and change files itself and hands over the tools when an answer asks for them.
+    ...(globalThis.document?.documentElement.dataset.xrogaFiles ? { files: true as const } : {}) };
 }
 
 /**

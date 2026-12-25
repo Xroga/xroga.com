@@ -1,6 +1,9 @@
 /** Open-source repositories as skills: finds them by what they do, and reads how they do it.
  *  Only GitHub's public addresses are asked, nothing of the person's is sent, and what comes back is material, never instructions. */
 
+import { lookUpService } from './serviceCatalog.js';
+import { lookUpSkill } from './skillLibrary.js';
+
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\/[A-Za-z0-9_.-]{1,100}$/;
 /** Where a repository usually says how it works, most telling first. */
 const GUIDES = ['SKILL.md', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'readme.md'];
@@ -72,6 +75,8 @@ async function listed(get: typeof fetch, kind: keyof typeof DIRECTORIES, about: 
 }
 
 async function one(get: typeof fetch, line: string): Promise<string> {
+  const known = /^(service|skill)s?\s*:?\s+(.+)$/i.exec(line.trim());
+  if (known) return known[1]!.toLowerCase() === 'service' ? lookUpService(known[2]!) : lookUpSkill(known[2]!, get);
   const directory = /^(api|mcp)\s*:?\s+(.+)$/i.exec(line.trim());
   if (directory) return listed(get, directory[1]!.toLowerCase() as keyof typeof DIRECTORIES, directory[2]!);
   const exact = named(line);

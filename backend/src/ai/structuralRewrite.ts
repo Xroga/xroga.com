@@ -247,6 +247,23 @@ export function rewrite(content: string, path: string, rule: Rule): Rewritten | 
   };
 
   const first = wanted[0]!, last = wanted.at(-1)!, second = wanted[1];
+  /** Whether an `if`, `for` and the like stands earlier on the line of each token. Read once: a file can be one long line. */
+  const under: boolean[] = [];
+  for (let at = 0, seen = false; at < tokens.length; at++) {
+    if (tokens[at]!.line) seen = false;
+    under.push(seen);
+    if (/^(?:if|for|while|switch|match|guard)$/.test(tokens[at]!.text)) seen = true;
+  }
+  const rows = [0];
+  for (let at = content.indexOf('\n'); at >= 0; at = content.indexOf('\n', at + 1)) rows.push(at + 1);
+  /** The spaces before the line that holds this place. */
+  const leadOf = (offset: number): string => {
+    let low = 0, high = rows.length - 1;
+    while (low < high) { const middle = (low + high + 1) >> 1; if (rows[middle]! <= offset) low = middle; else high = middle - 1; }
+    let end = rows[low]!;
+    while (content[end] === ' ' || content[end] === '\t') end++;
+    return content.slice(rows[low]!, end);
+  };
   /** Whether what stands around the place makes it a different thing from what the rule describes. */
   const standsAlone = (from: number, end: number): boolean => {
     const before = tokens[from - 1], after = tokens[end];
@@ -257,9 +274,7 @@ export function rewrite(content: string, path: string, rule: Rule): Rewritten | 
     if (last.kind !== 'punct' && after && !after.line && POSTFIX.test(after.text)) return false;
     if (last.text === ')' && after) {
       const starts = !before || /^[;{}]$/.test(before.text) || /^(?:public|private|protected|static|async|override|get|set|abstract|final)$/.test(before.text);
-      let lineStart = from;
-      while (lineStart > 0 && !tokens[lineStart]!.line) lineStart--;
-      const controlled = tokens.slice(lineStart, from).some((token) => /^(?:if|for|while|switch|match|guard)$/.test(token.text));
+      const controlled = under[from]!;
       // `name(args) {` and `name(args): Type` declare it; they do not call it.
       if (after.text === '{' && !after.line && !controlled && first.kind === 'word' && !first.hole) return false;
       if (after.text === ':' && starts && !controlled && first.kind === 'word' && !first.hole) return false;
@@ -294,11 +309,23 @@ export function rewrite(content: string, path: string, rule: Rule): Rewritten | 
         at++;
         continue;
       }
-      const lead = /^[ \t]*/.exec(content.slice(content.lastIndexOf('\n', start - 1) + 1))![0];
-      out += content.slice(copied, start) + filled(found.held, lead);
+      const lead = leadOf(start);
+      const becomes = filled(found.held, lead);
+      out += content.slice(copied, start) + becomes;
       copied = end;
       count++;
+      const before = tokens[at - 1]?.text ?? '', after = tokens[found.end]?.text ?? '';
       at = found.end;
+      if (becomes.trim()) continue;
+      // An item taken out of a list takes its comma along: `[, 1]` would be a hole, which is another value.
+      if (/^[([{,]$/.test(before) && after === ',' && at < to && !content.slice(end, tokens[at]!.start).trim()) copied = tokens[at++]!.end;
+      else if (before === ',' && /^[)\]}]$/.test(after)) out = out.replace(/,\s*$/, path.endsWith('.py') ? ',' : '');
+      // And a line that held nothing else goes as a whole.
+      let row = out.length, next = copied;
+      while (row && /[ \t]/.test(out[row - 1]!)) row--;
+      while (next < content.length && /[ \t\r]/.test(content[next]!)) next++;
+      if ((!row ? from === 0 && !content.slice(0, tokens[0]!.start).trim() : out[row - 1] === '\n') && content[next] === '\n') { out = out.slice(0, row); copied = next + 1; }
+      else if (copied > end) while (/[ \t]/.test(content[copied] ?? '')) copied++;
     }
     return out + content.slice(copied, tokens[to - 1]!.end);
   };
@@ -317,7 +344,7 @@ export function rewrite(content: string, path: string, rule: Rule): Rewritten | 
       // Several lines move together to where they now stand (ast-grep's indentation rule). A text over several lines is
       // left exactly as it is, since the spaces in it are part of it.
       if (!value.includes('\n') || tokens.slice(range.from, range.to).some((token) => token.kind === 'string' && token.text.includes('\n'))) return value;
-      const start = tokens[range.from]!.start, was = /^[ \t]*/.exec(content.slice(content.lastIndexOf('\n', start - 1) + 1))![0];
+      const start = tokens[range.from]!.start, was = leadOf(start);
       return was === stands ? value : value.split('\n').map((line, index) => (index && line.startsWith(was) ? stands + line.slice(was.length) : line)).join('\n');
     };
     for (const hole of template.matchAll(NAMES)) {
@@ -337,7 +364,12 @@ export function rewrite(content: string, path: string, rule: Rule): Rewritten | 
   };
 
   if (!tokens.length) return { content, count, left };
-  const next = content.slice(0, tokens[0]!.start) + changed(0, tokens.length) + content.slice(tokens.at(-1)!.end);
+  let next: string;
+  try { next = content.slice(0, tokens[0]!.start) + changed(0, tokens.length) + content.slice(tokens.at(-1)!.end); }
+  catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return { content, count: 0, left: [`${path} was not changed: its code is nested too deeply to be read safely`] };
+  }
   if (steps > 4_000_000) return { content, count: 0, left: [`${path} was not changed: the pattern fits too many ways there; make it more exact`] };
   return { content: next, count, left };
 }

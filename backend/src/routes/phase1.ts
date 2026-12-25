@@ -1,4 +1,5 @@
 import { readerPlaceRule } from '../ai/readerContext.js';
+import { makeFilesPlanning } from '../ai/videoInspectionSkill.js';
 import { customApiPlannerNote } from '../services/integrations/customApi.js';
 import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
 import { publicWorkspaceResearchAnswer } from '../ai/researchAnswer.js';
@@ -552,6 +553,7 @@ router.post(
 
             placeRule: readerPlaceRule(req.body?.reader),
             computerConnected: req.body?.computerConnected === true,
+            makesFiles: makeFilesPlanning(req.body?.reader, Array.isArray(req.body?.attachments) ? req.body.attachments : undefined),
 
             history:
               boundedSemanticHistory(

@@ -1,7 +1,7 @@
 /** Files made in this browser tab. They live in its memory only; a message keeps their description, never their content. */
 import type { MadeFile } from './render';
 
-export interface MadeCard { id: string; name: string; type: string; size: number; seconds?: number; width?: number; height?: number; thumbnail?: string; notes?: string[]; videoId?: string; pictureId?: string }
+export interface MadeCard { id: string; name: string; type: string; size: number; seconds?: number; width?: number; height?: number; thumbnail?: string; notes?: string[]; videoId?: string; pictureId?: string; paperId?: string }
 
 /** All made files together; the oldest are let go first. */
 const ROOM = 1.5 * 1024 ** 3;

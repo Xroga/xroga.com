@@ -12,6 +12,14 @@ export const FLOW_PLANS = String.raw`
  * servers may do it: a start is named after its planned time, so each happens once. overlap: 'skip' leaves out a start
  * while the last run is still going, 'queue' starts one when it ends, 'all' starts every one. missed: what to do about
  * times that passed while nothing ran: 'last' of them, 'all', or 'none'. pauseAfter failed runs in a row it waits for plans.go(name).
+ * Something new elsewhere, where no webhook tells it: { orders: { flow: 'order', every: 60000, look: async ({ since, signal }) =>
+ *   ({ items: [{ id: 'A7', total: 5 }], since: 'what to ask from next time' }) } } starts one run per item, with the item as its input.
+ * An item is known by its id, so it is never done twice; for changes too, make the id of both: row.id + ':' + row.changed. What is there at
+ * the first look is only noted (first: 'all' takes it too). After a failed look nothing is lost: the next one asks from the same place.
+ * within: 3600000, late: 'warn' starts the flow warn once, with { name, run, due }, when a run is not over in that time, or when a look
+ * has found nothing new for that long.
+ * plans.times(name, from, to) lists the planned times of a past period, and plans.past(name, from, to, { together: 3, failed: true }) runs those
+ * that have no run yet, the oldest first, and with failed: true what failed as well. Asked again after a restart it goes on.
  */
 var CRON_NAMES = { '@hourly': '0 * * * *', '@daily': '0 0 * * *', '@midnight': '0 0 * * *', '@weekly': '0 0 * * 0', '@monthly': '0 0 1 * *', '@yearly': '0 0 1 1 *', '@annually': '0 0 1 1 *' };
 function readCron(text) {
@@ -72,15 +80,57 @@ function createSchedules(flows, store, plans, options) {
     var plan = plans[name];
     if (plan.cron) { reads[name] = readCron(plan.cron); if (nextTime(reads[name], now(), plan.zone) === null) throw new Error('The time plan "' + plan.cron + '" never comes'); }
     else if (!(plan.every >= 1000)) throw new Error('The schedule "' + name + '" needs cron, or every in ms');
+    if (!!plan.within !== !!plan.late) throw new Error('The schedule "' + name + '" needs both within, in ms, and late, the flow that warns');
   });
   var after = function (name, t) { var plan = plans[name]; return plan.cron ? nextTime(reads[name], t, plan.zone) : (Math.floor(t / plan.every) + 1) * plan.every; };
   var going = function (run) { return !!run && (run.status === 'running' || run.status === 'waiting' || run.status === 'undoing'); };
   var load = async function (name) { return (await store.load('schedule:' + name)) || { id: 'schedule:' + name, status: 'schedule', steps: {}, version: 0, last: now(), skipped: 0, bad: 0 }; };
   var save = function (at) { var version = at.version; at.version = version + 1; return store.save(at, version); };
+  /** A warning is a run named after what is late, so however many servers see it, it is given once. */
+  var warn = async function (name, run, due, waits) { waits.push(await begin(name + '!' + run, { flow: plans[name].late, input: { name: name, run: run, due: new Date(due).toISOString() } }, due)); };
+  /** Looks for new items. The place to ask from next moves on only when a run was started for every one of them. */
+  var watch = async function (name, started, waits) {
+    var plan = plans[name], at = await load(name);
+    if (at.paused || (at.version && at.last + (at.bad ? Math.min(3600000, plan.every * Math.pow(2, Math.min(at.bad, 10))) : plan.every) > now())) return;
+    var stop = new AbortController(), timer;
+    try {
+      var found = await Promise.race([Promise.resolve(plan.look({ since: at.since, signal: stop.signal })), new Promise(function (_, fail) { timer = setTimeout(function () { fail(new Error('It gave no answer in time')); stop.abort(); }, plan.patience || 30000); })]);
+      var items = Array.isArray(found) ? found : found && found.items;
+      if (!Array.isArray(items) || items.some(function (item) { return !item || item.id === undefined || item.id === null || item.id === ''; })) throw new Error('look must give items that each have an id');
+      var seen = at.seen || [], known = {}, first = !at.seen, fresh = [];
+      seen.forEach(function (id) { known[id] = 1; });
+      items.forEach(function (item) { var id = String(item.id); if (known[id]) return; known[id] = 1; fresh.push(item); });
+      if (!first || plan.first === 'all') for (var i = 0; i < fresh.length; i++) {
+        var id = name + '@' + fresh[i].id;
+        waits.push(await begin(id, { flow: plan.flow, input: plan.input ? function () { return plan.input({ item: fresh[i], at: new Date(now()).toISOString() }); } : fresh[i] }, now()));
+        started.push(id);
+      }
+      // What this look showed is always remembered, and of what is no longer shown the latest 5000: a feed may show it again.
+      var shown = {}, ids = items.map(function (item) { return String(item.id); }).filter(function (one) { if (shown[one]) return false; shown[one] = 1; return true; });
+      at.seen = seen.filter(function (one) { return !shown[one]; }).slice(-5000).concat(ids);
+      if (!Array.isArray(found) && found.since !== undefined) at.since = found.since;
+      if (first || fresh.length) at.heard = now();
+      at.bad = 0; delete at.error;
+    } catch (error) { at.bad++; at.error = String((error && error.message) || error); if (plan.pauseAfter && at.bad >= plan.pauseAfter) at.paused = at.bad + ' looks in a row failed: ' + at.error; }
+    finally { clearTimeout(timer); }
+    at.last = now();
+    if (plan.within && at.heard && now() - at.heard > plan.within) await warn(name, 'nothing since ' + new Date(at.heard).toISOString(), at.heard + plan.within, waits);
+    await save(at);
+  };
   var tick = async function () {
     var started = [], waits = [];
+    // Looks go on side by side with the clock: a slow service must not hold up a planned start.
+    var looks = Promise.all(names.filter(function (name) { return plans[name].look; }).map(function (name) { return watch(name, started, waits); }));
+    looks.catch(function () { /* heard below */ });
     for (var i = 0; i < names.length; i++) {
+      if (plans[names[i]].look) continue;
       var name = names[i], plan = plans[name], at = await load(name), before = JSON.stringify(at);
+      if (plan.within && at.open) for (var k = at.open.slice(), n = 0; n < k.length; n++) {
+        var still = going(await store.load(k[n].run));
+        if (still && k[n].due > now()) continue;
+        if (still) await warn(name, k[n].run, k[n].due, waits);
+        at.open.splice(at.open.indexOf(k[n]), 1);
+      }
       var past = at.run ? await store.load(at.run) : null;
       if (past && !going(past) && at.counted !== at.run) { at.counted = at.run; at.bad = past.status === 'done' ? 0 : at.bad + 1; if (plan.pauseAfter && at.bad >= plan.pauseAfter) at.paused = at.bad + ' runs in a row did not finish'; }
       if (!at.paused) {
@@ -95,10 +145,12 @@ function createSchedules(flows, store, plans, options) {
           // Started first and noted after: the name makes a second start of the same time join the first.
           waits.push(await begin(id, plan, due[j]));
           at.run = id; started.push(id);
+          if (plan.within) (at.open = at.open || []).push({ run: id, due: due[j] + plan.within });
         }
       }
       if (!at.version || JSON.stringify(at) !== before) await save(at);
     }
+    await looks;
     return { started: started, over: Promise.all(waits.map(function (one) { return one.over; })) };
   };
   var begin = async function (id, plan, at) {
@@ -107,8 +159,30 @@ function createSchedules(flows, store, plans, options) {
     if (!there) { var input = typeof plan.input === 'function' ? await plan.input({ at: new Date(at).toISOString() }) : plan.input; await flows.start(plan.flow, input, { id: id, wait: false }).catch(function (error) { if (error.code !== 'FLOW_ID_TAKEN') throw error; }); }
     return { over: flows.join(id) };
   };
+  var times = function (name, from, to) {
+    var plan = plans[name], start = new Date(from).getTime(), end = Math.min(new Date(to).getTime(), now()), found = [];
+    if (!plan || plan.look) throw new Error('"' + name + '" is not a schedule with planned times');
+    if (!(start <= new Date(to).getTime())) throw new Error('The period must have a start and a later end');
+    for (var t = after(name, start - 1); t !== null && t <= end; t = after(name, t)) { found.push(new Date(t).toISOString()); if (found.length > 10000) throw new Error('That period has more than 10000 planned times: take a shorter one'); }
+    return found;
+  };
   return {
     tick: tick,
+    times: times,
+    past: async function (name, from, to, more) {
+      var all = times(name, from, to), next = 0, m = more || {}, plan = plans[name], out = [];
+      var one = async function () {
+        while (next < all.length && !(m.signal && m.signal.aborted)) {
+          var i = next++, id = name + '@' + all[i], there = await store.load(id), run;
+          if (!there) run = await (await begin(id, plan, Date.parse(all[i]))).over;
+          else if (m.failed && there.status === 'failed') run = await flows.retry(id);
+          else run = await flows.join(id);
+          out[i] = { at: all[i], id: id, status: run ? run.status : 'gone', ran: !there || (!!m.failed && there.status === 'failed') };
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(m.together || 3, all.length) }, one));
+      return out.filter(Boolean);
+    },
     /** Looks at the clock again and again. Gives back what stops it. */
     run: function (everyMs) {
       var busy = false, look = function () { if (busy) return; busy = true; tick().catch(function (error) { console.error('A schedule could not be started: ' + error.message); }).finally(function () { busy = false; }); };
@@ -116,7 +190,7 @@ function createSchedules(flows, store, plans, options) {
       var beat = setInterval(look, everyMs || 15000);
       return function () { clearInterval(beat); };
     },
-    list: async function () { var all = []; for (var i = 0; i < names.length; i++) { var at = await load(names[i]); all.push({ name: names[i], next: at.paused ? null : after(names[i], now()), run: at.run, skipped: at.skipped, paused: at.paused || false }); } return all; },
+    list: async function () { var all = []; for (var i = 0; i < names.length; i++) { var at = await load(names[i]); all.push({ name: names[i], next: at.paused ? null : after(names[i], now()), run: at.run, skipped: at.skipped, paused: at.paused || false, error: at.error }); } return all; },
     /** Starts a paused one again, from now on. */
     go: async function (name) { for (;;) { var at = await load(name); delete at.paused; at.bad = 0; at.last = now(); at.counted = at.run; if (await save(at)) return; } },
     pause: async function (name, why) { for (;;) { var at = await load(name); at.paused = why || 'paused'; if (await save(at)) return; } }

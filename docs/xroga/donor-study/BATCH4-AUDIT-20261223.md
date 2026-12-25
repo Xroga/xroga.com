@@ -5,6 +5,9 @@ Date: 2026-12-23. Branch: `claude/workspace-batch4-20261223` (local, not pushed)
 were opened at the commits named in the report. None was read from end to end: these are very large projects, and the parts
 that carry their method were read. "What was read" below lists them. The report's text was treated as claims to check.
 
+**2026-12-25:** `BATCH4-ITEMS-20261225.md` lists every capability with its outcome. Since then one piece of donor data is used: the service
+definitions of Activepieces (MIT, notice in `backend/src/data/services.LICENSE.txt`).
+
 No donor code was copied and no dependency was added. Where a method was worth having, Xroga's own version was
 written. No second orchestrator, scheduler, queue or model was added to Xroga: everything below sits in the existing
 Builder loop, its routes, the chat document path, the builder skills, and two small libraries that are written into the
@@ -58,10 +61,41 @@ in the table.
 | Thorough research ended with its first round | What is still missing is looked up once more; retracted papers are marked | 63, 64, 65 |
 | EPUB, OpenDocument, RTF and Word notes were not read | They are, and the picture of the page a question points at is shown to the model | 65, 66 |
 | A picture an app made lost its settings | `withRecipe` saves them inside the PNG and `readRecipe` gives them back | 78 |
+| "efﬁcient" set with a joined letter, or a word with a hidden hyphen, was not found in a PDF | It is | 66 |
+| A table cell that wrapped onto a second line ended the table | It is put back into its row when its words show that it goes on; a list in a column stays a list | 66 |
+| A step lying unconnected beside a drawn flow would have run, and really sent or paid | The drawing is refused and the step named | 73 |
+| Built apps that send webhooks followed redirects and trusted an address checked earlier | The Builder is told to check the address when sending, follow no redirect, and never repeat a passing failure for a key | 69, 79 |
+| An app that had to notice new things at a service without a webhook got its own loop, which could repeat or miss items | `xroga-flow` looks for them: one run per item, nothing twice even when the last item is deleted there, nothing lost when a look fails | 71, 76 |
+| A schedule could not be run over a past period, and nothing warned when a run was late or a source went quiet | `plans.past`, and `within` with `late`, which warns once | 68, 75, 76, 77 |
+| Changing part of a picture sent and replaced all of it | `editPart` sends the marked part at full detail; outside the marks no pixel changes (tried in real Chromium) | 80 |
+| A media job whose service says "succeeded" was followed for ever | The usual words for finished, failed and stopped are known | 78 |
+| A rewrite that took an item out of a list left a hole: `[, 1]` | The comma goes too, and a line that is left empty | 61 |
+| A file of one long line with 20,000 matches held the server for over 100 seconds; 40,000 blank lines in a message for almost 4 | Half a second, and none; nesting without end is reported | found in the security review |
+| The same note could be saved twice in Memory | It is recognised, whatever its quotation marks, dashes and capitals | 74 |
 
 Studied and left out, on purpose: 69 wants a separate check of every result against the request (RFC 0090), and 72 has one too. The
 Builder had such a step until `f02fb2490`, where the owner's rule for speed removed it ("drop second passes"). Its server
 side is still there. 79's input checks and 80's step caches work on models Xroga does not run.
+
+## Where each ability can be used, 2026-12-24
+
+Checked in the code. "Handover" means `docs/xroga/handover/BATCH4-COMPUTER-AGENT.md`: ready to be connected, not connected. The computer
+agent's code belongs to another developer and was not changed.
+
+| Ability (entries) | Chat | Builder | Computer agent | How it was tested | Missing |
+|---|---|---|---|---|---|
+| Work on the person's own PDFs: join, split, reorder, turn, crop, number, stamp, sign with a picture, fill in, black out, shrink, change paper size, pages as pictures (65–67) | **New.** Attach and ask; the file appears under the answer and can be worked on again | **New.** `xroga-documents`, the same engine | Handover: function to call | 17 tests on real PDFs, 23 checks in Chromium, an app in the real Builder preview | A signed-in chat with the real model; certified digital signatures; opening locked files |
+| Tables and words out of PDFs as Excel, CSV, Word, Markdown (66, 67) | **New** | **New** (rows and words) | Handover | Same tests: empty cells, tables over two pages, numbers, no formulas | Tables on scans are read by the model, not by the engine; merged cells are not rebuilt |
+| Read long documents with pages, headings, tables, references, scanned pages (65–67) | Yes | Yes | No: its own `read` and `ocr` | Earlier passes | Recognition for thousands of scans needs a program on the computer: playbook in the handover, not tried |
+| Research that looks for what is still missing (63, 64) | Yes | Through its lookups | No | Earlier passes | Checking references against Crossref |
+| Rename, rewrite and safe removal across a project (61, 62) | Sent to Builder | Yes | No: playbook with ast-grep, not tried | Earlier passes | Languages without a reader here |
+| Steps that survive a restart, approvals, schedules, drawn flows (68–77) | An answer is rejoined after a lost connection | `xroga-flow` in built apps | Its own scheduled jobs | Earlier passes | Reminders or repeating work made from a chat sentence: belongs to `businessAutomations` (connected-apps session), no second scheduler was built. Builds that go on with every device closed need a decision |
+| Pictures, sound and video made in steps (78–80) | Batch 5 owns making and editing media in chat | `xroga-media` in built apps | Playbook for ComfyUI on the person's graphics card, not tried | Earlier passes | New filmed scenes from a description: a strong graphics card or a paid service |
+
+The document engine is one file, `frontend/src/lib/papers/engine.js`. `scripts/xroga/write-paper-helper.mjs` copies it for built apps and a test
+fails when the two differ. It is loaded only when a message with a PDF asks for such work; other answers carry nothing new and stream as
+before. The files are changed on the person's device. A blacked-out page becomes a picture, and the result is read again before it is given.
+pdf-lib and pdf.js were installed already; no package and no donor code was added.
 
 ## What was read
 
@@ -84,6 +118,16 @@ engine, inspector, lint store. 71 flow executor, batches, error handling. 72 cod
 remediation, start nodes. 73 waiting nodes, ignored branches and loop limits, in part. 74 steering, repeat guard, stall watch, standing instructions, digest.
 75 transactions, cache policies. 76 retries and re-execution. 77 trigger rules in full. 78 caching, input validation, loops, job records, saved
 recipes. 79 input validation in full; of the orchestrator the outline only. 80 first-block cache, components manager in part, outline of modular pipelines.
+
+Read after that: 66 title levels, joining of cell lines and the question it asks about rows cut by a page (a model call per table, not taken).
+69 the binding rules of RFCs 0041, 0053, 0054, 0058, 0061, 0063, 0084, 0093, 0111 and 0115. 73 the three validation files in full. 79 webhook sender and the main part of the
+prediction states. 80 block choice and the start of the offload hook; the list of its picture functions. The models themselves in 66 and 80 were not read:
+they need a graphics card and Xroga runs none.
+
+Fifth reading: 61 indentation, letter case, strictness and fixer. 62 hooks and checks of notes. 64 choice of context, compression, choice of sources. 65 the search tool, and the start of the evidence tool.
+67 checking references against Crossref. 68 list of the update states. 71 polling in full. 72 rules for reading web addresses. 73 waits, choices and lists as they run.
+74 duplicate notes, upkeep of notes, checkpoints, each in part. 75 triggers, in part. 76 freshness; of the sensor the parts on cursors and failures. 77 deadlines and backfills, in part.
+78 client for paid services, in part. 79 outline of its service. 80 cutting out, fitting and laying back a changed part.
 
 ## Outcome per repository
 
@@ -163,6 +207,21 @@ These protect the server and the account's balance; each says what it left out.
 - The addresses named to the Builder for checking references (Crossref, OpenAlex) are for apps people build. Xroga does not
   send a person's document or its references there by itself; that is the owner's decision.
 - The quotation check covers curly quotation marks. Straight ones are left alone, since code and measurements use them.
+
+## Tests on the joined code, 2026-12-24
+
+Run on `e9f52955e`, which holds the combined Workspace branch up to `298753d69`.
+
+- Backend: 6,354 tests, 6,340 pass, none fail, 14 not run by their own conditions.
+- Frontend: 2,485 tests, 2,483 pass, 2 fail. `tableResources.test.ts` must run through the repository's local runner and passes there.
+  `every library is added` expected a library that needs an installed package in a plain page; the combined branch corrected the test.
+- Both type checks pass; lint has no errors; mission check passes; no secret found in the change (three patterns are made-up test values).
+- Rewrite before and after its speed repair: the same result on 141 files of this repository, 1,374 places.
+- Real Chromium: `editPart` and the places of errors, again.
+- Read for the rest: Temporal's handling of overlap and missed times, OpenWOP 0053 and 0058, the outline of Windmill's web triggers and
+  Prefect's actions. `xroga-flow` has these already.
+- Production builds of the website and the API: both pass, from a clean install of the locked packages.
+- Not tested: real DeepSeek calls, GitHub, Supabase, a signed-in session, speed in production.
 
 ## Tests after the fourth pass
 
