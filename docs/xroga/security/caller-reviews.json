@@ -30989,7 +30989,7 @@
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "memoryEnabled, listMemory and the last_used_at update in loadMemoryBlock each build the client from getTenantSupabaseAdmin(context) and filter user_id = context.userId. The update is further limited to the ids just listed for that person. Callers (routes/userMemory.ts, routes/computer.ts and the other mode routes) pass the TenantContext issued by authMiddleware.",
-      "reason": "Source review of the user memory read path only. The tables have owner row security, but the service key bypasses it, so the explicit user_id predicate is the boundary. No route-level negative test with a database exists; the existing tests cover note selection and secret refusal, not scoping.",
+      "reason": "Source review of the user memory read path. The tables have owner row security, but the service key bypasses it, so the explicit user_id predicate is the boundary. The route security test drives GET /api/memory through memoryEnabled and listMemory against a recording PostgREST stand-in and fails if any request does not name the verified person. The background last_used_at update is read in source only. No staged database test.",
       "evidence": [
         {
           "path": "backend/src/ai/userMemoryStore.ts",
@@ -31005,6 +31005,11 @@
           "path": "supabase/migrations/20261212000000_user_memory.sql",
           "marker": "FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);",
           "sha256": "bf276d8b11581f6bce0ba738632a6c4d1de619ee215c9a20d46b78de82328ae8"
+        },
+        {
+          "path": "backend/src/routes/userMemoryWorkLeases.security.test.ts",
+          "marker": "memory and work-lease routes name only the verified person in every database request",
+          "sha256": "b7e094d67541ba235a19f3684590cbb38e068bfdf987612a8fde77f8184ee6b8"
         }
       ],
       "dbCallReview20261225": {
@@ -31030,7 +31035,7 @@
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "Mounted at /api/memory behind authMiddleware, and the router refuses with 401 any request without an issued TenantContext. Insert writes user_id from context after the strict body (patch, delete, delete all) filter user_id = context.userId; the settings upsert writes user_id from context with user_id as the primary key. memoryItemSchema and memoryPatchSchema are strict and have no user_id, source or archived_at field.",
-      "reason": "Source review of the five memory routes. A body cannot name another person: strict schemas reject unknown keys and the server sets user_id itself. No route-level negative test with a database exists yet; this is a manual disposition, not a structured certificate.",
+      "reason": "Source review of the five memory routes, backed by a route security test against a recording PostgREST stand-in: every request names only the verified person, bodies naming another user_id are refused with 400 before any storage request, and without a verified identity nothing is read or written. Removing the owner filter from DELETE /:id makes the test fail (checked). Manual disposition; no staged database test or structured certificate.",
       "evidence": [
         {
           "path": "backend/src/routes/userMemory.ts",
@@ -31051,6 +31056,11 @@
           "path": "backend/src/index.ts",
           "marker": "app.use('/api/memory', authMiddleware, userMemoryRouter);",
           "sha256": "fb983a19225d73a8445ff7f0ad55364a3ef49a19104ebbafc1251f76f85d9b4e"
+        },
+        {
+          "path": "backend/src/routes/userMemoryWorkLeases.security.test.ts",
+          "marker": "memory and work-lease routes name only the verified person in every database request",
+          "sha256": "b7e094d67541ba235a19f3684590cbb38e068bfdf987612a8fde77f8184ee6b8"
         }
       ],
       "dbCallReview20261225": {
@@ -31072,7 +31082,7 @@
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "Mounted at /api/work behind authMiddleware; the router refuses any request without an issued TenantContext. xroga_take_work_lease receives p_user = context.userId and the function reads and writes only rows for p_user. Release and list filter user_id = context.userId. Table and function grants are revoked from anon and authenticated and granted only to service_role, so the RPC cannot be called directly with another p_user.",
-      "reason": "Source and migration review of the work-lease routes. The client-chosen holder and resource only name a lease inside that person's own rows. No route-level or database test of these routes exists; this is a manual disposition.",
+      "reason": "Source and migration review of the work-lease routes, backed by a route security test: take, release and list each name only the verified person, a body carrying user_id or p_user for another person still sends p_user = the verified person, and without a verified identity nothing is read or written. The client-chosen holder and resource only name a lease inside that person's own rows. Manual disposition; no staged database test.",
       "evidence": [
         {
           "path": "backend/src/routes/workLeases.ts",
@@ -31093,6 +31103,11 @@
           "path": "backend/src/index.ts",
           "marker": "app.use('/api/work', authMiddleware, workLeasesRouter);",
           "sha256": "fb983a19225d73a8445ff7f0ad55364a3ef49a19104ebbafc1251f76f85d9b4e"
+        },
+        {
+          "path": "backend/src/routes/userMemoryWorkLeases.security.test.ts",
+          "marker": "memory and work-lease routes name only the verified person in every database request",
+          "sha256": "b7e094d67541ba235a19f3684590cbb38e068bfdf987612a8fde77f8184ee6b8"
         }
       ],
       "dbCallReview20261225": {
