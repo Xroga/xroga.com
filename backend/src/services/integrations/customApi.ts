@@ -73,7 +73,8 @@ export interface CustomApiRow {
 const fail = (message: string, code: string, status = 400) => new ComposioClientError(message, { status, code });
 
 /** Off unless the operator turned it on for this deployment. Off keeps every existing path exactly as it was. */
-export function customApiEnabled(env: NodeJS.ProcessEnv = process.env): boolean { return env.XROGA_CUSTOM_API === 'on'; }
+// Owner decision 2026-12-25: on for everyone. XROGA_CUSTOM_API=off switches it off again (the rollback).
+export function customApiEnabled(env: NodeJS.ProcessEnv = process.env): boolean { return env.XROGA_CUSTOM_API !== 'off'; }
 export function isCustomApiToolkit(toolkit: string): boolean { return /^customapi_\d{10}$/.test(toolkit); }
 export function customApiToolkit(id: string): string { return `${CUSTOM_API_TOOLKIT_PREFIX}${id}`; }
 export function customApiSlug(id: string, key: string): string { return `CUSTOMAPI_${id}_${key}`; }
@@ -651,6 +652,40 @@ export function safeCustomApi(row: CustomApiRow): SafeCustomApi {
   return { id: row.id, toolkit: customApiToolkit(row.id), name: row.name, host: new URL(row.baseUrl).host, authStyle: row.authStyle,
     hasKey: !!row.keyCiphertext, operations: row.operations.map(op => ({ title: op.summary, kind: kindOf(op.consent) })) };
 }
+/** Reads one public description file through the bounded, address-checked fetch. Undefined when it cannot be read. */
+async function readSpecFrom(url: string, timeoutMs: number): Promise<string | undefined> {
+  try {
+    const fetched = await boundedPublicGet(url, { maxBytes: MAX_SPEC_BYTES, timeoutMs, maxRedirects: 5 });
+    return fetched.bytes.toString('utf8');
+  } catch { return undefined; }
+}
+
+/** The places APIs usually publish their OpenAPI or Swagger description, tried under the API's own path and at its host root. */
+export const SPEC_LOCATIONS = ['openapi.json', 'openapi.yaml', 'swagger.json', 'swagger.yaml', 'v3/api-docs', 'api-docs', '.well-known/openapi.json',
+  'openapi', 'swagger/v1/swagger.json', 'api/openapi.json', 'docs/openapi.json'] as const;
+
+export function specCandidates(base: URL): string[] {
+  const roots = [`${base.origin}${base.pathname.replace(/\/+$/, '')}/`, `${base.origin}/`];
+  return [...new Set(roots.flatMap(root => SPEC_LOCATIONS.map(path => new URL(path, root).href)))].slice(0, 22);
+}
+
+/** Finds the API's own description at its usual places: the first file that reads as a usable description wins. */
+let specReader: (url: string, timeoutMs: number) => Promise<string | undefined> = readSpecFrom;
+/** Tests only: replaces how a description file is fetched, so no test reaches the internet. */
+export function setCustomApiSpecReaderForTests(value?: typeof specReader): void { specReader = value ?? readSpecFrom; }
+export async function discoverSpec(base: URL, read: (url: string, timeoutMs: number) => Promise<string | undefined> = specReader): Promise<string | undefined> {
+  const candidates = specCandidates(base);
+  // A few at a time, so a slow or silent server cannot hold the person's request for long.
+  for (let start = 0; start < candidates.length; start += 6) {
+    const texts = await Promise.all(candidates.slice(start, start + 6).map(url => read(url, 8_000)));
+    for (const text of texts) {
+      if (!text?.trim()) continue;
+      try { parseCustomApiSpec(text); return text; } catch { /* not a usable description; try the next place */ }
+    }
+  }
+  return undefined;
+}
+
 const requireEnabled = () => { if (!customApiEnabled()) throw fail('Connecting your own API is not switched on yet.', 'CUSTOM_API_OFF', 403); };
 
 export async function registerCustomApi(context: TenantContext, input: CustomApiRegistration): Promise<SafeCustomApi> {
@@ -677,11 +712,12 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
   if (input.authStyle !== 'none' && (!apiKey || apiKey.length > 8000 || /[\r\n\u0000]/.test(apiKey))) throw fail(input.authStyle === 'oauth2' ? 'Paste the client secret.' : 'Paste the API key.', 'CUSTOM_API_KEY_REQUIRED');
   let specText = input.specText;
   if (!specText?.trim() && input.specUrl?.trim()) {
-    try {
-      const fetched = await boundedPublicGet(input.specUrl.trim(), { maxBytes: MAX_SPEC_BYTES, timeoutMs: 30_000, maxRedirects: 5 });
-      specText = fetched.bytes.toString('utf8');
-    } catch { throw fail('Xroga could not read the API description from that link.', 'CUSTOM_API_SPEC_UNREACHABLE'); }
+    specText = await readSpecFrom(input.specUrl.trim(), 30_000);
+    if (specText === undefined) throw fail('Xroga could not read the API description from that link.', 'CUSTOM_API_SPEC_UNREACHABLE');
   }
+  // No description given: Xroga reads the API itself at its usual places. What each action does comes from the API's own
+  // description, never from the name the person typed. When none is published, each call is classed by its own path and body.
+  if (!specText?.trim()) specText = await discoverSpec(base);
   const { operations, specDigest } = parseCustomApiSpec(specText);
   const store = storeFactory(actor);
   const row: CustomApiRow = {

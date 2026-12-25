@@ -144,6 +144,7 @@ export function CustomApiManager() {
           </div>
           <div>
             <label className={label} htmlFor="custom-api-spec-url">API description (optional)</label>
+              <p className="mb-1 text-[11px] text-[var(--text-secondary)]">Leave this empty and Xroga finds the API&apos;s own description at its address and reads what it can do.</p>
             <input id="custom-api-spec-url" className={field} value={specUrl} onChange={(e) => setSpecUrl(e.target.value)} inputMode="url" placeholder="Link to an OpenAPI or Swagger file" />
             <textarea aria-label="Or paste the API description" className={`${field} mt-2 h-24 font-mono text-[11px]`} value={specText}
               onChange={(e) => setSpecText(e.target.value)} placeholder="…or paste it here (JSON or YAML)" />

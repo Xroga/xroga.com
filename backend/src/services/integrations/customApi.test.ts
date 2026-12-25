@@ -11,7 +11,7 @@ import { DevelopmentCryptoProvider } from './cryptoProvider.js';
 import { runsWithoutAsking } from './standingConsent.js';
 import { businessActionAuthorityScope } from './businessAction.js';
 import {
-  applyCustomApiAuth, buildCustomApiRequest, classifyCustomOperation, effectiveCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
+  applyCustomApiAuth, buildCustomApiRequest, classifyCustomOperation, effectiveCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan, discoverSpec, specCandidates, setCustomApiSpecReaderForTests,
   customApiPlannerNote, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, scrubSecret, sendCustomApiRequest, setCustomApiReceiptStoreForTests,
   setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiOperation, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
@@ -63,10 +63,30 @@ const spec = JSON.stringify({
   components: { schemas: { Item: { type: 'object', properties: { title: { type: 'string' } }, required: ['title'] } } },
 });
 
-test('the feature is off unless the operator set the flag exactly to on', () => {
-  assert.equal(customApiEnabled({}), false);
-  assert.equal(customApiEnabled({ XROGA_CUSTOM_API: 'true' }), false);
+// No test reaches the internet to look for an API description.
+setCustomApiSpecReaderForTests(async () => undefined);
+
+test('the feature is on unless the operator set the flag to off (owner decision 2026-12-25)', () => {
+  assert.equal(customApiEnabled({}), true);
   assert.equal(customApiEnabled({ XROGA_CUSTOM_API: 'on' }), true);
+  assert.equal(customApiEnabled({ XROGA_CUSTOM_API: 'off' }), false);
+});
+
+test('Xroga finds the API description itself at its usual places, and only a usable one counts', async () => {
+  const candidates = specCandidates(new URL('https://api.example.com/v1'));
+  assert.ok(candidates.includes('https://api.example.com/v1/openapi.json'));
+  assert.ok(candidates.includes('https://api.example.com/openapi.json'));
+  assert.ok(candidates.every(url => url.startsWith('https://api.example.com/')), 'only the API\'s own host is asked');
+  const asked: string[] = [];
+  const found = await discoverSpec(new URL('https://api.example.com/v1'), async url => {
+    asked.push(url);
+    if (url.endsWith('/v1/openapi.json')) return '<html>not found</html>';
+    if (url === 'https://api.example.com/swagger.json') return spec;
+    return undefined;
+  });
+  assert.equal(found, spec);
+  assert.ok(asked.length <= 22);
+  assert.equal(await discoverSpec(new URL('https://api.example.com'), async () => '{"not":"a spec"}'), undefined);
 });
 
 test('a spec becomes operations with a class from method and the operation\'s own words', () => {
@@ -185,7 +205,7 @@ test('the network step pins a public address, never follows a redirect and says 
 });
 
 test('registration seals the key, returns only safe fields and needs the flag', async () => {
-  delete process.env.XROGA_CUSTOM_API;
+  process.env.XROGA_CUSTOM_API = 'off';
   await assert.rejects(registerCustomApi(ctx(owner), { name: 'Shop', baseUrl: 'https://api.example.com/v1', authStyle: 'bearer', apiKey: KEY }), /not switched on/);
   process.env.XROGA_CUSTOM_API = 'on';
   await assert.rejects(registerCustomApi(ctx(owner), { name: 'Shop', baseUrl: 'http://api.example.com', authStyle: 'bearer', apiKey: KEY }), /public https/);
@@ -383,7 +403,7 @@ test('there is no limit on how many APIs a person connects, and the planner lear
   assert.match(note, /"Service 0"/);
   assert.match(note, /business\.read/);
   assert.equal(await customApiPlannerNote(ctx('33333333-3333-4333-8333-333333333333')), '');
-  delete process.env.XROGA_CUSTOM_API;
+  process.env.XROGA_CUSTOM_API = 'off';
   assert.equal(await customApiPlannerNote(context), '');
   process.env.XROGA_CUSTOM_API = 'on';
 });
