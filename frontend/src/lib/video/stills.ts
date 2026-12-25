@@ -1,4 +1,5 @@
 /** Changes made to a picture before it is used: joining photos, taking something out, straightening a page, removing a background. */
+import { stacked, together } from './stack';
 import { canvasOf, drawing, throwIfStopped } from './decoder';
 import { cleanEdges, cutOut } from './cutout';
 import { CARD, type EditRequest, type SourceFacts } from './edits';
@@ -32,6 +33,15 @@ export async function prepare(edit: EditRequest, tools: { picture(id: string, st
     for (const part of edit.parts) pictures.push(read(reduced((await tools.picture(part.video, 0)).canvas, 1100)));
     await breath();
     tools.replace(used[0]!, canvasFrom(stitched(pictures)));
+    edit.parts = [{ video: used[0]!, speed: 1, end: 3 }];
+  }
+  if (edit.stack) {
+    const pictures: Rgba[] = [];
+    for (const part of edit.parts) { throwIfStopped(signal); const { canvas } = await tools.picture(part.video, 0), small = reduced(canvas, 3000); if (small.width < canvas.width && !pictures.length) notes.push('The photos were joined at 3000 points on the longer side.'); pictures.push(read(small)); await breath(); }
+    const { laid, loose } = together(pictures);
+    if (loose) notes.push(`${loose} of the photos could not be lined up by what they show and were taken as they lie, which is right only from a tripod.`);
+    await breath();
+    tools.replace(used[0]!, canvasFrom(stacked(laid, edit.stack)));
     edit.parts = [{ video: used[0]!, speed: 1, end: 3 }];
   }
   for (const id of new Set(edit.erase.map(one => one.video))) {

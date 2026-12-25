@@ -27,10 +27,17 @@ async function pictureFor(file: File): Promise<MadeAsset> {
   throw new Error('it could not be made small enough for the app');
 }
 
+/** A PNG that moves says so in the piece right after its size. */
+const moves = async (file: File) => file.type === 'image/gif' || (file.type === 'image/png' && await file.slice(37, 41).text() === 'acTL');
+
 export async function makeAssets(wishes: AssetWish[], signal?: AbortSignal, onMaking?: (name: string) => void): Promise<Map<string, MadeAsset | string>> {
   const out = new Map<string, MadeAsset | string>(), room = PIECE * MOST_PIECES / 4 * 3;
-  const fit = async (file: File, facts: { width?: number; height?: number; seconds?: number }) => file.type.startsWith('image/') && file.type !== 'image/gif' ? pictureFor(file)
-    : { bytes: new Uint8Array(await file.arrayBuffer()), type: file.type || 'application/octet-stream', name: file.name, ...facts };
+  const fit = async (file: File, facts: { width?: number; height?: number; seconds?: number }): Promise<MadeAsset> => {
+    if (file.type === 'application/zip') throw new Error('an app takes one file per entry, so ask for each picture as its own entry');
+    if (file.type.startsWith('image/') && !await moves(file)) return pictureFor(file);
+    if (file.size > room) throw new Error(`it is ${(file.size / 1e6).toFixed(1)} MB and an app takes up to ${(room / 1e6).toFixed(1)} MB for one file; make it smaller or shorter`);
+    return { bytes: new Uint8Array(await file.arrayBuffer()), type: file.type || 'application/octet-stream', name: file.name, ...facts };
+  };
   const requests: Record<string, unknown>[] = [], waiting: AssetWish[] = [];
   for (const wish of wishes) {
     // A file taken as it is needs no tool.

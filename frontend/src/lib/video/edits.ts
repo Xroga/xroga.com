@@ -3,6 +3,7 @@
  * it works out to. Pure functions: nothing is decoded or written here. An edit that cannot be read or does not fit its
  * source is refused with the reason, so the answer never claims a file that was not made.
  */
+import { STACKS, type Stack } from './stack';
 import { parseTime } from './analysis';
 import type { Cue, Placed } from './cues';
 import type { MusicStyle } from './effects';
@@ -75,7 +76,7 @@ export interface EditRequest {
   /** Moving things are boxed, numbered and counted on the picture. */
   mark?: { line?: [number, number, number, number]; region?: Region };
   /** Pictures only. */
-  flatten?: 'colour' | 'ink' | 'only'; corners?: Corners; erase: Array<{ video: string; region: Region }>; panorama: boolean; mask: boolean;
+  flatten?: 'colour' | 'ink' | 'only'; corners?: Corners; erase: Array<{ video: string; region: Region }>; panorama: boolean; /** Several photos of one scene as one better one. */ stack?: Stack; mask: boolean;
   style?: Style;
   /** One file from each part instead of one from all. */
   each: boolean;
@@ -248,6 +249,8 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
   const still = (id: string | undefined) => Boolean(id && isPicture(id));
   if ((flat || item.panorama === true || erase.length) && !isStill(format) && !(erase.length ? erase.map(one => one.video) : parts.map(part => part.video)).every(still)) return 'flattening, joining and taking things out are done on pictures; in a moving video, hide covers and follows instead';
   if (item.panorama === true && (parts.length < 2 || !parts.every(part => still(part.video)) || !isStill(format))) return 'a panorama needs two or more overlapping pictures, in order, as a jpg or png';
+  if (item.stack !== undefined && !oneOf(item.stack, STACKS)) return `stack must be one of ${STACKS.join(', ')}`;
+  if (item.stack !== undefined && (parts.length < (item.stack === 'empty' ? 3 : 2) || parts.length > 12 || !parts.every(part => still(part.video)) || !isStill(format))) return 'stacking needs 2 to 12 photos of the same scene (3 or more to leave out who walks by), as a jpg or png';
   const bleeps: EditBleep[] = [];
   for (const one of list(item.bleep)) {
     const start = parseTime(one.start), end = parseTime(one.end), video = read.video(one.video) ?? parts.find(part => part.video !== CARD)?.video;
@@ -278,7 +281,7 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
     focus, overlays, pitch: number(item.pitch, -12, 12) ?? 0, level: item.level === true, outline: item.outline === true,
     turn, ...(oneOf(item.flip, ['horizontal', 'vertical'] as const) ? { flip: item.flip as 'horizontal' | 'vertical' } : {}), ...(look ? { look } : {}), ...(keyColour ? { key: { colour: channels(keyColour), width: number(keyed!.width, 0.1, 1.5) ?? 0.5 } } : {}),
     ...(change ? { transition: { style: change, seconds: number(changes!.seconds, 0.1, 3) ?? 0.6 } } : {}), steady: item.steady === true, withs, ...(place ? { place } : {}), wave: item.wave === true ? 'bars' : oneOf(item.wave, WAVES) ?? false, ...(marked ? { mark: { ...(line_ ? { line: line_ } : {}), ...(zone ? { region: zone } : {}) } } : {}),
-    ...(flat || four ? { flatten: flat ?? 'colour' } : {}), ...(four ? { corners: four } : {}), erase, panorama: item.panorama === true, mask: item.cutout !== undefined && typeof item.cutout === 'object' && (item.cutout as Record<string, unknown>).mask === true, ...(oneOf(item.style, ['sketch', 'cartoon', 'painting', 'edges', 'normal'] as const) ? { style: item.style as Style } : {}),
+    ...(flat || four ? { flatten: flat ?? 'colour' } : {}), ...(four ? { corners: four } : {}), erase, panorama: item.panorama === true, ...(item.stack === undefined ? {} : { stack: item.stack as Stack }), mask: item.cutout !== undefined && typeof item.cutout === 'object' && (item.cutout as Record<string, unknown>).mask === true, ...(oneOf(item.style, ['sketch', 'cartoon', 'painting', 'edges', 'normal'] as const) ? { style: item.style as Style } : {}),
     each: item.each === true, clean: item.clean === true, ...(oneOf(item.keep, ['voice', 'music'] as const) ? { keep: item.keep as 'voice' | 'music' } : {}), ...(oneOf(item.effect, ['robot', 'echo', 'phone'] as const) ? { effect: item.effect as 'robot' | 'echo' | 'phone' } : {}), bass: number(item.bass, -12, 12) ?? 0, treble: number(item.treble, -12, 12) ?? 0, bleeps,
     made, sounds, voice, more, straighten: number(item.straighten, -45, 45) ?? 0, lens: number(item.lens, -1, 1) ?? 0, ...(view ? { view: { yaw: number(view.yaw, -360, 360) ?? 0, pitch: number(view.pitch, -90, 90) ?? 0, zoom: number(view.zoom, 0.4, 6) ?? 1 } } : {}), borders: item.borders === true,
     trail: number(item.trail, 0, 1) ?? 0, smooth: item.smooth === true, ...(item.progress ? { progress: colourOf(item.progress) ?? '#ff3b30' } : {}), ...(counting ? { counter: { way: counting.way === 'down' ? 'down' as const : 'up' as const, place: counting.place === 'bottom' || counting.place === 'middle' ? counting.place : 'top' as const } } : {}),
@@ -364,6 +367,8 @@ export function planEdit(edit: EditRequest, factsOf: (video: string) => SourceFa
       if (wider === (edit.fit === 'crop')) width = height * edit.shape; else height = width / edit.shape;
     }
     // A moving picture without sound is large for what it shows, so it stays small unless a size was asked for.
+    // Written cards stay sharp beside a small photo or clip.
+    if (!edit.size && !edit.longest && !edit.under && isFilm(edit.format) && edit.parts.some(part => part.card)) { const grow = Math.max(1, 1080 / Math.min(width, height)); width *= grow; height *= grow; }
     const side = Math.max(width, height), scale = edit.longest ? edit.longest / side : Math.min(1, (isLoop(edit.format) ? edit.size ? 1920 : 480 : 7680) / side);
     width = even(width * scale); height = even(height * scale);
   }

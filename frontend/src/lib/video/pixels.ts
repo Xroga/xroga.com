@@ -382,6 +382,12 @@ export function inverse(m: readonly number[]): number[] {
   const [a, b, c, d, e, f, g, h, i] = m as [number, number, number, number, number, number, number, number, number];
   return [e * i - f * h, c * h - b * i, b * f - c * e, f * g - d * i, a * i - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d];
 }
+/** A picture as it lies on another of the size given, whose points `back` takes to its own; where it has nothing the other shows. */
+export function laidOn(picture: Rgba, back: readonly number[], under: Rgba): Rgba {
+  const { width, height } = under, out = { width, height, data: new Uint8ClampedArray(under.data) };
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) { const [u, v] = mapped(back, x, y); if (u >= 0 && v >= 0 && u <= picture.width - 1 && v <= picture.height - 1) pick(picture, u, v, out.data, (y * width + x) * 4); }
+  return out;
+}
 /** Overlapping photos, in order from one side to the other, as one wide picture. */
 export function stitched(pictures: readonly Rgba[]): Rgba {
   const centre = pictures.length >> 1, places: number[][] = pictures.map(() => []);

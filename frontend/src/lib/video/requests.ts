@@ -16,13 +16,13 @@ export type VideoRequest =
   | { tool: 'compare'; a: { video: string; at: number }; b: { video: string; at: number } }
   | { tool: 'transcript'; video: string; query?: string; lines?: boolean }
   /** Finds things, people, codes, distances or speakers with a model on the person's device. */
-  | { tool: 'see'; video: string; at: number; want: SeeKind[] }
+  | { tool: 'see'; video: string; at: number; /** How long a movement is watched for repetitions. */ end?: number; want: SeeKind[] }
   /** Counts and follows what moves in front of a camera that stands still. */
   /** What kind of file it is, and how loud. */
   | { tool: 'info'; video: string }
   | { tool: 'watch'; video: string; start?: number; end?: number; line?: [number, number, number, number]; region?: Region };
 
-export const SEE = ['objects', 'codes', 'pose', 'depth', 'speakers'] as const;
+export const SEE = ['objects', 'codes', 'pose', 'depth', 'speakers', 'reps'] as const;
 export type SeeKind = typeof SEE[number];
 /** Words read aloud, and a song taken apart; both end as sound files. */
 export interface SpeakRequest { tool: 'speak'; name: string; text: string; language: string; voice: string; speed: number; /** Several speakers, or words said at their own times, as a translation of a video needs. */ lines?: Array<{ text: string; voice: string; language: string; start?: number; end?: number }> }
@@ -66,7 +66,7 @@ function one(value: unknown): VideoRequest | undefined {
   const item = value as Record<string, unknown>, video = videoId(item.video);
   if (item.tool === 'see') {
     const of = idOf(item.video ?? item.picture, /^[VP]\d{1,3}$/i), asked = Array.isArray(item.want) ? item.want : [item.want], want = SEE.filter(kind => asked.includes(kind));
-    return of && want.length ? { tool: 'see', video: of, at: parseTime(item.at) ?? 0, want } : undefined;
+    return of && want.length ? { tool: 'see', video: of, at: parseTime(item.at ?? item.start) ?? 0, ...(parseTime(item.end) === undefined ? {} : { end: parseTime(item.end)! }), want } : undefined;
   }
   if (item.tool === 'compare') {
     const side = (raw: unknown) => {

@@ -5,7 +5,7 @@
  */
 import { ALL_FORMATS, MovOutputFormat, OggOutputFormat, WebMOutputFormat, AudioBufferSink, AudioBufferSource, BlobSource, BufferTarget, canEncodeAudio, Conversion, EncodedPacketSink, EncodedVideoPacketSource, StreamTarget, type MetadataTags, CanvasSink, CanvasSource, getFirstEncodableVideoCodec, Input, Mp4OutputFormat, Output, WavOutputFormat, type InputAudioTrack, type InputVideoTrack } from 'mediabunny';
 import { change, drawCard, drawSound, drawWave, filterOf, fitted, heatPicture, lit, moved, saidOf, writeText } from './compose';
-import { projectCues, toCsv, toSrt, toText, toVtt, type Cue } from './cues';
+import { fewWords, projectCues, toCsv, toSrt, toText, toVtt, type Cue } from './cues';
 import { canvasOf, contactSheet, drawing, throwIfStopped } from './decoder';
 import { outlineOf } from './cutout';
 import { CARD, channels, isFilm, isLoop, isMade, isPicture, isStill, isWords, landed, planEdit, type EditPlan, type EditRequest, type SourceFacts, type Span } from './edits';
@@ -427,7 +427,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
       }
       if (edit.copy) notes.push(`It could not be taken over as it is into ${edit.format}, so it was written anew.`);
     }
-    if (edit.panorama || edit.erase.length || edit.flatten || edit.cutout) {
+    if (edit.panorama || edit.stack || edit.erase.length || edit.flatten || edit.cutout) {
       onProgress?.(0);
       await prepare(edit, {
         notes, signal,
@@ -462,7 +462,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
     if (edit.captions) {
       for (const id of new Set(edit.parts.filter(part => !part.card).map(part => part.video))) {
         const heard = edit.lines ? { cues: edit.lines } : await help.cuesOf(id);
-        cues.push(...projectCues(heard.cues, plan.parts.filter(part => !part.hold && !part.reverse), id));
+        cues.push(...projectCues(edit.captionWords ? fewWords(heard.cues, edit.captionWords) : heard.cues, plan.parts.filter(part => !part.hold && !part.reverse), id));
         if ('note' in heard && heard.note) { notes.push(heard.note); unread ??= heard.note; }
       }
       cues.sort((a, b) => a.start - b.start);
@@ -963,7 +963,9 @@ async function looked(edit: EditRequest, sources: ReadonlyMap<string, Any>, sign
   if (edit.borders) for (const id of new Set(edit.parts.map(part => part.video))) {
     const source = sources.get(id)!;
     if (!source.facts.width) continue;
-    const bars = withoutBars(await pictures(source, evenly(0, source.facts.duration, Math.max(0.2, source.facts.duration / 9)), 320));
+    // Only the moments in use: elsewhere the same file may fill the whole frame.
+    const times = edit.parts.filter(part => part.video === id).flatMap(part => { const from = part.start ?? 0, to = Math.max(from + 0.05, Math.min(part.end ?? Infinity, source.facts.duration)); return evenly(from, to, Math.max(0.2, (to - from) / 9)); }).sort((a, b) => a - b);
+    const bars = withoutBars(await pictures(source, times, 320));
     if (!bars) { notes.push(`No black bars were found around ${id}.`); continue; }
     for (const part of edit.parts) if (part.video === id && !part.region) part.region = bars;
   }

@@ -47,6 +47,15 @@ The planner reads every message and says whether a finished picture, sound or vi
 and wording. Work inside a program on the connected computer is left out of that, so it goes to the agent. Without a connected computer,
 chat offers what it can make itself.
 
+## Added on 25 December 2026
+
+The same `requests` now also cover made sounds, written music, mp3, flac, animated png, lossless cuts, sheets, splitting, automatic covering
+of faces, joined photos, counted repetitions and films up to 8K. Nothing new has to be connected for them. Two things to know:
+
+- Large films are written to the browser's own disk and may take minutes. Pass `onProgress` on to the person: it carries the time left.
+  A stopped film carries on when the same request is sent again, so do not start the agent's step over with changed settings.
+- One request may return several files (`split`, `each`) or a zip. `made` lists all of them.
+
 ## Tested
 
 The worker's rules by `mediaWorker.test.ts` (opening, saving in pieces, refusal, stopping). The worker with the real engine in Chrome:

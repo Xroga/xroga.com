@@ -202,8 +202,9 @@ What changed:
 - **Builder.** The model lists the media it wants in `xroga-assets.json`, in the words chat uses. The browser makes each file
   with the same engine and puts it into the app as a module (`browserBuilder/assets.ts`, `assetMaker.ts`). An unchanged entry is not made
   again. What cannot be made goes to the repair step in plain words; no stand-in is put in its place. Only requests about media carry the guidance.
-- **Chat.** "A promo video for my website" is now a video and "a logo for my website" a logo; "build a video app" stays a build. A film or
-  poster about something built in this chat gets a picture of that page. Work named for the person's own programs goes to a connected computer.
+- **Chat.** The planner, a model that reads every message anyway, says whether finished media is wanted and whether it is to be made, changed
+  or built into an app (`goalContract.media`). This replaced an earlier word list, so any language and wording can reach the tools, without
+  an extra model call. A film or poster about something built in this chat gets a picture of that page.
 - **Computer agent.** Not changed, by agreement. A worker is ready to be called: `docs/xroga/COMPUTER_AGENT_MEDIA_HANDOVER.md`.
 
 "Ready" below means written and tested as a function but **not connected**, so the agent cannot use it yet.
@@ -235,3 +236,40 @@ words are sent now. "Make a photo of a bakery window" then gave a clear 1024×10
 minutes after the download, with test suites running beside it. The 3.2 GB download took about half an hour on this connection.
 Runs in two tabs used to add up until the browser froze (19.7 GB). Each stage now frees its model, and one tab works at a time; two jobs
 started together both finished correctly, the second after waiting.
+
+## Fifth pass, 24 and 25 December 2026: the rest of the 20 repositories, and full quality on weak devices
+
+Every ability of every repository with its outcome is in `BATCH5-LEDGER-20261225.md`. This pass built what was still missing and possible.
+
+- **Sound:** 33 made sounds, written music with 15 instruments and drums, rooms, chorus, true loudness, mp3 and flac, tags with cover.
+- **Film:** 17 changes between shots, 20 more looks, slow motion with in-between pictures, black bars cut off, the clearest still, sheets, splitting by
+  time, cutting without loss, faces or cars covered without pointing at them, captions a few words at a time.
+- **Photos:** several photos of one scene joined for light, sharpness, noise or without passers-by. **Seeing:** exercise repetitions counted.
+- **Weak devices:** a film above the memory of the device is written to disk in stretches. A closed page carries on with the finished ones.
+  The size asked for is kept; the time left is said. The parts are in `frontend/src/lib/video/store.ts` and free for other batches.
+- **Shops:** order steps, stock, returns, figures and export for generated shops (`browserBuilder/shopDesk.ts`).
+
+### What each place can do now
+
+| Ability | Chat | Builder | Computer agent | Tested here |
+|---|---|---|---|---|
+| Films with cards, music, sounds, effects, captions | Yes | Yes, about 1.1 MB a file | Ready, not connected | Chrome, many films; also phone size with a simulated 2 GB |
+| 1080p, 4K, 8K in stretches, carrying on after a stop | Yes | Not needed: files of an app are small | Ready, not connected | Chrome, simulated 2 GB: 4K 10 s in 23 s, stopped at 63 % and carried on; 8K 2 s in 59 s |
+| mp3, flac, lossless cut, sheet, split, zip | Yes | Yes, but no zip: one entry per picture | Ready, not connected | Chrome |
+| Moving png | Yes | Yes, movement kept (was lost before this pass) | Ready, not connected | Chrome in chat's engine; Builder's rule not run in a build |
+| Joining photos | Yes | Yes | Ready, not connected | Chrome: a dark and a bright one; the other three by unit tests |
+| Covering all faces or cars | Yes | Yes | Ready, not connected | Chrome: one film, one photo |
+| Counting repetitions | Yes | Read as facts | Ready, not connected | Unit tests only, no film of an exercise |
+| Orders, stock and returns of a shop | Advice | Yes | Builds through `build` | Unit tests |
+
+### Found and put right while trying it
+
+A film with a title card beside a small photo came out 450 points wide; the short side is now at least 1080. Joined exposures had bright halos.
+Black bars were looked for in moments that are not used. `captionWords` was read and ignored. Builder would have stopped a moving png.
+
+### Not verified
+
+- A signed-in chat with the live model: all requests above were written by hand in the form the model is told to use.
+- Real phones and real 2 to 4 GB computers (memory was simulated), Safari, Firefox and other graphics chips.
+- Redrawing a photo in another style: not seen finishing since its last repair.
+- Several voices in one spoken file: unit tests only.

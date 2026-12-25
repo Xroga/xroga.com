@@ -4,6 +4,7 @@ import { askLocal, type Area, type Picture } from '@/lib/local/ai';
 import { formatTime } from './analysis';
 import { canvasOf, drawing, openVideo } from './decoder';
 import { speakersIn } from './hearing';
+import { countReps, type Moment } from './reps';
 import type { VideoRequest } from './requests';
 
 async function still(file: File, at: number, signal?: AbortSignal): Promise<HTMLCanvasElement> {
@@ -36,7 +37,25 @@ export async function seen(request: Extract<VideoRequest, { tool: 'see' }>, file
     const turns = await speakersIn(file, signal), count = new Set(turns.map(turn => turn.who)).size;
     notes.push(count ? `Speakers in ${id}: about ${count}, told apart by voice only, never by name. Turns: ${turns.slice(0, 200).map(turn => `speaker ${turn.who} ${formatTime(turn.start)}-${formatTime(turn.end)}`).join('; ')}.` : `No speech was heard in ${id}.`);
   }
-  if (request.want.every(kind => kind === 'speakers')) return { notes, pictures };
+  if (request.want.includes('reps')) {
+    if (file.type.startsWith('image/')) throw new Error('Repetitions can only be counted in a video.');
+    const video = await openVideo(file, signal), moments: Moment[] = [];
+    let shape = 1;
+    try {
+      const from = Math.min(request.at, video.duration), to = Math.min(request.end ?? Infinity, video.duration, from + 120);
+      let before: { x: number; y: number } | undefined;
+      for (let time = from; time < to; time += 0.25) {
+        const canvas = await video.frame(time, { longest: 640 }), people = await askLocal('pose', { image: pointsOf(canvas) }, { signal });
+        shape = canvas.width / canvas.height;
+        // The same person is followed: the one nearest to where they were, at first the largest.
+        const middle = ([x, y, w, h]: Area) => ({ x: x + w / 2, y: y + h / 2 }), last = before, one = [...people].sort((a, b) => { if (!last) return b.region[2] * b.region[3] - a.region[2] * a.region[3]; const p = middle(a.region), q = middle(b.region); return Math.hypot(p.x - last.x, p.y - last.y) - Math.hypot(q.x - last.x, q.y - last.y); })[0];
+        if (one) { before = middle(one.region); moments.push({ time, joints: one.joints }); }
+      }
+      const reps = countReps(moments, shape);
+      notes.push(reps?.count ? `Repetitions in ${id} from ${formatTime(from)} to ${formatTime(to)}, for the person most in view: ${reps.count}, counted by the ${reps.joint}, which goes between about ${Math.round(reps.least)} and ${Math.round(reps.most)} degrees. Each ends at ${reps.times.map(formatTime).join(', ')}. Looked at four times a second, so very quick ones can be missed.${to < video.duration && request.end === undefined ? ' The video goes on after that.' : ''}` : `No repeated movement was clear enough to count in ${id}${moments.length < 5 ? ', because nobody was seen well enough' : ''}.`);
+    } finally { video.close(); }
+  }
+  if (request.want.every(kind => kind === 'speakers' || kind === 'reps')) return { notes, pictures };
   const canvas = await still(file, request.at, signal), image: Picture = pointsOf(canvas), line = Math.max(2, canvas.width / 400);
   if (request.want.includes('codes')) notes.push(describeCodes(where, await codesIn(canvas, signal)));
   if (request.want.includes('objects')) {
