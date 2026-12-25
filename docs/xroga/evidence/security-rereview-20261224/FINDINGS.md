@@ -58,6 +58,14 @@ The re-keyed caller ids were matched by enclosing function, kind, target and ord
    - The approval summary shows a model-written `request` with no length cap.
 
    Each of these is still bounded by reservation and approval, but they are worth a focused look.
+
+   **Follow-up done (2026-12-25, branch `claude/localbrowser-limits-b043c2`).**
+   - Search phrases and the action request are bounded at 4,000 characters. The extension sends at most 120 and 200, so no person meets the bound and the owner's no-limits decision of 2026-12-22 still holds.
+   - The approval card summary is cut to 240 characters and always names the app.
+   - The none-effort ceiling floor is back to 3,000 micros. `browserTurnCeiling` still raises it to each request's own reservation, so no turn is refused.
+   - A client-sent `approved` field is refused by the strict schema.
+
+   Left as they are: the 1.5 s revalidation reuse and the stall race. Both stay inside reservation and reconciliation.
 2. **`composioClient.ts`**: a planner-written `searchIntent` phrase (at most 200 characters, filtered for emails, links, long digit runs, code characters and secrets) is now sent to Composio tool search. The recipient is the same as before. Execute timeout is 120 s.
 3. **`frontend/src/lib/computer/store.ts`**: computer jobs carry an `approved` flag set by the client. It is set only for text the person typed in their own terminal, and the helper on their device enforces the mode. The server should keep treating it as untrusted.
 4. **38 new privileged-caller candidates are listed but not yet reviewed.** They come from code added since the last review, not from the stale records:
@@ -79,3 +87,10 @@ The re-keyed caller ids were matched by enclosing function, kind, target and ord
 - `phase-two.mjs`: `PASS_FINITE_PHASE_2_REGISTER`.
 - `audit-tenant-policies.mjs`: `PASS_AUDIT_INTEGRITY_NOT_TENANT_SECURITY_ACCEPTANCE` (release gate still `BLOCKED_CRITERION_EVIDENCE`, as before).
 - `audit-egress-callers.mjs --require-complete`: 176 total, 176 reviewed, 0 pending, 0 unresolved high-risk bypasses.
+
+## Status of the follow-ups on the release line (2026-12-25)
+
+- Composio search now sends only fixed action words (3b467dea6).
+- The privileged database callers that had no review were reviewed in 9234d6092 (45 in that pass).
+- localBrowser limits: see item 1 above.
+- The computer-job `approved` flag is still an observation: the helper on the person's device enforces the mode.
