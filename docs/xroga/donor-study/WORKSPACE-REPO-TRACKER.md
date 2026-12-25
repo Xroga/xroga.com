@@ -252,5 +252,5 @@ remaining files were seen by name and first comment only, not read line by line.
 ## Batch 3, eighth pass (2026-12-25)
 
 What the seventh pass named as not built is built: signed requests, a password for a token, sign-in in the browser, XML as data. New from the reading: a person's own mailbox (IMAP and SMTP), a removed API ends its
-sign-in at the service, and the Builder notices imports of files that are not there. Not live; needs the migration `20261225090000_custom_api_sign_in.sql`. Details and honest reading depth:
+sign-in at the service, and the Builder notices imports of files that are not there. Live since 2026-12-25 (5408b296f). Details and honest reading depth:
 `WORKSPACE-BATCH3-SECOND-PASS-20261223.md`.

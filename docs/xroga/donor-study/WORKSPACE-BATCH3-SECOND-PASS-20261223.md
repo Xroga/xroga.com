@@ -370,7 +370,7 @@ Checks on the released code: type checks and website lint clean; 854 server test
 
 ## Eighth pass, 2026-12-25: what the seventh had left
 
-**Not live, not pushed.** Commits d61d3d8b2, 57f09c042, afa5b4505, 3a6995090 and the ones after it, with the live ae3a9d4bd merged. Needs the migration `20261225090000_custom_api_sign_in.sql` first. Written for Xroga; no code was copied.
+**Live since 2026-12-25 10:03 UTC as 5408b296f, not pushed.** Commits d61d3d8b2, 57f09c042, afa5b4505, 3a6995090 and the ones after it, with the live ae3a9d4bd merged. The migration `20261225090000_custom_api_sign_in.sql` is applied. Written for Xroga; no code was copied.
 
 Built and wired, from the server to the Plugins page (RFC-005):
 
@@ -386,6 +386,6 @@ runtime were read as code. Function bodies elsewhere were not read line by line,
 
 Looked at and not taken: enterprise sign-in between companies (44), git packing (55), analytics (56), telemetry, and the plumbing of MCP clients, because Xroga has its own or no use for them.
 
-Checks, after the live ae3a9d4bd was merged: 856 server and 451 website test files ran; 8,949 tests passed and 3 failed: `qaBoundary` and `voicePcm` need a browser that is not installed, `tableResources` has its own
+Checks, after the live ae3a9d4bd was merged: 856 server and 451 website test files ran; 8,949 tests passed and 3 failed: `qaBoundary` and `voicePcm` need a browser that is not installed, `tableResources` passes in its own
 runner. After the last change to the mailbox the tests of the mailbox, own APIs and own tools ran again and passed. Website types and lint are clean; the server's type check reports 10 errors, all in `computerStep.test.ts`, which is
 the same file as in the live version. Both migrations passed 27 checks in a throwaway Postgres engine. The form was filled in a headless browser with the server replaced. Not tried: a real mailbox, a real sign-in at any service, a signed-in account.
