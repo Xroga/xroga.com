@@ -31132,6 +31132,2035 @@
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
         "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
       }
+    },
+    {
+      "path": "backend/src/ai/providerPacing.ts",
+      "sourceSha256": "7df0dea199e4d1236eb256cdac6072eb9b39eae1ea155d4f87db1999c66997ac",
+      "callIds": [
+        "7eefbb7132f38080a359",
+        "a022aed0e53e6eb2d11c",
+        "960c2cafd137215ed23c",
+        "402df5dc06905306225a"
+      ],
+      "disposition": "NARROW_EXCEPTION",
+      "authority": "Direct getSupabaseAdmin() (not a registered global exception). The only caller is the production model transport in openaiCompat.ts, which takes the binding from admittedModelReservation: the server-issued, already-used SDK admission, never a caller value. claim_xroga_model_request re-reads the reservation by id AND user_id, requires it reserved, unadmitted and in an active billing cycle of that user; release touches only the capacity row for one credential fingerprint and lease token.",
+      "reason": "Platform provider pacing keyed by a sha256 fingerprint of the provider key, so it is cross-tenant by design; the user id only binds the lease to that person's own reservation. Both functions are revoked from anon and authenticated. Gaps noted: the SQL lives in docs/operations/zurelay-product-pacing-20261104, not in supabase/migrations, and the client is not in the global exception registry.",
+      "evidence": [
+        {
+          "path": "backend/src/ai/modelSdkAdmission.ts",
+          "marker": "Caller-supplied IDs never create an admission",
+          "sha256": "5adab35c256f7cbc9facd86bf23766dc09c847a6a92f9ecaabed03a56681f375"
+        },
+        {
+          "path": "backend/src/ai/providerPacing.test.ts",
+          "marker": "the SDK pacing scope is issued, consumed, copied and revoked with canonical admission",
+          "sha256": "f4572378fdc76ea14cb9bab3efa4fead88b54ba6474845d6126c8454ff1e275c"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/ai/standingLook.ts",
+      "sourceSha256": "98ae140533f6afbea88d80efa9eab5390b713396b7b2d41ecebe8db6b9e98de4",
+      "callIds": [
+        "948a09249287a5d37c76",
+        "06adc9fc58b6bf757308"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "Auth admin getUserById/updateUserById by the user id given. The only caller is runChatPipeline, which first runs requireResourceOwner(requireTenantContext(opts.tenantContext), opts.userId), so the id is the verified person. The write sends one user_metadata key whose value passes cleanLook (one line, bounded, no links, emails or markup).",
+      "reason": "Reads and writes only the verified person's own saved answer style. The value comes from model text, but user_metadata is not authority for anything (INV-03) and only that one key is touched. The store accepts a raw user id, so the binding lives in its sole caller; a new caller would need its own review.",
+      "evidence": [
+        {
+          "path": "backend/src/ai/pipeline.ts",
+          "marker": "requireResourceOwner(requireTenantContext(opts.tenantContext),opts.userId);",
+          "sha256": "783ade2d965d50d374869e673069c54a3bb18e5684d559c2c85f7916badb25ce"
+        },
+        {
+          "path": "backend/src/ai/standingLook.ts",
+          "marker": "updateUserById(userId, { user_metadata: { [KEY]: look } })",
+          "sha256": "98ae140533f6afbea88d80efa9eab5390b713396b7b2d41ecebe8db6b9e98de4"
+        },
+        {
+          "path": "backend/src/ai/standingLook.test.ts",
+          "marker": "only a typed question with no outside material can change the saved wish, for the verified user",
+          "sha256": "165476d8fe16c93c6d977a3bcaf0eed1efadd26669b6886c8ac8dc3ac8956701"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/ai/tenantModelDispatch.ts",
+      "sourceSha256": "8b4c625870f1fe79b19addfc39af13ed4cac86988d064280f1236c45eb0eec55",
+      "callIds": [
+        "e571aaf1d9e69339219d",
+        "92acd75cb009a202b61c",
+        "3b78226da77b7e78f992",
+        "806c73ec27b8163a6313",
+        "1836c6f18b69f6a5d8f5"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "Both functions start with requireTenantContext and requireResourceOwner(context, scope.userId), build the client from getTenantSupabaseAdmin(context), and filter projects, swarm_runs and user_integrations by user_id = context.userId, then re-check the returned user_id, run lease generation, worker and project.",
+      "reason": "Only the model-dispatch ownership, run-lease and credential reads are reviewed; spend accounting is reviewed elsewhere.",
+      "evidence": [
+        {
+          "path": "backend/src/ai/tenantModelDispatch.ts",
+          "marker": ".eq('id',scope.projectId).eq('user_id',context.userId).maybeSingle()",
+          "sha256": "8b4c625870f1fe79b19addfc39af13ed4cac86988d064280f1236c45eb0eec55"
+        },
+        {
+          "path": "backend/src/ai/tenantModelDispatch.ts",
+          "marker": ".eq('id',attempt.runId).eq('user_id',context.userId).maybeSingle()",
+          "sha256": "8b4c625870f1fe79b19addfc39af13ed4cac86988d064280f1236c45eb0eec55"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/routes/localBrowserPlugins.ts",
+      "sourceSha256": "c71ed45f02944b55101f6c7930a6ac6c213fe580091f9249a5d7a0d5f2282fef",
+      "callIds": [
+        "686be3670804b36e2821",
+        "566c55f77cb71b2aa47b"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "The account-wide permission route takes actor = requireTenantContext(req.tenantContext), revalidates the browser device, then deletes only user_integrations rows with user_id = actor.userId and the exact escaped provider prefix xroga_plugin_permission_policy__.",
+      "reason": "Clears the person's own per-app permission rows before saving one account-wide choice. Direct getSupabaseAdmin(), bounded by the explicit owner predicate. Not a review of the permission semantics themselves.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/localBrowserPlugins.ts",
+          "marker": ".eq('user_id', actor.userId).like('provider', 'xroga\\\\_plugin\\\\_permission\\\\_policy\\\\_\\\\_%')",
+          "sha256": "c71ed45f02944b55101f6c7930a6ac6c213fe580091f9249a5d7a0d5f2282fef"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/routes/nativeOpenUiEvaluation.ts",
+      "sourceSha256": "9c0eefe0175ba4be5e859705e69f8dc5db1accd3d5b17a875199ce084d84b717",
+      "callIds": [
+        "1e389b2b8a0cf1525b07"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "current_community_role is called on createSupabaseClient(req.accessToken), the caller-scoped publishable client, after getUser confirms the token user equals the issued TenantContext user. The no-argument function reads only the auth.uid() profile role.",
+      "reason": "Founder-only evaluation gate (confirmed hello@xroga.com, AAL2, owner role). The RPC cannot name another identity.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/nativeOpenUiEvaluation.ts",
+          "marker": "Use only the caller-scoped Supabase client. The role RPC binds to auth.uid().",
+          "sha256": "9c0eefe0175ba4be5e859705e69f8dc5db1accd3d5b17a875199ce084d84b717"
+        },
+        {
+          "path": "supabase/migrations/20260729192159_community_platform.sql",
+          "marker": "where id = (select auth.uid())",
+          "sha256": "5918bcd26973d7228e193af42a32b2c30ed6ffc7a77bfa7a4e76008039216430"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/routes/teams.ts",
+      "sourceSha256": "302cc16b56f4908a3c06f68073312f59d76c38a2efefa1a37b9ad163793c4537",
+      "callIds": [
+        "199c89376cc477b8c93c",
+        "12690ff6770fa50bad0a",
+        "07a57216d12e3fdb2f58",
+        "869dd9bc27f666f2782e"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "Mounted at /api/teams behind authMiddleware. Every RPC gets p_actor = requireTenantContext(req.tenantContext).userId; fn and the other arguments are server-chosen per route, never request keys. The team_* functions are SECURITY DEFINER, check membership and role for p_actor, and are revoked from anon and authenticated.",
+      "reason": "Team membership, invitations and activity are enforced in SQL for the verified actor. Note: call() spreads args after p_actor, so it relies on no route passing p_actor in args (none does); putting p_actor last would make that structural.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/teams.ts",
+          "marker": "p_actor is the verified session user. It is never read from the request.",
+          "sha256": "302cc16b56f4908a3c06f68073312f59d76c38a2efefa1a37b9ad163793c4537"
+        },
+        {
+          "path": "backend/src/routes/teams.test.ts",
+          "marker": "every team function is revoked from client roles and granted to service_role",
+          "sha256": "6506c98454f63dece078c67480c91f53374807f5a49482aad71cea41b5c68424"
+        },
+        {
+          "path": "supabase/migrations/20261102000000_team_invitations.sql",
+          "marker": "CREATE OR REPLACE FUNCTION public.team_require_member(p_actor uuid, p_team uuid)",
+          "sha256": "020329b0928b79cf523ae607789f5a255885e2102d40e1226ea012bf10783fa8"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/sandbox/google/executionBinding.ts",
+      "sourceSha256": "d1c4b9bf871c64b1be55c93099c2319fb5b3475ddc1a43d77f01e1de7d170b25",
+      "callIds": [
+        "40d26174ab7687d9847a",
+        "a1ad5d2a62e31a9a4bb8"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "currentState uses the run attempt captured by captureCurrentRunAttempt (server-issued, re-asserted before and after), and reads projects by id AND user_id = attempt.userId. No raw request user id reaches it.",
+      "reason": "Confirms the run's database project still belongs to the run owner before a sandbox binding is issued. Direct getSupabaseAdmin(), bounded by the owner predicate.",
+      "evidence": [
+        {
+          "path": "backend/src/sandbox/google/executionBinding.ts",
+          "marker": ".eq('id',state.databaseProjectId).eq('user_id',attempt.userId).maybeSingle()",
+          "sha256": "d1c4b9bf871c64b1be55c93099c2319fb5b3475ddc1a43d77f01e1de7d170b25"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/security/egress/securityDecision.ts",
+      "sourceSha256": "961cd8cbefb5a179538c9f23b59a62d0162ce8f32db8737c6d020a237f7609cb",
+      "callIds": [
+        "b00bf62e77f7f1d7cc7f",
+        "6f5b4dd162285b19bdb0"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "persistSecurityDecision requires an issued TenantContext and an issued receipt whose user, tenant and correlation ids match it, writes user_id and actor_id from the actor, and verifies the returned row field by field.",
+      "reason": "Fixed-shape egress audit insert for the verified actor only; no free payload enters the row.",
+      "evidence": [
+        {
+          "path": "backend/src/security/egress/securityDecision.ts",
+          "marker": "if(receipt.userId!==actor.userId||receipt.tenantId!==actor.tenantId||receipt.correlationId!==actor.correlationId)throw Error('Security receipt ownership mismatch.');",
+          "sha256": "961cd8cbefb5a179538c9f23b59a62d0162ce8f32db8737c6d020a237f7609cb"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/services/browserPushService.ts",
+      "sourceSha256": "f4efcbdd6268fe5e71e0b265e09fa93ca00bc9ed4ca71347261039f26c085cfc",
+      "callIds": [
+        "7b3e5212487df9eb990e",
+        "4579524e754c9ee2fcbc",
+        "7f4f5ca6f9ae391042fc"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "sendBrowserPush takes userId from requireTenantContext(context); the subscription read and the stale-endpoint delete both filter user_id = userId.",
+      "reason": "Only that person's own push subscriptions are read or removed. The push body carries no task text.",
+      "evidence": [
+        {
+          "path": "backend/src/services/browserPushService.ts",
+          "marker": ".delete().eq('endpoint', row.endpoint).eq('user_id', userId)",
+          "sha256": "f4efcbdd6268fe5e71e0b265e09fa93ca00bc9ed4ca71347261039f26c085cfc"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/services/integrations/businessAutomations.ts",
+      "sourceSha256": "6758d65b6630b95156d319fa4c92215a3b717fc9bc4315ee087e5e81dc09573a",
+      "callIds": [
+        "ff382f1a4d1432340a96",
+        "ed63eba8aa51b212011c",
+        "7cc70908b7f629bf059c",
+        "cf0e0aefd25cc06ef43f",
+        "b601e29ec5a0e5103b29",
+        "a6e6d8261377d176043b",
+        "d694ebb94d0c3b6bd025",
+        "25e7cbde1f303b4d33b3",
+        "197d0fc226ac21cbca95",
+        "501a315a6d3a1f795497"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "create runs requireResourceOwner(requireTenantContext(tenantContext), userId) and writes user_id = userId. list rules, list events and enable/disable are called only from routes/businessAutomations.ts with req.userId, set by authMiddleware (mounted under /api/phase1 via phase1AuthMiddleware), and every query filters user_id = userId.",
+      "reason": "Signed-in automation management for the verified person. Direct getSupabaseAdmin(), bounded by the owner predicate. The list and enable functions accept a raw user id, so the binding lives in their route callers.",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/businessAutomations.ts",
+          "marker": "const actor=requireTenantContext(tenantContext);requireResourceOwner(actor,userId);",
+          "sha256": "6758d65b6630b95156d319fa4c92215a3b717fc9bc4315ee087e5e81dc09573a"
+        },
+        {
+          "path": "backend/src/routes/businessAutomations.ts",
+          "marker": "await listBusinessAutomationRules(req.userId)",
+          "sha256": "13aff7d36510abf33943aecc6176cb6d70ed10a438b2e4c0c698414ffc7a7c7a"
+        },
+        {
+          "path": "backend/src/middleware/phase1Auth.ts",
+          "marker": "return authMiddleware(",
+          "sha256": "ccfd14bd492a9ad27f3e88463c492effa79b5c3ef037faa71b1e6b0bd5a20166"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/services/integrations/businessAutomations.ts",
+      "sourceSha256": "6758d65b6630b95156d319fa4c92215a3b717fc9bc4315ee087e5e81dc09573a",
+      "callIds": [
+        "c260ec06bb9e805303b1",
+        "f18a09d55bb818693d12",
+        "7c903abee0ea1d27fe15",
+        "2478b39e4f5e92745235",
+        "d359cfb0eb5a0a0b6cd9",
+        "b82f1da4ae1273c59579",
+        "44c6c17e9d4d0fe7c6e0",
+        "4003a74de71dfb967cd8",
+        "bbace1a56f907e177476",
+        "caa722a205dbbde7837b",
+        "80ef6d43b9ac192e23ea",
+        "379242a58ee672f60592"
+      ],
+      "disposition": "NARROW_EXCEPTION",
+      "authority": "System paths with no user session. processDueBusinessAutomations is reached only from the in-process scheduler or /internal/business-automations/tick behind a verified Google service token; it selects at most 10 due enabled interval rules and claims each by compare-and-set. handleBusinessAutomationTrigger is reached only from the Composio webhook after HMAC verification and a 300-second window, and requires a rule matching both trigger_id and the xroga:<uuid> owner. claimEvent and launchRule act for rule.user_id and start the run with createTenantContext(persisted_owner).",
+      "reason": "Cross-tenant by design for scheduling: it acts only for each rule's durable owner, never for a request-supplied identity. Direct getSupabaseAdmin(), not in the global exception registry. The webhook owner comes from provider metadata that Xroga set when registering the trigger, checked against the stored trigger_id.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/businessAutomationScheduler.ts",
+          "marker": "const authorized = await verifyBusinessAutomationSchedulerToken(",
+          "sha256": "9e6413bf04e21f5cfb466c19c48834c6ca3d43d62526b527bd9cd7b1176ec5ac"
+        },
+        {
+          "path": "backend/src/routes/businessAutomationWebhook.ts",
+          "marker": "const verified = verifyComposioWebhookSignature({ secret, id, timestamp, signature, body: req.body });",
+          "sha256": "6cc02d3555cadfe52de393ed8d6e1891507f0a340ab31506f8b9d26ddc3c6b32"
+        },
+        {
+          "path": "backend/src/routes/businessAutomationWebhook.test.ts",
+          "marker": "Composio webhook verification accepts a fresh signed body and rejects tampering or replay",
+          "sha256": "f66050e732c57c3ed2c35306ca01aed76f1507588903aa78b287bd9456ab862d"
+        },
+        {
+          "path": "backend/src/services/integrations/businessAutomations.ts",
+          "marker": "createTenantContext({ userId: rule.user_id, via: 'persisted_owner' })",
+          "sha256": "6758d65b6630b95156d319fa4c92215a3b717fc9bc4315ee087e5e81dc09573a"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/services/integrations/businessWorkflowRuns.ts",
+      "sourceSha256": "a46528137d1346718f7cfeb7f2f47a66eb8f285dea7c20a309ec89a2f0c8d2b7",
+      "callIds": [
+        "efc4c2c0cb2a9f1f0e0f",
+        "2e4e216a2db97acc55c6",
+        "b6b5c180935cc07092c0",
+        "091a18c8a0a9130f799a",
+        "d8e0b4e8076c1af5fb51",
+        "b5220222214ee14d9dc8",
+        "daaeeb0bd9faf1038e0b",
+        "4b277b7513ac88bc5909",
+        "bb0735c29f246ba4634b",
+        "a64c1f6cbd4fec083001",
+        "4ba46649c1e12c9472bd",
+        "f8613d24fd86501b502b"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "Every exported function takes userId from requireTenantContext(context); loadRun, updateRun, create, resume and cancel all use getTenantSupabaseAdmin(context) and filter or write user_id = that user, and updateRun first runs requireResourceOwner(context, row.user_id).",
+      "reason": "Connected-app workflow runs are read and advanced only for the verified person. Not a review of the business actions the run performs.",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/businessWorkflowRuns.ts",
+          "marker": "requireResourceOwner(context, row.user_id);",
+          "sha256": "a46528137d1346718f7cfeb7f2f47a66eb8f285dea7c20a309ec89a2f0c8d2b7"
+        },
+        {
+          "path": "backend/src/services/integrations/businessWorkflowRuns.context.test.ts",
+          "marker": "workflow merge adapter requires issued context before access and verifies returned ownership",
+          "sha256": "e03e0ecb59c66b4ace586a6175b8154ed0c60af55b7b4413e9f627267b8454fb"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/services/integrations/customMcpPins.ts",
+      "sourceSha256": "e5de2ee6a0bf38bb043f0f54990f778d99e47d81a2ad6a0920e559d7ea85a042",
+      "callIds": [
+        "052a3e7025bc0dda9fb1",
+        "253af225454c3ca2f407"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "supabaseCustomMcpPinStore re-checks the TenantContext, builds the only handle from getTenantSupabaseAdmin(context), refuses any userId that is not context.userId, and filters or writes user_id = context.userId on get, upsert, revoke and listActive.",
+      "reason": "Custom MCP tool pins are per person. Risk class is limited to read or write on upsert.",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customMcpPins.ts",
+          "marker": "if(pin.userId!==context.userId||(pin.riskClass!=='read'&&pin.riskClass!=='write'))throw new Error('CUSTOM_MCP_RISK_NOT_ALLOWED');",
+          "sha256": "e5de2ee6a0bf38bb043f0f54990f778d99e47d81a2ad6a0920e559d7ea85a042"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/services/integrations/githubSourceRead.ts",
+      "sourceSha256": "6bead719a5d950b805272ee2f6469daf082fab2c7691517f2a7d7a2fce40a946",
+      "callIds": [
+        "a5df43524cbe353f093f",
+        "f3626c24b6cdf1c2a6ac"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "createGitHubSourceReader requires an issued TenantContext and requireResourceOwner(context, userId) at creation and before every authority read; the user_integrations read filters user_id = userId and provider = github and re-checks both in the row.",
+      "reason": "Credential freshness check for a read-only GitHub source reader. Direct getSupabaseAdmin(), bounded by the owner predicate.",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/githubSourceRead.ts",
+          "marker": "const context=requireTenantContext(tenantContext);requireResourceOwner(context,userId);",
+          "sha256": "6bead719a5d950b805272ee2f6469daf082fab2c7691517f2a7d7a2fce40a946"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/services/integrations/userProviderKeys.ts",
+      "sourceSha256": "845f195f835dd9dae9955a7e9ccd2c7d0a86ddfee917299e951fe99d289d3448",
+      "callIds": [
+        "e157ab377041c7dead85"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "readCurrent in saveKeyToStorage filters user_id = userId and provider. Its two callers, saveUserProviderKey and migrateLegacyProviderKey, take userId from requireTenantContext(context). Same function as the already-reviewed lines 35 and 48.",
+      "reason": "Mirror-write freshness read for the person's own sealed key. The REVIEWED_GAP on migrateLegacyProviderKey's own calls is unchanged by this record.",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/userProviderKeys.ts",
+          "marker": ".eq('user_id', userId).eq('provider', providerRow).maybeSingle();",
+          "sha256": "845f195f835dd9dae9955a7e9ccd2c7d0a86ddfee917299e951fe99d289d3448"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/workers/googleDeliveryStore.ts",
+      "sourceSha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77",
+      "callIds": [
+        "e51fdf325926dc2dc301",
+        "fe75e6e2c6b3906e2a55",
+        "b1755089eb36a5820816",
+        "3a96bb4ce39b7609438f"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "enqueue and loadResult take an issued TenantContext, use getTenantSupabaseAdmin(actor), pass p_owner = actor.userId or filter user_id = actor.userId, and check the returned owner.",
+      "reason": "Only the signed-in enqueue and result read are covered here; the dispatch side is the registered global exception.",
+      "evidence": [
+        {
+          "path": "backend/src/workers/googleDeliveryStore.ts",
+          "marker": "p_owner:actor.userId",
+          "sha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77"
+        },
+        {
+          "path": "backend/src/workers/googleDeliveryStore.ts",
+          "marker": ".eq('run_id',runId).eq('user_id',actor.userId)",
+          "sha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/workers/googleDeliveryStore.ts",
+      "sourceSha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77",
+      "callIds": [
+        "8bb5e4f39d0a10fc84c1",
+        "c4b8795d3b79084eb0c2",
+        "46834c9ca1b499dcf980",
+        "8048db2985b877d56800",
+        "b3c58393a6a0462e2c0e",
+        "16d5dcd2b81d03c75c03"
+      ],
+      "disposition": "NARROW_EXCEPTION",
+      "authority": "Uses getGlobalSupabaseAdmin('canonical_delivery_dispatch'), the registered exception for this exact source. reserve, recordLaunch, claim and recordResult go through the fixed RPCs with source SHA, tokens, worker and generation fences; pendingDeliveryIds reads only id, user_id and created_at for this source SHA, bounded. claim derives the owner only from the database receipt.",
+      "reason": "Matches the registered reason in serviceRoleGuard.ts. No request-supplied owner reaches these calls.",
+      "evidence": [
+        {
+          "path": "backend/src/security/serviceRoleGuard.ts",
+          "marker": "canonical_delivery_dispatch: Object.freeze(",
+          "sha256": "6b4b9f517da211f946235b31c82dcd7c4a3ea1ffcd1298018dc5a22189d93733"
+        },
+        {
+          "path": "backend/src/workers/googleDeliveryStore.test.ts",
+          "marker": "only the exact native Job can claim a delivery and owner context comes from the DB receipt",
+          "sha256": "c71dc6ed177425a3276124f04821e26d5c5db41e9bec07c441032e9e6b158ad9"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/storage/migration/cliContext.ts",
+      "sourceSha256": "08baeffc5fa11e6099b90833c862ed2d1748be9a6aab49b3dedac06e27929b4c",
+      "callIds": [
+        "5adb44194f73f004a3bf",
+        "d4c1e7a2b71b95be712d"
+      ],
+      "disposition": "NARROW_EXCEPTION",
+      "authority": "Service-key Supabase Storage list and download inside the storage migration CLI. supabaseStorageClient is imported only by scripts/storage/*.mts (operator commands), never by an HTTP route; the commands need STORAGE_MIGRATION_ENV and a signed approver key.",
+      "reason": "Operator-only, read-only copy source for moving stored objects. Not reachable by any user request.",
+      "evidence": [
+        {
+          "path": "backend/src/storage/migration/cliContext.ts",
+          "marker": "`STORAGE_MIGRATION_ENV` has no default",
+          "sha256": "08baeffc5fa11e6099b90833c862ed2d1748be9a6aab49b3dedac06e27929b4c"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/app/(workspace)/workspace/page.tsx",
+      "sourceSha256": "49a56cc0871bcabeab0d7ceca6d81b9e426c1261602fe521011882f8292e53ed",
+      "callIds": [
+        "284d9ea82f1ae0872ef5"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "Cookie-bound publishable server client. current_community_role takes no argument and reads only the auth.uid() profile role, so the caller cannot name another identity.",
+      "reason": "Role lookup for the signed-in person only; the founder and response gates still require confirmed identity and AAL2 elsewhere. Not whole-page certification.",
+      "evidence": [
+        {
+          "path": "frontend/src/app/(workspace)/workspace/page.tsx",
+          "marker": "client.rpc('current_community_role')",
+          "sha256": "49a56cc0871bcabeab0d7ceca6d81b9e426c1261602fe521011882f8292e53ed"
+        },
+        {
+          "path": "supabase/migrations/20260729192159_community_platform.sql",
+          "marker": "where id = (select auth.uid())",
+          "sha256": "5918bcd26973d7228e193af42a32b2c30ed6ffc7a77bfa7a4e76008039216430"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/app/native-answer-evaluation/page.tsx",
+      "sourceSha256": "6dc29300a911c9f20694b283951730fb67a9570271544b236c61c3142a94159b",
+      "callIds": [
+        "08422679562345dadd12"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "Cookie-bound publishable server client. current_community_role takes no argument and reads only the auth.uid() profile role, so the caller cannot name another identity.",
+      "reason": "Role lookup for the signed-in person only; the founder and response gates still require confirmed identity and AAL2 elsewhere. Not whole-page certification.",
+      "evidence": [
+        {
+          "path": "frontend/src/app/native-answer-evaluation/page.tsx",
+          "marker": "client.rpc('current_community_role')",
+          "sha256": "6dc29300a911c9f20694b283951730fb67a9570271544b236c61c3142a94159b"
+        },
+        {
+          "path": "supabase/migrations/20260729192159_community_platform.sql",
+          "marker": "where id = (select auth.uid())",
+          "sha256": "5918bcd26973d7228e193af42a32b2c30ed6ffc7a77bfa7a4e76008039216430"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/app/share/[token]/page.tsx",
+      "sourceSha256": "1d949754bdfbb563d16935111276b339989ec105bebf0b6f094e5f3ac23e1fc9",
+      "callIds": [
+        "ba2d46181c2ea5d3ab05"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "Cookie-bound publishable server client. current_community_role takes no argument and reads only the auth.uid() profile role, so the caller cannot name another identity.",
+      "reason": "Role lookup for the signed-in person only; the founder and response gates still require confirmed identity and AAL2 elsewhere. Not whole-page certification.",
+      "evidence": [
+        {
+          "path": "frontend/src/app/share/[token]/page.tsx",
+          "marker": "client.rpc('current_community_role')",
+          "sha256": "1d949754bdfbb563d16935111276b339989ec105bebf0b6f094e5f3ac23e1fc9"
+        },
+        {
+          "path": "supabase/migrations/20260729192159_community_platform.sql",
+          "marker": "where id = (select auth.uid())",
+          "sha256": "5918bcd26973d7228e193af42a32b2c30ed6ffc7a77bfa7a4e76008039216430"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/app/auth/contact/page.tsx",
+      "sourceSha256": "b77d22f1496a2ecd51fdff517c2a4a440c10a4630e6be8e7680afd89dc612893",
+      "callIds": [
+        "9548142dfeb30493cb01",
+        "0e2cb43ab9767107a82a"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "Browser client with the person's session. save_current_contact_phone and skip_current_contact_phone_prompt are SECURITY DEFINER, refuse a null auth.uid(), update only the profile where id = auth.uid(), and are revoked from anon.",
+      "reason": "The person can only save or skip their own contact phone.",
+      "evidence": [
+        {
+          "path": "supabase/migrations/20261028000100_contact_phone.sql",
+          "marker": "revoke all on function public.save_current_contact_phone(text) from public, anon;",
+          "sha256": "000f5333e5247f5d122cc04faffe3f857b9e0068a19cc9a08c49e94fbb69c54d"
+        },
+        {
+          "path": "supabase/migrations/20261101160136_optional_contact_prompt.sql",
+          "marker": "where id = (select auth.uid()) and contact_phone is null;",
+          "sha256": "c7465f9d2d5e2ed9ac329b4084f3d6253085d353e4716444225a402f128be731"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/components/layout/SidebarProjectHistory.tsx",
+      "sourceSha256": "bdf84341e108be49d8d273c5f9ec653b417aab8894284904f7bfb23ca61cdcd2",
+      "callIds": [
+        "aee44d92598bab6a5376",
+        "e7271a1e21312c75b908"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
+      "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
+      "evidence": [
+        {
+          "path": "supabase/migrations/20261021233500_sidebar_organization.sql",
+          "marker": "create policy \"sidebar_chats_own\" on public.xroga_sidebar_chats for all to authenticated",
+          "sha256": "a60e170e2087eaa3b5357b91efa78dac397307aee8eedec50fa3c4f03c7555f4"
+        },
+        {
+          "path": "frontend/src/lib/sidebarOrganization.test.ts",
+          "marker": "account-scoped migration enforces RLS and atomic pin swapping",
+          "sha256": "c5c41bdbef75c517f789e6b71dede3908c2782bdbef7503e34dcce240bc347dc"
+        },
+        {
+          "path": "frontend/src/lib/supabase/client.ts",
+          "marker": "config.publishableKey",
+          "sha256": "2c91c843ae87fea0d102159ea37cf4b3095372b491ab40b690982a1a5ee9e01a"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/sidebarOrganization.ts",
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63",
+      "callIds": [
+        "d611351cb4430c1f7755",
+        "0743ae28756bf5310e7e",
+        "dadf7a230b3f9a28b790",
+        "8cd1403d84e0add9911d",
+        "ea37c0d6dae47edcea79",
+        "8973121161d19ea3c172",
+        "8326e8adee7d06a2cd43",
+        "2bbe88d275cb477736b5",
+        "9de9b81bc83c876cda99",
+        "de73d726c79e251139de",
+        "1f258da9b98396dc7ed5",
+        "89525cd22beb8d9aa178",
+        "6975135e78feae6bbd05",
+        "4a923ee6933ccb1d9913",
+        "8401a3bc03f971f9dd2a",
+        "fe517ddbbf4d776a0639",
+        "7dc518b5b8c8ae925d9b"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
+      "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
+      "evidence": [
+        {
+          "path": "supabase/migrations/20261021233500_sidebar_organization.sql",
+          "marker": "create policy \"sidebar_chats_own\" on public.xroga_sidebar_chats for all to authenticated",
+          "sha256": "a60e170e2087eaa3b5357b91efa78dac397307aee8eedec50fa3c4f03c7555f4"
+        },
+        {
+          "path": "frontend/src/lib/sidebarOrganization.test.ts",
+          "marker": "account-scoped migration enforces RLS and atomic pin swapping",
+          "sha256": "c5c41bdbef75c517f789e6b71dede3908c2782bdbef7503e34dcce240bc347dc"
+        },
+        {
+          "path": "frontend/src/lib/supabase/client.ts",
+          "marker": "config.publishableKey",
+          "sha256": "2c91c843ae87fea0d102159ea37cf4b3095372b491ab40b690982a1a5ee9e01a"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/workspaceSearch.ts",
+      "sourceSha256": "d15cfc13401b281ccc98252e25506ae18df47909a7b30e672702792de3142b1d",
+      "callIds": [
+        "15456514e184bf2ec9b1",
+        "ef91dadc671180de0753",
+        "78594aff6685b1775779",
+        "1bec00ffd4c81abae866",
+        "7731405329a3307fa1e7",
+        "4ba9b08128aed200300b",
+        "6efc8c7854afaf321175",
+        "2954a7eb5e4108bc34a7"
+      ],
+      "disposition": "SCOPED_BOUNDARY",
+      "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
+      "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
+      "evidence": [
+        {
+          "path": "supabase/migrations/20261021233500_sidebar_organization.sql",
+          "marker": "create policy \"sidebar_chats_own\" on public.xroga_sidebar_chats for all to authenticated",
+          "sha256": "a60e170e2087eaa3b5357b91efa78dac397307aee8eedec50fa3c4f03c7555f4"
+        },
+        {
+          "path": "frontend/src/lib/sidebarOrganization.test.ts",
+          "marker": "account-scoped migration enforces RLS and atomic pin swapping",
+          "sha256": "c5c41bdbef75c517f789e6b71dede3908c2782bdbef7503e34dcce240bc347dc"
+        },
+        {
+          "path": "frontend/src/lib/supabase/client.ts",
+          "marker": "config.publishableKey",
+          "sha256": "2c91c843ae87fea0d102159ea37cf4b3095372b491ab40b690982a1a5ee9e01a"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/ai/answerPictures.ts",
+      "sourceSha256": "cadd07d89f4a8c1c64792694eab3e3fd8dced9da7ae53155847e508a42c3df1b",
+      "callIds": [
+        "b15af3d3014f994eb0a4",
+        "814492fae04a8dbfa781",
+        "90f3def2ec59576683f1"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 338 (addSubjectPictures), 365 (addSubjectPictures), 398 (addSubjectPictures): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/ai/answerPictures.ts",
+          "marker": "Array.from({ length: Math.ceil(asked.length / SEARCH_BATCH)",
+          "sha256": "cadd07d89f4a8c1c64792694eab3e3fd8dced9da7ae53155847e508a42c3df1b"
+        },
+        {
+          "path": "backend/src/ai/answerPictures.ts",
+          "marker": "Array.from({ length: Math.min(8, queue.length) }, async () =",
+          "sha256": "cadd07d89f4a8c1c64792694eab3e3fd8dced9da7ae53155847e508a42c3df1b"
+        },
+        {
+          "path": "backend/src/ai/answerPictures.ts",
+          "marker": "Array.from({ length: Math.ceil(names.length / SEARCH_BATCH)",
+          "sha256": "cadd07d89f4a8c1c64792694eab3e3fd8dced9da7ae53155847e508a42c3df1b"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/ai/pageText.ts",
+      "sourceSha256": "e2b4289c54f86c5065298fc72d3308927c5aad816f2c262c6b74d1d8f5905a56",
+      "callIds": [
+        "a33b987b9cce7c0a27cd"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Uint8Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 59 (pageWords): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/ai/pageText.ts",
+          "marker": "Uint8Array.from(page.bytes), { max: PDF_PAGES })).text.repla",
+          "sha256": "e2b4289c54f86c5065298fc72d3308927c5aad816f2c262c6b74d1d8f5905a56"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/ai/researchPublicationEvidence.ts",
+      "sourceSha256": "ee9b32e4b5afa387366857c8099a57236a6b166e21628e4acd5758afcc1a269e",
+      "callIds": [
+        "fba0d462427f8d10b40b"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 45 (links): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/ai/researchPublicationEvidence.ts",
+          "marker": "Array.from(html.matchAll(/<a\\b[^>]*>/giu), match => htmlAttr",
+          "sha256": "ee9b32e4b5afa387366857c8099a57236a6b166e21628e4acd5758afcc1a269e"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/ai/responsePresentation.ts",
+      "sourceSha256": "71b199a3853c0677256f0ba9ee3cb72bf8e3424fc3723a8c1d8a16b695807e95",
+      "callIds": [
+        "1966e0b544fc8426dd7e"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 144 (normalizeSectionData): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/ai/responsePresentation.ts",
+          "marker": "Array.from({ length: rows.length / columns.length }, (_, i)",
+          "sha256": "71b199a3853c0677256f0ba9ee3cb72bf8e3424fc3723a8c1d8a16b695807e95"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/builder/data/env.ts",
+      "sourceSha256": "0f9da9d09bdef8f461361c1079122b215c5279c6be72c73eae70617f31385f45",
+      "callIds": [
+        "c2602b6c87e5ec2ca863"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 21 (jwtRole): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/builder/data/env.ts",
+          "marker": "Buffer.from(parts[1], 'base64url').toString('utf8')) as { ro",
+          "sha256": "0f9da9d09bdef8f461361c1079122b215c5279c6be72c73eae70617f31385f45"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/builder/servicesFixture.testsupport.ts",
+      "sourceSha256": "9ca15512e040a0eecdc144de6251a06aaaff48b04fbd9972df8a7b7a2799342d",
+      "callIds": [
+        "298c1b0eed042933f17a"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 38 (<module>): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/builder/servicesFixture.testsupport.ts",
+          "marker": "Buffer.from('x'), drainDiagnostics: () => ({ consoleErrors:",
+          "sha256": "9ca15512e040a0eecdc144de6251a06aaaff48b04fbd9972df8a7b7a2799342d"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/builder/snapshot.ts",
+      "sourceSha256": "dde214801c137e21ea94b7f8e3d5e32ad8646f787bcf7483513e2c55caecc7bf",
+      "callIds": [
+        "9905906f8e76a94e6b6a"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 25 (containsServiceRoleJwt): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/builder/snapshot.ts",
+          "marker": "Buffer.from(match[1], 'base64url').toString('utf8')) as { ro",
+          "sha256": "dde214801c137e21ea94b7f8e3d5e32ad8646f787bcf7483513e2c55caecc7bf"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/existingSource/archive/archivePort.ts",
+      "sourceSha256": "cc065addef0a456dc199d54aa77041f30679a6c7bad2c93748f76e5f1da19ee5",
+      "callIds": [
+        "16dc0ea6fd21d40ad8e9",
+        "b2a375a84d2fd9d9c200",
+        "44b0577040f9bc45c8fd"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 23 (<module>), 23 (<module>), 84 (getBlob): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/existingSource/archive/archivePort.ts",
+          "marker": "Buffer.from(text, 'utf8'); return sha1(Buffer.concat([Buffer",
+          "sha256": "cc065addef0a456dc199d54aa77041f30679a6c7bad2c93748f76e5f1da19ee5"
+        },
+        {
+          "path": "backend/src/existingSource/archive/archivePort.ts",
+          "marker": "Buffer.from(text, 'utf8').toString('base64'), encoding: 'bas",
+          "sha256": "cc065addef0a456dc199d54aa77041f30679a6c7bad2c93748f76e5f1da19ee5"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/existingSource/archive/zipBuilder.testsupport.ts",
+      "sourceSha256": "02ab75aa40f69b66a0806b975b2e252995904c3ac977bcf5471578a2b474b252",
+      "callIds": [
+        "9922ade4ab9f1ee2c2c8",
+        "97611635bb18f393ecb5",
+        "f72efa09e6ebb87888d5"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 22 (buildZip), 24 (buildZip), 39 (buildZip): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/existingSource/archive/zipBuilder.testsupport.ts",
+          "marker": "Buffer.from(e.name, 'utf8');",
+          "sha256": "02ab75aa40f69b66a0806b975b2e252995904c3ac977bcf5471578a2b474b252"
+        },
+        {
+          "path": "backend/src/existingSource/archive/zipBuilder.testsupport.ts",
+          "marker": "Buffer.from(e.data ?? '', 'utf8');",
+          "sha256": "02ab75aa40f69b66a0806b975b2e252995904c3ac977bcf5471578a2b474b252"
+        },
+        {
+          "path": "backend/src/existingSource/archive/zipBuilder.testsupport.ts",
+          "marker": "Buffer.from(options.comment ?? '', 'utf8');",
+          "sha256": "02ab75aa40f69b66a0806b975b2e252995904c3ac977bcf5471578a2b474b252"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/existingSource/archive/zipReader.ts",
+      "sourceSha256": "70a844ce654c1ad5980e7940492976ddf31aabe154f69c63db06f355cfda7d7f",
+      "callIds": [
+        "1100469fbb879e4a52ae"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 97 (readZip): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/existingSource/archive/zipReader.ts",
+          "marker": "Buffer.from(raw) : inflateRawSync(raw, { maxOutputLength: Ma",
+          "sha256": "70a844ce654c1ad5980e7940492976ddf31aabe154f69c63db06f355cfda7d7f"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/existingSource/archive/zipWriter.ts",
+      "sourceSha256": "43137374d904a31719b385f7facc0cb97cf4138dc229cac764e447323e0f694a",
+      "callIds": [
+        "5e3be03dabebf217182c",
+        "7261b6f9b99c75064115"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 14 (writeZip), 14 (writeZip): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/existingSource/archive/zipWriter.ts",
+          "marker": "Buffer.from(path, 'utf8'); const raw = Buffer.isBuffer(f.con",
+          "sha256": "43137374d904a31719b385f7facc0cb97cf4138dc229cac764e447323e0f694a"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/existingSource/change/snapshot.ts",
+      "sourceSha256": "f3a29b15d2637773d5ba43094b32f8a71c5aa88de071eb30804d580aba4899b1",
+      "callIds": [
+        "577b56488e276783330f"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 64 (loadBaseSnapshot): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/existingSource/change/snapshot.ts",
+          "marker": "Array.from({ length: limits.concurrency }, worker));",
+          "sha256": "f3a29b15d2637773d5ba43094b32f8a71c5aa88de071eb30804d580aba4899b1"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/existingSource/change/unifiedDiff.ts",
+      "sourceSha256": "2738906aafd959b20513ec104aa18e70b236bc78e5f9d4af554c592b56cd3511",
+      "callIds": [
+        "18f4537595714c50a9b6"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 33 (diffLines): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/existingSource/change/unifiedDiff.ts",
+          "marker": "Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));",
+          "sha256": "2738906aafd959b20513ec104aa18e70b236bc78e5f9d4af554c592b56cd3511"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/existingSource/fakeGitHub.testsupport.ts",
+      "sourceSha256": "5bd5de69d61f80f22e0266032bfa3590c4ecda85a8c6eaafd2d524da008ab5ef",
+      "callIds": [
+        "6e28ae282b52d347b5cd"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 150 (port): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/existingSource/fakeGitHub.testsupport.ts",
+          "marker": "Buffer.from(content, 'utf8').toString('base64'), encoding: '",
+          "sha256": "5bd5de69d61f80f22e0266032bfa3590c4ecda85a8c6eaafd2d524da008ab5ef"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/existingSource/intelligence/codeIndex.ts",
+      "sourceSha256": "2dc4f5f662ba78c95e13ac343b40f701c7278c714d7ebb670b834dc1eb87baa2",
+      "callIds": [
+        "60061e82062e12b461b0"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 162 (buildCodeIndex): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/existingSource/intelligence/codeIndex.ts",
+          "marker": "Array.from({ length: Math.max(1, limits.concurrency) }, work",
+          "sha256": "2dc4f5f662ba78c95e13ac343b40f701c7278c714d7ebb670b834dc1eb87baa2"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/existingSource/service.ts",
+      "sourceSha256": "12fbc9852cc0f58c5543c2cf618c8f487230ed2f72fb57613450bff18c78f225",
+      "callIds": [
+        "936bc3ebf11071ceb84e"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 350 (openForIndex): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/existingSource/service.ts",
+          "marker": "Buffer.from(payload.content, 'base64').toString('utf8') : pa",
+          "sha256": "12fbc9852cc0f58c5543c2cf618c8f487230ed2f72fb57613450bff18c78f225"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/routes/businessAutomationWebhook.ts",
+      "sourceSha256": "6cc02d3555cadfe52de393ed8d6e1891507f0a340ab31506f8b9d26ddc3c6b32",
+      "callIds": [
+        "3a0a65d6d673a33eaf05"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 21 (verifyComposioWebhookSignature): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/businessAutomationWebhook.ts",
+          "marker": "Buffer.from(value, 'base64');",
+          "sha256": "6cc02d3555cadfe52de393ed8d6e1891507f0a340ab31506f8b9d26ddc3c6b32"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/sandbox/google/gceMachineControl.ts",
+      "sourceSha256": "51a6da39eb7fa50b7f02ab3613a78caf3ed7e5298b00b1d265098aa6592d39d4",
+      "callIds": [
+        "02de3c9ccbe0ff9ae8c4",
+        "725ab11dc4a109e702b5"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 96 (gceBootstrap), 97 (gceBootstrap): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/sandbox/google/gceMachineControl.ts",
+          "marker": "Buffer.from(JSON.stringify(binding)).toString('base64');",
+          "sha256": "51a6da39eb7fa50b7f02ab3613a78caf3ed7e5298b00b1d265098aa6592d39d4"
+        },
+        {
+          "path": "backend/src/sandbox/google/gceMachineControl.ts",
+          "marker": "Buffer.from(workerSource).toString('base64');",
+          "sha256": "51a6da39eb7fa50b7f02ab3613a78caf3ed7e5298b00b1d265098aa6592d39d4"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/sandbox/repoRun.ts",
+      "sourceSha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00",
+      "callIds": [
+        "827947d788037cc47e27"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 67 (readTarball): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/sandbox/repoRun.ts",
+          "marker": "Buffer.from(body) });",
+          "sha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/services/integrations/businessActionResultUi.ts",
+      "sourceSha256": "9317443405eb7db5ebc8d4e6da0b090ff17a663cd0df235f574d22944de75f8a",
+      "callIds": [
+        "ce127410029f6ea8de3c"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 18 (confirmedReadResultMarkdown): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/businessActionResultUi.ts",
+          "marker": "Array.from(preview.matchAll(/`+/g), match => match[0].length",
+          "sha256": "9317443405eb7db5ebc8d4e6da0b090ff17a663cd0df235f574d22944de75f8a"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/services/integrations/businessConnectionUi.ts",
+      "sourceSha256": "46292c23bcf09c0cb90f949a7779a59fd3a888574ddd3078180dfecae1c39fe1",
+      "callIds": [
+        "57b0ef9d8f154a7f4305"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 27 (connectionCardMarkdown): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/businessConnectionUi.ts",
+          "marker": "Buffer.from(JSON.stringify(descriptor), 'utf8').toString('ba",
+          "sha256": "46292c23bcf09c0cb90f949a7779a59fd3a888574ddd3078180dfecae1c39fe1"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/services/integrations/modelResult.ts",
+      "sourceSha256": "0b7e2a115a29309c0e60e5bdc8c84b7c2616860cffff3325886867dc6a581f55",
+      "callIds": [
+        "f80ada9822602d9fd5c3"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 15 (saveModelResult): the static scanner matched the method name from. The object write next to it goes through the actor-bound storage service and is not this match.",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/modelResult.ts",
+          "marker": "Buffer.from(text)});",
+          "sha256": "0b7e2a115a29309c0e60e5bdc8c84b7c2616860cffff3325886867dc6a581f55"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/services/integrations/researchResult.ts",
+      "sourceSha256": "99f84bb120c73ea1a2635d47cf483387761b499d6b461372ecc5f5cbfd1a34c8",
+      "callIds": [
+        "3089acca6fa163c13c73"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 41 (saveResearchResult): the static scanner matched the method name from. The object write next to it goes through the actor-bound storage service and is not this match.",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/researchResult.ts",
+          "marker": "Buffer.from(resultText),",
+          "sha256": "99f84bb120c73ea1a2635d47cf483387761b499d6b461372ecc5f5cbfd1a34c8"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/storage/artifactSink.ts",
+      "sourceSha256": "5bb207831a9f32a0e48ece32a103d56b099287d90d77dbbb4d74d6ecb5b57717",
+      "callIds": [
+        "d9ca1dc70978e28dc077"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 21 (persistArtifactToDrive): the static scanner matched the method name from. The object write next to it goes through the actor-bound storage service and is not this match.",
+      "evidence": [
+        {
+          "path": "backend/src/storage/artifactSink.ts",
+          "marker": "Buffer.from(artifact.bytes),",
+          "sha256": "5bb207831a9f32a0e48ece32a103d56b099287d90d77dbbb4d74d6ecb5b57717"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/storage/databaseTls.ts",
+      "sourceSha256": "97013fc40e66c54a1d12817aea17edf7dcaf335a794a75ffa0d3fa47e6025806",
+      "callIds": [
+        "25f92140516038e231c5"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 153 (<module>): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/storage/databaseTls.ts",
+          "marker": "Buffer.from([0x00, 0x00, 0x00, 0x08, 0x04, 0xd2, 0x16, 0x2f]",
+          "sha256": "97013fc40e66c54a1d12817aea17edf7dcaf335a794a75ffa0d3fa47e6025806"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/storage/integrity.ts",
+      "sourceSha256": "806b328b5ba79b843c3d23d78f1ede114698fa038639ac8b42cd270ceda50708",
+      "callIds": [
+        "501dcc9f20f0c760a50b"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 16 (hexToBase64): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/storage/integrity.ts",
+          "marker": "Buffer.from(hex, 'hex').toString('base64');",
+          "sha256": "806b328b5ba79b843c3d23d78f1ede114698fa038639ac8b42cd270ceda50708"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/storage/memoryObjectStore.ts",
+      "sourceSha256": "87f7712aa47d7a5ef6542c5ee3ad9fa1a140fabb8cb6ad268e09f26e1c3b93e8",
+      "callIds": [
+        "4b202d05e0dd61185918",
+        "719082dae91a6b31fab0",
+        "d83d7181f29c570da8ac",
+        "d96edcbc3fc58b2b9502",
+        "69aa7c146a9cd0162f96"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 147 (putStream), 184 (uploadPart), 231 (corrupt), 239 (<module>), 239 (<module>): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/storage/memoryObjectStore.ts",
+          "marker": "Buffer.from(c));",
+          "sha256": "87f7712aa47d7a5ef6542c5ee3ad9fa1a140fabb8cb6ad268e09f26e1c3b93e8"
+        },
+        {
+          "path": "backend/src/storage/memoryObjectStore.ts",
+          "marker": "Buffer.from(body), etag });",
+          "sha256": "87f7712aa47d7a5ef6542c5ee3ad9fa1a140fabb8cb6ad268e09f26e1c3b93e8"
+        },
+        {
+          "path": "backend/src/storage/memoryObjectStore.ts",
+          "marker": "Buffer.from(o.body); b[0] = b[0] ^ 0xff; o.body = b; }",
+          "sha256": "87f7712aa47d7a5ef6542c5ee3ad9fa1a140fabb8cb6ad268e09f26e1c3b93e8"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/storage/migration/approvals.ts",
+      "sourceSha256": "725627ba3811963c74b1119307d5511d7d0d6322f0ebe2593a386cd76ae8054a",
+      "callIds": [
+        "1b5d093b123a50090eee",
+        "e33f2f0978414f4a235c",
+        "16ea52222525c65c9480"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 38 (signApproval), 59 (verifyApproval), 60 (verifyApproval): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/storage/migration/approvals.ts",
+          "marker": "Buffer.from(JSON.stringify(claims));",
+          "sha256": "725627ba3811963c74b1119307d5511d7d0d6322f0ebe2593a386cd76ae8054a"
+        },
+        {
+          "path": "backend/src/storage/migration/approvals.ts",
+          "marker": "Buffer.from(p, 'base64url');",
+          "sha256": "725627ba3811963c74b1119307d5511d7d0d6322f0ebe2593a386cd76ae8054a"
+        },
+        {
+          "path": "backend/src/storage/migration/approvals.ts",
+          "marker": "Buffer.from(s, 'base64url'))) return { ok: false, reason: 'B",
+          "sha256": "725627ba3811963c74b1119307d5511d7d0d6322f0ebe2593a386cd76ae8054a"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/storage/migration/cliContext.ts",
+      "sourceSha256": "08baeffc5fa11e6099b90833c862ed2d1748be9a6aab49b3dedac06e27929b4c",
+      "callIds": [
+        "3fc03a700d69f5d8528f"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 41 (supabaseStorageClient): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/storage/migration/cliContext.ts",
+          "marker": "Buffer.from(await data.arrayBuffer());",
+          "sha256": "08baeffc5fa11e6099b90833c862ed2d1748be9a6aab49b3dedac06e27929b4c"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/storage/migration/sources.ts",
+      "sourceSha256": "959cbd437cdf706a550b58722ea5526207416ffa3d20c939df3231104078d579",
+      "callIds": [
+        "cc921eded0ffe4223512",
+        "738931bf82f38130f4bf",
+        "956c1a0e680d52394ff4",
+        "0736d78a2cd4443e0433",
+        "1da44c46d1003b51f1dc",
+        "f68aef24852c8fe44108"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 131 (inlineBytes), 131 (inlineBytes), 133 (inlineBytes), 191 (inlineArtifactBytes), 191 (inlineArtifactBytes), 193 (inlineArtifactBytes): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/storage/migration/sources.ts",
+          "marker": "Buffer.from(m[2], 'base64') : Buffer.from(decodeURIComponent",
+          "sha256": "959cbd437cdf706a550b58722ea5526207416ffa3d20c939df3231104078d579"
+        },
+        {
+          "path": "backend/src/storage/migration/sources.ts",
+          "marker": "Buffer.from(x.content, 'utf8') : null;",
+          "sha256": "959cbd437cdf706a550b58722ea5526207416ffa3d20c939df3231104078d579"
+        },
+        {
+          "path": "backend/src/storage/migration/sources.ts",
+          "marker": "Buffer.from(a.inline, 'utf8');",
+          "sha256": "959cbd437cdf706a550b58722ea5526207416ffa3d20c939df3231104078d579"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/storage/r2ObjectStore.ts",
+      "sourceSha256": "adb960dee1dc4a754c8f47da37e021bd8e74b1ef506fc1d580120989499423e4",
+      "callIds": [
+        "b55bb6cf09d78fa8eda1"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Readable.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 161 (putStream): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/storage/r2ObjectStore.ts",
+          "marker": "Readable.from(body), ContentType: contentType, ContentLength",
+          "sha256": "adb960dee1dc4a754c8f47da37e021bd8e74b1ef506fc1d580120989499423e4"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/storage/testing/fileObjectStore.ts",
+      "sourceSha256": "24daaf454535be6f0e426d1c913f572086ddafec69906329032a4da9a56c4983",
+      "callIds": [
+        "30a4f1e3802f98ab0d10"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Readable.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 81 (putStream): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/storage/testing/fileObjectStore.ts",
+          "marker": "Readable.from(body), createWriteStream(dest));",
+          "sha256": "24daaf454535be6f0e426d1c913f572086ddafec69906329032a4da9a56c4983"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/storage/testing/tlsFixture.ts",
+      "sourceSha256": "1140f9cf84b76cdf438c2c613ebaa48c50801b7dd2f35d7b197cf061481a5c77",
+      "callIds": [
+        "3940fae3b2d5678ea982",
+        "3b9a4438438d6b84a150",
+        "b1842381746daad93b44",
+        "2c69ef5998ffefb521bc"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 75 (fatal), 75 (fatal), 76 (fatal), 102 (startStubPostgres): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/storage/testing/tlsFixture.ts",
+          "marker": "Buffer.from(code), Buffer.from(`${v}\\0`)]);",
+          "sha256": "1140f9cf84b76cdf438c2c613ebaa48c50801b7dd2f35d7b197cf061481a5c77"
+        },
+        {
+          "path": "backend/src/storage/testing/tlsFixture.ts",
+          "marker": "Buffer.from('\\0')]);",
+          "sha256": "1140f9cf84b76cdf438c2c613ebaa48c50801b7dd2f35d7b197cf061481a5c77"
+        },
+        {
+          "path": "backend/src/storage/testing/tlsFixture.ts",
+          "marker": "Buffer.from(chunk);",
+          "sha256": "1140f9cf84b76cdf438c2c613ebaa48c50801b7dd2f35d7b197cf061481a5c77"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/workers/egressProxy.ts",
+      "sourceSha256": "29e977db658433c30d19e3fe3f9268056997be1bbcc1cd9b4a7bf5a3d813d02c",
+      "callIds": [
+        "52d6b7d63d4f0ffcddef",
+        "7170f645d8883b5fcc3e"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 74 (authorised), 75 (authorised): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/workers/egressProxy.ts",
+          "marker": "Buffer.from(header.slice(6), 'base64');",
+          "sha256": "29e977db658433c30d19e3fe3f9268056997be1bbcc1cd9b4a7bf5a3d813d02c"
+        },
+        {
+          "path": "backend/src/workers/egressProxy.ts",
+          "marker": "Buffer.from(`${username}:${password}`);",
+          "sha256": "29e977db658433c30d19e3fe3f9268056997be1bbcc1cd9b4a7bf5a3d813d02c"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "backend/src/workers/googleDispatch.ts",
+      "sourceSha256": "ec0684dc7b71d8573c3a086eec68c0f54e313727144d1b1aaeab280ceb5a0268",
+      "callIds": [
+        "886265e1adfa87aa93e7"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Buffer.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 63 (enqueue): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "backend/src/workers/googleDispatch.ts",
+          "marker": "Buffer.from(JSON.stringify({deliveryId})).toString('base64')",
+          "sha256": "ec0684dc7b71d8573c3a086eec68c0f54e313727144d1b1aaeab280ceb5a0268"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/components/automations/PeopleAndPacks.tsx",
+      "sourceSha256": "5e411f754a17fbf2108b7aa1331a89530061f030b989473ddc1f97bbee17a64d",
+      "callIds": [
+        "3ad8e86821c6c844e666",
+        "7ce6b1267db04f6f7e53"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 84 (People), 412 (WorkPacks): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/automations/PeopleAndPacks.tsx",
+          "marker": "Array.from(new Set(catalog.map((e) => e.category)))].map(",
+          "sha256": "5e411f754a17fbf2108b7aa1331a89530061f030b989473ddc1f97bbee17a64d"
+        },
+        {
+          "path": "frontend/src/components/automations/PeopleAndPacks.tsx",
+          "marker": "Array.from(new Set(packs.map((p) => p.category)))].map(",
+          "sha256": "5e411f754a17fbf2108b7aa1331a89530061f030b989473ddc1f97bbee17a64d"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/components/automations/Schedules.tsx",
+      "sourceSha256": "d11fd3c7525ef9b027d81523e6174a1747c6a236bdcf34100d8f89d4ee9a26df",
+      "callIds": [
+        "b9b11a00d54e8314dcf1",
+        "d28d6e2b0cc260eb3aa7"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 131 (Schedules), 134 (Schedules): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/automations/Schedules.tsx",
+          "marker": "Array.from({ length: month.getDay() }, (_, i) => (",
+          "sha256": "d11fd3c7525ef9b027d81523e6174a1747c6a236bdcf34100d8f89d4ee9a26df"
+        },
+        {
+          "path": "frontend/src/components/automations/Schedules.tsx",
+          "marker": "Array.from({ length: days }, (_, i) => (",
+          "sha256": "d11fd3c7525ef9b027d81523e6174a1747c6a236bdcf34100d8f89d4ee9a26df"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/components/layout/SidebarActionMenu.tsx",
+      "sourceSha256": "017f18809ddcdcd868d74ad5b3e2f82ac2ced4b25a89c6bea904ace8b79204e8",
+      "callIds": [
+        "8c71dcb20bf264df90bc"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 36 (SidebarActionMenu): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/layout/SidebarActionMenu.tsx",
+          "marker": "Array.from(menu.current.querySelectorAll<HTMLButtonElement>(",
+          "sha256": "017f18809ddcdcd868d74ad5b3e2f82ac2ced4b25a89c6bea904ace8b79204e8"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/components/layout/ThemeToggle.tsx",
+      "sourceSha256": "74edc6638d8f972b4743fbf22f84353e03580fcaf6e5d52d1a2c972e527a223b",
+      "callIds": [
+        "dd1d78ed7de602caed33"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 37 (ThemeToggle): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/layout/ThemeToggle.tsx",
+          "marker": "Array.from(optionsRef.current?.querySelectorAll<HTMLButtonEl",
+          "sha256": "74edc6638d8f972b4743fbf22f84353e03580fcaf6e5d52d1a2c972e527a223b"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/calculator-tools.tsx",
+      "sourceSha256": "b60e49bf8636497d63b6f466e2392b59963fc704c759d2a3a5adcdf9ade430f9",
+      "callIds": [
+        "8746d44d6ab293ea2d2e"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 12 (Curve): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/native-openui/upstream/components/calculator-tools.tsx",
+          "marker": "Array.from({ length: POINTS + 1 }, (_, i) => {",
+          "sha256": "b60e49bf8636497d63b6f466e2392b59963fc704c759d2a3a5adcdf9ade430f9"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/chart.tsx",
+      "sourceSha256": "2bd564fc67408e4938b7b26684fb680a600d4837566d9c9ee706544d5512bbca",
+      "callIds": [
+        "044500473a0fa5b1f775",
+        "1f43d019e4642a62314a"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 100 (Cartesian), 198 (axis): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/native-openui/upstream/components/chart.tsx",
+          "marker": "Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_,",
+          "sha256": "2bd564fc67408e4938b7b26684fb680a600d4837566d9c9ee706544d5512bbca"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/style.ts",
+      "sourceSha256": "1e044a155ac88ca0e25fe4a5cd8f8eb3155e22f63ffa85c6eaff98deab963245",
+      "callIds": [
+        "c1f57b8225d79c77eef9"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 42 (<module>): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/native-openui/upstream/components/style.ts",
+          "marker": "Array.from({ length: 6 }, (_, i) => [`chart${i + 1}`, `var(-",
+          "sha256": "1e044a155ac88ca0e25fe4a5cd8f8eb3155e22f63ffa85c6eaff98deab963245"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/components/response-experience-v2/InteractiveV2.tsx",
+      "sourceSha256": "192e0a58e5774bb0b06108de5270f3e813d84ad8722e27612a9bdc3ffe9864f9",
+      "callIds": [
+        "d46198ffaba4be6f765f"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 32 (CalculatorV2): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/response-experience-v2/InteractiveV2.tsx",
+          "marker": "Array.from({ length: 21 }, (_, index) => {",
+          "sha256": "192e0a58e5774bb0b06108de5270f3e813d84ad8722e27612a9bdc3ffe9864f9"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/components/response-experience-v2/graphLayout.ts",
+      "sourceSha256": "2e7273561cde53fc582c69ec92ddba107273fafd9168b8dfe2707fd319f2f497",
+      "callIds": [
+        "b7da7c544e1d23eb4355"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 7 (graphPositionsV2): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/response-experience-v2/graphLayout.ts",
+          "marker": "Array.from({ length: Math.ceil(node.nodes.length / 2) }, (_,",
+          "sha256": "2e7273561cde53fc582c69ec92ddba107273fafd9168b8dfe2707fd319f2f497"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/components/terminal/XrogaRichResultsView.tsx",
+      "sourceSha256": "3a676aaf12473990570c41cb3dfb4b54cce4ff74ded53115c887fab98778d470",
+      "callIds": [
+        "2aa4104e88385814af87"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 203 (RichResultsContent): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/terminal/XrogaRichResultsView.tsx",
+          "marker": "Array.from(event.currentTarget.children) as HTMLElement[]; c",
+          "sha256": "3a676aaf12473990570c41cb3dfb4b54cce4ff74ded53115c887fab98778d470"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/computer/folder.ts",
+      "sourceSha256": "dfde1fe407331bf8aa28b1cbaced0463cd53748c0490ec1a776c7ef343cee013",
+      "callIds": [
+        "c1a23027d79e9a55d129"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 128 (run): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/folder.ts",
+          "marker": "Array.from(new Uint8Array(digest), byte => byte.toString(16)",
+          "sha256": "dfde1fe407331bf8aa28b1cbaced0463cd53748c0490ec1a776c7ef343cee013"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/computer/store.ts",
+      "sourceSha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799",
+      "callIds": [
+        "ca490ea640bc56d50811"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 52 (pairingKey): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "Array.from(crypto.getRandomValues(new Uint8Array(32)), byte",
+          "sha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/driveUpload.ts",
+      "sourceSha256": "88eaad3e6b6c8255870628ce2c520149b3b2c7b774331ef4e70bd7db151e167a",
+      "callIds": [
+        "fbaca63a90f679479d96",
+        "4d9fcf52aec8d1466aaa"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 117 (uploadFile), 126 (uploadFile): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/driveUpload.ts",
+          "marker": "Array.from({ length: partCount }, (_, i) => i + 1);",
+          "sha256": "88eaad3e6b6c8255870628ce2c520149b3b2c7b774331ef4e70bd7db151e167a"
+        },
+        {
+          "path": "frontend/src/lib/driveUpload.ts",
+          "marker": "Array.from({ length: Math.min(concurrency, queue.length) },",
+          "sha256": "88eaad3e6b6c8255870628ce2c520149b3b2c7b774331ef4e70bd7db151e167a"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/liveRates.ts",
+      "sourceSha256": "1e49f501aab4168a0cea6443744a6106e5797dfaecdcb91650aff7055cc79c6f",
+      "callIds": [
+        "ea924cf5675a47c3c5d0"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 62 (rateHistory): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/liveRates.ts",
+          "marker": "Array.from({ length: 15 }, (_, i) => new Date(now - (30 - i",
+          "sha256": "1e49f501aab4168a0cea6443744a6106e5797dfaecdcb91650aff7055cc79c6f"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/video/analysis.ts",
+      "sourceSha256": "ec2eac8bc7a10ef25e1a87382c90b7cb786dce2d8e92bc090934d1089807515d",
+      "callIds": [
+        "46501d8e9da8f5fa8086",
+        "bd1c494d2f0a97bb8077"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 34 (evenSample), 41 (spreadTimes): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/video/analysis.ts",
+          "marker": "Array.from({ length: count }, (_unused, i) => items[Math.rou",
+          "sha256": "ec2eac8bc7a10ef25e1a87382c90b7cb786dce2d8e92bc090934d1089807515d"
+        },
+        {
+          "path": "frontend/src/lib/video/analysis.ts",
+          "marker": "Array.from({ length: count }, (_unused, i) => Math.round((st",
+          "sha256": "ec2eac8bc7a10ef25e1a87382c90b7cb786dce2d8e92bc090934d1089807515d"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/video/engine.ts",
+      "sourceSha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800",
+      "callIds": [
+        "9ef32d74b264ba399e70",
+        "eb19d175c19bddfda6e4",
+        "9d5f627184347d4000cd"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 38 (indexVideo), 94 (sharedSheets), 150 (inspect): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/video/engine.ts",
+          "marker": "Array.from({ length: videoLimits.readersPerVideo - 1 }, () =",
+          "sha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800"
+        },
+        {
+          "path": "frontend/src/lib/video/engine.ts",
+          "marker": "Array.from({ length: 4 }, (_unused, i) => {",
+          "sha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800"
+        },
+        {
+          "path": "frontend/src/lib/video/engine.ts",
+          "marker": "Array.from({ length: count }, (_unused, i) => start + length",
+          "sha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/video/evidence.ts",
+      "sourceSha256": "d75528433510ec11d648516feb8342049a1b21801bbfcb6d427e5faba45cade3",
+      "callIds": [
+        "ea540c7b70a39efc22fc",
+        "bbaf50451ad1ed6c5756"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 44 (sheetPlan), 46 (sheetPlan): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/video/evidence.ts",
+          "marker": "Array.from({ length: videos }, () => 0), shared: Math.min(ro",
+          "sha256": "d75528433510ec11d648516feb8342049a1b21801bbfcb6d427e5faba45cade3"
+        },
+        {
+          "path": "frontend/src/lib/video/evidence.ts",
+          "marker": "Array.from({ length: videos }, () => each), shared: 0 };",
+          "sha256": "d75528433510ec11d648516feb8342049a1b21801bbfcb6d427e5faba45cade3"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/video/session.ts",
+      "sourceSha256": "62eb80f2739d185ef1053e970230bb2aea55aa5fcbe539df9393e8df1ccf24c9",
+      "callIds": [
+        "df18f1f9d937509acc22"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 28 (videoKey): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/video/session.ts",
+          "marker": "Array.from(digest.slice(0, 16), byte => byte.toString(16).pa",
+          "sha256": "62eb80f2739d185ef1053e970230bb2aea55aa5fcbe539df9393e8df1ccf24c9"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/voiceDictation.ts",
+      "sourceSha256": "87d4a66b8b0a9a4ec7a9fef5a191204b05dad06230648db085d95a28439f4c29",
+      "callIds": [
+        "d63d0705ba25271905b9"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 141 (createDictationPipeline): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/voiceDictation.ts",
+          "marker": "Array.from({length: MAX_CONCURRENT_UPLOADS}, again));",
+          "sha256": "87d4a66b8b0a9a4ec7a9fef5a191204b05dad06230648db085d95a28439f4c29"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
+    },
+    {
+      "path": "frontend/src/lib/voiceSegmenter.ts",
+      "sourceSha256": "67b3947fb66676f355532761623bef582a7a645861be929d2c0c45d17b8625b5",
+      "callIds": [
+        "6df0450a5c3d50e4dfac"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
+      "reason": "Lines 52 (pauseCutIndex): the static scanner matched the method name from.",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/voiceSegmenter.ts",
+          "marker": "Array.from(energy).sort((x, y) => x - y);",
+          "sha256": "67b3947fb66676f355532761623bef582a7a645861be929d2c0c45d17b8625b5"
+        }
+      ],
+      "backlogReview20261225": {
+        "reviewedFrom": "74b409b37",
+        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      }
     }
   ],
   "retiredSourceReviews": [
