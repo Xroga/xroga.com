@@ -3,6 +3,7 @@
  * result. Only what was really tried is listed as checked.
  */
 import { sqlBranch, sqlBranchDocument } from './sqlBranch';
+import { siteModules } from './siteModules';
 import { CHECK_SANDBOX, previewCheckOf, readPreviewCheckReport, type PreviewCheckReport } from '@/lib/previewCheck';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { PLACES, markInline, sourceMark } from './places';
@@ -38,20 +39,29 @@ export function sitePage(files: BuildFiles, name: string | undefined = sitePages
   const source = name === undefined ? undefined : files[name];
   if (name === undefined || source === undefined) return;
   const used = new Set<string>();
-  const late: string[] = [];
+  const late: string[] = [], placed = new Set<string>();
   const mark = (file: string) => (traced ? sourceMark(file) : '');
   let page = (traced ? markInline(source, name) : source).replace(/<link\b[^>]*>/gi, (tag) => {
     const file = /\srel\s*=\s*["']?stylesheet/i.test(tag) ? localName(attribute(tag, 'href'), name) : undefined;
     if (!file || !/\.css$/i.test(file)) return tag;
     used.add(file);
     return files[file] === undefined ? '' : `<style>\n${files[file]}\n</style>`;
-  }).replace(/<script\b[^>]*>\s*<\/script>/gi, (tag) => {
+  }).replace(/(<script\b[^>]*>)([\s\S]*?)<\/script>/gi, (whole, tag: string, own: string) => {
+    const isModule = /\stype\s*=\s*["']?module/i.test(tag);
+    if (own.trim()) {
+      const joined = isModule ? siteModules(own, name, files, placed) : undefined;
+      if (!joined) return whole;
+      late.push(...joined.before.map((one) => inline(one.code, true, mark(one.name))), `${tag}${joined.code}</script>`);
+      for (const one of joined.before) used.add(one.name);
+      return '';
+    }
     const file = localName(attribute(tag, 'src'), name);
-    if (!file) return tag;
+    if (!file) return whole;
     used.add(file);
     if (files[file] === undefined) return '';
-    const isModule = /\stype\s*=\s*["']?module/i.test(tag);
-    const script = inline(files[file]!, isModule, mark(file));
+    const joined = isModule ? siteModules(files[file]!, file, files, placed) : undefined;
+    for (const one of joined?.before ?? []) { used.add(one.name); late.push(inline(one.code, true, mark(one.name))); }
+    const script = inline(joined?.code ?? files[file]!, isModule, mark(file));
     // A deferred script runs once the page is there; an inline one would not wait, so it is moved to the end.
     if (!isModule && !/\sdefer\b/i.test(tag)) return script;
     late.push(script);
@@ -163,7 +173,8 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
         if (event.data.beat) return void clock?.heard();
         const problems = Array.isArray(event.data.problems) ? event.data.problems.filter((item: unknown): item is string => typeof item === 'string').slice(0, 12) : [];
         const shot = typeof event.data.shot === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(event.data.shot) && event.data.shot.length < (wide ? 4_000_000 : 900_000) ? event.data.shot : undefined;
-        resolve(!event.data.engine ? notRun : { failures: problems, ...tried, ...(shot ? { picture: shot } : {}) });
+        const notes = Array.isArray(event.data.notes) ? event.data.notes.filter((item: unknown): item is string => typeof item === 'string').slice(0, 5).map((item: string) => item.slice(0, 300)) : [];
+        resolve(!event.data.engine ? notRun : { failures: problems, ...tried, unchecked: [...notes, ...tried.unchecked], ...(shot ? { picture: shot } : {}) });
       };
       stop = () => reject(new Error('Cancelled'));
       if (signal?.aborted) return stop();
@@ -239,12 +250,14 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
   const tests = files[CHECKS_FILE] ?? '';
   const checkedPages = sitePages(files).filter((name, index) => index === 0 || tests.includes(`'${name}'`) || tests.includes(`"${name}"`)).slice(0, PAGES);
   const failures: string[] = [];
+  const notes = new Set<string>();
   let picture: string | undefined;
   for (const name of checkedPages) {
     const nonce = Math.random().toString(36).slice(2);
     const tried = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name, true)!), tests, nonce, name), nonce, false, signal, page);
     // Checks that never reported are said to have not run, never passed over.
     if (!tried.checked.length) return { ...opened, unchecked: [...(tests ? ['The checks written for it did not finish, so they are not counted'] : []), ...opened.unchecked] };
+    for (const said of tried.unchecked) if (!NOT_TRIED.includes(said) && !triedFor(files).unchecked.includes(said)) notes.add(said);
     // Checks share one page, so what one leaves behind (a saved booking) can fail the next. A failed check is tried
     // again alone on a fresh page, and only what fails there too is a fault of the app.
     const real: string[] = [];
@@ -259,7 +272,7 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
     failures.push(...real.map((failure) => (checkedPages.length > 1 ? `${name}: ${failure}` : failure)));
     picture ??= tried.picture;
   }
-  return { ...opened, ...(picture ? { picture } : {}), failures: [...opened.failures, ...failures], checked: [...opened.checked, 'Checked the layout at phone width', ...(tests ? ['Ran the checks written for it'] : [])] };
+  return { ...opened, unchecked: [...notes, ...opened.unchecked], ...(picture ? { picture } : {}), failures: [...opened.failures, ...failures], checked: [...opened.checked, 'Checked the layout at phone width', 'Looked for missing names, pale text and controls the keyboard cannot reach', ...(tests ? ['Ran the checks written for it'] : [])] };
 }
 
 /** How a finished build looks on a computer screen, for a video or poster about it. A page drawn by WebGL or video shows without that part. */

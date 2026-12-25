@@ -63,7 +63,7 @@ function isImageMime(mime: string): boolean {
 function isTextishMime(mime: string, name: string): boolean {
   if (/^text\//i.test(mime)) return true;
   if (/json|markdown|csv|xml/i.test(mime)) return true;
-  if (/\.(txt|md|csv|json|ts|tsx|js|jsx|css|html|log|yml|yaml)$/i.test(name)) return true;
+  if (/\.(txt|md|csv|json|ts|tsx|js|jsx|css|html|log|yml|yaml|xml|ofx|qfx|qif|sta|mt940)$/i.test(name)) return true;
   return false;
 }
 

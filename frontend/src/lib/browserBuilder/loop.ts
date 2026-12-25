@@ -243,7 +243,7 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
  * Runs a session until it is done or needs the reader. Giving it a saved session continues from the step that was
  * saved: finished steps are not paid for again.
  */
-const DEAD = /Nothing happens when “/;
+const DEAD = /Nothing happens when “|so a screen reader says only|so nobody is told what to enter|cannot be reached with the keyboard|so it cannot be read\. Give it/;
 /** The same problem, though it now stands on another line. */
 const problemOf = (failure: string) => messageOf(failure).replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
 const among = (failures: readonly string[]) => { const set = new Set(failures.map(problemOf)); return (failure: string) => set.has(problemOf(failure)); };

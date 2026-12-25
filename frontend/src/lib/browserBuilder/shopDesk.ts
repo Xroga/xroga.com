@@ -1,5 +1,5 @@
 /**
- * xroga-orders, written into a build that imports it: running a shop after the sale. Order steps that cannot be skipped or
+ * xroga-shopdesk, written into a build that imports it: running a shop after the sale. Order steps that cannot be skipped or
  * turned back, returns, stock as a history instead of one number, sales figures by day in the shop's own time zone, and
  * tables for a spreadsheet. It uses nothing of the page, so the same file works on the server, where these rules belong.
  */

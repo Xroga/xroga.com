@@ -97,6 +97,12 @@ export function observePartial<T>(observe: (text: string) => void, run: () => T)
   }, run);
 }
 
+/** Shows only what `cut` leaves of the text being written, and nothing while that is empty. */
+export function cutPartial<T>(cut: (text: string) => string, run: () => T): T {
+  const shown = partialChannel.getStore();
+  return shown ? partialChannel.run((text, written) => { const left = cut(text); if (left.trim()) shown(left, written); }, run) : run();
+}
+
 /**
  * For one streamed model call: takes each new piece and hands the listener the whole text so far, at a
  * steady pace. Display only. It changes nothing about verification, accounting or the delivered answer,

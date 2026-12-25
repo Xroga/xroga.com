@@ -54,9 +54,9 @@ test('a table opens safely in a spreadsheet, and an offer really ends', () => {
 });
 
 test('the part is written into the build that asks for it, for page and server', () => {
-  const files = withHelpers({ 'src/admin.ts': "import { salesFigures } from './xroga-orders';", 'server.js': "const { moveOrder } = require('./xroga-orders');" });
-  assert.match(files['src/xroga-orders.js']!, /export \{ ORDER_STEPS/);
-  assert.match(files['xroga-orders.js']!, /module\.exports = \{ ORDER_STEPS/);
+  const files = withHelpers({ 'src/admin.ts': "import { salesFigures } from './xroga-shopdesk';", 'server.js': "const { moveOrder } = require('./xroga-shopdesk');" });
+  assert.match(files['src/xroga-shopdesk.js']!, /export \{ ORDER_STEPS/);
+  assert.match(files['xroga-shopdesk.js']!, /module\.exports = \{ ORDER_STEPS/);
 });
 
 test('goods move between warehouses, and each place has its own stock', () => {
