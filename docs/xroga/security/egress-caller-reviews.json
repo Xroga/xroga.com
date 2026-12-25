@@ -4653,6 +4653,12 @@
         ],
         "review": "Read de59dd003..HEAD (dcbeb5b7e, 0f63d542d, da56730ea, 72add291b, 2989b4eb7, 96d8a7d97, ce83bf3e2, c9378cf6d). The planner-written searchIntent (at most 200 characters, emails, links, 4+ digit runs, code characters and secret-like text removed) now goes to Composio tool search; the call is declared PUBLIC and the recipient is the same Composio API. The reconnect PATCH is limited to exact status paths after an owner check. More delete and write words make actions ask. Execute timeout 120 s. Accepted with the observation in the findings file.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRecheck20261225": {
+        "previousSourceSha256": "fee776812211dfeabc9916666794ee0c3dbc5790277a9f7019b13a6b831b3d8a",
+        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
+        "review": "The outgoing call is unchanged. App search now sends only words from the fixed DISCOVERY_WORDS list, which replaces the free planner text described in securityRereview20261224. Word forms can only raise risk, and repeat actions are writes.",
+        "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       }
     },
     {
@@ -5966,6 +5972,12 @@
       "securityRereview20261224": {
         "review": "The default transport opens node:http(s) request with a lookup pinned to the address that was checked as public, no agent reuse, identity encoding and size and time limits; redirects stay on the same origin, the key is added only by the adapter and echoes of it are scrubbed. Read against the code and docs/xroga/evidence/custom-api/security-review-20261224.md.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRecheck20261225": {
+        "previousSourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
+        "review": "The transport is unchanged: public address only, pinned DNS, same-origin redirects, key added only by the adapter. The approval gaps found by this reviewer are closed: money operations are not offered, and money fields and unrecognised changes always ask. The money check is a word list, so XROGA_CUSTOM_API stays off until the owner decides.",
+        "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       }
     },
     {
@@ -5990,6 +6002,12 @@
       "securityRereview20261224": {
         "review": "registerCustomApi reads the API description from a person-supplied link through the canonical boundedPublicGet (public address only, 30 s, 5 redirects, size cap) without the API key, and returns a fixed message on failure.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRecheck20261225": {
+        "previousSourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
+        "review": "The fetch is unchanged and sends no key. Reading the fetched description now has a limit on work and stored size.",
+        "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       }
     },
     {

@@ -30777,6 +30777,12 @@
         "reviewedFrom": "572d30d83",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
         "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      },
+      "securityRecheck20261225": {
+        "previousSourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
+        "review": "The file changed only in how a call is classed and in limits on reading a description. The calls in this record are unchanged. Disposition and scope stay as they were.",
+        "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       }
     },
     {
@@ -30810,6 +30816,12 @@
         "reviewedFrom": "572d30d83",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
         "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      },
+      "securityRecheck20261225": {
+        "previousSourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
+        "review": "The file changed only in how a call is classed and in limits on reading a description. The calls in this record are unchanged. Disposition and scope stay as they were.",
+        "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       }
     },
     {
