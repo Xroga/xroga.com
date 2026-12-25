@@ -2,9 +2,14 @@
  * What the packages of a build bring with them: the packages behind them, read from the public graph of deps.dev and
  * looked up in OSV's list in one request, and the licences the build takes on. Only package names and versions are sent.
  */
-export interface FoundPackage { kind: 'npm' | 'pypi'; name: string; version: string; /** Used only while building. */ dev?: boolean; /** Already to be changed, so what it brings will change too. */ skip?: boolean }
-export interface NestedProblem { name: string; version: string; by: string; kind: 'npm' | 'pypi'; id: string; summary: string; fixed?: string; malicious: boolean }
-interface Node { kind: 'npm' | 'pypi'; name: string; version: string; by: string }
+import type { PackageKind } from './packagesAdded.js';
+
+/** What OSV calls each list. */
+export const ECOSYSTEM: Record<PackageKind, string> = { npm: 'npm', pypi: 'PyPI', go: 'Go', cargo: 'crates.io', rubygems: 'RubyGems', packagist: 'Packagist', nuget: 'NuGet', maven: 'Maven', pub: 'Pub', hex: 'Hex' };
+
+export interface FoundPackage { kind: PackageKind; name: string; version: string; /** Used only while building. */ dev?: boolean; /** Already to be changed, so what it brings will change too. */ skip?: boolean }
+export interface NestedProblem { name: string; version: string; by: string; kind: PackageKind; id: string; summary: string; fixed?: string; malicious: boolean }
+interface Node { kind: PackageKind; name: string; version: string; by: string }
 interface Advisory { id: string; summary?: string; withdrawn?: string; aliases?: string[]; database_specific?: { severity?: string }; affected?: unknown }
 
 const KEEP_MS = 3_600_000, MOST_KEPT = 2_000, MOST_NODES = 1_000, MOST_READ = 40;
@@ -26,7 +31,10 @@ export async function each<T, R>(items: readonly T[], run: (item: T) => Promise<
   return out;
 }
 
-const address = (item: FoundPackage) => `https://api.deps.dev/v3/systems/${item.kind}/packages/${encodeURIComponent(item.name)}/versions/${encodeURIComponent(item.version)}`;
+const address = (item: FoundPackage) => `https://api.deps.dev/v3/systems/${item.kind}/packages/${encodeURIComponent(item.name)}/versions/${encodeURIComponent((item.kind === 'go' ? 'v' : '') + item.version)}`;
+
+/** That service does not know the packages of Dart and Elixir, so what they bring along stays unread and is said to be so. */
+const UNKNOWN_THERE = new Set<PackageKind>(['pub', 'hex']);
 
 /** Everything a package brings, or undefined when that could not be read whole. */
 const graph = (item: FoundPackage, get: typeof fetch, signal: AbortSignal) => remembered(`graph ${item.kind} ${item.name} ${item.version}`, async () => {
@@ -37,10 +45,11 @@ const graph = (item: FoundPackage, get: typeof fetch, signal: AbortSignal) => re
   return nodes.flatMap((node) => (node.relation !== 'SELF' && node.versionKey?.name && node.versionKey.version ? [{ name: node.versionKey.name, version: node.versionKey.version }] : []));
 });
 
+/** go.mod names everything it brings along itself, so Go needs no second look. */
 export async function nestedProblems(found: readonly FoundPackage[], get: typeof fetch, signal: AbortSignal, mendedIn: (advisory: never, name: string, version: string) => string | undefined): Promise<{ problems: NestedProblem[]; checked: number; unread: string[]; more?: number }> {
-  const wanted = found.filter((item) => !item.dev && !item.skip), unread: string[] = [], nodes = new Map<string, Node>();
+  const wanted = found.filter((item) => !item.dev && !item.skip && item.kind !== 'go'), unread: string[] = [], nodes = new Map<string, Node>();
   const direct = new Set(found.map((item) => `${item.kind} ${item.name.toLowerCase()}`));
-  const graphs = await each(wanted, (item) => graph(item, get, signal));
+  const graphs = await each(wanted, async (item) => (UNKNOWN_THERE.has(item.kind) ? undefined : graph(item, get, signal)));
   wanted.forEach((item, i) => {
     if (!graphs[i]) { unread.push(item.name); return; }
     for (const node of graphs[i]!) { const key = `${item.kind} ${node.name} ${node.version}`; if (!direct.has(`${item.kind} ${node.name.toLowerCase()}`) && !nodes.has(key)) nodes.set(key, { ...node, kind: item.kind, by: item.name }); }
@@ -48,7 +57,7 @@ export async function nestedProblems(found: readonly FoundPackage[], get: typeof
   const all = [...nodes.values()].slice(0, MOST_NODES);
   if (!all.length) return { problems: [], checked: 0, unread };
   const listed = await remembered(`batch ${all.map((node) => `${node.kind} ${node.name}@${node.version}`).sort().join(' ')}`, async () => {
-    const response = await get('https://api.osv.dev/v1/querybatch', { method: 'POST', signal, redirect: 'error', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ queries: all.map((node) => ({ version: node.version, package: { name: node.name, ecosystem: node.kind === 'npm' ? 'npm' : 'PyPI' } })) }) });
+    const response = await get('https://api.osv.dev/v1/querybatch', { method: 'POST', signal, redirect: 'error', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ queries: all.map((node) => ({ version: node.version, package: { name: node.name, ecosystem: ECOSYSTEM[node.kind] } })) }) });
     if (!response.ok) return;
     const { results } = (await response.json()) as { results?: Array<{ vulns?: Array<{ id: string }> }> };
     return results?.length === all.length ? all.map((node, i) => ({ node, ids: (results[i]?.vulns ?? []).map((one) => one.id) })) : undefined;
@@ -84,7 +93,7 @@ export function licenceTerms(licence: string): string | undefined {
   return choices.every(Boolean) ? choices[0] : undefined;
 }
 export async function licenceNotes(found: readonly FoundPackage[], get: typeof fetch, signal: AbortSignal): Promise<string[]> {
-  const read = await each(found.filter((item) => !item.dev), async (item) => ({ item, licences: await remembered(`licence ${item.kind} ${item.name} ${item.version}`, async () => {
+  const read = await each(found.filter((item) => !item.dev && item.kind !== 'packagist' && !UNKNOWN_THERE.has(item.kind)), async (item) => ({ item, licences: await remembered(`licence ${item.kind} ${item.name} ${item.version}`, async () => {
     const response = await get(address(item), { signal, redirect: 'error' });
     return response.ok ? (((await response.json()) as { licenses?: string[] }).licenses ?? []) : undefined;
   }) }));

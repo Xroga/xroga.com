@@ -7,7 +7,7 @@ import { touching, type Touching } from './touching';
 export interface ModelPart { name: string; loaded: string; triangles: number; materials: string[]; size?: [number, number, number] }
 export interface ModelInfo {
   file: string;
-  kind: 'glb' | 'gltf' | 'stl' | 'obj' | 'ply' | '3mf';
+  kind: 'glb' | 'gltf' | 'stl' | 'obj' | 'ply' | '3mf' | 'fbx' | 'dae';
   /** The compression its shapes came in, when they were unpacked to be measured. */
   unpacked?: string;
   parts: ModelPart[];
@@ -20,6 +20,8 @@ export interface ModelInfo {
   size?: [number, number, number];
   skinned: boolean;
   extensions: string[];
+  /** Colour versions kept in the file itself. */
+  versions?: string[];
   /** Faults of the file itself, in words. */
   problems: string[];
   /** Whether its geometry could be read, and so be measured. */
@@ -35,9 +37,11 @@ export interface Json {
   max?: number[];
   attributes?: Record<string, unknown>;
   sparse?: Record<'count', unknown> & Partial<Record<'indices' | 'values', Json>>;
-  pbrMetallicRoughness?: { baseColorFactor?: number[]; baseColorTexture?: unknown; metallicFactor?: number; roughnessFactor?: number };
+  pbrMetallicRoughness?: { baseColorFactor?: number[]; baseColorTexture?: unknown; metallicFactor?: number; roughnessFactor?: number; metallicRoughnessTexture?: unknown };
 }
 interface Geometry { name: string; positions: Float32Array; index?: Uint32Array }
+/** One shape with what it looks like, for showing the model rather than measuring it. */
+export interface Seen { name: string; positions: Float32Array; index: Uint32Array; uv?: Float32Array; colors?: Float32Array; /** Its material as the file describes it. */ material?: Json; picture?: { bytes: Uint8Array; mime: string } }
 
 const WIDTH: Record<number, [bytes: number, read: (view: DataView, at: number) => number, most: number]> = {
   5120: [1, (v, i) => v.getInt8(i), 127], 5121: [1, (v, i) => v.getUint8(i), 255], 5122: [2, (v, i) => v.getInt16(i, true), 32767],
@@ -95,11 +99,13 @@ function pictureSize(b: Uint8Array): [number, number] | undefined {
   return undefined;
 }
 
-function readGltf(json: Json, binary: Uint8Array | undefined, info: ModelInfo): Geometry[] {
+function readGltf(json: Json, binary: Uint8Array | undefined, info: ModelInfo, show?: (piece: Seen) => void): Geometry[] {
   const list = (key: string): Json[] => (Array.isArray(json[key]) ? json[key] as Json[] : []);
   const problem = (text: string) => { if (!info.problems.includes(text) && info.problems.length < 30) info.problems.push(text); };
   const nodes = list('nodes'), meshes = list('meshes'), accessors = list('accessors'), views = list('bufferViews'), materials = list('materials');
   if (!/^2\./.test(String(json.asset?.version ?? ''))) problem('It does not say it is glTF 2.0, so some programs refuse it.');
+  const kept = (json.extensions as { KHR_materials_variants?: { variants?: Array<{ name?: unknown }> } } | undefined)?.KHR_materials_variants?.variants;
+  if (Array.isArray(kept) && kept.length) info.versions = kept.slice(0, 200).map((one) => String(one?.name ?? ''));
   info.extensions = Array.isArray(json.extensionsRequired) ? json.extensionsRequired as string[] : [];
   const elsewhere: string[] = [];
   const buffers = list('buffers').map((buffer, index) => {
@@ -194,6 +200,12 @@ function readGltf(json: Json, binary: Uint8Array | undefined, info: ModelInfo): 
           for (let i = 2; i < from.length; i += 1) out.push(...(mode === 6 ? [from[0]!, from[i - 1]!, from[i]!] : i % 2 ? [from[i - 1]!, from[i - 2]!, from[i]!] : [from[i - 2]!, from[i - 1]!, from[i]!]));
           tri = Uint32Array.from(out);
         }
+        if (show) {
+          const material = materials[Number(shape.material)], drawn = material?.pbrMetallicRoughness?.baseColorTexture as { index?: unknown; texCoord?: unknown } | undefined;
+          const image = drawn && list('images')[Number(list('textures')[Number(drawn.index)]?.source)], held = image && (image.uri !== undefined ? dataUri(String(image.uri)) : slice(image.bufferView)?.bytes);
+          const uv = held ? numbers(shape.attributes?.[`TEXCOORD_${Number(drawn?.texCoord ?? 0)}`]) as Float32Array | undefined : undefined, own = shape.attributes?.COLOR_0 !== undefined ? numbers(shape.attributes.COLOR_0) as Float32Array | undefined : undefined;
+          show({ name: title, positions: moved, index: tri, material, ...(uv && held ? { uv, picture: { bytes: held, mime: String(image!.mimeType ?? (held[0] === 0x89 ? 'image/png' : 'image/jpeg')) } } : {}), ...(own ? { colors: own } : {}) });
+        }
         points.push(moved);
         faces.push(tri.map((at) => at + start));
         start += n;
@@ -261,7 +273,7 @@ export function readObj(text: string): Geometry[] {
   });
 }
 
-export function readModel(bytes: Uint8Array, file: string, budgetMs = 4_000): ModelInfo {
+export function readModel(bytes: Uint8Array, file: string, budgetMs = 4_000, show?: (piece: Seen) => void): ModelInfo {
   const kind = /\.(\w+)$/.exec(file)![1]!.toLowerCase() as ModelInfo['kind'];
   const info: ModelInfo = { file, kind, parts: [], names: [], materials: [], animations: [], textures: [], triangles: 0, skinned: false, extensions: [], problems: [], measured: false };
   let shapes: Geometry[];
@@ -273,11 +285,13 @@ export function readModel(bytes: Uint8Array, file: string, budgetMs = 4_000): Mo
       if (!json || typeof json !== 'object' || !json.asset) throw new ModelFileError('it is not a glTF file, whatever its name says');
     }
     if (short) info.problems.push(`The file is cut short: ${short.toLocaleString('en')} bytes that it says it has are missing.`);
-    shapes = readGltf(json, binary, info);
+    shapes = readGltf(json, binary, info, show);
   } else {
     shapes = kind === 'stl' ? readStl(bytes) : readObj(new TextDecoder().decode(bytes));
     info.parts = shapes.map((shape) => ({ name: shape.name, loaded: shape.name, triangles: Math.floor((shape.index?.length ?? shape.positions.length / 3) / 3), materials: [], size: sizeOf(shape.positions) }));
   }
+  // Whoever only wants to see it does not wait for the measuring.
+  if (show) { if (kind !== 'glb' && kind !== 'gltf') for (const one of shapes) show({ name: one.name, positions: one.positions, index: one.index ?? Uint32Array.from({ length: one.positions.length / 3 }, (_, i) => i) }); return info; }
   info.names = [...new Set([...info.names, ...info.parts.map((part) => part.loaded)])];
   info.triangles = info.parts.reduce((sum, part) => sum + part.triangles, 0);
   if (!info.parts.length) info.problems.push('It holds no shapes: an empty scene was exported.');
@@ -300,7 +314,7 @@ const some = (names: readonly string[], most = 12) => names.slice(0, most).map((
 
 /** What was found, as evidence for the answer: facts, and what each one means and does not mean. */
 export function describeModel(info: ModelInfo): string {
-  const metres = /^(?:glb|gltf|3mf)$/.test(info.kind), long = (value: number) => (metres ? amount(value) : `${+value.toFixed(3)} units`);
+  const metres = /^(?:glb|gltf|3mf|fbx|dae)$/.test(info.kind), long = (value: number) => (metres ? amount(value) : `${+value.toFixed(3)} units`);
   const lines = [`3D model ${info.file}, read and measured on the person’s own computer.`,
     `${info.parts.length} ${info.parts.length === 1 ? 'part' : 'parts'}, ${info.triangles.toLocaleString('en')} triangles${info.size ? `, ${info.size.map(long).join(' × ')} (width × ${info.kind === 'stl' ? 'depth × height' : 'height × depth'})` : ''}.`];
   if (info.unpacked) lines.push(`Its shapes came compressed (${info.unpacked}) and were unpacked, so these are the real ones.`);
@@ -323,6 +337,7 @@ export function describeModel(info: ModelInfo): string {
   if (info.materials.length) lines.push(`Materials: ${info.materials.slice(0, 80).map((item) => `${item.name}${item.color ? ` ${item.color}` : ''}${item.textured ? ' (picture)' : ''}`).join(', ')}.`);
   if (info.textures.length) lines.push(`Pictures: ${info.textures.slice(0, 40).map((item) => `${item.name}${item.size ? ` ${item.size.join('×')}` : ''}${item.bytes ? `, ${Math.ceil(item.bytes / 1024)} KB` : ''}`).join('; ')}.`);
   if (info.animations.length) lines.push(`Animations: ${info.animations.map((item) => `${item.name} (${+item.seconds.toFixed(2)} s)`).join(', ')}.`);
+  if (info.versions?.length) lines.push(`Colour versions inside the model: ${info.versions.join(', ')} (versions(gltf) from ./xroga-3d.js shows them).`);
   if (info.skinned) lines.push('It has a skeleton, so it can be posed.');
   lines.push('This was measured from the file. How it looks was not seen: say so if asked about its looks.');
   return lines.join('\n');

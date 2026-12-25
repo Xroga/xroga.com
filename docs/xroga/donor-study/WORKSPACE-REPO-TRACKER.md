@@ -105,26 +105,26 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 10 | Elfoslav/3d-virtual-store | Not read yet. |
 | 10 | AETumiApp (organization) | Not read yet. |
 | 11 | wistant/suburbia | Not read yet. |
-| 11 | malzinger/nimbus-configurator | Batch 6, 2026-12-23: Built: checked links, undo, price, pictures. See BATCH6-AUDIT-20261223.md. |
-| 11 | gorhorvat/product-configurator-3d | Batch 6, 2026-12-23: No licence: ideas only. Built: fit, exploded view, soft recolour. See BATCH6-AUDIT-20261223.md. |
-| 11 | afilahkle/3D-Clothing-Configurator | Batch 6, 2026-12-23: No licence: ideas only. Built: labels kept by face, wrapped decals. See BATCH6-AUDIT-20261223.md. |
-| 11 | mechtech-star/product_studio_3D | Batch 6, 2026-12-23: No licence: ideas only. Built: reading a person’s model, studio light, saving. See BATCH6-AUDIT-20261223.md. |
-| 11 | mrdoob/three.js | Batch 6, 2026-12-23: Used by generated apps; light, copies, decals, player built on it. See BATCH6-AUDIT-20261223.md. |
-| 11 | pmndrs/react-three-fiber | Batch 6, 2026-12-23: Guidance. See BATCH6-AUDIT-20261223.md. |
-| 11 | pmndrs/drei | Batch 6, 2026-12-23: Built: adaptive sharpness, shadow, picking. See BATCH6-AUDIT-20261223.md. |
-| 11 | donmccurdy/glTF-Transform | Batch 6, 2026-12-23: Built: inspection, unpacking, simplifying, shrinking. See BATCH6-AUDIT-20261223.md. |
-| 11 | greensock/GSAP | Batch 6, 2026-12-23: Not bundled. Own motion library built. See BATCH6-AUDIT-20261223.md. |
-| 12 | theatre-js/theatre | Batch 6, 2026-12-23: Built: seekable, savable timeline. See BATCH6-AUDIT-20261223.md. |
-| 12 | darkroomengineering/lenis | Batch 6, 2026-12-23: Built: soft wheel, scroll-tied lines. See BATCH6-AUDIT-20261223.md. |
-| 12 | blender/blender | Batch 6, 2026-12-23: GPL: not copied. Handed over on `claude/blender-handover-20261223`; not tried in Blender. See BATCH6-AUDIT-20261223.md. |
-| 12 | promptfoo/promptfoo | Batch 6, 2026-12-23: Built: answer checks, attack test (`xroga-ai`). See BATCH6-AUDIT-20261223.md. |
-| 12 | langfuse/langfuse | Batch 6, 2026-12-23: Built: prompt versions, sampling, judge agreement, alarms. See BATCH6-AUDIT-20261223.md. |
-| 12 | PostHog/posthog | Batch 6, 2026-12-23: Built: experiments, switches, error groups, surveys (`xroga-product`). See BATCH6-AUDIT-20261223.md. |
-| 12 | Helicone/helicone | Batch 6, 2026-12-23: Built: spending limits, cache, next provider. See BATCH6-AUDIT-20261223.md. |
-| 12 | semgrep/semgrep | Batch 6, 2026-12-23: Not called. Built: own check of data paths. See BATCH6-AUDIT-20261223.md. |
-| 12 | aquasecurity/trivy | Batch 6, 2026-12-23: Built: packages, those behind them, licences, open settings. See BATCH6-AUDIT-20261223.md. |
-| 12 | trufflesecurity/trufflehog | Batch 6, 2026-12-23: AGPL: never copy. Own key list built. See BATCH6-AUDIT-20261223.md. |
-| 13 | microsoft/presidio | Batch 6, 2026-12-23: Built: personal data, about 40 kinds. See BATCH6-AUDIT-20261223.md. |
+| 11 | malzinger/nimbus-configurator | Batch 6, 2026-12-23: Built: checked links, undo, price, pictures. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 11 | gorhorvat/product-configurator-3d | Batch 6, 2026-12-23: No licence: ideas only. Built: fit, exploded view, soft recolour. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 11 | afilahkle/3D-Clothing-Configurator | Batch 6, 2026-12-23: No licence: ideas only. Built: labels kept by face, wrapped decals. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 11 | mechtech-star/product_studio_3D | Batch 6, 2026-12-23: No licence: ideas only. Built: reading a person’s model (GLB, STL, OBJ, PLY, 3MF, FBX, Collada), studio light, sizes, saving. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 11 | mrdoob/three.js | Batch 6, 2026-12-23: Used by generated apps; light, copies, decals, player built on it. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 11 | pmndrs/react-three-fiber | Batch 6, 2026-12-23: Guidance. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 11 | pmndrs/drei | Batch 6, 2026-12-23: Built: adaptive sharpness, shadow, picking, labels, outline, camera path. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 11 | donmccurdy/glTF-Transform | Batch 6, 2026-12-23: Built: inspection, unpacking, simplifying, shrinking. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 11 | greensock/GSAP | Batch 6, 2026-12-23: Not bundled. Own motion library built. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 12 | theatre-js/theatre | Batch 6, 2026-12-23: Built: seekable, savable timeline. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 12 | darkroomengineering/lenis | Batch 6, 2026-12-23: Built: soft wheel, scroll-tied lines. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 12 | blender/blender | Batch 6, 2026-12-23: GPL: not copied. Handed over on `claude/blender-handover-20261223`; not tried in Blender. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 12 | promptfoo/promptfoo | Batch 6, 2026-12-23: Built: answer checks, judge, source check, attack test (`xroga-ai`). See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 12 | langfuse/langfuse | Batch 6, 2026-12-23: Built: prompt versions, sampling, judge agreement, alarms, tracing. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 12 | PostHog/posthog | Batch 6, 2026-12-23: Built: experiments safe to look at daily, lifecycle, paths, switches, error groups, surveys (`xroga-product`). See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 12 | Helicone/helicone | Batch 6, 2026-12-23: Built: spending limits, cache, next provider. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 12 | semgrep/semgrep | Batch 6, 2026-12-23: Not called. Built: own check of data paths in nine languages, in Builder and server builds. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 12 | aquasecurity/trivy | Batch 6, 2026-12-23: Built: packages of eight languages, those behind them, licences, open settings. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 12 | trufflesecurity/trufflehog | Batch 6, 2026-12-23: AGPL: never copy. Own key list built. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
+| 13 | microsoft/presidio | Batch 6, 2026-12-23: Built: personal data, about 40 kinds, names and streets in notes. See BATCH6-AUDIT-20261223.md. Fourth pass 2026-12-25: every area has an outcome. |
 | 13 | dsh-verify/dsh-verify | Not read yet. |
 | 13 | GoogleChrome/lighthouse | Read (batch 2 study). |
 | 13 | great-expectations/great_expectations | Not read yet. |

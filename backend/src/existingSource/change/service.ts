@@ -14,6 +14,7 @@
  */
 import { ResourceExhaustedError } from '../../ai/resourceMeter.js';
 import { runBoundedRepair } from '../../ai/repairController.js';
+import type { InspectBuild } from '../../ai/buildInspection.js';
 import { gateChange } from './verificationEvidence.js';
 import type { AgentSoftwareExecutorInput, AgentSoftwareExecutorResult } from '../../ai/softwareAgent/AgentSoftwareExecutor.js';
 import type { SoftwareCheckResult, SoftwareExecutionContract } from '../../ai/softwareAgent/contracts.js';
@@ -43,6 +44,8 @@ export interface ChangeDeps {
   readonly modelRouteFor: (userId: string, changeId: string) => Promise<AgentSoftwareExecutorInput['model']>;
   /** Observes a visual change in a browser inside the isolated runtime. Without it a visual change can never be verified. */
   readonly previewVerifierFor?: (input: { task: ChangeTask; binding: SourceBinding; criteria: readonly string[] }) => PreviewVerifier;
+  /** Looks for weak places and unsafe packages the change brings in. What it finds gets one repair turn and never undoes a passing change. */
+  readonly inspect?: InspectBuild;
   /** For a change executing on the durable path: whether its canonical run is still alive. Without it, only this process's runs count as running. */
   readonly canonicalRunAlive?: (userId: string, runId: string) => Promise<boolean>;
   readonly newId?: () => string;
@@ -298,11 +301,37 @@ export class ChangeService {
         return task;
       }
 
+      // What the tests do not show. A change that passed keeps passing: a repair that breaks it, or touches the project's own tests, is undone.
+      let open: readonly string[] = [];
+      const inspect = async () => (this.deps.inspect && last && last.status !== 'failed' ? this.deps.inspect(workspace.files(), snapshot.files).catch(() => null) : null);
+      const found = await inspect();
+      if (controller.signal.aborted) throw new CancelledError();
+      if (found) open = [...found.problems, ...found.notes];
+      if (found?.problems.length && last && task.attempts < task.maxAttempts) {
+        const kept = { files: workspace.files(), last: last as TestRunResult, preview: preview as SoftwarePreviewEvidence | null, testedDigest: testedDigest as string | null, revision: task.revisions.at(-1) };
+        task = await save({ attempts: task.attempts + 1, status: 'repairing', statusReason: 'Closing security problems the change brought in.' }, { type: 'repair.started', message: 'Repairing security problems the change brought in.', data: { problems: found.problems.length } });
+        let sound = false;
+        try {
+          const evidence: TestRunResult = { ...kept.last, status: 'failed', summary: 'The tests pass, but the change has security problems.', evidence: found.problems.join('\n').slice(0, 4_000) };
+          const agentResult = await this.runAgentOnce({ task, binding, workspace, scope, criteria, bug, attempt: task.attempts, evidence, signal: controller.signal, emit: (e) => save({}, e) });
+          if (agentResult.status === 'cancelled') throw new CancelledError();
+          const after = new Map(workspace.files().map((f) => [f.path, f.content]));
+          const untouched = kept.files.every((f) => !baseTestPaths.has(f.path) || after.get(f.path) === f.content);
+          if (untouched && workspace.changeSet().digest !== kept.testedDigest) { const again = await verify(); sound = again !== null && again.status === kept.last.status; }
+        } catch (error) { if (error instanceof CancelledError || controller.signal.aborted) throw error; }
+        if (sound) { const left = await inspect(); if (left) open = [...left.problems, ...left.notes]; }
+        else {
+          workspace = new ChangeWorkspace(snapshot, this.policy(scope), kept.files); ({ last, preview, testedDigest } = kept);
+          if (kept.revision && task.revisions.at(-1)?.digest !== kept.revision.digest) task = await save({ revisions: [...task.revisions, { ...kept.revision, n: task.revisions.length + 1 }].slice(-MAX_REVISIONS) });
+        }
+      }
+
       const set = workspace.changeSet();
       const decided = this.outcome(last, snapshot, preview);
       let outcome = this.crossCheck(decided, { task, set, last, preview, testedDigest, snapshot });
       // A repair that edited a test the project already had was undone by the controller. That is never a pass, and the reason says why.
       if (repaired.reason === 'protected_change') outcome = { status: 'failed', reason: `A repair tried to change the project's existing tests, which is not allowed, so it was undone and the change was not accepted. ${outcome.reason}` };
+      if (open.length) outcome = { ...outcome, reason: `${outcome.reason} Still open: ${open.slice(0, 4).join(' ')}`.slice(0, 2_000) };
       let reproduction: ChangeTask['reproduction'] = 'not_applicable';
       if (bug && task.regressionTestAdded && outcome.status === 'verified') {
         reproduction = await this.reproduce(workspace, controller.signal);

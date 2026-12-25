@@ -23,9 +23,15 @@ export function withoutVisualRecoveryNote(text: string): string {
   return text.startsWith(marker) ? text.slice(marker.length) : text;
 }
 
+/** A drawn 3D model is told by its name where it cannot be drawn: its plan is no text for a reader. */
+const modelsByName = (text: string) => text.replace(/^([ \t]*)(`{3,}|~{3,})[ \t]*model3d[^\n]*\n([\s\S]*?)(?:^[ \t]*\2[ \t]*$|$(?![\s\S]))/gm, (_all, _in, _mark, plan: string) => {
+  const name = /"name"\s*:\s*"((?:[^"\\]|\\.){1,120})"/.exec(plan)?.[1];
+  return `[3D model${name ? `: ${name.replace(/\\(.)/g, '$1')}` : ''}]\n`;
+});
+
 /** Private action links stay available in Workspace and out of read-only exports. */
 export function publicAnswerExportText(text: string): string {
-  const prose = publicAnswerText(text);
+  const prose = modelsByName(publicAnswerText(text));
   if (!/\/dashboard\/actions\/confirm\//i.test(prose)) return prose;
   const replacements: Array<{ start: number; end: number; text: string }> = [];
   const visit = (node: Nodes) => {

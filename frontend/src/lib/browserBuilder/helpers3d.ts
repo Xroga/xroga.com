@@ -566,6 +566,109 @@ function picker(THREE, stage, root, options) {
   };
 }
 
+/** Draws a coloured line round a part, whatever its material: const undo = outline(THREE, stage, part, { colour, width: pixels }). Call undo() to take it away. */
+function outline(THREE, stage, part, options) {
+  const o = options || {}, made = [], look = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ink: { value: new THREE.Color(o.colour || '#1f7aff') }, wide: { value: o.width || 3 }, view: { value: new THREE.Vector2(1, 1) } }, vertexShader: 'uniform float wide; uniform vec2 view; attribute vec3 away; void main() { vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * away); vec2 d = (projectionMatrix * vec4(n, 0.0)).xy; p.xy += normalize(d + vec2(1e-6)) * wide * 2.0 / view * p.w; gl_Position = p; }', fragmentShader: 'uniform vec3 ink; void main() { gl_FragColor = vec4(ink, 1.0);\n#include <colorspace_fragment>\n}' });
+  const meshes = []; part.traverse((item) => { if (item.isMesh && !item.isSkinnedMesh && !item.isInstancedMesh && item.geometry.getAttribute('position')) meshes.push(item); });
+  meshes.forEach((mesh) => {
+    const g = new THREE.BufferGeometry(), at = mesh.geometry.getAttribute('position'), index = mesh.geometry.index, sums = new Map(), n = index ? index.count : at.count, v = [0, 1, 2].map(() => new THREE.Vector3()), e = new THREE.Vector3(), f = new THREE.Vector3(), key = (i) => at.getX(i).toFixed(5) + ',' + at.getY(i).toFixed(5) + ',' + at.getZ(i).toFixed(5);
+    // Corners in the same place get one direction, or the line would tear open at every edge.
+    for (let i = 0; i + 2 < n; i += 3) { const c = [0, 1, 2].map((k) => (index ? index.getX(i + k) : i + k)); c.forEach((a, k) => v[k].fromBufferAttribute(at, a)); e.subVectors(v[1], v[0]).cross(f.subVectors(v[2], v[0])); c.forEach((a) => { const k = key(a); if (!sums.has(k)) sums.set(k, new THREE.Vector3()); sums.get(k).add(e); }); }
+    const away = new Float32Array(at.count * 3);
+    for (let i = 0; i < at.count; i++) { const s = sums.get(key(i)); if (s && s.lengthSq()) e.copy(s).normalize().toArray(away, i * 3); }
+    g.setAttribute('position', at); if (index) g.setIndex(index); g.setAttribute('away', new THREE.BufferAttribute(away, 3));
+    const line = new THREE.Mesh(g, look); line.raycast = () => {}; line.name = 'outline'; line.onBeforeRender = (renderer) => { renderer.getSize(look.uniforms.view.value); look.uniformsNeedUpdate = true; }; mesh.add(line); made.push(line);
+  });
+  stage.invalidate();
+  // The places and the index still belong to the part itself, so only what was added here is freed.
+  return () => { made.forEach((line) => { if (line.parent) line.parent.remove(line); line.geometry.deleteAttribute('position'); line.geometry.setIndex(null); line.geometry.dispose(); }); look.dispose(); stage.invalidate(); };
+}
+
+/** The colour versions a model brought with it (KHR_materials_variants): const looks = await versions(gltf); looks.names; await looks.show('Red'); looks.show(null) gives the first look back. */
+function versions(gltf, stage) {
+  const known = (gltf.userData && gltf.userData.gltfExtensions && gltf.userData.gltfExtensions.KHR_materials_variants) || {}, names = (known.variants || []).map((v) => v.name), first = new Map();
+  return { names, async show(name) {
+    const at = names.indexOf(name), jobs = [];
+    if (name !== null && at < 0) throw new Error('The model has no version ' + name + '. It has: ' + (names.join(', ') || 'none') + '.');
+    gltf.scene.traverse((item) => {
+      const list = item.isMesh && item.userData.gltfExtensions && item.userData.gltfExtensions.KHR_materials_variants;
+      if (!list) return;
+      if (!first.has(item)) first.set(item, item.material);
+      const one = name === null ? null : list.mappings.find((m) => m.variants.indexOf(at) >= 0);
+      if (!one) { item.material = first.get(item); return; }
+      jobs.push(gltf.parser.getDependency('material', one.material).then((material) => { item.material = material; gltf.parser.assignFinalMaterial(item); }));
+    });
+    await Promise.all(jobs);
+    if (stage) stage.invalidate();
+  } };
+}
+
+/**
+ * Keeps ordinary HTML elements on places of the model, so labels stay sharp, readable aloud and clickable. list: [{ element, at: () => Vector3 or a Vector3, part }]. A label whose place is
+ * turned away or covered by the model gets the attribute data-behind and lets clicks through; style it, for example with opacity. root: what can cover it. Gives { update, dispose }.
+ */
+function tags(THREE, stage, root, list, options) {
+  const o = options || {}, holder = stage.renderer.domElement.parentElement, ray = new THREE.Raycaster(), p = new THREE.Vector3(), way = new THREE.Vector3(), before = stage.scene.onBeforeRender, was = new THREE.Matrix4();
+  if (getComputedStyle(holder).position === 'static') holder.style.position = 'relative';
+  list.forEach((one) => { one.element.style.position = 'absolute'; one.element.style.left = '0'; one.element.style.top = '0'; if (one.element.parentElement !== holder) holder.append(one.element); });
+  let checked = 0, later = 0;
+  const place = (look) => {
+    const c = stage.camera, w = holder.clientWidth, h = holder.clientHeight;
+    list.forEach((one) => {
+      const spot = typeof one.at === 'function' ? one.at() : one.at;
+      if (!spot) { one.element.hidden = true; return; }
+      p.copy(spot).project(c);
+      const inside = p.z > -1 && p.z < 1;
+      one.element.hidden = !inside;
+      one.element.style.transform = 'translate(-50%, -50%) translate(' + Math.round((p.x + 1) * w * 5) / 10 + 'px, ' + Math.round((1 - p.y) * h * 5) / 10 + 'px)';
+      if (!inside || !look) return;
+      way.subVectors(spot, c.position); const far = way.length(); ray.set(c.position, way.normalize());
+      const hit = ray.intersectObject(root, true).find((one) => { for (let up = one.object; up; up = up.parent) if (!up.visible) return false; return true; }), behind = !!hit && hit.distance < far * (1 - (o.room || 0.01));
+      if (behind !== one.behind) { one.behind = behind; one.element.toggleAttribute('data-behind', behind); one.element.style.pointerEvents = behind ? 'none' : ''; }
+    });
+  };
+  // Where a label stands is worked out for every picture; what covers it at most ten times a second, and once more at rest.
+  const update = () => { const now = performance.now(), look = now - checked > 100; if (look) checked = now; place(look); clearTimeout(later); if (!look) later = setTimeout(() => { checked = performance.now(); place(true); }, 110); };
+  stage.scene.onBeforeRender = function (...rest) { before.apply(this, rest); stage.camera.updateMatrixWorld(); if (rest[2] === stage.camera) update(); };
+  stage.invalidate();
+  return { update: () => { was.identity(); checked = 0; stage.invalidate(); }, dispose() { clearTimeout(later); stage.scene.onBeforeRender = before; list.forEach((one) => one.element.remove()); } };
+}
+
+/**
+ * Moves the camera through stops: const go = cameraPath(THREE, stage, [{ position: [x, y, z], target: [x, y, z], at: 0 }, ...]); go(0.5) shows the middle, so scrolling or a slider can drive it, and
+ * the same number always gives the same view. here() gives the present view as a stop, to write down while you look for a good one.
+ */
+function cameraPath(THREE, stage, stops) {
+  const vector = (v) => (v.isVector3 ? v.clone() : new THREE.Vector3().fromArray(v)), n = stops.length, times = stops.map((s, i) => (s.at === undefined ? (n > 1 ? i / (n - 1) : 0) : s.at)), aims = stops.map((s) => vector(s.target)), arms = stops.map((s, i) => new THREE.Spherical().setFromVector3(vector(s.position).sub(aims[i])));
+  // Round the target and not straight at the next place, or the camera would pass through the object. The shorter way round is taken.
+  arms.forEach((arm, i) => { if (!i) return; while (arm.theta - arms[i - 1].theta > Math.PI) arm.theta -= 2 * Math.PI; while (arm.theta - arms[i - 1].theta < -Math.PI) arm.theta += 2 * Math.PI; });
+  const curve = (get, i, t) => { const a = get(Math.max(0, i - 1)), b = get(i), c = get(i + 1), d = get(Math.min(n - 1, i + 2)), left = times[Math.max(0, i - 1)], right = times[Math.min(n - 1, i + 2)], len = times[i + 1] - times[i] || 1e-9, m = i ? ((c - a) / (times[i + 1] - left || 1e-9)) * len : 0, k = i + 2 < n ? ((d - b) / (right - times[i] || 1e-9)) * len : 0, u = t * t, w = u * t; return (2 * w - 3 * u + 1) * b + (w - 2 * u + t) * m + (3 * u - 2 * w) * c + (w - u) * k; };
+  const go = (at) => {
+    const v = Math.max(times[0], Math.min(times[n - 1], at));
+    let i = 0; while (i < n - 2 && v > times[i + 1]) i++;
+    const t = n > 1 ? (v - times[i]) / (times[i + 1] - times[i] || 1e-9) : 0, on = (get) => (n > 1 ? curve(get, i, t) : get(0)), aim = new THREE.Vector3(on((k) => aims[k].x), on((k) => aims[k].y), on((k) => aims[k].z));
+    stage.camera.position.setFromSpherical(new THREE.Spherical(Math.exp(on((k) => Math.log(arms[k].radius || 1e-6))), Math.max(0.001, Math.min(Math.PI - 0.001, on((k) => arms[k].phi))), on((k) => arms[k].theta))).add(aim); stage.camera.lookAt(aim);
+    if (stage.controls) stage.controls.target.copy(aim);
+    stage.invalidate();
+  };
+  return go;
+}
+/** The present view as a stop for cameraPath. */
+function here(stage) { const round = (v) => v.toArray().map((n) => Math.round(n * 1000) / 1000), c = stage.camera; return { position: round(c.position), target: stage.controls ? round(stage.controls.target) : round(c.getWorldDirection(c.position.clone()).add(c.position)) }; }
+
+/**
+ * How large something is, with thin lines beside it to show. unit: 'mm', 'cm', 'm', 'in' or 'ft'; the model is in metres. Gives { width, height, depth, text, lines, marks: [{ at, text }] }: add lines to
+ * the scene and give marks to tags. Sizes come from the real corners, so a turned part is measured as it stands.
+ */
+function sizesOf(THREE, root, options) {
+  const o = options || {}, unit = o.unit || 'cm', by = { mm: 1000, cm: 100, m: 1, in: 1 / 0.0254, ft: 1 / 0.3048 }[unit], box = new THREE.Box3().setFromObject(root, true), size = box.getSize(new THREE.Vector3()), gap = Math.max(size.x, size.y, size.z) * 0.08, a = box.min, b = box.max;
+  if (!by) throw new Error('There is no unit ' + unit + '.');
+  const say = (n) => { const v = n * by, d = unit === 'mm' ? 0 : unit === 'm' || unit === 'ft' ? 2 : 1; return v.toLocaleString(o.language, { maximumFractionDigits: d }) + ' ' + unit; }, V = (x, y, z) => new THREE.Vector3(x, y, z), z = b.z + gap, x = b.x + gap, end = gap * 0.25;
+  const rows = [[V(a.x, a.y, z), V(b.x, a.y, z), V(0, 0, end), size.x], [V(x, a.y, b.z), V(x, b.y, b.z), V(end, 0, 0), size.y], [V(x, a.y, a.z), V(x, a.y, b.z), V(end, 0, 0), size.z]], points = rows.flatMap(([from, to, tick]) => [from, to, from.clone().sub(tick), from.clone().add(tick), to.clone().sub(tick), to.clone().add(tick)]);
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: o.colour || '#333333' })); lines.name = 'sizes'; lines.raycast = () => {};
+  return { width: size.x, height: size.y, depth: size.z, text: [size.x, size.y, size.z].map(say).join(' \u00d7 '), lines, marks: rows.map(([from, to, tick, n]) => ({ at: from.clone().add(to).multiplyScalar(0.5), text: say(n) })) };
+}
+
 /** Brings the camera in from further round and away; ends in the view that fit gave. Still for people who asked for less motion. */
 function intro(THREE, stage, seconds, options) {
   const o = options || {}, c = stage.camera, goal = c.position.clone(), aim = stage.controls ? stage.controls.target.clone() : new THREE.Vector3(), arm = new THREE.Spherical().setFromVector3(goal.clone().sub(aim));
@@ -685,5 +788,5 @@ function history(first, most) {
 }
 `;
 
-export const XROGA_3D = { body: TOUCHING + STAGE, names: ['touching', 'partsOf', 'checkModel', 'mustBeWhole', 'openStage', 'release', 'explode', 'anchorAt', 'placeAt', 'saveChoices', 'readChoices', 'studio', 'surface', 'repaint', 'grain', 'textPicture', 'decal', 'picker', 'intro', 'idleTurn', 'player', 'groundShadow', 'many', 'saveGlb', 'priceOf', 'history'], global: 'xroga3d' } as const;
+export const XROGA_3D = { body: TOUCHING + STAGE, names: ['touching', 'partsOf', 'checkModel', 'mustBeWhole', 'openStage', 'release', 'explode', 'anchorAt', 'placeAt', 'saveChoices', 'readChoices', 'studio', 'surface', 'repaint', 'grain', 'textPicture', 'decal', 'picker', 'outline', 'versions', 'tags', 'cameraPath', 'here', 'sizesOf', 'intro', 'idleTurn', 'player', 'groundShadow', 'many', 'saveGlb', 'priceOf', 'history'], global: 'xroga3d' } as const;
 export { XROGA_MOTION } from './helpersMotion';

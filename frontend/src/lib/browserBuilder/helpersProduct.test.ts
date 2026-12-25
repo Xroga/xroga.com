@@ -62,3 +62,37 @@ test('survey scores come with how sure they are', () => {
   assert.ok(nps.margin > 40);
   assert.deepEqual([p.surveyScore([5, 4, 1, 2], 'happy').score, p.surveyScore([], 'effort').score], [50, null]);
 });
+
+test('looking every day finds hardly any false winner with anytime, and real ones are still found', () => {
+  let seed = 7;
+  const next = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const run = (rates: number[], anytime: boolean) => { const v = rates.map((_, i) => ({ name: `v${i}`, people: 0, hits: 0 })); for (let day = 0; day < 30; day += 1) { v.forEach((one, i) => { for (let k = 0; k < 200; k += 1) { one.people += 1; if (next() < rates[i]!) one.hits += 1; } }); if (/better|worse/.test(p.compareVersions(v, { anytime, expect: 12_000 }).compared[0].verdict)) return 1; } return 0; };
+  const share = (rates: number[], anytime: boolean) => { let n = 0; for (let i = 0; i < 300; i += 1) n += run(rates, anytime); return n / 300; };
+  assert.ok(share([0.1, 0.1], false) > 0.25, 'a plain result looked at daily misleads');
+  assert.ok(share([0.1, 0.1], true) <= 0.05);
+  assert.ok(share([0.1, 0.13], true) > 0.8);
+});
+
+test('who is new, stayed, came back and stopped adds up, in the time zone asked for', () => {
+  const at = (day: string) => `${day}T12:00:00Z`, rows = p.comeAndGo([{ person: 'a', at: at('2026-11-02') }, { person: 'a', at: at('2026-11-10') }, { person: 'a', at: at('2026-11-24') }, { person: 'b', at: at('2026-11-08') }, { person: 'old', at: at('2026-11-11') }], { now: at('2026-11-25'), made: (id: string) => (id === 'old' ? '2025-01-01' : undefined) });
+  assert.deepEqual(rows.map((r: any) => [r.start, r.new, r.stayed, r.back, r.stopped, r.open]), [['2026-11-02', 2, 0, 0, 0, false], ['2026-11-09', 0, 1, 1, 1, false], ['2026-11-16', 0, 0, 0, 2, false], ['2026-11-23', 0, 0, 1, 0, true]]);
+  assert.equal(p.comeAndGo([{ person: 'x', at: '2026-11-01T20:00:00Z' }], { by: 'day', zone: 'Asia/Karachi', now: '2026-11-02T12:00:00Z' })[0].start, '2026-11-02');
+  assert.deepEqual(p.comeAndGo([{ person: 'x', at: '2025-12-31T10:00:00Z' }], { by: 'month', now: '2026-01-05' }).map((r: any) => [r.start, r.stopped]), [['2025-12-01', 0], ['2026-01-01', 1]]);
+});
+
+test('the ways between two steps are counted by visit, and a step twice running counts once', () => {
+  const walk = (person: string, from: number, names: string[]) => names.map((name, i) => ({ person, at: from + i * 1_000, name }));
+  const ways = p.waysThrough([...walk('a', 0, ['home', 'home', 'list', 'item', 'pay']), ...walk('b', 0, ['home', 'list', 'item', 'pay']), ...walk('c', 0, ['home', 'help']), ...walk('c', 4e6, ['item', 'home', 'pay'])], { from: 'home', to: 'pay' });
+  assert.deepEqual(ways.ways, [{ steps: ['home', 'list', 'item', 'pay'], people: 2, times: 2 }, { steps: ['home', 'pay'], people: 1, times: 1 }]);
+  assert.deepEqual([ways.visits, ways.reached, ways.links.length], [4, 3, 4]);
+  assert.deepEqual(p.waysThrough(walk('a', 0, ['1', '2', '3', '4', '5', '6', '7', '8']), { to: '8', steps: 4 }).ways[0].steps, ['1', '2', '…', '8']);
+});
+test('a tour that was seen is not shown again, and taps are heard only outside private places', () => {
+  const g = globalThis as any, was = { document: g.document, localStorage: g.localStorage, add: g.addEventListener, remove: g.removeEventListener, location: g.location, innerWidth: g.innerWidth };
+  try {
+    g.document = { activeElement: null, body: {} }; g.localStorage = { getItem: (key: string) => (key === 'tour:first' ? 'done' : null) }; assert.equal(p.tour([{ at: '#a' }], { name: 'first' }).shown, false);
+    let hear: any; g.addEventListener = (_: string, f: any) => { hear = f; }; g.removeEventListener = () => { hear = undefined; }; Object.defineProperty(g, 'location', { value: { pathname: '/x' }, configurable: true }); g.innerWidth = 400;
+    const got: any[] = [], stop = p.watchTaps((tap: any) => got.push(tap)), el = (own: boolean) => { const e: any = { tagName: 'BUTTON', id: '', parentElement: null, closest: (s: string) => (s === '[data-private]' ? (own ? e : null) : e), getBoundingClientRect: () => ({ left: 100, top: 0, width: 50, height: 20 }) }; return e; };
+    hear({ target: el(false), clientX: 125, clientY: 5 }); hear({ target: el(true), clientX: 125, clientY: 5 }); assert.deepEqual(got, [{ page: '/x', path: 'button', x: 0.5, y: 0.25, wide: 400 }]); stop(); assert.equal(hear, undefined);
+  } finally { Object.assign(g, { document: was.document, localStorage: was.localStorage, addEventListener: was.add, removeEventListener: was.remove, innerWidth: was.innerWidth }); Object.defineProperty(g, 'location', { value: was.location, configurable: true, writable: true }); }
+});

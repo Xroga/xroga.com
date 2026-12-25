@@ -29,6 +29,8 @@ import { makeFilesRule, mediaSkillFor } from './videoInspectionSkill.js';
 import { serviceNotes } from './serviceCatalog.js';
 import { askedSkillNotes } from './skillLibrary.js';
 import { asksForPapers, keptPaperRule, paperSkillFor } from './paperSkill.js';
+import { shapeGuidance } from './shapeSkill.js';
+import { experimentGuidance } from './experimentSkill.js';
 import { nativeDocumentDelivery, nativeDocumentPrompt, nativeDocumentRequiresAttachment, nativeDocumentRequiresPriorAnswer, plannedNativeDocument, requestedNativeDocumentFormat, type NativeDocumentFormat } from './nativeDocumentDownload.js';
 import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
 import { presentPublicResearchAnswer } from './researchAnswer.js';
@@ -234,7 +236,7 @@ import {
 } from './projectMemory.js';
 import { summarizeRepoForUpdates } from './repoSummarize.js';
 import { scanProjectFiles, redactCriticalSecrets } from './securityScan.js';
-import { newWeakSpots } from './weakSpots.js';
+import { inspectBuild } from './buildInspection.js';
 import {
   pruneUnusedEmptyAssets,
   repairReferencedEmptyClassicAssets,
@@ -1066,6 +1068,7 @@ async function answerChat(
   const readerText = readerInstruction(opts.reader);
   const readerHint = [readerText, await opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), keptDataRule(opts.history), keptPaperRule(opts.history, opts.attachments), opts.workspaceSearch?.prompt ? makeFilesRule(opts.reader, opts.attachments) : '']
     .filter(Boolean).map(rule => '\n\n' + rule).join('');
+  const shapes = opts.approvedResearch ? '' : shapeGuidance(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), tests = opts.approvedResearch ? '' : experimentGuidance(opts.workspaceSearch?.prompt ?? opts.prompt), shapeRules = [shapes, tests].filter(Boolean).map(rule => '\n\n' + rule).join('');
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'
     ? plannedNativeDocument(opts.prompt, opts.goalContract?.answerObligations) : undefined;
@@ -1093,7 +1096,7 @@ async function answerChat(
     const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
     const videoInstruction = mediaSkillFor(opts.attachments) + paperSkillFor(opts.attachments);
     const system = (native ? attachmentSystem + '\n\n' + nativeWrittenPrompt(false)
-      + downloadInstruction : attachmentSystem) + videoInstruction + (prepared.data ? DATA_RULES : '') + readerHint;
+      + downloadInstruction : attachmentSystem) + videoInstruction + shapeRules + (prepared.data ? DATA_RULES : '') + readerHint;
 
     let userText = prompt;
     if (prepared.documentBlock) {
@@ -1414,7 +1417,7 @@ async function answerChat(
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
     + (native ? downloadInstruction : '') + (searchWithFiles ? mediaSkillFor(opts.attachments) : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
     + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes))
-    + (workingRules && '\n\n' + workingRules) + (serviceText && '\n\n' + serviceText) + (skillNotes && '\n\n' + withoutCredentialLines(skillNotes));
+    + (workingRules && '\n\n' + workingRules) + (serviceText && '\n\n' + serviceText) + (skillNotes && '\n\n' + withoutCredentialLines(skillNotes)) + (directPublicLookup ? '' : shapeRules);
   const nativeAnswerBudget = directPublicLookup
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);
@@ -3834,6 +3837,9 @@ publicationReason:
     memoryRepo,
     meta?.githubTargetBranch,
   )?.commitSha;
+  // Weak places and unsafe packages this build brings in, looked for while the reviewer reads.
+  const inspect = () => inspectBuild(nextFiles, isUpdate ? previousFiles : []);
+  const inspecting = inspect();
   let qa = await reviewBuildOutput({
     dispatchScope:{...modelScope,connectedAccountId:'platform'},
     prompt: userFacingPrompt,
@@ -3858,11 +3864,10 @@ publicationReason:
       fixHints: [...staticPre.fixHints, ...qa.fixHints],
     };
   }
-  // Weak places this build brings in go to the same one repair pass as the reviewer's own remarks; they never block a ship.
-  const asRecord = (list: typeof nextFiles) => Object.fromEntries(list.map((file) => [file.path, file.content ?? '']));
-  const weakPlaces = () => newWeakSpots(asRecord(nextFiles), isUpdate ? asRecord(previousFiles) : {}).slice(0, 8);
-  const weak = weakPlaces();
-  if (weak.length) qa = { ...qa, issues: [...qa.issues, ...weak], fixHints: [...qa.fixHints, ...weak] };
+  // They go to the same one repair pass as the reviewer's own remarks and never block a ship. A reviewer that could not be
+  // reached stays recognisable as that: its result is left as it is, and the findings are told at the end.
+  let inspected = await inspecting;
+  if (inspected.problems.length && !qaWasUnavailable(qa)) qa = { ...qa, issues: [...qa.issues, ...inspected.problems], fixHints: [...qa.fixHints, ...inspected.problems] };
   if (qa.inputTokens || qa.outputTokens) {
     usage = await getUsage(opts.userId);
   }
@@ -3964,7 +3969,7 @@ publicationReason:
   let repairLoops = 0;
   // A passing review that still names problems is fixed too, not only listed for the reader.
   const polishing = qa.ok && qa.issues.length > 0 && !qaOutage;
-  const beforeFix = { files: nextFiles, qa, compile };
+  const beforeFix = { files: nextFiles, qa, compile, inspected };
   if (
     (polishing || (!qa.ok && qa.fixHints.length > 0 && (qaHadFailuresBeforeCompile || compileNeedsCodeRepair))) &&
     !patchAborted &&
@@ -4095,8 +4100,7 @@ publicationReason:
       if (qa.inputTokens || qa.outputTokens) {
         usage = await getUsage(opts.userId);
       }
-      // What is still weak after the repair is told, not hidden.
-      qa = { ...qa, issues: [...qa.issues, ...weakPlaces()] };
+      inspected = await inspect();
       // Re-compile after fix pass
       executionState.currentWorkingSnapshot=nextFiles.map(file=>({...file}));
       await executionStore.save(executionState);
@@ -4111,10 +4115,10 @@ publicationReason:
       recordModelValidation(fixResult.modelId, qa.ok && (compile.ok || compile.skipped));
     } catch (err) {
       console.warn('[pipeline] QA fix pass failed:', normalizeProviderError(err).safeMessage);
-      if (polishing) ({ files: nextFiles, qa, compile } = beforeFix);
+      if (polishing) ({ files: nextFiles, qa, compile, inspected } = beforeFix);
     }
     // A build that already passed is never made worse: an improvement is kept only if it passes as well.
-    if (polishing && !(qa.ok && (compile.ok || compile.skipped))) ({ files: nextFiles, qa, compile } = beforeFix);
+    if (polishing && !(qa.ok && (compile.ok || compile.skipped))) ({ files: nextFiles, qa, compile, inspected } = beforeFix);
   } else if (!qa.ok && !opts.signal?.aborted && !compileNeedsCodeRepair) {
     emit({
       agent: 'compiler',
@@ -4200,8 +4204,11 @@ publicationReason:
       })
     : nextFiles;
 
+  // What is still open after the repair is told, not hidden.
+  const stillOpen = [...inspected.problems, ...inspected.notes].slice(0, 4).map((one) => `Security: ${one}`);
   const changesSummary = isUpdate
     ? [
+        ...stillOpen,
         ...(prior.fromMemory ? ['Used project memory (no full repo re-read)'] : []),
         ...(usedPatches ? ['Applied surgical SEARCH/REPLACE patches'] : []),
         ...(deletedPaths.length ? [`Deleted ${deletedPaths.join(', ')}`] : []),
@@ -4214,6 +4221,7 @@ publicationReason:
       ]
     : [
         `Built ${projectName}`,
+        ...stillOpen,
         `${nextFiles.length} project files`,
         ...(detectScaffoldKind(userFacingPrompt) !== 'static'
           ? [`Scaffold: ${detectScaffoldKind(userFacingPrompt)}`]

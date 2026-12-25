@@ -4,6 +4,9 @@
  * in docs/xroga/donor-study/BATCH6-AUDIT-20261223.md. A finding sends the build back for repair, so a rule says nothing
  * unless it is sure: a value that is checked anywhere in the file is left alone.
  */
+import { languageOf, serverHelpers, serverWeakSpots, takesIn, type ServerHelper } from './weakSpotsServer.js';
+import { argument, lineAt, literal, parts } from './weakSpotsText.js';
+
 export interface WeakSpot { line: number; key: string; text: string }
 
 const CODE = /\.(?:tsx|ts|jsx|js|mjs|cjs|py|php|vue|svelte)$/i;
@@ -15,22 +18,6 @@ const MADE_SAFE = /\b(?:Number|parseInt|parseFloat|Boolean|int|float|bool|encode
 /** What is left of a line without the parts already made harmless, so that one safe part does not excuse its neighbour. */
 const rest = (text: string) => text.replace(/\b(?:Number|parseInt|parseFloat|int|float|encodeURIComponent|escapeHtml|escape_html|htmlspecialchars|escapeshellarg|(?:path\.)?basename|(?:shlex\.)?quote|secure_filename)\((?:[^()]|\([^()]*\))*\)/g, '0');
 const without = (body: string) => body.replace(/\/\*[\s\S]*?\*\//g, (text) => text.replace(/[^\n]/g, ' ')).replace(/(^|\s)\/\/.*$/gm, '$1');
-const lineAt = (body: string, at: number) => { let line = 1; for (let i = 0; i < at; i += 1) if (body.charCodeAt(i) === 10) line += 1; return line; };
-const literal = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** The text of a call's first argument (or all of it), from just after its opening bracket. */
-function argument(body: string, from: number, all = false, most = 2_000): string {
-  let depth = 0, quote = '';
-  for (let i = from; i < Math.min(body.length, from + most); i += 1) {
-    const letter = body[i]!;
-    if (quote) { if (letter === '\\') i += 1; else if (letter === quote) quote = ''; continue; }
-    if (letter === '"' || letter === "'" || letter === '`') quote = letter;
-    else if ('([{'.includes(letter)) depth += 1;
-    else if (')]}'.includes(letter)) { if (!depth) return body.slice(from, i); depth -= 1; }
-    else if (letter === ',' && !depth && !all) return body.slice(from, i);
-  }
-  return '';
-}
 
 interface Sink { open: RegExp; all?: boolean; /** Harmful only when the whole value is given, not a part of a fixed address or page. */ whole?: boolean; also?: RegExp; key: string; text: string }
 const SINKS: readonly Sink[] = [
@@ -51,13 +38,6 @@ const ASSIGNED: readonly Sink[] = [
 /** A function that does harm with one of its values: which one, and what it does. */
 interface Helper { name: string; at: number; file: string; key: string; text: string; whole: boolean }
 const WHOLE = new Set(['code', 'address', 'redirect']);
-
-/** The parts of a list of values, split at its own commas. */
-function parts(text: string): string[] {
-  const out: string[] = [];
-  for (let at = 0; at <= text.length;) { const one = argument(`${text},`, at, false, text.length + 2); out.push(one.trim()); at += one.length + 1; }
-  return out;
-}
 
 /** The functions of a file with the names of their values and what stands in them. */
 function functionsOf(body: string, python: boolean): Array<{ name: string; takes: string[][]; body: string }> {
@@ -189,8 +169,18 @@ function helperFinder(files: Record<string, string>) {
     known.set(key, found);
     return found;
   };
+  /** PHP finds its classes by itself, so nothing says which file a function comes from: a name only one file has is taken as that one. */
+  let php: Helper[] | undefined;
+  const phpHelpers = (): Helper[] => {
+    if (php) return php;
+    php = [];
+    const times = new Map<string, number>(), all = Object.keys(files).filter((name) => /\.php$/i.test(name) && !/(?:^|\/)(?:vendor|tests?)\//.test(name) && files[name]!.length <= 400_000).slice(0, 2_000);
+    for (const name of all) for (const match of files[name]!.matchAll(/\bfunction\s+(\w+)\s*\(/g)) times.set(match[1]!, (times.get(match[1]!) ?? 0) + 1);
+    return (php = all.flatMap((name) => own(name, 0)).filter((helper) => times.get(helper.name) === 1));
+  };
   const brought = (name: string, depth: number): Helper[] => {
     const raw = files[name] ?? '', python = /\.py$/i.test(name), out: Helper[] = [];
+    if (/\.php$/i.test(name)) return depth > 0 ? phpHelpers().filter((helper) => helper.file !== name && raw.includes(helper.name)) : [];
     const LINES = python ? /^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]+([^\n]+)|import[ \t]+([\w.]+)(?:[ \t]+as[ \t]+(\w+))?)/gm : /\bimport\s+([^'";]*?)\s+from\s*['"]([^'"]+)['"]|\b(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*(?:await\s+import|require)\(\s*['"]([^'"]+)['"]/g;
     for (const match of raw.matchAll(LINES)) {
       const address = python ? match[1] ?? match[3]! : match[2] ?? match[4]!, words = python ? match[2] ?? '' : match[1] ?? match[3]!;
@@ -272,27 +262,51 @@ function terraform(body: string): WeakSpot[] {
   return out;
 }
 
+/**
+ * A search pattern that can take minutes on a short text made for it: a group that repeats, and whose inside is one repeating part with nothing else that must be there
+ * ((\w+)*, ([a-z]+\s?)+). The same text then fits in more ways than can be tried. Said only where a person's values arrive and the pattern must reach an end.
+ */
+export function slowPatterns(body: string): WeakSpot[] {
+  if (!GIVEN.test(body)) return [];
+  const out: WeakSpot[] = [], ATOM = /(\\[wWdDsS.\-]|\[(?:\\.|[^\]\\])+\]|\.|\\?[\w\s@-])([+*?]|\{\d+(?:,\d*)?\})?/y;
+  for (const match of body.matchAll(/(?:[=(,:!&|?;{}[]\s*|\breturn\s+|^\s*)\/((?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+)\/[a-z]*|(?:\bRegExp\(\s*|\bre\.\w+\(\s*r?)(["'`])((?:\\.|(?!\2)[^\\\n])+)\2/gm)) {
+    const pattern = match[1] ?? match[3]!;
+    for (const group of pattern.matchAll(/\((?:\?:|\?<\w+>)?((?:\\.|\[(?:\\.|[^\]\\])*\]|[^()\\[|])+)\)(?:[+*]|\{\d+,\})([\s\S]*)/g)) {
+      const after = group[2]!.replace(/^\)+/, '');
+      if (!after || /^(?:\.\*|\[\\s\\S\]\*)\$?$/.test(after)) continue;
+      const inside = group[1]!; let many = 0, needed = 0; ATOM.lastIndex = 0;
+      while (ATOM.lastIndex < inside.length) { const one = ATOM.exec(inside); if (!one) { needed = 9; break; } if (/^(?:[+*]|\{\d+,\})/.test(one[2] ?? '')) many += 1; else if (!/^[?]|^\{0/.test(one[2] ?? '')) needed += 1; }
+      if (many === 1 && !needed) { out.push({ line: lineAt(body, match.index + match[0].length - 1), key: 'pattern', text: 'uses a search pattern that can take minutes on a short text written for it, so one person could stop the server (a repeated group whose inside repeats too). Repeat only once, or give the parts a fixed separator, and limit the length of the text first' }); break; }
+    }
+  }
+  return out;
+}
+
 /** What is wrong in one file, whatever kind it is. */
-export function weakSpots(name: string, body: string, helpers: readonly Helper[] = []): WeakSpot[] {
+export function weakSpots(name: string, body: string, helpers: readonly Helper[] = [], server: readonly ServerHelper[] = []): WeakSpot[] {
   if (body.length > 400_000) return [];
+  if (languageOf(name)) return serverWeakSpots(name, body, server);
   if (/(?:^|\/)(?:[\w.-]+\.)?Dockerfile(?:\.[\w-]+)?$/i.test(name)) return dockerfile(body);
   if (/(?:^|\/)\.github\/workflows\/[^/]+\.ya?ml$/i.test(name)) return workflow(body);
   if (/\.ya?ml$/i.test(name)) return PLACES.flatMap(([re, key, text]) => { const at = body.search(re); return at < 0 ? [] : [{ line: lineAt(body, at + (/^\s*/.exec(body.slice(at))?.[0].length ?? 0)), key, text }]; });
   if (/\.tf$/i.test(name)) return terraform(body);
   if (!CODE.test(name) || /(?:^|\/)(?:tests?|__tests__)\/|\.(?:test|spec)\.|(?:^|\/)xroga-[\w-]+\.js$/i.test(name)) return [];
   const bare = without(body);
-  return [...followedValues(body, helpers), ...TURNED_OFF.flatMap(([re, key, text]) => { const at = bare.search(re); return at < 0 ? [] : [{ line: lineAt(bare, at), key, text }]; })];
+  return [...followedValues(body, helpers), ...slowPatterns(bare), ...TURNED_OFF.flatMap(([re, key, text]) => { const at = bare.search(re); return at < 0 ? [] : [{ line: lineAt(bare, at), key, text }]; })];
 }
 
 /** The weak places a change brings in; what a repository already had is not this change's doing. */
 export function newWeakSpots(files: Record<string, string>, base: Record<string, string> = {}): string[] {
   const out: string[] = [], now = helperFinder({ ...base, ...files }), then = helperFinder(base);
+  // The other languages find the functions of the whole project by name, once for each language that changed.
+  const known = new Map<unknown, ServerHelper[]>(), all = { ...base, ...files };
+  const server = (name: string) => { const language = languageOf(name); if (!language || !takesIn(language, files[name] ?? base[name] ?? '')) return []; if (!known.has(language)) known.set(language, serverHelpers(all, language)); return known.get(language)!; };
   for (const [name, body] of Object.entries(files)) {
     if (body === base[name]) continue;
     const left = new Map<string, number>();
-    if (base[name] !== undefined) for (const { key } of weakSpots(name, base[name]!, then(name))) left.set(key, (left.get(key) ?? 0) + 1);
+    if (base[name] !== undefined) for (const { key } of weakSpots(name, base[name]!, then(name), server(name))) left.set(key, (left.get(key) ?? 0) + 1);
     const said = new Set<string>();
-    for (const { line, key, text } of weakSpots(name, body, now(name))) {
+    for (const { line, key, text } of weakSpots(name, body, now(name), server(name))) {
       if (left.get(key)) { left.set(key, left.get(key)! - 1); continue; }
       if (said.has(text)) continue;
       said.add(text);
@@ -301,3 +315,27 @@ export function newWeakSpots(files: Record<string, string>, base: Record<string,
   }
   return out;
 }
+
+/** A database call whose statement is written right there, in any of the three quoting styles. */
+const SQL_CALL = /(?:\.|->|::|\b)(?:query|execute|executemany|exec|prepare|raw|rawQuery|all|get|run|\$queryRawUnsafe|\$executeRawUnsafe|mysqli_query|pg_query)\s*\(\s*(?:\$\w+\s*,\s*)?(f?)(`|"|')((?:\\.|(?!\2)[\s\S])*)\2(\s*[+.]\s*(?=[$\w]))?/g;
+const STATEMENT = /^\s*(?:select|insert\s+into|update|delete\s+from|with)\b/i;
+
+/**
+ * A value pasted into a SQL statement instead of passed beside it, which lets anyone who types into a form read or
+ * change the database (Appsmith generates its queries this way; a built app must not). Only a value position counts:
+ * inside quotes, or straight after a comparison. Placeholders, lists of placeholders and tagged sql templates are fine.
+ */
+export function pastedIntoSql(body: string): number {
+  let count = 0;
+  for (const [, python, quote, text = '', joined] of body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').matchAll(SQL_CALL)) {
+    if (!STATEMENT.test(text)) continue;
+    const value = quote === '`' ? /(?:'%?|=|<|>|\blike)\s*\$\{/i
+      : python ? /(?:'%?|=|<|>|\blike)\s*\{(?!\{)/i
+        : quote === '"' ? /(?:'%?|=|<|>|\blike)\s*\{?\$[A-Za-z_]/i : undefined;
+    if (value?.test(text) || (joined && /(?:'%?|=|<|>|\blike)\s*$/i.test(text))) count += 1;
+  }
+  return count;
+}
+/** Files in which a change pastes a value into a SQL statement. */
+export const newPastedSql = (files: Record<string, string>, base: Record<string, string> = {}): string[] => Object.entries(files).flatMap(([name, body]) => (body !== base[name] && /\.(?:tsx|ts|jsx|js|mjs|py|php)$/i.test(name) && pastedIntoSql(body) > pastedIntoSql(base[name] ?? '')
+  ? [`${name} builds a SQL statement by pasting a value into the text, so anyone could change the query. Pass values as query parameters (placeholders), and choose column or table names from a fixed list.`] : []));

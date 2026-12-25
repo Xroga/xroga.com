@@ -9,6 +9,8 @@
  *  xroga-media pictures, sound and video made in steps, again only where something changed (mediaHelper.ts)
  *  xroga-documents  joins, changes, fills, signs, blacks out and reads PDFs (paperHelper.ts, from papers/engine.js)
  *  xroga-code  QR codes drawn by the app itself, and reading them (codeHelper.ts)
+ *  xroga-shape solid 3D objects from measures, with cuts, joints, words and movement, saved as GLB, STL, OBJ or 3MF
+ *  xroga-game  bodies that fall and collide, controls, sound, saving, levels, characters and playing together (lib/game)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
  *  xroga-product  fair experiments, switches, error groups and survey scores
@@ -27,6 +29,8 @@ import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
 import { XROGA_AI } from './helpersAi';
 import { XROGA_PRODUCT } from './helpersProduct';
+import { XROGA_SHAPE } from './helpersShape';
+import { XROGA_GAME } from './helpersGame';
 
 const DATA = `
 async function fetchAll(url, options) {
@@ -647,6 +651,8 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-motion': XROGA_MOTION,
   'xroga-product': XROGA_PRODUCT,
   'xroga-ai': XROGA_AI,
+  'xroga-shape': XROGA_SHAPE,
+  'xroga-game': XROGA_GAME,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
   'xroga-flow': { body: FLOW + FLOW_PLANS, names: [...FLOW_NAMES, ...FLOW_PLAN_NAMES], global: 'xrogaFlow' },
   'xroga-documents': { body: PAPERS, names: PAPER_NAMES, global: 'xrogaDocuments', needs: PAPER_NEEDS },
