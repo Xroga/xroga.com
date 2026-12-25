@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { budgetReport, byMark, changeSubscription, creditCheck, recurringIncome, reminders, revalue, spreadOver } from './budget.js';
+import { createBooks } from './books.js';
 import { comparePlans, earnedValue, planMachines, workload } from './capacity.js';
 import { compareTables } from './checks.js';
 import { calculate, calculateFields, fillText, formulaFields, matchColumns } from './formula.js';
@@ -8,7 +9,7 @@ import { buyerGroups, cohorts, learnChances, surveyResult } from './insight.js';
 import { attendance, classReport } from './learn.js';
 import { eInvoice, ibanIsRight, readStatement } from './moneyFiles.js';
 import { runWork } from './run.js';
-import { billTime, coverage, leaveBalance, leaveDays, rota, workedHours } from './team.js';
+import { billTime, coverage, leaveBalance, leaveDays, payslip, rota, workedHours } from './team.js';
 import { createCard, createTill, giveChange, pointsFor, preorders, priceFor, receiptText, refundFor, variants } from './till.js';
 import { WORK_TOOLS } from './tools.js';
 import { checkDigit, controlChart, convertUnits, inspect, packParcels, pickList, putAway, readBarcode } from './warehouse.js';
@@ -218,4 +219,20 @@ test('in chat a bank file is read by its name, and goes straight into matching',
 
 test('every job answers bad input with a sentence', async () => {
   for (const [name, tool] of Object.entries(WORK_TOOLS)) for (const args of [{}, { items: 'x', lines: {}, from: 5, today: 'soon' }]) try { await tool.run(args as never); } catch (error) { assert.ok(error instanceof Error, name); }
+});
+
+test('the ledger reports by branch and holds other currencies', () => {
+  const accounts = [{ code: '1', name: 'Bank', kind: 'asset' as const }, { code: '2', name: 'Buyers', kind: 'asset' as const }, { code: '4', name: 'Sales', kind: 'income' as const }, { code: '6', name: 'Rent', kind: 'expense' as const }];
+  const books = createBooks({ accounts, entries: [{ id: 'a', date: '2027-01-05', lines: [{ account: '2', foreign: { currency: 'EUR', amount: 100, rate: 1.1 } }, { account: '4', credit: 110, mark: 'North' }] }, { id: 'b', date: '2027-01-06', lines: [{ account: '6', debit: 30, mark: 'South' }, { account: '1', credit: 30 }] }, { id: 'c', date: '2027-01-07', lines: [{ account: '1', foreign: { currency: 'EUR', amount: 33.33, rate: 1.0855 } }, { account: '2', foreign: { currency: 'EUR', amount: -11.11, rate: 1.0855 } }, { account: '2', foreign: { currency: 'EUR', amount: -22.22, rate: 1.0855 } }] }] });
+  assert.deepEqual(books.results(), [{ mark: 'North', income: 110, expense: 0, result: 110 }, { mark: 'South', income: 0, expense: 30, result: -30 }]); assert.equal(books.trialBalance().balanced, true);
+  assert.deepEqual(books.foreignOpen('2027-01-06'), [{ account: '2', currency: 'EUR', amount: 100, bookedAt: 110 }]); assert.equal(revalue(books.foreignOpen('2027-01-06'), { EUR: 1.2 }).change, 10);
+  assert.deepEqual(createBooks({ accounts, entries: books.entries() }).entries(), books.entries()); books.undo('a', '2027-01-08'); assert.equal(books.foreignOpen().find((one) => one.account === '2')!.amount, -33.33);
+  assert.throws(() => books.post({ id: 'x', date: '2027-01-09', lines: [{ account: '2', foreign: { currency: 'EUR', amount: 10, rate: 1.1 } }, { account: '4', credit: 12 }] }), /does not balance/); assert.throws(() => books.post({ id: 'y', date: '2027-01-09', lines: [{ account: '2', foreign: { currency: 'EUR', amount: 10, rate: 0 } }, { account: '4', credit: 12 }] }), /rate for EUR/);
+});
+
+test('a payslip follows the rules that are given, step by step, and adds up', () => {
+  const slip = payslip({ base: 5000, extras: [{ name: 'Travel', amount: 100, taxFree: true }] }, [{ name: 'Pension', percent: 5, beforeTax: true }, { name: 'Health', percent: 8, most: 4000 }, { name: 'Tax', of: 'taxable', yearly: true, free: 12000, steps: [{ from: 0, percent: 10 }, { from: 30000, percent: 20 }] }, { name: 'Employer pension', percent: 10, employer: true }]);
+  // Taxable a year: 4750 × 12 − 12000 = 45000, so 3000 + 3000 = 6000, 500 a month.
+  assert.deepEqual(slip.lines.map((one) => one.amount), [250, 320, 500, 500]); assert.deepEqual([slip.gross, slip.taken, slip.net, slip.employerCost], [5100, 1070, 4030, 5600]);
+  assert.throws(() => payslip({ base: 100 }, [{ name: 'Tax' }]), /give a percentage/); assert.ok(payslip({ base: 10 }, [{ name: 'Loan', amount: 20 }]).problem);
 });

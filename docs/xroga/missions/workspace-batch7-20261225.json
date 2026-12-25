@@ -110,7 +110,7 @@
     },
     "cost": {
       "changed": true,
-      "description": "An answer that calculates takes at least one more model round, each admitted, reserved and settled like the first, at most eight rounds. Every ordinary answer carries a fixed rule of 7,300 characters (about 1,900 tokens; 62 jobs) at a place that can be cached."
+      "description": "An answer that calculates takes at least one more model round, each admitted, reserved and settled like the first, at most eight rounds. Every ordinary answer carries a fixed rule of 7,500 characters (about 1,900 tokens; 63 jobs) at a place that can be cached."
     },
     "billing": {
       "changed": false,
@@ -173,7 +173,7 @@
     "Not tried in a signed-in browser or with a live model, so how often the model chooses the calculators is unknown.",
     "No real phone was used; a slowed desktop Chromium stood in for one.",
     "The computer agent does not call the engines yet; the hand-over is written.",
-    "Country tax rules, payroll, SEPA payment files, card terminals and live co-editing of a design were not built, each with its reason in the audit.",
+    "Country tax and payroll rates (payslips follow rules the person enters), SEPA payment files, card terminals and live co-editing of a design were not built, each with its reason in the audit.",
     "Speed of a site is judged from its source only; nothing is measured.",
     "Donor repositories were read by area, not every file.",
     "E-invoices were not checked by an official Peppol validator."

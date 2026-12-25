@@ -151,7 +151,8 @@ test('shapes join: what two have together and what they share is what both hold,
     assert.ok(Math.abs(of('union') + of('intersect') - area(a) - area(b)) < 0.2, `${round}: ${a} ${b}`); assert.ok(Math.abs(of('subtract') + of('intersect') - area(a)) < 0.2, String(round)); assert.ok(Math.abs(of('exclude') + of('intersect') - of('union')) < 0.2, String(round));
   }
   const joined = joinLayers([{ id: 'a', kind: 'box', x: 10, y: 10, w: 20, h: 20, fill: 'red' }, { id: 'b', kind: 'ellipse', x: 20, y: 10, w: 20, h: 20 }], 'union', 'new'); assert.deepEqual([joined.x, joined.y, Math.round(joined.w), joined.h, joined.fill], [10, 10, 30, 20, 'red']);
-  assert.throws(() => joinLayers([{ id: 'a', kind: 'box', x: 0, y: 0, w: 1, h: 1, turn: 5 }, { id: 'b', kind: 'box', x: 0, y: 0, w: 1, h: 1 }], 'union', 'n'), /turned/);
+  const turned = joinLayers([{ id: 'a', kind: 'box', x: 0, y: 0, w: 20, h: 10, turn: 90 }, { id: 'b', kind: 'box', x: 5, y: -5, w: 10, h: 10 }], 'union', 'n'); assert.deepEqual([turned.x, turned.y, turned.w, turned.h], [5, -5, 10, 20]);
+  const star = joinLayers([{ id: 'a', kind: 'box', x: 0, y: 0, w: 10, h: 10 }, { id: 'b', kind: 'box', x: 0, y: 0, w: 10, h: 10, turn: 45 }], 'intersect', 's'); assert.ok(Math.abs(area(star.d!) - 200 * (Math.SQRT2 - 1)) < 0.05);
 });
 
 test('a prototype is one page, reports links that lead nowhere and cannot be broken by its texts', () => {

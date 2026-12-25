@@ -106,11 +106,11 @@ export function joinShapes(first: string, second: string, how: 'union' | 'inters
   for (const start of from.keys()) while (from.get(start)?.length) { const ring: Spot[] = [], first = start.split(',').map(Number) as Spot; let at = first; for (; left >= 0; ) { ring.push(at); const ways = from.get(key(at)); if (!ways?.length) break; at = ways.pop()!; left -= 1; if (key(at) === start) break; } const clean = ring.filter((p, index) => { const a = ring[(index + ring.length - 1) % ring.length]!, b = ring[(index + 1) % ring.length]!; return Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > 1e-6; }); if (clean.length > 2) rings.push({ closed: true, points: clean.map(([x, y]) => ({ x, y })) }); }
   return writePath(rings);
 }
-/** Joins layers of one board into a new path layer, which keeps the look of the first. Turned layers are refused, since their place would be wrong. */
+/** Joins layers of one board into a new path layer, which keeps the look of the first. */
 export function joinLayers(layers: readonly Layer[], how: 'union' | 'intersect' | 'subtract' | 'exclude', id: string): Layer {
   if (layers.length < 2) throw new Error('Choose at least two shapes.');
-  if (layers.some((layer) => layer.turn)) throw new Error('A turned shape cannot be joined yet. Set its turn to 0 first.');
-  const placed = (layer: Layer) => writePath(readPath(layerPath(layer)).map((line) => ({ ...line, points: line.points.map((point) => ({ x: point.x + layer.x, y: point.y + layer.y, ...(point.in ? { in: [point.in[0] + layer.x, point.in[1] + layer.y] as Spot } : {}), ...(point.out ? { out: [point.out[0] + layer.x, point.out[1] + layer.y] as Spot } : {}) })) })));
+  // Turned around its middle, as it is drawn, and then put in its place.
+  const placed = (layer: Layer) => { const angle = (layer.turn ?? 0) * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle), cx = layer.w / 2, cy = layer.h / 2, put = (x: number, y: number): Spot => [layer.x + cx + (x - cx) * cos - (y - cy) * sin, layer.y + cy + (x - cx) * sin + (y - cy) * cos]; return writePath(readPath(layerPath(layer)).map((line) => ({ ...line, points: line.points.map((point) => { const [x, y] = put(point.x, point.y); return { x, y, ...(point.in ? { in: put(...point.in) } : {}), ...(point.out ? { out: put(...point.out) } : {}) }; }) }))); };
   const d = layers.slice(1).reduce((sum, layer) => joinShapes(sum, placed(layer), how), placed(layers[0]!)), lines = readPath(d), all = lines.flatMap((line) => line.points);
   if (!all.length) throw new Error('Nothing is left of these shapes.');
   const x = Math.min(...all.map((p) => p.x)), y = Math.min(...all.map((p) => p.y)), { fill, line, lineWidth, opacity, name } = layers[0]!;

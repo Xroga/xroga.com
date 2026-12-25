@@ -104,9 +104,10 @@ export const billingDates = repeatDays;
 
 export type AccountKind = 'asset' | 'liability' | 'equity' | 'income' | 'expense';
 export interface Account { code: string; name: string; kind: AccountKind; cash?: boolean }
-export interface EntryLine { account: string; debit?: number; credit?: number; party?: string }
+/** `mark` is a branch, project or anything else to report by. `foreign` is an amount in another currency, below zero for a credit; `rate` is what one unit is worth in the currency of the books. */
+export interface EntryLine { account: string; debit?: number; credit?: number; party?: string; mark?: string; foreign?: { currency: string; amount: number; rate: number } }
 export interface Entry { id: string; date: string; note?: string; lines: readonly EntryLine[]; undoes?: string }
-interface Kept { id: string; date: string; note: string; undoes?: string; lines: Array<{ account: string; amount: number; party?: string }> }
+interface Kept { id: string; date: string; note: string; undoes?: string; lines: Array<{ account: string; amount: number; party?: string; mark?: string; foreign?: { currency: string; amount: number; rate: number } }> }
 
 /** createBooks({ currency, accounts, entries, closedUntil }): a double entry ledger. Keep what books.entries() gives and hand it back to open them again. */
 export function createBooks(setup: { currency?: string; accounts: readonly Account[]; entries?: readonly Entry[]; closedUntil?: string }) {
@@ -116,15 +117,22 @@ export function createBooks(setup: { currency?: string; accounts: readonly Accou
   const kept: Kept[] = [], byId = new Map<string, Kept>();
   let closed = setup.closedUntil;
   const same = (a: Kept, b: Kept) => a.date === b.date && JSON.stringify(a.lines) === JSON.stringify(b.lines);
+  const extra = (line: EntryLine) => ({ ...(line.party ? { party: line.party } : {}), ...(line.mark ? { mark: line.mark } : {}), ...(line.foreign ? { foreign: { currency: line.foreign.currency.toUpperCase(), amount: line.foreign.amount, rate: line.foreign.rate } } : {}) });
   const read = (entry: Entry): Kept => {
     dayNumber(entry.date);
     const lines = entry.lines.map((line) => {
       if (!accounts.has(line.account)) throw new Error(`There is no account “${line.account}”.`);
+      const other = line.foreign;
+      if (other && !(other.rate > 0)) throw new Error(`The rate for ${other.currency} is missing.`);
+      if (other && line.debit === undefined && line.credit === undefined) { const own = toMinor(fromMinor(toMinor(other.amount, other.currency), other.currency) * other.rate, currency); return { account: line.account, amount: own, ...extra(line) }; }
       const debit = toMinor(line.debit ?? 0, currency), credit = toMinor(line.credit ?? 0, currency);
       if (debit < 0 || credit < 0 || (debit && credit)) throw new Error('A line has either a debit or a credit, and neither is below zero.');
-      return { account: line.account, amount: debit - credit, ...(line.party ? { party: line.party } : {}) };
+      return { account: line.account, amount: debit - credit, ...extra(line) };
     }).filter((line) => line.amount);
-    const off = lines.reduce((sum, line) => sum + line.amount, 0);
+    let off = lines.reduce((sum, line) => sum + line.amount, 0);
+    // Rates leave a cent or so over; the largest foreign line takes it. Anything more is a mistake and is refused.
+    const turned = lines.filter((line) => line.foreign).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+    if (off && Math.abs(off) <= turned.length) { turned[0]!.amount -= off; off = 0; }
     if (lines.length < 2) throw new Error(`Entry ${entry.id} needs two lines or more with an amount.`);
     if (off) throw new Error(`Entry ${entry.id} does not balance: debits and credits differ by ${money(Math.abs(off))} ${currency}.`);
     return { id: entry.id, date: entry.date, note: entry.note ?? '', lines, ...(entry.undoes ? { undoes: entry.undoes } : {}) };
@@ -153,7 +161,7 @@ export function createBooks(setup: { currency?: string; accounts: readonly Accou
     const rows = setup.accounts.filter((account) => account.kind === kind && found.has(account.code)).map((account) => { const { debit, credit } = found.get(account.code)!; return { code: account.code, name: account.name, minor: sign * (debit - credit) }; });
     return { rows: rows.filter((row) => row.minor).map(({ minor, ...row }) => ({ ...row, amount: money(minor) })), total: rows.reduce((sum, row) => sum + row.minor, 0) };
   };
-  const out = (entry: Kept): Entry => ({ id: entry.id, date: entry.date, note: entry.note, ...(entry.undoes ? { undoes: entry.undoes } : {}), lines: entry.lines.map((line) => ({ account: line.account, ...(line.amount > 0 ? { debit: money(line.amount) } : { credit: money(-line.amount) }), ...(line.party ? { party: line.party } : {}) })) });
+  const out = (entry: Kept): Entry => ({ id: entry.id, date: entry.date, note: entry.note, ...(entry.undoes ? { undoes: entry.undoes } : {}), lines: entry.lines.map((line) => ({ account: line.account, ...(line.amount > 0 ? { debit: money(line.amount) } : { credit: money(-line.amount) }), ...extra(line) })) });
   return {
     post: (entry: Entry): Entry => out(add(entry)),
     /** Takes an entry back with one that is its opposite. The first stays readable. */
@@ -163,7 +171,7 @@ export function createBooks(setup: { currency?: string; accounts: readonly Accou
       const earlier = kept.find((entry) => entry.undoes === id);
       if (earlier) return out(earlier);
       if (one.undoes) throw new Error('This entry already takes another one back.');
-      return out(add({ id: undoId, date, note: `Takes back ${id}`, undoes: id, lines: one.lines.map((line) => ({ account: line.account, ...(line.amount > 0 ? { credit: money(line.amount) } : { debit: money(-line.amount) }), ...(line.party ? { party: line.party } : {}) })) }));
+      return out(add({ id: undoId, date, note: `Takes back ${id}`, undoes: id, lines: one.lines.map((line) => ({ account: line.account, ...(line.amount > 0 ? { credit: money(line.amount) } : { debit: money(-line.amount) }), ...extra(line), ...(line.foreign ? { foreign: { ...line.foreign, amount: -line.foreign.amount } } : {}) })) }));
     },
     close(until: string) { dayNumber(until); if (closed && until < closed) throw new Error(`The books are already closed up to ${closed}.`); closed = until; },
     closedUntil: () => closed,
@@ -177,6 +185,18 @@ export function createBooks(setup: { currency?: string; accounts: readonly Accou
       const rows = [...sums(from, to)].map(([code, { debit, credit }]) => ({ code, name: accounts.get(code)!.name, debit: money(Math.max(debit - credit, 0)), credit: money(Math.max(credit - debit, 0)), net: debit - credit })).sort((a, b) => (a.code < b.code ? -1 : 1));
       const debit = rows.reduce((sum, row) => sum + Math.max(row.net, 0), 0), credit = rows.reduce((sum, row) => sum + Math.max(-row.net, 0), 0);
       return { rows: rows.map(({ net, ...row }) => row), debit: money(debit), credit: money(credit), balanced: debit === credit };
+    },
+    /** Income, costs and result for each branch or project. What has no mark is shown as such. */
+    results(from?: string, to?: string) {
+      const found = new Map<string, { income: number; expense: number }>();
+      for (const entry of kept) if ((!from || entry.date >= from) && (!to || entry.date <= to)) for (const line of entry.lines) { const kind = accounts.get(line.account)!.kind; if (kind !== 'income' && kind !== 'expense') continue; const at = found.get(line.mark ?? '(none)') ?? { income: 0, expense: 0 }; at[kind] += kind === 'income' ? -line.amount : line.amount; found.set(line.mark ?? '(none)', at); }
+      return [...found].map(([mark, at]) => ({ mark, income: money(at.income), expense: money(at.expense), result: money(at.income - at.expense) })).sort((a, b) => b.result - a.result);
+    },
+    /** What is held and owed in other currencies on a day, ready for `revalue`. */
+    foreignOpen(at?: string) {
+      const found = new Map<string, { account: string; currency: string; amount: number; bookedAt: number }>();
+      for (const entry of kept) if (!at || entry.date <= at) for (const line of entry.lines) { const kind = accounts.get(line.account)!.kind; if (!line.foreign || (kind !== 'asset' && kind !== 'liability')) continue; const key = `${line.account} ${line.foreign.currency}`, one = found.get(key) ?? { account: line.account, currency: line.foreign.currency, amount: 0, bookedAt: 0 }; one.amount += toMinor(line.foreign.amount, line.foreign.currency); one.bookedAt += line.amount; found.set(key, one); }
+      return [...found.values()].filter((one) => one.amount || one.bookedAt).map((one) => ({ ...one, amount: fromMinor(one.amount, one.currency), bookedAt: money(one.bookedAt) }));
     },
     profitAndLoss(from?: string, to?: string) {
       const income = side('income', from, to), expense = side('expense', from, to);
