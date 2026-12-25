@@ -14,6 +14,7 @@
  *  xroga-ai    tests, attacks, spending limits, caching and fallback for AI features
  */
 import { SEARCH, SEARCH_NAMES } from './searchHelper';
+import { WIDGET, WIDGET_NAMES } from './widgetHelper';
 import { FLOW, FLOW_NAMES } from './flowHelper';
 import { FLOW_PLANS, FLOW_PLAN_NAMES } from './flowPlans';
 import type { BuildFiles } from './loop';
@@ -648,6 +649,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-documents': { body: PAPERS, names: PAPER_NAMES, global: 'xrogaDocuments', needs: PAPER_NEEDS },
   'xroga-shop': { body: SHOP, names: SHOP_NAMES, global: 'xrogaShop' },
   'xroga-shop3d': { body: SHOP3D, names: SHOP3D_NAMES, global: 'xrogaShop3d' },
+  'xroga-widget': { body: WIDGET, names: WIDGET_NAMES, global: 'xrogaWidget' },
   'xroga-search': { body: SEARCH, names: SEARCH_NAMES, global: 'xrogaSearch' },
   'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
 };

@@ -33,8 +33,10 @@ The items come from each repository's own lists of features, folders and skills.
 | 68 Temporal | Saved steps, retries, timers, signals, schedules, overlap, catching up, undo, inner flows, versions | B `flow` |
 | | Its server, history shards, workers in 7 languages | N: a second execution system (INV-01) and a cluster to run |
 | 69 openwop | Approvals tied to what was shown, signed webhooks, limits, failure kinds, events in order | B `flow` and `server-and-api` |
+| | Comparing two runs (its proposal 0054) | **B** `flow`: `compareFlowRuns` names the first step where they part and each value that changed |
 | | Conformance suite and the wire format | N: no other system asks Xroga for it |
 | 70 Windmill | Flows, approvals, branches, loops, restart from a step, schedules, triggers, resources, app editor | B `flow`; H Builder |
+| | Trying one step with sample data | **B** `flow`: `tryStep` |
 | | Scripts in 20 languages (its `write-script-*` skills) | H: DeepSeek writes them; Xroga runs JavaScript, Python and SQL in the page. Others are written and not run here |
 | | Data pipeline skill (tables that wake each other) | B `xroga-models`, skill `data-pipelines` |
 | | AGPL | No code or text was copied |
@@ -44,11 +46,16 @@ The items come from each repository's own lists of features, folders and skills.
 | | Polling for new items | B `flow` |
 | | 16 skills | N: about developing Activepieces itself; `mcp-builder` is met by skill `mcp-servers` |
 | 72 n8n | Editor checks, AI builder, wait, error flows, run history, repair | B Builder and `flow`; Sustainable Use licence, nothing copied |
+| | Pinned sample data, running part of a flow | **B** `flow`: `given`, `stopBefore` |
+| | Chat on any website | **B** `xroga-widget` |
 | | Practice guides: chat, content, data, forms, people in the loop, knowledge base, notices, schedules, web app | H matching skills |
 | | Practice guides: triage, monitoring, enrichment | **B** own text: skill `sorting-watching-and-enriching` |
 | | Its app nodes | B through the MIT data of 71 |
 | | Skills for working on n8n (49) | N: about its own code |
 | 73 Flowise | Agent flow: condition, loop, iteration, human input, HTTP, inner flow | B `flow`, `flowFromDrawing` |
+| | Chat bubble by one script tag, listed websites only, starters, follow-up questions, name and email first, thumbs, sources | **B** `xroga-widget`; tried in Chromium from a second website |
+| | Evaluations over a set of examples; versions of a prompt | H `ai`: `runExamples`, `compareRuns`, `prompts` |
+| | Text to speech | H: answers are read aloud by the device; its paid voices would be new charges |
 | | 6 text splitters | **B** `search`: `splitText` for prose, Markdown and code in any script |
 | | Retrievers: words, meaning, joined ranking, threshold, near copies | **B** `search`: `openIndex` |
 | | Retrievers that ask a model first (HyDE, multi-query, LLM filter) or a paid reranker | N as default: a model call before each answer. An app can add one in its own code |
@@ -59,6 +66,10 @@ The items come from each repository's own lists of features, folders and skills.
 | | 29 chat models | N: DeepSeek is the only model in Xroga. Built apps may use any |
 | | 39 loaders | H readers for files and pages; services through 71 |
 | 74 FLUJO | Repeat guard, stall watch, steering while it works, duplicate notes, checks before a run | B |
+| | Visual debugger: stop before a step, go on one at a time, look at the state | **B** `flow`: `stopBefore`, `go`, `watch` |
+| | Triggers: clock, webhook, website change, other flow finished | B `flow`, skill `sorting-watching-and-enriching`; H Automations. A watched folder needs the computer agent |
+| | Meetings of several agents, personas, avatars, fleet | N: many model calls for one answer. DeepSeek takes several points of view in one answer when asked |
+| | 13 model providers and subscriptions of other assistants | N: DeepSeek is the only model |
 | | Local model manager | N: needs the person's graphics card and a program |
 | 75 Prefect | Retries, caching by input, transactions and undo, limits, late runs, events | B `flow`, `media` |
 | | Worker pools, infrastructure blocks | N: a server to run |
