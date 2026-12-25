@@ -344,7 +344,7 @@ After the merge both type checks and 17 server test files around the changes ran
 
 ## Seventh pass, 2026-12-25: the parts named as unread
 
-**Not live, not pushed.** Commits 7d8c6aa37, c3751923b, 96d8bf267 and 384fa041f, on top of the live 7774eef83. Written for Xroga; no code was copied.
+**Live since 2026-12-24 21:00 UTC as b4e92d70b, pushed on its own branch at 2e59f47de.** Commits 7d8c6aa37, c3751923b, 96d8bf267 and 384fa041f, with the live 78a52a5ac merged. Written for Xroga; no code was copied.
 
 Built and wired, all in own web APIs (`customApi.ts`, `customApiDescription.ts`):
 
@@ -362,5 +362,30 @@ How far each repository was gone through. Three different things, not to be mixe
 - **Only file names, first comment and exported names:** most of 43 to 46, 48, 49, 55 to 57, 59 and 60, screens and admin servers included. The function bodies of these files were not read,
   so an ability that shows only inside a body can have been missed.
 
-Looked at and not built: signed requests (27 services in 41), sign-in with a user name and password for a token (part of the 85 two-step services in 43), XML answers as data (47 services in 41), browser sign-in for own APIs.
+Not built in this pass, built in the eighth: signed requests (27 services in 41), sign-in with a user name and password for a token (part of the 85 two-step services in 43), XML answers as data (47 services in 41), browser sign-in for own APIs.
 Wait headers used by one to three services each: a growing wait covers them. Servers, command lines, sign-in proxies and admin screens run those products themselves.
+
+Checks on the released code: type checks and website lint clean; 854 server test files (6,466 tests passed) and 451 website test files (2,453 passed). Four files failed in the full run for reasons of this computer: `qaBoundary` and
+`voicePcm` need a browser that is not installed; `tableResources` passes in its own runner; `leftOpen` passes alone. Live: health, pages, minute ticks, 401 without sign-in, no server errors. Not tried with a signed-in account.
+
+## Eighth pass, 2026-12-25: what the seventh had left
+
+**Not live, not pushed.** Commits d61d3d8b2, 57f09c042, afa5b4505, 3a6995090 and the ones after it, with the live ae3a9d4bd merged. Needs the migration `20261225090000_custom_api_sign_in.sql` first. Written for Xroga; no code was copied.
+
+Built and wired, from the server to the Plugins page (RFC-005):
+
+- **All four pieces named as not built:** signed requests (AWS, OAuth 1, and a recipe for the rest), a user name and password for a token, sign-in in the browser, XML as data. From 41 and 43.
+- **A person's own mailbox at any provider** (the idea and the rules for replies from the mail part of 41): search, read, folders, draft, mark, move, delete to the trash, send, reply.
+- **A removed API ends its sign-in at the service** (44, 46).
+- **The Builder notices an import of a file that is not there**, never written or deleted, in projects that cannot run in the browser (56). Those that can run already showed it.
+
+The 39 "folders" of 41 that the script could not read are 39 single files: shared helpers and tests, not services.
+
+How far the files known only by name were read in this pass: the names of their functions with the comments that explain them, for 43 to 46, 48, 49, 55, 56, 59 and 60. In 41 the request runtime and most of the provider
+runtime were read as code. Function bodies elsewhere were not read line by line, so "every line was read" is not claimed.
+
+Looked at and not taken: enterprise sign-in between companies (44), git packing (55), analytics (56), telemetry, and the plumbing of MCP clients, because Xroga has its own or no use for them.
+
+Checks, after the live ae3a9d4bd was merged: 856 server and 451 website test files ran; 8,949 tests passed and 3 failed: `qaBoundary` and `voicePcm` need a browser that is not installed, `tableResources` has its own
+runner. After the last change to the mailbox the tests of the mailbox, own APIs and own tools ran again and passed. Website types and lint are clean; the server's type check reports 10 errors, all in `computerStep.test.ts`, which is
+the same file as in the live version. Both migrations passed 27 checks in a throwaway Postgres engine. The form was filled in a headless browser with the server replaced. Not tried: a real mailbox, a real sign-in at any service, a signed-in account.

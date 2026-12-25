@@ -246,5 +246,11 @@ public GitHub project, a better code map, more package registries, stricter SQL 
 
 ## Batch 3, seventh pass (2026-12-25)
 
-Own web APIs: connected by address alone, extra keys, the right action found in large APIs, more ways of signing in. Not live yet. The definitions of 41 and 43 were counted by a script; most other
+Own web APIs: connected by address alone, extra keys, the right action found in large APIs, more ways of signing in. Live since 2026-12-24 (b4e92d70b). The definitions of 41 and 43 were counted by a script; most other
 remaining files were seen by name and first comment only, not read line by line. The same file says which.
+
+## Batch 3, eighth pass (2026-12-25)
+
+What the seventh pass named as not built is built: signed requests, a password for a token, sign-in in the browser, XML as data. New from the reading: a person's own mailbox (IMAP and SMTP), a removed API ends its
+sign-in at the service, and the Builder notices imports of files that are not there. Not live; needs the migration `20261225090000_custom_api_sign_in.sql`. Details and honest reading depth:
+`WORKSPACE-BATCH3-SECOND-PASS-20261223.md`.

@@ -1,5 +1,5 @@
 import { supabaseCustomMcpPinStore, customMcpExecutionEnabled } from '../services/integrations/customMcpPins.js';
-import { customApiEnabled, listCustomApis, registerCustomApi, removeCustomApi } from '../services/integrations/customApi.js';
+import { customApiEnabled, listCustomApis, registerCustomApi, removeCustomApi, CUSTOM_API_AUTH_STYLES, finishCustomApiSignIn, startCustomApiSignIn } from '../services/integrations/customApi.js';
 import {AuthorityError} from '../security/authority/enforce.js';
 import {EgressDenied} from '../security/egress/egressPolicy.js';
 import {requireTenantContext,requireResourceOwner} from '../security/tenantContext.js';
@@ -1983,16 +1983,21 @@ router.get('/custom-api', async (req: AuthRequest, res) => {
 router.post('/custom-api', async (req: AuthRequest, res) => {
   const parsed = z.object({
     name: z.string().trim().min(1).max(60),
-    baseUrl: z.string().trim().min(10).max(500),
+    baseUrl: z.string().trim().max(500).default(''),
     specText: z.string().max(10 * 1024 * 1024).optional(),
     specUrl: z.string().trim().max(1000).optional(),
-    authStyle: z.enum(['bearer', 'header', 'query', 'basic', 'oauth2', 'none']),
+    authStyle: z.enum(CUSTOM_API_AUTH_STYLES),
     authName: z.string().trim().max(60).optional(),
     apiKey: z.string().max(8000).optional(),
     moreKeys: z.string().max(8000).optional(),
     tokenUrl: z.string().trim().max(1000).optional(),
     clientId: z.string().trim().max(500).optional(),
     scope: z.string().trim().max(1000).optional(),
+    signIn: z.object({
+      ...Object.fromEntries((['username', 'fields', 'tokenHeader', 'keyId', 'claims', 'region', 'service', 'sessionToken', 'token', 'tokenSecret', 'realm', 'method', 'text', 'kind', 'form', 'lines', 'authorizeUrl', 'imapServer', 'smtpServer'] as const)
+        .map(name => [name, z.string().max(4000).optional()])),
+      secretInBase64: z.boolean().optional(),
+    }).strict().optional(),
     dailyCallLimit: z.number().int().positive().optional(),
   }).strict().safeParse(req.body ?? {});
   // The parse error never echoes the submitted values (the key is one of them).
@@ -2000,6 +2005,27 @@ router.post('/custom-api', async (req: AuthRequest, res) => {
   try {
     res.set('Cache-Control', 'no-store');
     res.json({ ok: true, api: await registerCustomApi(requireTenantContext(req.tenantContext), parsed.data) });
+  } catch (error) {
+    sendComposioError(res, error);
+  }
+});
+
+/** The person comes back from the sign-in page of their API. The state is checked against the owner's own connection. */
+router.post('/custom-api/sign-in', async (req: AuthRequest, res) => {
+  const parsed = z.object({ state: z.string().min(20).max(200), code: z.string().min(1).max(4000), issuer: z.string().max(1000).optional() }).strict().safeParse(req.body ?? {});
+  if (!parsed.success) { res.status(400).json({ ok: false, error: 'This sign-in is not complete. Start it again from the Plugins page.', code: 'CUSTOM_API_INPUT_INVALID' }); return; }
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, api: await finishCustomApiSignIn(requireTenantContext(req.tenantContext), parsed.data) });
+  } catch (error) {
+    sendComposioError(res, error);
+  }
+});
+
+router.post('/custom-api/:id/sign-in', async (req: AuthRequest, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, ...await startCustomApiSignIn(requireTenantContext(req.tenantContext), String(req.params.id ?? '')) });
   } catch (error) {
     sendComposioError(res, error);
   }

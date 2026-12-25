@@ -1,7 +1,8 @@
-// Runs the custom API migration in a real Postgres engine (PGlite) with stand-ins for Supabase's auth schema and roles.
+// Runs the custom API migrations, in the order given, in a real Postgres engine (PGlite) with stand-ins for Supabase's auth schema and roles.
+// node migration-check.mjs <20261223120000_custom_api_connections.sql> [<20261225090000_custom_api_sign_in.sql>]
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
-const sql = readFileSync(process.argv[2], 'utf8');
+const [sql, ...later] = process.argv.slice(2).map(file => readFileSync(file, 'utf8'));
 const db = new PGlite();
 let failures = 0;
 const check = (name, ok, detail = '') => { if (!ok) failures += 1; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`); };
@@ -16,6 +17,14 @@ await db.exec(`
 await db.exec(sql);
 await db.exec(sql);
 check('Migration applies, and applies again without error (safe to re-run)', true);
+// Code from before the later migrations keeps writing rows as it did; they must survive.
+await db.query(`insert into public.custom_api_connections (id,user_id,name,base_url,auth_style,spec_digest,operations,key_ciphertext) values ('9999999999','11111111-1111-4111-8111-111111111111','Old','https://old.example','bearer',$1,'[]'::jsonb,'sealed')`, ['b'.repeat(64)]);
+for (const next of later) { await db.exec(next); await db.exec(next); }
+if (later.length) {
+  const { rows: [old] } = await db.query(`select auth_style, needs_sign_in, sign_in_revision from public.custom_api_connections where id = '9999999999'`);
+  check('Later migrations apply twice, and an older row keeps its values and gets the defaults', old.auth_style === 'bearer' && old.needs_sign_in === false && old.sign_in_revision === 0);
+}
+await db.exec(`delete from public.custom_api_connections where id = '9999999999'`);
 
 const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222';
 const digest = 'a'.repeat(64);
@@ -33,6 +42,14 @@ check('Header names with standard characters are stored', true);
 await insert({ id: '4444444444', daily_call_limit: 50 });
 check('A daily limit set by the person is stored', true);
 
+if (later.length) {
+  for (const [at, style] of ['password', 'jwt', 'aws', 'oauth1', 'signature', 'browser', 'mailbox'].entries()) await insert({ id: `800000000${at}`, name: style, auth_style: style, auth_name: null });
+  check('Every new way of signing in, and a mailbox, is stored', true);
+  await db.query(`update public.custom_api_connections set key_ciphertext = 'new', sign_in_revision = 1 where id = '8000000005' and sign_in_revision = 0`);
+  check('Of two token renewals at the same moment only one is kept', (await db.query(`update public.custom_api_connections set key_ciphertext = 'late', sign_in_revision = 1 where id = '8000000005' and sign_in_revision = 0 returning id`)).rows.length === 0);
+  await refuses('Refuses a negative sign-in revision', `update public.custom_api_connections set sign_in_revision = -1 where id = '8000000005'`);
+  await db.exec(`delete from public.custom_api_connections where id like '800000000%'`);
+}
 await refuses('Refuses an http:// address', `insert into public.custom_api_connections (id,user_id,name,base_url,auth_style,spec_digest) values ('5555555555',$1,'x','http://a.example','none',$2)`, [A, digest]);
 await refuses('Refuses an http:// token address', `insert into public.custom_api_connections (id,user_id,name,base_url,auth_style,token_url,spec_digest) values ('5555555555',$1,'x','https://a.example','oauth2','http://t.example',$2)`, [A, digest]);
 await refuses('Refuses an unknown key style', `insert into public.custom_api_connections (id,user_id,name,base_url,auth_style,spec_digest) values ('5555555555',$1,'x','https://a.example','cookie',$2)`, [A, digest]);

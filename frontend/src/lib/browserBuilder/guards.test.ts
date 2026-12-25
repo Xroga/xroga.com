@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { staticProblems , filesWithSecrets } from './guards';
+import { missingImports, staticProblems, filesWithSecrets } from './guards';
 
 const token = (role: string) => ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(JSON.stringify({ iss: 'supabase', role })).toString('base64url'), 'signature-signature'].join('.');
 
@@ -61,4 +61,21 @@ test('other providers\u2019 secret keys are caught, and browser keys meant to be
   const leaked = ['rk_live_' + 'a'.repeat(20), 'glpat-' + 'b'.repeat(20), 'npm_' + 'c'.repeat(36), 'GOCSPX-' + 'd'.repeat(28), 'https://hooks.slack.com/services/T0000000/B0000000/' + 'e'.repeat(24), '123456789:AA' + 'f'.repeat(33)];
   for (const value of leaked) assert.deepEqual(filesWithSecrets({ 'a.js': `const k = '${value}';` }), ['a.js'], value);
   assert.deepEqual(filesWithSecrets({ 'a.js': `const k = 'AIza${'g'.repeat(35)}'; const p = 'pk_live_${'h'.repeat(24)}';` }), []);
+});
+
+test('an import of a file that is not there is found where the project cannot run in the browser', () => {
+  const found = (files: Record<string, string>, base = {}, outline = '') => missingImports(files, base, outline);
+  assert.deepEqual(found({ 'src/a.ts': "import { b } from './lib/b';\nexport * from '../shared/c.js';" }), [
+    'src/a.ts imports ./lib/b, which was never written. Write it, or change the import.', 'src/a.ts imports ../shared/c.js, which was never written. Write it, or change the import.']);
+  // There under another ending, as a folder, or among the files of the repository that were not opened.
+  assert.deepEqual(found({ 'src/a.ts': "import './lib/b';\nimport x from './c.js';\nconst d = require('./d');\nawait import('./e');", 'src/lib/b/index.tsx': '', 'src/c.ts': '', 'src/d.json': '' }, {}, '- src/e.ts\n  export const e\n- src/f.ts'), []);
+  // Packages, pictures, styles, aliases, what a tool writes later, and words in a comment are no mistake.
+  assert.deepEqual(found({ 'app/a.tsx': "import React from 'react';\nimport './a.css';\nimport i from './i.svg?url';\nimport z from '@/z';\nimport t from './+types/root';\nimport p from '../generated/client';\n// import q from './q';" }), []);
+  // Deleted while another file still uses it, also when that file was not touched; what was already missing is left alone.
+  const base = { 'src/a.ts': "import './b';\nimport './old';", 'src/b.ts': '' };
+  assert.deepEqual(found({ 'src/a.ts': base['src/a.ts'] }, base), ['src/a.ts imports ./b, which was deleted. Put it back, or change the import.']);
+  assert.deepEqual(found({ 'src/a.ts': base['src/a.ts'] + '\n', 'src/b.ts': '' }, base), []);
+  // An outline that may be cut short proves nothing.
+  assert.deepEqual(found({ 'a.ts': "import './b';" }, {}, '- x\n'.repeat(20_000)), []);
+  assert.deepEqual(found({ 'pkg/main.py': 'from .models import User\nfrom ..core.db import connect\nfrom . import helpers', 'core/db/__init__.py': '' }), ['pkg/main.py imports .models, which was never written. Write it, or change the import.']);
 });

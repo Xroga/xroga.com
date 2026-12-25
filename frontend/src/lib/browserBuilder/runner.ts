@@ -6,7 +6,7 @@ import { stopOnServerWhenAborted } from './stopOnServer';
 import { announce } from '../work/leases';
 import { pullMerge, switchMerge } from './gitSync';
 import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
-import { dataWarnings, staticProblems } from './guards';
+import { dataWarnings, missingImports, staticProblems } from './guards';
 import { projectKind } from './programs';
 import { runPlan, runWords } from './runPlan';
 import { createBuildRecorder, timedSteps } from './buildRecorder';
@@ -102,7 +102,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           if (branch) { ran.failures = [...ran.failures, ...branch.failures]; ran.checked = [...ran.checked, ...branch.checked]; ran.unchecked = [...ran.unchecked, ...branch.unchecked]; }
           const warnings = dataWarnings(files, latest.base);
           if (warnings.length) ran.unchecked = [...warnings, ...ran.unchecked];
-          const found = staticProblems(files, latest.base);
+          // Only a run shows an import of a file that is not there; what cannot run is read for it.
+          const found = [...(projectKind(files) === 'other' ? missingImports(files, latest.base, latest.repo?.outline) : []), ...staticProblems(files, latest.base)];
           return found.length ? { ...ran, failures: [...found, ...ran.failures] } : ran;
         },
         save: async (next) => saveSession(storage(), mine, next),

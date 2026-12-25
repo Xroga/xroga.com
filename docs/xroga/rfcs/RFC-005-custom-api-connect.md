@@ -143,4 +143,24 @@ and is refused when it holds money words. What a change gives back may not hold 
 - After connecting, one harmless read tells whether the key is refused (401). It never blocks saving.
 - The client id and secret are sent as a header, then in the form, then as JSON, each only after the one before was refused. The token is found under its usual names, also inside another field.
 - Client credentials tokens are now kept in memory for as long as the service says, so the gap "fetched per call" above is closed.
-- Not covered: requests that must be signed, a user name and password exchanged for a token, sign-in in the browser. Rollback: `XROGA_CUSTOM_API` off, as before.
+- Signed requests, a user name and password exchanged for a token, and sign-in in the browser: see the next section. Rollback: `XROGA_CUSTOM_API` off, as before.
+
+## More ways of signing in, XML, and a mailbox, 2026-12-25
+
+Migration `20261225090000_custom_api_sign_in.sql`: seven more values of `auth_style`, and the columns `needs_sign_in` and `sign_in_revision`. Additive. Apply it before the code that uses it.
+
+- `password`: a user name and password are traded for a token at the address the person gave. `jwt`: a signed statement, sent as it is or traded for a token; a key file can be pasted whole.
+  `aws`, `oauth1`, `signature`: every request is signed; the last one by a recipe the person copies from the manual of the API. A recipe is text with fixed places, never code.
+- `browser`: OAuth 2 with PKCE. The addresses come from the description of the API or from what the service publishes (RFC 8414, 9728); where the service allows it Xroga registers itself (RFC 7591).
+  The state is good once, for its owner, for 15 minutes. Tokens are sealed; of two renewals at the same moment one is kept (`sign_in_revision`).
+  When the API is removed, Xroga forgets the tokens first and then tells the service (RFC 7009), for at most 5 seconds; the removal never depends on it.
+- XML answers become data, and XML bodies are written as the description says.
+- `mailbox`: not a web API. IMAP and SMTP through `imapflow`, `nodemailer` and `postal-mime`. The person gives an address and a password; the servers are found from the domain or typed.
+  - Encryption with a checked certificate is required on every connection, also after STARTTLS. The address is looked up once and must be public. Only the ports 993, 143, 465, 587 and 2525.
+  - The password goes only to servers under the name of the mail domain, of the provider that receives its mail (its registrable domain, by the public suffix list), or that the person typed.
+  - Actions: search, read, list folders, save a draft, mark, move, delete, send. Sending and deleting are of the class "asks". Deleting moves to the trash; nothing is erased. Reading does not mark as read.
+  - The path is the one of every own API: owner lookup, plan, approval, count, egress receipt (naming the sending server for a send), permit, and only then the key.
+  - An unclear end of a send is told as unclear, never tried again by itself.
+- Going back to code from before: these rows stay sealed. That code does not know the new styles, attaches no key to a request and gets an error; the person cannot use the row until the newer code is back.
+
+Not covered: attachments in mails that are sent, Microsoft mailboxes (Microsoft takes no passwords; Outlook is a connected app), file uploads in own APIs. No real account of any service was used in the checks.
