@@ -35,7 +35,7 @@ const MEDIA_TEXT = /\.(cube|srt|vtt|ass|ssa)$/i;
 
 export function isChatAttachment(file: Pick<File, 'type' | 'name'>): boolean {
   return file.type.startsWith('image/') || file.type === 'application/pdf' || file.type.startsWith('text/')
-    || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|log|csv|tsv|json|jsonl|ndjson|docx|xlsx|pptx|epub|od[tps]|rtf)$/i.test(file.name)
+    || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|log|csv|tsv|json|jsonl|ndjson|docx|xlsx|pptx|epub|od[tps]|rtf|ofx|qfx|qif|sta|mt940)$/i.test(file.name)
     || isZip(file) || SOURCE_FILE.test(file.name) || MODEL_FILE.test(file.name) || OTHER_MODEL.test(file.name) || MEDIA_TEXT.test(file.name);
 }
 
