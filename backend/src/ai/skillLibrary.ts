@@ -56,6 +56,27 @@ export async function readSkill(place: string, get: typeof fetch = fetch, most =
   } catch { return ''; }
 }
 
+const FILLER = new Set('skill skills always never use using work with from this that when whenever make making every time please hamesha istemal karo karna wala wali usa siempre toujours immer'.split(' '));
+const subject = (text: string) => (text.toLowerCase().match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? []).filter((word) => !FILLER.has(word) && word !== 'the' && word !== 'for' && word !== 'and');
+/**
+ * A person's favourite skill is an ordinary saved note ("use the skill frontend-design for landing pages"). It comes along
+ * when the request is about what the note names. A note that names nothing but the skill holds for every build, not every
+ * chat answer. What the message itself names always wins, and one saved skill at most is read.
+ */
+export function savedSkill(request: string, notes: string, building = false): string {
+  if (!notes || skillsAsked(request).length) return request;
+  const asked = subject(request);
+  const near = (word: string) => asked.some((other) => other === word || (word.length > 4 && other.length > 4 && other.slice(0, 5) === word.slice(0, 5)));
+  const ranked = notes.split('\n').filter((line) => line.startsWith('- ') && skillsAsked(line).length).map((line) => {
+    const about = subject(line.replace(NAMED, ' ').replace(/(?:https:\/\/)?(?:www\.)?github\.com\/\S+/gi, ' '));
+    const met = new Set(about.filter(near)).size;
+    return { line, fit: met || (!about.length && building ? 0.5 : 0) };
+  }).filter((one) => one.fit).sort((a, b) => b.fit - a.fit);
+  return ranked[0] ? skillNamed(ranked[0].line) : request;
+}
+/** Only the first skill of a note, as a short text that names it. */
+const skillNamed = (line: string) => { const [owner, name, ...folder] = skillsAsked(line)[0]!.split('/'); return `skill https://github.com/${owner}/${name}${folder.length ? `/tree/HEAD/${folder.join('/')}` : ''}`; };
+
 /** What a message asks to work by, ready for the instructions. Nothing is fetched when no skill is named. */
 export async function askedSkillNotes(text: string, get: typeof fetch = fetch): Promise<string> {
   const places = skillsAsked(text);

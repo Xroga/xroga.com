@@ -53,7 +53,7 @@ import { turnId } from '../ai/turnRelay.js';
 import { readOpenSource } from '../ai/openSource.js';
 import { withoutHiddenText } from '../ai/hiddenText.js';
 import { withoutCredentialLines } from '../ai/safeContext.js';
-import { askedSkillNotes } from '../ai/skillLibrary.js';
+import { askedSkillNotes, savedSkill } from '../ai/skillLibrary.js';
 import { readPackageDocs } from '../ai/packageDocs.js';
 import { isApiLine, readApiSpecs } from '../ai/apiSpecs.js';
 import { isDatabaseLine, readDatabase } from '../ai/databaseLook.js';
@@ -252,7 +252,9 @@ router.post('/step', (req, res, next) => {
     await assertCanUseModel(context.userId, modelId);
     // The person's saved notes are read beside the pages and files, so they add no wait.
     // A published skill the person names is read at the same time too.
-    const [given, skill, remembered] = await Promise.all([seenBy(body.data, signal, context), body.data.step === 'plan' || body.data.step === 'write' ? askedSkillNotes(body.data.request) : '', body.data.step === 'plan' || body.data.step === 'write' ? loadMemoryBlock(context, 'builder', body.data.request) : '']);
+    const request = body.data.request;
+    const notes = body.data.step === 'plan' || body.data.step === 'write' ? loadMemoryBlock(context, 'builder', request) : Promise.resolve('');
+    const [given, skill, remembered] = await Promise.all([seenBy(body.data, signal, context), body.data.step === 'plan' || body.data.step === 'write' ? notes.then((said) => askedSkillNotes(savedSkill(request, said, true))) : '', notes]);
     const seen = skill ? { ...given, skill } : given;
     const { step: shown, restore, restoreReply } = hidden;
     const messages: ChatMessage[] = builderStepMessages(shown, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
