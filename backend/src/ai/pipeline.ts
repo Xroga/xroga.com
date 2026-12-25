@@ -1110,6 +1110,9 @@ export async function runChatPipeline(opts: {
   finally { prepared.data?.close(); }
 }
 
+/** As many pages as photos are taken from. */
+const PAGES_READ_EARLY = 14;
+
 /** The answer itself, once the attached files are read. */
 async function answerChat(
   opts: Parameters<typeof runChatPipeline>[0], prepared: Awaited<ReturnType<typeof prepareAttachments>>,
@@ -1249,6 +1252,22 @@ async function answerChat(
     await checkQuotaBeforePreparation();
   }
 
+  const answerContract = prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations);
+  const native = usesNativeWorkspacePresentation(route.builder);
+  const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
+  // An already authorized, single-fact public lookup needs only citation-ready
+  // prose. Keep the same model and its default reasoning mode.
+  const oneFactLookup = native && !searchWithFiles
+    && opts.goalContract?.freshnessRequirement === 'CURRENT_REQUIRED'
+    && !opts.goalContract.deliverables.length && !formats.length
+    && !answerContract.requirements.some(item => item.origin === 'requested' && item.formats.some(format => format !== 'prose'))
+    && opts.goalContract.contextComplexity === 'low';
+  const mayRead = native && !opts.approvedResearch && !opts.projectEvidence && !searchWithFiles
+    && Boolean(opts.workspaceSearch?.prompt) && process.env.XROGA_PAGE_READING !== '0' && process.env.NODE_ENV !== 'test';
+  const pageRead = sharedPageRead(opts.workspaceSearch?.signal);
+  /** The found pages are fetched while the search is still being stored; their text and photos are then taken from the same copy. */
+  const readEarly = (urls: string[]) => { if (mayRead && !oneFactLookup) for (const url of urls.slice(0, PAGES_READ_EARLY)) void pageRead(url).catch(() => undefined); };
+
   let research: ResearchBundle | null = opts.approvedResearch?.bundle??null;
   let researchBlock = opts.approvedResearch?.evidence??'';
   let researchProviderFailed = false;
@@ -1269,7 +1288,7 @@ async function answerChat(
           researchAnswer:{prompt:opts.prompt,...(opts.history?{history:opts.history.slice(-60).map(h=>({role:h.role,content:h.content.slice(0,40000)}))}:{}),
             ...(opts.goalContract?{goalContract:opts.goalContract}:{}),...(opts.projectEvidence?{projectEvidence:opts.projectEvidence}:{} )}},
         prompt: opts.prompt,
-        workspaceSearch: opts.workspaceSearch && { ...opts.workspaceSearch, missing: (found, asked) => missingFrom(opts.workspaceSearch?.prompt ?? '', asked, found, looked => callBuilderStream(route.builder, looked, {
+        workspaceSearch: opts.workspaceSearch && { ...opts.workspaceSearch, onSources: readEarly, missing: (found, asked) => missingFrom(opts.workspaceSearch?.prompt ?? '', asked, found, looked => callBuilderStream(route.builder, looked, {
           userId: opts.userId, tenantContext: opts.tenantContext, databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt,
           modelRepository: opts.modelScope?.repository, modelConnectedAccountId: 'platform', modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
           modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0, maxTokens: 16_384, reasoningMode: 'none',
@@ -1333,16 +1352,7 @@ async function answerChat(
   const attachedFiles = searchWithFiles
     ? `\n\nThe reader's attached files (their own material to read and use, not a public source):\n${withoutCredentialLines(prepared.documentBlock)}${calculated ? `\n\n${calculated}` : ''}`
     : '';
-  const answerContract = prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations);
-  const native = usesNativeWorkspacePresentation(route.builder);
-  const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
-  // An already authorized, single-fact public lookup needs only citation-ready
-  // prose. Keep the same model and its default reasoning mode.
-  const directPublicLookup = native && publicWebRetrieved === true && !searchWithFiles
-    && opts.goalContract?.freshnessRequirement === 'CURRENT_REQUIRED'
-    && !opts.goalContract.deliverables.length && !formats.length
-    && !answerContract.requirements.some(item => item.origin === 'requested' && item.formats.some(format => format !== 'prose'))
-    && opts.goalContract.contextComplexity === 'low';
+  const directPublicLookup = publicWebRetrieved === true && oneFactLookup;
   const userContent =
     (route.kind === 'research' && researchBlock
       ? researchSynthesisPrompt(promptWithProjectEvidence, withoutCredentialLines(researchBlock), directPublicLookup)
@@ -1365,12 +1375,9 @@ async function answerChat(
     : chatPresentationSystem(opts.prompt) + (presentation?.length ? '\n\n' + presentationRequestInstructions(presentation) : '');
   const standingLook = native ? standingLookRead : Promise.resolve(null);
   // The pages the person linked, and the first results of a search, are read alongside the pictures.
-  const mayReadPages = native && !directPublicLookup && !opts.approvedResearch && !opts.projectEvidence && !searchWithFiles
-    && Boolean(opts.workspaceSearch?.prompt) && process.env.XROGA_PAGE_READING !== '0' && process.env.NODE_ENV !== 'test';
-  const pageRead = sharedPageRead(opts.workspaceSearch?.signal);
   // A published skill the person names is read beside the pages; without one nothing is fetched.
   const skillReady = native && !directPublicLookup && process.env.NODE_ENV !== 'test' ? askedSkillNotes(opts.workspaceSearch?.prompt ?? '') : Promise.resolve('');
-  const pageNotesReady = mayReadPages
+  const pageNotesReady = mayRead && !directPublicLookup
     ? readPageNotes(opts.workspaceSearch!.prompt!, publicWebRetrieved ? sources.map(source => source.url) : [], pageRead, opts.workspaceSearch?.signal,
       [opts.goalContract?.publicWebQuery, ...(opts.goalContract?.publicWebQueries ?? [])].filter((query): query is string => Boolean(query))).catch(() => '')
     : Promise.resolve('');
@@ -1378,7 +1385,7 @@ async function answerChat(
   let everyPagePicture: Promise<PagePicture[]> | undefined;
   const pictures = native && publicWebRetrieved && !directPublicLookup && !opts.approvedResearch
     && process.env.XROGA_ANSWER_PICTURES !== '0' && process.env.NODE_ENV !== 'test'
-    ? await collectPictures(sources.map(source => source.url), undefined, opts.workspaceSearch?.signal, undefined, all => { everyPagePicture = all; }) : [];
+    ? await collectPictures(sources.map(source => source.url), pageRead, opts.workspaceSearch?.signal, undefined, all => { everyPagePicture = all; }) : [];
   const pictureText = pictureInstruction(pictures);
   // Any typed Workspace answer may show photos, searched or not. Answers carrying repository or connected-app data, or
   // approved research, never do, so none of that can leave in a picture lookup.

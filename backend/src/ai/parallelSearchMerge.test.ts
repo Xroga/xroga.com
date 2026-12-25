@@ -21,3 +21,9 @@ test('merged evidence stays inside the storage bound', () => {
   mergeSearchResults(first, [{ results: [page('b', 'y'.repeat(600)), page('c')] }], 900);
   assert.deepEqual(first.results.map(item => item.url.at(-1)), ['a', 'c']);
 });
+
+test('found pages are told while the private copy is stored, and the results are handed on only after it', async () => {
+  const source = await (await import('node:fs/promises')).readFile(new URL('./black-hole/webIntelligence.ts', import.meta.url), 'utf8');
+  const told = source.indexOf('onSources?.('), stored = source.indexOf('await stored;'), handed = source.indexOf('return {', stored);
+  assert.ok(told > 0 && told < stored && stored < handed);
+});

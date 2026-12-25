@@ -72,6 +72,8 @@ export interface WebIntelligenceResult {
 
 /** Set by the authenticated Workspace route. Only the typed turn can go to Search. */
 export interface WorkspacePublicSearch {
+  /** The found pages, told while the private copy is still being stored, so that they can already be read. */
+  onSources?: (urls: string[]) => void;
   prompt?: string;
   signal?: AbortSignal;
   /** What the first results still lack for this question; asked only for a thorough search. */
@@ -564,6 +566,7 @@ async function gatherWebIntelligence(
   let preferDistinctHosts = false;
   let evidenceExcerptLimit: number | undefined;
   let sourceLimit = 12;
+  let stored: Promise<void> | undefined;
 
   if (input.workspaceSearch) {
     const { prompt, signal } = input.workspaceSearch;
@@ -573,7 +576,7 @@ async function gatherWebIntelligence(
       ? await executeWorkspacePublicSearch({
           context: requireTenantContext(input.dispatchScope?.context),
           userId: input.userId, connectedAccountId: 'platform',
-        }, prompt, decision.sourcePolicy === 'official_only', signal, query, moreQueries, true,
+        }, prompt, decision.sourcePolicy === 'official_only', signal, query, moreQueries, 'handed',
           moreQueries.length >= THOROUGH_SEARCHES || decision.action === 'deep_research' ? input.workspaceSearch.missing : undefined)
       : undefined;
     if (!automatic) {
@@ -581,6 +584,7 @@ async function gatherWebIntelligence(
         injectionAttempts: 0, reason: 'PUBLIC_QUERY_UNVERIFIED' };
     }
     provider = 'parallel';
+    stored = automatic.stored;
     automaticOfficialDomains = automatic.officialDomains.length ? automatic.officialDomains : undefined;
     preferDistinctHosts = automatic.officialLinkCoverage && !automaticOfficialDomains;
     if (automatic.primaryPageContentRequested) evidenceExcerptLimit = DEEPSEEK_PRIMARY_PAGE_EXCERPT;
@@ -719,6 +723,12 @@ async function gatherWebIntelligence(
       includedXSearch:
         provider === 'grok_x',
     };
+
+  if (stored) {
+    // The private copy takes seconds to store. The pages are read meanwhile; nothing goes to the model before it is stored.
+    input.workspaceSearch?.onSources?.(bundle.sources.map(source => source.url));
+    await stored;
+  }
 
   return {
     action: decision.action,
