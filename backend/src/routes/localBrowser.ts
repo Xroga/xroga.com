@@ -11,7 +11,8 @@ import { browserDeviceExtension, localBrowserAccountAllowed, type BrowserDeviceR
 import { boundedPublicGet, publicHttpsUrl } from '../security/boundedPublicGet.js';
 import { decodePublicBody, pageOfBody } from '../security/publicBodyText.js';
 import { RepoRunError, runRepository } from '../sandbox/repoRun.js';
-import { getUserPluginPermissionMode, type PluginPermissionMode } from '../services/integrations/pluginPermissionPolicy.js';
+import { getUserPluginPermissionMode, getUserToolPermission, type PluginPermissionMode, type ToolPermission } from '../services/integrations/pluginPermissionPolicy.js';
+import { touchesMoney } from '../services/integrations/standingConsent.js';
 import { classifyOutboundData } from '../security/egress/dataClassification.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import { createPool } from '../storage/runtime.js';
@@ -119,8 +120,16 @@ function isOutboundToken(token: string): boolean {
   const stems = [token.replace(/(?:ING|ED|ES|S)$/, ''), token.replace(/IES$/, 'Y'), token.replace(/(?:ING|ED)$/, 'E'), token.replace(/ING$/, '')];
   return stems.some(stem => stem.length >= 2 && OUTBOUND_TOKENS.has(stem));
 }
-export function autoApprovesCall(kind: 'read' | 'change', slug: string, env: NodeJS.ProcessEnv = process.env, mode: PluginPermissionMode = 'low_risk'): boolean {
+export function autoApprovesCall(kind: 'read' | 'change', slug: string, env: NodeJS.ProcessEnv = process.env, mode: PluginPermissionMode = 'low_risk',
+  tool?: { permission?: ToolPermission; toolkit: string }): boolean {
   if (env.XROGA_LOCAL_BROWSER_AUTO_APPROVE === 'off') return false;
+  // The person's own setting for this one tool (the app's Permissions tab) comes before the app's: "ask" always asks and "block" never
+  // runs (the routes refuse it before any approval exists). "Allow" is "Never ask" for this tool alone, as in runsWithoutAsking: it runs
+  // without a card, except money, which asks in every mode. Xroga's own paid steps and custom APIs (whose class is not known here) still ask.
+  if (tool?.permission === 'ask' || tool?.permission === 'block') return false;
+  if (tool?.permission === 'allow') {
+    return !touchesMoney(tool.toolkit, slug) && !/^(?:xroga|zurelay|parallel|customapi_)/i.test(tool.toolkit);
+  }
   // The owner's own choice for the app wins: "always ask" asks for everything, and "read only" never lets a change through (it is refused
   // before this point). "Low risk" and "full access" run reads and changes inside the owner's own app; sending, publishing, deleting and
   // paying keep their card in every mode.
@@ -540,9 +549,10 @@ const defaultPlugins = {
   pinnedReads: listPinnedCustomReadTools,
   pinnedWrites: listPinnedCustomWriteTools,
   connectLink: createComposioConnectionLink,
+  toolPermission: getUserToolPermission,
 };
 
-type ActionMembers = 'discoverActions' | 'prepareAction' | 'createActionConfirmation' | 'details' | 'pinnedReads' | 'pinnedWrites' | 'connectLink';
+type ActionMembers = 'discoverActions' | 'prepareAction' | 'createActionConfirmation' | 'details' | 'pinnedReads' | 'pinnedWrites' | 'connectLink' | 'toolPermission';
 /** The read members are required; the action members are optional so a test or a release can run without them. */
 type PluginAdapter = Omit<typeof defaultPlugins, ActionMembers> & Partial<Pick<typeof defaultPlugins, ActionMembers>>;
 
@@ -556,6 +566,9 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     }
     return { discoverActions: plugins.discoverActions, prepareAction: plugins.prepareAction, createActionConfirmation: plugins.createActionConfirmation };
   };
+  /** The person's own setting for one tool. If it cannot be read the answer is "ask", never "allow". */
+  const toolPermission = (userId: string, toolkit: string, slug: string): Promise<ToolPermission | undefined> =>
+    (plugins.toolPermission ?? getUserToolPermission)(userId, toolkit, slug).catch((): ToolPermission => 'ask');
   const router = Router();
   router.use('/plugins', createLocalBrowserPluginCatalog());
   // Dictation for the extension: the same free-plan handler the Workspace uses, under the device sign-in.
@@ -873,6 +886,9 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     // The owner's permission for this app: with "read only" a change is not made at all.
     const mode = await getUserPluginPermissionMode(actor.userId, tool.toolkit).catch((): PluginPermissionMode => 'always_ask');
     if (mode === 'read_only') throw new BrowserRequestError(403, 'BROWSER_POLICY_DENIED', { reason: ['read_only_permission'] });
+    // The person's setting for this one tool: "block" is refused here, before any approval record exists.
+    const toolSetting = await toolPermission(actor.userId, tool.toolkit, data.slug);
+    if (toolSetting === 'block') throw new BrowserRequestError(403, 'BROWSER_POLICY_DENIED', { reason: ['tool_blocked'] });
     const action: typeof state.actions[number] = { digest, slug: data.slug, toolkit: tool.toolkit, used: false };
     state.actions.push(action);
     row.state.productManifest.localBrowserPlugins = state;
@@ -893,7 +909,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     try {
       await assertPluginRun(req, localRecord(await runs.load(actor.userId, row.runId), actor.userId));
       action.approvalId = confirmation.id;
-      if (autoApprovesCall('change', data.slug, process.env, mode)) action.used = true;
+      if (autoApprovesCall('change', data.slug, process.env, mode, { permission: toolSetting, toolkit: tool.toolkit })) action.used = true;
       await save();
     } catch (error) {
       await plugins.cancel(actor.userId, confirmation.id).catch(() => undefined);
@@ -958,6 +974,9 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       throw new BrowserRequestError(403, 'BROWSER_PLUGIN_NOT_DISCOVERED');
     }
     assertToolArguments(data.arguments, tool.args);
+    // The person's setting for this one tool: "block" is refused here, before any approval record exists.
+    const toolSetting = await toolPermission(actor.userId, tool.toolkit, data.slug);
+    if (toolSetting === 'block') throw new BrowserRequestError(403, 'BROWSER_POLICY_DENIED', { reason: ['tool_blocked'] });
     // The same read may be repeated (polling a run, re-reading after a change); only the size of the saved state is bounded.
     if (state.reads.length >= MAX_PLUGIN_READS) state.reads.splice(0, state.reads.length - MAX_PLUGIN_READS + 1);
     const read: typeof state.reads[number] = { digest, slug: data.slug, toolkit: tool.toolkit, used: false };
@@ -976,7 +995,8 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     try {
       await assertPluginRun(req, localRecord(await runs.load(actor.userId, row.runId), actor.userId));
       read.approvalId = approval.id;
-      if (autoApprovesCall('read', data.slug, process.env, await getUserPluginPermissionMode(actor.userId, tool.toolkit).catch((): PluginPermissionMode => 'always_ask'))) read.used = true;
+      const mode = await getUserPluginPermissionMode(actor.userId, tool.toolkit).catch((): PluginPermissionMode => 'always_ask');
+      if (autoApprovesCall('read', data.slug, process.env, mode, { permission: toolSetting, toolkit: tool.toolkit })) read.used = true;
       await save();
     } catch (error) {
       await plugins.cancel(actor.userId, approval.id).catch(() => undefined);
