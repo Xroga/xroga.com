@@ -24,6 +24,10 @@ export const FLOW = String.raw`
  * shares a limit between all runs of this server, and the higher first goes first. flow: 'other', with: ({ out }) => input runs another
  * flow as a step. by: (item) => item.id names each item's work after the item and not after its place in the list.
  * flows.add(name, flow) adds one later. Runs keep to the flow of their name, so a changed flow gets a new name: 'mails@2'.
+ * Trying a flow out: start(name, input, { stopBefore: ['pay'] }) or ['*'] holds a run before those steps (step status "held"); flows.go(id)
+ * lets it go on, flows.go(id, 'pay') only that one. { given: { price: 5 } } uses a sample result in place of running a step.
+ * flows.tryStep(name, step, { input, out, item }) runs one step alone and saves nothing: { result, ms } or { problem }. It really runs, so a
+ * step that pays or sends does so. compareFlowRuns(before, after) says at which step two runs part and what changed there.
  * An error with status 4xx or retry: false is a clear refusal; any other error of such a step leaves it unknown too. Never put a password or a key in an input or a result: both are stored.
  */
 function flowText(value) {
@@ -85,6 +89,30 @@ function flowFailure(error, now) {
   var wait = named === undefined || named === null || named === '' ? NaN : isNaN(Number(named)) ? Date.parse(named) - now : Number(named) * 1000;
   var passing = e.retry !== undefined ? !!e.retry : status ? status === 408 || status === 425 || status === 429 || status >= 500 : !(e instanceof TypeError && !/fetch|network|load failed/i.test(e.message)) && !(e instanceof ReferenceError) && !(e instanceof SyntaxError);
   return { again: passing, status: status, wait: wait > 0 ? wait : 0, message: String(e.message || error).slice(0, 500) };
+}
+
+/** Two runs of one flow, step by step: { same, first, input, steps: [{ step, was, now, changes: [{ at, was, now }] }] } with only what differs. */
+function compareFlowRuns(before, after) {
+  var differ = function (was, now) {
+    var found = [], look = function (a, b, at) {
+      if (found.length >= 50 || flowText(a) === flowText(b)) return;
+      var both = a && b && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b);
+      if (!both) { found.push({ at: at || 'all', was: a, now: b }); return; }
+      Array.from(new Set(Object.keys(a).concat(Object.keys(b)))).forEach(function (key) { look(a[key], b[key], at ? at + '.' + key : key); });
+    };
+    look(was, now, '');
+    return found;
+  };
+  var place = function (name) { return Math.min((before.steps[name] || {}).order || Infinity, (after.steps[name] || {}).order || Infinity); };
+  var names = Array.from(new Set(Object.keys(before.steps).concat(Object.keys(after.steps))));
+  var at = names.reduce(function (all, name, index) { all[name] = index; return all; }, {});
+  names.sort(function (a, b) { var x = place(a), y = place(b); return x === y ? at[a] - at[b] : x - y; });
+  var steps = names.map(function (name) {
+    var a = before.steps[name] || {}, b = after.steps[name] || {};
+    return { step: name, was: a.status || 'not there', now: b.status || 'not there', error: b.error, changes: differ(a.out, b.out) };
+  }).filter(function (one) { return one.was !== one.now || one.changes.length; });
+  var input = differ(before.input, after.input);
+  return { same: !steps.length && !input.length && before.status === after.status, first: steps.length ? steps[0].step : null, input: input, steps: steps };
 }
 
 function createFlows(options) {
@@ -259,7 +287,7 @@ function createFlows(options) {
     var run = work.run, steps = defined(run), wrong = false;
     run.status = 'undoing';
     await write(work);
-    var names = Object.keys(steps).filter(function (name) { var at = run.steps[name]; return at && (steps[name].undo || at.child) && (at.status === 'done' || at.items); });
+    var names = Object.keys(steps).filter(function (name) { var at = run.steps[name]; return at && !at.given && (steps[name].undo || at.child) && (at.status === 'done' || at.items); });
     names.sort(function (a, b) { return (run.steps[b].order || run.count || 0) - (run.steps[a].order || run.count || 0); });
     for (var i = 0; i < names.length; i++) {
       var name = names[i], at = run.steps[name], parts = at.items ? at.items.slice().reverse() : [at];
@@ -349,7 +377,7 @@ function createFlows(options) {
       changed = false;
       Object.keys(steps).forEach(function (name) {
         var at = run.steps[name] = run.steps[name] || { status: 'pending' }, step = steps[name];
-        if (work.busy[name] || OVER[at.status] || at.status === 'waiting') return;
+        if (work.busy[name] || OVER[at.status] || at.status === 'waiting' || at.status === 'held') return;
         var before = (step.after || []).map(function (other) { return { name: other, status: (run.steps[other] || {}).status, optional: steps[other].optional }; });
         var bad = before.filter(function (b) { return (b.status === 'failed' && !b.optional) || b.status === 'blocked' || b.status === 'unknown' || b.status === 'cancelled'; })[0];
         if (bad) { at.status = 'blocked'; at.error = 'It is after "' + bad.name + '", which ' + (bad.status === 'failed' ? 'failed' : 'did not finish'); changed = true; return; }
@@ -361,6 +389,7 @@ function createFlows(options) {
           var go; try { go = step.when(context(work, name)); } catch (error) { at.status = 'failed'; at.error = flowFailure(error, now()).message; changed = true; return; }
           if (!go) { at.status = 'skipped'; changed = true; return; }
         }
+        if (run.stops && !at.let && (run.stops.indexOf('*') >= 0 || run.stops.indexOf(name) >= 0)) { at.status = 'held'; changed = true; return; }
         work.busy[name] = true;
         perform(work, name).then(function () { delete work.busy[name]; if (work.lost || work.stop.signal.aborted) return; move(work); }).catch(function (error) { work.fail(error); });
       });
@@ -368,7 +397,7 @@ function createFlows(options) {
     var states = Object.keys(steps).map(function (name) { return run.steps[name].status; });
     var is = function (state) { return states.indexOf(state) >= 0; };
     var idle = !Object.keys(work.busy).length;
-    run.status = !idle ? 'running' : is('waiting') ? 'waiting' : is('unknown') ? 'unknown' : Object.keys(steps).some(function (name) { var s = run.steps[name].status; return s === 'blocked' || (s === 'failed' && !steps[name].optional); }) ? 'failed' : 'done';
+    run.status = !idle ? 'running' : is('waiting') || is('held') ? 'waiting' : is('unknown') ? 'unknown' : Object.keys(steps).some(function (name) { var s = run.steps[name].status; return s === 'blocked' || (s === 'failed' && !steps[name].optional); }) ? 'failed' : 'done';
     if (idle) run.result = results(run);
     if (idle && run.status === 'failed' && flows[run.flow].undoOnFail) { unwind(work).catch(function (error) { work.fail(error); }); return; }
     write(work).then(function () {
@@ -420,6 +449,9 @@ function createFlows(options) {
       var id = (more && more.id) || flow + '-' + Math.random().toString(36).slice(2) + now().toString(36), asked = flowText(input);
       var run = { id: id, flow: flow, input: JSON.parse(asked), asked: asked, status: 'running', steps: {}, version: 0, started: now() };
       if (more && more.parent) run.parent = more.parent;
+      var known = function (name) { if (!flows[flow].steps[name]) throw new Error('The flow "' + flow + '" has no step "' + name + '"'); };
+      if (more && more.stopBefore) { more.stopBefore.forEach(function (name) { if (name !== '*') known(name); }); run.stops = more.stopBefore; }
+      Object.keys((more && more.given) || {}).forEach(function (name) { known(name); run.count = (run.count || 0) + 1; run.steps[name] = { status: 'done', given: true, order: run.count, out: JSON.parse(flowText(more.given[name])) }; });
       var work = await claim(run);
       if (!work || work.run !== run) {
         var there = work ? work.run : await store.load(id);
@@ -427,6 +459,31 @@ function createFlows(options) {
         return live[id] && !(more && more.wait === false) ? finish(live[id]) : there;
       }
       return more && more.wait === false ? api.get(id) : finish(work);
+    },
+    /** Lets a run that was held before a step go on, up to the next step it is held before. false when nothing is held. */
+    go: async function (id, name) {
+      var loose = function (run) { var any = false; Object.keys(run.steps).forEach(function (one) { var at = run.steps[one]; if (at.status === 'held' && (!name || one === name)) { at.status = 'pending'; at.let = true; any = true; } }); return any; };
+      var work = live[id];
+      if (work) { if (!loose(work.run)) return false; move(work); return finish(work); }
+      var run = await store.load(id);
+      if (!run || !loose(run)) return false;
+      work = await claim(run, function (target) { target.status = 'running'; });
+      return work ? finish(work) : false;
+    },
+    /** One step alone, with sample data, to see what it does. Nothing is saved. */
+    tryStep: async function (flow, name, more) {
+      var step = flows[flow] && flows[flow].steps[name];
+      if (!step) throw new Error('The flow "' + flow + '" has no step "' + name + '"');
+      var stop = new AbortController(), given = Object.assign({ input: null, out: {}, key: 'try:' + Math.random().toString(36).slice(2), signal: stop.signal, run: 'try', index: 0, round: 1, tries: 1 }, more), from = now(), timer;
+      try {
+        if (step.wait) return { asks: await step.wait(given), ms: now() - from };
+        if (step.flow) return { flow: step.flow, input: step.with ? await step.with(given) : given.input, ms: now() - from };
+        if (step.each && given.item === undefined) return { items: await step.each(given), ms: now() - from };
+        var got = await Promise.race([Promise.resolve(step.run(given)), new Promise(function (_, fail) { if (step.timeoutMs) timer = setTimeout(function () { stop.abort(); fail(new Error('It took longer than ' + step.timeoutMs + ' ms')); }, step.timeoutMs); })]);
+        var fine = step.expect ? await step.expect(Object.assign({}, given, { result: got })) : true, seen = { result: got === undefined ? null : got, ms: now() - from };
+        if (fine !== true) seen.problem = typeof fine === 'string' && fine ? fine : 'The result did not pass its check';
+        return seen;
+      } catch (error) { return { problem: flowFailure(error, now()).message, ms: now() - from }; } finally { clearTimeout(timer); }
     },
     /** Answers a step that waits. Each token is good once, for the question as it was asked. */
     answer: async function (id, name, value, token) {
@@ -499,4 +556,4 @@ function createFlows(options) {
   return api;
 }
 `;
-export const FLOW_NAMES = ['createFlows', 'memoryFlowStore', 'browserFlowStore', 'sqlFlowStore'] as const;
+export const FLOW_NAMES = ['createFlows', 'compareFlowRuns', 'memoryFlowStore', 'browserFlowStore', 'sqlFlowStore'] as const;
