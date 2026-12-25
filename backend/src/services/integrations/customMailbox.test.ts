@@ -91,13 +91,14 @@ function smtp(socket: Socket) {
 }
 
 let servers: Server[] = [], imapPort = 0, smtpPort = 0;
+const tried: string[] = [];
 const answering = new Set(['imap.firm.example:993', 'smtp.firm.example:465']);
 const network: MailNetwork = {
   plain: true,
   reach: async ({ port }) => ({ host: '127.0.0.1', port: port === 993 || port === 143 ? imapPort : smtpPort }),
-  mx: async domain => (domain === 'gone.example' ? ['gone-example.mail.protection.outlook.com'] : domain === 'hosted.example' ? ['aspmx.l.google.com'] : []),
+  mx: async domain => (domain === 'gone.example' ? ['gone-example.mail.protection.outlook.com'] : domain === 'hosted.example' ? ['aspmx.l.google.com'] : domain === 'amt.example' ? ['mx.gv.at'] : domain === 'kanzlei.example' ? ['mx1.post.firma.gv.at'] : []),
   srv: async name => (name === '_imaps._tcp.said.example' ? [{ host: 'box.other.example', port: 993 }] : []),
-  answers: async ({ host, port }) => answering.has(`${host}:${port}`),
+  answers: async ({ host, port }) => tried.push(host) && answering.has(`${host}:${port}`),
 };
 before(async () => {
   servers = [createServer(imap), createServer(smtp)];
@@ -120,7 +121,16 @@ test('the mail servers are found from the address, and what cannot be found is a
   assert.deepEqual((await findMailServers('a@hosted.example')).imap, { host: 'imap.gmail.com', port: 993 });
   assert.deepEqual((await findMailServers('a@nowhere.example', { imap: 'imaps://imap.firm.example', smtp: 'smtp.firm.example:465' })).imap, box.imap);
   await assert.rejects(findMailServers('a@nowhere.example'), /could not find the server that reads mail for nowhere\.example/);
+  // The password never goes to a name that anybody could register under a public ending such as gv.at.
+  tried.length = 0;
+  await assert.rejects(findMailServers('a@amt.example'), /could not find/);
+  assert.ok(tried.includes('mx.gv.at') && !tried.includes('imap.gv.at') && !tried.includes('mail.gv.at'));
+  answering.add('imap.firma.gv.at:993').add('smtp.firma.gv.at:465');
+  assert.equal((await findMailServers('a@kanzlei.example')).imap.host, 'imap.firma.gv.at');
+  assert.ok(!tried.includes('imap.gv.at'));
   await assert.rejects(findMailServers('a@gone.example'), /Connect Outlook under Plugins/);
+  answering.add('imap.outlook.com:993');
+  await assert.rejects(findMailServers('a@outlook.com'), /Connect Outlook under Plugins/);
   for (const imap of ['imap.firm.example:22', '127.0.0.1', 'localhost', 'a b.example']) await assert.rejects(findMailServers('a@firm.example', { imap }), /Write the mail server like this/, imap);
   await assert.rejects(findMailServers('not an address'), /full email address/);
 });

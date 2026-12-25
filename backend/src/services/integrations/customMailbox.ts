@@ -13,6 +13,7 @@ import { ImapFlow, type FetchMessageObject, type SearchObject } from 'imapflow';
 import { createTransport } from 'nodemailer';
 import MailComposer from 'nodemailer/lib/mail-composer';
 import PostalMime from 'postal-mime';
+import { getDomain } from 'tldts';
 import { readableText } from '../../ai/pageText.js';
 import { admitPublicTarget } from '../../security/egress/urlPolicy.js';
 import type { CustomApiConsent, CustomApiOperation, CustomApiParameter } from './customApi.js';
@@ -104,7 +105,8 @@ function typedServer(value: string | undefined, ports: readonly number[]): MailS
 const ELSEWHERE: Array<[RegExp, string, string]> = [
   [/(?:^|\.)google(?:mail)?\.com$/, 'imap.gmail.com', 'smtp.gmail.com'], [/(?:^|\.)yahoodns\.net$/, 'imap.mail.yahoo.com', 'smtp.mail.yahoo.com'], [/(?:^|\.)icloud\.com$/, 'imap.mail.me.com', 'smtp.mail.me.com'],
 ];
-const parent = (host: string) => { const parts = host.toLowerCase().replace(/\.$/, '').split('.'); return parts.slice(/^(?:com?|net|org|ac|gov|edu)$/.test(parts.at(-2) ?? '') && parts.at(-1)!.length === 2 ? -3 : -2).join('.'); };
+/** The domain someone registered, by the public list of domain endings: "mx.firm.gv.at" belongs to firm.gv.at, and nobody is asked under gv.at itself. */
+const registered = (host: string) => getDomain(host.replace(/\.$/, ''), { allowPrivateDomains: true })?.toLowerCase();
 
 /** The servers of an address: as typed, as the domain publishes them (RFC 6186), or under the names providers use. The password goes nowhere yet. */
 export async function findMailServers(address: string, typed: { imap?: string; smtp?: string } = {}): Promise<{ imap: MailServer; smtp: MailServer }> {
@@ -114,8 +116,9 @@ export async function findMailServers(address: string, typed: { imap?: string; s
   const quiet = <T>(work: Promise<T[]>) => Promise.race([work.catch(() => [] as T[]), new Promise<T[]>(resolve => { setTimeout(() => resolve([]), LOOK_MS).unref(); })]);
   const [mx, imapsHere, submissionsHere, submissionHere] = imap && smtp ? [[], [], [], []]
     : await Promise.all([quiet(network.mx(domain)), quiet(network.srv(`_imaps._tcp.${domain}`)), quiet(network.srv(`_submissions._tcp.${domain}`)), quiet(network.srv(`_submission._tcp.${domain}`))]);
-  if (!imap && mx.some(one => /(?:^|\.)(?:outlook|office365)\.com$/i.test(one))) throw new MailboxProblem('This mailbox is at Microsoft, which no longer lets other programs in with a password. Connect Outlook under Plugins instead.');
-  const homes = [domain, ...(mx[0] && parent(mx[0]) !== domain ? [parent(mx[0])] : [])], known = ELSEWHERE.find(([name]) => mx.some(one => name.test(one.toLowerCase().replace(/\.$/, ''))));
+  const atMicrosoft = (hosts: readonly string[]) => { if (hosts.some(one => /(?:^|\.)(?:outlook\.com|office365\.com|mx\.microsoft)\.?$/i.test(one))) throw new MailboxProblem('This mailbox is at Microsoft, which no longer lets other programs in with a password. Connect Outlook under Plugins instead.'); };
+  if (!imap) atMicrosoft(mx);
+  const provider = mx[0] ? registered(mx[0]) : undefined, homes = [domain, ...(provider && provider !== domain ? [provider] : [])], known = ELSEWHERE.find(([name]) => mx.some(one => name.test(one.toLowerCase().replace(/\.$/, ''))));
   const places = (typedOne: MailServer | undefined, published: MailServer[], names: string[], ports: number[]) => (typedOne ? (typedOne.port ? [typedOne] : ports.map(port => ({ host: typedOne.host, port })))
     : [...published.filter(one => HOST.test(one.host) && ports.includes(one.port)), ...[...new Set(names)].flatMap(host => ports.map(port => ({ host, port })))]);
   const first = async (all: MailServer[]) => {
@@ -126,6 +129,7 @@ export async function findMailServers(address: string, typed: { imap?: string; s
     first(places(imap, imapsHere, [...(known ? [known[1]] : []), ...homes.flatMap(home => [`imap.${home}`, `mail.${home}`]), ...mx.slice(0, 1).map(one => one.toLowerCase().replace(/\.$/, ''))], [993, 143])),
     first(places(smtp, [...submissionsHere, ...submissionHere], [...(known ? [known[2]] : []), ...homes.flatMap(home => [`smtp.${home}`, `mail.${home}`]), ...(imap ? [imap.host] : []), ...mx.slice(0, 1).map(one => one.toLowerCase().replace(/\.$/, ''))], [465, 587])),
   ]);
+  if (reads) atMicrosoft([reads.host]);
   if (!reads || !sends) throw new MailboxProblem(`Xroga could not find the ${reads ? 'server that sends' : 'server that reads'} mail for ${domain}. Open "More details" and enter its name, as the mail provider's help page gives it.`);
   return { imap: reads, smtp: sends };
 }
@@ -142,13 +146,15 @@ async function withMailbox<T>(box: Mailbox, work: (client: ImapFlow) => Promise<
   // A connection that breaks also fails the command that waits for it; without a listener it would end the process.
   client.on('error', () => undefined);
   const late = setTimeout(() => client.close(), CALL_MS);
+  let open = false;
   try {
     await client.connect();
+    open = true;
     return await work(client);
   } catch (error) {
     if (error instanceof MailboxProblem) throw error;
     if ((error as { authenticationFailed?: boolean }).authenticationFailed) throw new MailboxProblem(REFUSED);
-    throw new MailboxProblem('The mail server did not do this.', false, said(error));
+    throw open ? new MailboxProblem('The mail server did not do this.', false, said(error)) : new MailboxProblem('Xroga could not connect safely to the mail server.', true, said(error));
   } finally { clearTimeout(late); client.close(); }
 }
 
