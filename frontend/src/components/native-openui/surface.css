@@ -84,15 +84,18 @@
 .xroga-native-openui .iui-title-md { font-size: 1.25rem; }
 .xroga-native-openui .iui-title-lg { font-size: clamp(1.5rem, 1.18rem + 1.2vw, 1.875rem); }
 .xroga-native-openui .iui-col:has(> .iui-title):not(.iui-flow) {
-  row-gap: 0;
+  /* The gap itself, not a margin on "* + *": behind :has() such a rule has the browser restyle the whole page at every added word. */
+  --xv-col-gap: min(var(--iui-column-gap, var(--iui-space-group)), var(--iui-space-section));
+  row-gap: var(--xv-col-gap);
 }
-.xroga-native-openui .iui-col:has(> .iui-title):not(.iui-flow) > * + * {
-  margin-block-start: min(var(--iui-column-gap, var(--iui-space-group)), var(--iui-space-section));
-}
+.xroga-native-openui .iui-col:has(> .iui-title):not(.iui-flow) > .native-answer-section + .native-answer-section { margin-block-start: 0; }
 .xroga-native-openui .iui-col:has(> .iui-title):not(.iui-flow) > * + .iui-title {
-  margin-block-start: var(--iui-space-section);
+  margin-block-start: calc(var(--iui-space-section) - var(--xv-col-gap));
 }
-.xroga-native-openui .iui-col:has(> .iui-title) > .iui-title + :is(.iui-text, .iui-caption, .iui-markdown, .iui-table-scroll) {
+.xroga-native-openui .iui-col:not(.iui-flow) > .iui-title + :is(.iui-text, .iui-caption, .iui-markdown, .iui-table-scroll) {
+  margin-block-start: calc(.45rem - var(--xv-col-gap));
+}
+.xroga-native-openui .iui-col.iui-flow > .iui-title + :is(.iui-text, .iui-caption, .iui-markdown, .iui-table-scroll) {
   margin-block-start: .45rem;
 }
 .xroga-native-openui .iui-markdown > * + .iui-md-h {
@@ -279,10 +282,10 @@
   .xroga-native-openui .iui-markdown > .iui-table-scroll > .iui-table:not(:has(> thead > tr > :nth-child(4))) th {
     white-space: normal;
   }
-  .xroga-native-openui .iui-markdown > .iui-table-scroll > .iui-table:has(> thead > tr > :nth-child(2):last-child) tr > :first-child {
+  .xroga-native-openui .iui-markdown > .iui-table-scroll > .iui-table:has(> thead > tr > :nth-child(2):last-child) tr > :is(th, td):first-child {
     min-inline-size: 5.5rem;
   }
-  .xroga-native-openui .iui-table:has(> thead > tr > th:nth-child(4)) tr > :first-child { min-inline-size: 6rem; }
+  .xroga-native-openui .iui-table:has(> thead > tr > th:nth-child(4)) tr > :is(th, td):first-child { min-inline-size: 6rem; }
   .native-diagram .react-flow__controls-button { min-width: 28px; min-height: 28px; }
 }
 @media (pointer: coarse) {

@@ -2493,9 +2493,9 @@ function Invoke-Work([string]$op, $a) {
     }
     'read' {
       $path = Resolve-Safe $a.path
-      # The bytes of a PDF or picture, for work on it in the page. "from" counts bytes here.
+      # The bytes of a PDF, picture or 3D model, for work on it in the page. "from" counts bytes here.
       if ($a.base64) {
-        if ($path -notmatch '\.(pdf|png|jpe?g|webp)$') { throw 'Only PDFs and pictures are read as bytes.' }
+        if ($path -notmatch '\.(pdf|png|jpe?g|webp|glb|gltf|fbx|dae|stl|obj|ply|3mf)$') { throw 'Only PDFs, pictures and 3D models are read as bytes.' }
         $stream = [IO.File]::Open($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
         try {
           $at = [Math]::Min([long]$a.from, $stream.Length); $null = $stream.Seek($at, [IO.SeekOrigin]::Begin)

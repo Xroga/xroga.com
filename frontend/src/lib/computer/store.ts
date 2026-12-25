@@ -1,4 +1,5 @@
 /** The connection to the reader's computer. Tasks on it run inside the ordinary Workspace chat. Only this browser holds the pairing key. */
+import { lineBroke } from '../chatRunControl';
 import { apiFetch, API_URL } from '@/lib/api';
 import { computersTool, describeDevices, devices, overInternet, runOn, type DeviceDeps } from './devices';
 import { announce } from '../work/leases';
@@ -8,7 +9,7 @@ import { learnedHints, rememberRun } from './learned';
 import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
 import { stayAwake } from './awake';
 import { journal } from './history';
-import { beginGoal, dropTask, holdNotes, interruptedTask, stoppedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining, type Notes } from './checkpoint';
+import { beginGoal, claimCarryOn, dropTask, holdNotes, interruptedTask, stoppedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining, type Notes } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
 import { sketchPicture } from './sketch';
 import { describeAttached, saveAttached, type Attached } from './attached';
@@ -270,7 +271,7 @@ export const computer = {
   async interrupted(): Promise<string | undefined> {
     const request = interruptedTask();
     if (!request || !navigator.locks) return undefined;
-    return navigator.locks.request(TASK_LOCK, { ifAvailable: true }, async lock => (lock ? request : undefined));
+    return navigator.locks.request(TASK_LOCK, { ifAvailable: true }, async lock => (lock && claimCarryOn() ? request : undefined));
   },
   /**
    * Carries out one message on the computer, reporting each step. Gives null when the ordinary Workspace should answer
@@ -402,10 +403,12 @@ export const computer = {
       // Stop only stops: the steps are kept for "continue", and it does not start again by itself.
       if (signal.aborted) { pauseTask(notes); throw error; }
       // A lost connection is not an ending: the task carries on by itself once it is back.
-      if (!(error instanceof TypeError) && navigator.onLine !== false) pauseTask(notes);
+      const broke = lineBroke(error);
+      if (!broke) pauseTask(notes);
       if (!steps.length) return null;
       const done = steps.slice(-8).map(step => `- ${step}`).join('\n');
-      return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}\n\nSay "continue" and Xroga will pick up from here.`;
+      if (broke) return `{=Waiting for the connection yellow}\n\nThe connection was lost. The task goes on by itself as soon as it is back.\n\nLast steps tried:\n${done}`;
+      return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}`;
     } finally {
       if (keepMode) clearInterval(keepMode);
       void log.flush();

@@ -92,6 +92,23 @@ export function interruptedTask(at: Notes = open): string | undefined {
   const task = readTask(at);
   return task?.live && task.turns?.length ? task.request : undefined;
 }
+/** What Xroga itself sends to go on with a task that was cut off. Shown as a short line, not as words of the person. */
+export const CARRY_ON = 'Continue where you stopped';
+/**
+ * Whether this page may carry on the cut-off task now. Asked by every open tab, so the first one takes it. A task that was cut off
+ * again after getting further is taken up at once; one that got no further is tried again later each time, up to five minutes apart.
+ */
+export function claimCarryOn(now = Date.now(), at: Notes = open): boolean {
+  const task = readTask(at);
+  if (!at.kept || !task?.live) return false;
+  const key = `${at.kept.key}:carry`, mark = `${task.runId ?? ''}:${task.live}`;
+  let last: { mark?: string; tries?: number; at?: number } = {};
+  try { last = JSON.parse(at.kept.store.getItem(key) ?? '{}') as typeof last; } catch { /* an unreadable note counts as none */ }
+  const tries = last.mark === mark ? last.tries ?? 1 : 0;
+  if (tries && now - (last.at ?? 0) < Math.min(15_000 * 2 ** (tries - 1), 300_000)) return false;
+  try { at.kept.store.setItem(key, JSON.stringify({ mark, tries: tries + 1, at: now })); } catch { return false; }
+  return true;
+}
 /** Given a request, only that task's steps are removed: another conversation's unfinished one stays. */
 export function dropTask(request?: string, at: Notes = open): void {
   try {

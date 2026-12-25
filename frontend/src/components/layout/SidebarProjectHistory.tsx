@@ -30,6 +30,7 @@ import toast from 'react-hot-toast';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import {
   loadTerminalHistory,
+  TERMINAL_HISTORY_KEY,
   type TerminalHistoryEntry,
   type TerminalHistoryStatus,
 } from '@/lib/terminalHistory';
@@ -53,7 +54,7 @@ import {
   migrateLocalSessionsToCloud,
   onCloudTerminalsChanged,
 } from '@/lib/cloudTerminalSessions';
-import { loadRepoSessionsIndex } from '@/lib/repoSessionsIndex';
+import { loadRepoSessionsIndex, REPO_SESSIONS_KEY } from '@/lib/repoSessionsIndex';
 import type { CloudTerminalSessionSummary } from '@/lib/api';
 import { formatCompactAgo } from '@/lib/safeDates';
 import { cn } from '@/lib/utils';
@@ -338,7 +339,8 @@ export function SidebarProjectHistory({ expanded }: { expanded: boolean }) {
   sessionIdRef.current = sessionId;
   promptRef.current = prompt;
 
-  const refreshLocal = useCallback((readOnly?: unknown) => {
+  /** `onlyRead`: another tab saved something. It is shown, never answered with a save. */
+  const refreshLocal = useCallback((onlyRead = false) => {
     if (isGuest) {
       setEntries([]);
       setAllHistory([]);
@@ -352,7 +354,7 @@ export function SidebarProjectHistory({ expanded }: { expanded: boolean }) {
     const selected = getSelectedRepoContext();
     setSelectedContextKey(selected?.repo?.includes('/') ? projectContextKey(selected) : null);
     // Stamp live chat as #1/#2 under the selected repo (fixes "chat but still 0 terminals")
-    if (readOnly !== true && messagesRef.current.length > 0 && sessionIdRef.current) {
+    if (!onlyRead && messagesRef.current.length > 0 && sessionIdRef.current) {
       ensureLiveTerminalUnderSelectedRepo({
         sessionId: sessionIdRef.current,
         messages: messagesRef.current,
@@ -365,7 +367,7 @@ export function SidebarProjectHistory({ expanded }: { expanded: boolean }) {
     const historyById=new Map(localHistory.map(e=>[e.id,e]));
     const verifiedIdsForHistory=new Set([...verifiedCloudRef.current.map(c=>c.id),...verifiedSidebarChatsRef.current.map(c=>c.id),...verifiedPinnedRef.current.map(c=>c.id)]);
     setAllHistory(localHistory.filter(e=>e.id&&e.messageCount>0&&verifiedIdsForHistory.has(e.id)));
-    const synced = syncRepoTerminalSessions(readOnly === true);
+    const synced = syncRepoTerminalSessions(onlyRead);
     // The legacy local history store has no owner ID. It must not be trusted
     // as a history source after account switches; only authenticated cloud IDs
     // are eligible to appear in the account sidebar.

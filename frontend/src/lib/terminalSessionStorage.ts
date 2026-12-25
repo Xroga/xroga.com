@@ -22,9 +22,9 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-/** Full terminal session — survives localStorage quota and message stripping. */
-export async function saveTerminalSessionToIndexedDB(entry: TerminalHistoryEntry): Promise<void> {
-  if (typeof window === 'undefined' || !entry.id) return;
+/** Full terminal session — survives localStorage quota and message stripping. Says whether it is really stored. */
+export async function saveTerminalSessionToIndexedDB(entry: TerminalHistoryEntry): Promise<boolean> {
+  if (typeof window === 'undefined' || !entry.id) return false;
   try {
     const db = await openDb();
     const payload: TerminalHistoryEntry = {
@@ -38,8 +38,10 @@ export async function saveTerminalSessionToIndexedDB(entry: TerminalHistoryEntry
       tx.objectStore(STORE).put(payload);
     });
     db.close();
+    return true;
   } catch (err) {
     console.warn('[terminalSessionStorage] save failed:', (err as Error).message);
+    return false;
   }
 }
 

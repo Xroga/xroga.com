@@ -161,3 +161,35 @@ test('a waiting request survives a reload, and stopping it leaves the first buil
   await one;
   assert.equal(other.view('a').session?.status, 'done');
 });
+
+test('a build whose connection broke goes on by itself, with nobody pressing or writing anything', async () => {
+  const store = memory();
+  let writes = 0;
+  const runner = createRunner(() => store, async () => ({ ...(await deps()), write: async () => { writes += 1; if (writes === 1) throw new TypeError('Failed to fetch'); return { 'index.html': '<h1>Hello</h1>' }; } }));
+  runner.setOwner('one');
+  const done = new Promise<void>((ready) => { runner.subscribe(() => { if (runner.view('a').session?.status === 'done') ready(); }); });
+  await runner.start('a', 'a page');
+  assert.equal(runner.view('a').running, false);
+  assert.match(runner.view('a').problem ?? '', /goes on by itself/);
+  assert.equal(runner.anyRunning(), true, 'Stop stays within reach while it waits');
+  // Kept alive here, because the wait itself never holds a process open.
+  const alive = setInterval(() => undefined, 1_000);
+  await done;
+  clearInterval(alive);
+  assert.equal(writes, 2);
+});
+
+test('Stop ends the wait for a lost connection, and a fault in the page is not tried for ever', async () => {
+  const failing = (message: string) => createRunner(() => store, async () => ({ ...(await deps()), write: async () => { throw new TypeError(message); } }));
+  const store = memory();
+  const offline = failing('Failed to fetch');
+  offline.setOwner('one');
+  await offline.start('a', 'a page');
+  offline.stop('a');
+  assert.equal(offline.anyRunning(), false);
+  assert.equal(offline.view('a').problem, undefined);
+  const broken = failing('x is undefined');
+  broken.setOwner('two');
+  await broken.start('b', 'a page');
+  assert.equal(broken.anyRunning(), false);
+});

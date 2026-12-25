@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import * as PDFLib from 'pdf-lib';
 import * as engine from '../papers/engine';
 import { runPaperRequest } from '../papers/make';
+import { MODEL_FILE } from '../model3d/kinds';
 import { pdfTool } from './pdf';
 
 const reader = import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -49,8 +50,8 @@ test('a wrong request, a missing file and an older helper are said in words, and
 
 const python = ['python3', 'python'].find(name => spawnSync(name, ['-c', 'print(1)'], { encoding: 'utf8' }).stdout?.trim() === '1');
 const helper = (name: string) => fileURLToPath(new URL(`../../../public/connect/${name}`, import.meta.url));
-test('both helpers give the bytes of a PDF whole over the edge of a piece, and refuse other files', { skip: process.platform !== 'win32' || !python }, () => {
-  const root = mkdtempSync(join(tmpdir(), 'xroga-pdf-')), path = join(root, 'big.pdf'), bytes = Buffer.alloc(3 * 1024 * 1024 + 777, 7); bytes.write('%PDF'); bytes[bytes.length - 1] = 200;
+for (const name of ['big.pdf', 'big.FBX']) test(`both helpers give the bytes of ${name} whole over the edge of a piece, and refuse other files`, { skip: process.platform !== 'win32' || !python }, () => {
+  const root = mkdtempSync(join(tmpdir(), 'xroga-pdf-')), path = join(root, name), bytes = Buffer.alloc(3 * 1024 * 1024 + 777, 7); bytes.write('%PDF'); bytes[bytes.length - 1] = 200;
   writeFileSync(path, bytes); writeFileSync(join(root, 'note.txt'), 'x');
   try {
     const source = readFileSync(helper('windows.ps1'), 'utf8').replace(/\r\n/g, '\n'), from = source.indexOf("    'read' {\n") + 13, block = source.slice(from, source.indexOf('      # Read piece by piece', from));
@@ -68,7 +69,7 @@ $no=try{ $null=Read-It @{path='${join(root, 'note.txt')}';base64=$true}; 'read' 
     const unix = spawnSync(python!, ['-I', '-c', `
 import base64, os, re, sys, textwrap
 src = open(sys.argv[1], encoding='utf-8').read()
-i = src.index("        # The bytes of a PDF or picture"); block = textwrap.dedent(src[i:src.index("        with open(path, encoding='utf-8-sig'", i)])
+i = src.index("        # The bytes of a PDF, picture or 3D model"); block = textwrap.dedent(src[i:src.index("        with open(path, encoding='utf-8-sig'", i)])
 ns = {}; exec("def f(a, path):\\n    start = int(a.get('from') or 0)\\n" + textwrap.indent(block, '    '), {'base64': base64, 'os': os, 're': re}, ns)
 one = ns['f']({'base64': True}, sys.argv[2]); two = ns['f']({'base64': True, 'from': one['next']}, sys.argv[2]); whole = base64.b64decode(one['base64']) + base64.b64decode(two['base64'])
 try: ns['f']({'base64': True}, sys.argv[3]); no = 'read'
@@ -77,4 +78,16 @@ print(one['more'], two['more'], len(whole), whole[0], whole[-1], no)
 `, helper('unix.py'), path, join(root, 'note.txt')], { encoding: 'utf8', timeout: 60_000 });
     assert.equal(unix.stdout.trim(), `True False ${bytes.length} 37 200 refused`, unix.stderr);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('both helpers hand over every kind of file the 3D work in the page reads', () => {
+  const lists = [/\$path -notmatch '\\\.\(([^)]+)\)\$'\) \{ throw 'Only PDFs/, /re\.search\(r'\(\?i\)\\\.\(([^)]+)\)\$', path\):\n\s+raise ValueError\('Only PDFs/];
+  ['windows.ps1', 'unix.py'].forEach((file, i) => {
+    const kinds = lists[i]!.exec(readFileSync(helper(file), 'utf8').replace(/\r\n/g, '\n'))?.[1];
+    assert.ok(kinds, file);
+    for (const kind of ['glb', 'gltf', 'stl', 'obj', 'ply', '3mf', 'fbx', 'dae']) {
+      assert.ok(MODEL_FILE.test(`a.${kind}`), kind);
+      assert.match(kind, new RegExp(`^(?:${kinds})$`), `${file}: ${kind}`);
+    }
+  });
 });

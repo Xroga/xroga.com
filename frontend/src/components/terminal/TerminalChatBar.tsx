@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { builds } from '@/lib/browserBuilder/runner';
 import { isAudioFile, isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
 import { pastedTextFile } from '@/lib/pastedText';
@@ -77,6 +78,7 @@ function renameFile(file: File, newName: string) {
 }
 
 export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
+  const router = useRouter();
   const browserOperator = useWorkspaceBrowserOperator();
   const [browserPrompted, setBrowserPrompted] = useState(false);
   const workspaceIdentity = useWorkspaceIdentity();
@@ -573,7 +575,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     if (key === 'files' || key === 'tool-files') { setDraft(prefix); draftRef.current = prefix; requestFilePicker(); return; }
     if (key === 'plugins' || key === 'tool-apps') { setDraft(prefix); draftRef.current = prefix; setIntegrationsOpen(true); return; }
     if (key.startsWith('skill-')) { setDraft(prefix); draftRef.current = prefix; useComposerToolsStore.getState().toggleSkill(key.slice(6)); window.requestAnimationFrame(() => textareaRef.current?.focus()); return; }
-    if (key === 'usage') { window.location.assign('/dashboard#plan-usage'); return; }
+    if (key === 'usage') { router.push('/dashboard#plan-usage'); return; }
     let insertion = '';
     if (key === 'project') {
       const selected = getSelectedRepoContext();

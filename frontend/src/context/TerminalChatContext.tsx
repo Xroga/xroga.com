@@ -91,6 +91,7 @@ import { computer } from '@/lib/computer/store';
 import { computerWorkNote, stoppedWork } from '@/lib/computer/chatNote';
 import { setCheckpointOwner } from '@/lib/computer/checkpoint';
 import { KeptWork, stopKeptWork, withReply, workIn } from '@/lib/computer/keptWork';
+import { CARRY_ON } from '@/lib/computer/checkpoint';
 import { setFilesOwner } from '@/lib/computer/files';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
 import { useWorkspaceAuthGate } from '@/components/workspace/WorkspaceAuthGate';
@@ -690,6 +691,15 @@ interface TerminalChatContextValue {
 
 const TerminalChatContext = createContext<TerminalChatContextValue | null>(null);
 
+/** Messages still waiting their turn in a chat whose page was left. */
+const waitingPrompts = new Map<string, QueuedPrompt[]>();
+const takeWaitingPrompts = (sessionId: string): QueuedPrompt[] => { const kept = waitingPrompts.get(sessionId) ?? []; waitingPrompts.delete(sessionId); return kept; };
+/** The saved conversation, with the reply that is being worked on right now in its place. */
+function withGoingOn(saved: ChatMessage[], sessionId: string | undefined): ChatMessage[] {
+  const work = sessionId ? workIn(sessionId) : undefined;
+  return work ? withReply<ChatMessage>(saved, { id: work.assistantId, role: 'assistant', content: work.text, createdAt: work.startedAt, replyState: 'running' }) : saved;
+}
+
 export function TerminalChatProvider({
   children,
   projectId: projectIdProp,
@@ -907,6 +917,9 @@ const submittedRequestLimit =
     start?.();
     leaveRun(abortRef.current);
   }, []);
+  /** Opening another section (Plugins, Library, the plan) ends this component, not the work: see the effect that uses it. */
+  const leavePageRef = useRef<() => void>(() => undefined);
+  const backOnPageRef = useRef<(sessionId: string) => void>(() => undefined);
   const activeRunIdRef = useRef<string | null>(null);
   const autoRanRef = useRef(false);
   const submitRef = useRef<
@@ -919,6 +932,9 @@ const submittedRequestLimit =
   ) => Promise<void>
 >(async () => {});
   const queueRef = useRef<QueuedPrompt[]>([]);
+  const processNextRef = useRef<() => void>(() => undefined);
+  /** Messages came back with the page and no work here will call the next one when it ends. */
+  const queueCameBackRef = useRef(false);
   /** The files of the latest message that had any, kept in memory only. */
   const lastAttachedRef = useRef<{ sessionId: string; at: number; files: ChatAttachment[] } | null>(null);
   const lastTurnRef = useRef<{ userMessageId: string; assistantId: string; text: string } | null>(null);
@@ -1196,7 +1212,7 @@ const stopRequestedRunIdRef =
     void loadWorkspaceSessionHydrated()
       .then((session) => {
         if (cancelled) return;
-        let adoptedStored = false;
+        const adoptedStored = !buildChatRef.current.length && Boolean(session?.messages?.length);
         if (session?.messages?.length) {
           void restoreProjectWorkspaceFromMessages(
             session.messages,
@@ -1207,16 +1223,16 @@ const stopRequestedRunIdRef =
         setMessages((current) => {
           if (current.length > 0) return current;
           if (session?.messages?.length) {
-            adoptedStored = true;
             if (threadHasCompletedWebsite(session.messages)) {
               completedWebsiteBuildRef.current = true;
             }
-            return session.messages;
+            return withGoingOn(session.messages, session.sessionId);
           }
           return current;
         });
         if (adoptedStored && session?.sessionId) {
           setSessionId(session.sessionId);
+          backOnPageRef.current(session.sessionId);
         }
         setPrompt((current) => (current?.trim() ? current : session?.prompt || ''));
         persistReadyRef.current = true;
@@ -1388,7 +1404,7 @@ const stopRequestedRunIdRef =
         setSessionRestoring(false);
         return;
       }
-      setMessages(session.messages);
+      setMessages(withGoingOn(session.messages, session.sessionId));
       void restoreProjectWorkspaceFromMessages(session.messages, session.githubRepoName);
       if (threadHasCompletedWebsite(session.messages)) {
         completedWebsiteBuildRef.current = true;
@@ -1418,8 +1434,46 @@ const stopRequestedRunIdRef =
       event: pushTerminalEvent,
       thought: workOnThought,
       content: content => setMessages((current) => current.map((message) => message.id === work.assistantId ? { ...message, content, agent: 'Xroga AI' } : message)),
+      ended: stopped => {
+        if (stopped) stopThinking(); else finishThinking();
+        dispatchTerminalRun({ type: 'stream-closed' });
+        abortRef.current = null;
+        interruptRef.current = false;
+        setLightLoading(false);
+        setAnimatingId(null);
+        setTimeout(() => processNextRef.current(), 50);
+      },
+      settled: (reply, conversation) => {
+        setMessages((current) => withReply(current, reply));
+        saveWorkspaceSession({ prompt: latestPromptRef.current, messages: conversation, sessionId });
+      },
     }, controller.signal);
-  }, [pushTerminalEvent, startTerminalRun, workOnThought]);
+  }, [finishThinking, pushTerminalEvent, startTerminalRun, stopThinking, workOnThought]);
+  backOnPageRef.current = (sessionId) => {
+    showKeptWork(sessionId);
+    const waiting = takeWaitingPrompts(sessionId);
+    if (!waiting.length) return;
+    setPromptQueue((queue) => [...waiting, ...queue]);
+    queueCameBackRef.current = !workIn(sessionId);
+  };
+  leavePageRef.current = () => {
+    if (incognito || isGuest || !messages.length) { leaveCurrentRun(); return; }
+    // Saved now: the timed save has not run yet for what happened in the last moment.
+    saveWorkspaceSession({ prompt: latestPromptRef.current, messages, sessionId: sessionIdRef.current });
+    if (queueRef.current.length) waitingPrompts.set(sessionIdRef.current, queueRef.current);
+    leaveCurrentRun();
+  };
+  const leftSession = useRef('');
+  useEffect(() => {
+    // React runs an effect twice while developing: what was let go is then taken back.
+    if (leftSession.current) { sessionIdRef.current = leftSession.current; leftSession.current = ''; backOnPageRef.current(sessionIdRef.current); }
+    return () => {
+      leavePageRef.current();
+      leftSession.current = sessionIdRef.current;
+      // This component no longer shows any chat, so nothing it still runs may write into one.
+      sessionIdRef.current = '';
+    };
+  }, []);
 
   const restoreTerminalSession = useCallback(
     async (opts: {
@@ -1528,7 +1582,7 @@ const stopRequestedRunIdRef =
         absent = said && !said.running ? absent + 1 : 0;
         if (stopped || absent < 2) return;
         setMessages((current) => current.map((message) => message.id === waitingReplyId && !message.content?.trim()
-          ? { ...message, replyState: 'failed', replyError: 'the connection to it ended. Write “continue” to go on from here.' } : message));
+          ? { ...message, replyState: 'failed', replyError: 'the connection to it ended. Send the message again to get it.' } : message));
         return;
       }
       setMessages((current) => current.map((message) => message.id === waitingReplyId && !message.content?.trim()
@@ -1541,6 +1595,32 @@ const stopRequestedRunIdRef =
     now();
     return () => { stopped = true; window.clearInterval(timer); window.removeEventListener('online', now); };
   }, [incognito, waitingReplyId, workspaceIdentity.status, workspaceIdentity.userId]);
+
+  useEffect(() => {
+    if (!queueCameBackRef.current || waitingReplyId || !promptQueue.length) return;
+    queueCameBackRef.current = false;
+    const timer = setTimeout(() => processNextRef.current(), 50);
+    return () => clearTimeout(timer);
+  }, [promptQueue.length, waitingReplyId]);
+
+  // When a build settles, its own words go into its message, so the chat explains it on any device. No files are kept. It is looked
+  // up from the message, because the page that started the build may have been left since.
+  const buildsWithoutNote = messages.filter((message) => !message.buildNote).flatMap((message) => buildIdsIn([message])).join(' ');
+  useEffect(() => {
+    if (!buildsWithoutNote) return;
+    const look = () => {
+      for (const id of buildsWithoutNote.split(' ')) {
+        const { session, running } = builds.view(id);
+        if (!session || running || !(FINISHED_BUILD as readonly string[]).includes(session.status)) continue;
+        const text = buildSummary(session);
+        if (!text) continue;
+        registerBuildNote(id, text);
+        setMessages((current) => current.map((message) => (!message.buildNote && buildIdsIn([message])[0] === id ? { ...message, buildNote: { id, text } } : message)));
+      }
+    };
+    look();
+    return builds.subscribe(look);
+  }, [buildsWithoutNote]);
 
   const loadIsolatedThread = useCallback(
     (thread: ChatMessage[], threadPrompt: string, jumpMessageId?: string) => {
@@ -3145,18 +3225,10 @@ const stopRequestedRunIdRef =
           // The end of work whose chat was left: the reply goes into the saved conversation, and on screen if it is open again.
           const settleKept = (reply: string | null, stopped: boolean) => {
             work.end();
-            const here = work.shown && sessionIdRef.current === originatingSessionId;
+            const here = work.shown;
             const summary = summarizeSteps(kinds);
             if (reply !== null && summary) row('completed', summary, 'computer-summary');
-            if (here) {
-              if (stopped) stopThinking(); else finishThinking();
-              dispatchTerminalRun({ type: 'stream-closed' });
-              abortRef.current = null;
-              interruptRef.current = false;
-              setLightLoading(false);
-              setAnimatingId(null);
-              setTimeout(processNextInQueue, 50);
-            }
+            work.ended(stopped);
             const words = [built, reply ?? (stopped ? STOPPED_REPLY : ''), ...cards].filter(Boolean).join('\n\n');
             if (!words || activityOwner.current !== workspaceIdentity.userId) return;
             const kept = loadTerminalHistory().find((entry) => entry.id === originatingSessionId)?.messages;
@@ -3167,10 +3239,8 @@ const stopRequestedRunIdRef =
             const done: ChatMessage = { id: assistantId, role: 'assistant', content: words, agent: 'Xroga AI', createdAt: work.startedAt, replyState: undefined, ...(stopped ? { stopped: true } : {}), executionActivity: coalesceActivity(rows) };
             const messagesNow = withReply(saved, done);
             saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: originatingSessionId, prompt: displayPrompt, messages: messagesNow, flushSidebar: true });
-            if (here) {
-              setMessages((current) => withReply(current, done));
-              saveWorkspaceSession({ prompt: latestPromptRef.current, messages: messagesNow, sessionId: originatingSessionId });
-            } else if (!stopped) toast.success(`Finished: ${displayPrompt.replace(/\s+/g, ' ').slice(0, 80)}`);
+            if (here) work.settled(done, messagesNow);
+            else if (!stopped) toast.success(`Finished: ${displayPrompt.replace(/\s+/g, ' ').slice(0, 80)}`);
             refreshTokenUsage();
           };
           // A video travels as its frames; the file itself is still in this page, for a program on the computer to use.
@@ -3408,16 +3478,6 @@ const startBrowserBuild = () => {
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));
-  // When the build settles, its own words go into this message so the chat explains it on any device. No files are kept.
-  const stopWatching = builds.subscribe(() => {
-    const now = builds.view(buildId);
-    if (!now.session || now.running || !(FINISHED_BUILD as readonly string[]).includes(now.session.status)) return;
-    stopWatching();
-    const text = buildSummary(now.session);
-    if (!text) return;
-    registerBuildNote(buildId, text);
-    setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, buildNote: { id: buildId, text } } : message));
-  });
 };
 if (explicitResume || semanticSoftwareExecution) startBrowserBuild();
 
@@ -5332,32 +5392,28 @@ if (!replaced) setTimeout(processNextInQueue, 50);
   );
 
   submitRef.current = submit;
+  processNextRef.current = processNextInQueue;
 
   // Work cut off by a reload, a restart or a lost connection carries on by itself once the computer answers again.
-  const carriedOn = useRef('');
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const look = () => {
-      clearTimeout(timer);
-      if (!computer.state().connected && !browserOperatorReady()) return;
+      if (timer || (!computer.state().connected && !browserOperatorReady())) return;
       // A moment for the chat to be back on screen first.
-      timer = setTimeout(() => void computer.interrupted().then(request => {
+      timer = setTimeout(() => {
         timer = undefined;
-        const mark = `${liveSessionId}:${request}`;
-        if (!request || carriedOn.current === mark || !navigator.onLine) return;
-        carriedOn.current = mark;
-        // Said briefly and shown as what it is, instead of sending the whole original message a second time. The steps already done are
-        // kept with the saved task, and the model is given the original request with them.
-        void submitRef.current('Continue where you stopped');
-      }), 2_500);
+        if (abortRef.current || !navigator.onLine) return;
+        // Which tab takes it, and how soon it is tried again, is settled there (claimCarryOn). The steps already done are kept
+        // with the saved task, and the model is given the original request with them.
+        void computer.interrupted().then(request => { if (request && !abortRef.current) void submitRef.current(CARRY_ON); });
+      }, 2_500);
     };
-    const back = () => { carriedOn.current = ''; look(); };
     look();
     const stop = computer.subscribe(look);
-    window.addEventListener('online', back);
-    // The browser extension can connect a while after the page, without the computer changing.
-    const again = setInterval(() => { if (browserOperatorReady() && !timer) look(); }, 5_000);
-    return () => { clearTimeout(timer); clearInterval(again); stop(); window.removeEventListener('online', back); };
+    window.addEventListener('online', look);
+    // A line that breaks for a second tells nobody, and the browser extension can connect a while after the page.
+    const again = setInterval(look, 5_000);
+    return () => { clearTimeout(timer); clearInterval(again); stop(); window.removeEventListener('online', look); };
   }, [liveSessionId]);
 
   useEffect(() => {

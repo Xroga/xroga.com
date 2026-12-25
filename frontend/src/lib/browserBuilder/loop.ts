@@ -3,6 +3,7 @@
  * running of the site and the saving are given to it, so each can be the reader's browser or the server as the design
  * requires.
  */
+import { lineBroke } from '../chatRunControl';
 import { applyModelPlan, isModelStep, noteRepair, requestTitle } from './planNotes';
 import { withHelpers } from './helpers';
 import { withModels } from '../model3d/modelModule';
@@ -625,6 +626,8 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     }
   } catch (error) {
     if (stopped()) { await keep({ status: 'cancelled' }); return session; }
+    // A broken line is no ending and nothing for the person to answer: the build keeps its place, and the page goes on with it later.
+    if (lineBroke(error)) throw error;
     // A refused or failed step keeps everything made so far; the reader decides whether to go on.
     const reason = error instanceof Error ? error.message : 'A step failed.';
     const resumeAt = session.status;

@@ -1,5 +1,6 @@
 'use client';
 
+import { CARRY_ON, interruptedTask } from '@/lib/computer/checkpoint';
 import { unfinishedReplyText } from '@/lib/chatRunControl';
 import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useTerminalChat } from '@/context/TerminalChatContext';
@@ -558,7 +559,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                                       if (savedState) return savedState;
                                       if (!(codeBuildActive || heavyBuildActive)) {
                                         return msg.executionActivity?.some((row) => row.id.includes('computer-step'))
-                                          ? 'This task stopped before it finished, because the page was closed or reloaded. The steps above are what ran. Say "continue" and I will pick up from there.'
+                                          ? interruptedTask() ? 'This task was cut off when the page closed. It goes on by itself from here as soon as your computer answers.' : 'This task was cut off when the page closed. The steps above are what ran.'
                                           : 'This turn ended without an AI response.';
                                       }
                                       // Keep update recovery copy separate from greenfield build recovery.
@@ -615,7 +616,9 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                   searchHit === msg.id && 'ring-1 ring-[#006aff]/40 rounded-lg'
                 )}
               >
-                {msg.role !== 'system' ? (
+                {msg.role === 'user' && msg.content === CARRY_ON ? (
+                  <p className="w-full py-0.5 text-center text-xs text-[var(--muted)]">Went on by itself after it was cut off</p>
+                ) : msg.role !== 'system' ? (
                   <ConversationTurnV2 role={msg.role} content={msg.content}
                     message={msg}
                     attachedFiles={msg.attachedFiles}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { connectionLost, serverStillWriting, withoutDrafts, hasUnfinishedAssistant, keepFinishedReplies, leaveRun, replyStillRunning, stopRun, unfinishedReplyText } from './chatRunControl';
+import { connectionLost, lineBroke, serverStillWriting, withoutDrafts, hasUnfinishedAssistant, keepFinishedReplies, leaveRun, replyStillRunning, stopRun, unfinishedReplyText } from './chatRunControl';
 
 test('leaving a chat never cancels the answer on the server', () => {
   const cancelled: string[] = [];
@@ -70,4 +70,11 @@ test('half-written words are never saved as the reply', () => {
   assert.equal(saved[0]!.content, 'done');
   assert.equal(saved[1]!.content, '');
   assert.equal(saved[1]!.draft, undefined);
+});
+
+test('only a broken line is tried again by itself, never a fault in the page', () => {
+  assert.equal(lineBroke(new TypeError('Failed to fetch')), true);
+  assert.equal(lineBroke(new TypeError('NetworkError when attempting to fetch resource.')), true);
+  assert.equal(lineBroke(new TypeError("Cannot read properties of undefined (reading 'x')")), false);
+  assert.equal(lineBroke(new DOMException('Stopped', 'AbortError')), false);
 });

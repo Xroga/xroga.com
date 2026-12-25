@@ -79,3 +79,15 @@ test('work of a chat that was left writes in the notes of that chat', () => {
   assert.deepEqual([checkpoint().goal, checkpoint().done], ['make the robot', ['arm built']]);
   setCheckpointOwner('', store);
 });
+
+test('the ending is told to the screen that shows the work now, not to the one that started it', () => {
+  const told: string[] = [];
+  const named = (name: string) => ({ ...screen(), ended: (stopped: boolean) => void told.push(`${name} ended ${stopped}`), settled: (reply: { content: string }) => void told.push(`${name} got ${reply.content}`) });
+  const chat = new AbortController(), work = new KeptWork('chat-9', 'a', chat.signal, named('Workspace'));
+  leaveRun(chat);
+  work.show(named('Plugins'), new AbortController().signal);
+  work.ended(false);
+  work.settled({ id: 'a', role: 'assistant', content: 'done', createdAt: 1 }, []);
+  assert.deepEqual(told, ['Plugins ended false', 'Plugins got done']);
+  work.end();
+});
