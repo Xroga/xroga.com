@@ -122,8 +122,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 82);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 82);
+  assert.equal(COMPUTER_SKILLS.length, 86);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 86);
 });
 
 test('a running server is used, and nothing of the person is ended for room', () => {
@@ -174,7 +174,7 @@ test('every tool the model may call has a real handler in the Windows helper and
   const windows = helper('windows.ps1'), unix = helper('unix.py');
   const missing: string[] = [];
   for (const tool of COMPUTER_TOOLS) {
-    if (tool === 'build' || tool === 'save_build' || tool === 'save_attached' || tool === 'browser' || tool === 'app' || tool === 'github' || tool === 'transfer' || tool === 'computers') continue; // these run in the browser (transfer and computers use the helper's run and write); save_build uses the helper's write and unzip
+    if (tool === 'build' || tool === 'save_build' || tool === 'save_attached' || tool === 'browser' || tool === 'app' || tool === 'github' || tool === 'skill' || tool === 'pdf' || tool === 'transfer' || tool === 'computers') continue; // these run in the browser (transfer and computers use the helper's run and write, pdf its read and write); save_build uses the helper's write and unzip
     if (!new RegExp(`'${tool}'`).test(windows)) missing.push(`windows:${tool}`);
     if (!new RegExp(`['"]${tool}['"]`).test(unix) && !['ocr', 'displays', 'selfcheck', 'registry', 'record', 'input', 'look'].includes(tool)) missing.push(`unix:${tool}`);
   }

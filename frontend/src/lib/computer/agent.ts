@@ -172,6 +172,8 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'displays') return 'Look at the attached screens';
   if (name === 'selfcheck') return 'Check what this computer can do';
   if (name === 'browser') return `Hand to the browser: ${String(args.task ?? '').slice(0, 400)}${typeof args.url === 'string' ? ` (${args.url.slice(0, 200)})` : ''}`;
+  if (name === 'skill') return `Look up a published method${args.find ? `: ${String(args.find)}` : ''}`;
+  if (name === 'pdf') return `Make new files from ${Object.values(args.files && typeof args.files === 'object' ? args.files : {}).map(String).join(', ') || 'a PDF'}`;
   if (name === 'github') return `Prepare ${String(args.from ?? 'the project')} for your GitHub`;
   if (name === 'app') return `Use your apps: ${String(args.task ?? '').slice(0, 400)}`;
   if (name === 'build') return `Build: ${String(args.task ?? '').slice(0, 400)}`;

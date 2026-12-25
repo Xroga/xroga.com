@@ -2163,6 +2163,16 @@ def work(op, a):
     if op == 'read':
         path = safe(a.get('path'))
         start = int(a.get('from') or 0)
+        # The bytes of a PDF or picture, for work on it in the page. "from" counts bytes here.
+        if a.get('base64'):
+            if not re.search(r'(?i)\.(pdf|png|jpe?g|webp)$', path):
+                raise ValueError('Only PDFs and pictures are read as bytes.')
+            with open(path, 'rb') as stream:
+                size = os.path.getsize(path)
+                start = min(start, size)
+                stream.seek(start)
+                piece = stream.read(3 * 1024 * 1024)
+                return {'path': path, 'bytes': size, 'from': start, 'next': start + len(piece), 'more': start + len(piece) < size, 'base64': base64.b64encode(piece).decode()}
         with open(path, encoding='utf-8-sig', errors='replace', newline='') as stream:
             skipped = 0
             while skipped < start:

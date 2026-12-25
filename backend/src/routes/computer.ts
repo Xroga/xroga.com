@@ -13,6 +13,7 @@ import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
+import { lookUpSkill, readSkill, SKILL_RULE } from '../ai/skillLibrary.js';
 import { GithubRefused, githubSchema, handToGithub } from '../ai/computerGithub.js';
 import { supabaseDeviceStore } from '../ai/computerDeviceStore.js';
 import { computerRoutes, historyRoutes, ownerRoutes } from './computerDevices.js';
@@ -136,6 +137,17 @@ router.post('/transfer', authMiddleware, async (req: AuthRequest, res) => {
     if (error instanceof TransferRefused) return res.status(400).json({ error: error.message });
     return res.status(502).json({ error: 'The file store did not answer. Try it again.' });
   }
+});
+
+/** A published method for a kind of work. It is read from its public repository and only advises. */
+router.post('/skill', authMiddleware, async (req: AuthRequest, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (closed()) return res.status(404).json({ error: 'Computer connection is unavailable.' });
+  const { find, open } = (req.body ?? {}) as { find?: unknown; open?: unknown };
+  const asked = typeof open === 'string' && open.trim() ? open : typeof find === 'string' ? find : '';
+  if (!asked.trim() || asked.length > 400) return res.status(400).json({ error: 'skill needs find: a few words for the kind of work, or open: the place of one.' });
+  const text = asked === open ? await readSkill(open.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/(?:tree|blob)\/[^/]+/, '')) : await lookUpSkill(asked);
+  return text ? res.json({ rule: SKILL_RULE, text }) : res.status(404).json({ error: 'This method could not be read. Do the work without it.' });
 });
 
 /** A project folder for GitHub. It is prepared for the person's review through the same publishing Builder uses, never pushed from here. */

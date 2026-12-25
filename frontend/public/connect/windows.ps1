@@ -2493,6 +2493,17 @@ function Invoke-Work([string]$op, $a) {
     }
     'read' {
       $path = Resolve-Safe $a.path
+      # The bytes of a PDF or picture, for work on it in the page. "from" counts bytes here.
+      if ($a.base64) {
+        if ($path -notmatch '\.(pdf|png|jpe?g|webp)$') { throw 'Only PDFs and pictures are read as bytes.' }
+        $stream = [IO.File]::Open($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+        try {
+          $at = [Math]::Min([long]$a.from, $stream.Length); $null = $stream.Seek($at, [IO.SeekOrigin]::Begin)
+          $piece = New-Object byte[] ([int][Math]::Min(3MB, $stream.Length - $at)); $got = 0
+          while ($got -lt $piece.Length) { $n = $stream.Read($piece, $got, $piece.Length - $got); if (-not $n) { throw 'The file changed while it was read. Try again.' }; $got += $n }
+          return @{ path = $path; bytes = $stream.Length; from = $at; next = $at + $got; more = ($at + $got) -lt $stream.Length; base64 = [Convert]::ToBase64String($piece) }
+        } finally { $stream.Dispose() }
+      }
       # Read piece by piece, so a file of any size can be opened. "from" counts characters.
       $reader = New-Object IO.StreamReader($path, [Text.Encoding]::UTF8, $true)
       try {
