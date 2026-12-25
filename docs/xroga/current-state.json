@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/localbrowser-limits-b043c2",
-    "sha": "879bafff7f39ff8a9145faf3377fdb4778a90ca6",
-    "sourceTimestampUtc": "2026-12-25T14:57:47+05:00",
-    "auditStartedUtc": "2026-12-25T10:16:06.917Z",
+    "sha": "8364e588109e2744b703306b411c07dd4d4a02a8",
+    "sourceTimestampUtc": "2026-12-25T15:34:54+05:00",
+    "auditStartedUtc": "2026-12-25T11:14:04.643Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -31157,6 +31157,7 @@
         "backend/src/routes/localBrowserDevice.ts:4",
         "backend/src/routes/localBrowserPluginActions.test.ts:6",
         "backend/src/routes/localBrowserRepoChange.test.ts:6",
+        "backend/src/routes/localBrowserToolPermission.test.ts:7",
         "backend/src/routes/messageShares.ts:6",
         "backend/src/routes/nativeOpenUiEvaluation.ts:3",
         "backend/src/security/connectedAccountRoutes.local.integration.ts:5",
@@ -31199,6 +31200,7 @@
         "backend/src/routes/localBrowser.test.ts",
         "backend/src/routes/localBrowserPluginActions.test.ts",
         "backend/src/routes/localBrowserRepoChange.test.ts",
+        "backend/src/routes/localBrowserToolPermission.test.ts",
         "backend/src/routes/phase1.quota.test.ts",
         "backend/src/routes/phase1BusinessPreflight.test.ts",
         "backend/src/routes/profile.deletionIdentity.test.ts",
@@ -36450,7 +36452,8 @@
         "backend/src/routes/localBrowserPinned.test.ts:60",
         "backend/src/routes/localBrowserPluginActions.test.ts:9",
         "backend/src/routes/localBrowserPluginBrief.test.ts:3",
-        "backend/src/routes/localBrowserRepoChange.test.ts:9"
+        "backend/src/routes/localBrowserRepoChange.test.ts:9",
+        "backend/src/routes/localBrowserToolPermission.test.ts:10"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -36497,7 +36500,8 @@
         "backend/src/routes/localBrowserPinned.test.ts",
         "backend/src/routes/localBrowserPluginActions.test.ts",
         "backend/src/routes/localBrowserPluginBrief.test.ts",
-        "backend/src/routes/localBrowserRepoChange.test.ts"
+        "backend/src/routes/localBrowserRepoChange.test.ts",
+        "backend/src/routes/localBrowserToolPermission.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -48302,6 +48306,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "backend/src/routes/localBrowserToolPermission.test.ts",
         "backend/src/security/tenantIsolation.local.integration.ts",
         "backend/src/services/integrations/oauthPkceStore.revocation.test.ts",
         "backend/src/services/integrations/pluginPermissionPolicy.tools.test.ts"
@@ -63910,6 +63915,7 @@
         "backend/src/routes/localBrowser.ts:24",
         "backend/src/routes/localBrowserPluginActions.test.ts:8",
         "backend/src/routes/localBrowserRepoChange.test.ts:8",
+        "backend/src/routes/localBrowserToolPermission.test.ts:9",
         "backend/src/workers/browserCapability.ts:28",
         "backend/src/workers/browserInputSecret.security.test.ts:4",
         "backend/src/workers/browserRunDurability.test.ts:11",
@@ -63931,6 +63937,7 @@
         "backend/src/routes/localBrowser.test.ts",
         "backend/src/routes/localBrowserPluginActions.test.ts",
         "backend/src/routes/localBrowserRepoChange.test.ts",
+        "backend/src/routes/localBrowserToolPermission.test.ts",
         "backend/src/workers/browserInputSecret.security.test.ts",
         "backend/src/workers/browserRunDurability.test.ts",
         "backend/src/workers/browserRunStore.integration.test.ts"
@@ -65003,6 +65010,7 @@
         "backend/src/routes/localBrowser.test.ts:8",
         "backend/src/routes/localBrowserPluginActions.test.ts:7",
         "backend/src/routes/localBrowserRepoChange.test.ts:7",
+        "backend/src/routes/localBrowserToolPermission.test.ts:8",
         "backend/src/workers/browserInputSecret.security.test.ts:2",
         "backend/src/workers/browserRunDurability.test.ts:12",
         "backend/src/workers/browserTaskHandler.test.ts:11",
@@ -65028,6 +65036,7 @@
         "backend/src/routes/localBrowser.test.ts",
         "backend/src/routes/localBrowserPluginActions.test.ts",
         "backend/src/routes/localBrowserRepoChange.test.ts",
+        "backend/src/routes/localBrowserToolPermission.test.ts",
         "backend/src/workers/browserInputSecret.security.test.ts",
         "backend/src/workers/browserRunDurability.test.ts",
         "backend/src/workers/browserTaskHandler.test.ts",
@@ -179955,6 +179964,13 @@
       "id": "test-suite:4643638085071fdaca4d",
       "sourcePath": "backend/src/routes/localBrowserRepoChange.test.ts",
       "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:0be5f0ed7d66dc01a6e3",
+      "sourcePath": "backend/src/routes/localBrowserToolPermission.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
