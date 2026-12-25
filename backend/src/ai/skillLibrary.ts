@@ -8,9 +8,11 @@ type Entry = [name: string, about: string, place: string, licence: string];
 let held: Entry[] | undefined;
 const skills = () => held ??= (JSON.parse(readFileSync(new URL('../data/skills.json', import.meta.url), 'utf8')) as { skills: Entry[] }).skills;
 const words = (text: string) => [...new Set((text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).map((word) => word.replace(/(?:ies|s)$/, '')))];
-let rare: Map<string, number> | undefined;
+/** The words of every skill, taken apart once. */
+let taken: Array<{ inName: Set<string>; inAbout: Set<string> }> | undefined, rare: Map<string, number> | undefined;
+const apart = () => taken ??= skills().map(([name, about]) => ({ inName: new Set(words(name)), inAbout: new Set(words(about)) }));
 const rarity = (word: string) => {
-  if (!rare) { rare = new Map(); for (const [name, about] of skills()) for (const one of words(`${name} ${about}`)) rare.set(one, (rare.get(one) ?? 0) + 1); }
+  if (!rare) { rare = new Map(); for (const one of apart()) for (const item of new Set([...one.inName, ...one.inAbout])) rare.set(item, (rare.get(item) ?? 0) + 1); }
   return Math.log(1 + skills().length / (1 + (rare.get(word) ?? 0)));
 };
 export interface Skill { name: string; about: string; place: string; licence: string }
@@ -18,8 +20,8 @@ export interface Skill { name: string; about: string; place: string; licence: st
 /** Skills for a kind of work, closest first. A word in the name weighs three times one in the description. */
 export function findSkills(query: string, most = 8): Skill[] {
   const asked = words(query).filter((word) => !['skill', 'use', 'the', 'for', 'with', 'and'].includes(word)), whole = query.toLowerCase().trim().replace(/\s+/g, '-');
-  return skills().map(([name, about, place, licence]) => {
-    const inName = new Set(words(name)), inAbout = new Set(words(about));
+  return skills().map(([name, about, place, licence], at) => {
+    const { inName, inAbout } = apart()[at]!;
     return { name, about, place, licence, score: (name === whole ? 100 : 0) + asked.reduce((sum, word) => sum + (inName.has(word) ? 3 : inAbout.has(word) ? 1 : 0) * rarity(word), 0) };
   }).filter((one) => one.score > 3).sort((a, b) => b.score - a.score).slice(0, most).map(({ score: _score, ...skill }) => skill);
 }

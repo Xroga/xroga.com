@@ -5,6 +5,9 @@ Date: 2026-12-23. Branch: `claude/workspace-batch4-20261223` (local, not pushed)
 were opened at the commits named in the report. None was read from end to end: these are very large projects, and the parts
 that carry their method were read. "What was read" below lists them. The report's text was treated as claims to check.
 
+**2026-12-25:** `BATCH4-ITEMS-20261225.md` lists every capability with its outcome. Since then one piece of donor data is used: the service
+definitions of Activepieces (MIT, notice in `backend/src/data/services.LICENSE.txt`).
+
 No donor code was copied and no dependency was added. Where a method was worth having, Xroga's own version was
 written. No second orchestrator, scheduler, queue or model was added to Xroga: everything below sits in the existing
 Builder loop, its routes, the chat document path, the builder skills, and two small libraries that are written into the

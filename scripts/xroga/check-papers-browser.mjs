@@ -8,10 +8,13 @@ const built = await req('esbuild').build({ stdin: { contents: `import * as engin
 const worker = readFileSync(req.resolve('pdfjs-dist/legacy/build/pdf.worker.min.mjs')), text = { 'content-type': 'text/javascript' };
 const server = createServer((request, response) => { if (request.url === '/kit.mjs') response.writeHead(200, text).end(built.outputFiles[0].text); else if (/worker(\.min)?\.mjs$/.test(request.url)) response.writeHead(200, text).end(worker); else response.writeHead(200, { 'content-type': 'text/html' }).end('<script type="module" src="/kit.mjs"></script>'); }).listen(0, '127.0.0.1');
 await new Promise((done) => { server.once('listening', done); });
-const browser = await chromium.launch();
+// SMALL=1: a cheap phone. Its screen, 256 MB for the page's own memory, and a processor four times slower than this one.
+const small = process.env.SMALL === '1';
+const browser = await chromium.launch(small ? { args: ['--js-flags=--max-old-space-size=256', '--enable-low-end-device-mode'] } : {});
 let failed = 1;
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage(small ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {});
+  if (small) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
   page.on('pageerror', (error) => console.log('page error:', error.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(() => window.kit, undefined, { timeout: 30_000 });

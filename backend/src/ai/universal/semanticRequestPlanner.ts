@@ -603,11 +603,19 @@ export function protocolSocialResponse(
   return null;
 }
 
+/** Earlier turns come as "assistant: …" lines (boundedSemanticHistory). */
+const asksSomething = (history?: readonly string[]): boolean => {
+  const last = history?.at(-1) ?? '';
+  return last.startsWith('assistant: ') && /[?？؟]/.test(last.slice(-400));
+};
+
 export async function planProtocolSocialTurn(
   input: {
     userId: string;
 
     message: string;
+
+    history?: readonly string[];
 
     attachments?:
       GoalInterpretationInput[
@@ -627,6 +635,9 @@ export async function planProtocolSocialTurn(
           ?.length,
       ),
     );
+
+  // "Ok" after a question is the answer to it, and belongs to the planner.
+  if (directResponse && /^(?:ok(?:ay)?|got\s+it)\b/i.test(input.message.trim()) && asksSomething(input.history)) return null;
 
   if (
     !directResponse

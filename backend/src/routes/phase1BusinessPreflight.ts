@@ -225,6 +225,16 @@ export function explicitConfirmationIntent(message: string): 'confirm' | 'cancel
   return null;
 }
 
+/**
+ * "Go ahead", "do it in blue" and "stop using emojis" are ordinary conversation. They are about a connected-app action only while a review
+ * link stands in this conversation, or when nothing else was said and the message is nothing but the confirmation.
+ */
+export function aboutPendingAction(message: string, history: unknown): boolean {
+  const turns = Array.isArray(history) ? history : [];
+  if (turns.length) return turns.slice(-12).some((turn) => typeof turn?.content === 'string' && turn.content.includes('/dashboard/actions/confirm/'));
+  return /^(?:(?:yes|no)[\s,.-]*)?(?:confirm|approve|proceed|go ahead|do it|execute it|cancel|reject|stop)(?:\s+(?:it|that|this|the|with|action|now|please))*[\s.!]*$/i.test(message.trim());
+}
+
 /** A chat phrase has no displayed action identity. Never choose the latest row
  * across conversations. Existing exact-ID review/confirm/cancel routes remain
  * the authority boundary, including their persisted one-use claim and digest. */
@@ -233,7 +243,7 @@ router.post('/plan', async (req: AuthRequest, res, next) => {
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
   if (!userId || !message) return next();
   const intent = explicitConfirmationIntent(message);
-  if (!intent) return next();
+  if (!intent || !aboutPendingAction(message, req.body?.history)) return next();
   try {
     const goalContract = goalContractSchema.parse({
       version: '1.0', goal: message, desiredOutcome: message, semanticIntent: 'EXTERNAL_ACTION',

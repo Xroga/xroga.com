@@ -78,7 +78,7 @@ import {
   notifyGithubRepoContext,
 } from '@/lib/githubProjectEvents';
 import toast from 'react-hot-toast';
-import { isTrivialPrompt, isSimpleChat } from '@/lib/promptClassifier';
+import { isTrivialPrompt, opensConversation, isSimpleChat } from '@/lib/promptClassifier';
 import { requiresGitHubForBuild } from '@/lib/messageHelpers';
 import {
   nextHeavyQueuePosition,
@@ -2954,7 +2954,7 @@ const stopRequestedRunIdRef =
         }
 
         // Never send prior build essays with "hi"/thanks — that burns tokens and continues the blog guide.
-        let history = isTrivialPrompt(displayPrompt)
+        let history = opensConversation(displayPrompt)
           ? ([] as Array<{ role: 'user' | 'assistant'; content: string }>)
           : buildCompletedChatHistory(
               withKeptPapers(withRememberedFiles(messages)).map((m) => {
