@@ -30,6 +30,22 @@ test('a folder is handed over whole, without packages, keys and binaries, and wh
   }
 });
 
+test('long files arrive whole, whichever way the computer counts, and from a folder opened in the browser', async () => {
+  const text = 'a😀'.repeat(50_000);
+  const points = [...text], sent: { path: string; content: string }[][] = [];
+  const send = async (body: Record<string, unknown>) => { sent.push(body.files as never); return { repository: 'a/b', address: 'x' }; };
+  // Mac and Linux: one place for an emoji.
+  await githubTool({ from: '/p/game' }, { send, call: async (tool, args) => tool === 'list' ? { ok: true, result: { total: 1, entries: [{ path: '/p/game/a.js', folder: false, bytes: 1 }] } }
+    : { ok: true, result: { text: points.slice(Number(args.from), Number(args.from) + 60_000).join(''), next: Math.min(points.length, Number(args.from) + 60_000), more: Number(args.from) + 60_000 < points.length } } });
+  // The browser's own folder access: names instead of paths, a length instead of "more".
+  const asked: string[] = [];
+  await githubTool({ from: '.', name: 'game' }, { send, call: async (tool, args) => { asked.push(String(args.path)); return tool === 'list'
+    ? { ok: true, result: args.path ? { total: 1, entries: [{ name: 'a.js', type: 'file', size: 9 }] } : { total: 1, entries: [{ name: 'src', type: 'folder' }] } }
+    : { ok: true, result: { characters: text.length, text: text.slice(Number(args.from), Number(args.from) + 60_000) } }; } });
+  assert.deepEqual(sent.map(files => files.map(f => [f.path, f.content === text])), [[['a.js', true]], [['src/a.js', true]]]);
+  assert.deepEqual(asked.slice(0, 3), ['', 'src', 'src/a.js']);
+});
+
 test('an address of a repository is taken as its name, and a refusal reaches the model in words', async () => {
   const { call } = computer('/p/x', '/'); let sent: Record<string, unknown> = {};
   const answer = await githubTool({ from: '/p/x', name: 'x1', repository: 'https://github.com/a/b.git' }, { call, send: async body => { sent = body; throw Error('GitHub is not connected to Xroga yet.'); } });

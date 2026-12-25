@@ -2151,7 +2151,7 @@ def work(op, a):
                     break
                 skipped += len(piece)
             text = stream.read(60000)
-            return {'path': path, 'bytes': os.path.getsize(path), 'from': skipped, 'more': bool(stream.read(1)), 'text': hide(text)}
+            return {'path': path, 'bytes': os.path.getsize(path), 'from': skipped, 'next': skipped + len(text), 'more': bool(stream.read(1)), 'text': hide(text)}
     if op == 'search':
         root = safe(a.get('path'))
         names, needle, found = patterns(a.get('name')), str(a.get('text') or ''), []

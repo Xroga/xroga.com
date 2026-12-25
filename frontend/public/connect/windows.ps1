@@ -2481,8 +2481,10 @@ function Invoke-Work([string]$op, $a) {
         $buffer = New-Object char[] 60000
         $skipped = 0L
         while ($skipped -lt $from) { $n = $reader.ReadBlock($buffer, 0, [int][Math]::Min(60000, $from - $skipped)); if (-not $n) { break }; $skipped += $n }
-        $n = $reader.ReadBlock($buffer, 0, 60000)
-        return @{ path = $path; bytes = (Get-Item -LiteralPath $path -Force).Length; from = $skipped; more = ($reader.Peek() -ge 0); text = (Hide-Secrets (New-Object string($buffer, 0, $n))) }
+        $n = $reader.ReadBlock($buffer, 0, 59999)
+        # A sign that takes two places (an emoji) is never cut in half.
+        if ($n -and [char]::IsHighSurrogate($buffer[$n - 1])) { $n += $reader.ReadBlock($buffer, $n, 1) }
+        return @{ path = $path; bytes = (Get-Item -LiteralPath $path -Force).Length; from = $skipped; next = $skipped + $n; more = ($reader.Peek() -ge 0); text = (Hide-Secrets (New-Object string($buffer, 0, $n))) }
       } finally { $reader.Dispose() }
     }
     'search' {
