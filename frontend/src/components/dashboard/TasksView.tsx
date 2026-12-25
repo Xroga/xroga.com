@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { PanelLoader } from '@/components/ui/PanelLoader';
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, ChevronDown, Clock, Gift, Link2, Upload } from 'lucide-react';
@@ -177,9 +178,9 @@ function TaskRow({
           {isReferral && !task.completed && (
             <p className="text-xs text-[var(--muted)]">
               Both earn 250K AI tokens + 5,000 XRG instantly when your friend subscribes, plus 3-month bonuses.{' '}
-              <a href="/dashboard/referrals" className="text-[var(--accent)] font-semibold hover:underline">
+              <Link href="/dashboard/referrals" className="text-[var(--accent)] font-semibold hover:underline">
                 Open Refer &amp; Earn →
-              </a>
+              </Link>
             </p>
           )}
 

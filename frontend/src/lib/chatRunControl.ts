@@ -36,6 +36,13 @@ export function connectionLost(error: unknown): boolean {
   return status === 0 || ((status === 502 || status === 504) && !data?.code);
 }
 
+/** The line itself broke, so the same work can be tried again later. A fault in the page is a TypeError too and would only come back. */
+export function lineBroke(error: unknown): boolean {
+  if (globalThis.navigator?.onLine === false) return true;
+  if (error instanceof TypeError) return /fetch|network|load failed|connection|terminated|input stream/i.test(error.message);
+  return connectionLost(error);
+}
+
 /**
  * After a lost connection: is the server still writing this reply? Asked again for a few seconds while the network comes
  * back. Null when the server could not be reached at all.

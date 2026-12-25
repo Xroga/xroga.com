@@ -29,6 +29,7 @@ import toast from 'react-hot-toast';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import {
   loadTerminalHistory,
+  TERMINAL_HISTORY_KEY,
   type TerminalHistoryEntry,
   type TerminalHistoryStatus,
 } from '@/lib/terminalHistory';
@@ -52,7 +53,7 @@ import {
   migrateLocalSessionsToCloud,
   onCloudTerminalsChanged,
 } from '@/lib/cloudTerminalSessions';
-import { loadRepoSessionsIndex } from '@/lib/repoSessionsIndex';
+import { loadRepoSessionsIndex, REPO_SESSIONS_KEY } from '@/lib/repoSessionsIndex';
 import type { CloudTerminalSessionSummary } from '@/lib/api';
 import { formatCompactAgo } from '@/lib/safeDates';
 import { cn } from '@/lib/utils';
@@ -337,7 +338,8 @@ export function SidebarProjectHistory({ expanded }: { expanded: boolean }) {
   sessionIdRef.current = sessionId;
   promptRef.current = prompt;
 
-  const refreshLocal = useCallback(() => {
+  /** `onlyRead`: another tab saved something. It is shown, never answered with a save. */
+  const refreshLocal = useCallback((onlyRead = false) => {
     if (isGuest) {
       setEntries([]);
       setAllHistory([]);
@@ -351,7 +353,7 @@ export function SidebarProjectHistory({ expanded }: { expanded: boolean }) {
     const selected = getSelectedRepoContext();
     setSelectedContextKey(selected?.repo?.includes('/') ? projectContextKey(selected) : null);
     // Stamp live chat as #1/#2 under the selected repo (fixes "chat but still 0 terminals")
-    if (messagesRef.current.length > 0 && sessionIdRef.current) {
+    if (!onlyRead && messagesRef.current.length > 0 && sessionIdRef.current) {
       ensureLiveTerminalUnderSelectedRepo({
         sessionId: sessionIdRef.current,
         messages: messagesRef.current,
@@ -364,7 +366,7 @@ export function SidebarProjectHistory({ expanded }: { expanded: boolean }) {
     const historyById=new Map(localHistory.map(e=>[e.id,e]));
     const verifiedIdsForHistory=new Set([...verifiedCloudRef.current.map(c=>c.id),...verifiedSidebarChatsRef.current.map(c=>c.id),...verifiedPinnedRef.current.map(c=>c.id)]);
     setAllHistory(localHistory.filter(e=>e.id&&e.messageCount>0&&verifiedIdsForHistory.has(e.id)));
-    const synced = syncRepoTerminalSessions();
+    const synced = syncRepoTerminalSessions(onlyRead);
     // The legacy local history store has no owner ID. It must not be trusted
     // as a history source after account switches; only authenticated cloud IDs
     // are eligible to appear in the account sidebar.
@@ -504,14 +506,22 @@ export function SidebarProjectHistory({ expanded }: { expanded: boolean }) {
     window.addEventListener(GITHUB_REPO_CONTEXT_EVENT, onRefresh);
     window.addEventListener(PROJECT_CONTEXT_CHANGED_EVENT, onRefresh);
     window.addEventListener(GITHUB_PROJECT_SAVED_EVENT, onRefresh);
-    window.addEventListener('storage', refreshLocal);
+    // Another tab saves many times while it writes an answer; its last save within a moment is enough to show.
+    let news: number | undefined;
+    const onOtherTab = (event: StorageEvent) => {
+      if (event.key !== TERMINAL_HISTORY_KEY && event.key !== REPO_SESSIONS_KEY) return;
+      window.clearTimeout(news);
+      news = window.setTimeout(() => refreshLocal(true), 600);
+    };
+    window.addEventListener('storage', onOtherTab);
     window.addEventListener('xroga-resume-workspace', onRefresh);
     const offCloud = onCloudTerminalsChanged(onRefresh);
     return () => {
       window.removeEventListener(GITHUB_REPO_CONTEXT_EVENT, onRefresh);
       window.removeEventListener(PROJECT_CONTEXT_CHANGED_EVENT, onRefresh);
       window.removeEventListener(GITHUB_PROJECT_SAVED_EVENT, onRefresh);
-      window.removeEventListener('storage', refreshLocal);
+      window.clearTimeout(news);
+      window.removeEventListener('storage', onOtherTab);
       window.removeEventListener('xroga-resume-workspace', onRefresh);
       offCloud();
       if (cloudRefreshTimer.current !== null) window.clearTimeout(cloudRefreshTimer.current);

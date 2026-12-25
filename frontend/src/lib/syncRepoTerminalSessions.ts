@@ -8,11 +8,11 @@ import { getSelectedRepoContext } from '@/lib/repoContext';
 import { loadWorkspaceSession } from '@/lib/workspacePersistence';
 import {
   loadTerminalHistory,
+  saveTerminalHistory,
   saveTerminalHistorySession,
   type TerminalHistoryEntry,
 } from '@/lib/terminalHistory';
 import { registerRepoSession, loadRepoSessionsIndex } from '@/lib/repoSessionsIndex';
-import { messagesForStorage, safeStorageSet } from '@/lib/storageSafe';
 import { saveTerminalSessionToIndexedDB } from '@/lib/terminalSessionStorage';
 import {
   allocateTerminalNumber,
@@ -21,17 +21,6 @@ import {
 } from '@/lib/cloudTerminalSessions';
 import type { ChatMessage } from '@/context/TerminalChatContext';
 import { isPlaceholderConversationTitle, stableConversationTitle } from './conversationTitle';
-
-const HISTORY_KEY = 'xroga_terminal_history';
-
-function persistHistory(entries: TerminalHistoryEntry[]) {
-  if (typeof window === 'undefined') return;
-  const slim = entries.slice(0, 100).map((e) => ({
-    ...e,
-    messages: messagesForStorage(e.messages),
-  }));
-  safeStorageSet(localStorage, HISTORY_KEY, JSON.stringify(slim));
-}
 
 function stampRepoOnEntry(
   e: TerminalHistoryEntry,
@@ -75,15 +64,18 @@ export function ensureLiveTerminalUnderSelectedRepo(opts?: {
     ? existing?.githubBranch || selected?.branch || 'main'
     : selected?.branch || 'main';
 
-  // Only force-bind when the session has no repo yet — never relocate.
-  saveTerminalHistorySession({
-    sessionId,
-    prompt,
-    messages,
-    status: 'active',
-    forceRepo: stickyRepo ? undefined : bindRepo,
-    forceBranch: stickyRepo ? undefined : bindBranch,
-  });
+  // Only force-bind when the session has no repo yet — never relocate. A chat that is bound and already holds these messages
+  // is left as it is: another tab may be writing its newest ones, and this tab's older copy must not replace them.
+  if (!stickyRepo || existing!.messageCount < messages.length) {
+    saveTerminalHistorySession({
+      sessionId,
+      prompt,
+      messages,
+      status: 'active',
+      forceRepo: stickyRepo ? undefined : bindRepo,
+      forceBranch: stickyRepo ? undefined : bindBranch,
+    });
+  }
 
   let entry = loadTerminalHistory().find((e) => e.id === sessionId) ?? null;
   if (!entry) {
@@ -109,14 +101,12 @@ export function ensureLiveTerminalUnderSelectedRepo(opts?: {
   if (!entry.githubRepoName?.includes('/')) {
     entry = stampRepoOnEntry(entry, bindRepo, bindBranch);
     const rest = loadTerminalHistory().filter((e) => e.id !== entry!.id);
-    persistHistory([entry, ...rest]);
+    saveTerminalHistory([entry, ...rest]);
   } else if (isPlaceholderConversationTitle(entry.title) && !isPlaceholderConversationTitle(stableConversationTitle(entry.title, entry.messages, entry.prompt))) {
     entry = stampRepoOnEntry(entry, entry.githubRepoName, entry.githubBranch || bindBranch);
     const rest = loadTerminalHistory().filter((e) => e.id !== entry!.id);
-    persistHistory([entry, ...rest]);
+    saveTerminalHistory([entry, ...rest]);
   }
-
-  void saveTerminalSessionToIndexedDB(entry);
 
   const repoForIndex = entry.githubRepoName!.includes('/') ? entry.githubRepoName! : bindRepo;
   allocateTerminalNumber(entry.id, repoForIndex);
@@ -144,9 +134,10 @@ export function ensureLiveTerminalUnderSelectedRepo(opts?: {
 
 /**
  * History entries for the Repositories sidebar — history + index ids with message bodies.
+ * `onlyRead` is for news from another tab: answering it with a save of its own had two open tabs waking each other without end.
  */
-export function syncRepoTerminalSessions(): TerminalHistoryEntry[] {
-  ensureLiveTerminalUnderSelectedRepo();
+export function syncRepoTerminalSessions(onlyRead = false): TerminalHistoryEntry[] {
+  if (!onlyRead) ensureLiveTerminalUnderSelectedRepo();
 
   const selected = getSelectedRepoContext();
   const ws = loadWorkspaceSession();
@@ -178,11 +169,11 @@ export function syncRepoTerminalSessions(): TerminalHistoryEntry[] {
     return e;
   });
 
-  if (changed) {
-    persistHistory(next);
+  if (changed && !onlyRead) {
+    saveTerminalHistory(next);
     for (const e of next) {
       if (e.githubRepoName === repo && e.messageCount > 0) {
-        void saveTerminalSessionToIndexedDB(e);
+        if (e.messages.length) void saveTerminalSessionToIndexedDB(e);
         allocateTerminalNumber(e.id, repo);
         registerRepoSession({
           githubRepoName: repo,

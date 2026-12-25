@@ -1,3 +1,4 @@
+import type { ChatMessage } from '@/context/TerminalChatContext';
 import { LEFT } from '@/lib/chatRunControl';
 
 /**
@@ -9,6 +10,9 @@ export interface Screen {
   event(name: string, payload: Record<string, unknown>): void;
   thought(text: string): void;
   content(text: string): void;
+  /** The work ended while this screen showed it, first the ending and then what it leaves in the conversation. */
+  ended?(stopped: boolean): void;
+  settled?(reply: ChatMessage, conversation: ChatMessage[]): void;
 }
 type Frame = [name: string, payload: Record<string, unknown>];
 
@@ -63,6 +67,10 @@ export class KeptWork {
   event(name: string, payload: Record<string, unknown>): void { this.frames.push([name, payload]); this.screen?.event(name, payload); }
   thought(text: string): void { this.saying = text; this.screen?.thought(text); }
   content(text: string): void { this.text = text; this.screen?.content(text); }
+
+  /** Told to the screen that shows it now: the one that started it may be gone, when another section was opened meanwhile. */
+  ended(stopped: boolean): void { this.screen?.ended?.(stopped); }
+  settled(reply: ChatMessage, conversation: ChatMessage[]): void { this.screen?.settled?.(reply, conversation); }
 
   /** The result, for as long as the chat that asked is open. Leaving it ends the wait and not the work. */
   whileOpen<T>(run: Promise<T>): Promise<T> { return Promise.race([run, this.leaving]); }

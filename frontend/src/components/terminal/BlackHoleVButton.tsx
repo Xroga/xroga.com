@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -41,7 +42,7 @@ export function BlackHoleVButton({ className, compact = false }: { className?: s
               </div>
             </div>}
           </div>
-          <a href="/dashboard#plan-usage" className={styles.modelPlanLink}>View plan and usage</a>
+          <Link href="/dashboard#plan-usage" className={styles.modelPlanLink}>View plan and usage</Link>
           {open ? <ModelAppPermissions /> : null}
         </div>
       </ChatBarPortalPopover>

@@ -4,6 +4,8 @@
  */
 import { stopOnServerWhenAborted } from './stopOnServer';
 import { announce } from '../work/leases';
+import { stayAwake } from '../computer/awake';
+import { lineBroke } from '../chatRunControl';
 import { pullMerge, switchMerge } from './gitSync';
 import { turnTiming } from '../turnTiming';
 import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
@@ -120,8 +122,22 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     return left && !Object.keys(left.files).length && left.base ? { ...left, files: left.base } : left;
   };
   const changed = (from: BuildSession, project: string, request: string) => Object.fromEntries(Object.entries(changeOf(from, project, request)).filter(([, value]) => value !== undefined));
+  /** Builds waiting for a lost connection: how often each was tried without getting any further. */
+  const retries = new Map<string, { tries: number; timer: ReturnType<typeof setTimeout> }>();
+  const reached = ({ status, plan, files }: BuildSession) => JSON.stringify([status, plan.length, Object.entries(files).map(([name, body]) => [name, body.length])]);
+  const noRetry = (id: string) => { clearTimeout(retries.get(id)?.timer); retries.delete(id); };
+  /** Not every lost connection is announced by the browser, so it is also tried again by itself: soon at first, then up to five minutes apart. */
+  const tryAgain = (id: string, further: boolean) => {
+    const tries = further ? 0 : retries.get(id)?.tries ?? 0;
+    noRetry(id);
+    const timer = setTimeout(() => { const { session, running } = view(id); if (session && !running && !isOver(session)) void run(session); }, Math.min(5_000 * 2 ** tries, 300_000));
+    (timer as { unref?: () => void }).unref?.();
+    retries.set(id, { tries: tries + 1, timer });
+  };
   const run = async (start: BuildSession) => {
     const mine = owner;
+    clearTimeout(retries.get(start.id)?.timer);
+    const begun = start;
     const controller = new AbortController();
     stops.set(start.id, controller);
     put(start.id, { session: start, running: true });
@@ -132,6 +148,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     const release = await held(start.id);
     if (!release) { over(); stops.delete(start.id); show(start, false, 'This build is already running in another tab.'); return; }
     mark(liveKey(mine, start.id), '1');
+    // The person goes to another tab, window or Chrome profile meanwhile: the build keeps its speed there.
+    const awake = stayAwake();
     const loop = buildLoop();
     loop.catch(() => undefined);
     let cut = false;
@@ -202,16 +220,27 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       steps.report?.(finished, true);
     } catch (error) {
       // A lost connection is not an ending: the build carries on once it is back.
-      cut = !controller.signal.aborted && (error instanceof TypeError || globalThis.navigator?.onLine === false);
-      show(latest, false, error instanceof Error ? error.message : 'The build stopped.');
+      cut = !controller.signal.aborted && lineBroke(error);
+      show(latest, false, cut ? 'The connection was lost. The build goes on by itself as soon as it is back.' : error instanceof Error ? error.message : 'The build stopped.');
     } finally {
       time('finished');
+      void awake.then((rest) => rest());
       if (!cut) mark(liveKey(mine, start.id), '');
       release();
       over();
       stops.delete(start.id);
+      if (cut && owner === mine) tryAgain(start.id, reached(latest) !== reached(begun)); else noRetry(start.id);
       listeners.forEach((tell) => tell());
     }
+  };
+  /** Stop also ends the wait for a lost connection. */
+  const stopOne = (id: string) => {
+    stops.get(id)?.abort();
+    if (!retries.has(id) || stops.has(id)) return;
+    noRetry(id);
+    mark(liveKey(owner, id), '');
+    const { session } = view(id);
+    put(id, { session, running: false });
   };
   /** Builds cut off by a reload, a restart or a lost connection start again from what was saved. */
   const carryOn = () => {
@@ -230,6 +259,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       if (next === owner) return;
       picked = note = undefined;
       stops.forEach((controller) => controller.abort());
+      [...retries.keys()].forEach(noRetry);
       owner = next;
       views.clear();
       listeners.forEach((tell) => tell());
@@ -297,10 +327,10 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       return run(repo ? { ...session, repo: same && session.base ? { ...repo, outline: from.repo?.outline } : repo } : session);
     },
     resume: (id: string) => { const { session, running } = view(id); return session && !running ? run(session) : Promise.resolve(); },
-    stop: (id: string) => stops.get(id)?.abort(),
+    stop: stopOne,
     /** The composer's own stop button stops a build, as it stops any other reply. */
-    anyRunning: () => stops.size > 0,
-    stopAll: () => stops.forEach((controller) => controller.abort()),
+    anyRunning: () => stops.size > 0 || retries.size > 0,
+    stopAll: () => new Set([...stops.keys(), ...retries.keys()]).forEach(stopOne),
     /** A change the person made themselves, which can be undone like any other. */
     edit: (id: string, files: Record<string, string>) => {
       const { session, running } = view(id);
