@@ -188,6 +188,8 @@ test('every file a skill sends the model to fetch from Xroga is there', () => {
   const game = COMPUTER_SKILLS.find(skill => skill.id === 'make-a-game')!.body;
   assert.match(game, /gametool\.mjs/);
   assert.match(helper('gametool.mjs'), /gamekit\.js/);
+  // Making a film from nothing and editing one that exists are two different jobs.
+  assert.match(pickComputerSkills('make a 30 second ad video for my coffee shop').map(skill => skill.id).join(' '), /make-a-film/);
 });
 
 test('every PC Doctor mode and repair step a skill names exists in the script', () => {

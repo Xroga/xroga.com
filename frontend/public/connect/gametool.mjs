@@ -10,7 +10,7 @@
  * the answers of game.state(), every error, and saves the pictures it was asked for in shots/. It ends with code 1 when something is wrong.
  */
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -60,7 +60,7 @@ if (what === 'new') {
   writeFileSync(join(to, 'gamekit.js'), await load(`${HOME}/gamekit.js`)); writeFileSync(join(to, 'gametool.mjs'), readFileSync(new URL(import.meta.url)));
   if (!existsSync(join(to, 'main.js'))) writeFileSync(join(to, 'main.js'), START);
   if (!existsSync(join(to, 'package.json'))) writeFileSync(join(to, 'package.json'), JSON.stringify({ name: 'game', private: true, type: 'module', scripts: { build: 'node gametool.mjs build' }, dependencies: { three: '0.188.0' }, devDependencies: { esbuild: '^0.25.0', 'playwright-core': '^1.50.0' } }, null, 2));
-  if (!existsSync(join(to, 'node_modules', 'three'))) execFileSync('npm', ['install', '--no-audit', '--no-fund', '--prefer-offline', '--loglevel=error'], { cwd: to, stdio: 'inherit', shell: process.platform === 'win32' });
+  if (!existsSync(join(to, 'node_modules', 'three'))) execSync('npm install --no-audit --no-fund --prefer-offline --loglevel=error', { cwd: to, stdio: 'inherit' });
   console.log(`GAME READY ${to}: write main.js, then node gametool.mjs build, then node gametool.mjs play game.html`);
 } else if (what === 'find') {
   const [kind, ...ask] = words; if (!/^(hdris|textures|models)$/.test(kind ?? '') || !ask.length) stop('write: find hdris|textures|models <words>');
