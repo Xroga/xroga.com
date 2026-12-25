@@ -31210,6 +31210,7 @@
         "backend/src/routes/supabaseOAuth.disconnect.test.ts",
         "backend/src/routes/supabaseOrganizations.security.test.ts",
         "backend/src/routes/terminalSessions.failure.test.ts",
+        "backend/src/routes/userMemoryWorkLeases.security.test.ts",
         "backend/src/security/accountRoutes.test.ts",
         "backend/src/security/connectedAccountRoutes.local.integration.ts",
         "backend/src/security/githubConsumer.local.integration.ts",
@@ -38655,7 +38656,8 @@
         "backend/src/index.ts"
       ],
       "callers": [
-        "backend/src/index.ts:19"
+        "backend/src/index.ts:19",
+        "backend/src/routes/userMemoryWorkLeases.security.test.ts:9"
       ],
       "reachable": true,
       "persistenceDependencies": [
@@ -38677,7 +38679,9 @@
       "approvalBoundary": [],
       "costBoundary": [],
       "evidenceBoundary": [],
-      "testCoverage": [],
+      "testCoverage": [
+        "backend/src/routes/userMemoryWorkLeases.security.test.ts"
+      ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -39074,7 +39078,8 @@
         "backend/src/index.ts"
       ],
       "callers": [
-        "backend/src/index.ts:20"
+        "backend/src/index.ts:20",
+        "backend/src/routes/userMemoryWorkLeases.security.test.ts:10"
       ],
       "reachable": true,
       "persistenceDependencies": [
@@ -39094,7 +39099,9 @@
       "approvalBoundary": [],
       "costBoundary": [],
       "evidenceBoundary": [],
-      "testCoverage": [],
+      "testCoverage": [
+        "backend/src/routes/userMemoryWorkLeases.security.test.ts"
+      ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -42536,6 +42543,7 @@
         "backend/src/routes/terminalSessions.failure.test.ts:6",
         "backend/src/routes/terminalSessions.ts:16",
         "backend/src/routes/userMemory.ts:7",
+        "backend/src/routes/userMemoryWorkLeases.security.test.ts:8",
         "backend/src/routes/vercel.ts:4",
         "backend/src/routes/vercelTransport.security.test.ts:10",
         "backend/src/routes/voice.security.test.ts:6",
@@ -42804,6 +42812,7 @@
         "backend/src/routes/supabaseOAuth.disconnect.test.ts",
         "backend/src/routes/supabaseOrganizations.security.test.ts",
         "backend/src/routes/terminalSessions.failure.test.ts",
+        "backend/src/routes/userMemoryWorkLeases.security.test.ts",
         "backend/src/routes/vercelTransport.security.test.ts",
         "backend/src/routes/voice.security.test.ts",
         "backend/src/routes/voiceFree.security.test.ts",
@@ -180117,6 +180126,13 @@
       "id": "test-suite:31c2b59404cabca4c4b7",
       "sourcePath": "backend/src/routes/terminalSessions.payload.test.ts",
       "declaredTests": 7,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:5c4c400864fc9101fac3",
+      "sourcePath": "backend/src/routes/userMemoryWorkLeases.security.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },
