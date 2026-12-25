@@ -1,3 +1,6 @@
+import { withoutHiddenText } from '../ai/hiddenText.js';
+import { withoutCredentialLines } from '../ai/safeContext.js';
+import { searchWebNotes } from '../ai/webNotes.js';
 import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from '../ai/responsePresentation.js';
 import { z } from 'zod';
 import { Router } from 'express';
@@ -148,8 +151,9 @@ router.post('/skill', authMiddleware, async (req: AuthRequest, res) => {
   const { find, open, ask } = (req.body ?? {}) as { find?: unknown; open?: unknown; ask?: unknown };
   if (ask !== undefined) {
     const lines = z.array(z.string().trim().min(1).max(400)).min(1).max(12).safeParse(typeof ask === 'string' ? ask.split('\n').filter(line => line.trim()) : ask);
-    if (!lines.success) return res.status(400).json({ error: 'ask is a list of up to 12 lines such as "docs: three GLTFLoader" or "open: service stripe".' });
-    const text = await lookUpForComputer(lines.data);
+    if (!lines.success) return res.status(400).json({ error: 'ask is a list of up to 12 lines such as "web: price of copper today", "docs: three GLTFLoader" or "open: service stripe".' });
+    // The owner comes from the verified server identity; the search is counted against their own plan like any other.
+    const text = withoutCredentialLines(withoutHiddenText(await lookUpForComputer(lines.data, fetch, list => searchWebNotes(requireTenantContext(req.tenantContext), list))));
     return text ? res.json({ text }) : res.status(404).json({ error: 'Nothing was found for this. Do the work without it, or use the browser.' });
   }
   const asked = typeof open === 'string' && open.trim() ? open : typeof find === 'string' ? find : '';

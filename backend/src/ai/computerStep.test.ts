@@ -847,3 +847,13 @@ test('words followed by the bare details of a call are that call, never a finish
   assert.deepEqual(readComputerStep(box), { done: box });
   assert.deepEqual(readComputerStep('Your settings file is now {"theme":"dark"}'), { done: 'Your settings file is now `{"theme":"dark"}`' });
 });
+
+test('every lead has a search of its own, and the browser is only for acting on a site or what a sign-in shows', () => {
+  for (const computer of ['Windows 11', NO_COMPUTER, `${NO_COMPUTER} The Xroga browser extension is connected.`]) {
+    const system = String(computerStepMessages(computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'x', computer, turns: [] }))[0]!.content);
+    assert.match(system, /skill \{ask:\["web: /);
+    assert.match(system, /Finding something out is Xroga's own search, never a browser job/);
+    assert.match(system, /never give two of them the same thing/);
+    assert.doesNotMatch(system, /through the browser tool/);
+  }
+});

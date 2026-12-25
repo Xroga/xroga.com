@@ -46,7 +46,7 @@ import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { useLiveBuildStore } from '@/store/useLiveBuildStore';
 import { PENDING_PROMPT_KEY } from '@/lib/constants';
 import { draftForConversationRestore } from '@/lib/composerDraft';
-import {
+import { loadWorkspaceSession,
   clearWorkspaceSession,
   loadWorkspaceSessionHydrated,
   saveWorkspaceSession,
@@ -91,7 +91,7 @@ import { computer } from '@/lib/computer/store';
 import { computerWorkNote, stoppedWork } from '@/lib/computer/chatNote';
 import { setCheckpointOwner } from '@/lib/computer/checkpoint';
 import { KeptWork, stopKeptWork, withReply, workIn } from '@/lib/computer/keptWork';
-import { CARRY_ON } from '@/lib/computer/checkpoint';
+import { CARRY_ON, interruptedTask } from '@/lib/computer/checkpoint';
 import { setFilesOwner } from '@/lib/computer/files';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
 import { useWorkspaceAuthGate } from '@/components/workspace/WorkspaceAuthGate';
@@ -3227,6 +3227,8 @@ const stopRequestedRunIdRef =
             const done: ChatMessage = { id: assistantId, role: 'assistant', content: words, agent: 'Xroga AI', createdAt: work.startedAt, replyState: undefined, ...(stopped ? { stopped: true } : {}), executionActivity: coalesceActivity(rows) };
             const messagesNow = withReply(saved, done);
             saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: originatingSessionId, prompt: displayPrompt, messages: messagesNow, flushSidebar: true });
+            // With another section open the chat comes back from what is saved here, not from the list.
+            if (!here && loadWorkspaceSession()?.sessionId === originatingSessionId) saveWorkspaceSession({ prompt: '', messages: messagesNow, sessionId: originatingSessionId });
             if (here) work.settled(done, messagesNow);
             else if (!stopped) toast.success(`Finished: ${displayPrompt.replace(/\s+/g, ' ').slice(0, 80)}`);
             refreshTokenUsage();
@@ -5382,7 +5384,12 @@ if (!replaced) setTimeout(processNextInQueue, 50);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const look = () => {
-      if (timer || (!computer.state().connected && !browserOperatorReady())) return;
+      if (timer) return;
+      if (!computer.state().connected && !browserOperatorReady()) {
+        // A task waits for the computer: it is looked for here, also in a tab or section where nothing else asks.
+        if (interruptedTask() && computer.paired()) void computer.check();
+        return;
+      }
       // A moment for the chat to be back on screen first.
       timer = setTimeout(() => {
         timer = undefined;
