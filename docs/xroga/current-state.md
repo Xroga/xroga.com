@@ -10,13 +10,13 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 - routeRegistrations: 486
 - routes: 406
 - reachableRoutes: 284
-- queues: 4
+- queues: 5
 - migrations: 171
 - workflows: 21
 - testSuites: 1798
-- declaredTests: 12059
-- classifiedMarkers: 463
-- reachableMarkers: 396
+- declaredTests: 12065
+- classifiedMarkers: 464
+- reachableMarkers: 397
 - absentRequiredPaths: 5
 - duplicateIds: 0
 
@@ -66,6 +66,9 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 
 ## Queue processing
 
+- **const { parentPort, workerData } = require('node:worker_threads');
+       try { parentPort.postMessage({ ok: true, value: require(workerData.path).parse(workerData.text, { maxAliasCount: 100, prettyErrors: false }) }); }
+       catch { parentPort.postMessage({ ok: false }); }**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: backend/src/services/integrations/customApi.ts:363. Producer/consumer source recorded; runtime connectivity unverified.
 - **email-jobs**: NO_PRODUCER_FOUND; NO_CONSUMER_FOUND. Definitions: backend/src/config/jobQueues.ts:36. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
 - **notifications**: PRODUCER_CODE_PRESENT; caller activation must be verified; NO_CONSUMER_FOUND. Definitions: backend/src/config/jobQueues.ts:18. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
 - **swarm-tasks**: NO_PRODUCER_FOUND; NO_CONSUMER_FOUND. Definitions: backend/src/config/redis.ts:22. Queue definition is not proof of active processing; no Worker consumer found in inspected source.

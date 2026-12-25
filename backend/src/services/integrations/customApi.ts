@@ -1,4 +1,4 @@
-// Custom APIs a person connects with their own key (RFC-004, flag XROGA_CUSTOM_API).
+// Custom APIs a person connects with their own key (RFC-004; on by default, XROGA_CUSTOM_API=off switches it off).
 //
 // A custom API is one more kind of connected app on the existing business read/action path: its operations join the candidates
 // the selector model chooses from, a chosen operation becomes an ordinary BusinessActionPlan with a one-use approval record, and
@@ -8,6 +8,8 @@
 // checked, the egress receipt written and the permit consumed. It never enters a plan, a card, a model prompt, a log or an error.
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
+import { createRequire } from 'node:module';
+import { Worker } from 'node:worker_threads';
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
 import type { IncomingMessage } from 'node:http';
@@ -73,7 +75,7 @@ export interface CustomApiRow {
 const fail = (message: string, code: string, status = 400) => new ComposioClientError(message, { status, code });
 
 /** Off unless the operator turned it on for this deployment. Off keeps every existing path exactly as it was. */
-// Owner decision 2026-12-25: on for everyone. XROGA_CUSTOM_API=off switches it off again (the rollback).
+// On by default (owner decision 2026-12-25). XROGA_CUSTOM_API=off switches it off everywhere (the rollback).
 export function customApiEnabled(env: NodeJS.ProcessEnv = process.env): boolean { return env.XROGA_CUSTOM_API !== 'off'; }
 export function isCustomApiToolkit(toolkit: string): boolean { return /^customapi_\d{10}$/.test(toolkit); }
 export function customApiToolkit(id: string): string { return `${CUSTOM_API_TOOLKIT_PREFIX}${id}`; }
@@ -104,6 +106,12 @@ const isMoney = (word: string) => MONEY.test(word) || MONEY.test(singular(word))
 /** Verbs that make even a GET change something. Nouns (a list of orders, a search query) do not. */
 const GET_ACTS = /^(?:SEND|DELETE|DESTROY|REMOVE|PURGE|PAY|CHARGE|REFUND|TRANSFER|SHARE|INVITE|PUBLISH|CANCEL|EXECUTE|RUN|NOTIFY|BROADCAST|TRIGGER|RESET|CREATE|UPDATE|DISABLE|DEACTIVATE|ENABLE|ACTIVATE|SUSPEND|BAN|BLOCK|UNBLOCK|LOCK|UNLOCK|APPROVE|REJECT|ARCHIVE|CLOSE|REVOKE|GRANT|RESTART|KILL|TERMINATE|ERASE|WIPE|CLEAR|EMPTY|TRASH|SUBSCRIBE|UNSUBSCRIBE|SUBMIT|CONFIRM)$/;
 const MONEY_ACTS = /^(?:PAY|CHARGE|REFUND|TRANSFER)$/;
+/** Things whose creation or change is an everyday edit. Kept short on purpose: anything not here asks. */
+const HARMLESS_THING = /^(?:NOTE|TASK|TODO|CONTACT|TAG|LABEL|CARD|LIST|PAGE|DOC|DOCUMENT|FOLDER|PROJECT|ISSUE|TICKET|REMINDER|BOOKMARK|ROW|SHEET|BOARD|COLUMN|FIELD|LEAD|COMPANY|CUSTOMER|CLIENT|CATEGORY|MILESTONE|SECTION|CHECKLIST|DRAFT|TEMPLATE|WIKI|SUBTASK|STATUS|TITLE|NAME|DESCRIPTION|COLOR|COLOUR|NOTEBOOK|ENTRY)$/;
+/** Actions that only create or edit, and the small words of names and summaries ("Create a new note for the user"). */
+const HARMLESS_ACTION = /^(?:CREATE|ADD|NEW|INSERT|UPDATE|EDIT|MODIFY|CHANGE|RENAME|SAVE|UPSERT|MARK|COMPLETE|REOPEN|SET|PATCH|PUT|POST|WRITE|APPEND|ATTACH|DETACH|MOVE|REORDER|SORT|PIN|UNPIN|STAR|UNSTAR|ASSIGN|UNASSIGN)$/;
+const FILLER = /^(?:THE|AN|AND|OR|OF|TO|FOR|IN|ON|AT|BY|WITH|FROM|INTO|AS|IT|ITS|THIS|THAT|MY|YOUR|ONE|ID|IDS|API|USER|ME|EXISTING|GIVEN|SPECIFIED|SINGLE|MULTIPLE|BULK|DETAIL|DETAILS|INFO|ITEM|ITEMS|BY)$/;
+const HARMLESS_WORD = { test: (word: string) => HARMLESS_THING.test(word) || HARMLESS_ACTION.test(word) || FILLER.test(word) };
 
 /** The class of an operation, from its method and the words of its own id, path and summary. Words can only make it ask more. */
 export function classifyCustomOperation(method: CustomApiMethod, rawWords: string[]): { consent: CustomApiConsent; actionClass: ActionClass } {
@@ -116,14 +124,30 @@ export function classifyCustomOperation(method: CustomApiMethod, rawWords: strin
   }
   if (words.some(word => isMoney(word) || MONEY_VERBS.test(word))) return { consent: 'money', actionClass: 'PURCHASE_OR_SPEND' };
   if (words.some(moneyInside)) return { consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
-  if (method === 'DELETE') return { consent: 'asks', actionClass: 'DELETE' };
+  // A change runs as an everyday edit only when every word of it is a known harmless action or thing (create a note, update
+  // a task). Any other word (trade, bet, bid, booking, plan, budget, instance, token, transaction) makes it 'unsure', which
+  // asks every time, because a list of money words can never name every way an API spends money.
+  const unknownWord = words.some(word => !isAsk(word) && !HARMLESS_WORD.test(word) && !HARMLESS_WORD.test(singular(word)));
   const asks = words.filter(isAsk).map(singular);
-  if (!asks.length) return { consent: 'everyday', actionClass: method === 'POST' ? 'CREATE' : 'UPDATE' };
-  if (asks.some(word => /^(?:DELETE|DESTROY|DROP|PURGE|REMOVE|TRASH|WIPE|EMPTY|CLEAR)$/.test(word))) return { consent: 'asks', actionClass: 'DELETE' };
-  if (asks.some(word => /^(?:SEND|REPLY|FORWARD|MESSAGE|EMAIL|MAIL|SMS|COMMENT|BROADCAST|CAMPAIGN|NOTIFY|CALL|TWEET|POST)$/.test(word))) return { consent: 'asks', actionClass: 'SEND_COMMUNICATION' };
-  if (asks.some(word => /^(?:SHARE|INVITE|GRANT|PERMISSION|ROLE|MEMBER|COLLABORATOR|ACCESS|ACL|VISIBILITY|OWNER|KEY|SECRET|TOKEN|PASSWORD)$/.test(word))) return { consent: 'asks', actionClass: 'CREDENTIAL_OR_PERMISSION_CHANGE' };
-  if (asks.some(word => /^(?:PUBLISH|UNPUBLISH|PUBLIC|DEPLOY|RELEASE|MERGE)$/.test(word))) return { consent: 'asks', actionClass: 'PUBLISH' };
-  return { consent: 'asks', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
+  if (unknownWord) return { consent: 'unsure', actionClass: method === 'DELETE' ? 'DELETE' : classOfAsks(asks) };
+  if (method === 'DELETE') return { consent: 'asks', actionClass: 'DELETE' };
+  if (!asks.length) {
+    return words.some(word => HARMLESS_THING.test(singular(word)) || HARMLESS_THING.test(word))
+      ? { consent: 'everyday', actionClass: method === 'POST' ? 'CREATE' : 'UPDATE' }
+      : { consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
+  }
+  // An ask word with no known kind (run, execute, cancel, trigger) says nothing about what it does: it asks every time.
+  const askClass = classOfAsks(asks);
+  return { consent: askClass === 'ADMINISTRATIVE_HIGH_RISK' ? 'unsure' : 'asks', actionClass: askClass };
+}
+
+/** The class a change carries from its ask words (delete, send, share, publish), else high risk. */
+function classOfAsks(asks: string[]): ActionClass {
+  if (asks.some(word => /^(?:DELETE|DESTROY|DROP|PURGE|REMOVE|TRASH|WIPE|EMPTY|CLEAR)$/.test(word))) return 'DELETE';
+  if (asks.some(word => /^(?:SEND|REPLY|FORWARD|MESSAGE|EMAIL|MAIL|SMS|COMMENT|BROADCAST|CAMPAIGN|NOTIFY|CALL|TWEET|POST)$/.test(word))) return 'SEND_COMMUNICATION';
+  if (asks.some(word => /^(?:SHARE|INVITE|GRANT|PERMISSION|ROLE|MEMBER|COLLABORATOR|ACCESS|ACL|VISIBILITY|OWNER|KEY|SECRET|TOKEN|PASSWORD)$/.test(word))) return 'CREDENTIAL_OR_PERMISSION_CHANGE';
+  if (asks.some(word => /^(?:PUBLISH|UNPUBLISH|PUBLIC|DEPLOY|RELEASE|MERGE)$/.test(word))) return 'PUBLISH';
+  return 'ADMINISTRATIVE_HIGH_RISK';
 }
 
 type Json = Record<string, unknown>;
@@ -180,7 +204,7 @@ type CallClass = { consent: CustomApiConsent; actionClass: ActionClass };
 /** The class a write that asks should carry: from its ask words, else high risk. */
 const askingClass = (method: CustomApiMethod, words: string[]): ActionClass => {
   const found = classifyCustomOperation(method === 'GET' ? 'POST' : method, words.filter(word => !isMoney(word)));
-  return found.consent === 'asks' ? found.actionClass : 'ADMINISTRATIVE_HIGH_RISK';
+  return found.consent === 'asks' || found.consent === 'unsure' ? found.actionClass : 'ADMINISTRATIVE_HIGH_RISK';
 };
 
 /** Operations whose real action travels in the arguments: GraphQL, RPC and command endpoints. */
@@ -246,6 +270,12 @@ export function effectiveCustomOperation(op: CustomApiOperation, args: Record<st
   } else if (words.some(word => isAsk(word) && !isMoney(word))) {
     found = { consent: 'asks', actionClass: askingClass(op.method, words) };
   }
+  // The operation's own name, path and summary classed again under today's rules, so an API saved before a stricter rule
+  // (such as the harmless-word list) asks as a new one would. Only ever raises.
+  if (op.method !== 'GET') {
+    const own = classifyCustomOperation(op.method, wordsOf(op.key, op.path, op.summary));
+    if (RANK[own.consent] > RANK[found?.consent ?? op.consent]) found = own;
+  }
   return found && RANK[found.consent] > RANK[op.consent] ? { ...op, ...found } : op;
 }
 
@@ -300,9 +330,62 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
   if (Buffer.byteLength(text) > MAX_SPEC_BYTES) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
   let spec: unknown;
   try { spec = JSON.parse(text); } catch {
-    // YAML through the yaml library; few aliases, so a crafted file cannot expand without bound.
+    // YAML through the yaml library; few aliases, so a crafted file cannot expand without bound. On the main thread only
+    // here (tests and small files); the server reads every description through readCustomApiSpec, which parses YAML in a
+    // worker with a hard time limit.
     try { spec = parseYaml(text, { maxAliasCount: 100, prettyErrors: false }); } catch { spec = undefined; }
   }
+  return { ...operationsFromSpec(spec), specDigest };
+}
+
+/** Where a description says its API lives: OpenAPI 3 servers[0], or Swagger 2 host and basePath. */
+export interface CustomApiSpecServer { host?: string; path: string }
+function specServer(spec: Json): CustomApiSpecServer | undefined {
+  let raw: string | undefined;
+  if (Array.isArray(spec.servers) && isRecord(spec.servers[0]) && typeof spec.servers[0].url === 'string') raw = spec.servers[0].url;
+  else if (typeof spec.host === 'string' || typeof spec.basePath === 'string') {
+    raw = `${typeof spec.host === 'string' ? `https://${spec.host}` : ''}${typeof spec.basePath === 'string' ? spec.basePath : ''}`;
+  }
+  if (!raw || raw.length > 500 || raw.includes('{')) return undefined;
+  try {
+    const absolute = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw);
+    const url = new URL(raw, 'https://relative.invalid');
+    return { ...(absolute ? { host: url.host.toLowerCase() } : {}), path: url.pathname.replace(/\/+$/, '') };
+  } catch { return undefined; }
+}
+
+/** A pasted or linked YAML file may be several MB; it is read off the main thread, so a longer limit freezes nothing. */
+const MAX_YAML_MS = 20_000;
+const yamlModulePath = createRequire(import.meta.url).resolve('yaml');
+/** YAML is parsed in a worker that is ended after a few seconds, so no description can hold the server's main thread. */
+function parseYamlInWorker(text: string, timeoutMs: number): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(
+      `const { parentPort, workerData } = require('node:worker_threads');
+       try { parentPort.postMessage({ ok: true, value: require(workerData.path).parse(workerData.text, { maxAliasCount: 100, prettyErrors: false }) }); }
+       catch { parentPort.postMessage({ ok: false }); }`,
+      { eval: true, workerData: { path: yamlModulePath, text }, resourceLimits: { maxOldGenerationSizeMb: 256, maxYoungGenerationSizeMb: 32 } });
+    const timer = setTimeout(() => { void worker.terminate(); reject(fail('The API description took too long to read.', 'CUSTOM_API_SPEC_TOO_COMPLEX')); }, timeoutMs);
+    const done = (fn: () => void) => { clearTimeout(timer); void worker.terminate(); fn(); };
+    worker.once('message', (message: { ok: boolean; value?: unknown }) => done(() => resolve(message.ok ? message.value : undefined)));
+    worker.once('error', () => done(() => resolve(undefined)));
+    worker.once('exit', () => done(() => resolve(undefined)));
+  });
+}
+
+/** How the server reads a description (pasted, linked or found): JSON directly, YAML in a time-limited worker. */
+export async function readCustomApiSpec(specText: string | undefined, options: { maxBytes?: number; timeoutMs?: number } = {})
+  : Promise<{ operations: CustomApiOperation[]; specDigest: string; server?: CustomApiSpecServer }> {
+  const text = specText?.trim() ?? '';
+  if (!text) return parseCustomApiSpec(undefined);
+  const maxBytes = options.maxBytes ?? MAX_SPEC_BYTES;
+  if (Buffer.byteLength(text) > maxBytes) throw fail(`The API description is too large (more than ${Math.round(maxBytes / 1024 / 1024)} MB).`, 'CUSTOM_API_SPEC_TOO_LARGE');
+  let spec: unknown;
+  try { spec = JSON.parse(text); } catch { spec = await parseYamlInWorker(text, options.timeoutMs ?? MAX_YAML_MS); }
+  return { ...operationsFromSpec(spec), specDigest: createHash('sha256').update(text).digest('hex') };
+}
+
+function operationsFromSpec(spec: unknown): { operations: CustomApiOperation[]; server?: CustomApiSpecServer } {
   if (!isRecord(spec) || (typeof spec.openapi !== 'string' && spec.swagger !== '2.0') || !isRecord(spec.paths)) {
     throw fail('The API description must be an OpenAPI or Swagger file (JSON or YAML).', 'CUSTOM_API_SPEC_INVALID');
   }
@@ -362,7 +445,8 @@ export function parseCustomApiSpec(specText: string | undefined): { operations: 
   }
   if (!operations.length) throw leftOut ? tooComplex() : fail('No usable operations were found in the API description.', 'CUSTOM_API_SPEC_EMPTY');
   if (Buffer.byteLength(JSON.stringify(operations)) > MAX_STORED_OPERATIONS_BYTES) throw tooComplex();
-  return { operations, specDigest };
+  const server = specServer(spec);
+  return { operations, ...(server ? { server } : {}) };
 }
 
 /** The JSON schema the selector model fills for one operation. */
@@ -653,9 +737,9 @@ export function safeCustomApi(row: CustomApiRow): SafeCustomApi {
     hasKey: !!row.keyCiphertext, operations: row.operations.map(op => ({ title: op.summary, kind: kindOf(op.consent) })) };
 }
 /** Reads one public description file through the bounded, address-checked fetch. Undefined when it cannot be read. */
-async function readSpecFrom(url: string, timeoutMs: number): Promise<string | undefined> {
+async function readSpecFrom(url: string, timeoutMs: number, maxBytes: number = MAX_SPEC_BYTES): Promise<string | undefined> {
   try {
-    const fetched = await boundedPublicGet(url, { maxBytes: MAX_SPEC_BYTES, timeoutMs, maxRedirects: 5 });
+    const fetched = await boundedPublicGet(url, { maxBytes, timeoutMs, maxRedirects: 5 });
     return fetched.bytes.toString('utf8');
   } catch { return undefined; }
 }
@@ -663,29 +747,66 @@ async function readSpecFrom(url: string, timeoutMs: number): Promise<string | un
 /** The places APIs usually publish their OpenAPI or Swagger description, tried under the API's own path and at its host root. */
 export const SPEC_LOCATIONS = ['openapi.json', 'openapi.yaml', 'swagger.json', 'swagger.yaml', 'v3/api-docs', 'api-docs', '.well-known/openapi.json',
   'openapi', 'swagger/v1/swagger.json', 'api/openapi.json', 'docs/openapi.json'] as const;
+/** A found file is much smaller than a pasted one may be, and the whole search has one deadline. */
+const MAX_DISCOVERED_SPEC_BYTES = 1024 * 1024;
+const DISCOVERY_DEADLINE_MS = 20_000;
+const DISCOVERY_YAML_MS = 2_000;
 
 export function specCandidates(base: URL): string[] {
   const roots = [`${base.origin}${base.pathname.replace(/\/+$/, '')}/`, `${base.origin}/`];
   return [...new Set(roots.flatMap(root => SPEC_LOCATIONS.map(path => new URL(path, root).href)))].slice(0, 22);
 }
 
-/** Finds the API's own description at its usual places: the first file that reads as a usable description wins. */
-let specReader: (url: string, timeoutMs: number) => Promise<string | undefined> = readSpecFrom;
+/** Only text that starts like a JSON object, or YAML that names openapi or swagger near the top, is parsed at all. A web page
+ * (a site that answers every address with its home page) is skipped without parsing. */
+export function looksLikeSpec(text: string): boolean {
+  const head = text.trimStart().slice(0, 4096);
+  if (head.startsWith('<')) return false;
+  return head.startsWith('{') || /(?:^|\n)\s*["']?(?:openapi|swagger)["']?\s*:/.test(head);
+}
+
+type SpecReader = (url: string, timeoutMs: number, maxBytes: number) => Promise<string | undefined>;
+let specReader: SpecReader = readSpecFrom;
 /** Tests only: replaces how a description file is fetched, so no test reaches the internet. */
-export function setCustomApiSpecReaderForTests(value?: typeof specReader): void { specReader = value ?? readSpecFrom; }
-export async function discoverSpec(base: URL, read: (url: string, timeoutMs: number) => Promise<string | undefined> = specReader): Promise<string | undefined> {
+export function setCustomApiSpecReaderForTests(value?: SpecReader): void { specReader = value ?? readSpecFrom; }
+
+/** Finds the API's own description at its usual places: the first file that reads as a usable description of this same
+ * host wins. A file whose servers name another host is not this API's description and is skipped. */
+export async function discoverSpec(base: URL, read: SpecReader = specReader, deadlineMs = DISCOVERY_DEADLINE_MS): Promise<string | undefined> {
   const candidates = specCandidates(base);
+  const until = Date.now() + deadlineMs;
   // A few at a time, so a slow or silent server cannot hold the person's request for long.
   for (let start = 0; start < candidates.length; start += 6) {
-    const texts = await Promise.all(candidates.slice(start, start + 6).map(url => read(url, 8_000)));
+    const left = until - Date.now();
+    if (left <= 0) return undefined;
+    const texts = await Promise.all(candidates.slice(start, start + 6).map(url => read(url, Math.min(8_000, left), MAX_DISCOVERED_SPEC_BYTES)));
     for (const text of texts) {
-      if (!text?.trim()) continue;
-      try { parseCustomApiSpec(text); return text; } catch { /* not a usable description; try the next place */ }
+      if (!text?.trim() || Buffer.byteLength(text) > MAX_DISCOVERED_SPEC_BYTES || !looksLikeSpec(text) || Date.now() >= until) continue;
+      try {
+        const found = await readCustomApiSpec(text, { maxBytes: MAX_DISCOVERED_SPEC_BYTES, timeoutMs: Math.min(DISCOVERY_YAML_MS, Math.max(1, until - Date.now())) });
+        if (found.server?.host && found.server.host !== base.host.toLowerCase()) continue;
+        return text;
+      } catch { /* not a usable description; try the next place */ }
     }
   }
   return undefined;
 }
 
+/** Fits a description's paths to the address the person typed, without ever widening it:
+ * - typed address without a path, description server /v1: calls go to /v1/... (the typed host, narrowed to /v1);
+ * - typed address /v1, description paths already starting /v1/: the /v1 is not repeated.
+ * A server on another host is ignored: the typed host is the only one ever called. */
+export function fitSpecToBase(base: URL, server: CustomApiSpecServer | undefined, operations: CustomApiOperation[]): { baseUrl: string; operations: CustomApiOperation[] } {
+  let basePath = base.pathname.replace(/\/+$/, '');
+  if (!basePath && server?.path && server.path !== '/' && (!server.host || server.host === base.host.toLowerCase())
+    && /^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]{1,200}$/.test(server.path) && !/\/\/|(?:^|\/)\.{1,2}(?:\/|$)/.test(server.path)) basePath = server.path;
+  let fitted = operations;
+  const described = operations.filter(op => op.path !== '*');
+  if (basePath && described.length && described.every(op => op.path.startsWith(`${basePath}/`))) {
+    fitted = operations.map(op => op.path === '*' ? op : { ...op, path: op.path.slice(basePath.length) });
+  }
+  return { baseUrl: `${base.origin}${basePath}`, operations: fitted };
+}
 const requireEnabled = () => { if (!customApiEnabled()) throw fail('Connecting your own API is not switched on yet.', 'CUSTOM_API_OFF', 403); };
 
 export async function registerCustomApi(context: TenantContext, input: CustomApiRegistration): Promise<SafeCustomApi> {
@@ -712,16 +833,18 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
   if (input.authStyle !== 'none' && (!apiKey || apiKey.length > 8000 || /[\r\n\u0000]/.test(apiKey))) throw fail(input.authStyle === 'oauth2' ? 'Paste the client secret.' : 'Paste the API key.', 'CUSTOM_API_KEY_REQUIRED');
   let specText = input.specText;
   if (!specText?.trim() && input.specUrl?.trim()) {
-    specText = await readSpecFrom(input.specUrl.trim(), 30_000);
+    specText = await specReader(input.specUrl.trim(), 30_000, MAX_SPEC_BYTES);
     if (specText === undefined) throw fail('Xroga could not read the API description from that link.', 'CUSTOM_API_SPEC_UNREACHABLE');
   }
   // No description given: Xroga reads the API itself at its usual places. What each action does comes from the API's own
   // description, never from the name the person typed. When none is published, each call is classed by its own path and body.
   if (!specText?.trim()) specText = await discoverSpec(base);
-  const { operations, specDigest } = parseCustomApiSpec(specText);
+  const read = await readCustomApiSpec(specText);
+  const { baseUrl, operations } = fitSpecToBase(base, read.server, read.operations);
+  const specDigest = read.specDigest;
   const store = storeFactory(actor);
   const row: CustomApiRow = {
-    id: String(randomInt(1_000_000_000, 9_999_999_999)), userId: actor.userId, name, baseUrl: base.href.replace(/\/+$/, ''),
+    id: String(randomInt(1_000_000_000, 9_999_999_999)), userId: actor.userId, name, baseUrl,
     authStyle: input.authStyle, authName: authName || null, tokenUrl, operations, specDigest, keyCiphertext: null, credentialRevision: 1,
     dailyCallLimit, callsDay: null, callsCount: 0, revokedAt: null,
   };

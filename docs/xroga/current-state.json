@@ -36006,13 +36006,19 @@
       "id": "surface:e651ec704dda3ac3aa42",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "sha256": "bd6824b635a2938ba1a172b0016d0eaf0abf44576770e10acfc6fbd98913ff6d",
+      "sha256": "ed0a3b3ccd9aa4ab0574bf2278655edcfee63b3d3263f5ec101837dbf685a7c8",
       "symbols": [
+        "CUSTOM_API_CONNECTS",
+        "CUSTOM_API_CONNECT_LIMIT",
+        "CUSTOM_API_CONNECT_WINDOW_MS",
+        "bucket",
         "bundle",
         "callbackUrl",
         "catalog",
         "categories",
+        "connector",
         "context",
+        "customApiConnectAllowed",
         "dbPass",
         "envSync",
         "envSyncFailed",
@@ -36035,6 +36041,7 @@
         "raw",
         "reconnectToolkit",
         "removed",
+        "resetCustomApiConnectsForTest",
         "result",
         "router",
         "saved",
@@ -41027,7 +41034,7 @@
         "backend/src/services/integrations/composioControl.ts:10",
         "backend/src/services/integrations/credentialVault.ts:3",
         "backend/src/services/integrations/customApi.test.ts:8",
-        "backend/src/services/integrations/customApi.ts:17",
+        "backend/src/services/integrations/customApi.ts:19",
         "backend/src/services/integrations/customMcpPins.ts:9",
         "backend/src/services/integrations/githubApproval.ts:5",
         "backend/src/services/integrations/modelResult.ts:2",
@@ -41166,7 +41173,7 @@
         "backend/src/services/integrations/composioConsentConsumers.security.test.ts:5",
         "backend/src/services/integrations/composioControl.ts:5",
         "backend/src/services/integrations/customApi.test.ts:7",
-        "backend/src/services/integrations/customApi.ts:18",
+        "backend/src/services/integrations/customApi.ts:20",
         "backend/src/services/integrations/githubApproval.ts:4",
         "backend/src/services/integrations/githubDeploy.ts:2",
         "backend/src/services/integrations/githubPublication.ts:5",
@@ -41631,7 +41638,7 @@
         "backend/src/services/BillingService.ts:22",
         "backend/src/services/integrations/composioClient.ts:10",
         "backend/src/services/integrations/composioControl.ts:8",
-        "backend/src/services/integrations/customApi.ts:20",
+        "backend/src/services/integrations/customApi.ts:22",
         "backend/src/services/integrations/githubApproval.ts:5",
         "backend/src/services/integrations/githubDeploy.ts:3",
         "backend/src/services/integrations/githubRequest.ts:4",
@@ -41781,7 +41788,7 @@
         "backend/src/services/BillingService.ts:23",
         "backend/src/services/integrations/composioClient.ts:11",
         "backend/src/services/integrations/composioControl.ts:9",
-        "backend/src/services/integrations/customApi.ts:21",
+        "backend/src/services/integrations/customApi.ts:23",
         "backend/src/services/integrations/githubApproval.ts:5",
         "backend/src/services/integrations/supabaseApproval.ts:10",
         "backend/src/services/integrations/supabaseProjectCreation.ts:11",
@@ -41965,7 +41972,7 @@
         "backend/src/security/egress/fileEgress.ts:9",
         "backend/src/security/egress/publicPost.test.ts:6",
         "backend/src/services/integrations/composioClient.ts:13",
-        "backend/src/services/integrations/customApi.ts:22",
+        "backend/src/services/integrations/customApi.ts:24",
         "backend/src/services/integrations/githubRequest.ts:6",
         "backend/src/services/integrations/githubSourceRead.ts:5",
         "backend/src/services/integrations/researchResult.ts:3",
@@ -42364,7 +42371,7 @@
         "backend/src/services/integrations/businessWorkflowRuns.ts:2",
         "backend/src/services/integrations/composioControl.ts:4",
         "backend/src/services/integrations/credentialStorageBucket.ts:2",
-        "backend/src/services/integrations/customApi.ts:16",
+        "backend/src/services/integrations/customApi.ts:18",
         "backend/src/services/integrations/customMcpPins.ts:8",
         "backend/src/services/integrations/githubApproval.ts:3",
         "backend/src/services/integrations/oauthPkceStore.ts:9",
@@ -42637,7 +42644,7 @@
         "backend/src/services/integrations/credentialVault.ts:2",
         "backend/src/services/integrations/credentialVaultRuntime.ts:5",
         "backend/src/services/integrations/customApi.test.ts:6",
-        "backend/src/services/integrations/customApi.ts:15",
+        "backend/src/services/integrations/customApi.ts:17",
         "backend/src/services/integrations/customMcpPinClasses.test.ts:5",
         "backend/src/services/integrations/customMcpPinControl.security.test.ts:4",
         "backend/src/services/integrations/customMcpPins.test.ts:4",
@@ -43779,10 +43786,10 @@
         "backend/src/services/integrations/composioControl.ts:13",
         "backend/src/services/integrations/connectedAppsUngated.test.ts:5",
         "backend/src/services/integrations/customApi.test.ts:12",
-        "backend/src/services/integrations/customApi.test.ts:278",
-        "backend/src/services/integrations/customApi.test.ts:448",
-        "backend/src/services/integrations/customApi.ts:806",
-        "backend/src/services/integrations/customApi.ts:852",
+        "backend/src/services/integrations/customApi.test.ts:344",
+        "backend/src/services/integrations/customApi.test.ts:514",
+        "backend/src/services/integrations/customApi.ts:929",
+        "backend/src/services/integrations/customApi.ts:975",
         "backend/src/services/integrations/githubApproval.ts:6",
         "backend/src/services/integrations/supabaseApproval.ts:12",
         "backend/src/services/integrations/supabaseProjectCreation.ts:15",
@@ -45013,7 +45020,7 @@
         "backend/src/services/integrations/composioControl.ts:50",
         "backend/src/services/integrations/composioProvenance.security.test.ts:3",
         "backend/src/services/integrations/composioReconnect.test.ts:4",
-        "backend/src/services/integrations/customApi.ts:25",
+        "backend/src/services/integrations/customApi.ts:27",
         "backend/src/services/integrations/customMcpPinClasses.test.ts:3",
         "backend/src/services/integrations/customMcpPinControl.security.test.ts:5",
         "backend/src/services/integrations/standingConsent.test.ts:102",
@@ -45557,7 +45564,7 @@
         "backend/src/services/integrations/credentialVaultRuntime.test.ts:6",
         "backend/src/services/integrations/credentialVaultStartup.ts:8",
         "backend/src/services/integrations/customApi.test.ts:9",
-        "backend/src/services/integrations/customApi.ts:24",
+        "backend/src/services/integrations/customApi.ts:26",
         "backend/src/services/integrations/customMcpPinControl.security.test.ts:8",
         "backend/src/services/integrations/githubApproval.ts:6",
         "backend/src/services/integrations/githubAuth.ts:6",
@@ -45793,7 +45800,7 @@
       "id": "surface:8c09d220c0a2514c3b1c",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/customApi.ts",
-      "sha256": "ec2893c05cf2c6d28b9d63ff2de3362f12983b1da08dd5228393aa3dbf0bc1d2",
+      "sha256": "1ed0e02e853039a34e1baf98d9aee41db6b4855a3e72d810cb2b27cd5beee92c",
       "symbols": [
         "CALL_TIMEOUT_MS",
         "CUSTOM_API_TOOLKIT_PREFIX",
@@ -45807,17 +45814,25 @@
         "CustomApiRegistration",
         "CustomApiRequest",
         "CustomApiRow",
+        "CustomApiSpecServer",
         "CustomApiStore",
         "CustomApiTransport",
+        "DISCOVERY_DEADLINE_MS",
+        "DISCOVERY_YAML_MS",
+        "FILLER",
         "FORBIDDEN_HEADERS",
         "GENERIC",
         "GET_ACTS",
         "GET_MONEY_ACTS",
+        "HARMLESS_ACTION",
+        "HARMLESS_THING",
+        "HARMLESS_WORD",
         "Json",
         "MAX_BODY_BYTES",
         "MAX_CALL_NODES",
         "MAX_CALL_TEXT",
         "MAX_CUSTOM_API_CANDIDATES",
+        "MAX_DISCOVERED_SPEC_BYTES",
         "MAX_OPERATIONS",
         "MAX_REDIRECTS",
         "MAX_RESPONSE_BYTES",
@@ -45826,6 +45841,7 @@
         "MAX_SCHEMA_NODES_TOTAL",
         "MAX_SPEC_BYTES",
         "MAX_STORED_OPERATIONS_BYTES",
+        "MAX_YAML_MS",
         "METHODS",
         "MONEY_ACTS",
         "MONEY_FIELDS",
@@ -45837,6 +45853,8 @@
         "SPEC_LOCATIONS",
         "SafeCustomApi",
         "SchemaBudget",
+        "SpecReader",
+        "absolute",
         "actor",
         "acts",
         "add",
@@ -45846,6 +45864,7 @@
         "apiKey",
         "applyCustomApiAuth",
         "args",
+        "askClass",
         "askingClass",
         "asks",
         "attempt",
@@ -45862,6 +45881,7 @@
         "candidates",
         "chunk",
         "chunks",
+        "classOfAsks",
         "classifyCustomOperation",
         "content",
         "contentType",
@@ -45887,7 +45907,9 @@
         "decoded",
         "defaultTransport",
         "denied",
+        "described",
         "discoverSpec",
+        "done",
         "effectiveCustomOperation",
         "encoding",
         "entry",
@@ -45895,10 +45917,13 @@
         "executeCustomApiPlan",
         "fail",
         "fetched",
+        "fitSpecToBase",
+        "fitted",
         "form",
         "forms",
         "found",
         "get",
+        "head",
         "headers",
         "input",
         "isAsk",
@@ -45912,10 +45937,13 @@
         "keyWords",
         "kindOf",
         "lead",
+        "left",
         "leftOut",
         "listCustomApis",
         "location",
+        "looksLikeSpec",
         "match",
+        "maxBytes",
         "media",
         "mediaType",
         "method",
@@ -45933,8 +45961,10 @@
         "op",
         "operationId",
         "operations",
+        "operationsFromSpec",
         "out",
         "overflow",
+        "own",
         "ownMoney",
         "ownWords",
         "param",
@@ -45942,6 +45972,7 @@
         "parameters",
         "parseCustomApiSlug",
         "parseCustomApiSpec",
+        "parseYamlInWorker",
         "parsed",
         "part",
         "path",
@@ -45953,6 +45984,8 @@
         "properties",
         "query",
         "raw",
+        "read",
+        "readCustomApiSpec",
         "readSpecFrom",
         "redirects",
         "ref",
@@ -45985,6 +46018,7 @@
         "secret",
         "secrets",
         "sendCustomApiRequest",
+        "server",
         "setCustomApiReceiptStoreForTests",
         "setCustomApiSpecReaderForTests",
         "setCustomApiStoreForTests",
@@ -45996,6 +46030,7 @@
         "specCandidates",
         "specDigest",
         "specReader",
+        "specServer",
         "specText",
         "spend",
         "start",
@@ -46018,7 +46053,9 @@
         "tooComplex",
         "transport",
         "unavailable",
+        "unknownWord",
         "unsigned",
+        "until",
         "url",
         "used",
         "usedParamNames",
@@ -46028,7 +46065,9 @@
         "walk",
         "wanted",
         "words",
-        "wordsOf"
+        "wordsOf",
+        "worker",
+        "yamlModulePath"
       ],
       "imports": [
         "../../security/authority/digest.js",
@@ -46048,7 +46087,9 @@
         "node:dns/promises",
         "node:http",
         "node:https",
+        "node:module",
         "node:net",
+        "node:worker_threads",
         "yaml"
       ],
       "runtimeImports": [
@@ -46081,11 +46122,14 @@
         "custom_api_connections"
       ],
       "externalProviderDependencies": [
+        "declared-host:relative.invalid",
         "node:crypto",
         "node:dns/promises",
         "node:http",
         "node:https",
+        "node:module",
         "node:net",
+        "node:worker_threads",
         "yaml"
       ],
       "authBoundary": [
@@ -46101,10 +46145,10 @@
         "backend/src/services/integrations/customApi.ts#oauthClientCredentialsToken"
       ],
       "tenantBoundary": [
-        "backend/src/services/integrations/customApi.ts:582 (user_id)",
-        "backend/src/services/integrations/customApi.ts:587 (user_id)",
-        "backend/src/services/integrations/customApi.ts:599 (user_id)",
-        "backend/src/services/integrations/customApi.ts:610 (user_id)"
+        "backend/src/services/integrations/customApi.ts:666 (user_id)",
+        "backend/src/services/integrations/customApi.ts:671 (user_id)",
+        "backend/src/services/integrations/customApi.ts:683 (user_id)",
+        "backend/src/services/integrations/customApi.ts:694 (user_id)"
       ],
       "approvalBoundary": [
         "backend/src/services/integrations/customApi.ts#preparedActionDigest",
@@ -46125,7 +46169,7 @@
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
       "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
@@ -48505,7 +48549,7 @@
         "backend/src/routes/localBrowser.ts:15",
         "backend/src/routes/phase1.ts:109",
         "backend/src/services/integrations/customApi.test.ts:11",
-        "backend/src/services/integrations/customApi.ts:26",
+        "backend/src/services/integrations/customApi.ts:28",
         "backend/src/services/integrations/standingConsent.test.ts:3"
       ],
       "reachable": true,
@@ -155043,9 +155087,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:ac2ccba415aa9be6c5f9",
+      "id": "registration:df4308422cf1d29444d7",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1986,
+      "line": 1999,
       "receiver": "router",
       "method": "post",
       "path": "/custom-api",
@@ -155055,9 +155099,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:9f95ca0cdb9d784c8be0",
+      "id": "registration:ad745647ca3b0cc0e02e",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2010,
+      "line": 2029,
       "receiver": "router",
       "method": "delete",
       "path": "/custom-api/:id",
@@ -155067,9 +155111,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:974ad2f554b0328e3e58",
+      "id": "registration:d52e4924b53b3d248b10",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2023,
+      "line": 2042,
       "receiver": "router",
       "method": "post",
       "path": "/xroga-connect/custom-mcp/:toolkit/pin",
@@ -155079,9 +155123,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:6f926ad74f5b9c7d5dcf",
+      "id": "registration:e56d1a8211e1726cc812",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2038,
+      "line": 2057,
       "receiver": "router",
       "method": "get",
       "path": "/xroga-connect/custom-mcp/pins",
@@ -155091,9 +155135,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:e904df20feaecc795130",
+      "id": "registration:2b8aed8a00eb3fe4e074",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2049,
+      "line": 2068,
       "receiver": "router",
       "method": "delete",
       "path": "/xroga-connect/custom-mcp/:toolkit/pin/:toolSlug",
@@ -155103,9 +155147,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:bca9e19760adb4d1a455",
+      "id": "registration:4318f31792851d927ad3",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2064,
+      "line": 2083,
       "receiver": "router",
       "method": "delete",
       "path": "/xroga-connect/custom-mcp/:toolkit",
@@ -155115,9 +155159,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:f381d6e8ce28f66595e4",
+      "id": "registration:09b46083683f58b4838a",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2111,
+      "line": 2130,
       "receiver": "router",
       "method": "post",
       "path": "/xroga-connect/link",
@@ -155127,9 +155171,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:3bdb43f453c05fcc5c47",
+      "id": "registration:dc7313c1d41b613ea722",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2206,
+      "line": 2225,
       "receiver": "router",
       "method": "post",
       "path": "/xroga-connect/reconnect",
@@ -155139,9 +155183,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:1ddf3351fca9fd871ee6",
+      "id": "registration:1ccc44482685e011dac1",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2218,
+      "line": 2237,
       "receiver": "router",
       "method": "post",
       "path": "/xroga-connect/reconnect/finish",
@@ -155151,9 +155195,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:f987eeb9eb34a657c68f",
+      "id": "registration:4821836341f60eb8d103",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2232,
+      "line": 2251,
       "receiver": "router",
       "method": "post",
       "path": "/xroga-connect/execute",
@@ -155163,9 +155207,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:13ceb723705bfe0941e9",
+      "id": "registration:f16074daa5584a2e59a9",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2311,
+      "line": 2330,
       "receiver": "router",
       "method": "use",
       "path": "/live-ai",
@@ -155175,9 +155219,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:c0a8c68d7e9881d18a79",
+      "id": "registration:af46e8d1771e8fbec1f3",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2317,
+      "line": 2336,
       "receiver": "router",
       "method": "use",
       "path": "/search",
@@ -162463,10 +162507,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:b668a9d5e78b57ed5eb0",
-      "registrationId": "registration:ac2ccba415aa9be6c5f9",
+      "id": "route:30260389a2511da2aea1",
+      "registrationId": "registration:df4308422cf1d29444d7",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1986,
+      "line": 1999,
       "method": "POST",
       "path": "/api/integrations/custom-api",
       "mountChain": [
@@ -162480,10 +162524,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:20410eadb028752e42b6",
-      "registrationId": "registration:9f95ca0cdb9d784c8be0",
+      "id": "route:e9cfb9cbb00f8d23ea33",
+      "registrationId": "registration:ad745647ca3b0cc0e02e",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2010,
+      "line": 2029,
       "method": "DELETE",
       "path": "/api/integrations/custom-api/:id",
       "mountChain": [
@@ -162497,10 +162541,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:39087233c4eed0dd8cb7",
-      "registrationId": "registration:974ad2f554b0328e3e58",
+      "id": "route:109417a296a83052bf05",
+      "registrationId": "registration:d52e4924b53b3d248b10",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2023,
+      "line": 2042,
       "method": "POST",
       "path": "/api/integrations/xroga-connect/custom-mcp/:toolkit/pin",
       "mountChain": [
@@ -162514,10 +162558,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:a1cd49f8732b130aabfe",
-      "registrationId": "registration:6f926ad74f5b9c7d5dcf",
+      "id": "route:97e50526aaa500f97723",
+      "registrationId": "registration:e56d1a8211e1726cc812",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2038,
+      "line": 2057,
       "method": "GET",
       "path": "/api/integrations/xroga-connect/custom-mcp/pins",
       "mountChain": [
@@ -162531,10 +162575,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:c581b60b2a900c5d5ee3",
-      "registrationId": "registration:e904df20feaecc795130",
+      "id": "route:8427b6927fdb74bf02db",
+      "registrationId": "registration:2b8aed8a00eb3fe4e074",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2049,
+      "line": 2068,
       "method": "DELETE",
       "path": "/api/integrations/xroga-connect/custom-mcp/:toolkit/pin/:toolSlug",
       "mountChain": [
@@ -162548,10 +162592,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:20046cdeb25230fa3cf1",
-      "registrationId": "registration:bca9e19760adb4d1a455",
+      "id": "route:8b7e23d641e5f2055aee",
+      "registrationId": "registration:4318f31792851d927ad3",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2064,
+      "line": 2083,
       "method": "DELETE",
       "path": "/api/integrations/xroga-connect/custom-mcp/:toolkit",
       "mountChain": [
@@ -162565,10 +162609,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:03052406f610d5a90fc8",
-      "registrationId": "registration:f381d6e8ce28f66595e4",
+      "id": "route:9aab963eb0eab59f6e19",
+      "registrationId": "registration:09b46083683f58b4838a",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2111,
+      "line": 2130,
       "method": "POST",
       "path": "/api/integrations/xroga-connect/link",
       "mountChain": [
@@ -162582,10 +162626,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:17ad4a763516f572d508",
-      "registrationId": "registration:3bdb43f453c05fcc5c47",
+      "id": "route:e3c8f3abe03e941e05d2",
+      "registrationId": "registration:dc7313c1d41b613ea722",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2206,
+      "line": 2225,
       "method": "POST",
       "path": "/api/integrations/xroga-connect/reconnect",
       "mountChain": [
@@ -162599,10 +162643,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:4c9d7119845f8bd2433b",
-      "registrationId": "registration:1ddf3351fca9fd871ee6",
+      "id": "route:348b1daaf7dfe2129e8d",
+      "registrationId": "registration:1ccc44482685e011dac1",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2218,
+      "line": 2237,
       "method": "POST",
       "path": "/api/integrations/xroga-connect/reconnect/finish",
       "mountChain": [
@@ -162616,10 +162660,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:6c7f3d8180fdac28fe25",
-      "registrationId": "registration:f987eeb9eb34a657c68f",
+      "id": "route:672472618cb3dd582770",
+      "registrationId": "registration:4821836341f60eb8d103",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2232,
+      "line": 2251,
       "method": "POST",
       "path": "/api/integrations/xroga-connect/execute",
       "mountChain": [
@@ -164086,6 +164130,24 @@
     }
   ],
   "queues": [
+    {
+      "id": "queue:f1b36d22c651f2f87f87",
+      "name": "const { parentPort, workerData } = require('node:worker_threads');\n       try { parentPort.postMessage({ ok: true, value: require(workerData.path).parse(workerData.text, { maxAliasCount: 100, prettyErrors: false }) }); }\n       catch { parentPort.postMessage({ ok: false }); }",
+      "definitions": [
+        "backend/src/services/integrations/customApi.ts:363"
+      ],
+      "factorySymbols": [],
+      "producers": [],
+      "consumers": [
+        "backend/src/services/integrations/customApi.ts:363"
+      ],
+      "callers": [],
+      "producerStatus": "NO_PRODUCER_FOUND",
+      "consumerStatus": "CONSUMER_CODE_PRESENT; registration must be verified",
+      "reachable": true,
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "reason": "Producer/consumer source recorded; runtime connectivity unverified."
+    },
     {
       "id": "queue:3511472396bdcc12f253",
       "name": "email-jobs",
@@ -166388,6 +166450,16 @@
       "sourcePath": "backend/src/sandbox/flyMachineSandbox.ts",
       "line": 223,
       "kind": "STUB",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:19edaaf749f1aeaa9df9",
+      "sourcePath": "backend/src/services/integrations/customApi.ts",
+      "line": 110,
+      "kind": "TODO",
       "reachable": true,
       "state": "PARTIAL",
       "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
@@ -181317,7 +181389,7 @@
     {
       "id": "test-suite:69018e8b5c9e3b3d4dc2",
       "sourcePath": "backend/src/services/integrations/customApi.test.ts",
-      "declaredTests": 24,
+      "declaredTests": 30,
       "skipLocations": [],
       "focusLocations": []
     },

@@ -1,6 +1,6 @@
 # RFC-004: Connect a custom API
 
-Status: proposed, built behind `XROGA_CUSTOM_API=on` (off everywhere by default). Not released, not deployed.
+Status: on by default (owner decision 2026-12-25); `XROGA_CUSTOM_API=off` switches it off everywhere. Not released, not deployed.
 Required by INV-02 (new egress path), INV-08 (new secret type) and INV-06 (new consequential adapter).
 
 ## Problem
@@ -128,8 +128,13 @@ flag is off. No change to existing tables.
 
 ## Rollout and rollback
 
-- Rollout: apply the migration, then set `XROGA_CUSTOM_API=on` for one environment. Owner approval required.
-- Rollback: unset the flag. Discovery, registration and dispatch all refuse when it is off; stored rows stay sealed and
+- Rollout: the owner approved turning it on for everyone on 2026-12-25. The table already exists on production (row security on,
+  no anon or authenticated access). It goes live with the next deploy; no flag needs setting.
+- Description discovery: with no description given, Xroga looks for the API's own OpenAPI or Swagger file at up to 22 usual
+  places on the typed host (1 MB each, one 20 s deadline, web pages skipped, files naming another host skipped). YAML is
+  parsed in a worker ended after a few seconds. A described change runs unasked only when every word of it is a known
+  harmless action or thing; any other is `unsure` and asks. Connecting is limited to 10 tries per person per 10 minutes.
+- Rollback: set `XROGA_CUSTOM_API=off`. Discovery, registration and dispatch all refuse when it is off; stored rows stay sealed and
   unused. The table can be dropped later; nothing else references it.
 
 ## Known gaps (not PASS)
