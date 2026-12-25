@@ -1,0 +1,20 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export function bits(...args: any[]): any;
+export function camera(...args: any[]): any;
+export function controls(...args: any[]): any;
+export function dice(...args: any[]): any;
+export function dungeon(...args: any[]): any;
+export function figure(...args: any[]): any;
+export function gameLoop(...args: any[]): any;
+export function land(...args: any[]): any;
+export function levelOf(...args: any[]): any;
+export function mind(...args: any[]): any;
+export function route(...args: any[]): any;
+export function saves(...args: any[]): any;
+export function sees(...args: any[]): any;
+export function sheet(...args: any[]): any;
+export function sounds(...args: any[]): any;
+export function tabs(...args: any[]): any;
+export function together(...args: any[]): any;
+export function viaSocket(...args: any[]): any;
+export function viaSupabase(...args: any[]): any;
