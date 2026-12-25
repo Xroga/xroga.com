@@ -325,6 +325,9 @@ export async function recordUsage(
   try {
     if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
       const supabase = getSupabaseAdmin();
+      // The counter write goes first and alone. At the first call of a new month it is the write that resets spend, tokens,
+      // bonuses and rollover; merge_user_model_usage also moves the row to the new month, so if it landed first the counter
+      // would see the month as current and add last month's spend into this one. The two writes after it are independent.
       await supabase.rpc('increment_user_token_usage', {
         p_user_id: userId,
         p_input: inputTokens,
@@ -334,14 +337,15 @@ export async function recordUsage(
         p_plan_budget_usd: planBudgetUsd,
         p_plan_tier: planTier,
       });
-      await supabase.rpc('merge_user_model_usage', {
+      await Promise.all([
+      supabase.rpc('merge_user_model_usage', {
         p_user_id: userId,
         p_delta: {
           [role]: { input: inputTokens, output: outputTokens, cost_usd: costUsd },
         },
         p_period: start,
-      });
-      await supabase.rpc('insert_ai_usage_ledger', {
+      }),
+      supabase.rpc('insert_ai_usage_ledger', {
         p_user_id: userId,
         p_model_id: modelId,
         p_pool_role: role,
@@ -349,7 +353,8 @@ export async function recordUsage(
         p_output: outputTokens,
         p_cost_usd: costUsd,
         p_period: start,
-      });
+      }),
+      ]);
     }
   } catch (err) {
     console.warn('[quota] persist skipped:', (err as Error).message);

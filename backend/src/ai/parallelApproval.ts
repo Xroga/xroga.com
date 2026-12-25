@@ -14,12 +14,15 @@ import {actionPlanDigest,type BusinessActionPlan} from '../services/integrations
 import {nativeReleaseActor} from '../services/publish/nativeReleaseAdmission.js';
 import {requireModelProjectBinding,type TenantModelScope} from './tenantModelDispatch.js';
 import {requireAdmittedRunAttempt} from './runStore.js';
+import {PostCompletionAccountingError} from './postCompletionAccounting.js';
 import {boundedPublicGet,publicHttpsUrl} from '../security/egress/urlPolicy.js';
 import {redactSecrets} from '../lib/truthfulExecution.js';
 import {createRequire} from 'node:module';
 import {researchAnswerRequestSchema,completeApprovedResearchAnswer,RESEARCH_ANSWER_MAXIMUM_MICRO_USD} from './researchAnswer.js';
-import {saveResearchResult} from '../services/integrations/researchResult.js';
-import {researchSearchMicroUsd,DEEPSEEK_SEARCH_URL} from './researchSearchProvider.js';
+import {requireResearchResultStorage,saveResearchResult} from '../services/integrations/researchResult.js';
+import {deepseekSearchBody,researchSearchMicroUsd,EXTRA_PUBLIC_SEARCHES,DEEPSEEK_DISCOVERY_RESULTS,DEEPSEEK_PRIMARY_PAGE_RESULTS,DEEPSEEK_SEARCH_URL,type normaliseDeepseekSearch} from './researchSearchProvider.js';
+import { followOfficialPublication, requestedPublication } from './researchPublicationEvidence.js';
+import {requestsOfficialLinkCoverage,workspacePublicSearchQuery} from './workspacePublicSearch.js';
 
 const pdfParse=createRequire(import.meta.url)('pdf-parse/lib/pdf-parse.js') as (data:Uint8Array,options:{max:number})=>Promise<{text:string}>;
 function extractUrls(body:Record<string,unknown>):string[]{
@@ -36,7 +39,7 @@ function requireRetrievalOnly(operation:string):void{
 const unsigned=(p:BusinessActionPlan|Omit<BusinessActionPlan,'planDigest'>)=>{const{scopeRequirements:_proof,...rest}=p;const{planDigest:_digest,...value}=rest as BusinessActionPlan;return value;};
 const digest=(value:unknown)=>preparedActionDigest(JSON.parse(JSON.stringify(value)));
 const identity=(scope:TenantModelScope,nonce:string,value:unknown)=>({tenant:scope.context.tenantId,owner:scope.context.userId,provider:'research-plan',account:'parallel',credentialType:'prepared-action',recordId:nonce,revision:digest(value),scope:'research-egress'});
-interface State {scope:TenantModelScope;operation:Operation;body:Record<string,unknown>;maximumMicroUsd:number;check:()=>Promise<void>;begin:()=>Promise<void>;active:boolean}
+interface State {scope:TenantModelScope;operation:Operation;body:Record<string,unknown>;publicSearchPayload?:Readonly<ReturnType<typeof deepseekSearchBody>>;maximumMicroUsd:number;check:()=>Promise<void>;begin:()=>Promise<void>;active:boolean}
 const admitted=new WeakMap<object,State>();
 export interface ParallelAdmission {readonly marker:'native-research'}
 export async function prepareParallelApproval(scope:TenantModelScope,operation:Operation,body:Record<string,unknown>,signal?:AbortSignal){
@@ -65,6 +68,106 @@ export async function prepareParallelApproval(scope:TenantModelScope,operation:O
 export function requireParallelAdmission(value:ParallelAdmission|undefined,scope:TenantModelScope,operation:Operation,body:Record<string,unknown>){
  const state=value&&admitted.get(value);if(!state||!state.active||state.scope.context!==requireTenantContext(scope.context)||state.scope.userId!==scope.userId||state.scope.projectId!==scope.projectId||state.scope.repository!==scope.repository||state.operation!==operation||!isDeepStrictEqual(state.body,body))throw denied();return state;
 }
+/** Only the ordinary Workspace chat path supplies a current user request here.
+ * A public read uses the same narrow, single-use transport admission as
+ * private research, backed by a distinct READ/PUBLIC audit decision. */
+export async function executeWorkspacePublicSearch(
+ scope:TenantModelScope, prompt:string, officialOnly:boolean, signal?:AbortSignal, plannerQuery?:string, moreQueries:readonly string[]=[],
+ /** A search only for pages to take photos from is never used as answer evidence, so no evidence copy is kept. */
+ keepEvidence=true,
+):Promise<{result:unknown;officialDomains:string[];officialLinkCoverage:boolean;primaryPageContentRequested:boolean;searches:number}|undefined>{
+ const context=requireTenantContext(scope.context);requireResourceOwner(context,scope.userId);
+ if(scope.projectId!==undefined||scope.repository!==undefined||scope.runAttempt||scope.authority
+  ||scope.researchAnswer||scope.connectedAccountId!=='platform')throw denied();
+ const request=workspacePublicSearchQuery(prompt, officialOnly, plannerQuery);
+ if(!request)return;
+ const officialLinkCoverage=requestsOfficialLinkCoverage(prompt);
+ const readPrimaryPage=!!request.originalSourceQuestion&&request.officialDomains.length>0;
+ const resultCount=readPrimaryPage?DEEPSEEK_PRIMARY_PAGE_RESULTS:officialLinkCoverage||request.originalSourceQuestion?DEEPSEEK_DISCOVERY_RESULTS:undefined;
+ const check=async()=>{signal?.throwIfAborted();requireResourceOwner(context,scope.userId);};
+ /** One query, one single-use admission, one egress decision and one budget reservation. */
+ const dispatch=async(query:string,primary:boolean)=>{
+  const body={mode:'turbo',objective:primary?request.originalSourceQuestion??'':'',search_queries:[query]};
+  const payload=Object.freeze(deepseekSearchBody(body,primary?resultCount:undefined,primary&&readPrimaryPage));
+  const targetDigest=digest(payload);
+  const binding={userId:context.userId,provider:'deepseek-search',connectedAccountId:'deepseek-search:platform',
+   operation:'search',targetDigest,planDigest:digest({correlationId:context.correlationId,targetDigest})};
+  const admission:ParallelAdmission=Object.freeze({marker:'native-research'});
+  let started=false;
+  const state:State={scope:{...scope,context},operation:'search',body:structuredClone(body),publicSearchPayload:payload,maximumMicroUsd:researchSearchMicroUsd(),active:true,check,
+   begin:async()=>{
+    if(started)throw denied();started=true;await check();
+    await enforceEgress({context,actionClass:'READ',destination:DEEPSEEK_SEARCH_URL,recipient:binding.connectedAccountId,
+     purpose:'workspace-public-web-search',payload,declaredClass:'PUBLIC',toolTrust:'SERVER_REGISTERED',binding},
+     receipt=>persistSecurityDecision(context,receipt));
+    await check();
+   }};
+  admitted.set(admission,state);
+  try{
+   const {executeParallelRequest}=await import('./parallelDispatch.js');
+   const response=await executeParallelRequest({scope:state.scope,userId:context.userId,operation:'search',body,signal,admission});
+   return await response.json() as ReturnType<typeof normaliseDeepseekSearch>;
+  }finally{state.active=false;admitted.delete(admission);}
+ };
+ await check();
+ requireResearchResultStorage();
+ // Extra lookups pass the same public-query checks. A publication read stays one exact search.
+ const extras=readPrimaryPage?[]:[...new Set(moreQueries.slice(0,EXTRA_PUBLIC_SEARCHES)
+  .flatMap(item=>{const next=workspacePublicSearchQuery(prompt,officialOnly,item);return next&&!next.originalSourceQuestion?[next.query]:[];}))]
+  .filter(query=>query!==request.query);
+ const [first,...others]=await Promise.allSettled([dispatch(request.query,true),...extras.map(query=>dispatch(query,false))]);
+ // A completed charge that cannot be reconciled stops the answer, whichever search it was.
+ for(const outcome of [first!,...others])if(outcome.status==='rejected'&&outcome.reason instanceof PostCompletionAccountingError)throw outcome.reason;
+ if(first!.status==='rejected')throw first!.reason;
+ const found=others.flatMap(outcome=>outcome.status==='fulfilled'?[outcome.value]:[]);
+ const result=first!.value;
+  const work = readPrimaryPage ? requestedPublication(prompt) : undefined;
+  if (work) {
+    const publication = await followOfficialPublication(work, result.results, async url => {
+      const target = { url };
+      const targetDigest = digest(target);
+      const readBinding = { userId: context.userId, provider: 'public-web', connectedAccountId: 'public-web:credential-free',
+        operation: 'extract', targetDigest, planDigest: digest({ correlationId: context.correlationId, targetDigest }) };
+      try {
+        return await boundedPublicGet(url, { maxBytes: 2 * 1024 * 1024, timeoutMs: 5000, maxRedirects: 0, signal,
+          beforeRequest: async () => {
+            await check();
+            await enforceEgress({ context, actionClass: 'READ', destination: url, recipient: readBinding.connectedAccountId,
+              purpose: 'workspace-publisher-publication-verification', payload: target, declaredClass: 'PUBLIC',
+              toolTrust: 'SERVER_REGISTERED', binding: readBinding }, receipt => persistSecurityDecision(context, receipt));
+            await check();
+          } });
+      } catch { return undefined; }
+    }, async bytes => {
+      try { return (await pdfParse(new Uint8Array(bytes), { max: 12 })).text; }
+      catch { return ''; }
+    });
+    if (publication) result.results.unshift(publication);
+  }
+  mergeSearchResults(result,found);
+  const evidence={ok:true,operation:'search',result,trust:'UNTRUSTED_DATA'};
+  // Link private evidence to the request's READ audit after verified provider
+  // settlement. A failed write never enters synthesis or replays retrieval.
+  if(keepEvidence){requireResearchResultStorage();await saveResearchResult(context,context.correlationId,JSON.stringify(evidence),digest(evidence));}
+  await check();
+  return {result,officialDomains:request.officialDomains,officialLinkCoverage,primaryPageContentRequested:readPrimaryPage,searches:1+found.length};
+}
+
+/** Takes results from each search in turn, once per page, within the private evidence storage bound. */
+export function mergeSearchResults(into:{results:{url:string}[]},others:readonly {results:{url:string}[]}[],maximumBytes=240_000):void{
+ if(!others.length)return;
+ const lists=[into.results,...others.map(other=>other.results)],seen=new Set<string>(),merged:{url:string}[]=[];
+ let bytes=0;
+ for(let index=0;lists.some(list=>index<list.length);index++)for(const list of lists){
+  const item=list[index];
+  if(!item||seen.has(item.url))continue;
+  const size=Buffer.byteLength(JSON.stringify(item));
+  if(bytes+size>maximumBytes)continue;
+  seen.add(item.url);merged.push(item);bytes+=size;
+ }
+ into.results=merged;
+}
+
 /** Existing confirmation/vault/permit, no user or model supplied public hint. */
 export async function executeParallelNativeAction(userId:string,plan:BusinessActionPlan,permit?:AuthorityPermit){
  const actor=nativeReleaseActor(userId,undefined,plan,permit),{context,scope,binding}=actor;

@@ -31,13 +31,9 @@ interface Source {
 type Ask = (url: string, post?: unknown) => Promise<unknown>;
 
 const TIMEOUT_MS = 12_000;
-const CACHE_MS = 10 * 60_000;
-const CACHE_MAX = 300;
 const TEXT_CHARS = 320;
 // About 6,000 tokens: every later step of the run carries what a search returned, so a result is kept short.
 const OUTPUT_CHARS = 24_000;
-const CLIENTS_FIRST = 30;
-const FIRST_PER_SOURCE = 2;
 const NEAR_CHARS = 160;
 /** Two of three words close together still count; one word out of several does not. */
 const CLOSE_ENOUGH = 0.6;
@@ -247,7 +243,7 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
   description:
     'Find people and companies asking for help or offering paid work, across many public sources at once, in one call: ' +
     Object.entries(SOURCES).map(([id, s]) => `${id} (${s.about})`).join(', ') +
-    '. Use it FIRST for client hunting, job or freelance hunting and finding demand for a product or service. ' +
+    '. One quick source among many for client hunting, job or freelance hunting and finding demand: never the whole hunt. Follow the route the person wants (direct businesses with emails, platforms, communities, niche boards). Marketplace listings are not direct clients, and a run whose leads nearly all come from one site is sent back. Then go on to the places in the person\'s own tabs (Reddit, LinkedIn posts, groups, forums, niche boards). ' +
     'Give several short queries in the words the other side would write ("need a web designer", "react contract", "looking for bookkeeper"); more queries find more. ' +
     'Results start with the closest matches of each source, and a later search leaves out what you already saw. Each has their address, author and any email in the post; judge each one (someone selling the same service is not a client). ' +
     'For Reddit, LinkedIn, Facebook, Upwork and other sites not listed, also use web_search with site: (for example site:reddit.com) or open them in the person’s own tabs.',
@@ -296,10 +292,8 @@ export function closeness(title: string, text: string, query: string, weight: (w
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 
-const cache = new Map<string, { at: number; value: unknown }>();
-export function resetOpportunityCache(): void {
-  cache.clear();
-}
+/** For tests: nothing is kept between runs any more (each run passes its own `kept`), so there is nothing to forget. */
+export function resetOpportunityCache(): void {}
 
 export interface OpportunityDeps {
   signal: AbortSignal;
@@ -310,6 +304,11 @@ export interface OpportunityDeps {
   now?: () => number;
   /** Addresses already shown in this run. A later search leaves them out, so it only brings new ones. */
   shown?: Set<string>;
+  /**
+   * Answers already read in this run, by address. Client hunting must bring fresh posts every time the person asks, so nothing is kept
+   * between runs; inside one run, the same address asked twice (a retry, two queries sharing a source) is read once.
+   */
+  kept?: Map<string, unknown>;
 }
 
 export async function findOpportunities(input: unknown, deps: OpportunityDeps): Promise<{ text: string; isError: boolean }> {
@@ -327,8 +326,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const pending = new Map<string, Promise<unknown>>();
   const ask: Ask = (url, post) => {
     const key = post === undefined ? url : `${url} ${JSON.stringify(post)}`;
-    const hit = cache.get(key);
-    if (hit && now - hit.at < CACHE_MS) return Promise.resolve(hit.value);
+    if (deps.kept?.has(key)) return Promise.resolve(deps.kept.get(key));
     const going = pending.get(key);
     if (going) return going;
     const read = (async () => {
@@ -340,8 +338,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
       });
       if (!response.ok) throw new Error(response.status === 403 || response.status === 429 ? 'asked us to slow down' : `answered ${response.status}`);
       const value: unknown = await response.json();
-      if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
-      cache.set(key, { at: now, value });
+      deps.kept?.set(key, value);
       return value;
     })();
     pending.set(key, read);
@@ -392,15 +389,14 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     });
   const fresh = deps.shown ? unique.filter(o => !deps.shown!.has(o.url)) : unique;
   const earlier = unique.length - fresh.length;
-  // What clients posted themselves comes first: every one of those is a lead. Then the best few of every other source, so a
-  // busy source does not push a quiet one out; the rest follow.
-  const taken = new Map<string, number>();
-  const first = fresh.filter(o => {
-    const n = taken.get(o.source) ?? 0;
-    taken.set(o.source, n + 1);
-    return n < (SOURCES[o.source].clients ? CLIENTS_FIRST : FIRST_PER_SOURCE);
-  });
-  const all = [...new Set([...first.filter(o => SOURCES[o.source].clients), ...first, ...fresh])];
+  // Every source takes its turn: round by round, the next-best post of each source, client-posted sources first within a round. A busy
+  // source (a marketplace with thousands of posts) can no longer fill the whole result and push every community, board and tender out of
+  // sight: client hunting is many kinds of places, and the model sees all of them that answered.
+  const bySource = new Map<string, typeof fresh>();
+  for (const o of fresh) bySource.set(o.source, [...(bySource.get(o.source) ?? []), o]);
+  const order = [...bySource.keys()].sort((a, b) => Number(!!SOURCES[b].clients) - Number(!!SOURCES[a].clients) || (bySource.get(b)![0]!.score - bySource.get(a)![0]!.score));
+  const all: typeof fresh = [];
+  for (let round = 0; all.length < fresh.length; round++) for (const id of order) { const o = bySource.get(id)![round]; if (o) all.push(o); }
 
   const lines: string[] = [];
   let size = 0;

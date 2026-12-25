@@ -1,0 +1,181 @@
+{
+  "state": "PASS",
+  "at": "2026-12-22T21:58:21.830Z",
+  "totalMs": 30158,
+  "catalog": {
+    "apps": 2590,
+    "pages": 11,
+    "categories": 811
+  },
+  "apps": [
+    {
+      "app": "gmail",
+      "ok": true,
+      "name": "Gmail",
+      "auth": [
+        "OAUTH2",
+        "S2S_OAUTH2"
+      ],
+      "tools": 61,
+      "reads": 25,
+      "writes": 20,
+      "destructive": 9,
+      "detailTool": "GMAIL_FETCH_EMAILS",
+      "detailHasSchema": true,
+      "triggers": 2,
+      "ms": 2160
+    },
+    {
+      "app": "googlecalendar",
+      "ok": true,
+      "name": "Google Calendar",
+      "auth": [
+        "OAUTH2",
+        "S2S_OAUTH2"
+      ],
+      "tools": 47,
+      "reads": 19,
+      "writes": 7,
+      "destructive": 14,
+      "detailTool": "GOOGLECALENDAR_CALENDAR_LIST_GET",
+      "detailHasSchema": true,
+      "triggers": 6,
+      "ms": 1689
+    },
+    {
+      "app": "googledrive",
+      "ok": true,
+      "name": "Google Drive",
+      "auth": [
+        "OAUTH2",
+        "S2S_OAUTH2"
+      ],
+      "tools": 92,
+      "reads": 35,
+      "writes": 27,
+      "destructive": 19,
+      "detailTool": "GOOGLEDRIVE_BATCH_GET_SPREADSHEET_VALUES",
+      "detailHasSchema": true,
+      "triggers": 7,
+      "ms": 3433
+    },
+    {
+      "app": "googlesheets",
+      "ok": true,
+      "name": "Google Sheets",
+      "auth": [
+        "OAUTH2",
+        "S2S_OAUTH2"
+      ],
+      "tools": 50,
+      "reads": 15,
+      "writes": 16,
+      "destructive": 4,
+      "detailTool": "GOOGLESHEETS_BATCH_GET",
+      "detailHasSchema": true,
+      "triggers": 16,
+      "ms": 1692
+    },
+    {
+      "app": "slack",
+      "ok": true,
+      "name": "Slack",
+      "auth": [
+        "OAUTH2"
+      ],
+      "tools": 167,
+      "reads": 67,
+      "writes": 51,
+      "destructive": 29,
+      "detailTool": "SLACK_ADMIN_CONVERSATIONS_SEARCH",
+      "detailHasSchema": true,
+      "triggers": 9,
+      "ms": 4046
+    },
+    {
+      "app": "github",
+      "ok": true,
+      "name": "GitHub",
+      "auth": [
+        "OAUTH2"
+      ],
+      "tools": 1310,
+      "reads": 658,
+      "writes": 334,
+      "destructive": 215,
+      "detailTool": "GITHUB_ACTIONS_DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB",
+      "detailHasSchema": true,
+      "triggers": 46,
+      "ms": 19616
+    },
+    {
+      "app": "notion",
+      "ok": true,
+      "name": "Notion",
+      "auth": [
+        "OAUTH2",
+        "API_KEY"
+      ],
+      "tools": 59,
+      "reads": 25,
+      "writes": 14,
+      "destructive": 9,
+      "detailTool": "NOTION_FETCH_ALL_BLOCK_CONTENTS",
+      "detailHasSchema": true,
+      "triggers": 8,
+      "ms": 3826
+    },
+    {
+      "app": "linear",
+      "ok": true,
+      "name": "Linear",
+      "auth": [
+        "OAUTH2",
+        "API_KEY"
+      ],
+      "tools": 47,
+      "reads": 19,
+      "writes": 20,
+      "destructive": 4,
+      "detailTool": "LINEAR_GET_ATTACHMENT",
+      "detailHasSchema": true,
+      "triggers": 12,
+      "ms": 1538
+    },
+    {
+      "app": "hubspot",
+      "ok": true,
+      "name": "HubSpot",
+      "auth": [
+        "OAUTH2",
+        "API_KEY"
+      ],
+      "tools": 355,
+      "reads": 164,
+      "writes": 107,
+      "destructive": 65,
+      "detailTool": "HUBSPOT_BATCH_READ_COMPANIES_BY_PROPERTIES",
+      "detailHasSchema": true,
+      "triggers": 2,
+      "ms": 6785
+    },
+    {
+      "app": "jira",
+      "ok": true,
+      "name": "Jira",
+      "auth": [
+        "OAUTH2",
+        "API_KEY",
+        "S2S_OAUTH2"
+      ],
+      "tools": 167,
+      "reads": 102,
+      "writes": 37,
+      "destructive": 21,
+      "detailTool": "JIRA_BULK_FETCH_ISSUE_CHANGELOGS",
+      "detailHasSchema": true,
+      "triggers": 17,
+      "ms": 3380
+    }
+  ]
+}

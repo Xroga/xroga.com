@@ -64,6 +64,8 @@ export interface ProspectDeps {
   fetch?: typeof fetch;
   allowed?: (url: string) => boolean;
   wrap: (text: string) => string;
+  /** Lists already fetched in this run. Nothing is kept between runs: every new request brings a fresh list. */
+  kept?: Map<string, { at: number; text: string; partial: boolean }>;
 }
 
 type Result = { text: string; isError: boolean };
@@ -165,14 +167,15 @@ async function searchMap(kinds: string[], place: string, deps: ProspectDeps): Pr
   return out;
 }
 
-/** Lists already fetched, so asking the same question again (a retry for a fuller list, the same city in two replies) costs nothing. A full list stays a while; a partial one only a moment, since the servers may recover. */
-const LIST_KEEP_MS = 10 * 60_000;
+/**
+ * Inside one run, asking the same question again (a retry for a fuller list, the same city in two replies) costs nothing: the run's own
+ * `kept` holds it. A partial list is kept only a moment, since the servers may recover. Between runs nothing is kept, so every request is fresh.
+ */
 const PARTIAL_KEEP_MS = 60_000;
-const lists = new Map<string, { at: number; text: string; partial: boolean }>();
 const asking = new Map<string, Promise<Result>>();
 
-/** For tests: forget every kept list. */
-export const forgetBusinessLists = () => lists.clear();
+/** For tests: lists live in each run's own `kept`, so there is nothing shared to forget. */
+export const forgetBusinessLists = () => asking.clear();
 
 function listKey(input: unknown): string | null {
   const args = (input ?? {}) as Json;
@@ -184,15 +187,15 @@ function listKey(input: unknown): string | null {
 export async function findBusinesses(input: unknown, deps: ProspectDeps): Promise<Result> {
   const key = listKey(input);
   if (!key) return findBusinessesFresh(input, deps);
-  const kept = lists.get(key);
-  if (kept && Date.now() - kept.at < (kept.partial ? PARTIAL_KEEP_MS : LIST_KEEP_MS)) {
+  const kept = deps.kept?.get(key);
+  if (kept && (!kept.partial || Date.now() - kept.at < PARTIAL_KEEP_MS)) {
     return { text: `Same list as asked a moment ago (not fetched again).\n${kept.text}`, isError: false };
   }
   // The same question asked at once (two parallel calls) shares one fetch.
   const running = asking.get(key);
   if (running) return running;
   const run = findBusinessesFresh(input, deps).then(result => {
-    if (!result.isError && !deps.signal.aborted) lists.set(key, { at: Date.now(), text: result.text, partial: result.text.includes('a partial list') });
+    if (!result.isError && !deps.signal.aborted) deps.kept?.set(key, { at: Date.now(), text: result.text, partial: result.text.includes('a partial list') });
     return result;
   });
   asking.set(key, run);

@@ -3,7 +3,7 @@ import { getTenantSupabaseAdmin } from '../../security/serviceRoleGuard.js';
 import { prepareBusinessAction, type BusinessActionPreparationOutcome, type BusinessActionReferenceEvidence, type BusinessActionExecutionOutcome } from './businessAction.js';
 import { cancelBusinessActionConfirmation, createBusinessActionConfirmation, type SafeBusinessActionConfirmation } from './businessActionConfirmations.js';
 import { readBusinessData, type BusinessReadOutcome } from './businessRead.js';
-import type { BusinessWorkflowStep } from './businessWorkflow.js';
+import { MAX_WORKFLOW_STEPS, type BusinessWorkflowStep } from './businessWorkflow.js';
 
 type RunStatus = 'running' | 'executing' | 'awaiting_confirmation' | 'setup_required' | 'completed' | 'failed' | 'cancelled';
 
@@ -68,7 +68,7 @@ function validRun(row: unknown): row is RunRow {
     && typeof value.user_id === 'string'
     && Array.isArray(value.steps)
     && value.steps.length >= 2
-    && value.steps.length <= 4
+    && value.steps.length <= MAX_WORKFLOW_STEPS
     && value.steps.every((step) => step && typeof step === 'object'
       && (step.kind === 'read' || step.kind === 'action')
       && typeof step.request === 'string'
@@ -121,6 +121,18 @@ function previousEvidence(row: RunRow, step: BusinessWorkflowStep): BusinessActi
   }));
 }
 
+/** The read at `from` and the reads right after it that do not depend on an earlier step: they can run at the same time. */
+export function independentReadBatch(steps: readonly BusinessWorkflowStep[], from: number): number[] {
+  if (steps[from]?.kind !== 'read') return [];
+  const batch = [from];
+  for (let index = from + 1; index < steps.length; index += 1) {
+    const next = steps[index]!;
+    if (next.kind !== 'read' || next.dependsOnPrevious) break;
+    batch.push(index);
+  }
+  return batch;
+}
+
 async function advance(context: TenantContext, row: RunRow): Promise<BusinessWorkflowProgress> {
   requireResourceOwner(context, row.user_id);
   let current = row;
@@ -128,25 +140,51 @@ async function advance(context: TenantContext, row: RunRow): Promise<BusinessWor
     const step = current.steps[current.step_index]!;
     try {
       if (step.kind === 'read') {
+        // Reads that do not depend on an earlier step start together; each result is still checkpointed in order,
+        // so an interruption resumes at the first unrecorded step. A read has no external effect.
+        const batch = independentReadBatch(current.steps, current.step_index);
         const eventEvidence = current.outcomes.filter((item) => item.stepIndex === -1).map((item) => ({ sourceRequest: item.request, toolkit: item.toolkit, toolSlug: item.toolSlug, data: item.data }));
-        const result = await readBusinessData({ userId: current.user_id, tenantContext: context, useCase: step.request, referenceEvidence: eventEvidence });
-        if(result.status==='confirmation_required'){
-          try{current=await updateRun(context,current,{status:'awaiting_confirmation',current_confirmation_id:result.confirmation.id});}
-          catch(error){await cancelBusinessActionConfirmation(current.user_id,result.confirmation.id).catch(()=>undefined);throw error;}
-          return{run:view(current),confirmation:result.confirmation};
+        const owner = current.user_id;
+        const settled = await Promise.allSettled(batch.map((index) =>
+          readBusinessData({ userId: owner, tenantContext: context, useCase: current.steps[index]!.request, referenceEvidence: eventEvidence })));
+        // A read that will not be recorded must not leave an approval request behind.
+        const discard = async (from: number) => {
+          for (const later of settled.slice(from)) {
+            if (later.status === 'fulfilled' && later.value.status === 'confirmation_required') {
+              await cancelBusinessActionConfirmation(owner, later.value.confirmation.id).catch(() => undefined);
+            }
+          }
+        };
+        let stopped: BusinessWorkflowProgress | undefined;
+        for (const [position, outcome] of settled.entries()) {
+          if (outcome.status === 'rejected') { await discard(position + 1); throw outcome.reason; }
+          const result = outcome.value;
+          const readStep = current.steps[current.step_index]!;
+          if(result.status==='confirmation_required'){
+            await discard(position + 1);
+            try{current=await updateRun(context,current,{status:'awaiting_confirmation',current_confirmation_id:result.confirmation.id});}
+            catch(error){await cancelBusinessActionConfirmation(current.user_id,result.confirmation.id).catch(()=>undefined);throw error;}
+            stopped = {run:view(current),confirmation:result.confirmation};
+            break;
+          }
+          if (result.status !== 'success') {
+            await discard(position + 1);
+            current = await updateRun(context, current, { status: 'setup_required' });
+            stopped = { run: view(current), pendingRead: result };
+            break;
+          }
+          if (result.evidenceText.length > 8_000 && current.steps.slice(current.step_index + 1).some((item) => item.dependsOnPrevious)) {
+            await discard(position + 1);
+            current = await updateRun(context, current, { status: 'setup_required', failure_code: 'READ_RESULT_TOO_LARGE' });
+            stopped = { run: view(current) };
+            break;
+          }
+          current = await updateRun(context, current, {
+            outcomes: [...current.outcomes, { stepIndex: current.step_index, request: readStep.request, kind: 'read', toolkit: result.toolkit, toolSlug: result.toolSlug, data: result.evidenceText.slice(0, 8_000) }],
+            step_index: current.step_index + 1,
+          });
         }
-        if (result.status !== 'success') {
-          current = await updateRun(context, current, { status: 'setup_required' });
-          return { run: view(current), pendingRead: result };
-        }
-        if (result.evidenceText.length > 8_000 && current.steps.slice(current.step_index + 1).some((item) => item.dependsOnPrevious)) {
-          current = await updateRun(context, current, { status: 'setup_required', failure_code: 'READ_RESULT_TOO_LARGE' });
-          return { run: view(current) };
-        }
-        current = await updateRun(context, current, {
-          outcomes: [...current.outcomes, { stepIndex: current.step_index, request: step.request, kind: 'read', toolkit: result.toolkit, toolSlug: result.toolSlug, data: result.evidenceText.slice(0, 8_000) }],
-          step_index: current.step_index + 1,
-        });
+        if (stopped) return stopped;
         continue;
       }
 
@@ -188,7 +226,7 @@ export async function createBusinessWorkflowRun(
   initialEvidence?: { toolkit: string; toolSlug: string; data: string },
 ): Promise<BusinessWorkflowProgress> {
   const { userId } = requireTenantContext(context);
-  if (steps.length < 2 || steps.length > 4 || !steps.some((step) => step.kind === 'action')) throw new Error('A connected-app workflow needs two to four explicit steps, including an action.');
+  if (steps.length < 2 || steps.length > MAX_WORKFLOW_STEPS) throw new Error(`A connected-app workflow needs two to ${MAX_WORKFLOW_STEPS} explicit steps.`);
   if (initialEvidence && initialEvidence.data.length > 8_000) throw new Error('The trigger payload is too large for a bounded workflow.');
   const outcomes: StepOutcome[] = initialEvidence ? [{ stepIndex: -1, request: 'Authorized app trigger event', kind: 'read', toolkit: initialEvidence.toolkit, toolSlug: initialEvidence.toolSlug, data: initialEvidence.data }] : [];
   const { data, error } = await getTenantSupabaseAdmin(context)

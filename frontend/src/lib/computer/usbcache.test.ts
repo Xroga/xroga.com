@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const script = readFileSync(fileURLToPath(new URL('../../../public/connect/winusb.ps1', import.meta.url)), 'utf8');
+const write = script.slice(script.indexOf('function Write-Installer'), script.indexOf("switch ($Mode)"));
+const at = (text: string) => { const i = write.indexOf(text); assert.ok(i >= 0, text); return i; };
+
+test('a built installer is kept after a failed write and reused, never when it holds Wi-Fi passwords', () => {
+  const mark = at('Set-Content -LiteralPath (Join-Path $work '); assert.ok(mark > at('Copy-Item -LiteralPath $from'), 'the marker comes only after everything is built');
+  assert.ok(mark < at('Erasing disk'), 'and before the stick is touched');
+  assert.match(write, /\$cached = \(-not \$Wifi\)/);
+  assert.match(write, /\(\$finished -or \$Wifi\)/);
+  assert.ok(at('$finished = $true') > at('Test-Drive $letter'));
+});
+
+test('the big image is packed lightly only when the stick has room', () => {
+  assert.match(write, /\$d\.Size -ge 14GB\) \{ 'Fast' \} else \{ 'Max' \}/);
+});
+
+test('a read-only drive can be traced to Windows or to the stick itself, without changing anything', () => {
+  assert.match(script, /'WriteLock' \{ Show-WriteLock \}/);
+  const helper = script.slice(script.indexOf('function Initialize-Wp'), script.indexOf('# Lifts every lock'));
+  const lock = script.slice(script.indexOf('function Show-WriteLock'), script.indexOf("switch ($Mode)"));
+  assert.match(helper, /MODE SENSE|0x1A/);
+  assert.doesNotMatch(helper + lock, /Set-Disk|Clear-Disk|Format-Volume|Remove-Item|0x2A/);
+});
+
+test('Unlock only lifts settings, asks the drive after each step and never erases', () => {
+  const unlock = script.slice(script.indexOf('function Show-Unlock'), script.indexOf('# Wipes the partition table'));
+  assert.match(unlock, /if \(\$Fix\)/);
+  assert.match(unlock, /pnputil/);
+  assert.match(unlock, /AFTER RESTARTING THE DEVICE/);
+  assert.doesNotMatch(unlock, /Clear-Disk|Format-Volume|Remove-Item|'clean'|\bclean\b/);
+  assert.match(script, /'Unlock' \{ Show-Unlock \}/);
+});
+
+test('Reformat is gated like any erase, tries wipe and rebuild, and tests writing afterwards', () => {
+  const body = script.slice(script.indexOf('function Show-Reformat'), script.indexOf('# Who is making a drive read-only'));
+  assert.match(body, /Get-Target -AllowLocked/);
+  assert.match(body, /Clear-Disk/);
+  assert.match(body, /xroga-write-test\.txt/);
+  assert.match(script, /'Reformat' \{ Show-Reformat \}/);
+  assert.match(script, /if \(-not \$Erase\) \{ Stop-With/);
+  assert.match(script, /\$d\.IsBoot -or \$d\.IsSystem/);
+});
+
+test('a write stops at once, and says so, when the stick locks itself mid-job', () => {
+  const watched = script.slice(script.indexOf('function Copy-Watched'), script.indexOf('function Get-GB'));
+  assert.match(watched, /IsReadOnly/);
+  assert.match(watched, /return 'locked'/);
+  assert.match(script, /\$result -eq 'locked'/);
+});
+test('nothing in the tool ever turns write protection on', () => {
+  assert.doesNotMatch(script, /IsReadOnly \$true/);
+  assert.doesNotMatch(script, /attributes disk set readonly/i);
+  assert.doesNotMatch(script, /WriteProtect -Value 1/);
+});

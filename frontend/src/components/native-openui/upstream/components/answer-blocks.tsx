@@ -16,6 +16,7 @@ import { MathLine } from "./calculator-maths";
 import { liveRate, type LiveRate } from "@/lib/liveRates";
 import { PriceCard } from "./price-card";
 import { ConnectApps } from "./connect-apps";
+import { BrowserBuild } from "@/components/workspace/BrowserBuilder";
 
 const named = (text: string) => withBrandMarks(text) ?? text;
 
@@ -32,8 +33,7 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
     </div>
   );
   if (block.kind === "connect") return <ConnectApps apps={block.apps} />;
-  // The Workspace builder preview needs its own build session, which the extension does not have.
-  if (block.kind === "xroga-build") return null;
+  if (block.kind === "xroga-build") return <BrowserBuild id={block.id} />;
   if (block.kind === "places") return <PlacesMap items={block.items} />;
   if (block.kind === "videos") return <AnswerVideos items={block.items} />;
   if (block.kind === "calculator") return <>

@@ -1,0 +1,103 @@
+{
+  "version": "1.0",
+  "missionId": "PHOTOS-EVERY-ITEM-20261130",
+  "baseSha": "8f61658ea5de51f11e181d047f2a229558aba910",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Every shown thing gets a photo whose own words name exactly it: from its encyclopedia page, the searched pages, free photo files, or one bounded web search by name. Screen captures, comparison graphics and other model numbers are refused.",
+  "changedFiles": [
+    "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/parallelApproval.ts",
+    "backend/src/ai/pictureMatch.test.ts",
+    "backend/src/ai/pictureMatch.ts",
+    "backend/src/ai/pictureSearch.ts",
+    "backend/src/ai/pipeline.ts",
+    "docs/xroga/missions/photos-every-item-20261130.json"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Names the answer shows may be looked up on Wikimedia Commons, and up to six may be sent to the existing web search provider under its existing admission and public-data checks. Account, phone, card numbers and keys are never looked up. Pages found are read through the same bounded credential-free fetcher. No evidence copy of a photo-only search is stored; its security decision and spend are still recorded."
+    },
+    "cost": {
+      "changed": true,
+      "description": "A searched answer with things lacking photos may run up to six more searches, each reserved and settled at the existing search price (750 micro-dollars), so at most about 0.0045 US dollars more per such answer."
+    },
+    "billing": {
+      "changed": false,
+      "description": "The same metering and settlement. No new charge type."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/pictureMatch.test.ts backend/src/ai/answerPictures.test.ts",
+      "scope": "Matching, sources, search fallback and privacy refusals.",
+      "negative": true,
+      "reference": "backend/src/ai/pictureMatch.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "The free photo library could not be reached from the development PC, so it is verified only on the server.",
+    "A thing with no page that names it still has no photo.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/pictureMatch.test.ts",
+    "backend/src/ai/answerPictures.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

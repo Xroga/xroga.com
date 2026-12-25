@@ -681,7 +681,7 @@
       "id": "B1-P2-fba3a9a069050e3f",
       "family": "other-source-bound-boundaries",
       "sourcePath": "backend/src/routes/github.ts",
-      "sourceSha256": "255f72f2b65bcd9e5bb29547b693a42d39feb928860de4985f0c3b4e86927587",
+      "sourceSha256": "06f0bd783fae40da6d1b2d9ca3776bb26d51253b08a6e5eebb892c18ef9b72a5",
       "baselineCallerIds": [
         "8a4f5a61a698f969e941",
         "7ea068acaab899c1c99e",
@@ -689,8 +689,8 @@
       ],
       "currentCallerIds": [
         "00b4abee5947d5d37003",
-        "e14dae5046bba8d9343f",
-        "a9b3c4d80ff636038058"
+        "0ec028a30c58a2c2b9cc",
+        "fdcaac6ac3a62b01d737"
       ],
       "mapping": [
         {
@@ -703,14 +703,14 @@
         {
           "baselineCallerId": "7ea068acaab899c1c99e",
           "currentCallerIds": [
-            "e14dae5046bba8d9343f"
+            "0ec028a30c58a2c2b9cc"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "b4f7c7e759ffc010fe2f",
           "currentCallerIds": [
-            "a9b3c4d80ff636038058"
+            "fdcaac6ac3a62b01d737"
           ],
           "change": "RETAINED"
         }
@@ -736,7 +736,7 @@
         {
           "path": "backend/src/routes/github.ts",
           "marker": "repo_strategy",
-          "sourceSha256": "255f72f2b65bcd9e5bb29547b693a42d39feb928860de4985f0c3b4e86927587",
+          "sourceSha256": "06f0bd783fae40da6d1b2d9ca3776bb26d51253b08a6e5eebb892c18ef9b72a5",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -756,7 +756,7 @@
       "id": "B1-P2-812abbd1d9e8178e",
       "family": "credentials-oauth",
       "sourcePath": "backend/src/services/integrations/githubDeploy.ts",
-      "sourceSha256": "f868ccf7fe84745d332a979c1d8df01b8697758c1a681f82a3c5ad8e3644ee4d",
+      "sourceSha256": "31e4e97b516efa8d293bdaacade71806c424872d57f7104e71e2f3d7d2a05920",
       "baselineCallerIds": [
         "b4b2b91f3280a140691a",
         "48c115e3fcc79a824240"
@@ -801,7 +801,7 @@
         {
           "path": "backend/src/services/integrations/githubDeploy.ts",
           "marker": "async function getIntegration",
-          "sourceSha256": "f868ccf7fe84745d332a979c1d8df01b8697758c1a681f82a3c5ad8e3644ee4d",
+          "sourceSha256": "31e4e97b516efa8d293bdaacade71806c424872d57f7104e71e2f3d7d2a05920",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -2318,7 +2318,7 @@
         {
           "path": "backend/src/security/tenantIsolation.local.integration.ts",
           "marker": "real growth event replay cannot disclose a different project event",
-          "sourceSha256": "ca10dcce1588319a590acc2c5db06294bb0ac47af4b81c3186b0dc9db03068f4",
+          "sourceSha256": "bdf87c7c2d0ff810034c72554ebacf6de1f291068b3eb2ac1134e1d0e47c5dea",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -2733,7 +2733,7 @@
       "id": "B1-P2-346186bea635be22",
       "family": "other-source-bound-boundaries",
       "sourcePath": "backend/src/ai/quota.ts",
-      "sourceSha256": "33f0ab8cf98b74e9e1fcd3519c1a158cf20a3f0a6269a1128ea9a39e0c37e98d",
+      "sourceSha256": "7a8309dd2b48af62e1a93c38776b193502afaf316c07d36c1c32001df0471970",
       "baselineCallerIds": [
         "3faa7ece6a312b431802",
         "09c18505660bd25e7f05",
@@ -2746,9 +2746,9 @@
         "fec7557265d1bdbb43bb",
         "4af9883650ce37539f5e",
         "4a20d5d6f72416b0cc1e",
-        "5b0856b8bbdf8ca461f6",
-        "2cfc66d7ab285d2bb5d2",
-        "d0c04a1fb4d28114ae3d"
+        "3d41f5557a132858f17a",
+        "c90d29caffdda014c8aa",
+        "dea6750a6f8cbbdbc070"
       ],
       "mapping": [
         {
@@ -2775,21 +2775,21 @@
         {
           "baselineCallerId": "1990f5c97beb40b8b783",
           "currentCallerIds": [
-            "5b0856b8bbdf8ca461f6"
+            "3d41f5557a132858f17a"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "e27b9abaf3fe02c61229",
           "currentCallerIds": [
-            "2cfc66d7ab285d2bb5d2"
+            "c90d29caffdda014c8aa"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "f1aaacc8e5daf32fdba1",
           "currentCallerIds": [
-            "d0c04a1fb4d28114ae3d"
+            "dea6750a6f8cbbdbc070"
           ],
           "change": "RETAINED"
         }
@@ -2799,7 +2799,7 @@
       "severity": "UNASSESSED_NOT_AN_EXPLOIT_COUNT",
       "semanticProgress": {
         "packetId": "B1-P2-346186bea635be22",
-        "sourceSha256": "33f0ab8cf98b74e9e1fcd3519c1a158cf20a3f0a6269a1128ea9a39e0c37e98d",
+        "sourceSha256": "7a8309dd2b48af62e1a93c38776b193502afaf316c07d36c1c32001df0471970",
         "executionStatus": "IN_PROGRESS",
         "finding": "DORMANT_ISSUED_OWNER_AND_EXACT_BUDGET_RECEIPTS_REPAIRED_PROOF_PENDING",
         "actorTrace": "All active accounting, pacing and read functions are byte-identical to accepted5722. Only the dormant export and context import change. Its callable contract now binds an original issued context and exact canonical persistence receipt. No active producer is invented or financial execution authorized.",
@@ -2850,6 +2850,11 @@
           "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
           "previousSourceSha256": "a2b3f404004691fd201dadcd241a46d2d33b9b33a26a09b0cdfbb0cca76a01e4",
           "review": "One line added: the two approved Zurelay model ids are accepted by the model-id normalizer. No persistence, ownership or reservation logic changed (reviewed on PR 922)."
+        },
+        "securityRereview20261224": {
+          "previousSourceSha256": "33f0ab8cf98b74e9e1fcd3519c1a158cf20a3f0a6269a1128ea9a39e0c37e98d",
+          "review": "82b34eb83 ran the three recordUsage RPCs in parallel; at a month change the per-model merge could move the row month before the counter reset it, carrying last month's spend forward. Fixed on this branch (fc1dc9c84): counter first, then merge and ledger together, with quota.rolloverOrder.test.ts. Owner binding, RPC targets and the dormant syncPlanBudget contract are unchanged. Progress record only; executionStatus unchanged.",
+          "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
         }
       },
       "actor": {
@@ -2872,7 +2877,7 @@
         {
           "path": "backend/src/ai/quota.ts",
           "marker": "export async function recordUsage",
-          "sourceSha256": "33f0ab8cf98b74e9e1fcd3519c1a158cf20a3f0a6269a1128ea9a39e0c37e98d",
+          "sourceSha256": "7a8309dd2b48af62e1a93c38776b193502afaf316c07d36c1c32001df0471970",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -3429,7 +3434,7 @@
       "id": "B1-P2-392b9b628a9b92be",
       "family": "billing-budget",
       "sourcePath": "backend/src/ai/providerBudget.ts",
-      "sourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+      "sourceSha256": "fd7d646d6d55f3e464bb9b058339cfa24ae469599e25baad3fccc6ff0ec85d12",
       "baselineCallerIds": [
         "00d351afbe045a136c66",
         "254a91383e3a8af0310b",
@@ -3461,10 +3466,10 @@
         "7b462edee6e0deb442d8",
         "63cd9db82a553901aa87",
         "54b682f70bf2fc2118d6",
-        "72838b3e50b0a2167d93",
-        "53502198a107866bdd54",
-        "cc73aacc720688126189",
-        "39946f9c942d63422513"
+        "c04ba640669b786ed979",
+        "421f8668e8e1080a685f",
+        "8dace2087c57c5f722a3",
+        "a32619f035be6f4b53c5"
       ],
       "mapping": [
         {
@@ -3554,28 +3559,28 @@
         {
           "baselineCallerId": "b5a82155e981259a207e",
           "currentCallerIds": [
-            "72838b3e50b0a2167d93"
+            "c04ba640669b786ed979"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "564673e6f6b21c690fce",
           "currentCallerIds": [
-            "53502198a107866bdd54"
+            "421f8668e8e1080a685f"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "5ed8ef26b72e26561f26",
           "currentCallerIds": [
-            "cc73aacc720688126189"
+            "8dace2087c57c5f722a3"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "3fc72ec34d884b871909",
           "currentCallerIds": [
-            "39946f9c942d63422513"
+            "a32619f035be6f4b53c5"
           ],
           "change": "RETAINED"
         }
@@ -3585,7 +3590,7 @@
       "severity": "UNASSESSED_NOT_AN_EXPLOIT_COUNT",
       "semanticProgress": {
         "packetId": "B1-P2-392b9b628a9b92be",
-        "sourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+        "sourceSha256": "fd7d646d6d55f3e464bb9b058339cfa24ae469599e25baad3fccc6ff0ec85d12",
         "executionStatus": "IN_PROGRESS",
         "finding": "DORMANT_ISSUED_OWNER_AND_EXACT_BUDGET_RECEIPTS_REPAIRED_PROOF_PENDING",
         "actualVerification": {
@@ -3908,6 +3913,11 @@
           "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
           "previousSourceSha256": "751dbb7b995355ed7aeedb1ca2ba1326c387a8e7618b6c4d29cc56f6ef2ecb48",
           "review": "Reviewed on PR 922: adds assertActiveModelId, assertProviderEnabled and assertModelSelection before reservation and Zurelay cost accounting; the reserve and cycle RPC calls and their user binding are unchanged. The related caller review records carry the same review."
+        },
+        "securityRereview20261224": {
+          "previousSourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
+          "review": "b762287ad reads the database error text to report a full plan. 315dcd476 adds chargedEstimate: only from finishFailedProviderReservation for a stream cut before finishing, it settles the same owner-keyed reservation with the admitted userId, amount capped at the reservation and request id marked \"estimate:\", falling back to release on any error (owner decision 2026-12-15). Reserve, release, cycle-owner checks and receipt validation are unchanged. Progress record only; executionStatus unchanged.",
+          "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
         }
       },
       "actor": {
@@ -3945,7 +3955,7 @@
         {
           "path": "backend/src/ai/providerBudget.test.ts",
           "marker": "production cannot authorize provider execution using process-memory accounting",
-          "sourceSha256": "61f6b5dc1fb040e3ffb60efab7693d515181ee1c1bd1279981a2d800dc54ffce",
+          "sourceSha256": "fc8c4e40e9d308e48705e963a5b0cceefe234ad4c2c42b83d60b79c47ecdb33b",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -4067,7 +4077,7 @@
         {
           "path": "backend/src/security/tenantIsolation.local.integration.ts",
           "marker": "real durable database file delivery is owner-only",
-          "sourceSha256": "ca10dcce1588319a590acc2c5db06294bb0ac47af4b81c3186b0dc9db03068f4",
+          "sourceSha256": "bdf87c7c2d0ff810034c72554ebacf6de1f291068b3eb2ac1134e1d0e47c5dea",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -4504,7 +4514,7 @@
       "id": "B1-P2-d4787ea87132a6ed",
       "family": "credentials-oauth",
       "sourcePath": "backend/src/services/integrations/githubAuth.ts",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "baselineCallerIds": [
         "d5146ca43cf901817c09",
         "8bbc1aefc2e270847934",
@@ -4520,12 +4530,12 @@
         "41ad1c8958ec765129f6",
         "9a10ce83e0cf8e6cb603",
         "b773575fb8907d472328",
-        "172a80ad86167a95659e",
-        "a856de9382efd69a1c5a",
-        "7bb4efe63cf777f33b7d",
-        "da6e22f8e6322292eefc",
-        "eae30167536fc558ce02",
-        "758a0cb15455f7b37584"
+        "e85244e367a3c88b456f",
+        "0a8754e0a77d13d7bebd",
+        "e4d6d7deced8fefe558e",
+        "bd4c825b38fd4fdd524e",
+        "d3930fe3e31793cced08",
+        "9e4bb6273ea993e00eb7"
       ],
       "mapping": [
         {
@@ -4552,42 +4562,42 @@
         {
           "baselineCallerId": "7f998fefa7c4a4af4629",
           "currentCallerIds": [
-            "172a80ad86167a95659e"
+            "e85244e367a3c88b456f"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "4e72ed7e46664a864fcd",
           "currentCallerIds": [
-            "a856de9382efd69a1c5a"
+            "0a8754e0a77d13d7bebd"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "d8c7d0bde0dddf656d0c",
           "currentCallerIds": [
-            "7bb4efe63cf777f33b7d"
+            "e4d6d7deced8fefe558e"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "8a200819c73b59f40fe6",
           "currentCallerIds": [
-            "da6e22f8e6322292eefc"
+            "bd4c825b38fd4fdd524e"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "9cfcc5a519e6e0cda19a",
           "currentCallerIds": [
-            "eae30167536fc558ce02"
+            "d3930fe3e31793cced08"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "2c1e9775b28e4419ca8c",
           "currentCallerIds": [
-            "758a0cb15455f7b37584"
+            "9e4bb6273ea993e00eb7"
           ],
           "change": "RETAINED"
         }
@@ -5065,7 +5075,7 @@
         {
           "path": "backend/src/security/tenantIsolation.local.integration.ts",
           "marker": "real community API rejects cross-author mixed-field privilege escalation without partial writes",
-          "sourceSha256": "ca10dcce1588319a590acc2c5db06294bb0ac47af4b81c3186b0dc9db03068f4",
+          "sourceSha256": "bdf87c7c2d0ff810034c72554ebacf6de1f291068b3eb2ac1134e1d0e47c5dea",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -5320,7 +5330,7 @@
         {
           "path": "backend/src/security/tenantIsolation.local.integration.ts",
           "marker": "real revision restore rejects mismatched snapshot identities before restore or fork writes",
-          "sourceSha256": "ca10dcce1588319a590acc2c5db06294bb0ac47af4b81c3186b0dc9db03068f4",
+          "sourceSha256": "bdf87c7c2d0ff810034c72554ebacf6de1f291068b3eb2ac1134e1d0e47c5dea",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -5433,7 +5443,7 @@
         {
           "path": "backend/src/security/tenantIsolation.local.integration.ts",
           "marker": "real revision restore rejects mismatched snapshot identities before restore or fork writes",
-          "sourceSha256": "ca10dcce1588319a590acc2c5db06294bb0ac47af4b81c3186b0dc9db03068f4",
+          "sourceSha256": "bdf87c7c2d0ff810034c72554ebacf6de1f291068b3eb2ac1134e1d0e47c5dea",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -5703,27 +5713,27 @@
       "id": "B1-P2-86fddcd964290b98",
       "family": "other-source-bound-boundaries",
       "sourcePath": "backend/src/services/notificationService.ts",
-      "sourceSha256": "97a7d33fe2b60ddebbdb9f1e8e2c5304d72398ff31ee9036386f705f62b6b402",
+      "sourceSha256": "8212eaa93d5445481343a56a443f5fe82515797be2f81ef28dca3a8c73517ccf",
       "baselineCallerIds": [
         "988c4217a8b8b781b43c",
         "30281b1cf819bb604048"
       ],
       "currentCallerIds": [
-        "988c4217a8b8b781b43c",
-        "30281b1cf819bb604048"
+        "6027466816910f684bbf",
+        "33f0aee5cb9ef4f7951a"
       ],
       "mapping": [
         {
           "baselineCallerId": "988c4217a8b8b781b43c",
           "currentCallerIds": [
-            "988c4217a8b8b781b43c"
+            "6027466816910f684bbf"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "30281b1cf819bb604048",
           "currentCallerIds": [
-            "30281b1cf819bb604048"
+            "33f0aee5cb9ef4f7951a"
           ],
           "change": "RETAINED"
         }
@@ -5755,7 +5765,7 @@
         {
           "path": "backend/src/security/tenantIsolation.local.integration.ts",
           "marker": "real failed-build notification cannot disclose raw backend diagnostic text",
-          "sourceSha256": "ca10dcce1588319a590acc2c5db06294bb0ac47af4b81c3186b0dc9db03068f4",
+          "sourceSha256": "bdf87c7c2d0ff810034c72554ebacf6de1f291068b3eb2ac1134e1d0e47c5dea",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -5947,7 +5957,7 @@
         {
           "path": "backend/src/security/tenantIsolation.local.integration.ts",
           "marker": "real profile column grants reject self-promotion",
-          "sourceSha256": "ca10dcce1588319a590acc2c5db06294bb0ac47af4b81c3186b0dc9db03068f4",
+          "sourceSha256": "bdf87c7c2d0ff810034c72554ebacf6de1f291068b3eb2ac1134e1d0e47c5dea",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -6381,7 +6391,7 @@
         {
           "path": "backend/src/security/tenantIsolation.local.integration.ts",
           "marker": "Legitimate membership must remain visible",
-          "sourceSha256": "ca10dcce1588319a590acc2c5db06294bb0ac47af4b81c3186b0dc9db03068f4",
+          "sourceSha256": "bdf87c7c2d0ff810034c72554ebacf6de1f291068b3eb2ac1134e1d0e47c5dea",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -6670,7 +6680,7 @@
         {
           "path": "backend/src/security/tenantIsolation.local.integration.ts",
           "marker": "project-limited operators cannot retry another project job or webhook owned by the same tenant",
-          "sourceSha256": "ca10dcce1588319a590acc2c5db06294bb0ac47af4b81c3186b0dc9db03068f4",
+          "sourceSha256": "bdf87c7c2d0ff810034c72554ebacf6de1f291068b3eb2ac1134e1d0e47c5dea",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -6767,7 +6777,7 @@
         {
           "path": "backend/src/security/tenantIsolation.local.integration.ts",
           "marker": "generated external-project memory SQL denies browser roles",
-          "sourceSha256": "ca10dcce1588319a590acc2c5db06294bb0ac47af4b81c3186b0dc9db03068f4",
+          "sourceSha256": "bdf87c7c2d0ff810034c72554ebacf6de1f291068b3eb2ac1134e1d0e47c5dea",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -6892,7 +6902,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "loadSessionHistory(opts.userId",
-          "sourceSha256": "d3742ca4dccc50daf99aa71d9896449957dde73798dc6d7c2a9c5ca5536cff32",
+          "sourceSha256": "783ade2d965d50d374869e673069c54a3bb18e5684d559c2c85f7916badb25ce",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -7019,7 +7029,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "const saved = await setProjectMemoryDurable({",
-          "sourceSha256": "d3742ca4dccc50daf99aa71d9896449957dde73798dc6d7c2a9c5ca5536cff32",
+          "sourceSha256": "783ade2d965d50d374869e673069c54a3bb18e5684d559c2c85f7916badb25ce",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -7247,7 +7257,7 @@
         {
           "path": "backend/src/security/tenantIsolation.local.integration.ts",
           "marker": "real Whop fulfillment rolls back foreign membership collisions",
-          "sourceSha256": "ca10dcce1588319a590acc2c5db06294bb0ac47af4b81c3186b0dc9db03068f4",
+          "sourceSha256": "bdf87c7c2d0ff810034c72554ebacf6de1f291068b3eb2ac1134e1d0e47c5dea",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -7461,7 +7471,7 @@
       "id": "B1-P2-d068943836963a9c",
       "family": "credentials-oauth",
       "sourcePath": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "9db12e08d9f2ec0705e32fa8e00d4d1896939381d191b4f05bb6d23e219f97d5",
       "baselineCallerIds": [
         "b8d0ad5c152e8ec1c565",
         "5d90ff0ff5c303419423",
@@ -7491,12 +7501,12 @@
         "eef73c4316c6fbd4b6b8",
         "a51e78385237ffa31bbf",
         "4040b83a9304ebbe0fce",
-        "288caf92ba11e16d8eed",
-        "4b224789557c61aa08aa",
-        "e048987bc4abfb1f8db9",
-        "39c5335d86a238a91087",
-        "1856557f92c741e0f414",
-        "d23d37fea68abdab00bb"
+        "811c4e429243ca30f4d2",
+        "cb05d2fe4ac020b74188",
+        "7cdff8124861bdbe99f0",
+        "c94404896342f403d42b",
+        "b7d8fda5c797b7a22317",
+        "c0e5b0186a5f192e7ccc"
       ],
       "mapping": [
         {
@@ -7572,42 +7582,42 @@
         {
           "baselineCallerId": "180631f7a6bd706af8d0",
           "currentCallerIds": [
-            "288caf92ba11e16d8eed"
+            "811c4e429243ca30f4d2"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "14438be451fcb7f3bbe1",
           "currentCallerIds": [
-            "4b224789557c61aa08aa"
+            "cb05d2fe4ac020b74188"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "c14b0badea7dd2cc312f",
           "currentCallerIds": [
-            "e048987bc4abfb1f8db9"
+            "7cdff8124861bdbe99f0"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "4325b87a6699a71f0325",
           "currentCallerIds": [
-            "39c5335d86a238a91087"
+            "c94404896342f403d42b"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "7595558fe3d8cbd76faa",
           "currentCallerIds": [
-            "1856557f92c741e0f414"
+            "b7d8fda5c797b7a22317"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "3028f7fe3ff9804dd3e6",
           "currentCallerIds": [
-            "d23d37fea68abdab00bb"
+            "c0e5b0186a5f192e7ccc"
           ],
           "change": "RETAINED"
         }
@@ -7617,7 +7627,7 @@
       "severity": "UNASSESSED_NOT_AN_EXPLOIT_COUNT",
       "semanticProgress": {
         "packetId": "B1-P2-d068943836963a9c",
-        "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "sourceSha256": "9db12e08d9f2ec0705e32fa8e00d4d1896939381d191b4f05bb6d23e219f97d5",
         "executionStatus": "IN_PROGRESS",
         "finding": "ALL_SIXTEEN_ISSUED_OWNER_PKCE_TOKEN_AND_STORAGE_CALLS_PROVEN_AT_7BE44030",
         "actorTrace": "index.ts authenticates GitHub, Supabase, Vercel and publishing mounts. Start/callback/disconnect producers require the original issued TenantContext and pass it unchanged to the four fixed provider PKCE wrappers. Store/consume/clear derive only its verified owner. SQL binds exact owner/provider/authorization revision, current one-use state and database expiry. Raw token/policy and shared storage primitives are separate callers and remain unresolved.",
@@ -7723,6 +7733,16 @@
           "historicalSourceSha256": "f66a59e450d7553418e3254fe573eb7d5e8123d47b5922f286c0d9989b21dd36",
           "scope": "Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
           "currentSourceCertification": "NOT_INFERRED_REQUIRES_REGRESSION"
+        },
+        "builderRouteRebinding": {
+          "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+          "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+          "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+        },
+        "securityRereview20261224": {
+          "previousSourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+          "review": "Read 272762ac9: loadProviderToken now returns a plugin permission preference row only in the exact shape setUserPluginPermissionMode writes (same user and provider, null refresh token, one of five modes matching its metadata), otherwise null or an authority error. Credential rows, PKCE sessions and their owner binding are unchanged. The consumer (autoApprovesCall) still asks for sending, publishing, deleting and paying in every mode. Progress record only; executionStatus unchanged.",
+          "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
         }
       },
       "actor": {
@@ -7957,7 +7977,7 @@
         {
           "path": "backend/src/security/tenantIsolation.local.integration.ts",
           "marker": "real credential writer refuses a public bucket",
-          "sourceSha256": "ca10dcce1588319a590acc2c5db06294bb0ac47af4b81c3186b0dc9db03068f4",
+          "sourceSha256": "bdf87c7c2d0ff810034c72554ebacf6de1f291068b3eb2ac1134e1d0e47c5dea",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -8064,7 +8084,7 @@
         {
           "path": "backend/src/security/tenantIsolation.local.integration.ts",
           "marker": "real credential writer refuses a public bucket",
-          "sourceSha256": "ca10dcce1588319a590acc2c5db06294bb0ac47af4b81c3186b0dc9db03068f4",
+          "sourceSha256": "bdf87c7c2d0ff810034c72554ebacf6de1f291068b3eb2ac1134e1d0e47c5dea",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -8111,14 +8131,14 @@
       "id": "B1-P2-f8cb123dcb4c4a53",
       "family": "other-source-bound-boundaries",
       "sourcePath": "backend/src/security/serviceRoleGuard.ts",
-      "sourceSha256": "c942cc2588c0ffeb77eba5c789c05b03b1158d4ef8dd4ea29dbbf1041c76d280",
+      "sourceSha256": "6b4b9f517da211f946235b31c82dcd7c4a3ea1ffcd1298018dc5a22189d93733",
       "baselineCallerIds": [
         "d84df34ff692e4fb31c1",
         "bda2ddc16c7864ef18d8"
       ],
       "currentCallerIds": [
         "d84df34ff692e4fb31c1",
-        "b41f1945ffa218ebbb70"
+        "fde768c17a88b77426b9"
       ],
       "mapping": [
         {
@@ -8131,7 +8151,7 @@
         {
           "baselineCallerId": "bda2ddc16c7864ef18d8",
           "currentCallerIds": [
-            "b41f1945ffa218ebbb70"
+            "fde768c17a88b77426b9"
           ],
           "change": "RETAINED"
         }
@@ -8141,7 +8161,7 @@
       "severity": "UNASSESSED_NOT_AN_EXPLOIT_COUNT",
       "semanticProgress": {
         "packetId": "B1-P2-f8cb123dcb4c4a53",
-        "sourceSha256": "c942cc2588c0ffeb77eba5c789c05b03b1158d4ef8dd4ea29dbbf1041c76d280",
+        "sourceSha256": "6b4b9f517da211f946235b31c82dcd7c4a3ea1ffcd1298018dc5a22189d93733",
         "executionStatus": "IN_PROGRESS",
         "finding": "UNAVAILABLE_REVIEW_ONLY_CONSTRUCTOR_POLICY_AND_INDEPENDENT_RECIPIENT_PROOF_PENDING",
         "originalCriteria": [
@@ -8208,6 +8228,11 @@
           "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
           "previousSourceSha256": "eb9fa4ddfef0a4098c061f6375f50c746820bdf070d1da7bd1d50548d56afb88",
           "review": "File is byte-identical to origin/main; the hash is main's own recorded value, replacing an older value carried by the integrated lines."
+        },
+        "securityRereview20261224": {
+          "previousSourceSha256": "c942cc2588c0ffeb77eba5c789c05b03b1158d4ef8dd4ea29dbbf1041c76d280",
+          "review": "2a7d1c700 registers computer_device_agent for routes/computer.ts. Checked the consumer: devices authenticate by the hash of a 256-bit key on an unrevoked row, and every later read or write is bound to that device id; creating, listing and queueing stay behind the tenant constructor. Constructors unchanged. Progress record only; executionStatus unchanged.",
+          "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
         }
       },
       "actor": {
@@ -8555,7 +8580,16 @@
         "relatedSourceBindings": [
           {
             "path": "backend/src/ai/pipeline.ts",
-            "sha256": "d3742ca4dccc50daf99aa71d9896449957dde73798dc6d7c2a9c5ca5536cff32",
+            "sha256": "783ade2d965d50d374869e673069c54a3bb18e5684d559c2c85f7916badb25ce",
+            "plainReasoningSourceBinding": {
+              "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
+              "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
+            },
+            "nativeOpenUiSourceReview": {
+              "previousSha256": "d3742ca4dccc50daf99aa71d9896449957dde73798dc6d7c2a9c5ca5536cff32",
+              "finding": "The staging-only native OpenUI branch changes chat presentation and validates output after the same model dispatch and usage accounting. The full runBuildPipeline function and following worker source are byte-identical to the previously bound source. No admission, project ownership, checkpoint or worker proof changes.",
+              "liveAcceptance": false
+            },
             "preGoogleMigrationSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
             "beforeDirectOutputSha256": "0168bc57563dbc535012982e5c6680fd3ebb40c7595fb67620e1ca60284df9b4",
             "beforeRichShareCompletionReviewSha256": "373180f86ff9ed02a7624d767374d214c14765ffcbf9a489b86d3bc26507e3b6",
@@ -8564,12 +8598,282 @@
               "evidence": "docs/xroga/evidence/response-v2-rich-share/source-review.json",
               "authorityAndPersistenceUnchanged": true,
               "liveAcceptance": false
+            },
+            "nativeWorkspaceRoutingReview": {
+              "previousSha256": "c5eee2fd7ac3c6211e1e0b53fa516357ef110a07504ff45c29111a4b5dbe6f43",
+              "scope": "Chat and attachments use existing metered dispatch. The worker body and its two reviewed local conversions remain byte-identical.",
+              "liveAcceptance": false
+            },
+            "beforeNativePlainPrompt": {
+              "sourceSha256": "07ab1714a6f3d3559d546e2172016cca626482f7a31857904f249fb27b1103af",
+              "scope": "Only the instructions for high-confidence prose answers change. The worker body is byte-identical. Model dispatch, scope, reservation and settlement are unchanged. This rebind does not certify a live run."
+            },
+            "deterministicMonthlySourceReview": {
+              "previousSha256": "6934fe9714e36e4caa8cbdb93cc6f26d8e00039163f1804214e1fd975ae26471",
+              "scope": "ONLY_ORDINARY_CHAT_POST_SETTLEMENT_PRESENTATION_CONTEXT",
+              "method": "Exact source diff and two byte-identical enclosing-function caller comparisons. No change to dispatch, accounting, persistence, authorization or worker execution.",
+              "liveAcceptance": false
+            },
+            "workspaceResponseQualityReview": {
+              "previousSha256": "d981253fc491c75b4d2b90c6e080509aa541fd04d840276e133e81b39fe3eac6",
+              "scope": "ORDINARY_CHAT_PRESENTATION_ONLY",
+              "method": "Exact source diff and byte-identical runBuildPipeline body. Existing model authority, accounting, and worker admission are unchanged.",
+              "liveAcceptance": false
+            },
+            "adaptiveWorkspaceBudgetReview": {
+              "previousSha256": "e3ce3808eba24cd2461066d7b571ae5f96fd108ef3b8aaf807ba04b39b1b3dc8",
+              "scope": "CHAT_OUTPUT_RESERVATION_ONLY",
+              "method": "The source diff changes one chat output ceiling. runBuildPipeline and the two reviewed caller expressions remain byte-identical. Provider and canonical settlement are exercised through the local transport fixture.",
+              "liveAcceptance": false
+            },
+            "nativeReasoningAlignmentReview": {
+              "previousSha256": "245f60b9f9b04e0a67226b5354a4fd13ccf584a475e2219a09472d2f5d57000c",
+              "reference": "677b111f52097654f47e92b6807b45200c2a89ee",
+              "scope": "Chat reasoning and output reservation only. Entire runBuildPipeline and following worker source are byte-identical. Canonical reservation matches provider maximum in local transport tests. No live acceptance or historical worker proof promotion.",
+              "liveAcceptance": false
+            },
+            "bufferedDeadlineReview": {
+              "reference": "1a91eb33f46ed0036b784aac6316b91924dc7cb2",
+              "workerBodyByteIdentical": true,
+              "liveAcceptance": false,
+              "scope": "Shared dispatch chooses buffered or streaming deadline. Worker, local Array conversions, authority and settlement remain unchanged."
+            },
+            "beforeDraftRouting": {
+              "reference": "3d69ee21659d013d4d5fe39b514278f5b7875669",
+              "sha256": "85c08952d3469ffaff203a91df6d79e3d554478278e9244317929d7d5de73780",
+              "finding": "Only the eligibility predicate for the compact prose prompt changed. The full dispatch, usage settlement, persistence conversions, and worker are unchanged. No security acceptance or live generation is certified here."
+            },
+            "workspaceReview20261119": {
+              "auditedBase": "5898449fad9adb60c6eaa98653f2ddec8d7d6e82",
+              "candidateSource": "eea565cc2377cd5d66fcf06cc6bd4da83cfc5681",
+              "previousSha256": "814b1ac7189f74142e4441796d200f11ee5f0f24eabc7f42face59d75a414add",
+              "finding": "Ordinary text now relies on the existing just-in-time quota check. Attachment extraction, Search and approved continuations, repository evidence and Sonnet review retain the early gate. The complete callBuilderStream and runBuildPipeline functions and every runWebIntelligence request expression match the audited base. The current Search confirmation wording does not affect authority.",
+              "liveAcceptance": false
+            },
+            "workspacePublicSearchPosition": {
+              "baseline": "da334bea3f2170d52ab6a97202edb36eecea07bf",
+              "candidate": "debcd15f9bc92c87e76ca288ac84b37eac6287f1",
+              "scope": "Source binding only. Prior proof, authority and acceptance remain historical."
+            },
+            "workspacePublicResearchP0": {
+              "parent": "8cf32b08df867acf359aaf6bbdfa0b7cce74325e",
+              "applicationSource": "a53217141172f08c820d24b48b73bca9952d6b66",
+              "previousSha256": "51a5247eb08839674283392dc12025c7b44711d7598448437b78764e50ca9f13",
+              "scope": "Only source positions moved for existing non-persistence conversions in the unchanged build pipeline. The chat change preserves the existing egress, model admission, tenant scopes and accounting."
+            },
+            "automaticResearchLedgerReservation": {
+              "parent": "3ee7bf57328167b94108eb12b8dc6db02a497557",
+              "applicationSource": "bc5175fb36e4a1b8210119cfd6a8f5255a3f4183",
+              "previousSha256": "c12b8c82d6d82f28f8dea53d2924127e9d92f9ec6eecb417c818e60620a45310",
+              "scope": "Only source positions moved for the reviewed, unchanged build conversions. Automatic public Search synthesis reserves through the existing account ledger while separate private research retains its signed bound."
+            },
+            "workspaceResearchPrivacy": {
+              "baseline": "8530c904c54b32dba220dc013cfdc7bc0c6ca76e",
+              "previousSha256": "8421acd5e8233fe3207a59285288db1366c2d3f266eb76966302d2488d3546b4",
+              "scope": "Recognize source-quoted, model-planned local downloads. Verified authority, model dispatch, storage and tenant call shapes are unchanged."
+            },
+            "workspaceExplicitSearchRoutingReview": {
+              "previousSha256": "0d72f9ebb7a4072e05fe675a956a4515ed5c2b52d37e2fefcde9f1a0830fc10c",
+              "baseline": "6bd4fdec53bbacb9896df101c5986a4390ee06ba",
+              "scope": "Explicit public Search changes chat routing only. The full runBuildPipeline function and following source are byte-identical. Prior worker admission evidence and current acceptance are unchanged.",
+              "liveAcceptance": false
+            },
+            "fastChatRebinding": {
+              "previousSha256": "b598c509dacca47546033b195b3d7618cde4bc634f60aa88106c07797c968cd5",
+              "ownerApproval": "On 2026-11-27 the repository owner was told that faster ordinary chat changes a security-reviewed file and that their approval would be recorded here; they replied asking for it to be completed end to end, with no plan or extra thinking for ordinary chat. Recorded by the assistant that made the change; no separate human code review is claimed.",
+              "finding": "Only two lines differ: one import list and the reasoningMode argument of the Workspace answer call, now answerReasoningMode(native, opts.goalContract). Line numbers are unchanged; caller identities, derived from character offsets, move with the longer import line. An ordinary written answer (ANSWER or INVESTIGATE, low or medium complexity, no planned outline) asks for no private reasoning; every other turn is as before. Destination, credential, reservation, receipt, settlement and output ceilings are unchanged."
+            },
+            "historyAndSearchLimitRebinding": {
+              "previousSha256": "0621b1e20fa1fb4d9a657b09ed8eb08eeccd5ded2713d76a2a26234a058ed1c5",
+              "ownerApproval": "On 2026-11-28 the repository owner asked in chat for the answer, history and search limits to be removed. They were then told that the server history change edits a security-reviewed file, that the records would state their approval and that no separate human code review is claimed, and were asked \"May I change the protected file for the chat history limit?\". They replied \"Yes, change it\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+              "finding": "Only the two history mappings differ: both now keep up to 200 earlier messages (previously 8 and 12) without cutting message text (previously 4,000 and 8,000 characters). The credential filter for public research history, destinations, reservation, receipt, settlement and output ceilings are unchanged. More history raises input tokens inside the existing per-user budget. Line numbers are unchanged; caller identities, derived from character offsets, move with the shorter lines."
+            },
+            "videoAndLimitRebinding": {
+              "previousSha256": "9773fb022073d3ff19613688ad8a5fe450b67cac2dc83b0c45e8e2a421525bb7",
+              "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+              "finding": "Video instructions are added only when a message carries the video index; an unreadable visual answer is asked once more as text; an answer may reserve the model output limit and is asked again at the previous size when that is refused before any charge; an approved price keeps the previous size. Tenant, approval, credential and destination checks are unchanged."
+            },
+            "adaptiveAnswerRebinding": {
+              "previousSha256": "b5a998f58d4f4c882a8d7e6633c07436259ed7cb64981fffc1fc980063f21d3a",
+              "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority in chat, in Hindi, to make answers adaptive for every prompt, remove the random red warnings, stop the claim that web search is unavailable, search automatically and keep sources, end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+              "finding": "backend/src/ai/pipeline.ts changed answer instructions, the public description of search, when a public search is chosen and follow-up sources; no authority, tenant, egress destination or approval path changed."
+            },
+            "answerBlocksRebinding": {
+              "previousSha256": "f8306f692ba0db5e5ef1d1367161026876f7e3e50cad7a5ec9ba38311962ac4e",
+              "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+              "finding": "The chat pipeline accepts an optional reader value and appends the validated browser language and time zone to the answer instructions sent to the existing model provider. The value is a hint only, is not stored, and no authority, tenant, approval, usage or destination changed."
+            },
+            "answerPicturesRebinding": {
+              "previousSha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
+              "ownerApproval": "On 2026-11-29, after being told the search service returns no pictures and that pictures and maps need a new source and approval, the repository owner asked in Hindi for pictures taken from searched web pages and maps that match the prompt, to be completed end to end, and wrote \"i gave you full approvals and authority\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+              "finding": "For searched native answers the pipeline reads up to four of the search result pages through the canonical credential-free public fetcher, offers their pictures to the existing model by id, and replaces picture blocks in the finished answer with only those offered. Attached-file answers can never add a picture address. No authority, tenant, approval or usage change."
+            },
+            "pictureAllowlistRebinding": {
+              "previousSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
+              "ownerApproval": "On 2026-11-29 the repository owner asked in chat to build the visuals and complete the answer presentation end to end from all angles (\"take actions build things\"), having earlier granted full approvals and authority for pictures from searched pages. The picture address fix closes a gap an automated security review reported. Recorded by the assistant that made the change; no separate human code review is claimed.",
+              "finding": "The searched answer now returns, outside its text, the list of picture addresses the server placed in it, so the browser can refuse any other address. No authority, tenant, approval, usage or destination change."
+            },
+            "writtenPathRebinding": {
+              "previousSha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
+              "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+              "finding": "Workspace answers (chat, research and attachments) now use one written-answer instruction whose visuals are drawn blocks inside the answer; the separate OpenUI program and its source manifest are no longer requested. Tenant, reservation, settlement, approval and egress handling are unchanged."
+            },
+            "namedPhotosRebinding": {
+              "previousSha256": "fc1e3f3a61aa96887c470e42386134bb9ec4733c38374e35370674fe8514a6a2",
+              "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+              "finding": "Searched answers pass their finished text through the named photo step before picture ids are resolved. Tenant, reservation, settlement and approval handling are unchanged."
+            },
+            "buildAdmissionRebinding": {
+              "previousSha256": "f93b5663ac3e221d1ae1661c72b0186710ade9ccaa7a4c372a7e8dee01d68b92",
+              "ownerApproval": "On 2026-11-30 the repository owner asked for the task \"Fix app builds failing with 503 on live Xroga\" to be done. The owner has not separately reviewed these pinned records; production release of this change still needs the owner's approval.",
+              "finding": "Build code-writing, retry, repair and image-reading calls now ask for the model's output room instead of small fixed limits, and the shorter static-page time budget is gone. Calls, reservation, settlement and authority are unchanged."
+            },
+            "photoChoiceRebinding": {
+              "previousSha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb",
+              "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix photos\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
+              "finding": "The skipped-push message now names the real blocker instead of always saying the compile failed. Push conditions and authority are unchanged."
+            },
+            "noRawBlocksRebinding": {
+              "previousSha256": "7fab2781340c66542446f25429a8a723d63c0a354c79fb882604f186c39b7a11",
+              "ownerApproval": "On 2026-11-30 the repository owner asked, in Hindi, to complete all remaining answer presentation failures end to end, including never showing raw code. The owner has not separately reviewed these pinned records.",
+              "finding": "Typed Workspace answers without a search may now look up photos by public name; answers carrying repository evidence, connected-app data or approved research, and attachment answers, do not. Calls, reservation and authority are unchanged."
+            },
+            "compareGapsRebinding": {
+              "previousSha256": "12d41afd1f5c0454510a1993c21ea057c7e18688b78fc3951a8d50bf8065d29b",
+              "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix and test\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
+              "finding": "Uses that narrowed requirement list, and adds an optional second answer check for listed accounts only (off by default): one more builder call under the same reservation, settlement and authority, logging only timing and token counts."
+            },
+            "styleMemoryRebinding": {
+              "previousSha256": "b468d3d56c10970f4dd3a40dde593cd1e716cf0c681816218ab05a72f8bd9e53",
+              "ownerApproval": "On 2026-11-30 the repository owner gave full release approval and, shown that the secret-protection rule refused questions containing words like 'Bearer token' and that loosening it needed approval, answered 'complete and fix all things so no error or restrictions errors' quoting that item. The owner has not separately reviewed these pinned records.",
+              "finding": "Reads and saves the verified user's answer style, and removes credential-looking sentences from search results, page captions and earlier turns before the unchanged egress check."
+            },
+            "pastedWritingRebinding": {
+              "previousSha256": "ac954acc8ac5b03895aa6f8a86ff56544af9040aa51065fa5ab167088ccf7e9e",
+              "ownerApproval": "On 2026-11-30 the repository owner sent a screen recording asking for the same long paste handling and send-ready document answers, within the full authority given that day to complete answer presentation and release it without asking. The owner has not separately reviewed these pinned records.",
+              "finding": "Documents that need a public search take the ordinary answer route; their text is added with keys hidden and never forms the search query."
+            },
+            "answerMomentRebinding": {
+              "previousSha256": "20dd4b2ea845ea161d7f7d17360b99a55c2dcb5ba3eb589e5ade2c610b150c7f",
+              "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority to complete Workspace answers and release without asking. The owner has not separately reviewed these pinned records.",
+              "finding": "Adds today's date and a reply-script hint to the instructions. No data source changes."
+            },
+            "everyPhotoRebinding": {
+              "previousSha256": "1a0fb9e82ab5dbddec91b69aca7e6a5096154616916b47cfb4bc55ea3461f2b8",
+              "ownerApproval": "On 2026-11-30 the repository owner asked in this work that every item show a correct photo, taken by web search when needed, within the full authority given that day to complete and release without asking. The owner has not separately reviewed these pinned records.",
+              "finding": "Passes searched page pictures and the bounded photo search to the answer. Only answers that already searched the web search again."
+            },
+            "itemLinksRebinding": {
+              "previousSha256": "0e3e6c54a2f8002eed19cc1d18cce528d10fde85bd129075d80f3dd611c29b0e",
+              "ownerApproval": "On 2026-11-30 the repository owner sent recordings asking for product links, buy buttons that open the seller's own site and a details panel, with full authority to complete and release. The owner has not separately reviewed these pinned records.",
+              "finding": "Adds server-chosen item links and a bounded search for an item own site. No payment or action is performed."
+            },
+            "guideCompleteRebinding": {
+              "previousSha256": "2e516e3ec475e2cfe4eddeb0c181ce385267a4ee1bac94b9a2c0f52535db3069",
+              "ownerApproval": "On 2026-12-01 the repository owner sent recordings showing an unsearched, incomplete official-process answer and asked for it to be fixed end to end. The owner has not separately reviewed these pinned records.",
+              "finding": "Draws a tickable checklist block. Presentation only."
+            },
+            "itemsEarlyRebinding": {
+              "previousSha256": "01c475423924f44d4c9ed139e3bc96b74bed7b3d602049f0d2b219f7e929afb7",
+              "ownerApproval": "On 2026-12-01 the repository owner asked for the remaining waits to be removed without items left blank, with full authority to complete and release. The owner has not separately reviewed these pinned records.",
+              "finding": "Item lookups start while the answer is written. Same providers, checks and limits."
+            },
+            "panelPolishRebinding": {
+              "previousSha256": "ad5cf057ed143d2d72321333429e860af034d8cbc9e15a5afb5aea1e04da3ea4",
+              "ownerApproval": "On 2026-12-01 the repository owner gave authority to complete and release fixes found while testing. The owner has not separately reviewed these pinned records.",
+              "finding": "Item searches add the city from the validated browser time zone. Same provider and checks."
+            },
+            "mediaVideosRebinding": {
+              "previousSha256": "d6603ec00545a65390dda57fdc946162ab8342f82d081a1dbb5d42522430be2d",
+              "ownerApproval": "On 2026-12-01 the repository owner asked for videos and correct photos in answers and gave full authority to release. The owner has not separately reviewed these pinned records.",
+              "finding": "Adds video lookup and item own-page photos through the same search and fetch checks."
+            },
+            "builderHighRebinding": {
+              "previousSha256": "f2554afaf21e9709cdf0bc595b164b80ee8bb5e2006aee03bd5279877aadaaa1",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+              "finding": "Runs building calls on high effort with limits that hold the thinking."
+            },
+            "builderResilientRebinding": {
+              "previousSha256": "30319a74dac794a20b3954ca40da6507687789afe2582817819a7a7b44d17c09",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that the builder must not stop halfway and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+              "finding": "Waits out rate limits and records why a build stopped."
+            },
+            "answerTimingRebinding": {
+              "previousSha256": "ad4c879b6861e0c8f05ffc36f482e47efaaab5ca94b09cdfe23b671f60f16dba",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that answers should be fast and asked to measure and improve the wait. The owner has not separately reviewed these pinned records.",
+              "finding": "Logs how long the plan and the first words take."
+            },
+            "pageOffersRebinding": {
+              "previousSha256": "f3579e383ed028fe785c4f6b7c2b1801dd9dc26952a2c9c27c97f05335651b44",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that shopping must fetch product pages for prices and sellers, and asked to complete it end to end. The owner has not separately reviewed these pinned records.",
+              "finding": "Reads published prices from the product pages the search returned."
+            },
+            "pageReadingRebinding": {
+              "previousSha256": "bd3074272f8bdf146b2809c64ce7814674ee6dc67aa4270a2cb90b13fa651ac2",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that searches and linked pages must be read for every kind of question. The owner has not separately reviewed these pinned records.",
+              "finding": "Reads linked and found pages as untrusted information for the answer."
+            },
+            "pagePassagesRebinding": {
+              "previousSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that page reading should be fast, deep and without tight limits. The owner has not separately reviewed these pinned records.",
+              "finding": "Reads long pages whole, keeps their structure and picks the relevant passages; the one page request now allows 8 MB, 8 seconds and 5 redirects."
+            },
+            "shopQualityRebinding": {
+              "previousSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that shopping answers showed wrong pictures and no links, and asked to fix them. The owner has not separately reviewed these pinned records.",
+              "finding": "Checks pictures, links every seller and shows buying answers as cards."
+            },
+            "buildVerdictRebinding": {
+              "previousSha256": "0727f95199748086f5e056e4bb44cebdabea5212e6c0c0c6590685bb1eeb3798",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that builds must finish fast, honestly and end to end; default effort none for simple builds and high for complex ones. The owner has not separately reviewed these pinned records.",
+              "finding": "Reports live builds honestly, sets building effort and tidies status text and the phone header."
+            },
+            "previewFirstRebinding": {
+              "previousSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that builds preview first and publish only when asked, and the builder shows its result like a normal answer. The owner has not separately reviewed these pinned records.",
+              "finding": "Publishes a build only when asked and shows the result like an answer."
+            },
+            "fasterBuildsRebinding": {
+              "previousSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+              "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+            },
+            "buildStepsRebinding": {
+              "previousSha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 for live builder output and gave authority to release. The owner has not separately reviewed these pinned records.",
+              "finding": "Shows build steps, keeps the preview-only state and reviews whole files."
+            },
+            "builderCheckRebinding": {
+              "previousSha256": "96b4b0026bf76deaabdf79e3137501705c760c78100770136861c8e0502f5b27",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 to fix the builder first, including carried files, waiting time and button testing. The owner has not separately reviewed these pinned records.",
+              "finding": "Starts new builds clean, saves once and tries built controls in the browser."
+            },
+            "answerLanguageRebinding": {
+              "previousSha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that the owner reported on 2026-12-01 raw marks, a wrong answer language and an unclear build plan, and asked for fixes. The owner has not separately reviewed these pinned records.",
+              "finding": "Keeps saved marks rendered, honours a requested language and tidies the build plan."
+            },
+            "builderRouteRebinding": {
+              "previousSha256": "d05b77df06a005e3b3b94c60ba12e72519bc4718bd23dd61e879851cb3369737",
+              "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+              "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+            },
+            "securityRereview20261224": {
+              "previousSha256": "e562ad91494b0764b9a67b1f2fbf1b6453e2054c41c5e9c744d8aa9605548fff",
+              "finding": "Read 4522048e6..HEAD (f02fb2490, 8a966451b, bdf191196, b2a36d7b0, 6bd55ab8b, 10d618b2c, 73ca9ca21, 2989b4eb7, 96d8a7d97, 103f5a3e5, 6d2a879bb). runBuildPipeline no longer loads other chats' stored session history (narrower data) and one planner call drops to reasoning none; its two Array.from conversions are unchanged. Chat gains the person's own saved notes (read with the tenant context by the route), condensed history and fixed reasoning modes, and the second answer-review call is removed. Dispatch, reservation, settlement, persistence and worker admission are unchanged.",
+              "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+              "liveAcceptance": false
             }
           },
           {
             "path": "backend/src/routes/swarm.ts",
-            "sha256": "d15e6178d0e9ae30c0b7a1b5cb42996d1ddcc41dc06fcbdd90c09fc125fcd098",
-            "preGoogleMigrationSha256": "7ae4bf0e05640eefccbaf8868183fc5b4301788e58a022a3b1dd42955fd59478"
+            "sha256": "88fc53a36c6e19af61f028579be00dcd5e43d7e61105ff588601821a35a6d695",
+            "preGoogleMigrationSha256": "7ae4bf0e05640eefccbaf8868183fc5b4301788e58a022a3b1dd42955fd59478",
+            "buildAdmissionRebinding": {
+              "previousSha256": "bfd7f8aa7bf0be0806fd4665282147ce886abedc2b662c7909a0472c6ee276ec",
+              "ownerApproval": "On 2026-11-30 the repository owner asked for the task \"Fix app builds failing with 503 on live Xroga\" to be done. The owner has not separately reviewed these pinned records; production release of this change still needs the owner's approval.",
+              "finding": "An unavailable admission now logs its error code before the same 503. No request data is logged."
+            }
           },
           {
             "path": "supabase/migrations/20261019000300_worker_database_project_admission.sql",

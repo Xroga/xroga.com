@@ -44,7 +44,7 @@ export type BuilderAttemptFailure =
 export interface BuilderAttemptBudget {
   /** No meaningful stream activity within this window means the provider is not answering. */
   firstTokenMs: number;
-  /** Total wall-clock for one attempt, first token or not. */
+  /** Streamed: the longest silence allowed once the provider has started. Buffered: total wall-clock for one attempt. */
   generationMs: number;
   /** Hard cap on streamed characters, so a looping model cannot exhaust memory. */
   maxOutputChars: number;
@@ -198,6 +198,8 @@ export async function runBuilderAttempt<T>(
   }) => Promise<T>,
   opts: {
     budget?: Partial<BuilderAttemptBudget>;
+    /** Buffered responses have no observable first token before completion. */
+    responseMode?: 'stream' | 'buffered';
     /** The caller's signal — cancellation must propagate through, not be swallowed. */
     signal?: AbortSignal;
   } = {},
@@ -232,7 +234,7 @@ export async function runBuilderAttempt<T>(
     else opts.signal.addEventListener('abort', onUpstreamAbort, { once: true });
   }
 
-  const firstTokenTimer = setTimeout(() => {
+  const firstTokenTimer = opts.responseMode === 'buffered' ? undefined : setTimeout(() => {
     abortWith(
       timeoutError(
         'BUILDER_FIRST_TOKEN_TIMEOUT',
@@ -241,19 +243,28 @@ export async function runBuilderAttempt<T>(
     );
   }, budget.firstTokenMs);
 
-  const generationTimer = setTimeout(() => {
-    abortWith(
-      timeoutError(
-        'BUILDER_GENERATION_TIMEOUT',
-        `Provider did not finish within ${Math.round(budget.generationMs / 1000)}s`,
-      ),
-    );
-  }, budget.generationMs);
+  // A streamed attempt is stopped only by silence: every piece of activity restarts this window, so a long build that
+  // keeps writing is never cut off part way. A buffered attempt shows nothing until it is done, so its window is total.
+  const generationExpired = () => abortWith(
+    timeoutError(
+      'BUILDER_GENERATION_TIMEOUT',
+      opts.responseMode === 'buffered'
+        ? `Provider did not finish within ${Math.round(budget.generationMs / 1000)}s`
+        : `Provider sent nothing for ${Math.round(budget.generationMs / 1000)}s`,
+    ),
+  );
+  let generationTimer = setTimeout(generationExpired, budget.generationMs);
+  /** Set once the attempt is over, so late activity never starts a new window. */
+  let finished = false;
 
   const onActivity = (answerCharacters=0) => {
     if (firstActivityAt === null) {
       firstActivityAt = Date.now();
       clearTimeout(firstTokenTimer);
+    }
+    if (opts.responseMode !== 'buffered' && !failure && !finished) {
+      clearTimeout(generationTimer);
+      generationTimer = setTimeout(generationExpired, budget.generationMs);
     }
     if(answerCharacters>0){
       if(firstTokenAt===null)firstTokenAt=Date.now();
@@ -283,6 +294,7 @@ export async function runBuilderAttempt<T>(
     if (failure) throw failure;
     throw error;
   } finally {
+    finished = true;
     clearTimeout(firstTokenTimer);
     clearTimeout(generationTimer);
     opts.signal?.removeEventListener('abort', onUpstreamAbort);

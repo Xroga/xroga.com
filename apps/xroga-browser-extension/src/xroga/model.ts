@@ -1,12 +1,14 @@
 import { createModel, resolveProfile } from '@src/llm';
 import { diagnoseSecretShape, scrubDeep } from '@src/browser-control';
 import type { ResolvedModel } from '@src/agent/run';
-import { workspaceRequest } from './bridge';
-import { fitRequest, type RequestLimits } from './fit-request';
+import { contentApi, workspaceRequest } from './bridge';
+import { fitRequest, MAX_TEXT, type RequestLimits } from './fit-request';
+import { offloadLargeText } from './content-offload';
 import { fitTools, protectedFor, SERVER_TOOL_LIMIT } from './fit-tools';
 import { EffortControl, outputRoom } from './effort';
 
-export const XROGA_MODEL = 'deepseek_v4_1_flash_1017';
+// The Browser Operator's one model: DeepSeek V4.1 Flash 1214 through Zurelay (set by the server; the id here is only what the extension asks for and checks).
+export const XROGA_MODEL = 'deepseek_v4_1_flash_1214';
 export const XROGA_REF = { providerId: 'xroga-workspace', model: XROGA_MODEL };
 const MODEL_URL = 'https://xroga.com/extension-model/v1';
 
@@ -92,9 +94,10 @@ export async function startXrogaModelRun(
   const runId = start.runId;
   let turn = start.turns ?? 0;
   let requestInterrupted = false;
+  const contentCache = new Map<string, string>();
   let lastErrorCode: string | undefined;
   // An older Xroga server lists at most 32 tools per request; once it says so the cap is kept for the rest of the run.
-  let toolCap: number | undefined = typeof start.limits?.tools === 'number' && start.limits.tools >= 1 ? Math.floor(start.limits.tools) : undefined;
+  const toolCap: number | undefined = typeof start.limits?.tools === 'number' && start.limits.tools >= 1 ? Math.floor(start.limits.tools) : undefined;
   let allowance: { nextUnlockAt?: string } | undefined;
   const remainingTurns = (start.maxTurns ?? 12) - turn;
   const remainingMs = start.remainingMs ?? 600_000;
@@ -109,21 +112,23 @@ export async function startXrogaModelRun(
     throw new Error('This browser task has reached its time or turn limit.');
   }
   const chat = createModel(
-    { kind: 'openai-compatible', baseUrl: MODEL_URL, modelName: XROGA_MODEL, maxOutputTokens: 64_000 },
+    { kind: 'openai-compatible', baseUrl: MODEL_URL, modelName: XROGA_MODEL, maxOutputTokens: 128_000 },
     {
       fetch: async (url, init) => {
         if (String(url) !== `${MODEL_URL}/chat/completions` || typeof init?.body !== 'string') {
           throw new Error('Unexpected browser model request.');
         }
-        const request = fitRequest(JSON.parse(init.body), start.limits ?? {});
+        // Text over the inline limit is stored on the server in verified chunks and sent as a reference, so nothing is cut. Without the store
+        // (an older server, no sign-in here) the same text is fitted as before. Either way the request below never exceeds what the server takes inline.
+        const inlineLimit = start.limits?.textChars ?? MAX_TEXT;
+        const store = await contentApi(runId, signal).catch(() => undefined);
+        const request = fitRequest(JSON.parse(init.body), store ? { ...(start.limits ?? {}), textChars: Number.MAX_SAFE_INTEGER } : start.limits ?? {});
         try {
           // Compaction's summary call is a model request too, and the server counts it. The loop's own turn count does not, so a
           // request can reach the end of the segment before the loop asks for the next one: renew it here, before it is refused.
           if (turn + 1 > maxTurns) await renew(false);
           // Many people share the model: when its gate is full the server says so before any provider call, charges nothing and
-          // the task simply waits its turn. Up to 20 minutes of waiting, with a growing pause, instead of an error for the person.
-          const deadline = Date.now() + 20 * 60_000;
-          let stalls = 0;
+          // the task simply waits its turn. It waits, with a growing pause, for as long as the person lets the task run: no deadline of our own.
           // Set after the server refused a request for looking like it carried a secret: the retry is cleaned more strictly.
           let strict = false;
           for (let wait = 2_000; ; wait = Math.min(15_000, Math.round(wait * 1.5))) {
@@ -135,7 +140,7 @@ export async function startXrogaModelRun(
                   body: {
                     turn: ++turn,
                     // Whatever a page, a file or an earlier step put into the conversation, nothing credential-shaped leaves the browser: the server refuses the whole turn for it.
-                    messages: scrubDeep(request.messages, strict),
+                    messages: store ? (fitRequest({ messages: await offloadLargeText(scrubDeep(request.messages, strict), inlineLimit, store, contentCache) }, start.limits ?? {}) as { messages: unknown }).messages : scrubDeep(request.messages, strict),
                     // Never more than the server accepts, and never cut by position: the least-needed tools go first, so the image maker and file tools stay.
                     tools: Array.isArray(request.tools) ? fitTools(request.tools, toolCap ?? SERVER_TOOL_LIMIT, protectedFor(firstUserText(request.messages), request.tools)) : request.tools,
                     tool_choice: request.tool_choice,
@@ -164,18 +169,10 @@ export async function startXrogaModelRun(
                 turn--;
                 continue;
               }
-              // Refused before anything ran because the list is longer than this server allows: asked again with the first 32 tools (the
-              // built-ins come first; an app tool left out is still reachable through plugin_read / plugin_act), under the same turn number.
-              const fields = (busy as { detail?: { fields?: string[] } } | null)?.detail?.fields;
-              if (code === 'BROWSER_REQUEST_INVALID' && !toolCap && !signal.aborted && fields?.includes('tools:too_big') && Array.isArray(request.tools) && request.tools.length > 32) {
-                toolCap = 32;
-                turn--;
-                continue;
-              }
               const temporary = code === 'BROWSER_GATEWAY_UNAVAILABLE' || code === 'BROWSER_MODEL_EMPTY';
-              if (temporary && !signal.aborted && stalls < 12) stalls++;
+              if (temporary && !signal.aborted) { /* a transient provider fault: ask again after the growing pause; only the person's stop ends the wait */ }
               // BROWSER_RUN_BUSY is the server's lease check (an earlier request of this run still being finished, for at most its 100 s lease), answered before any provider call or charge: wait and ask again like a full model gate, instead of pausing the run for a person to resume it.
-              else if ((code !== 'BROWSER_MODEL_BUSY' && code !== 'BROWSER_RUN_BUSY') || Date.now() + wait > deadline) throw busy;
+              else if ((code !== 'BROWSER_MODEL_BUSY' && code !== 'BROWSER_RUN_BUSY') ) throw busy;
               // The lease check is answered before the server records the turn, and it accepts only the next number: ask again under the same one.
               if (code === 'BROWSER_RUN_BUSY') turn--;
               await new Promise<void>((resolve, reject) => {
@@ -235,7 +232,7 @@ export async function startXrogaModelRun(
     // The model reads a million tokens, and the server takes a turn of up to 1,200,000 bytes of text and 24,000 output tokens at high. A 32,000-token window made a long
     // task (client research across many pages) compact on almost every turn and end with "start a new conversation" (owner's recording, 2026-11-23). The window is the model's own,
     // 1,000,000 tokens, and output is 64,000: no wall of ours stands between the agent and its task; a refused request is still recovered through the overflow path above.
-    overrides: { contextWindow: 1_000_000, maxOutput: 64_000, vision: start.vision === true },
+    overrides: { contextWindow: 1_000_000, maxOutput: 128_000, vision: start.vision === true },
   });
   const model: ResolvedModel = { ref: XROGA_REF, chat, profile, reasoning: 'none', reasoningDropped: true };
   /**
@@ -249,19 +246,32 @@ export async function startXrogaModelRun(
   // "turn limit" with work left.)
   let loopMax = start.maxTurns ?? 12;
   const renew = async (forLoop: boolean): Promise<{ turns: number; remainingMs: number }> => {
-    try {
-      const next = (await workspaceRequest('extend', { runId, body: {} }, signal)) as { maxTurns?: number; remainingMs?: number };
-      const granted = Number.isSafeInteger(next?.maxTurns) ? (next.maxTurns as number) : 0;
-      if (granted) maxTurns = Math.max(maxTurns, granted);
-      let turns = 0;
-      if (forLoop && granted) {
-        turns = Math.max(0, granted - loopMax);
-        loopMax = Math.max(loopMax, granted);
+    // A request that fails on the way (a dropped connection, the service worker waking up) is asked again; only a clear answer from the server ends the renewal. A task must not stop at the end of a
+    // segment because one request was lost.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) {
+        if (signal.aborted) break;
+        await new Promise(resolve => setTimeout(resolve, 1_000 * attempt));
       }
-      return { turns, remainingMs: Number.isSafeInteger(next?.remainingMs) ? Math.max(0, next.remainingMs as number) : 0 };
-    } catch {
-      return { turns: 0, remainingMs: 0 };
+      try {
+        return await renewOnce(forLoop);
+      } catch (error) {
+        const status = (error as { status?: unknown } | null)?.status;
+        if (typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429) break;
+      }
     }
+    return { turns: 0, remainingMs: 0 };
+  };
+  const renewOnce = async (forLoop: boolean): Promise<{ turns: number; remainingMs: number }> => {
+    const next = (await workspaceRequest('extend', { runId, body: {} }, signal)) as { maxTurns?: number; remainingMs?: number };
+    const granted = Number.isSafeInteger(next?.maxTurns) ? (next.maxTurns as number) : 0;
+    if (granted) maxTurns = Math.max(maxTurns, granted);
+    let turns = 0;
+    if (forLoop && granted) {
+      turns = Math.max(0, granted - loopMax);
+      loopMax = Math.max(loopMax, granted);
+    }
+    return { turns, remainingMs: Number.isSafeInteger(next?.remainingMs) ? Math.max(0, next.remainingMs as number) : 0 };
   };
   const extend = () => renew(true);
   return {

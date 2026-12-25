@@ -4,6 +4,7 @@ import { planDatabaseConnection } from './databaseTls.js';
 import { createTenantContext, requireTenantContext, type TenantContext } from '../security/tenantContext.js';
 import { defaultPolicyConfig } from './policy.js';
 import { PostgresStorageRepository } from './postgresRepository.js';
+import type { ObjectStore } from './objectStore.js';
 import { R2ObjectStore, r2ConfigFromEnv } from './r2ObjectStore.js';
 import { StorageService } from './storageService.js';
 import { PostgresLedger } from './migration/postgresLedger.js';
@@ -104,6 +105,30 @@ export function createPool(connectionString?: string): pg.Pool {
   return p;
 }
 
+/** The only place the running API opens the private bucket. */
+const openPrivateStore = (cfg: NonNullable<ReturnType<typeof r2ConfigFromEnv>>): ObjectStore => new R2ObjectStore(cfg);
+
+export type AreaStore = Pick<ObjectStore, 'presignPut' | 'presignGet' | 'list' | 'delete'>;
+
+/** A store that signs, lists and deletes under one prefix of one bucket, and refuses everything else. */
+export function confineStore(store: AreaStore, bucket: string, prefix: string): AreaStore {
+  const inside = (b: string, key: string): void => {
+    if (b !== bucket || !key.startsWith(prefix)) throw new Error('This storage address is outside its own area');
+  };
+  return {
+    presignPut: async (i) => { inside(i.bucket, i.key); return store.presignPut(i); },
+    presignGet: async (i) => { inside(i.bucket, i.key); return store.presignGet(i); },
+    list: async (b, p, cursor, limit) => { inside(b, p); return store.list(b, p, cursor, limit); },
+    delete: async (b, key) => { inside(b, key); return store.delete(b, key); },
+  };
+}
+
+/** Files on their way between one person's computers. Null when the private bucket is not configured. */
+export function getComputerTransferStore(): { store: AreaStore; bucket: string } | null {
+  const cfg = r2ConfigFromEnv();
+  return cfg ? { store: confineStore(openPrivateStore(cfg), cfg.bucket, 'transfers/'), bucket: cfg.bucket } : null;
+}
+
 /** Null when the private R2 bucket or the database is not configured: callers must treat that as "Drive unavailable". */
 export function getStorageService(): StorageService | null {
   if (service !== undefined) return service;
@@ -115,7 +140,7 @@ export function getStorageService(): StorageService | null {
     // A misspelt limit must not become "unlimited": Drive stays unavailable until it is corrected.
     if (problem) throw new Error(problem);
     service = new StorageService({
-      repo: new PostgresStorageRepository(pool), store: new R2ObjectStore(cfg), bucket: cfg.bucket,
+      repo: new PostgresStorageRepository(pool), store: openPrivateStore(cfg), bucket: cfg.bucket,
       policy: defaultPolicyConfig(), quota: async () => quota,
     });
   } catch (err) {

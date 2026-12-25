@@ -2,9 +2,11 @@ import { nextRedirects } from './redirects.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolveAuthBuildConfiguration } from './src/lib/supabase/authBuildRealm.mjs';
+import { hostedWorkspaceManifestVersion, stagingWebOrigin } from '../scripts/security/hosted-workspace-staging.mjs';
 import {browserProxyHeaders,imageProxyHeaders} from './src/lib/untrustedProxyResponsePolicy.mjs';
 const stagingManifest=process.env.XROGA_STAGING_AUTH_BUILD==='1'?JSON.parse(readFileSync(process.env.XROGA_STAGING_MANIFEST_PATH??'', 'utf8')):undefined;
 const authBuildConfiguration = resolveAuthBuildConfiguration(process.env,stagingManifest);
+const hostedWorkspace = stagingManifest?.version === hostedWorkspaceManifestVersion;
 
 const configuredApiOrigin = (() => {
   try {
@@ -23,7 +25,9 @@ const driveStorageOrigin = process.env.NEXT_PUBLIC_XROGA_DRIVE === '1'
   ? 'https://xroga-drive-prod.f14d36fd540c59ad410272122edc1a7e.r2.cloudflarestorage.com'
   : null;
 
-const connectSources = (authBuildConfiguration.projectRef==='self-hosted-staging' ? [
+const connectSources = (hostedWorkspace ? [
+  "'self'", authBuildConfiguration.url, authBuildConfiguration.url.replace(/^https:/, 'wss:'),
+] : authBuildConfiguration.projectRef==='self-hosted-staging' ? [
   "'self'", configuredApiOrigin, authBuildConfiguration.url,
   authBuildConfiguration.url.replace(/^https:/,'wss:'),
 ] : [
@@ -33,7 +37,13 @@ const connectSources = (authBuildConfiguration.projectRef==='self-hosted-staging
   'https://*.supabase.co',
   'wss://*.supabase.co',
   'https://api.github.com',
+  'https://accounts.google.com/gsi/',
   'https://api.vercel.com',
+  // Published exchange rates for calculators in answers.
+  'https://api.gold-api.com',
+  'https://api.frankfurter.dev',
+  'https://cdn.jsdelivr.net',
+  'https://latest.currency-api.pages.dev',
   'https://*.google-analytics.com',
   'https://*.analytics.google.com',
   'https://www.googletagmanager.com',
@@ -43,20 +53,18 @@ const connectSources = (authBuildConfiguration.projectRef==='self-hosted-staging
   configuredApiOrigin,
   driveStorageOrigin,
   ...(authBuildConfiguration.projectRef === 'local-disposable' ? ['http://127.0.0.1:54321', 'ws://127.0.0.1:54321'] : []),
-]).filter(Boolean).join(' ');
+]).concat('http://127.0.0.1:47820').filter(Boolean).join(' ');
 
 const scriptSources = [
   "'self'",
   "'unsafe-inline'",
-  'https://www.googletagmanager.com',
-  'https://www.clarity.ms',
-  'https://*.clarity.ms',
-  'https://analytics.ahrefs.com',
+  ...(!hostedWorkspace ? ['https://accounts.google.com/gsi/client', 'https://www.googletagmanager.com', 'https://www.clarity.ms',
+    'https://*.clarity.ms', 'https://analytics.ahrefs.com'] : []),
   ...(process.env.NODE_ENV === 'development' ? ["'unsafe-eval'"] : []),
 ].join(' ');
 
 const csp = (frameAncestors) =>
-  `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors ${frameAncestors}; object-src 'none'; script-src ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src ${connectSources}; frame-src 'self' https:; worker-src 'self' blob:`;
+  `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors ${frameAncestors}; object-src 'none'; script-src ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src ${connectSources}; frame-src 'self' https:; worker-src 'self' blob:`;
 
 const baseSecurityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -102,24 +110,45 @@ const framableSecurityHeaders = [
   { key: 'Content-Security-Policy', value: csp("'self'") },
 ];
 
+/**
+ * The page that runs a reader's own code in their browser. The sandbox directive gives it no origin even if it is
+ * opened directly; it may load code engines and packages from public package sources and can reach nothing else.
+ */
+const ENGINES = 'https://cdn.jsdelivr.net';
+const MODULES = 'https://esm.sh';
+// A Python server's own libraries, such as Flask and FastAPI.
+const PYTHON_PACKAGES = 'https://pypi.org https://files.pythonhosted.org';
+const RUN_FRAME_POLICY = "sandbox allow-scripts; default-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; "
+  + `script-src 'unsafe-inline' 'unsafe-eval' blob: ${ENGINES} ${MODULES}; worker-src blob:; connect-src ${ENGINES} ${MODULES} ${PYTHON_PACKAGES} blob: data:; `
+  + "style-src 'unsafe-inline' https:; img-src https: data: blob:; font-src https: data:; media-src https: data: blob:";
+const RUN_FRAME_SOURCE = '/run-frame.html';
+const runFrameHeaders = [
+  ...baseSecurityHeaders,
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'Content-Security-Policy', value: RUN_FRAME_POLICY },
+];
+
 // Exactly one rule must match any given path, so the catch-all excludes the
 // preview paths rather than relying on header-override ordering.
 const PREVIEW_SOURCE = '/showcase/:slug/preview';
 const CRYPTO_SHOWCASE_SOURCE = '/showcase/black-hole-vinfinity-crypto';
 const CLARITY_DEMO_SOURCE = '/demos/xroga-clarity-workflow.html';
 const BROWSER_EMPLOYEES_DEMO_SOURCE = '/demos/xroga-browser-employees-exact.html';
-const NON_PREVIEW_SOURCE = '/((?!(?:$|about$|api/(?:browser-view|image-fetch)/?$|showcase/[^/]+/preview$|showcase/black-hole-vinfinity-crypto$|demos/xroga-clarity-workflow[.]html$|demos/xroga-browser-employees-exact[.]html$)).*)';
+const NON_PREVIEW_SOURCE = '/((?!(?:$|about$|api/(?:browser-view|image-fetch)/?$|showcase/[^/]+/preview$|showcase/black-hole-vinfinity-crypto$|demos/xroga-clarity-workflow[.]html$|demos/xroga-browser-employees-exact[.]html$|run-frame[.]html$)).*)';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(hostedWorkspace ? { output: 'standalone', outputFileTracingRoot: fileURLToPath(new URL('..', import.meta.url)) } : {}),
   // Compile the shared canonical server-only guest budget from this monorepo.
   experimental: {externalDir: true, extensionAlias: {'.js': ['.js', '.ts', '.tsx']}},
   // Next inlines this validated public issuer in both server and browser builds.
   // Runtime hosting URLs/body/query parameters cannot redirect credentials.
-  env: { NEXT_PUBLIC_XROGA_AUTH_PROJECT_REF: authBuildConfiguration.projectRef,NEXT_PUBLIC_XROGA_AUTH_BASE_URL:authBuildConfiguration.url },
+  env: { NEXT_PUBLIC_XROGA_AUTH_PROJECT_REF: authBuildConfiguration.projectRef,NEXT_PUBLIC_XROGA_AUTH_BASE_URL:authBuildConfiguration.url,
+    NEXT_PUBLIC_XROGA_WORKSPACE_STAGING_ORIGIN: hostedWorkspace ? stagingWebOrigin : '' },
   webpack(config, { isServer, webpack }) {
-    // The shared native validator is imported from backend source. With separate installs its OpenUI
-    // dependency can resolve Zod 3's older v4 entry. Keep every frontend v4 import on the frontend's
+    // The shared native validator is imported from backend source. With separate
+    // installs, its OpenUI dependency can otherwise resolve Zod 3's older v4
+    // compatibility entry. Keep all frontend v4 schemas on the frontend's
     // pinned Zod 4. Unqualified Zod imports and the backend runtime are unchanged.
     Object.assign(config.resolve.alias, {
       'zod/v4$': fileURLToPath(import.meta.resolve('zod/v4')),
@@ -151,12 +180,21 @@ const nextConfig = {
       { source: CRYPTO_SHOWCASE_SOURCE, headers: framableSecurityHeaders },
       { source: CLARITY_DEMO_SOURCE, headers: framableSecurityHeaders },
       { source: BROWSER_EMPLOYEES_DEMO_SOURCE, headers: framableSecurityHeaders },
+      { source: RUN_FRAME_SOURCE, headers: runFrameHeaders },
       { source: NON_PREVIEW_SOURCE, headers: securityHeaders },
     ];
   },
   async redirects() {
     return nextRedirects();
   },
+  ...(hostedWorkspace ? {
+    async rewrites() {
+      // Existing Next routes (including /api/release and private files) take priority.
+      return { beforeFiles: [], afterFiles: [], fallback: [
+        { source: '/api/:path*', destination: '/workspace-staging-transport/:path*' },
+      ] };
+    },
+  } : {}),
 };
 
 export default nextConfig;

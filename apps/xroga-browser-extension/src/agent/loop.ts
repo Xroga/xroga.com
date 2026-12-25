@@ -1,3 +1,4 @@
+import { requestShape } from './request-shape';
 import { describeMcpHit, searchMcpCatalog } from './mcp-catalog';
 import { withoutQuoted } from './tab-intent';
 import { renderBrief } from './capability-brief';
@@ -13,6 +14,7 @@ import { searchUrlToQuery } from './search-redirect';
 import { Coach } from './coach';
 import { SKILLS, pagePlaybooks, playbookBody } from './skills';
 import { alternativesNote } from './capability-router';
+import { lookAhead } from './navigator';
 import { discoverSiteGuides, renderSiteGuides } from './site-guides';
 import { repoNote } from './repo-notes';
 import { chromeStore, controlsFor, recordControl, recordKey, renderControls } from './app-memory';
@@ -33,7 +35,7 @@ import { runBrowserData } from './browser-data';
 import { countRun, deleteMacro, describeMacro, expandVars, httpRefusalFor, httpUrlsOf, macrosFor, jsonOfFetchText, missingShape, placeholdersOf, refusalFor, saveMacro, sessionGetsOf, sessionRefusalFor } from './macro-tool';
 import { tableToObjects } from '@src/browser-control/core/tools/extract-rows';
 import type { ExtractedTable } from '@src/browser-control/probe/source';
-import { describePoolHit, poolCandidate, relatedNote, searchPool, searchWorkflows, POOL_SUGGEST_MIN } from './aas-skills';
+import { describePoolHit, pickStrong, poolCandidate, relatedNote, searchPool, searchWorkflows, POOL_SUGGEST_MIN } from './aas-skills';
 import { renderSiteOps, siteOpsFor } from './site-ops';
 import { describeExtraHit, extraCandidate, extraFiles, searchExtra } from './extra-pool';
 import { runExportWorkflow } from './export-workflow-tool';
@@ -53,7 +55,7 @@ import type { Entry, EntryOf, GuardState, MessagePart, PermissionMode, RunStatus
 import { addUsage, ZERO_USAGE } from '@src/store/types';
 import type { AgentEvent, ToolRow } from '@src/ui/protocol';
 import { contextChars, elideStaleObservations, toModelMessages } from './context';
-import { directNavigation, type DirectNavigation } from './direct-url';
+import { alreadyThere, directNavigation, opensOnly, type DirectNavigation } from './direct-url';
 import {  } from './routing';
 import { BlockedQueue, challengeNote, detectChallenge } from './challenge';
 import { BATCH_TOOLS, readableStep, runPlan, withTarget, type Condition, type Step } from './batch-plan';
@@ -112,6 +114,7 @@ import type { ResolvedModel } from './run';
 import { addedGuidance, LOAD_TOOLS, namedTools } from './tool-selection';
 import { allTools, DONE_TOOL, kindOf, PAGE_ACTIONS } from './tools';
 import type { AgentTool, ToolKind } from './tools';
+import { browserLeadStore, concentration, type Lead } from './leads';
 
 /** Every tool result is capped; a cut keeps a boundary's end marker. */
 /** Optional lookups before the first model request (skill catalogues, tool servers, site guides) never hold the start of the work longer than this. */
@@ -146,6 +149,8 @@ function stoppable(layer: LayerPort, run: AbortSignal): LayerPort {
 }
 const STOP_GRACE_MS = 2_000;
 /** These change no page, but each call builds on what the one before it kept: run together, one result overwrites the other. */
+/** Characters of the active page attached to the first turn. Further reading is a snapshot away. */
+const OPENING_OUTLINE_CHARS = 8_000;
 const KEEPS_STATE = new Set(['python_repl', 'memory', 'run_repository', 'change_repository', 'knowledge', 'known_sites', 'table', 'page_changes', 'plan']);
 
 export const RESULT_CAP = 250_000;
@@ -153,9 +158,9 @@ export const RESULT_CAP = 250_000;
 export const MESSAGE_SOFT_LIMIT = 1_800;
 /** Tools that change a page or make something. A run that used none of them has not done what it may claim to have done. */
 /** How long after an action a screenshot waits, so it shows the page after the action (a sheet or tab switch repaints in about a second). */
-const SETTLE_AFTER_ACT_MS = 1200;
+const SETTLE_AFTER_ACT_MS = 500;
 /** When the action's own receipt already saw the page change and settle (its structure moved, then went quiet), a short repaint wait is enough. A page that draws on a canvas reports no change of its own, so it keeps the full wait. */
-const SETTLE_AFTER_SEEN_CHANGE_MS = 250;
+const SETTLE_AFTER_SEEN_CHANGE_MS = 120;
 const WORK_TOOLS = ['click', 'type', 'press', 'canvas', 'set', 'drag', 'fill_form', 'upload', 'batch', 'write_grid', 'site_action', 'make_document', 'edit_xlsx', 'compose_video', 'convert_image', 'convert_media', 'save_file', 'run_script_console', 'menu_path', 'plugin_act'];
 
 /** An answer that says something was made or done, from a run that took no action: the result may have been there already, or the claim may be false. The second opinion reads it. */
@@ -298,6 +303,8 @@ export interface LoopEnd {
   direct?: true;
   /** A conversational answer from the first small request: no browser action was needed or taken. */
   chat?: true;
+  /** An open request whose page the active tab already showed: answered from the tab's address, with no navigation and no model turn. */
+  satisfied?: true;
   usage: Usage;
   turns: number;
 }
@@ -638,6 +645,8 @@ export class AgentLoop {
     const chars =
       contextChars(messages, this.options.system) +
       JSON.stringify(tools.map(t => [t.name, t.description, t.parameters])).length;
+    // What fills this request, by part (sizes and tool names only): read afterwards to see why a turn is large or slow.
+    console.info('[turn-size]', JSON.stringify({ turn: this.#turns + 1, ...requestShape(this.options.system, tools, messages as never) }));
     return { messages, tools, chars };
   }
 
@@ -764,6 +773,18 @@ ${ledger}` : ''),
     this.#restorePlan(branch as never);
     const direct = asked && !earlierResults ? directNavigation(userText(asked)) : null;
 
+    // Already there: a request that only asks to open a page the active tab already shows is answered from the tab's own address,
+    // with no navigation and no model turn.
+    if (direct && !direct.newTab && opensOnly(this.#requestText)) {
+      const here = await this.options.layer.tabs().catch(() => null);
+      const shown = here?.tabs.find(t => t.tabId === here.activeTabId);
+      if (shown && alreadyThere(direct.url, shown.url)) {
+        const text = `Already open in this tab: ${shown.url}`;
+        const entry = await this.writer.message({ role: 'assistant', parts: [{ type: 'text', text }] });
+        this.options.emit({ type: 'message_end', entry: assistantDisplay(entry) });
+        return this.#end({ status: 'done', outcome: 'success', summary: text, satisfied: true });
+      }
+    }
     if (direct) {
       await this.#openDirect(direct);
       this.preActions.push('navigate');
@@ -771,6 +792,14 @@ ${ledger}` : ''),
     const tabs = await this.options.layer.tabs().catch(() => null);
     const active = tabs?.tabs.find(t => t.tabId === tabs.activeTabId);
     if (!active || !/^https?:/i.test(active.url)) return;
+    // A short request that only opens something needs the list of tabs, not the page: the model decides from the addresses and
+    // either says it is already open or navigates. The page itself is read with a snapshot when a later step needs it.
+    if (!direct && opensOnly(this.#requestText) && tabs) {
+      await this.writer.appNote(
+        `Open tabs (the active one first): ${[active, ...tabs.tabs.filter(t => t.tabId !== active.tabId)].map(t => `${t.url}${t.title ? ` (${t.title})` : ''}`).join('; ')}. If a tab already is what the request asks for, say so and finish without navigating. Do not name the signed-in account unless asked.`,
+      );
+      return;
+    }
     const result = await this.options.layer.call(
       'snapshot',
       { tabId: active.tabId, mode: 'all', window: 'near' },
@@ -783,9 +812,11 @@ ${ledger}` : ''),
     // A page that shows a table or list has its rows held at once, with their exact number: counting, merging and ranking are done by data_ops, not by eye.
     const held = /(^|\n)\s*(table|grid)\b/i.test(result.text) ? await this.#holdRows() : '';
     // Kept within budget: a share of the window, at 4 characters a token.
-    const budget = Math.max(2_000, Math.min(400_000, this.options.model.profile.contextWindow * 4 * 0.2));
+    // The opening look is a preview: the model reads a long page as far as the task needs with a snapshot, which it is told how to ask for.
+    // Sending 20k tokens of page with every first turn cost seconds on a request that often needs one line of it.
+    const budget = Math.max(2_000, Math.min(OPENING_OUTLINE_CHARS, this.options.model.profile.contextWindow * 4 * 0.2));
     // Said once, in words the model acts on: this outline is the page as it is now, so a snapshot before the first action only costs a turn.
-    const outline = `[Current outline of the page, already captured for you. Act on it directly; do not take a snapshot first.]\n${held}` +
+    const outline = `[Current outline of the page, already captured for you. Act on it directly; do not take a snapshot first. The active tab is ${active.url}${active.title ? ` (${active.title})` : ''}: if it already is what the request asks for, say so and finish without navigating; do not name the signed-in account unless asked.]\n${held}` +
       cutText(result.text, budget, '… the outline was cut; take a snapshot to see more.');
     const user = [...(await activeBranch(this.options.conversationId))]
       .reverse()
@@ -1020,10 +1051,12 @@ ${ledger}` : ''),
       if (this.#progress.stallsSinceProgress >= NO_PROGRESS_STALLS) this.#guardStop ??= { reason: `no progress after ${this.#progress.stallsSinceProgress} diagnosed dead ends in a row; no action changed anything since the first`, guard: 'no_effect' };
       // What this call says about the next turn: only whether it failed (see EffortControl, adaptive runs).
       const resultText = typeof given.text === 'string' ? given.text.slice(0, 1500) : '';
+      // Not the model's reasoning: a page or provider that was unreachable, a sign-in, a permission, a challenge or a quota. More thinking cannot repair those, so they never count toward an escalation.
+      const external = /\b(offline|network|unreachable|timed out|timeout|sign(ed)?[- ]?in|log(ged)? ?in|permission|not allowed|captcha|security check|challenge|quota|rate limit|blocked|access denied|forbidden|unauthori[sz]ed|503|502|504|429)\b/i.test(resultText);
       this.options.effort?.noteTurn(verdict.stalled, {
-        error: given.isError === true,
+        error: given.isError === true && !external,
         // A result in doubt, or one that carries a note from the extension about a loop, no effect or a repeat: the next turn thinks (high), then goes back to none after one calm turn.
-        uncertain: given.result?.receipt?.postcondition?.status === 'unmet' || /\b(timed out|not saved|could not be saved|you may be offline|failed to save|try again)\b/i.test(resultText) || (typeof given.text === 'string' && /\[Nanobrowser note:[^\]]*(same call|in a row|no effect|changed nothing|clicked the same|repeat)/i.test(given.text)),
+        uncertain: !external && (given.result?.receipt?.postcondition?.status === 'unmet' || /\b(timed out|not saved|could not be saved|you may be offline|failed to save|try again)\b/i.test(resultText) || (typeof given.text === 'string' && /\[Nanobrowser note:[^\]]*(same call|in a row|no effect|changed nothing|clicked the same|repeat)/i.test(given.text))),
       });
     }
     this.#toolCounts.set(given.call.toolName, (this.#toolCounts.get(given.call.toolName) ?? 0) + 1);
@@ -1455,7 +1488,17 @@ ${ledger}` : ''),
         return { call, kind, isError: true, text: `Not accepted as success yet: ${unseen.map(v => `"${v}"`).join(', ')} ${unseen.length === 1 ? 'does' : 'do'} not appear in anything this run read. Check ${unseen.length === 1 ? 'it' : 'each'} at its source on the page and correct the answer, or remove ${unseen.length === 1 ? 'it' : 'them'}; then call done again.` };
       }
     }
+    // Client hunting that drew almost everything from one site is sent back once: the person asked for many kinds of places, and a marketplace's own listings are not direct clients.
+    if (outcomeArg === 'success' && !this.#spreadRefused && !this.#recoveryReadOnly && this.options.startedAt) {
+      const mine = await browserLeadStore.get().then(all => all.filter(l => l.createdAt >= this.options.startedAt!)).catch(() => [] as Lead[]);
+      const c = concentration(mine);
+      if (c) {
+        this.#spreadRefused = true;
+        return { call, kind, isError: true, text: `Not accepted as success yet: ${c.n} of the ${c.total} leads saved in this run come from ${c.host}${c.hosts > 1 ? ' and one other place' : ''}. The person asked for many different kinds of places, and a marketplace's own listings are not direct clients. Keep what is good, and now look in the person's own tabs at places where people ask in their own words: Reddit threads and communities, LinkedIn posts, Facebook and Discord groups, niche forums and boards, blog and news comments, local business sites that show the need. Search with web_search (site:reddit.com, site:linkedin.com/posts and others), open the pages, and save each new lead with its source. Then call done again with the counts per place.` };
+      }
+    }
     this.#doneRefusals = 0;
+    if (outcomeArg === 'success' && this.#plan.active && this.#plan.settleForSuccess()) this.#emitPlan();
     const lost = unverifiedLines(this.#debt);
     if (lost.length) summary = `${summary}\n\n${lost.map(l => `- ${l}`).join('\n')}`;
     if (this.#blocked.size) summary = `${summary}\n\nSites that need you:\n${this.#blocked.lines().join('\n')}`;
@@ -1633,9 +1676,58 @@ ${ledger}` : ''),
 
   #coach = new Coach();
   /** Not a limit and not a stop: when the evidence says the run is in trouble (calls failing, no step finished for minutes), a separate read of the recent trace suggests one different approach. Never throws. */
+  /** Tool results since the model last touched the plan. A plan nobody updates reads "0 of 5" however much was done, so the model is reminded, in code and without a model call. */
+  #sincePlan = 0;
+  #spreadRefused = false;
+  async #planReminder(): Promise<void> {
+    if (!this.#plan.active || this.#sincePlan < 12) return;
+    this.#sincePlan = 0;
+    await this.writer.appNote(`The plan has not been updated for many steps and shows ${this.#plan.render().split('\n').filter(l => l.startsWith('[x]') || l.startsWith('[?]')).length} done. Mark every finished step done (plan update), and revise the plan with plan set if it no longer fits what you are doing.`);
+  }
+
+  #serialNotedTurn = -99;
+  #navigatedTurn = 0;
+  #turnNo = 0;
+  /**
+   * Lookups done one per turn, one after the other, when they could be asked together or handed to workers: three single read-only calls in a row. Said once in a while,
+   * as a note on the next request, never an order (the model knows whether the lookups depend on each other).
+   */
+  #workersNotedTurn = 0;
+  async #serialNote(): Promise<void> {
+    this.#turnNo++;
+    // Workers offered and not used after a stretch of solo turns: said again every eight turns, for any task. It is advice; the model knows whether the rest splits.
+    if (this.#turnNo >= 8 && this.#turnNo - this.#workersNotedTurn >= 8 && this.options.tools.some(t => t.name === 'start_parallel_tasks')) {
+      const messages = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
+      const used = messages.some(e => e.message.role === 'assistant' && e.message.parts.some(p => p.type === 'tool-call' && (p as { toolName?: string }).toolName === 'start_parallel_tasks'));
+      if (!used) {
+        this.#workersNotedTurn = this.#turnNo;
+        await this.writer.appNote(`You have worked ${this.#turnNo} turns alone and started no workers. If what is left is many items or several sources, split it now: start_parallel_tasks with one worker per category, area or source, each with a different slice and a complete instruction, while you merge and check what they return. If the rest is one thread of dependent steps, carry on as you are.`);
+      }
+    }
+    const navigate = this.#turnNo - this.#navigatedTurn >= 5;
+    if (this.#turnNo - this.#serialNotedTurn < 5 && !navigate) return;
+    const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
+    const asked = branch.filter(e => e.message.role === 'assistant').map(e => e.message.parts.filter(p => p.type === 'tool-call') as Array<{ toolName: string; input: unknown }>);
+    // The look ahead (navigator.ts): whether the run's sources have stayed in one or two places, for any task. No model call.
+    if (navigate) {
+      const advice = lookAhead(asked.flat());
+      if (advice) { this.#navigatedTurn = this.#turnNo; await this.writer.appNote(`Navigator: ${advice} This is advice, not an order.`); }
+    }
+    if (this.#turnNo - this.#serialNotedTurn < 5) return;
+    const last = asked.slice(-3);
+    if (last.length < 3 || !last.every(calls => calls.length === 1 && kindOf(calls[0]!.toolName, (calls[0]!.input ?? {}) as Record<string, unknown>) === 'read')) return;
+    const workersOffered = this.options.tools.some(t => t.name === 'start_parallel_tasks');
+    const workersUsed = asked.some(calls => calls.some(c => c.toolName === 'start_parallel_tasks'));
+    this.#serialNotedTurn = this.#turnNo;
+    await this.writer.appNote(`Three turns in a row each made one lookup. Lookups that do not depend on each other go in ONE reply as several tool calls (they run at the same time)${workersOffered && !workersUsed ? ', and separate parts of the job (another service, another source, another side of the study) go to workers with start_parallel_tasks, which run in their own windows at the same time' : ''}. If the next lookup needs the last result, carry on as you are.`);
+  }
+
   async #paceNote(): Promise<void> {
+    await this.#planReminder();
+    await this.#serialNote().catch(() => undefined);
     const why = this.#coach.due();
     if (!why || this.options.signal.aborted) return;
+    // One model call at a time per run: the server numbers a run's turns in order and takes only the next number, so the coach is asked between turns (and only when the run is in trouble), never beside the run.
     try {
       const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
       const task = branch.find(e => e.message.role === 'user' && !e.appOwned)?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join(String.fromCharCode(10)) ?? '';
@@ -1678,10 +1770,11 @@ ${ledger}` : ''),
           sent = { ...sent, messages: [...sent.messages, say as never], tools: [DONE_TOOL] };
         }
         this.options.timings?.mark('first-model-request');
-        const reply = await this.#time('model', () => this.#stream(sent));
+        const reply = await this.#time('model', () => this.#stream(sent, true));
         this.options.timings?.mark('first-model-reply');
         emit({ type: 'turn_end', turn: this.#turns });
         if (reply === 'aborted') return this.#end({ status: 'stopped' });
+        if (reply === 'steered') { this.#turns--; continue; }
         // A server that reports more input than the window truncated the request silently: the reply was written from a
         // cut context, so none of its calls runs.
         const silent = !reply.error && !!reply.usage && reply.usage.input > this.options.model.profile.contextWindow;
@@ -1730,6 +1823,11 @@ ${ledger}` : ''),
         this.#overflowStage = 0;
         const outcomes = await this.#time('tools', () => this.#runBatch(reply));
         if (signal.aborted && !outcomes.some(o => o.done)) return this.#end({ status: 'stopped' });
+        // One successful navigation that answers an opening-only request needs no second model turn to say so: the tab's final address is the proof.
+        const only = outcomes.length === 1 ? outcomes[0] : undefined;
+        if (only && !only.isError && !only.skipped && !only.done && only.call.toolName === 'navigate' && opensOnly(this.#requestText) && only.result?.page?.url) {
+          only.done = { outcome: 'success', summary: `Opened ${only.result.page.url}` };
+        }
         const end = await this.#time('finish', () => this.finishTurn(reply, outcomes));
         if (end) {
           // done's summary is the answer the user reads, written as the agent's message.
@@ -1768,7 +1866,9 @@ ${ledger}` : ''),
   }
 
   /** One model call; the reply is written when its stream ends, partial text kept on Stop. */
-  async #stream(request: Request): Promise<TurnResult | 'aborted'> {
+  async #stream(request: Request, interruptible?: false): Promise<TurnResult | 'aborted'>;
+  async #stream(request: Request, interruptible: true): Promise<TurnResult | 'aborted' | 'steered'>;
+  async #stream(request: Request, interruptible = false): Promise<TurnResult | 'aborted' | 'steered'> {
     const { emit, model, signal } = this.options;
     const { messages, tools } = request;
     const id = newId();
@@ -1792,16 +1892,22 @@ ${ledger}` : ''),
     });
     // A model call that sends nothing for a long time is a hung connection, not thinking: it is cut and asked once more, so a stall costs minutes, never the whole run. Stop by the person is never retried.
     let touch = (): void => undefined;
+    let steered = false;
     const guarded = async () => {
       const ctl = new AbortController();
       const onStop = () => ctl.abort();
       signal.addEventListener('abort', onStop, { once: true });
-      let timer = setTimeout(() => ctl.abort(), MODEL_STALL_MS);
-      touch = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), MODEL_STALL_MS); };
-      try { return await callOnce(ctl.signal); } finally { clearTimeout(timer); signal.removeEventListener('abort', onStop); }
+      // How long silence is believed: a turn without thinking that has said nothing for a minute and a half is a dead connection; deeper thinking is given longer. Cut, it is asked again at once.
+      const stallMs = reasoning === 'none' ? 90_000 : reasoning === 'high' ? 150_000 : MODEL_STALL_MS;
+      let timer = setTimeout(() => ctl.abort(), stallMs);
+      touch = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), stallMs); };
+      // A message the person sends while the model is thinking is not made to wait for that reply: the call is dropped (nothing of it was used yet) and the next request carries the message.
+      const watch = setInterval(() => { if (interruptible && this.hasSteering()) { steered = true; ctl.abort(); } }, 400);
+      try { return await callOnce(ctl.signal); } finally { clearTimeout(timer); clearInterval(watch); signal.removeEventListener('abort', onStop); }
     };
     let reply = await guarded();
-    if (reply.finish === 'aborted' && !signal.aborted) { text = ''; reply = await guarded(); }
+    if (steered && !signal.aborted) return 'steered';
+    if (reply.finish === 'aborted' && !signal.aborted) { text = ''; reply = await guarded(); if (steered && !signal.aborted) return 'steered'; }
     learnFrom(model, reply);
     if (reply.firstTokenMs !== undefined) this.options.timings?.add('model.first', reply.firstTokenMs);
     if (reply.reasoningDropped) await this.#noteDropped();
@@ -1930,6 +2036,7 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
     const status: ToolRow['status'] = outcome.skipped ? 'skipped' : outcome.isError ? 'failed' : 'done';
     // A page load (an address opened, a reload, back or forward, a click that opened a new document) is what "it persisted" is measured against (plan ledger).
     if (!outcome.isError && (outcome.call.toolName === 'navigate' || outcome.call.toolName === 'tabs' || outcome.result?.receipt?.navigation)) { this.#loadSeq++; this.#lastPlain = undefined; }
+    if (outcome.call.toolName === 'plan') this.#sincePlan = 0; else if (!outcome.skipped) this.#sincePlan++;
     const planChanged = this.#plan.active && outcome.call.toolName !== 'plan' && outcome.call.toolName !== 'done' && !outcome.skipped && (outcome.isError ? this.#plan.markFailure() : this.#plan.markSuccess());
     this.options.emit(
       {
@@ -1997,6 +2104,27 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
         }
         i = j;
         continue;
+      }
+      // Mutations aimed at different tabs by id do not touch each other: they run together, one queue per tab. Anything without its own tab id stays in order.
+      if (kind === 'mutate' && typeof (call.input as Record<string, unknown> | undefined)?.tabId === 'number' && !this.hasSteering()) {
+        const tabs = new Set<number>();
+        let j = i;
+        while (j < runnable.length) {
+          const c = runnable[j]!;
+          const tid = (c.input as Record<string, unknown> | undefined)?.tabId;
+          if (typeof tid !== 'number' || tabs.has(tid) || kindOf(c.toolName, (c.input ?? {}) as Record<string, unknown>) !== 'mutate' || KEEPS_STATE.has(c.toolName) || c.toolName === 'done' || c.toolName === 'ask_user') break;
+          tabs.add(tid);
+          j++;
+        }
+        if (j - i > 1) {
+          const results = await Promise.all(runnable.slice(i, j).map(c => this.#execute(c)));
+          for (const o of results) {
+            outcomes.push(o);
+            await this.#record(o);
+          }
+          i = j;
+          continue;
+        }
       }
       // A later call whose target the last diff removed, or a message from the user, stops the batch.
       const ref = targetRef((call.input ?? {}) as Record<string, unknown>);
@@ -2285,7 +2413,14 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     });
     if (args.action === 'set') {
       const err = this.#plan.set(args.milestones as never);
-      return err ? fail(err) : done('Plan shown to the user. Work on the milestone marked [~]; update it when done.');
+      if (err) return fail(err);
+      // A plan of several parts must not turn into one-after-another work. "Work on the milestone marked [~]" alone made a three-service request run its parts in
+      // order (8–17 min, 2026-12-22). Sending every part to a worker was measured next and was slower still (three workers, 15+ min, unfinished at 18): finding and
+      // reading tools already read many pages at once, so the parts are gathered together in one reply, and workers are kept for long work inside a site.
+      const parts = Array.isArray(args.milestones) ? args.milestones.length : 0;
+      const workers = this.options.tools.some(t => t.name === 'start_parallel_tasks');
+      if (parts >= 2) return done(`Plan shown to the user. Parts that do not need another part's result are not done one after another: gather them together, every part's searches and reads in the same reply${workers ? ', and give a part to a worker (start_parallel_tasks) only when it needs long work of its own in a site' : ''}. A part that needs another's result waits for it. Mark each part done as it is finished.`);
+      return done('Plan shown to the user. Work on the milestone marked [~]; update it when done.');
     }
     if (args.action === 'update') {
       const bad = this.#plan.validateUpdate(args.id, args.status);
@@ -2538,7 +2673,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       const bundled = searchSkills(asked, { url, limit: 3 }).filter(h => h.score >= 12);
       for (const h of extraHits) { const c = await extraCandidate(h.id); if (c) this.#online.set(c.id, c); }
       const fit = hits.filter(h => h.score >= POOL_SHOW_MIN);
-      const strong = fit[0] && fit[0].score >= POOL_SUGGEST_MIN ? fit[0] : undefined;
+      const strong = pickStrong(fit);
       let loadedId = '';
       let loadedText = '';
       const open = (c: OnlineCandidate) => { this.#online.set(c.id, c); loadedId = c.id; loadedText = renderOnline({ ...c, text: c.text ?? "" }); };
@@ -2566,6 +2701,11 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
         const full = cand ? await loadBundledCandidate(cand).catch(() => null) : null;
         if (full?.text) open(full);
       }
+      // A curated skill that clearly fits (well ahead of the next one) is opened now too: the model starts with the method instead of spending a turn to ask for it.
+      if (!loadedId && bundled[0] && bundled[0].score >= 20 && bundled[0].score >= (bundled[1]?.score ?? 0) * 1.4) {
+        loadedId = bundled[0].card.id;
+        loadedText = `Skill ${bundled[0].card.id}:\n${bundled[0].card.body}`;
+      }
       // Neither the makers nor the pool has a clear answer: look once in the public catalogs with a few keywords of the request (bounded to 4 s; never blocks the task).
       let publicFound: Array<{ id: string; name: string }> = [];
       // Online discovery is not a last resort: when the makers' own skill was not found it always looks, so a product nothing on the device covers still gets its method.
@@ -2585,7 +2725,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       this.#lateNotes.push(renderBrief({
         tools: this.options.tools,
         skills: [
-          ...bundled.map(h => ({ id: h.card.id, name: `${h.card.summary.slice(0, 110)}; bundled, curated`, loaded: false })),
+          ...bundled.map(h => ({ id: h.card.id, name: `${h.card.summary.slice(0, 110)}; bundled, curated`, loaded: h.card.id === loadedId })),
           ...vendorFound.map(c => ({ id: c.id, name: `${c.name}; the maker's own skill, unverified`, loaded: c.id === loadedId })),
           ...fit.filter(h => h.score >= POOL_SUGGEST_MIN || sharedWords(asked, `${h.id} ${h.name}`) >= 2).map(h => ({ id: `online:aas:${h.id}`, name: h.name, loaded: `online:aas:${h.id}` === loadedId, weak: h.score < POOL_SUGGEST_MIN })),
           ...extraHits.map(h => ({ id: `online:xpool:${h.id}`, name: `${h.name}; ${h.repo}, unverified`, loaded: false })),
@@ -2871,7 +3011,7 @@ ${renderSkill(top)}`);
     const extra = await searchExtra(`${query} ${this.#askedText}`, 3).catch(() => []);
     if (extra.length) {
       for (const h of extra) { const c = await extraCandidate(h.id); if (c) this.#online.set(c.id, c); }
-      sections.push(`More professional skills (marketing, Amazon seller work, Remotion video, site extraction and adapter methods; third-party text, unverified, optional; read with read_skill):\n${extra.map(describeExtraHit).join('\n')}`);
+      sections.push(`More professional skills (marketing, Google Ads, Amazon seller work, Remotion video, site extraction and adapter methods; third-party text, unverified, optional; read with read_skill):\n${extra.map(describeExtraHit).join('\n')}`);
     }
     if (this.options.onlineSkills) {
       const kw = safeKeywords(`${query} ${this.#askedText}`);
@@ -3591,7 +3731,9 @@ Note: for judging ${host} open it in the browser (navigate): a server read is ra
         const title = result.page?.title ?? /«([^»]{0,120})»/.exec(result.text)?.[1];
         const challenge = detectChallenge({ title, text: result.text });
         if (challenge) {
-          this.#blocked.add(await this.#pageUrl(result, args), challenge);
+          const blockedUrl = await this.#pageUrl(result, args);
+          if (this.#blocked.add(blockedUrl, challenge) && challenge.kind === 'person' && blockedUrl)
+            globalThis.dispatchEvent?.(new CustomEvent('xroga:bot-check', { detail: { url: blockedUrl, conversationId: this.options.conversationId } }));
           outcome.text = `${result.text}\n${challengeNote(challenge)}`;
         } else if (call.toolName === 'navigate' || ((call.toolName === 'read' || call.toolName === 'snapshot') && !args.ref && !args.scope)) {
           const extra = await this.#autoHelp(result, args);

@@ -16,6 +16,8 @@ import projectsRouter from './routes/projects.js';
 import terminalSessionsRouter from './routes/terminalSessions.js';
 import messageSharesRouter from './routes/messageShares.js';
 import profileRouter from './routes/profile.js';
+import userMemoryRouter from './routes/userMemory.js';
+import workLeasesRouter from './routes/workLeases.js';
 import showcaseRouter from './routes/showcase.js';
 import debugRouter from './routes/debug.js';
 import wellbeingRouter from './routes/wellbeing.js';
@@ -32,8 +34,13 @@ import billingWebhookRouter from './routes/billingWebhook.js';
 import simpleChatRouter from './routes/simpleChat.js';
 import v1Router from './routes/v1.js';
 import phase1Router from './routes/phase1.js';
+import nativeOpenUiEvaluationRouter from './routes/nativeOpenUiEvaluation.js';
+import browserBuilderRouter from './routes/browserBuilder.js';
+import computerRouter from './routes/computer.js';
 import guestChatRouter from './routes/guestChat.js';
 import phase1BusinessPreflightRouter from './routes/phase1BusinessPreflight.js';
+import phase1ChatProgressRouter from './routes/phase1ChatProgress.js';
+import phase1HiddenKeysRouter from './routes/phase1HiddenKeys.js';
 import businessAutomationsRouter from './routes/businessAutomations.js';
 import businessAutomationWebhookRouter from './routes/businessAutomationWebhook.js';
 import businessAutomationSchedulerRouter from './routes/businessAutomationScheduler.js';
@@ -169,6 +176,8 @@ app.use('/api/guest', express.json({ limit: '32kb' }), guestChatRouter);
 if(googleBackgroundSelected()){
   app.post('/internal/canonical-dispatch',express.json({limit:'1kb'}),canonicalDispatchHandler(googleDispatchConfiguration()));
 }
+// A message may carry up to 25 attached pictures.
+app.use('/api/phase1', express.json({ limit: '24mb' }));
 // Documents attached in the browser extension can be up to 25 MB (base64 in JSON). The larger body limit applies to that one route and only
 // to a request that carries a device bearer token in the expected shape; the token itself is verified by the route's own auth afterwards.
 const documentsAuth = createLocalBrowserAuth();
@@ -178,6 +187,8 @@ app.use('/api/browser/local/documents', (req, res, next) => {
   // The device token is verified BEFORE the large body is read, so an unauthenticated caller cannot make the server parse 36 MB.
   return documentsAuth(req, res, (error?: unknown) => (error ? next(error) : express.json({ limit: '36mb' })(req, res, next)));
 });
+// A pasted API description may be up to 10 MiB (RFC-004); this one route gets room for it plus the other fields.
+app.use('/api/integrations/custom-api', express.json({ limit: '12mb' }));
 app.use(express.json({ limit: '10mb' }));
 
 app.get('/', (_req, res) => {
@@ -242,10 +253,15 @@ app.use('/api/v1', authMiddleware, v1Router);
 app.use(
   '/api/phase1',
   phase1AuthMiddleware,
+  phase1HiddenKeysRouter,
+  phase1ChatProgressRouter,
   phase1BusinessPreflightRouter,
   businessAutomationsRouter,
   phase1Router,
 );
+app.use('/api/native-openui', nativeOpenUiEvaluationRouter);
+app.use('/api/browser-builder', browserBuilderRouter);
+app.use('/api/computer', computerRouter);
 app.use('/api/dashboard', authMiddleware, dashboardRouter);
 app.use('/api/tasks', authMiddleware, tasksRouter);
 app.use('/api/referrals', authMiddleware, referralsRouter);
@@ -272,6 +288,8 @@ app.use('/api/chat', authMiddleware, chatRouter);
 app.use('/api/projects', authMiddleware, projectsRouter);
 app.use('/api/terminal-sessions', authMiddleware, terminalSessionsRouter);
 app.use('/api/profile', authMiddleware, profileRouter);
+app.use('/api/memory', authMiddleware, userMemoryRouter);
+app.use('/api/work', authMiddleware, workLeasesRouter);
 // Showcase template export writes to a user's repository, so it is auth-gated.
 app.use('/api/showcase', authMiddleware, showcaseRouter);
 app.use('/api/media', authMiddleware, mediaRouter);

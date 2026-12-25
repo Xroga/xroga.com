@@ -7,6 +7,7 @@ import { PrivacyCard } from './PrivacyCard';
 import { t } from '@src/ui/i18n';
 import { DATA_REQUEST } from '@src/ui/protocol';
 import { useStorage } from '@src/ui/hooks';
+import { chooseFolder, forgetFolder, projectFolder, FolderError } from '@src/local/project-folder';
 import { deleteOldChats, oldChatsFilename, oldChatsMarkdown, oldChatsStorage, readOldChats } from '@src/store/legacy';
 import type { OldChat } from '@src/store/legacy';
 
@@ -63,6 +64,36 @@ function size(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+/** The folder the person chose for finished results. Xroga can use only that folder. */
+function FolderCard() {
+  const [name, setName] = useState<string | null>(null);
+  const [needsAllow, setNeedsAllow] = useState(false);
+  const [problem, setProblem] = useState('');
+  const load = (ask = false) =>
+    void projectFolder(ask)
+      .then(h => { setName(h?.name ?? null); setNeedsAllow(false); })
+      .catch(e => { if (e instanceof FolderError && e.code === 'PERMISSION') setNeedsAllow(true); });
+  useEffect(() => load(), []);
+  const supported = typeof (globalThis as { showDirectoryPicker?: unknown }).showDirectoryPicker === 'function';
+  return (
+    <SettingsCard
+      title={t('data.projectFolder')}
+      description={name ? t('data.projectFolderCurrent', { name }) : supported ? t('data.projectFolderHint') : t('data.projectFolderUnsupported')}
+      className="flex flex-col gap-2">
+      {problem ? <Notice tone="warn">{problem}</Notice> : null}
+      {supported ? (
+        <div className="flex gap-2">
+          <Button onClick={() => void chooseFolder().then(h => { setName(h.name); setNeedsAllow(false); setProblem(''); }).catch(e => { if ((e as Error).name !== 'AbortError') setProblem(String((e as Error).message)); })}>
+            {name ? t('data.projectFolderChange') : t('data.projectFolderChoose')}
+          </Button>
+          {needsAllow ? <Button onClick={() => load(true)}>{t('data.projectFolderAllow')}</Button> : null}
+          {name ? <Button variant="ghost" onClick={() => void forgetFolder().then(() => setName(null))}>{t('data.projectFolderStop')}</Button> : null}
+        </div>
+      ) : null}
+    </SettingsCard>
+  );
+}
+
 export function DataSection() {
   const [used, setUsed] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -81,6 +112,7 @@ export function DataSection() {
         description={used === null ? '…' : t('data.usageLine', { used: size(used) })}
       />
       <SettingsCard title={t('data.conversations')} description={t('data.conversationsHint')} />
+      <FolderCard />
       <PreviousCard onDeleted={measure} />
       <PrivacyCard />
       <SettingsCard title={t('data.everything')} description={t('data.everythingHint')} className="flex flex-col gap-2">

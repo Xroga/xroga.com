@@ -27,7 +27,7 @@ export async function redeemAuthCallback(
   const failed: CallbackOutcome = { kind: 'failed', path: '/auth/login?error=auth_callback_failed' };
   let decoded: string | undefined;
   try { decoded = params.cookieNext ? decodeURIComponent(params.cookieNext) : undefined; } catch { decoded = undefined; }
-  const next = safeAuthNextPath(params.next ?? decoded, '/dashboard');
+  const next = safeAuthNextPath(params.next ?? decoded, '/workspace');
   const isRecoveryLink = Boolean(params.tokenHash) && params.type === 'recovery';
   if (!params.code && !isRecoveryLink) return failed;
   let result;

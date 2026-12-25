@@ -120,6 +120,31 @@ test('a provider that never emits a token fails with first_token_timeout', async
   );
 });
 
+test('a buffered response can finish after the streaming silence deadline without fake activity', async () => {
+  const result = await runBuilderAttempt(async ({onToken}) => {
+    await new Promise(resolve => setTimeout(resolve, 60));
+    onToken('complete answer');
+    return 'done';
+  }, {responseMode:'buffered', budget:{firstTokenMs:10, generationMs:1000}});
+  assert.equal(result.value,'done');
+  assert.equal(result.outputChars,15);
+  assert.ok(result.firstActivityMs! >= 10);
+});
+
+test('a silent buffered response still stops at the total generation deadline', async () => {
+  await assert.rejects(runBuilderAttempt(({signal}) => new Promise((_resolve,reject) => {
+    signal.addEventListener('abort',()=>reject(new Error('aborted')));
+  }), {responseMode:'buffered',budget:{firstTokenMs:5,generationMs:30}}), {code:'BUILDER_GENERATION_TIMEOUT'});
+});
+
+test('caller cancellation interrupts a buffered response', async () => {
+  const controller=new AbortController();
+  await assert.rejects(runBuilderAttempt(({signal}) => new Promise((_resolve,reject) => {
+    signal.addEventListener('abort',()=>reject(new Error('aborted')));
+    controller.abort();
+  }), {responseMode:'buffered',signal:controller.signal}), {code:'BUILD_CANCELLED'});
+});
+
 test('a token cancels the first-token deadline', async () => {
   const result = await runBuilderAttempt(
     async ({ onToken }) => {
@@ -152,23 +177,52 @@ test('private reasoning activity keeps a healthy provider alive without counting
   assert.ok(result.firstTokenMs! >= result.firstActivityMs!);
 });
 
-test('a provider that streams forever fails with generation_timeout', async () => {
+test('a provider that keeps writing is never cut off by the clock, however long it takes', async () => {
+  const result = await runBuilderAttempt(
+    ({ onToken }) =>
+      new Promise<string>((resolve) => {
+        let sent = 0;
+        const t = setInterval(() => {
+          onToken('x');
+          if (++sent === 40) { clearInterval(t); resolve('finished'); }
+        }, 5);
+      }),
+    // 40 pieces 5 ms apart take about 200 ms, far past the 60 ms silence window.
+    { budget: { firstTokenMs: 1_000, generationMs: 60 } },
+  );
+  assert.equal(result.value, 'finished');
+  assert.equal(result.outputChars, 40);
+});
+
+test('a provider that goes silent part way fails with generation_timeout', async () => {
   await assert.rejects(
     runBuilderAttempt(
       ({ signal, onToken }) =>
         new Promise((_resolve, reject) => {
-          const t = setInterval(() => onToken('x'), 5);
-          signal.addEventListener('abort', () => {
-            clearInterval(t);
-            reject(new Error('aborted by controller'));
-          });
+          onToken('started');
+          signal.addEventListener('abort', () => reject(new Error('aborted by controller')));
         }),
       { budget: { firstTokenMs: 1_000, generationMs: 60 } },
     ),
     (error: Error & { code?: string }) => {
       assert.equal(error.code, 'BUILDER_GENERATION_TIMEOUT');
+      assert.match(error.message, /sent nothing for/);
       return true;
     },
+  );
+});
+
+test('a provider that writes forever is stopped by the output cap, not by time', async () => {
+  await assert.rejects(
+    runBuilderAttempt(
+      ({ signal, onToken }) =>
+        new Promise((_resolve, reject) => {
+          const t = setInterval(() => onToken('0123456789'), 1);
+          signal.addEventListener('abort', () => { clearInterval(t); reject(new Error('aborted by controller')); });
+        }),
+      { budget: { firstTokenMs: 1_000, generationMs: 60, maxOutputChars: 500 } },
+    ),
+    { code: 'BUILDER_OUTPUT_LIMIT' },
   );
 });
 

@@ -1,3 +1,4 @@
+import { OWN_DEVICE_TRUTH } from './productTruth.js';
 import {
   chatCompletion,
   estimateMessageTokens,
@@ -11,6 +12,10 @@ import {
 } from '../models.js';
 import { getRouterAdminConfig } from '../routerConfig.js';
 import { PRESENTATION_PLAN_INSTRUCTIONS } from '../responsePresentation.js';
+import { todayRule } from '../answerMoment.js';
+import { requestedNativeDocumentFormat } from '../nativeDocumentDownload.js';
+import { explicitlyRequestsWorkspaceWebSearch } from '../workspacePublicSearch.js';
+import { explicitlyDisablesResearch } from '../../lib/taskClassifier.js';
 import {prepareSonnetConversation,requestedSonnetReason} from '../sonnetApproval.js';
 
 import {
@@ -53,7 +58,7 @@ import {
 } from './planner.js';
 
 import {
-  currentProductTruth,
+  PLANNER_PRODUCT_RULES,
 } from './productTruth.js';
 
 import {
@@ -65,7 +70,7 @@ import {
 } from '../../services/integrations/githubAuth.js';
 
 import {
-  splitExplicitBusinessWorkflow,
+  splitExplicitBusinessWorkflow, plannedWorkflowSteps,
 } from '../../services/integrations/businessWorkflow.js';
 
 export type UniversalDispatch =
@@ -100,6 +105,40 @@ export interface SemanticRequestPlan {
    */
   readonly directResponse?:
     string;
+}
+
+/** Examples, local downloads and calculator controls can be delivered in chat. Explicit
+ * project work, execution and external actions keep their own route. */
+export function enforceInlineAnswerIntent(
+  goal: GoalContract,
+  { message, attachments }: Pick<GoalInterpretationInput, 'message' | 'attachments'>,
+): GoalContract {
+  const capabilities = goal.requiredCapabilities;
+  if (
+    (goal.semanticIntent !== 'MODIFY' && goal.semanticIntent !== 'ANSWER') ||
+    !capabilities.includes('software.implement') ||
+    capabilities.some(id => !['software.implement', 'validation.run', 'attachment.analyze', 'conversation.respond'].includes(id)) ||
+    goal.blockers.length || goal.projectContext || goal.previewRequirement === 'REQUIRED' ||
+    goal.publicationRequirement !== 'NONE' || goal.deploymentRequirement !== 'NONE'
+  ) return goal;
+
+  const inAnswer = /\b(?:in|within)\s+(?:this |the |your )?(?:answer|chat|response)\b/i.test(message);
+  const adjustable = /\b(?:sliders?|adjustable inputs?)\b/i.test(message);
+  const structuredData = /\b(?:charts?|tables?|tabulate)\b/i.test(message);
+  const projectOrAction = /\b(?:apps?|websites?|webpages?|repos?|repositor(?:y|ies)|projects?|codebases?|files?|pull requests?|preview|deploy\w*|publish\w*|install\w*|integrate\w*|save|send|email|upload|delete|commit|run\s+(?:the\s+)?tests?|execute)\b/i;
+  const snippet = /\b(?:write|show|provide|give|draft|generate)\b[^.!?\n]{0,55}\b(?:functions?|snippets?|examples?|queries|regex|regular expressions?)\b/i;
+  const calculator = /\bcalculator\b/i.test(message) && adjustable && (inAnswer || (attachments.length > 0 && structuredData)) &&
+    !/\b(?:code|react|next\.js|html|css|javascript|typescript|apps?|websites?|webpages?|repos?|repositor(?:y|ies)|pull requests?|preview|deploy\w*|publish\w*|install\w*|integrate\w*|save|send|email|upload|delete|commit)\b/i.test(message);
+  const localDocument = requestedNativeDocumentFormat(message) &&
+    !projectOrAction.test(message.replace(/\b(?:downloadable|docx|pdf|xlsx|pptx|txt|word|excel|powerpoint)\s+files?\b/gi, 'document'));
+  if (!calculator && !localDocument && (projectOrAction.test(message) || !snippet.test(message))) return goal;
+
+  return {
+    ...goal,
+    semanticIntent: 'ANSWER',
+    previewRequirement: 'NONE',
+    requiredCapabilities: ['conversation.respond', ...(attachments.length ? ['attachment.analyze'] : [])],
+  };
 }
 
 /**
@@ -204,14 +243,16 @@ export function enforceExplicitPublicResearchControls(
   plan: SemanticRequestPlan,
   message: string,
 ): SemanticRequestPlan {
-  const explicitSearch =
-    /\b(?:web searches?|internet searches?|search (?:the )?(?:web|internet)|browse (?:the )?(?:web|internet)|research online)\b/i.test(message);
-  const negatedSearch =
-    /\b(?:do not|don't|without|avoid)\s+(?:\w+\s+){0,2}(?:web searches?|internet searches?|search (?:the )?(?:web|internet)|browse (?:the )?(?:web|internet)|research online)\b/i.test(message);
+  const explicitSearch = explicitlyRequestsWorkspaceWebSearch(message);
+  const actionText = message.replace(/\bcreate\s+(?:a|an|one)\s+(?:(?:short|compact|simple|interactive)\s+){0,2}(?:table|chart|diagram|timeline|checklist)(?:\s+(?:in|within)\s+(?:this|the)\s+(?:answer|chat|response))?(?=\s*(?:[,.!?;]|\b(?:and|then)\b|$))/giu, '');
   const followedByAppAction =
-    /\b(?:and|then|also)\s+(?:please\s+)?(?:send|email|message|create|schedule|book|update|edit|delete|remove|publish|post|upload|invite|refund|transfer|pay)\b/i.test(message);
+    /\b(?:and|then|also)\s+(?:please\s+)?(?:send|email|message|create|schedule|book|update|edit|delete|remove|publish|post|upload|invite|refund|transfer|pay)\b/i.test(actionText);
+  // Preserve the existing mixed-workflow guard when the web instruction
+  // follows the first clause of a compound request.
+  const mixedResearch = explicitSearch || (!explicitlyDisablesResearch(message)
+    && /\b(?:search|browse) (?:the )?(?:public )?(?:web|internet)\b|\b(?:web|internet) searches?\b|\bresearch online\b/iu.test(message));
 
-  if (explicitSearch && !negatedSearch && followedByAppAction && plan.dispatch === 'chat') {
+  if (mixedResearch && followedByAppAction && plan.dispatch === 'chat') {
     const blockers = ['Public-web research followed by a connected-app action needs a reviewed multi-source workflow; no action was executed.'];
     return {
       ...plan,
@@ -225,7 +266,6 @@ export function enforceExplicitPublicResearchControls(
 
   if (
     !explicitSearch ||
-    negatedSearch ||
     plan.dispatch !== 'chat' ||
     [...plan.capabilityIds, ...plan.goalContract.requiredCapabilities].some(
       (id) => id === 'business.action' || id === 'software.implement',
@@ -236,7 +276,7 @@ export function enforceExplicitPublicResearchControls(
 
   const capabilityIds = [
     ...new Set([
-      ...plan.capabilityIds.filter((id) => id !== 'business.read'),
+      ...plan.capabilityIds.filter((id) => id !== 'business.read' && id !== 'research.x'),
       'research.public-web',
       'conversation.respond',
     ]),
@@ -245,7 +285,7 @@ export function enforceExplicitPublicResearchControls(
     universalCapabilityRegistry.get('research.public-web')?.health() === 'available';
   const blockers = researchReady
     ? []
-    : ['Public web research is unavailable because its provider is not configured.'];
+    : ['Web search is temporarily unavailable.'];
 
   const goalContract = goalContractSchema.parse({
     ...plan.goalContract,
@@ -291,7 +331,7 @@ export function enforceExplicitBusinessWorkflowControls(
     )
   ) return plan;
 
-  const steps = splitExplicitBusinessWorkflow(message);
+  const steps = plannedWorkflowSteps(message, plan.goalContract.appSteps) ?? splitExplicitBusinessWorkflow(message);
   if (!steps) return plan;
 
   const capabilities = [
@@ -329,11 +369,29 @@ export const SEMANTIC_PLANNER_DEFAULT_TOTAL_TIMEOUT_MS =
 export const SEMANTIC_PLANNER_MAX_TOTAL_TIMEOUT_MS =
   30_000;
 
+const PLANNER_HISTORY_TURNS = 24;
+const PLANNER_TURN_CHARS = 4_000;
+
+/** The planner reads recent turns in brief: the start and end of a long one, such as an attached file. */
+export function plannerHistory(history: readonly string[]): string[] {
+  return history.slice(-PLANNER_HISTORY_TURNS).map(turn => turn.length <= PLANNER_TURN_CHARS ? turn
+    : `${turn.slice(0, PLANNER_TURN_CHARS - 1_000)}\n[...]\n${turn.slice(-1_000)}`);
+}
+
+/** The reader waits for this decision before any answer, so an ordinary turn must stay small. */
+// The plan decides who does the work, so a message that only needs words is never held for the computer.
+const CONNECTED_COMPUTER_RULE = 'This chat has the person’s computer or browser connected. Add computer.use to requiredCapabilities whenever any part of the message has to be looked at, found, changed, saved, installed, opened or run on their computer or in their browser, including their own files, device, settings and signed-in websites. Never add it when words in the chat are enough, such as writing, rewriting, editing text shown earlier, explaining or answering from public facts.';
+const PLANNER_SPEED_RULES = 'Answer quickly, with the shortest valid JSON. Never repeat or paraphrase the request: leave out goal and desiredOutcome unless the message only makes sense with earlier turns, leave out every empty array and default value, and keep each description under eight words. When the whole answer is ordinary writing, including a comparison or a table, return only the required JSON fields plus confidence and contextComplexity, and omit every other field. When the answer has to be something the reader operates or sees drawn (an adjustable calculator or tool, a fillable form, a chart, a diagram or flow, or a downloadable file), it is not ordinary writing: include the presentation outline and answerObligations for it exactly as described above, using only the listed formats (a form uses prose), and rate it at least medium. Making such a thing inside the answer is not a request for source code. contextComplexity: low = greeting, simple fact or short rewrite; medium = ordinary explanation, advice, writing, summary, comparison, outline or personal plan; high = only when the answer would be wrong without long private working first, such as multi-step mathematics, logic puzzles or difficult debugging. A long, detailed, expert or many-part answer is not high for that reason: history, explanations, comparisons, research write-ups and plans are medium however deep. high makes the person wait up to a minute for the first word.';
+
 export const SEMANTIC_PLANNER_ROUTE_TIMEOUT_MS =
   28_000;
 
 export const SEMANTIC_PLANNER_HEDGE_DELAY_MS =
   4_000;
+
+// Allow room for the semantic decision and its answer obligations in one
+// dispatch. A clipped JSON decision cannot safely authorize a route.
+const SEMANTIC_PLANNER_MAX_OUTPUT_TOKENS = 8_192;
 
 /**
  * The planner needs a compact JSON
@@ -344,7 +402,7 @@ export function semanticPlannerCompletionOptions(
   signal: AbortSignal,
 ) {
   return {
-    maxTokens: 1_500,
+    maxTokens: SEMANTIC_PLANNER_MAX_OUTPUT_TOKENS,
 
     temperature: 0,
 
@@ -455,6 +513,33 @@ const SOCIAL_ACKNOWLEDGEMENT =
   /^(?:thanks|thank\s+you|thank\s+you\s+very\s+much|okay|ok|got\s+it|bye|goodbye)[!.,\s]*$/i;
 
 /**
+ * Whole messages that are only a greeting, optionally with "how are you", answered in the same language
+ * without a model call. Anything with another word in it goes to the ordinary planner.
+ */
+const GREETINGS: ReadonlyArray<readonly [hello: string, howAreYou: string, reply: string]> = [
+  [String.raw`(?:hi+|hello|hey|heya|yo|howdy|good (?:morning|afternoon|evening|day))(?: there)?`, String.raw`how(?: a|'| a')?re (?:you|u)(?: doing)?(?: today| tonight)?|how(?:'s| is) it going`, 'Hey! 👋 What can I help you accomplish today?'],
+  [String.raw`(?:as+ala+m(?:u|o)?[ -]?(?:o[ -])?[ao]?laikum|salaa?m)`, String.raw`(?:aap )?(?:kaise|kaisay|kese|kesy) (?:ho|hain|hen)(?: aap)?|kya haal (?:hai|he)`, 'Wa alaikum assalam! Main aap ki kya madad kar sakta hoon?'],
+  [String.raw`(?:namaste|namaskar)`, String.raw`(?:aap )?(?:kaise|kese) (?:ho|hain)(?: aap)?`, 'Namaste! Main aapki kya madad kar sakta hoon?'],
+  [String.raw`(?:السلام علیکم|اسلام علیکم|سلام|ہیلو|ہائے)`, String.raw`(?:آپ )?(?:کیسے|کیسی) (?:ہو|ہیں)(?: آپ)?|کیا حال ہے`, 'وعلیکم السلام! میں آپ کی کیا مدد کر سکتا ہوں؟'],
+  [String.raw`(?:السلام عليكم|مرحبا)`, String.raw`كيف حالك`, 'أهلاً! كيف يمكنني مساعدتك؟'],
+  [String.raw`(?:नमस्ते|नमस्कार|हेलो|हैलो|हाय)`, String.raw`(?:आप )?(?:कैसे|कैसी) (?:हो|हैं)(?: आप)?`, 'नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?'],
+  [String.raw`(?:bonjour|bonsoir|salut)`, String.raw`comment (?:ça va|ca va|allez[ -]vous)|ça va`, 'Bonjour ! Comment puis-je vous aider ?'],
+  [String.raw`(?:hola|buenos d[ií]as|buenas (?:tardes|noches))`, String.raw`¿?c[oó]mo est[aá]s`, '¡Hola! ¿En qué puedo ayudarte?'],
+  [String.raw`(?:привет|здравствуйте|добрый (?:день|вечер)|доброе утро)`, String.raw`как (?:дела|ты|вы)`, 'Здравствуйте! Чем могу помочь?'],
+];
+
+function greetingOnlyReply(message: string): string | null {
+  const text = message.normalize('NFC').trim().toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ').replace(/[!.۔।\s]+$/u, '');
+  if (!text || text.length > 80) return null;
+  for (const [hello, how, reply] of GREETINGS) {
+    // A question mark is allowed only after "how are you".
+    if (new RegExp(`^(?:${hello})(?:[ ,،!.-]+(?:${hello}))*$`, 'u').test(text)
+      || new RegExp(`^(?:(?:${hello})[ ,،!.-]*)*(?:${how})[ ?？؟!]*$`, 'u').test(text)) return reply;
+  }
+  return null;
+}
+
+/**
  * A deliberately tiny protocol
  * optimization, never an intent router.
  */
@@ -467,6 +552,9 @@ export function protocolSocialResponse(
   ) {
     return null;
   }
+
+  const welcomed = greetingOnlyReply(message);
+  if (welcomed) return welcomed;
 
   const normalized =
     message.trim();
@@ -1186,7 +1274,17 @@ export async function resolveRequestAuthorities(
 export async function planSemanticRequest(
   input: {
     userId: string;
+    /** Where the person most likely is, written by the server from their time zone. */
+    placeRule?: string;
+    /** A computer or browser extension is connected to this chat. */
+    computerConnected?: boolean;
+    /** The person's own saved notes, already framed as data. Read beside the plan request, so it adds no wait. */
+    savedNotes?: string;
+    /** The names of the person's own connected web APIs (RFC-004), framed as data. */
+    customApis?: string;
     tenantContext: TenantContext;
+    /** Aborted when the person's request has gone away, so a call nobody is waiting for stops being paid for. */
+    signal?: AbortSignal;
 
     message: string;
 
@@ -1213,8 +1311,9 @@ export async function planSemanticRequest(
 ): Promise<SemanticRequestPlan> {
   const actor = requireTenantContext(input.tenantContext);
   requireResourceOwner(actor, input.userId);
-  const { tenantContext: _context, ...requestData } = input;
-  input = { ...structuredClone(requestData), tenantContext: actor };
+  // The abort signal is not data: copying it would leave a dead object, so it is set aside and put back after the copy.
+  const { tenantContext: _context, signal: stopWaiting, ...requestData } = input;
+  input = { ...structuredClone(requestData), tenantContext: actor, ...(stopWaiting ? { signal: stopWaiting } : {}) };
   // Explicit model selection is a request to review a separate bounded
   // engineering response, never a semantic-model purchase or repository grant.
   if(requestedSonnetReason(input.message)){
@@ -1242,9 +1341,11 @@ export async function planSemanticRequest(
   const models =
     selectPlannerRoutes();
 
+  // The whole catalog while it is small; core capabilities plus the ones relevant to this message once it
+  // grows, so a short request never carries thousands of capability descriptions.
   const available =
     universalCapabilityRegistry
-      .list();
+      .forPlanner(input.message);
 
   const authorities =
     await resolveRequestAuthorities(
@@ -1265,6 +1366,36 @@ export async function planSemanticRequest(
         ),
     );
 
+  // This protocol supplies the complete answer format without requiring an
+  // intent or source decision. The ordinary chat route still generates it.
+  if (input.message.length <= 128 && !input.history?.length && !input.attachments?.length && !input.projectContext
+    && !Array.isArray(input.projectState)
+    && Object.entries(input.projectState ?? {}).every(([key, value]) =>
+      (key === 'hasExistingPreview' || key === 'isUpdate') && value === false)
+    && /^(?:please[ \t]+)?(?:reply|respond|answer)[ \t]+with[ \t]+only[ \t]+the[ \t]+word[ \t]+\p{L}[\p{L}\p{M}]{0,39}[.!]?$/iu
+      .test(input.message.trim())
+    && readiness.get('conversation.respond')?.state === 'READY') {
+    const goalContract = goalContractSchema.parse({
+      version: '1.0',
+      goal: input.message,
+      desiredOutcome: 'Respond with exactly the requested word.',
+      semanticIntent: 'ANSWER',
+      requiredCapabilities: ['conversation.respond'],
+      requiredAuthorities: universalCapabilityRegistry.get('conversation.respond')?.requiredAuthorities,
+      confidence: 1,
+      contextComplexity: 'low',
+    });
+    return {
+      goalContract,
+      dispatch: 'chat',
+      capabilityIds: goalContract.requiredCapabilities,
+      rationale: 'The request specifies a single literal word for an ordinary conversation response.',
+      blockers: [],
+      usage: usageToTokenUsage(await getUsage(actor.userId)),
+    };
+  }
+
+  // Keep a single capability catalog in the planner prompt.
   const availableSummary =
     available.map(
       ({
@@ -1298,12 +1429,19 @@ export async function planSemanticRequest(
       }),
     );
 
+  const documentDelivery = requestedNativeDocumentFormat(input.message)
+    ? '\n\nAn explicit DOCX, PDF, XLSX, PPTX or TXT answer deliverable is a locally downloadable chat response. If that is the entire request, choose conversation.respond. Use any separate requested research or external capabilities only when the request actually needs them.'
+    : '';
+  const publicWebPlanning =
+    '\n\nWhen you select business.read or business.action, also return appSearch: one short plain sentence naming the app and the operation the request needs, as an app\'s own documentation would word it (for example "move an event to a new time in Google Calendar" or "list the newest unread emails in Gmail"). Write it in English whatever language the person used. Leave out every name, address, date, amount, title and other private detail.' +
+    '\n\nWhen the request needs two or more connected-app steps, in one app or several, also return appSteps: the steps in order, each {kind: "read" or "action", request, usesPrevious}. Copy each request word for word from the person\'s message, in their language, as one unbroken piece of it; do not translate, reword or add anything. Set usesPrevious true when a step works on what an earlier step found ("post those to Slack"). A request with one step returns no appSteps.' +
+    '\n\nDecide whether public evidence improves the answer from the user’s intent, in any language. When you select research.public-web, return publicWebQuery as the focused query to send to DeepSeek Search (1–128 Unicode characters). Use translations, synonyms, public names, dates, identifiers, URLs, and supported search operators when useful. Reuse an earlier subject only when it was established as public and the user is continuing it. Keep user constraints on date, region and sources. Include only the public subject; exclude presentation instructions, unpublished or personal details, workspace context, attachments, connected-account data, and credentials. For mixed requests, write the query for the public portion only. If the user asks to work offline or there is no separable public subject, do not select research.public-web and return publicWebQuery: null.' +
+    ' Search as widely as a complete answer needs and no wider. A single fact needs one query and no publicWebQueries. Anything the person will act on, choose from or compare needs publicWebQueries for the other things a complete answer must contain, such as the authoritative or official page, requirements, price or fee, time, place and what people say, usually one to three, each finding something the others will not, such as another subject, option, place, step, source or language. Use more only when the person asks for thorough or multi-source research, and never more than seven.' +
+    ' When the person wants to know how a place, business, product or service is rated or reviewed, search public review sources for it, and use publicWebQueries to cover more than one of them. For current prices, eligibility, schedules, or operating rules, choose terms likely to find first-party evidence from the relevant provider or authority. Include a public operator or publisher name when it helps. Use exclusive source filters only when the user requires them.';
   const system =
-    `Understand the user's current goal from the full conversation and context. Return one strict JSON semantic decision, not the full internal contract. Do not use product modes, keyword categories, framework guesses, or a default website/build route. Choose the smallest READY capability set that can genuinely produce the requested outcome. Read-only analysis must remain read-only. Use research.public-web for public websites, flight schedules, fares, prices, travel planning, and other information that does not live inside a user's connected app. Do not select business.read merely because the user says search or research. Select business.action only when the user explicitly asks Xroga to change external business-app state; use business.read for retrieval, search, inspection, listing, or summarization inside the user's connected applications without mutation. A request to create or change software requires software.implement even when the software models concepts that also exist in connected apps, such as records, schedules, messages, payments, or files. Xroga Connect acts on an existing external account; it does not create a requested software product, project Preview, source publication, or deployment. Never upgrade a read request into an action, and never treat a request for an external action as answer-only. If the user requests several independent external actions, preserve every requested outcome; do not imply a single tool call completed them all. A project being present is context, not evidence of modification intent. The server owns project identity and authorities; do not return or invent either. Use blockers only for essential missing user input, AUTH_REQUIRED, PROVIDER_UNAVAILABLE, TEMPORARILY_UNAVAILABLE, or UNSUPPORTED capability. Never call information current unless freshnessRequirement is PREFERRED or CURRENT_REQUIRED.\n\n${currentProductTruth(
-      authorities,
-    )}\n\nRequired JSON fields: semanticIntent=ANSWER|INVESTIGATE|PROPOSE|MODIFY|EXTERNAL_ACTION|MIXED; requiredCapabilities=[registered ids]; freshnessRequirement=NONE|PREFERRED|CURRENT_REQUIRED. Optional fields: goal; desiredOutcome; constraints[]; acceptance[]; sourcePolicy={mode:any|official_only,scope:public_web|x,officialDomains:[]}; previewRequirement=NONE|PREFERRED|REQUIRED; publicationRequirement=NONE|REQUESTED; deploymentRequirement=NONE|REQUESTED; risks[]; confidence=0..1; blockers[]; contextComplexity=low|medium|high|unknown.\n\nRegistered capabilities and request-time readiness:\n${JSON.stringify(
+    `Understand the user's current goal from the full conversation and context. Return one strict JSON semantic decision, not the full internal contract. Do not use product modes, keyword categories, framework guesses, or a default website/build route. Choose the smallest READY capability set that can genuinely produce the requested outcome. Read-only analysis must remain read-only. Search by default. Select research.public-web, with freshnessRequirement PREFERRED, for every request whose answer rests on facts about the real world, on any subject, in any country and any language, even when the user never says search: such facts change, differ by place, or are remembered wrongly, so never answer them from memory. Do this whenever the person wants to know, find, choose, compare, obtain, do, fix or plan something that people, organisations, products, places, services, rules or events decide. History, science, nature, health, food, how something works and any other subject with real people, places or things are searched too, however well known: the search brings current sources and the pictures the answer shows. Searching is the default, and you decide: leave it out only when nothing on the web could make this answer better, as with greetings and small talk, questions about what you are able to do, translating, rewriting or summarising text that was given, original creative writing, pure mathematics and arithmetic on numbers the person gave, writing or explaining code, and personal or private matters. When unsure, search. A calculator or estimate that rests on figures or methods from the real world is searched even though it computes: a local market rate or dealer premium, a price, fee, tax or tariff, typical consumption or cost, or how a trade, law, benefit or industry measure is officially worked out; use one query for the method from an authoritative source and one for the local figures in the person’s place. Respect an explicit request to work offline. Keep unrelated project and chat history out of a self-contained public query. Set official_only only when the user requires the research itself to use official sources, not merely to include official website links in the answer. A subjective ranking needs stated criteria and supporting evidence, not a claim of an objective order. Do not select business.read merely because the user says search or research. Select business.action only when the user explicitly asks Xroga to change external business-app state; use business.read for retrieval, search, inspection, listing, or summarization inside the user's connected applications without mutation. A standalone code snippet, function, example or sample test shown in the answer uses conversation.respond. A snippet is a fragment to read, not something to open: a whole page, form, widget or tool that the person would open and use, however small (a page with a text box and a button, a counter, a calculator), is built, not printed. Someone who asks you to build, make or create an app, website, store, tool, dashboard or game wants it working in front of them, not its source printed in the chat: choose software.implement with previewRequirement REQUIRED, even when they never say project or preview. Code is shown in the answer, with conversation.respond, only when the code itself is what they want: they ask for code, a snippet, a function or an example to read, copy or paste, including code that recreates what an attached picture or video shows. Select software.implement when the user asks to create or modify a project or files, or to produce a runnable software deliverable. A request to create or change software requires software.implement even when the software models concepts that also exist in connected apps, such as records, schedules, messages, payments, or files. Xroga Connect acts on an existing external account; it does not create a requested software product, project Preview, source publication, or deployment. Never upgrade a read request into an action, and never treat a request for an external action as answer-only. If the user requests several independent external actions, preserve every requested outcome; do not imply a single tool call completed them all. A project being present is context, not evidence of modification intent. The server owns project identity and authorities; do not return or invent either. Use blockers only for essential missing user input, AUTH_REQUIRED, PROVIDER_UNAVAILABLE, TEMPORARILY_UNAVAILABLE, or UNSUPPORTED capability. Never call information current unless freshnessRequirement is PREFERRED or CURRENT_REQUIRED.\n\n${PLANNER_PRODUCT_RULES}\n\nRequired JSON fields: semanticIntent=ANSWER|INVESTIGATE|PROPOSE|MODIFY|EXTERNAL_ACTION|MIXED; requiredCapabilities=[registered ids]; freshnessRequirement=NONE|PREFERRED|CURRENT_REQUIRED; publicWebQuery is required when requiredCapabilities contains research.public-web. Set it to a focused public query (1–128 Unicode characters). Optional fields: goal; desiredOutcome; constraints[]; acceptance[]; sourcePolicy={mode:any|official_only,scope:public_web|x,officialDomains:[]}; previewRequirement=NONE|PREFERRED|REQUIRED; publicationRequirement=NONE|REQUESTED; deploymentRequirement=NONE|REQUESTED; risks[]; confidence=0..1; blockers[]; contextComplexity=low|medium|high|unknown.\n\nRegistered capabilities and request-time readiness:\n${JSON.stringify(
       availableSummary,
-    )}\n\n${PRESENTATION_PLAN_INSTRUCTIONS}`;
+    )}\n\n${PRESENTATION_PLAN_INSTRUCTIONS}${documentDelivery}${publicWebPlanning}\n\n${PLANNER_SPEED_RULES}\n\n${todayRule()} A search for current facts names the current month or year.${input.placeRule ? ' ' + input.placeRule : ''}${input.computerConnected ? ' ' + CONNECTED_COMPUTER_RULE : ''}${input.savedNotes ? '\n\n' + input.savedNotes : ''}${input.customApis ? '\n\n' + input.customApis : ''}\nWhen you answer the person yourself:\n${OWN_DEVICE_TRUTH}`;
 
   const interpretationInput:
     GoalInterpretationInput = {
@@ -1342,13 +1480,12 @@ export async function planSemanticRequest(
 
         content:
           JSON.stringify(
-            interpretationInput,
+            { ...interpretationInput, history: plannerHistory(interpretationInput.history) },
           ),
       },
     ];
 
-  const maximumOutputTokens =
-    1_500;
+  const maximumOutputTokens = SEMANTIC_PLANNER_MAX_OUTPUT_TOKENS;
 
   const configuredTotalMs =
     Number(
@@ -1373,6 +1510,8 @@ export async function planSemanticRequest(
 
   const totalController =
     new AbortController();
+  if (input.signal?.aborted) totalController.abort();
+  else input.signal?.addEventListener('abort', () => totalController.abort(), { once: true });
 
   const totalTimer =
     setTimeout(
@@ -1415,6 +1554,8 @@ export async function planSemanticRequest(
             ) => {
               let correctionUsed =
                 false;
+
+              let completionShape: { finish: 'stop' | 'length' | 'other'; outputTokens: number } | undefined;
 
               const goalContract =
                 await resolveStructuredGoalContract(
@@ -1478,6 +1619,11 @@ export async function planSemanticRequest(
 
                     finalModelId =
                       completion.modelId;
+                    completionShape = {
+                      finish: completion.finishReason === 'stop' || completion.finishReason === 'length'
+                        ? completion.finishReason : 'other',
+                      outputTokens: completion.outputTokens,
+                    };
 
                     /* Canonical dispatch already verified the atomic usage receipt. */
 
@@ -1504,6 +1650,9 @@ export async function planSemanticRequest(
                         error instanceof
                         RuntimeFailure
                       ) {
+                        if (completionShape) {
+                          console.warn('[planner-completion-shape]', { modelId, code: error.code, ...completionShape });
+                        }
                         lastStructuredFailure =
                           error;
 
@@ -1527,14 +1676,15 @@ export async function planSemanticRequest(
         },
       );
 
+    const interpretedGoal = enforceInlineAnswerIntent(planned.value, interpretationInput);
     const goalContract =
       goalContractSchema.parse(
         {
-          ...planned.value,
+          ...interpretedGoal,
 
           requiredAuthorities: [
             ...new Set(
-              planned.value
+              interpretedGoal
                 .requiredCapabilities
                 .flatMap(
                   (
@@ -1653,7 +1803,7 @@ export async function planSemanticRequest(
       throw new RuntimeFailure(
         'PLANNER_TIMEOUT',
 
-        'Xroga could not understand this request before the planning deadline. Please retry.',
+        'The planning model timed out. Please retry this request.',
 
         {
           cause:

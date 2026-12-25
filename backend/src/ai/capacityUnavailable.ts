@@ -28,6 +28,8 @@ export interface CapacityUnavailableError extends Error {
   code: CapacityFailureCode;
   /** ISO timestamp of the next scheduled unlock, or null when none applies. */
   nextUnlockAt: string | null;
+  /** True when the refusal was the plan limit itself. */
+  full?: boolean;
 }
 
 /**
@@ -50,5 +52,6 @@ export function capacityUnavailableError(
   ) as CapacityUnavailableError;
   error.code = 'PAID_PROVIDER_CAPACITY_UNAVAILABLE';
   error.nextUnlockAt = genuinelyAtCapacity ? nextUnlockAt : null;
+  error.full = genuinelyAtCapacity;
   return error;
 }

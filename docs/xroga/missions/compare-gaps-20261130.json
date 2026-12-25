@@ -1,0 +1,110 @@
+{
+  "version": "1.0",
+  "missionId": "COMPARE-GAPS-20261130",
+  "baseSha": "0812edb644cd931a9eba1a261444f2547c4fbe4c",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Line chart labels stand under their points, product renders named after the product are shown, compared things each get a photo, calculators appear only when asked or the question turns on the reader's figures, and flow branches always carry a mark. A word in the request alone no longer marks an answer partial when the planner understood a different form. An optional second check of a finished answer exists for listed accounts only and is off by default. Rating questions search public review sources and show each score with its publisher, never estimated or averaged. Answers with several parts keep a designed look with meaningful icons and colour, and scores are drawn as figures (designed look). A real place asked about is shown with its place profile: photo, map, directions, website, reviews link and published scores with their sources.",
+  "changedFiles": [
+    "backend/src/ai/answerCoverage.ts",
+    "backend/src/ai/answerPictures.test.ts",
+    "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/answerReview.test.ts",
+    "backend/src/ai/answerReview.ts",
+    "backend/src/ai/buildOutputRoom.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "docs/xroga/missions/compare-gaps-20261130.json",
+    "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
+    "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
+    "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx",
+    "frontend/src/lib/answerBlocks.test.ts",
+    "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credential changes."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No new requests or destinations."
+    },
+    "cost": {
+      "changed": true,
+      "description": "For accounts listed in XROGA_ANSWER_REVIEW_USERS only, each written answer makes one more model call under the same reservation and settlement. Nobody is listed by default."
+    },
+    "billing": {
+      "changed": true,
+      "description": "The second call is a separate canonical reservation and settlement for listed accounts only."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/answerPictures.test.ts",
+      "scope": "Product renders shown; wordmarks and unrelated drawings refused.",
+      "negative": true,
+      "reference": "backend/src/ai/answerPictures.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "Instruction changes are verified only on live questions after release.",
+    "Photos depend on Wikipedia coverage."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/answerPictures.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

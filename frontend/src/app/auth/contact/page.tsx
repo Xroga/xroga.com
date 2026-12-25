@@ -13,8 +13,8 @@ function ContactForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedNext = searchParams.get('next');
-  const safeNext = safeAuthNextPath(requestedNext, '/onboarding');
-  const next = safeNext.startsWith('/auth') ? '/onboarding' : safeNext;
+  const safeNext = safeAuthNextPath(requestedNext, '/workspace');
+  const next = safeNext.startsWith('/auth') ? '/workspace' : safeNext;
   const [phone, setPhone] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');

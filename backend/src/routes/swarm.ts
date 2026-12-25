@@ -15,6 +15,8 @@ import { buildFullProjectFiles } from '../services/projectScaffold.js';
 import { notifyBuildComplete, notifyBuildFailed } from '../services/notificationService.js';
 import { isValidClientRunId } from '../lib/clientRunId.js';
 import { publicAiPayload, publicAiText } from '../lib/publicAiIdentity.js';
+import { decideArchitecture, readIntent } from '../ai/intentReasoning.js';
+import { understandingProgress } from '../ai/startupProgress.js';
 import {
   failRun,
   getRun,
@@ -83,6 +85,8 @@ router.post('/execute', (req: AuthRequest, res) => withRunAttempt(async () => {
     catch(error){
       if(error instanceof TenantAccessError)return res.status(error.status).json({error:error.message,code:error.code});
       if((error as {code?:string})?.code==='OUT_OF_TOKENS')return res.status(402).json({error:publicAiText((error as Error).message),code:'OUT_OF_ACTIONS',paymentLink:'/pricing'});
+      const code=(error as {code?:unknown})?.code;
+      console.error('[run-admission] unavailable',{runId,code:typeof code==='string'&&/^[A-Z0-9_]{3,80}$/.test(code)?code:'UNKNOWN'});
       return res.status(503).json({runId,error:'Durable execution admission is unavailable.',code:'RUN_ADMISSION_UNAVAILABLE'});
     }
   }
@@ -194,6 +198,14 @@ router.post('/execute', (req: AuthRequest, res) => withRunAttempt(async () => {
         stage: 'init',
       },
     });
+    try {
+      const reading = readIntent(prompt.trim());
+      const understanding = understandingProgress([...reading.reasoning, ...decideArchitecture(reading).reasoning]);
+      if (understanding) {
+        const recorded = appendRunEvent(runId, 'progress', understanding as unknown as Record<string, unknown>);
+        if (streamConnected && !res.writableEnded) sendSSE(res, { event: 'progress', data: publicAiPayload({ ...understanding, ...(recorded ? { sequence: recorded.sequence } : {}) }) });
+      }
+    } catch { /* The summary is optional and must never fail a run. */ }
 
     const result = await runBuildPipeline({
       runId,

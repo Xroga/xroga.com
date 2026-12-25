@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { APICallError } from 'ai';
 import { ScriptedModel } from '../scripted';
 import { backoffMs, DEFAULT_RETRY, refusesOutputLimit, streamTurn } from '../stream';
@@ -92,7 +92,27 @@ describe('streamTurn', () => {
     expect(result.attempts).toBe(3);
   });
 
-  it('stops after 3 attempts', async () => {
+  it('keeps asking while the connection is down, up to two minutes, then reports it', async () => {
+    let now = 1_000_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const passTime = async (ms: number) => { now += ms; };
+    try {
+      // Ten dropped connections (more than the 6 attempts an answered error gets), then the network is back.
+      const back = new ScriptedModel([...Array.from({ length: 10 }, () => ({ error: new TypeError('Failed to fetch') })), { text: 'ok' }]);
+      const ok = await streamTurn({ chat: back.chat(), system: '', messages: [{ role: 'user', content: 'x' }], sleep: passTime });
+      expect(ok.text).toBe('ok');
+      expect(ok.attempts).toBe(11);
+      // Down for good: it stops once two minutes have passed, with the failure, instead of waiting forever.
+      const down = new ScriptedModel(() => ({ error: new TypeError('Failed to fetch') }));
+      const failed = await streamTurn({ chat: down.chat(), system: '', messages: [{ role: 'user', content: 'x' }], sleep: passTime });
+      expect(failed.finish).toBe('error');
+      expect(failed.attempts).toBeGreaterThan(6);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('stops after 6 attempts', async () => {
     const scripted = new ScriptedModel(() => ({ error: apiError(500) }));
     const result = await streamTurn({
       chat: scripted.chat(),
@@ -101,7 +121,7 @@ describe('streamTurn', () => {
       sleep: noSleep,
     });
     expect(result.finish).toBe('error');
-    expect(result.attempts).toBe(3);
+    expect(result.attempts).toBe(6);
     expect(result.error?.status).toBe(500);
   });
 
@@ -281,9 +301,9 @@ describe('requestOutputLimit', () => {
 describe('backoffMs', () => {
   it('honours Retry-After and grows exponentially with jitter otherwise', () => {
     expect(backoffMs(1, DEFAULT_RETRY, apiError(429, '', { 'retry-after': '2' }))).toBe(2000);
-    expect(backoffMs(1, DEFAULT_RETRY, apiError(429, '', { 'Retry-After': '120' }))).toBe(30_000);
-    expect(backoffMs(1, DEFAULT_RETRY, apiError(500), () => 0)).toBe(500);
-    expect(backoffMs(2, DEFAULT_RETRY, apiError(500), () => 1)).toBe(2000);
+    expect(backoffMs(1, DEFAULT_RETRY, apiError(429, '', { 'Retry-After': '120' }))).toBe(10_000);
+    expect(backoffMs(1, DEFAULT_RETRY, apiError(500), () => 0)).toBe(200);
+    expect(backoffMs(2, DEFAULT_RETRY, apiError(500), () => 1)).toBe(800);
   });
 });
 

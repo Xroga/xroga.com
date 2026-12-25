@@ -1,3 +1,4 @@
+import { dropRepeatedBlocks } from './dedupe';
 // Article extraction (Mozilla Readability, Apache-2.0, run inside the page) and structured data of a page
 // (JSON-LD, Open Graph, microdata, contacts, social profiles, feeds). The page scripts only collect; the
 // formatting is plain code that unit tests cover.
@@ -198,7 +199,8 @@ export function formatArticle(raw: RawArticle, fallbackTitle: string): { text: s
   if (raw.excerpt) head.push(`Summary: ${clip(raw.excerpt.trim(), 400)}`);
   // The title usually repeats as the first heading of the body.
   const stripped = body.replace(new RegExp(`^#{1,2} ${(raw.title || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\n+`), '');
-  return { usable: true, text: `${head.join('\n')}\n\n${stripped}` };
+  const deduped = dropRepeatedBlocks(stripped);
+  return { usable: true, text: `${head.join('\n')}\n\n${deduped.text}${deduped.removed ? `\n\n(${deduped.removed} repeated section${deduped.removed === 1 ? '' : 's'} left out)` : ''}` };
 }
 
 function short(value: unknown, depth = 0): string {

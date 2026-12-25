@@ -184,7 +184,11 @@ export type XrogaPluginPermissionMode =
   | 'always_ask'
   | 'read_only'
   | 'low_risk'
-  | 'full_access';
+  | 'full_access'
+  | 'no_ask';
+
+/** allow: runs without asking (payments still ask). ask: always asks first. block: never runs. */
+export type XrogaToolPermission = 'allow' | 'ask' | 'block';
 
 function queryString(
   input: Record<string, string | number | undefined>,
@@ -234,6 +238,19 @@ export const xrogaConnect = {
           ...(toolkit ? { toolkit } : {}),
         }),
       }),
+  },
+
+  /** One app's own tool settings (the app's Permissions tab). A tool with no setting follows the app's setting. */
+  toolPermissions: {
+    get: (toolkit: string) =>
+      apiFetch<{ ok: boolean; toolkit: string; tools: Record<string, XrogaToolPermission> }>(
+        `/api/integrations/xroga-connect/tool-permissions${queryString({ toolkit })}`,
+      ),
+    update: (toolkit: string, tools: string[], permission: XrogaToolPermission | null) =>
+      apiFetch<{ ok: boolean; toolkit: string; tools: Record<string, XrogaToolPermission> }>(
+        '/api/integrations/xroga-connect/tool-permissions',
+        { method: 'PATCH', body: JSON.stringify({ toolkit, tools, permission }) },
+      ),
   },
 
   session: () =>
@@ -434,6 +451,20 @@ export const xrogaConnect = {
         toolkit,
       }),
     }),
+
+  /** Sign in again to an already connected app; returns the new connection id to finish with. */
+  reconnect: (toolkit: string) =>
+    apiFetch<{ ok: boolean; toolkit: string; redirectUrl: string; connectedAccountId: string }>(
+      '/api/integrations/xroga-connect/reconnect',
+      { method: 'POST', body: JSON.stringify({ toolkit }) },
+    ),
+
+  /** Switches off the replaced account(s) once the new sign-in is active. */
+  finishReconnect: (toolkit: string, connectedAccountId: string) =>
+    apiFetch<{ ok: boolean; toolkit: string; connectedAccountId: string; retired: number }>(
+      '/api/integrations/xroga-connect/reconnect/finish',
+      { method: 'POST', body: JSON.stringify({ toolkit, connectedAccountId }) },
+    ),
 
   customMcp: {
     list: () =>

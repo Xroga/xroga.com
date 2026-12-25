@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { workspaceRequest } from '../bridge';
 import { resetServerSearch, serverSearch } from '../web-search';
 
-vi.mock('../bridge', () => ({ workspaceRequest: vi.fn() }));
+vi.mock('../bridge', () => ({
+  contentApi: async () => undefined, workspaceRequest: vi.fn() }));
 const asked = vi.mocked(workspaceRequest);
 
 describe('serverSearch', () => {

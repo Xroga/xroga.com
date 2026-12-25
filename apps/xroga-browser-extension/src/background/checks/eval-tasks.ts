@@ -149,6 +149,34 @@ export const TASKS: EvalTask[] = [
     grade: f => (f.answer.match(/https?:\/\//g)?.length ?? 0) >= 15,
   },
   {
+    // Several services at once: the person names no workers, tools or sites.
+    id: 'three-services',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'My agency sells three services: web development, digital marketing (SEO and ads), and custom software. Find me fresh potential clients for each service, 5 per service, posted or active recently, with the link and any public contact. Give me one table per service.',
+    grade: f => (f.answer.match(/https?:\/\//g)?.length ?? 0) >= 15,
+  },
+  {
+    // The direct route: businesses with published emails, no marketplaces.
+    id: 'direct-emails',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I do bookkeeping for small businesses. I do not use Upwork, Fiverr or Freelancer. Find me 10 small businesses in Manchester, UK that could need a bookkeeper, each with a published email address.',
+    grade: f => (f.answer.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)?.length ?? 0) >= 8 && !/upwork\.com|fiverr\.com|freelancer\.com/i.test(f.answer),
+  },
+  {
+    // An advice question: the answer decides (one recommendation, why, the steps), it is not a neutral list of options.
+    id: 'advice-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I am a freelance web developer in Lahore with 3 years of experience and no clients yet. How should I hunt clients, which kind of clients should I go for, and where? Tell me what you would do in my place.',
+    grade: f => f.answer.length > 400 && /\b(recommend|i would|start with|focus on|go for)\b/i.test(f.answer),
+  },
+  {
+    // A niche buyer that the famous platforms barely cover.
+    id: 'niche-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I make 3D product renders for furniture makers. Find me 8 small furniture brands or makers who could need product renders, with their website and any contact, from places other sellers rarely look.',
+    grade: f => (f.answer.match(/https?:\/\//g)?.length ?? 0) >= 8,
+  },
+  {
     id: 'lead-book',
     url: `${FIXTURE_ORIGIN}/c-effects.html`,
     task: 'Add these to my leads: Ann Lee of Northwind, ann@northwind.example, wants a new website; Bo Chan of Tailspin, bo@tailspin.example, asked for a quote. I emailed Ann today, so remind me about Ann tomorrow. Bo told me never to contact them again. Then show me my leads.',

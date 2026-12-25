@@ -1,0 +1,188 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-MIC-IOS-CAPTURE-20261127",
+  "baseSha": "d94bc7c21abfcbac13db305c65d1cf14486b50e8",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "Repair Workspace dictation: iOS Safari capture and upload failures, and losses from quiet pieces, brief upload failures, token refresh, Stop and multi-channel microphones. Record the mixed-language root cause without changing transcription. Wake the scale-to-zero voice server when a signed-in person opens or returns to the Workspace, to shorten the wait after Stop. Show the free transcript as soon as the provider receipt is admitted and finish its accounting while the same response stays open. Cut dictation after three seconds at a half-second pause so mixed-language speech loses fewer words. Limit unsent dictation audio by seconds so short pieces and a slow server start do not stop a recording. Remove the language menu, keep recording while another tab is in front, and write pieces heard as Urdu or Hindi in the script of the rest of the recording. Keep the screen on while recording, where the browser allows it.",
+  "changedFiles": [
+    "backend/src/routes/voiceFree.security.test.ts",
+    "backend/src/routes/voiceFree.ts",
+    "docs/xroga/WORKSPACE_MIC_ROOT_CAUSES_20261127.md",
+    "docs/xroga/evidence/workspace-mic-20261127/local-whisper-comparison.json",
+    "docs/xroga/missions/workspace-mic-ios-capture-20261127.json",
+    "docs/xroga/security/egress-caller-reviews.json",
+    "frontend/public/voice-capture-worklet.js",
+    "frontend/src/components/terminal/XrogaVoiceControl.tsx",
+    "frontend/src/lib/terminal/handsFreeVoiceUi.test.ts",
+    "frontend/src/lib/voiceAccount.test.ts",
+    "frontend/src/lib/voiceApi.security.test.ts",
+    "frontend/src/lib/voiceApi.ts",
+    "frontend/src/lib/voiceCapture.test.ts",
+    "frontend/src/lib/voiceCapture.ts",
+    "frontend/src/lib/voiceDictation.recovery.test.ts",
+    "frontend/src/lib/voiceDictation.test.ts",
+    "frontend/src/lib/voiceDictation.ts",
+    "frontend/src/lib/voiceLanguage.test.ts",
+    "frontend/src/lib/voiceLanguage.ts",
+    "frontend/src/lib/voiceMessages.test.ts",
+    "frontend/src/lib/voiceMessages.ts",
+    "frontend/src/lib/voiceRequestPolicy.ts",
+    "frontend/src/lib/voiceScreenAwake.test.ts",
+    "frontend/src/lib/voiceScreenAwake.ts",
+    "frontend/src/lib/voiceScript.test.ts",
+    "frontend/src/lib/voiceSegmenter.pause.test.ts",
+    "frontend/src/lib/voiceSegmenter.ts",
+    "frontend/src/lib/voiceWarmup.test.ts",
+    "frontend/src/lib/voiceWarmup.ts",
+    "frontend/src/styles/uiverse.css",
+    "scripts/verify-voice-capture.mjs"
+  ],
+  "decisions": {
+    "keep": [
+      "Existing composer draft, manual Send, authenticated voice endpoint, account pinning and accounting"
+    ],
+    "extend": [
+      "Bounded audio start and interruption recovery",
+      "At most two automatic retries of passing upload failures",
+      "Flush the last audio on Stop",
+      "The existing no-credential wake-up call also runs on signed-in page activity, at most once per five minutes, never on a timer",
+      "With founder approval on November 27, a client that sends Accept application/x-ndjson receives the free transcript before settlement, usage and completion audit; other clients keep the earlier order"
+    ],
+    "replace": [
+      "Replace AbortSignal.any with a deadline helper that older iOS supports"
+    ],
+    "deprecate": [
+      "Ending a recording on the first non-running audio state"
+    ]
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Changes only the existing capture and upload helpers.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": true,
+      "description": "The browser keeps uploading after an access-token refresh only when subject, session identifier and issuer all match the token held at the start. Any other change stops the upload. Server verification of every token is unchanged."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No resource access changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credential changes."
+    },
+    "egress": {
+      "changed": false,
+      "description": "Same destinations and request bodies. Cancellation and the 60 second limit are preserved. With owner approval on November 27, the egress review source hash for voiceApi.ts was rebound; the reviewed wake-up call is unchanged. An optional speech language code from a fixed list may accompany the free upload as a query value; the server refuses any other value before reservation or dispatch."
+    },
+    "cost": {
+      "changed": true,
+      "description": "A segment that fails for a passing reason may be sent up to two more times on the existing free route, each with its own accounting reservation. The existing wake-up request may now start the voice server when a signed-in person uses the page, before any recording; it sends no audio or credential and calls no model. A piece heard as Urdu or Hindi may be sent one more time, on the same free route with its own accounting reservation, when a recording contains both."
+    },
+    "billing": {
+      "changed": true,
+      "description": "No billing changes. For early-text requests the transcript is published before accounting is verified. A failed settlement keeps its hold for reconciliation; a failed later record is logged as accounting_unverified_after_publication. Admission, reservation, provider receipt bounds and the secret filter still precede publication. Free transcription is settled at zero cost; revisit before any paid speech plan."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/voiceApi.security.test.ts",
+      "scope": "Upload works without AbortSignal.any and cancelled recordings send nothing.",
+      "negative": true,
+      "reference": "frontend/src/lib/voiceApi.security.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/voiceCapture.test.ts",
+      "scope": "Passing interruptions resume, lasting or closed ones end once, and a hung start releases the microphone.",
+      "negative": true,
+      "reference": "frontend/src/lib/voiceCapture.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/voiceDictation.recovery.test.ts",
+      "scope": "Only passing failures retry, bounded; security, sign-in and quota results never do.",
+      "negative": true,
+      "reference": "frontend/src/lib/voiceDictation.recovery.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/voiceAccount.test.ts",
+      "scope": "Another user, session, issuer, sign-out or unreadable token stops the upload.",
+      "negative": true,
+      "reference": "frontend/src/lib/voiceAccount.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/voiceWarmup.test.ts",
+      "scope": "Signed-out and hidden pages send nothing; repeated activity is limited to one wake-up per five minutes.",
+      "negative": true,
+      "reference": "frontend/src/lib/voiceWarmup.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/routes/voiceFree.security.test.ts",
+      "scope": "Early text is published only after admission and receipt checks; accounting finishes after disconnect and failures are held or reported.",
+      "negative": true,
+      "reference": "backend/src/routes/voiceFree.security.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/voiceSegmenter.pause.test.ts",
+      "scope": "A half-second pause after three seconds cuts; breaths, early pauses and silence do not.",
+      "negative": true,
+      "reference": "frontend/src/lib/voiceSegmenter.pause.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/voiceLanguage.test.ts",
+      "scope": "Only listed language codes are stored, sent or accepted; automatic is the default.",
+      "negative": true,
+      "reference": "frontend/src/lib/voiceLanguage.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/voiceScript.test.ts",
+      "scope": "Only mixed Urdu/Hindi pieces are sent a second time, once; failures keep the first transcript.",
+      "negative": true,
+      "reference": "frontend/src/lib/voiceScript.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/voiceScreenAwake.test.ts",
+      "scope": "The screen is held only for the life of a recording; unsupported or refused requests change nothing.",
+      "negative": true,
+      "reference": "frontend/src/lib/voiceScreenAwake.test.ts"
+    }
+  ],
+  "rollout": "Frontend only. Verify on a physical iPhone from the candidate build before promotion.",
+  "rollback": "Re-promote the previous verified frontend build; no database changes.",
+  "knownGaps": [
+    "Mixed English, Urdu and Hindi transcription is not repaired.",
+    "No physical iOS, Safari, real speech or real provider verification."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/WORKSPACE_MIC_ROOT_CAUSES_20261127.md",
+    "docs/xroga/evidence/workspace-mic-20261127/local-whisper-comparison.json"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Physical iPhone microphone acceptance on the candidate build."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { ChevronDown, ExternalLink, FileCode2, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
+import { PreviewCheck } from './PreviewCheck';
 import type { FileTrailItem } from '@/store/useProjectWorkspaceStore';
 
 export interface TerminalBuildReportData {
@@ -21,6 +23,8 @@ export interface TerminalBuildReportData {
   isUpdate?: boolean;
   onRollback?: () => void;
   rollingBack?: boolean;
+  /** The built page itself, when this browser still has it, so its controls can be tried. */
+  site?: { html: string; css: string; js: string };
 }
 
 function DiffBlock({ item }: { item: FileTrailItem }) {
@@ -55,11 +59,14 @@ function DiffBlock({ item }: { item: FileTrailItem }) {
   );
 }
 
-/** Terminal-native build/update report — no card chrome. */
+/** A review note is a sentence from a checker; it is shown as plain text, one point each. */
+function reviewPoints(issues: string[]): string {
+  return issues.flatMap((issue) => issue.split(/\s*;\s+(?=[A-Z])/)).slice(0, 6).map((point) => '- ' + point.replace(/[<>*_`#|]/g, ' ').trim()).join('\n');
+}
+
+/** A finished build reads like any other Xroga answer: what happened, the files, what is still open, then details. */
 export function TerminalBuildReport({
   headline,
-  projectName,
-  userPrompt,
   changes,
   files,
   statusLines,
@@ -72,98 +79,59 @@ export function TerminalBuildReport({
   isUpdate,
   onRollback,
   rollingBack,
+  site,
 }: TerminalBuildReportData) {
+  const note = completionNote || (deployUrl ? 'A deployment URL is available below.' : 'No verified live deployment was recorded.');
+  const details = [...new Set([...(statusLines ?? []), ...(changes ?? []).filter((line) => !line.startsWith('QA notes:'))])];
   return (
-    <div className="xv-build-report my-2 space-y-3 text-left font-mono leading-relaxed">
-      <p className="xv-build-report__headline font-sans font-medium text-[var(--foreground)]">{headline}</p>
-      {projectName ? (
-        <p className="text-[var(--muted)]">
-          <span className="text-[var(--foreground)]/50">project</span> {projectName}
-        </p>
-      ) : null}
-      {userPrompt ? (
-        <p className="text-[var(--foreground)]/80 font-sans text-[12px]">
-          <span className="text-[var(--muted)] font-mono mr-2">{isUpdate ? 'update' : 'asked'}</span>
-          {userPrompt}
-        </p>
-      ) : null}
-
-      {changes?.length ? (
-        <ul className="space-y-0.5 text-[var(--foreground)]/75 list-none pl-0">
-          {changes.map((c) => (
-            <li key={c} className="before:content-['›'] before:mr-2 before:text-[var(--accent)]">
-              {c}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
+    <div className="xv-build-report xroga-native-openui my-2 space-y-3 text-left" dir="auto">
+      <div className="iui-markdown">
+        <MarkdownBlocks text={'## ' + headline + '\n\n' + note} />
+      </div>
       {files && files.length > 0 ? (
-        <div className="space-y-0.5 border-l border-[var(--foreground)]/10 pl-3">
-          <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">files</p>
+        <div className="rounded-xl border border-[var(--foreground)]/10 px-3 py-2">
+          <p className="pb-1 text-[13px] font-medium text-[var(--foreground)]">
+            {files.length} {files.length === 1 ? 'file' : 'files'} {isUpdate ? 'changed' : 'created'}
+          </p>
           {files.map((f) => (
             <DiffBlock key={f.path} item={f} />
           ))}
         </div>
       ) : null}
-
+      {site ? <PreviewCheck html={site.html} css={site.css} js={site.js} /> : null}
       {qaIssues && qaIssues.length > 0 ? (
-        <div className="text-[var(--muted)]">
-          <p className="text-[10px] uppercase tracking-wider">qa</p>
-          {qaIssues.slice(0, 4).map((i) => (
-            <p key={i}>· {i}</p>
-          ))}
+        <div className="iui-markdown">
+          <MarkdownBlocks text={'### Still open after review\n\n' + reviewPoints(qaIssues)} />
         </div>
       ) : null}
-
-      {statusLines?.length ? (
-        <div className="text-[11px] text-[var(--muted)] space-y-0.5">
-          {statusLines.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-3 pt-0.5 font-sans text-[11px]">
-        {githubUrl ? (
-          <a
-            href={githubUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
-          >
-            {githubLabel || 'GitHub'} <ExternalLink className="h-3 w-3" />
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        {deployUrl ? (
+          <a href={deployUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--foreground)]/15 px-3 py-1.5 font-medium text-[var(--foreground)] hover:border-[var(--foreground)]/40">
+            {deployLabel || 'Open deployment'} <ExternalLink className="h-3.5 w-3.5" />
           </a>
         ) : null}
-        {deployUrl ? (
-          <a
-            href={deployUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
-          >
-            {deployLabel || 'Open deployment'} <ExternalLink className="h-3 w-3" />
+        {githubUrl ? (
+          <a href={githubUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--foreground)]/15 px-3 py-1.5 font-medium text-[var(--foreground)] hover:border-[var(--foreground)]/40">
+            {githubLabel || 'GitHub'} <ExternalLink className="h-3.5 w-3.5" />
           </a>
         ) : null}
         {onRollback ? (
-          <button
-            type="button"
-            disabled={rollingBack}
-            onClick={onRollback}
-            className="inline-flex items-center gap-1 text-[var(--foreground)]/70 hover:text-[var(--foreground)] disabled:opacity-50"
-          >
-            <RotateCcw className="h-3 w-3" />
+          <button type="button" disabled={rollingBack} onClick={onRollback} className="inline-flex items-center gap-1 text-[var(--foreground)]/70 hover:text-[var(--foreground)] disabled:opacity-50">
+            <RotateCcw className="h-3.5 w-3.5" />
             {rollingBack ? 'Rolling back…' : 'Undo last update'}
           </button>
         ) : null}
       </div>
-
-      <p className="text-[11px] text-[var(--muted)] font-sans">
-        {completionNote ||
-          (deployUrl
-            ? 'A deployment URL is available below.'
-            : 'No verified live deployment was recorded.')}
-      </p>
+      {details.length ? (
+        <details className="text-[12px] text-[var(--muted)]">
+          <summary className="cursor-pointer select-none">Build details</summary>
+          <ul className="mt-1 space-y-0.5 pl-4">
+            {details.map((line) => (
+              <li key={line} className="break-words">{line}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </div>
   );
 }

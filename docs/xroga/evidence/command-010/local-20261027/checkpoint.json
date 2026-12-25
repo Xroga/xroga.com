@@ -878,7 +878,12 @@
     },
     {
       "path": "backend/src/ai/siteBuilder.ts",
-      "sha256": "cfed692bad5483460e645cdc172ed6f6de019199a0db834c481faf5ae4d119e7"
+      "sha256": "0d9898fb5d9c66d2d2f92db3c93f809629b6e1a9dd2102d4094b1616901d0709",
+      "fileNameLineRebinding": {
+        "previousSha256": "cfed692bad5483460e645cdc172ed6f6de019199a0db834c481faf5ae4d119e7",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner reported on 2026-12-01 that nothing may break; a live build check found a broken generated script. The owner has not separately reviewed these pinned records.",
+        "finding": "Removes a stray file name line from generated files."
+      }
     },
     {
       "path": "backend/src/ai/skillRegistry.test.ts",
@@ -3174,7 +3179,12 @@
     },
     {
       "path": "backend/src/services/integrations/githubAuth.ts",
-      "sha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29"
+      "sha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
+      "fasterBuildsRebinding": {
+        "previousSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+        "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+      }
     },
     {
       "path": "backend/src/services/integrations/githubBranchAuthorization.test.ts",
@@ -3286,7 +3296,12 @@
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96"
+      "sha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
+      "builderRouteRebinding": {
+        "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      }
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.vaultLeaseRead.test.ts",
@@ -3310,7 +3325,12 @@
     },
     {
       "path": "backend/src/services/integrations/pluginPermissionPolicy.ts",
-      "sha256": "e2f5003e2bf6f567b9f893812668288e9dfb01e920df0eea7870896cdb3b3b3d"
+      "sha256": "a7897e6d5cc75745838176f13fc71037497c1fd7b23ce2de32999cea061a014b",
+      "builderRouteRebinding": {
+        "previousSha256": "0985a9e43c8d7bf2a0106ae04ece2de19439305aa21200a605ae6c38232b6972",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Also: connected-app full access default (owner decision 2026-12-07) and Plugins refresh on return."
+      }
     },
     {
       "path": "backend/src/services/integrations/supabaseAuth.ts",
@@ -5554,7 +5574,12 @@
     },
     {
       "path": "frontend/src/components/dashboard/DashboardHomeView.tsx",
-      "sha256": "0bfd94e7efb2b1d3381db2048c98e5eb3ece917fbace1e82cf650212f1fc231e"
+      "sha256": "c5b57c725ae1d123efc4d0427f42448c52c010c8ec8a83993817adb162991ae6",
+      "signedInRebinding": {
+        "previousSha256": "0bfd94e7efb2b1d3381db2048c98e5eb3ece917fbace1e82cf650212f1fc231e",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner directed on 2026-12-01 that guest chat be removed and gave authority to release. The owner has not separately reviewed these pinned records.",
+        "finding": "Requires sign-in for the live Workspace, drops guest claiming and shows build steps."
+      }
     },
     {
       "path": "frontend/src/components/dashboard/DashboardView.tsx",
@@ -6522,7 +6547,12 @@
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "sha256": "a7b5cbe322688501029f091acfcc1fcbe85b4055a8681171942bf16779bce941"
+      "sha256": "05416eb3bc58bff365198e0b342174c69dcb2d5e9751f57755e32e359eb0fabf",
+      "builderRouteRebinding": {
+        "previousSha256": "05416eb3bc58bff365198e0b342174c69dcb2d5e9751f57755e32e359eb0fabf",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Also: connected-app full access default (owner decision 2026-12-07) and Plugins refresh on return."
+      }
     },
     {
       "path": "frontend/src/components/integrations/PluginPermissionControl.tsx",
@@ -7182,7 +7212,12 @@
     },
     {
       "path": "frontend/src/components/terminal/LegacyLandingOutputView.tsx",
-      "sha256": "3f2059df96cece4c91423d884de8b4831abac0577fc55e297f2a955381791642"
+      "sha256": "6320f8dfeac1fccb9a4fefe50412b09cfecd739b57f30b09615e8f3c914b4f99",
+      "builderCheckRebinding": {
+        "previousSha256": "3f2059df96cece4c91423d884de8b4831abac0577fc55e297f2a955381791642",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 to fix the builder first, including carried files, waiting time and button testing. The owner has not separately reviewed these pinned records.",
+        "finding": "Starts new builds clean, saves once and tries built controls in the browser."
+      }
     },
     {
       "path": "frontend/src/components/terminal/LiveBuildTimeline.tsx",
@@ -7266,7 +7301,17 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",
-      "sha256": "d39562d9eb9d34dfc579c87e8591efca49e1dd51b63a7aaff90e779e737145b0"
+      "sha256": "e16e05e5a760b160232e68c9277de8b077523099e2fc500975a422d9c83779df",
+      "previewFirstRebinding": {
+        "previousSha256": "d39562d9eb9d34dfc579c87e8591efca49e1dd51b63a7aaff90e779e737145b0",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that builds preview first and publish only when asked, and the builder shows its result like a normal answer. The owner has not separately reviewed these pinned records.",
+        "finding": "Publishes a build only when asked and shows the result like an answer."
+      },
+      "builderCheckRebinding": {
+        "previousSha256": "7eed0ffa2d2b5d3f7d35e68c63479658cea76f490cc42d386cdbccae9d541d87",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 to fix the builder first, including carried files, waiting time and button testing. The owner has not separately reviewed these pinned records.",
+        "finding": "Starts new builds clean, saves once and tries built controls in the browser."
+      }
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
@@ -7702,7 +7747,12 @@
     },
     {
       "path": "frontend/src/lib/buildDefaultTodos.ts",
-      "sha256": "9d6d1a02ba20b6a72a676b9949a1d4f6222edfc9e0168f57308568274aa97262"
+      "sha256": "3a00d46370cc6e5c72fc6adfc9675ed6a24d0ac1c90735638bf5bba7b5774d33",
+      "answerLanguageRebinding": {
+        "previousSha256": "9d6d1a02ba20b6a72a676b9949a1d4f6222edfc9e0168f57308568274aa97262",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner reported on 2026-12-01 raw marks, a wrong answer language and an unclear build plan, and asked for fixes. The owner has not separately reviewed these pinned records.",
+        "finding": "Keeps saved marks rendered, honours a requested language and tidies the build plan."
+      }
     },
     {
       "path": "frontend/src/lib/buildLiveStatus.ts",
@@ -8082,7 +8132,17 @@
     },
     {
       "path": "frontend/src/lib/landingOutcome.ts",
-      "sha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600"
+      "sha256": "20815a3be9aa1eb53f3a60a72ee327aa4a7a7798df893a904368eba926e4f5da",
+      "buildVerdictRebinding": {
+        "previousSha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that builds must finish fast, honestly and end to end; default effort none for simple builds and high for complex ones. The owner has not separately reviewed these pinned records.",
+        "finding": "Reports live builds honestly, sets building effort and tidies status text and the phone header."
+      },
+      "previewFirstRebinding": {
+        "previousSha256": "4c5452243d2850f47fff9f4e630a3f879621b5cc3c9f924e5216d3484dcc1bbd",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that builds preview first and publish only when asked, and the builder shows its result like a normal answer. The owner has not separately reviewed these pinned records.",
+        "finding": "Publishes a build only when asked and shows the result like an answer."
+      }
     },
     {
       "path": "frontend/src/lib/landingPageOutput.ts",
@@ -8862,7 +8922,12 @@
     },
     {
       "path": "frontend/src/lib/theme.ts",
-      "sha256": "51b31ed4795b5df324d69250e6fa11df61237796bc58f2f41d0769f305dde0ae"
+      "sha256": "0814f13eb00e856a8d63fa054c19303c44689c8ebd31ac8aeba4c940aca5334c",
+      "builderRouteRebinding": {
+        "previousSha256": "0814f13eb00e856a8d63fa054c19303c44689c8ebd31ac8aeba4c940aca5334c",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      }
     },
     {
       "path": "frontend/src/lib/themeBackdrop.test.ts",
@@ -8926,7 +8991,12 @@
     },
     {
       "path": "frontend/src/lib/userScopedCache.ts",
-      "sha256": "186cdfab761b27e302afe6e2377ef612c89563ab9eb39344a8cdcf46f0ab2c88"
+      "sha256": "aeb8350dca0557034b2b1d78c1d69aa6f0deccdd27012d6ba80d12e1c8851aac",
+      "builderRouteRebinding": {
+        "previousSha256": "ef0675c2f6c7a61aed56eef7c3328ed90ac34ad82913495d24fea0b817e55adf",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      }
     },
     {
       "path": "frontend/src/lib/utils.ts",
@@ -8998,7 +9068,12 @@
     },
     {
       "path": "frontend/src/lib/workspacePersistence.ts",
-      "sha256": "47be53b8b840452972df69c88d0b83c11ff9eaa51f84d6838d64d81374c1a8d2"
+      "sha256": "f72a867eeaefd4ce09a3de930331361ad2f8b4ebf30cf730a2acc5acd2094718",
+      "buildStepsRebinding": {
+        "previousSha256": "47be53b8b840452972df69c88d0b83c11ff9eaa51f84d6838d64d81374c1a8d2",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 for live builder output and gave authority to release. The owner has not separately reviewed these pinned records.",
+        "finding": "Shows build steps, keeps the preview-only state and reviews whole files."
+      }
     },
     {
       "path": "frontend/src/lib/workspacePreviewStorage.ts",

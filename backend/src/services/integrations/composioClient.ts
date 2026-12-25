@@ -1,4 +1,4 @@
-import { xrogaCustomUserToken, xrogaCustomToolkitPrefix, canUserAccessComposioToolkit, canUserAccessComposioToolSlug } from './composioNamespace.js';
+import { xrogaCustomUserToken, xrogaCustomToolkitPrefix, canUserAccessComposioToolkit, canUserAccessComposioToolSlug, xrogaBrandedText } from './composioNamespace.js';
 import { createHash,randomUUID } from 'node:crypto';
 import { redactOperationsValue } from '../../operations/operationsEngine.js';
 export { xrogaCustomToolkitPrefix, canUserAccessComposioToolkit, canUserAccessComposioToolSlug } from './composioNamespace.js';
@@ -13,11 +13,13 @@ import {classifyOutboundData} from '../../security/egress/dataClassification.js'
 import {publicHttpsUrl} from '../../security/egress/urlPolicy.js';
 import {verifyCustomMcpPin,supabaseCustomMcpPinStore,customMcpDefinitionDigest,type CustomPinDenial,type CustomPinClass} from './customMcpPins.js';
 import {prepareComposioControl,requireComposioControl,type ComposioControlAdmission,type ComposioControlPending} from './composioControl.js';
+import {intendedApps} from './appIntent.js';
 
 const COMPOSIO_API_BASE = 'https://backend.composio.dev/api/v3.1';
 
 const DEFAULT_TIMEOUT_MS = 15_000;
-const EXECUTE_TIMEOUT_MS = 30_000;
+// A hang guard only: a slow app action (a large export or report) gets two minutes before it is reported, never a silent stall.
+const EXECUTE_TIMEOUT_MS = 120_000;
 const MAX_RESPONSE_SIZE = 8_000_000;
 const MAX_SEARCH_RESULTS = 20;
 // Composio's session toolkit endpoint rejects limit values above 50.
@@ -83,6 +85,10 @@ interface ComposioWorkbenchConfig {
 
 interface ComposioSessionConfig {
   user_id?: string;
+  multi_account?: {
+    enable?: boolean;
+    require_explicit_selection?: boolean;
+  };
   tags?: string[] | ComposioTagsConfig;
   search?: {
     enable?: boolean;
@@ -194,6 +200,17 @@ interface ComposioSessionToolkitResponse {
   total_items?: number;
 }
 
+interface ComposioConnectedAccountsResponse {
+  items?: Array<{
+    id?: string;
+    user_id?: string;
+    toolkit?: { slug?: string };
+    status?: string;
+    auth_config?: { id?: string };
+  }>;
+  next_cursor?: string | null;
+}
+
 interface ComposioCatalogCategory {
   id?: string;
   name?: string;
@@ -204,6 +221,8 @@ interface ComposioCatalogToolkitResponse {
   name?: string;
   type?: string;
   auth_schemes?: string[];
+  // A single toolkit's detail lists its sign-in methods here instead of in auth_schemes.
+  auth_config_details?: Array<{ mode?: unknown }>;
   composio_managed_auth_schemes?: string[];
   is_local_toolkit?: boolean;
   no_auth?: boolean;
@@ -369,6 +388,7 @@ export interface XrogaConnectSearchResult {
   mode: XrogaConnectMode;
   tools: XrogaConnectTool[];
   toolkits: XrogaConnectToolkit[];
+  explicitlyRequestedToolkit?: string;
   guidance?: string;
   skill?: XrogaConnectSkill;
 }
@@ -1311,7 +1331,9 @@ function mapCatalogToolkit(
     type: item.type,
     authSchemes: Array.isArray(item.auth_schemes)
       ? item.auth_schemes.filter((value): value is string => typeof value === 'string')
-      : [],
+      : Array.isArray(item.auth_config_details)
+        ? [...new Set(item.auth_config_details.map((detail) => detail?.mode).filter((mode): mode is string => typeof mode === 'string' && mode.length > 0))]
+        : [],
     managedAuthSchemes: Array.isArray(item.composio_managed_auth_schemes)
       ? item.composio_managed_auth_schemes.filter((value): value is string => typeof value === 'string')
       : [],
@@ -1354,13 +1376,31 @@ function mapCatalogToolkit(
   };
 }
 function toolTokens(toolSlug: string): string[] {
+  // Each word also counts in its base form, so "UPDATES", "DELETED" or "CREATING" read as UPDATE, DELETE, CREATE
+  // (seen live: SLACK_UPDATES_A_SLACK_MESSAGE and SLACK_DELETES_A_MESSAGE_FROM_A_CHAT were "unknown").
   return toolSlug
     .toUpperCase()
     .split(/[^A-Z0-9]+/g)
-    .filter(Boolean);
+    .filter(Boolean)
+    .flatMap(verbForms);
+}
+
+/** A word with its plain verb forms: UPDATES -> UPDATE, DELETED -> DELETE, CREATING -> CREATE, ADDED -> ADD. */
+export function verbForms(word: string): string[] {
+  const forms = new Set([word]);
+  if (word.length > 4 && word.endsWith('S') && !word.endsWith('SS')) { forms.add(word.slice(0, -1)); if (word.endsWith('ES')) forms.add(word.slice(0, -2)); }
+  if (word.length > 4 && word.endsWith('ED')) { forms.add(word.slice(0, -1)); forms.add(word.slice(0, -2)); if (/([A-Z])\1ED$/.test(word)) forms.add(word.slice(0, -3)); }
+  if (word.length > 5 && word.endsWith('ING')) { forms.add(word.slice(0, -3)); forms.add(word.slice(0, -3) + 'E'); }
+  return [...forms];
 }
 
 const DESTRUCTIVE_TOKENS = new Set([
+  // Moving to the trash, emptying and clearing remove content too (seen live: GOOGLEDRIVE_TRASH_FILE was "unknown").
+  'TRASH',
+  'EMPTY',
+  'CLEAR',
+  'WIPE',
+  'ERASE',
   'DELETE',
   'DESTROY',
   'DROP',
@@ -1390,6 +1430,17 @@ const DESTRUCTIVE_TOKENS = new Set([
 ]);
 
 const WRITE_TOKENS = new Set([
+  // Ordinary edits named by their HTTP or editor verb (seen live: GOOGLECALENDAR_PATCH_EVENT, GOOGLEDOCS_INSERT_TEXT_ACTION were "unknown").
+  'PATCH',
+  'PUT',
+  'INSERT',
+  'APPEND',
+  'COPY',
+  'DUPLICATE',
+  'SAVE',
+  'DRAFT',
+  'RESTORE',
+  'UNTRASH',
   'SEND',
   'CREATE',
   'UPDATE',
@@ -1418,6 +1469,17 @@ const WRITE_TOKENS = new Set([
   'DECLINE',
   'MARK',
   'SUBMIT',
+  // Doing something again is still doing it (GITHUB_REREQUEST_CHECK_SUITE read as a "check", so as a read).
+  'REREQUEST',
+  'RERUN',
+  'RETRY',
+  'RESEND',
+  'RESTART',
+  'REOPEN',
+  'REDELIVER',
+  'REDEPLOY',
+  'TRIGGER',
+  'DISPATCH',
 ]);
 
 const READ_TOKENS = new Set(['GET','LIST','SEARCH','FETCH','FIND','READ','RETRIEVE','LOOKUP','QUERY','DESCRIBE','INSPECT','VIEW','CHECK','DOWNLOAD','DISCOVER','BROWSE']);
@@ -1442,7 +1504,9 @@ export function classifyComposioToolRisk(
 
   // Remote readOnlyHint is descriptive data. It cannot downgrade a write or
   // turn an opaque operation into a locally admitted read capability.
-  if(tokens.some(token=>READ_TOKENS.has(token)))return 'read';
+  // Word forms only ever raise risk: a read needs the slug's own word (CHECKS, LISTS and VIEWS are not CHECK, LIST and VIEW).
+  const ownWords=toolSlug.toUpperCase().split(/[^A-Z0-9]+/g).filter(Boolean);
+  if(ownWords.some(token=>READ_TOKENS.has(token)))return 'read';
 
   return 'unknown';
 }
@@ -1487,7 +1551,8 @@ async function composioRequest<T>(
   const method=options.method??'GET',context=tenantContext===undefined?undefined:requireTenantContext(tenantContext);
   if(typeof path!=='string'||!path.startsWith('/')||path.startsWith('//')||/[\\\x00-\x20\x7f#]/.test(path)||/%(?:2e|2f|5c)/i.test(path.split('?')[0]))throw new EgressDenied('UNSAFE_DESTINATION');
   const url=new URL(COMPOSIO_API_BASE+path),relative=url.pathname.slice('/api/v3.1'.length);
-  if(url.origin!=='https://backend.composio.dev'||!url.pathname.startsWith('/api/v3.1/')||!['GET','POST','DELETE'].includes(method))throw new EgressDenied('UNSAFE_DESTINATION');
+  // PATCH is accepted only to switch one connected account on or off (Reconnect retires the replaced account).
+  if(url.origin!=='https://backend.composio.dev'||!url.pathname.startsWith('/api/v3.1/')||!(['GET','POST','DELETE'].includes(method)||method==='PATCH'&&/^\/connected_accounts\/ca_[A-Za-z0-9_-]+\/status$/.test(relative)))throw new EgressDenied('UNSAFE_DESTINATION');
   const publicMetadata=method==='GET'&&/^\/(?:toolkits(?:\/[A-Za-z0-9_-]+(?:\/tools)?)?|tools(?:\/[A-Za-z0-9_-]+)?|triggers_types(?:\/[A-Za-z0-9_-]+)?)$/.test(relative);
   if(!publicMetadata)requireTenantContext(context);
   const credential=currentComposioCredential(context),body=options.body===undefined?undefined:JSON.stringify(options.body),signal=options.signal,timeout=options.timeoutMs??DEFAULT_TIMEOUT_MS;
@@ -1590,6 +1655,9 @@ async function composioRequest<T>(
         message = 'The requested Xroga Connect resource was not found.';
       } else if (response.status === 409) {
         message = 'Xroga Connect reported a conflict with this app request. Refresh the connection and try again.';
+      } else if (response.status === 410 || /ConnectedAccountExpired/i.test(String((payload as { error?: { slug?: unknown } } | null)?.error?.slug ?? ''))) {
+        // Seen live: an account the provider still lists as ACTIVE refuses to run because its sign-in expired. Nothing ran.
+        message = 'This app connection has expired. Reconnect the app in Plugins, then ask again.';
       } else if (response.status === 408) {
         message = 'Xroga Connect request timed out.';
       } else if (response.status === 413) {
@@ -1607,7 +1675,7 @@ async function composioRequest<T>(
       // A rejected request (4xx) carries the provider's own short reason, so the caller can correct it. It is untrusted text.
       const reason = (payload as { error?: { message?: unknown } } | null)?.error?.message;
       if (response.status >= 400 && response.status < 500 && typeof reason === 'string' && reason.trim()) {
-        Object.assign(failure, { providerMessage: reason.replace(/[\t\n\r ]+/g, ' ').trim().slice(0, 300) });
+        Object.assign(failure, { providerMessage: xrogaBrandedText(reason.replace(/[\t\n\r ]+/g, ' ').trim()).slice(0, 300) });
       }
       throw failure;
     }
@@ -1762,6 +1830,14 @@ async function createComposioSession(
     execute: {
       enable_multi_execute: false,
     },
+    // A user may authorize more than one account for a toolkit. Confirmation
+    // binds the exact account, and execute passes that ID explicitly; without
+    // multi-account mode Composio rejects the account field and we must fail
+    // closed whenever a second account exists.
+    multi_account: {
+      enable: true,
+      require_explicit_selection: true,
+    },
     manage_connections: {
       enable: true,
       enable_wait_for_connections: false,
@@ -1911,12 +1987,24 @@ function mapSearchTool(
   };
 }
 
+/** Keep explicit app names local; discovery receives only the app's public slug. */
+/** The one connected app the request asks to work in. A name merely mentioned in passing does not count (INV-11). */
+export function explicitlyNamedConnectedToolkit(
+  query: string,
+  toolkits: Pick<XrogaConnectToolkit, 'toolkit' | 'name'>[],
+): string | undefined {
+  const matches = intendedApps(query, toolkits, (item) => [item.name, item.toolkit]);
+  return matches.length === 1 ? matches[0]!.toolkit.toLowerCase() : undefined;
+}
+
 export async function searchComposioTools(
   userId: string,
   input: {
     query: string;
     sessionId?: string;
     mode?: XrogaConnectMode;
+    /** The planner's plain description of the operation (no private detail). When usable it replaces the fixed-word search. */
+    intent?: string;
   },
   tenantContext?: TenantContext,
 ): Promise<XrogaConnectSearchResult> {
@@ -1925,9 +2013,10 @@ export async function searchComposioTools(
   const query = input.query.trim();
   if(classifyOutboundData({query},'USER_PRIVATE').classification==='CREDENTIAL_SECRET')throw new EgressDenied('SECRET_EGRESS_DENIED');
 
-  if (query.length < 2 || query.length > 500) {
+  // Only a finite server vocabulary leaves this process (below), so the request may be any length.
+  if (!query) {
     throw new ComposioClientError(
-      'Search query must be between 2 and 500 characters.',
+      'Say what to look for in your connected apps.',
       {
         status: 400,
         code: 'INVALID_COMPOSIO_QUERY',
@@ -1944,7 +2033,8 @@ export async function searchComposioTools(
   // Names, recipients, private project text and query values stay local for the
   // existing selector. Metadata never supplies execution authority.
   const connected=await listSessionComposioToolkits(userId,{sessionId:session.session_id,mode,connectedOnly:true},actor);
-  const apps=connected.filter(item=>item.connected&&!item.toolkit.toLowerCase().startsWith('custom_')&&/^[a-z0-9_-]{1,80}$/i.test(item.toolkit)).map(item=>item.toolkit.toLowerCase()).slice(0,20);
+  const explicitlyRequestedToolkit=explicitlyNamedConnectedToolkit(query,connected);
+  const apps=connected.filter(item=>item.connected&&!item.toolkit.toLowerCase().startsWith('custom_')&&/^[a-z0-9_-]{1,80}$/i.test(item.toolkit)).map(item=>item.toolkit.toLowerCase()).filter(slug=>!explicitlyRequestedToolkit||slug===explicitlyRequestedToolkit);
   const vocabulary=['get','list','find','search','read','send','create','update','delete','archive','upload','download','publish','message','email','task','issue','file','event','contact','row','record','invoice','calendar','channel','document','spreadsheet',
     'add','append','insert','write','retrieve','fetch','query','page','database','block','heading','table','sheet','draft','comment','folder','label','note','value','cell','column','append'];
   const words=new Set(query.toLowerCase().match(/[a-z]+/g)??[]),terms=vocabulary.filter(word=>words.has(word));
@@ -1953,7 +2043,10 @@ export async function searchComposioTools(
   const flat=(text:string)=>text.toLowerCase().replace(/[^a-z0-9]+/g,'');
   const asked=flat(query);
   const named=apps.filter(app=>flat(app).length>=4&&asked.includes(flat(app)));
-  const publicQuery=`Find ${mode} tools for ${(named.length?named:apps).join(', ')||'available applications'}: ${terms.join(' ')||'available operations'}.`;
+  const intent=searchIntent(input.intent);
+  const publicQuery=intent
+    ? `Find ${mode} tools for ${(named.length?named:apps).join(', ')||'available applications'}: ${intent}`
+    : `Find ${mode} tools for ${(named.length?named:apps).join(', ')||'available applications'}: ${terms.join(' ')||'available operations'}.`;
   const payload={queries:[{use_case:publicQuery}],search_strategy:'tool_search'};
   const digest=preparedActionDigest(payload);
   await enforceEgress({context:actor,actionClass:'READ',destination:COMPOSIO_API_BASE,recipient:'composio-owned-session-metadata',purpose:'finite-tool-discovery',payload,declaredClass:'PUBLIC',toolTrust:'SERVER_REGISTERED',binding:{userId,provider:'composio',connectedAccountId:'catalog',operation:'DISCOVER_TOOL_METADATA',targetDigest:digest,planDigest:digest}},receipt=>persistSecurityDecision(actor,receipt));
@@ -2014,6 +2107,7 @@ export async function searchComposioTools(
   return {
     sessionId: session.session_id,
     mode,
+    ...(explicitlyRequestedToolkit ? { explicitlyRequestedToolkit } : {}),
     tools,
     toolkits,
     guidance: searchResult?.execution_guidance,
@@ -2049,6 +2143,7 @@ export async function searchComposioActionTools(
   input: {
     query: string;
     sessionId?: string;
+    intent?: string;
   },
   tenantContext?: TenantContext,
 ): Promise<XrogaConnectSearchResult> {
@@ -2346,6 +2441,8 @@ export async function listComposioCatalogCategories(): Promise<
           typeof item.name === 'string' &&
           item.name.length > 0,
       )
+      // The provider repeats categories (about 68,000 rows for some 800 ids); show each once.
+      .filter(function firstOfId(this: Set<string>, item) { if (this.has(item.id)) return false; this.add(item.id); return true; }, new Set<string>())
       .map((item) => ({
         id: item.id,
         name: item.name,
@@ -2565,7 +2662,7 @@ export async function upsertComposioTriggerForUser(
     beforeDispatch:async()=>{await approval.beforeDispatch();const current=await resolveComposioTriggerTarget(actor,input);if(current.connectedAccountId!==control.expectedAccount)throw new AuthorityError('COMPOSIO_TRIGGER_ACCOUNT_CHANGED');await approval.check();},
     body: { user_id: composioUserId(userId), connected_account_id:control.expectedAccount,trigger_config: input.triggerConfig },
   },actor);
-  if (!result.trigger_id?.startsWith('ti_')) throw new ComposioClientError('Composio did not return a trigger instance.', { status: 502, code: 'COMPOSIO_TRIGGER_CREATE_FAILED' });
+  if (!result.trigger_id?.startsWith('ti_')) throw new ComposioClientError('Xroga Connect did not return an event subscription.', { status: 502, code: 'COMPOSIO_TRIGGER_CREATE_FAILED' });
   return result.trigger_id;
 }
 
@@ -2691,6 +2788,100 @@ export async function createComposioConnectionLink(
   };
 }
 
+const CONNECTED_ACCOUNT_ID=/^ca_[A-Za-z0-9_-]{4,80}$/;
+
+/** The user's own active accounts of one app, checked to belong to them. */
+async function activeOwnAccounts(userId:string,toolkit:string,context:TenantContext){
+  const params=new URLSearchParams({toolkit_slugs:toolkit,user_ids:composioUserId(userId),statuses:'ACTIVE',limit:'50'});
+  const response=await composioRequest<ComposioConnectedAccountsResponse>(`/connected_accounts?${params.toString()}`,{},context);
+  const items=response.items??[];
+  if(items.some(item=>item.user_id!==composioUserId(userId)||item.toolkit?.slug?.toLowerCase()!==toolkit))throw new AuthorityError('COMPOSIO_CONNECTED_ACCOUNT_OWNER_CHANGED');
+  return items.filter((item):item is typeof item&{id:string}=>typeof item.id==='string'&&CONNECTED_ACCOUNT_ID.test(item.id));
+}
+
+/**
+ * Starts signing in again to an app the user already connected (for example with a different account).
+ * The new connection uses the same sign-in setup as the current one; nothing changes until it is finished.
+ */
+export async function startComposioReconnect(userId:string,input:{toolkit:string;callbackUrl:string},tenantContext?:TenantContext):Promise<{toolkit:string;redirectUrl:string;connectedAccountId:string}>{
+  const actor=requireComposioActor(userId,tenantContext);
+  const toolkit=cleanToolkit(input.toolkit),callbackUrl=validateCallbackUrl(input.callbackUrl);
+  if(!canUserAccessComposioToolkit(userId,toolkit))throw new AuthorityError('COMPOSIO_TOOLKIT_FORBIDDEN');
+  const current=await activeOwnAccounts(userId,toolkit,actor);
+  const authConfigId=current.find(item=>typeof item.auth_config?.id==='string')?.auth_config?.id;
+  if(!authConfigId||!/^ac_[A-Za-z0-9_-]{4,80}$/.test(authConfigId))throw new ComposioClientError('This app is not connected yet. Use Connect instead.',{status:409,code:'COMPOSIO_RECONNECT_NOT_CONNECTED'});
+  const response=await composioRequest<{redirect_url?:string;connected_account_id?:string}>('/connected_accounts/link',{method:'POST',body:{auth_config_id:authConfigId,user_id:composioUserId(userId),callback_url:callbackUrl}},actor);
+  if(!response.redirect_url||!response.connected_account_id||!CONNECTED_ACCOUNT_ID.test(response.connected_account_id))throw new ComposioClientError('External authorization URL was not returned.',{status:502,code:'COMPOSIO_LINK_MISSING'});
+  return{toolkit,redirectUrl:response.redirect_url,connectedAccountId:response.connected_account_id};
+}
+
+/**
+ * Finishes a reconnect: once the new account is the user's own and active, every other active account of that app
+ * is switched off (not deleted), so actions never run on the replaced account or stop as ambiguous.
+ */
+export async function finishComposioReconnect(userId:string,input:{toolkit:string;connectedAccountId:string},tenantContext?:TenantContext):Promise<{toolkit:string;connectedAccountId:string;retired:number}>{
+  const actor=requireComposioActor(userId,tenantContext);
+  const toolkit=cleanToolkit(input.toolkit),fresh=String(input.connectedAccountId??'');
+  if(!CONNECTED_ACCOUNT_ID.test(fresh))throw new ComposioClientError('Invalid connection.',{status:400,code:'COMPOSIO_RECONNECT_INVALID'});
+  if(!canUserAccessComposioToolkit(userId,toolkit))throw new AuthorityError('COMPOSIO_TOOLKIT_FORBIDDEN');
+  const active=await activeOwnAccounts(userId,toolkit,actor);
+  if(!active.some(item=>item.id===fresh))throw new ComposioClientError('The new sign-in has not finished yet. Try again in a moment.',{status:409,code:'COMPOSIO_RECONNECT_PENDING'});
+  let retired=0;
+  for(const item of active){
+    if(item.id===fresh)continue;
+    await composioRequest(`/connected_accounts/${encodeURIComponent(item.id)}/status`,{method:'PATCH',body:{enabled:false}},actor);
+    retired++;
+  }
+  return{toolkit,connectedAccountId:fresh,retired};
+}
+
+async function executionAccountForSession(
+  userId: string,
+  sessionId: string,
+  toolkit: string,
+  approvedAccountId: string | undefined,
+  context: TenantContext,
+): Promise<string | undefined> {
+  const session = await assertComposioSession(userId, sessionId, 'action', context);
+  if (!approvedAccountId) return undefined; // No-auth toolkit.
+  if (session.config?.multi_account?.enable === true) return approvedAccountId;
+  await assertOnlyActiveAccount(userId, toolkit, approvedAccountId, context);
+  return undefined;
+}
+
+/** Throws unless the approved account is the one and only active account of this app, so omitting `account` cannot pick another. */
+async function assertOnlyActiveAccount(userId: string, toolkit: string, approvedAccountId: string, context: TenantContext): Promise<void> {
+
+  // Composio rejects the `account` execute field when multi-account selection
+  // is disabled. Omitting it is safe only if its default cannot resolve to a
+  // different active account than the one bound into the user's confirmation.
+  const params = new URLSearchParams({
+    toolkit_slugs: toolkit,
+    user_ids: composioUserId(userId),
+    statuses: 'ACTIVE',
+    limit: '2',
+  });
+  const accounts = await composioRequest<ComposioConnectedAccountsResponse>(
+    `/connected_accounts?${params.toString()}`,
+    {},
+    context,
+  );
+  const only = accounts.items?.[0];
+  if (
+    accounts.items?.length !== 1 ||
+    accounts.next_cursor ||
+    only?.id !== approvedAccountId ||
+    only.user_id !== composioUserId(userId) ||
+    only.toolkit?.slug?.toLowerCase() !== toolkit.toLowerCase() ||
+    only.status?.toUpperCase() !== 'ACTIVE'
+  ) {
+    throw new ComposioClientError(
+      'The connected application account selection changed. Prepare the action again.',
+      { status: 409, code: 'COMPOSIO_ACTION_ACCOUNT_AMBIGUOUS' },
+    );
+  }
+}
+
 async function executeDiscoveredComposioTool(
   userId: string,
   input: {
@@ -2724,14 +2915,16 @@ async function executeDiscoveredComposioTool(
 
   const toolSlug = cleanToolSlug(input.toolSlug);
 
-  // The provider's tool search can vary between identical calls. The same check is repeated a few times, so an
+  // The provider's tool search can vary between calls. If the first search omits the chosen tool, one more search by the tool's own name runs, so an
   // approved tool is not refused because one search happened to omit it; it must still be found by this session.
   let allowedTool: XrogaConnectSearchResult['tools'][number] | undefined;
-  for (let attempt = 0; attempt < 3 && !allowedTool; attempt += 1) {
+  for (let attempt = 0; attempt < 2 && !allowedTool; attempt += 1) {
+    // After the first try, search by the chosen tool's own provider name, which always describes it exactly.
     const discovery = await searchComposioTools(userId, {
       sessionId,
       query: input.useCase,
       mode: input.mode,
+      ...(attempt > 0 ? { intent: toolSlug.toLowerCase().replace(/_/g, ' ') } : {}),
     },context);
     signal?.throwIfAborted();
     allowedTool = discovery.tools.find((tool) => tool.slug === toolSlug);
@@ -2774,7 +2967,7 @@ async function executeDiscoveredComposioTool(
     if(!current?.connected||!connectedAccountId)throw new AuthorityError('COMPOSIO_READ_ACCOUNT_UNAVAILABLE');
     signal?.throwIfAborted();
     const {actionPlanDigest}=await import('./businessAction.js'),{createBusinessActionConfirmation,cancelBusinessActionConfirmation}=await import('./businessActionConfirmations.js'),issuedAt=new Date().toISOString();
-    const value:Omit<import('./businessAction.js').BusinessActionPlan,'planDigest'>={version:'1.0',sessionId,useCase:input.useCase,toolkit,toolSlug,arguments:input.arguments,risk:'read',requiresConfirmation:true,forceConfirmation:true,summary:`Read using ${toolSlug} in ${toolkit}, sending only the displayed arguments to the connected account. This consent covers this exact private-data request.`,requiredScopes:[],authority:{version:'1',userId,tenantId:context.tenantId,connectedAccountId,actionClass:businessActionClass(toolSlug),projectId:null,runId:null,issuedAt,expiresAt:new Date(Date.parse(issuedAt)+15*60000).toISOString(),nonce:randomUUID(),maxSpendMicroUsd:null,currency:null}};
+    const value:Omit<import('./businessAction.js').BusinessActionPlan,'planDigest'>={version:'1.0',sessionId,useCase:input.useCase,toolkit,toolSlug,arguments:input.arguments,risk:'read',requiresConfirmation:true,forceConfirmation:true,summary:`Read from your ${toolkit.replace(/^google(?=[a-z])/,'google ').replace(/_/g,' ')} to answer your request.`,requiredScopes:[],authority:{version:'1',userId,tenantId:context.tenantId,connectedAccountId,actionClass:businessActionClass(toolSlug),projectId:null,runId:null,issuedAt,expiresAt:new Date(Date.parse(issuedAt)+15*60000).toISOString(),nonce:randomUUID(),maxSpendMicroUsd:null,currency:null}};
     const confirmation=await createBusinessActionConfirmation(userId,{...value,planDigest:actionPlanDigest(value)});
     if(signal?.aborted){await cancelBusinessActionConfirmation(userId,confirmation.id);signal.throwIfAborted();}
     return{needsConfirmation:true,confirmation,reviewUrl:`/dashboard/actions/confirm/${confirmation.id}`};
@@ -2818,32 +3011,46 @@ async function executeDiscoveredComposioTool(
     if(!final?.connected||finalAccountId!==accountId)throw new ComposioClientError('The connected application account changed. Prepare the action again.',{status:409,code:'COMPOSIO_ACTION_ACCOUNT_CHANGED'});
   }
 
-  // Official session execute API selects the exact account using `account`, so the approved account is always sent first.
-  // https://docs.composio.dev/reference/api-reference/tool-router/postToolRouterSessionBySessionIdExecute
-  // A project without multi-account selection refuses the field with a 400 before anything runs ("Multi-account selection is not
-  // enabled"). That one refusal is answered by repeating the same call without it (the session then uses its own single connection,
-  // which the live account check above already matched to the approved one), and the project is remembered as not supporting it.
-  const executePath = `/tool_router/session/${encodeURIComponent(sessionId)}/execute`;
-  const executeWith = (withAccount: boolean) => composioRequest<ComposioExecuteResponse>(executePath, {
-    method: 'POST',
-    body: {
-      tool_slug: toolSlug,
-      arguments: input.arguments,
-      ...(withAccount && account ? { account } : {}),
-      enable_auto_workbench_offload: false,
-    },
-    timeoutMs: EXECUTE_TIMEOUT_MS,
-    signal,
-  }, context);
+  const dispatchAccount = input.mode === 'action'
+    ? await executionAccountForSession(userId, sessionId, allowedTool!.toolkit, account, context)
+    : undefined;
+  signal?.throwIfAborted();
+  // A project can refuse the `account` field even when the session says multi-account selection is on ("Multi-account selection is
+  // not enabled"), before anything runs. Only that refusal is answered: after proving the approved account is the sole active one,
+  // the same call is made once without the field, and the project is remembered.
+  const executeWith = (withAccount: boolean) => composioRequest<ComposioExecuteResponse>(
+    `/tool_router/session/${encodeURIComponent(sessionId)}/execute`,
+    {
+      method: 'POST',
+      body: {
+        tool_slug: toolSlug,
+        arguments: input.arguments,
+        // Official session execute API selects the exact account using `account`.
+        // https://docs.composio.dev/reference/api-reference/tool-router/postToolRouterSessionBySessionIdExecute
+        ...(withAccount && dispatchAccount ? { account: dispatchAccount } : {}),
+        enable_auto_workbench_offload: false,
+      },
+      timeoutMs: EXECUTE_TIMEOUT_MS,
+      signal,
+    },context
+  );
+  const withoutSelection = async () => {
+    await assertOnlyActiveAccount(userId, allowedTool!.toolkit, dispatchAccount!, context);
+    signal?.throwIfAborted();
+    return executeWith(false);
+  };
   let response: ComposioExecuteResponse;
-  try {
-    response = await executeWith(!accountSelectionUnsupported);
-  } catch (error) {
-    const reason = (error as { providerMessage?: unknown }).providerMessage;
-    if (!(account && !accountSelectionUnsupported && error instanceof ComposioClientError && error.status === 400 &&
-        typeof reason === 'string' && reason.toLowerCase().includes('multi-account selection is not enabled'))) throw error;
-    accountSelectionUnsupported = true;
-    response = await executeWith(false);
+  if (dispatchAccount && accountSelectionUnsupported) response = await withoutSelection();
+  else {
+    try {
+      response = await executeWith(true);
+    } catch (error) {
+      const reason = (error as { providerMessage?: unknown }).providerMessage;
+      if (!(dispatchAccount && error instanceof ComposioClientError && error.status === 400 &&
+          typeof reason === 'string' && reason.toLowerCase().includes('multi-account selection is not enabled'))) throw error;
+      accountSelectionUnsupported = true;
+      response = await withoutSelection();
+    }
   }
   // v3.1 can report input_required or failed with HTTP 200. Neither is a
   // completed effect. Never answer a provider approval request automatically.
@@ -2859,7 +3066,7 @@ async function executeDiscoveredComposioTool(
     const rawReason = typeof failed?.error === 'string' ? failed.error
       : failed?.data && typeof failed.data === 'object' && typeof (failed.data as { message?: unknown }).message === 'string' ? (failed.data as { message: string }).message : undefined;
     if (failed?.result_type === 'failed' && rawReason) {
-      const reason = String(redactOperationsValue(rawReason, 'tool_output')).replace(/[\t\n\r ]+/g, ' ').slice(0, 300);
+      const reason = xrogaBrandedText(String(redactOperationsValue(rawReason, 'tool_output')).replace(/[\t\n\r ]+/g, ' ')).slice(0, 300);
       console.error('[composio] tool reported failure:',{toolSlug:toolSlug.slice(0,80),reason:reason.slice(0,240)});
       throw Object.assign(new ComposioClientError('The connected tool reported a failure.', { status: 409, code: 'COMPOSIO_TOOL_REPORTED_FAILURE' }), { providerMessage: reason });
     }
@@ -3034,4 +3241,51 @@ export async function executeComposioActionTool(
     authorityBinding: input.authorityBinding,
     signal:input.signal,
   });
+}
+
+/** The only words of a request that may reach app search: generic actions and kinds of things, never names or content. */
+export const DISCOVERY_WORDS: ReadonlySet<string> = new Set([
+  'get','list','find','search','read','send','create','update','delete','archive','upload','download','publish','message','email','task','issue',
+  'file','event','contact','row','record','invoice','calendar','channel','document','spreadsheet','add','append','insert','write','retrieve',
+  'fetch','query','page','database','block','heading','table','sheet','draft','comment','folder','label','note','value','cell','column',
+  'move','copy','rename','reply','forward','share','invite','schedule','reschedule','cancel','assign','close','open','merge','mark','star','tag',
+  'attach','attachment','time','date','meeting','member','user','team','project','board','card','item','order','customer','product','payment',
+  'ticket','deal','lead','post','video','image','photo','repository','branch','pull','request','commit','workflow','run','check','status',
+  'permission','view','chart','slide','presentation','form','response','survey','subscriber','campaign','template','playlist','track','thread',
+  'reminder','group','space','chat','call','transcript','summary','report','link','text','content','title','description','due','priority',
+  'subtask','checklist','comment','reaction','mention','inbox','unread','latest','recent','new','all','my','status','sprint','epic','milestone',
+]);
+
+/** A planner-written operation description reaches app search only as words from DISCOVERY_WORDS, in their order, so
+ * the search text stays a finite server vocabulary: names, subjects, addresses and numbers never leave. */
+export function searchIntent(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const kept: string[] = [];
+  for (const word of value.toLowerCase().match(/[a-z]+/g) ?? []) if (DISCOVERY_WORDS.has(word) && !kept.includes(word)) kept.push(word);
+  return kept.length ? kept.slice(0, 30).join(' ') : null;
+}
+
+/** "googlecalendar" becomes "Google Calendar", "canva_mcp" becomes "Canva". For display only. */
+export function connectedAppDisplayName(toolkit: string): string {
+  return toolkit.toLowerCase().replace(/_mcp$/, '').replace(/^google(?=[a-z])/, 'google ').replace(/^microsoft(?=[a-z])/, 'microsoft ')
+    .replace(/_/g, ' ').replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+const connectedNamesCache = new Map<string, { at: number; toolkits: string[] }>();
+/**
+ * The connected app named in a message, from the person's own active connections (one provider call, remembered for a minute).
+ * Display only: it lets the chat show "Using Google Calendar" at once; choosing and running the action is unchanged.
+ */
+export async function namedConnectedApp(userId: string, message: string, tenantContext: TenantContext): Promise<string | undefined> {
+  const actor = requireComposioActor(userId, tenantContext);
+  const cached = connectedNamesCache.get(userId);
+  let toolkits = cached && Date.now() - cached.at < 60_000 ? cached.toolkits : undefined;
+  if (!toolkits) {
+    const params = new URLSearchParams({ user_ids: composioUserId(userId), statuses: 'ACTIVE', limit: '100' });
+    const response = await composioRequest<ComposioConnectedAccountsResponse>(`/connected_accounts?${params}`, { method: 'GET' }, actor);
+    toolkits = [...new Set((response.items ?? []).filter((item) => item.user_id === composioUserId(userId))
+      .map((item) => item.toolkit?.slug?.toLowerCase()).filter((slug): slug is string => Boolean(slug) && /^[a-z0-9_-]{1,80}$/.test(slug!)))];
+    connectedNamesCache.set(userId, { at: Date.now(), toolkits });
+  }
+  return explicitlyNamedConnectedToolkit(message, toolkits.map((toolkit) => ({ toolkit, name: connectedAppDisplayName(toolkit) })));
 }

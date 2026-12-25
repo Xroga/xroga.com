@@ -338,7 +338,8 @@ test('the merged Personalization settings tab wears the palette', () => {
  */
 test('the workspace launcher opens Project edits, with a pen', () => {
   assert.match(LAUNCHER, /icon=\{FilePenIcon\}/, 'the launcher lost the pen');
-  assert.match(LAUNCHER, /<span>Project edits<\/span>/, 'the launcher label was not renamed');
+  assert.match(LAUNCHER, /aria-label=\{workspaceOpen \? 'Close project edits' : 'Open project edits'\}/, 'the editing action lost its accessible name');
+  assert.doesNotMatch(LAUNCHER, /<span>Project edits<\/span>/, 'the compact editing action should show its icon only');
   assert.ok(!/<span>Workspace<\/span>/.test(LAUNCHER), 'the launcher still says Workspace');
   assert.ok(
     !/PanelRightClose|PanelRightOpen/.test(LAUNCHER),
@@ -514,7 +515,6 @@ test('the integration marks are animated, in one place, at every call site', () 
   assert.match(LOGO, /<VercelIcon size=\{size\} \/>/, 'the Vercel mark is not the animated one');
 
   for (const [name, path] of [
-    ['the composer modal', '../../terminal/IntegrationsModal.tsx'],
     ['the repository card', '../../projects/GitHubProjectCard.tsx'],
     ['the GitHub connect card', '../../integrations/GitHubConnect.tsx'],
     ['the homepage composer', '../../terminal/HomepageChatBar.tsx'],
@@ -524,6 +524,8 @@ test('the integration marks are animated, in one place, at every call site', () 
     assert.match(source, /<IntegrationLogo\b/, `${name} draws its own logo again`);
     assert.ok(!/getIntegrationLogo/.test(source), `${name} bypasses the shared mark`);
   }
+  // The composer's app picker lists the whole provider directory, so it draws every mark the way the directory does.
+  assert.match(read('../../terminal/IntegrationsModal.tsx'), /<PluginBrandLogo\b/, 'the composer modal draws its own logo');
   // The connect card led with a generic code glyph and no GitHub mark at all.
   assert.ok(!/<Code2\b/.test(read('../../integrations/GitHubConnect.tsx')), 'the generic glyph is back');
 });

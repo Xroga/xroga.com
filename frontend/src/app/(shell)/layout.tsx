@@ -4,7 +4,6 @@ import { AppShell } from '@/components/layout/AppShell';
 import { AppProviders } from '@/components/providers/AppProviders';
 import type { Metadata } from 'next';
 import { UserCacheScopeBootstrap } from '@/components/bootstrap/UserCacheScopeBootstrap';
-import { normalizeOnboarding, shouldRouteToOnboarding } from '@/lib/onboarding';
 import { WorkspaceIdentityProvider } from '@/components/layout/WorkspaceIdentityContext';
 import { resolveUserDisplayName } from '@/lib/userDisplayName';
 
@@ -18,32 +17,10 @@ export default async function ShellLayout({
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  /*
-   * A signed-in account that has not finished setup is sent to finish it, so
-   * onboarding is not something only a fresh signup can ever see — someone who
-   * closed the tab halfway through lands back where they left off.
-   *
-   * It is not a gate on every login. `shouldRouteToOnboarding` is true only for
-   * `not_started` and `in_progress`; skipping records a decision and is respected.
-   * Accounts that predate the feature were marked complete by the migration, so
-   * this does not sweep the existing userbase into a flow meant for new signups.
-   *
-   * A missing row means the profile has not been provisioned yet, which is its own
-   * problem and not one onboarding should turn into a redirect loop — the shell
-   * renders and the account is left alone.
-   */
+  // Signing in opens the app at once: no setup step stands between an account and its work. A profile that cannot be
+  // read only costs the display name, never the way in.
   const setup = user ? await supabase.rpc('read_current_profile_setup') : { data: null, error: null };
-  if (setup.error || (setup.data && setup.data.id !== user?.id)) throw new Error('Profile setup unavailable');
-  const profile = setup.data;
-
-  if (user) {
-    const phonePrompt = await supabase.rpc('needs_current_contact_phone_prompt');
-    if (!phonePrompt.error && phonePrompt.data) redirect('/auth/contact?next=%2Fdashboard');
-  }
-
-  if (user && profile && shouldRouteToOnboarding(normalizeOnboarding(profile.onboarding))) {
-    redirect('/onboarding');
-  }
+  const profile = !setup.error && setup.data?.id === user?.id ? setup.data : null;
 
   const displayName = resolveUserDisplayName(user, profile?.display_name, 'Guest');
   const status = user ? 'authenticated' : 'guest';

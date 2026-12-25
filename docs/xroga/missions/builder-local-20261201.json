@@ -1,0 +1,110 @@
+{
+  "version": "1.0",
+  "missionId": "BUILDER-LOCAL-20261201",
+  "baseSha": "6973c74f987608128cb690d63d0cf115d5c23bb5",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Builds without a repository open, preview and download in the reader browser; video results avoid unreadable or unrelated titles.",
+  "changedFiles": [
+    "backend/src/ai/answerVideos.test.ts",
+    "backend/src/ai/answerVideos.ts",
+    "docs/xroga/missions/builder-local-20261201.json",
+    "frontend/src/components/terminal/DevWorkspacePanel.tsx",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/localBuild.test.ts",
+    "frontend/src/lib/localBuild.ts",
+    "frontend/src/lib/showLocalBuild.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress change."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/localBuild.test.ts",
+      "scope": "Repository-less builds and static preview.",
+      "negative": true,
+      "reference": "frontend/src/lib/localBuild.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/answerVideos.test.ts",
+      "scope": "Video choice by title.",
+      "negative": true,
+      "reference": "backend/src/ai/answerVideos.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "The build itself still runs on the existing worker.",
+    "Projects needing a build step have no browser preview.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "frontend/src/lib/localBuild.test.ts",
+    "backend/src/ai/answerVideos.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

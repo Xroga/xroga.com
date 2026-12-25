@@ -54,7 +54,7 @@ export async function waitForActionable(ctx: ToolContext, target: ResolvedTarget
   for (;;) {
     checkCancelled(ctx);
     try {
-      return await checkOnce(ctx, target, needs);
+      return await checkOnce(ctx, target, needs, attempt);
     } catch (error) {
       if (!(error instanceof LayerError) || TERMINAL.has(error.code) || nestedHit(error)) throw error;
       const wait = SCHEDULE[Math.min(attempt + 1, SCHEDULE.length - 1)];
@@ -68,6 +68,20 @@ export async function waitForActionable(ctx: ToolContext, target: ResolvedTarget
 /** A control inside the target is at its click point: part of the page's structure, not something to wait out. */
 function nestedHit(error: LayerError): boolean {
   return error.code === 'OBSCURED' && (error.details as { kind?: string } | undefined)?.kind === 'nested';
+}
+
+const SCROLL_ALIGN: ScrollLogicalPosition[] = ['end', 'center', 'start'];
+
+async function scrollAligned(ctx: ToolContext, target: ResolvedTarget, block: ScrollLogicalPosition): Promise<void> {
+  const { cdp } = await ctx.attach();
+  await cdp
+    .send(target.frame.sessionId, 'Runtime.callFunctionOn', {
+      objectId: target.objectId,
+      functionDeclaration: `function(b){ try { this.scrollIntoView({ block: b, inline: 'nearest', behavior: 'instant' }); } catch (e) {} }`,
+      arguments: [{ value: block }],
+      returnByValue: true,
+    })
+    .catch(() => undefined);
 }
 
 async function scrollIntoView(ctx: ToolContext, target: ResolvedTarget): Promise<void> {
@@ -105,12 +119,14 @@ async function firstQuad(ctx: ToolContext, target: ResolvedTarget): Promise<Quad
   }
 }
 
-async function checkOnce(ctx: ToolContext, target: ResolvedTarget, needs: Needs): Promise<Actionable> {
+async function checkOnce(ctx: ToolContext, target: ResolvedTarget, needs: Needs, attempt = 0): Promise<Actionable> {
   const probe = ctx.tab().probe!;
   const name = target.description;
   const state = await probe.call<ProbeState>(target.frame, target.objectId, 'state');
   if (!state.connected) throw new LayerError('NODE_DETACHED', `${name} is no longer in the page`);
   await scrollIntoView(ctx, target);
+  // Something covers the element after a plain scroll (a sticky header or a cookie bar over the edge it was scrolled to): each retry puts it at a different place in the view, as Playwright's pointer retry does.
+  if (attempt > 0) await scrollAligned(ctx, target, SCROLL_ALIGN[(attempt - 1) % SCROLL_ALIGN.length]!);
   if (!state.enabled) throw new LayerError('DISABLED', `${name} is disabled`);
   if (needs.editable && !state.editable) throw new LayerError('NOT_EDITABLE', `${name} does not accept text`);
   let quad = state.visible ? await firstQuad(ctx, target) : null;

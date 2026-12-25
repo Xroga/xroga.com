@@ -20,7 +20,12 @@
       "newTargets": [
         "needs_current_contact_phone_prompt"
       ],
-      "sourceSha256": "0c878ec62c92cb0529a52f985e39dfc50756ee0ad06f2dd4940c57724b46f8d0"
+      "sourceSha256": "4d459a766319845907513f7845ce76775523aa58e7b3c759f1d4a79de0b72d3f",
+      "signedInRebinding": {
+        "previousSha256": "0c878ec62c92cb0529a52f985e39dfc50756ee0ad06f2dd4940c57724b46f8d0",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner directed on 2026-12-01 that guest chat be removed and gave authority to release. The owner has not separately reviewed these pinned records.",
+        "finding": "Requires sign-in for the live Workspace, drops guest claiming and shows build steps."
+      }
     },
     {
       "path": "frontend/src/app/auth/callback/route.ts",

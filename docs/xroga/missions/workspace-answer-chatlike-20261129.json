@@ -1,0 +1,127 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-ANSWER-CHATLIKE-20261129",
+  "baseSha": "cebfb7ac6a762e1d3a7bcd29086f18636e6a690d",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "Attached files are shown above the message. A second source list is not shown when the answer already cites its sources. Code uses the blue theme and copy text wraps. Up to 25 pictures or documents can be attached, and videos up to 512 MB are read in the browser as still frames and not stored. A spreadsheet whose formula list only repeats the numbers in its cells is now offered as a download.",
+  "changedFiles": [
+    "backend/src/ai/attachments.ts",
+    "backend/src/ai/nativeOfficeContent.ts",
+    "backend/src/ai/nativeOpenUi.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/nativeWorkbookRestated.test.ts",
+    "backend/src/ai/openaiCompat.ts",
+    "docs/xroga/missions/workspace-answer-chatlike-20261129.json",
+    "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx",
+    "frontend/src/components/terminal/AttachedFiles.tsx",
+    "frontend/src/components/terminal/SwarmMessageLog.tsx",
+    "frontend/src/components/terminal/TerminalChatBar.tsx",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/chatUploads.test.ts",
+    "frontend/src/lib/chatUploads.ts",
+    "frontend/src/lib/inlineCitations.test.ts",
+    "frontend/src/lib/inlineCitations.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "Supported document formats, attachment URL checks and the 10 MB request limit"
+    ],
+    "extend": [
+      "Attachment limits",
+      "Message presentation"
+    ],
+    "replace": [],
+    "deprecate": [
+      "The chat composer call to the retired media upload address"
+    ]
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Same upload, chat and rendering paths.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes. On November 29 the owner asked for 25 pictures, video reading and files above the message; pinned review records of the changed files were rebound with that wording."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials changes."
+    },
+    "egress": {
+      "changed": true,
+      "description": "The composer no longer calls the retired media upload address; attached files travel only inside the authenticated chat request."
+    },
+    "cost": {
+      "changed": true,
+      "description": "One message can carry up to 25 pictures, so one answer can use more model input. Existing usage reservation and settlement still apply."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/chatUploads.test.ts frontend/src/lib/inlineCitations.test.ts",
+      "scope": "Accepted files, frame times, request budget and when a source list repeats.",
+      "negative": true,
+      "reference": "frontend/src/lib/chatUploads.test.ts"
+    },
+    {
+      "command": "node scripts/verify-native-openui-browser.mjs <output>",
+      "scope": "Answer rendering, code contrast and sources in Chromium.",
+      "negative": true,
+      "reference": "scripts/verify-native-openui-browser.mjs"
+    },
+    {
+      "command": "tsx --test backend/src/ai/nativeWorkbookRestated.test.ts",
+      "scope": "Restated constants are accepted; contradicting constants and unsafe formulas are refused.",
+      "negative": true,
+      "reference": "backend/src/ai/nativeWorkbookRestated.test.ts"
+    }
+  ],
+  "rollout": "API and website.",
+  "rollback": "Return API traffic to the previous revision and promote the previous website deployment.",
+  "knownGaps": [
+    "Video sound is not read.",
+    "Not yet verified live.",
+    "A price history chart is not provided because price lookups return no history."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/missions/workspace-answer-chatlike-20261129.json"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner release approval and live timing."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

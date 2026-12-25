@@ -12,6 +12,7 @@ import type { ActionReceipt } from '../../protocol/results';
 import type { ToolContext, ToolOutcome } from '../controller';
 import { checkCancelled } from '../controller';
 import { dispatchDrag, dispatchHover } from '../interaction/pointer';
+import { keyName } from '../interaction/keys';
 import { withPageState } from './navigate';
 import { checkExpectation } from '../interaction/evidence';
 import { quote } from '../text';
@@ -80,7 +81,8 @@ const KEYS: Record<string, { code: string; vk: number; text?: string }> = {
 };
 for (let n = 1; n <= 12; n++) KEYS[`F${n}`] = { code: `F${n}`, vk: 111 + n };
 
-function keyInfo(name: string): { key: string; code: string; vk: number; text?: string } {
+function keyInfo(raw: string): { key: string; code: string; vk: number; text?: string } {
+  const name = keyName(raw);
   if (KEYS[name]) return { key: name, ...KEYS[name] };
   if (/^[a-z]$/i.test(name)) return { key: name.toLowerCase(), code: `Key${name.toUpperCase()}`, vk: name.toUpperCase().charCodeAt(0) };
   if (/^[0-9]$/.test(name)) return { key: name, code: `Digit${name}`, vk: name.charCodeAt(0) };

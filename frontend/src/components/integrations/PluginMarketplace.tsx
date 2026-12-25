@@ -27,6 +27,7 @@ import {
   CustomMcpCreateForm,
   CustomMcpManager,
 } from '@/components/integrations/CustomMcpManager';
+import { CustomApiManager } from '@/components/integrations/CustomApiManager';
 import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
 import { InstalledPluginsShelf } from '@/components/integrations/InstalledPluginsShelf';
 import { Dialog } from '@/components/ui/Dialog';
@@ -994,6 +995,8 @@ export function PluginMarketplace() {
   const [catalogItems, setCatalogItems] = useState<XrogaConnectCatalogToolkit[]>([]);
   const [globalCatalogTotal, setGlobalCatalogTotal] = useState<number | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(true);
+  // Until the account's connections are known, the Installed shelf must not claim there are none.
+  const [connectionsLoading, setConnectionsLoading] = useState(true);
 
   const [searchCatalogItems, setSearchCatalogItems] = useState<XrogaConnectCatalogToolkit[]>([]);
   const [semanticCatalogItems, setSemanticCatalogItems] = useState<XrogaConnectCatalogToolkit[]>([]);
@@ -1136,6 +1139,7 @@ export function PluginMarketplace() {
 
         if (!availability.configured) {
           setCatalogLoading(false);
+          setConnectionsLoading(false);
           return;
         }
 
@@ -1198,17 +1202,29 @@ export function PluginMarketplace() {
             // Catalogue browsing remains available when connection status lookup fails.
           }
         }
+        if (active) setConnectionsLoading(false);
       })
       .catch(() => {
         if (!active) return;
         setComposioConfigured(false);
         setCatalogLoading(false);
+        setConnectionsLoading(false);
       });
 
     return () => {
       active = false;
     };
   }, [isGuest]);
+
+  // An app connected from the Workspace chat, or in another tab, shows here on return without a reload.
+  useEffect(() => {
+    if (!sessionId) return;
+    const back = () => void xrogaConnect.toolkits(sessionId, { connectedOnly: true })
+      .then((result) => absorbConnections(result.toolkits ?? []))
+      .catch(() => undefined);
+    window.addEventListener('focus', back);
+    return () => window.removeEventListener('focus', back);
+  }, [sessionId]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -2113,6 +2129,7 @@ export function PluginMarketplace() {
             <div className="space-y-8">
               <InstalledPluginsShelf
                 plugins={connectedPlugins}
+                loading={connectionsLoading && !connectedPlugins.length}
                 onViewAll={() => setView('connected')}
               />
 
@@ -2306,11 +2323,13 @@ export function PluginMarketplace() {
               <div>
                 <h2 className="text-lg font-semibold text-[var(--text-primary)]">Custom Plugins</h2>
                 <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">
-                  Extend Xroga with your own remote MCP server without cluttering the main app directory.
+                  Extend Xroga with your own remote MCP server or your own web API, without cluttering the main app directory.
                 </p>
               </div>
 
               <CustomMcpManager />
+
+              <CustomApiManager />
 
 
 

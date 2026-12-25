@@ -3,6 +3,7 @@ import { Component, createContext, lazy, Suspense, useContext, useMemo, type Rea
 import { useAppStore } from '@/store/useAppStore';
 import { adaptResponseV2, type ResponseInputV2 } from './document';
 import { InteractionScopeV2 } from './interactionContext';
+import { usesWorkspaceMarks } from '@/lib/savedNativeAnswer';
 const Canvas = lazy(() => import('./ResponseCanvasV2'));
 const PresentationAccessContext = createContext<string | null>(null);
 
@@ -24,7 +25,10 @@ export function ResponseExperienceGate({ message, streaming, children }: { messa
   const authorizedUserId = useContext(PresentationAccessContext);
   const profileId = useAppStore(s => s.profile?.id);
   const enabled = Boolean(authorizedUserId && authorizedUserId === profileId);
-  const result = useMemo(() => enabled ? adaptResponseV2(message, streaming) : null, [enabled, message, streaming]);
+  // An answer still being written keeps the same view as the finished one, so nothing changes shape when it ends.
+  // An answer written with the Workspace's own marks stays with the renderer that understands them; any other view
+  // would show the notation itself, with bare source numbers and no icons.
+  const result = useMemo(() => enabled && !streaming && !usesWorkspaceMarks(message.content ?? '') ? adaptResponseV2(message) : null, [enabled, message, streaming]);
   if (!result?.supported || !result.document.nodes.length) return <>{children}</>;
   return <PresentationBoundary key={message.id} fallback={children}><InteractionScopeV2.Provider value={JSON.stringify([authorizedUserId, message.id])}><Suspense fallback={children}><Canvas document={result.document} /></Suspense></InteractionScopeV2.Provider></PresentationBoundary>;
 }

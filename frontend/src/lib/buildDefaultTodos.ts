@@ -19,26 +19,14 @@ export function buildTodosForPrompt(userPrompt: string, opts?: { hasSelectedRepo
     opts?.hasSelectedRepo ?? Boolean(getSelectedRepoContext()?.repo?.includes('/'));
   const update = isUpdatePrompt(userPrompt.trim());
 
-  if (update) {
-    return [
-      { id: 'github', label: hasSelectedRepo ? 'Inspecting project' : 'Reading files' },
-      { id: 'analyze', label: 'Request accepted' },
-      { id: 'plan', label: 'Reading files' },
-      { id: 'code-gen', label: 'Editing files' },
-      { id: 'verify', label: 'Validating' },
-      { id: 'github-push', label: 'Pushing' },
-      { id: 'live-deploy', label: 'Deploying' },
-    ];
-  }
-
   return [
-    { id: 'github', label: hasSelectedRepo ? 'Inspecting project' : 'Request accepted' },
-    { id: 'analyze', label: 'Request accepted' },
-    { id: 'plan', label: 'Reading files' },
-    { id: 'code-gen', label: 'Editing files' },
-    { id: 'verify', label: 'Validating' },
-    { id: 'github-push', label: 'Pushing' },
-    { id: 'live-deploy', label: 'Deploying' },
+    { id: 'github', label: hasSelectedRepo ? 'Open your project' : 'Understand your request' },
+    { id: 'analyze', label: update ? 'Find what to change' : 'Work out what to build' },
+    { id: 'plan', label: update ? 'Read the affected files' : 'Design the pages and files' },
+    { id: 'code-gen', label: update ? 'Change the code' : 'Write the code' },
+    { id: 'verify', label: 'Review and test' },
+    { id: 'github-push', label: 'Save to GitHub if asked' },
+    { id: 'live-deploy', label: 'Publish if asked' },
   ];
 }
 

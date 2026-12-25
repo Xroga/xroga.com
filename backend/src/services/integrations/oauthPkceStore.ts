@@ -185,7 +185,7 @@ export async function storeProviderToken(
     refresh_token: token.refresh_token ?? null,
     metadata: { ...token.metadata },
   };
-  if (!['always_ask','read_only','low_risk','full_access'].includes(row.access_token)
+  if (!['always_ask','read_only','low_risk','full_access','no_ask'].includes(row.access_token)
     || row.refresh_token !== null || row.metadata.mode !== row.access_token
     || row.metadata.type !== 'plugin_permission_policy'
     || row.metadata.scope !== (toolkit ? 'toolkit' : 'global')
@@ -260,6 +260,20 @@ export async function loadProviderToken(
           ...(typeof data.provider_user_id === 'string' ? { provider_user_id: data.provider_user_id } : {}),
           ...(currentRefreshLease ? { refresh_lease_marker: currentRefreshLease } : {}) },
         credential_revision: data.credential_revision };
+    }
+    // A plugin permission preference is stored as plain text on purpose (storeProviderToken). It is not a credential, so the
+    // legacy-credential window does not apply; it is accepted only in exactly the shape that store writes. Seen live 2026-12-23:
+    // without this every saved preference read as "Always ask" in production.
+    if (provider === 'xroga_plugin_permission_policy' || provider.startsWith('xroga_plugin_permission_policy__')) {
+      const toolkit = provider.startsWith('xroga_plugin_permission_policy__') ? provider.slice('xroga_plugin_permission_policy__'.length) : undefined;
+      const metadata = data.metadata as Record<string, unknown> | null;
+      if (data.user_id !== userId || data.provider !== provider || data.refresh_token !== null || !metadata || Array.isArray(metadata)
+        || !['always_ask','read_only','low_risk','full_access','no_ask'].includes(data.access_token) || metadata.mode !== data.access_token
+        || metadata.type !== 'plugin_permission_policy' || metadata.scope !== (toolkit ? 'toolkit' : 'global') || metadata.toolkit !== toolkit) {
+        if (options.authoritativeOnly) throw new Error('OAuth authority rejected the stored value');
+        return null;
+      }
+      return { access_token: data.access_token, refresh_token: null, metadata: { ...metadata }, credential_revision: data.credential_revision };
     }
     requireLegacyCredentialMigrationWindow();
     return {

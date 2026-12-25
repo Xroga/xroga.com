@@ -1,7 +1,7 @@
 .scope:global(.xv-terminal-body) {
   font-family: var(--font-inter, Arial), system-ui, sans-serif;
   font-size: 16px; font-weight: 400; line-height: 1.65;
-  width: min(100%, 880px); margin-inline: auto;
+  width: min(100%, 50rem); margin-inline: auto;
   padding: 24px 28px 40px;
 }
 .scope > :global(.xv-terminal-turn) { display: block; margin-block: 0 36px; }
@@ -15,23 +15,51 @@
 .actions button:focus-visible { outline: 2px solid #6e94d5; outline-offset: 3px; }
 .actions svg { width: 16px; height: 16px; stroke-width: 1.6; }
 .actions span { font-size: 12px; }
-.status { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; margin-block: 4px 16px; }
-.status > span { width: 6px; height: 6px; background: currentColor; border-radius: 50%; animation: breathe 1.8s ease-in-out infinite; }
-.activity, .controls { margin-block-end: 20px; }
+.activity { margin-block-end: 12px; }
+.controls { margin-block-end: 20px; }
 .controls:empty { display: none; }
-@keyframes breathe { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .status > span { animation: none; } }
 /* The existing controlled composer keeps every draft, upload, voice and stop
    handler. This appearance applies only while a server-authorized V2 scope exists. */
-:global(body):has(.scope) :global([data-testid=persistent-terminal-dock]) :global(.xv-terminal-dock-inner) { max-width: 880px; padding-inline: 28px; }
+:global(body):has(.scope) :global([data-testid=persistent-terminal-dock]) :global(.xv-terminal-dock-inner) { max-width: 50rem; padding-inline: 28px; }
 /* Existing composer rules use !important. Keep the override scoped to V2,
    rather than changing the legacy stylesheet or any composer behavior. */
 :global(body):has(.scope) :global([data-testid=persistent-terminal-dock]) :global(.xv-kimi-composer-frame[data-composer-frame=single]) :global(.xv-chatbar-solid) { border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent) !important; border-radius: 24px !important; background: var(--background) !important; box-shadow: 0 4px 24px #0000000a !important; }
 :global(body):has(.scope) :global([data-testid=persistent-terminal-dock]) :global(.xv-kimi-composer-frame[data-composer-frame=single]) :global(textarea[data-terminal-composer]) { font: 400 16px/1.5 var(--font-inter, Arial), system-ui, sans-serif !important; letter-spacing: normal; }
 @media (max-width: 600px) {
-  .scope:global(.xv-terminal-body) { padding: 16px 16px 24px; }
+  .scope:global(.xv-terminal-body) { padding: 16px var(--xv-flush-transcript-gutter, 16px) 24px; }
   .scope > :global(.xv-terminal-turn) { margin-block-end: 28px; }
   .userMessage { max-width: 90%; padding: 11px 15px; border-radius: 19px; }
   .actions button { width: 40px; height: 40px; }
   :global(body):has(.scope) :global([data-testid=persistent-terminal-dock]) :global(.xv-terminal-dock-inner) { padding-inline: 12px; }
 }
+/* One reading rhythm for written answers, whichever renderer drew them. */
+.answer :global(.xv-response-text) { font-size: 1rem; line-height: 1.65; }
+.answer :global(.xv-response-text) :where(ul) { list-style: disc outside; padding-inline-start: 1.35em; }
+.answer :global(.xv-response-text) :where(ol) { list-style: decimal outside; padding-inline-start: 1.35em; }
+/* Urdu, Arabic and Persian: a Nastaliq or Naskh face when the device has one, with room for its marks. */
+.turn [data-script=arabic], .turn [data-script=arabic] :global(.xroga-native-openui) {
+  --openui-font-body: var(--font-inter, Arial), "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Noto Naskh Arabic", "Segoe UI";
+  font-family: var(--openui-font-body), system-ui, sans-serif;
+}
+.turn [data-script=arabic] :where(p, li, td, th, summary, dt, dd),
+.turn [data-script=arabic] :global(:is(.iui-markdown, .iui-text, .xv-response-text)) :where(p, li, td, th) { line-height: 2; }
+.turn [data-script=arabic] :global(.xroga-native-openui .iui-md-h), .turn [data-script=arabic] :where(h1, h2, h3, h4) { line-height: 1.8; letter-spacing: 0; }
+.turn .userMessage[data-script=arabic] { line-height: 2; }
+.turn [data-script=devanagari] :where(p, li, td, th),
+.turn [data-script=devanagari] :global(:is(.iui-markdown, .xv-response-text)) :where(p, li, td, th) { line-height: 1.8; }
+/* The written answer shown while visuals load looks like the finished one, so nothing appears to jump. */
+.answer :global(.xv-response-text) blockquote { margin-inline: 0; padding: 0; border: 0; background: transparent; color: var(--answer-sky, #5c97ff); font-weight: 550; }
+/* Text-only answers use the same tables as answers with visuals: rows on the page, with room around them. */
+.answer :global(.xv-response-text [aria-label="Answer table"]) { margin-block: 1rem; border: 0; border-radius: 0; }
+.answer :global(.xv-response-text [aria-label="Answer table"]) :where(th) { background: transparent !important; border-block-end: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent); }
+.answer :global(.xv-response-text [aria-label="Answer table"]) :where(th, td) { text-align: start; }
+.answer :global(.xv-response-text [aria-label="Answer table"]) :where(th, td):first-child { padding-inline-start: 0; }
+.answer :global(.xv-response-text [aria-label="Answer table"]) :where(th, td):last-child { padding-inline-end: 0; }
+.answer :global(.xv-response-text [aria-label="Answer table"] :is(tr, th, td)) { border-color: color-mix(in srgb, var(--foreground) 14%, transparent) !important; }
+/* Text-only answers keep the same room between ideas as answers with visuals. */
+.answer :global(.xv-response-text) :where(p) { margin-block: 0 1rem; }
+.answer :global(.xv-response-text) :where(ul, ol) { margin-block: 0 1rem; }
+.answer :global(.xv-response-text) :global(.xv-answer-list) li { margin-block: 0; }
+.answer :global(.xv-response-text) :global(.xv-answer-list) li + li { margin-block-start: .5rem; }
+.answer :global(.xv-response-text) :where(h1, h2, h3, h4) { margin-block: 1.875rem .625rem; line-height: 1.35; }
+.answer :global(.xv-response-text) :global(.xv-formatted-response) > :last-child { margin-block-end: 0; }

@@ -1,5 +1,6 @@
 // `navigate` and the navigating actions of `tabs`. Layer 1 of the policy runs here, before any command is sent; layers
 // 3 and 4 run in the tab's NavigationGuard.
+import { hostPacer, siteOf } from '../host-pacer';
 import { LayerError } from '../../protocol/errors';
 import type { NavigateArgs, Observe, TabsArgs } from '../../protocol/schemas';
 import type { TabsData } from '../../protocol/results';
@@ -21,6 +22,63 @@ const NAVIGATION_TIMEOUT_MS = 60_000;
 /** Failures before any request reached a server, worth one more try after a short pause. */
 const TRANSIENT_LOOKUP = /net::ERR_(?:NAME_NOT_RESOLVED|NETWORK_CHANGED|INTERNET_DISCONNECTED)/;
 const TRANSIENT_RETRY_MS = 800;
+/** Main-document statuses worth one more try of a plain page open: rate limited, bad gateway, unavailable, gateway timeout. */
+const RETRY_STATUS = new Set([429, 502, 503, 504]);
+
+/**
+ * What a main-document status means for the task. A page that finished loading is not a page that succeeded: a 404 page loads as well as any. Only the status of the page itself
+ * counts here; an image or an API call that failed on a page that loaded is a different thing and is not judged by this.
+ */
+export function classifyDocumentStatus(status: number | undefined): string | undefined {
+  if (status === undefined || status < 400) return undefined;
+  if (status === 401 || status === 403) return 'access restriction: the site refused this visit. Do not repeat it; use another source or hand it to the person.';
+  if (status === 404 || status === 410) return 'resource unavailable: the page does not exist at this address. Do not retry it or invent another address; find the real link from the site or a search.';
+  if (status === 429) return 'capacity limit: the site is rate limiting. Wait, then try once more; if it stays, use another source.';
+  if (status >= 500) return 'server failure: the site failed on its side. One retry later is reasonable; then use another source.';
+  return 'the site answered with an error status.';
+}
+
+/**
+ * Bot-check pages recognised by their page code, not their words: the signatures crawlers keep for this (Crawlee's blocked-page selectors for Cloudflare, AWS WAF and Incapsula, plus the
+ * common challenge widgets). Run inside the page, read only. A challenge widget embedded in an ordinary form does not make the page a bot check, so the widget rules count only on a short page.
+ */
+export const CHALLENGE_PROBE = `(() => {
+  // Only lookups by id and by tag: a selector over a big page costs tens of milliseconds, these cost nothing. Page length is read only after a widget matched (it forces a layout).
+  const byId = id => !!document.getElementById(id);
+  const frames = [...document.getElementsByTagName('iframe')].map(f => f.getAttribute('src') || '');
+  const frame = part => frames.some(src => src.includes(part));
+  const scripts = [...document.head.getElementsByTagName('script')].map(s => s.getAttribute('src') || '');
+  const direct = id => { const e = document.getElementById(id); return !!e && e.parentElement === document.body; };
+  let shortPage;
+  const short = () => (shortPage ??= (document.body ? document.body.textContent.length : 0) < 4000);
+  if (direct('challenge-container') && scripts.some(src => src.includes('.awswaf.com/') && src.endsWith('/challenge.js'))) return 'AWS WAF|person';
+  if (direct('captcha-container') && scripts.some(src => src.includes('.awswaf.com/') && src.endsWith('/captcha.js'))) return 'AWS WAF|person';
+  if (byId('cf-challenge-running') || document.getElementsByClassName('cf-browser-verification').length) return 'Cloudflare|wait';
+  if (frame('_Incapsula_Resource')) return 'Incapsula|block';
+  if (frame('challenges.cloudflare.com') && short()) return 'Cloudflare|person';
+  if (frame('captcha-delivery.com') && short()) return 'DataDome|person';
+  if (byId('px-captcha') && short()) return 'PerimeterX|person';
+  if ((frame('recaptcha/api2/anchor') || frame('recaptcha/enterprise/anchor')) && short()) return 'reCAPTCHA|person';
+  if (frame('hcaptcha.com/captcha') && short()) return 'hCaptcha|person';
+  return null;
+})()`;
+
+/** The main document's status and any bot check, read in one round trip into the page (two separate calls would each cost a turn of the debugger). */
+async function pageFacts(cdp: CdpPort): Promise<{ status?: number; botCheck?: string }> {
+  try {
+    const out = await cdp.send<{ result?: { value?: unknown } }>(undefined, 'Runtime.evaluate', {
+      expression: `JSON.stringify({ s: (() => { const e = performance.getEntriesByType('navigation')[0]; return e && typeof e.responseStatus === 'number' && e.responseStatus > 0 ? e.responseStatus : null; })(), b: ${CHALLENGE_PROBE} })`,
+      returnByValue: true,
+    });
+    const value = out.result?.value;
+    if (typeof value !== 'string') return {};
+    const facts = JSON.parse(value) as { s: number | null; b: string | null };
+    const [vendor, kind] = (facts.b ?? '').split('|');
+    return { ...(typeof facts.s === 'number' ? { status: facts.s } : {}), ...(vendor && kind ? { botCheck: `${vendor}, ${kind}` } : {}) };
+  } catch {
+    return {};
+  }
+}
 
 /**
  * An absolute address. A site written the way people say it ("example.com", "www.example.com/pricing") is read as https, so the
@@ -137,7 +195,7 @@ async function runNavigation(
   go: () => Promise<void>,
   /** The address, for one last try through Chrome's own tab navigation when the debugger's navigation cannot resolve it. */
   browserUrl?: string,
-): Promise<{ url: string; title: string; readiness: string }> {
+): Promise<{ url: string; title: string; readiness: string; status?: number; botCheck?: string }> {
   const tab = ctx.tab();
   tab.guard?.drain();
   const start = performance.now();
@@ -195,7 +253,7 @@ async function runNavigation(
         delivered: 'unknown',
       });
     }
-    return { url: current?.url ?? '', title: current?.title ?? '', readiness: ready };
+    return { url: current?.url ?? '', title: current?.title ?? '', readiness: ready, ...(await pageFacts(attachment.cdp)) };
   } finally {
     readiness.dispose();
   }
@@ -267,16 +325,32 @@ export async function navigate(ctx: ToolContext, args: NavigateArgs): Promise<To
     if (!allowed(target)) throw new LayerError('URL_NOT_ALLOWED', `${quote(target)} is not allowed. Nothing was sent.${NOT_ALLOWED_HINT}`);
   }
   const page = attachment.page;
-  const result = await runNavigation(ctx, attachment, () =>
-    args.url
-      ? page.goto(target, timeout)
-      : args.action === 'back'
-        ? page.goBack(timeout)
-        : args.action === 'forward'
-          ? page.goForward(timeout)
-          : page.reload(timeout),
-    args.url ? parseUrl(args.url) : undefined,
-  );
+  const attempt = () =>
+    runNavigation(ctx, attachment, () =>
+      args.url
+        ? page.goto(target, timeout)
+        : args.action === 'back'
+          ? page.goBack(timeout)
+          : args.action === 'forward'
+            ? page.goForward(timeout)
+            : page.reload(timeout),
+      args.url ? parseUrl(args.url) : undefined,
+    );
+  // Opens on one site start a little apart (more apart once it has pushed back); other sites are never delayed.
+  let host = '';
+  if (args.url) { try { host = siteOf(new URL(args.url).hostname); } catch { host = ''; } }
+  if (host) { const wait = hostPacer.reserve(host); if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait)); }
+  let result = await attempt();
+  // Opening an address is a read, so it is safe to repeat (p-retry's rule: retry only what cannot change anything). One more try after a short, jittered pause when the site says it is
+  // overloaded or rate limiting; a second failure is reported as it is, never looped. A write is never repeated here.
+  if (args.url && result.status !== undefined && RETRY_STATUS.has(result.status)) {
+    await new Promise(resolve => setTimeout(resolve, (result.status === 429 ? 2_500 : 1_200) + Math.random() * 800));
+    result = await attempt();
+  }
+  if (host) {
+    if ((result.status !== undefined && (result.status === 429 || RETRY_STATUS.has(result.status))) || result.botCheck) hostPacer.penalize(host);
+    else if (result.status === undefined || result.status < 400) hostPacer.reward(host);
+  }
   // A consent banner that offers a way to refuse is refused (never accepted: the private choice is the default), so it does not cover the page the agent reads next.
   let declined: string | null = null;
   if (args.url) {
@@ -289,9 +363,9 @@ export async function navigate(ctx: ToolContext, args: NavigateArgs): Promise<To
     }
   }
   return withPageState(ctx, args.observe, {
-    data: { url: result.url, title: result.title, readiness: result.readiness, ...(declined ? { consentDeclined: declined } : {}) },
+    data: { url: result.url, title: result.title, readiness: result.readiness, ...(result.status !== undefined ? { httpStatus: result.status } : {}), ...(result.botCheck ? { botCheck: result.botCheck } : {}), ...(declined ? { consentDeclined: declined } : {}) },
     page: { tabId: tab.tabId, url: result.url, title: result.title, rev: tab.rev, changed: 'none' },
-    lines: [`navigate · tab ${tab.tabId} · ${args.url ? 'url' : args.action} · ${result.readiness}${declined ? ` · cookie banner refused ("${declined}")` : ''}`],
+    lines: [`navigate · tab ${tab.tabId} · ${args.url ? 'url' : args.action} · ${result.readiness}${result.status !== undefined && result.status >= 400 ? ` · HTTP ${result.status} (${classifyDocumentStatus(result.status)})` : ''}${result.botCheck ? ` · bot check by page code (${result.botCheck})` : ''}${declined ? ` · cookie banner refused ("${declined}")` : ''}`],
     pageText: `${result.title || '(untitled)'} · ${result.url}`,
   });
 }
@@ -355,6 +429,7 @@ export async function openTab(ctx: ToolContext, args: TabsArgs): Promise<ToolOut
     openerTabId: ctx.session.activeTabId ?? undefined,
   });
   ctx.session.shareTab(tab.tabId, 'opened');
+  if (args.reader) ctx.controller.tabState(tab.tabId).reader = true;
   const attachment = await ctx.controller.attach(tab.tabId);
   const child: ToolContext = {
     ...ctx,

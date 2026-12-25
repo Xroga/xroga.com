@@ -1,0 +1,10 @@
+name: mac-helper
+on: { push: { branches: ['test/mac-helper'] } }
+permissions: { contents: read }
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd t && python3 remember_test.py && swiftc app.swift -o XrogaAx && python3 test.py

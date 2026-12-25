@@ -1,0 +1,105 @@
+{
+  "version": "1.0",
+  "missionId": "BLUE-ACCENT-20261130",
+  "baseSha": "19de2b8aab47b6c30ff6493c9eb1e4a8d510a61b",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Bold text stays bright white; only the few lines an answer marks take a colour, with a deep blue accent. A requested look is followed for the rest of the conversation. Answers read in a bundled serif face, and a permanent test fails when any drawn block would show as code.",
+  "changedFiles": [
+    "backend/src/ai/buildOutputRoom.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "docs/xroga/missions/blue-accent-20261130.json",
+    "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+    "frontend/src/lib/answerAccent.test.ts",
+    "frontend/src/lib/answerMarks.ts",
+    "frontend/src/lib/everyBlockDraws.test.ts",
+    "frontend/src/lib/formatAiMarkdown.tsx",
+    "frontend/src/lib/longDashes.test.ts",
+    "frontend/src/lib/longDashes.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credential changes."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No new requests or destinations."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No change in paid calls."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/buildOutputRoom.test.ts",
+      "scope": "Requested-look and accent rules.",
+      "negative": true,
+      "reference": "backend/src/ai/buildOutputRoom.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "A requested look is remembered within one conversation, not across new conversations.",
+    "Instruction effects are verified only on live questions after release."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/buildOutputRoom.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

@@ -3,6 +3,7 @@ import { authCookieOptions } from './authCookiePolicy';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabasePublicConfig } from './config';
 import { isPublicPath, requiresUserLookup } from './routeAccess';
+import { signInForPairing } from '../workspaceAccess';
 import { authorizeFounderRequest } from '../osFounderAccess';
 
 function authUnavailableResponse(request: NextRequest, isPublicPage: boolean) {
@@ -33,6 +34,9 @@ export async function updateSession(request: NextRequest) {
    * signed-in reader that removes one call to the auth server from every navigation
    * and every RSC prefetch of a public page.
    */
+  const pairingSignIn = signInForPairing(pathname, request.nextUrl.search,
+    request.cookies.getAll().map(cookie => cookie.name), process.env.VERCEL_ENV);
+  if (pairingSignIn) return NextResponse.redirect(new URL(pairingSignIn, request.url));
   if (!requiresUserLookup(pathname)) return supabaseResponse;
 
   let config: ReturnType<typeof getSupabasePublicConfig>;
@@ -108,9 +112,11 @@ export async function updateSession(request: NextRequest) {
     });
   }
 
-  if (user && isAuthPage && pathname !== '/auth/contact' && pathname !== '/auth/reset-password' && pathname !== '/auth/callback') {
+  // Pages a signed-in person still needs: email links, and asking for another reset link.
+  const signedInAuthPages = ['/auth/contact', '/auth/reset-password', '/auth/forgot-password', '/auth/confirm', '/auth/callback'];
+  if (user && isAuthPage && !signedInAuthPages.includes(pathname)) {
     const url = request.nextUrl.clone();
-    url.pathname = '/dashboard';
+    url.pathname = '/workspace';
     return NextResponse.redirect(url);
   }
 

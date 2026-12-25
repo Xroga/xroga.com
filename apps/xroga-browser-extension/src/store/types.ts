@@ -240,6 +240,8 @@ export interface RunRecord {
     direct?: true;
     /** A conversational answer (agent/loop.ts #chatFirst): completed with no browser action, after a settled model turn. */
     chat?: true;
+    /** An open request whose page the active tab already showed: no navigation, no model turn. The server checks the goal and the answer. */
+    satisfied?: true;
     localStatus: RunStatus;
   };
   leafEntryId: string | null;

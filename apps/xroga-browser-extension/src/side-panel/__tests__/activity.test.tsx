@@ -98,7 +98,7 @@ describe('activity status line', () => {
       />,
     );
     expect(text(html)).toContain('Thought for 4s');
-    expect(text(html)).toContain('Thinking 4s Waiting for the next update…');
+    expect(text(html)).toContain('Thinking 4s Reading the results and choosing the next step…');
     expect(html.match(/data-black-hole=/g)).toHaveLength(1);
   });
 

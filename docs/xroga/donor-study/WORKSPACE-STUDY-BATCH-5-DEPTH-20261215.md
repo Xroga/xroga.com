@@ -1,0 +1,24 @@
+# Batch 5, depth pass (2026-12-15)
+
+Read from the repositories' own files through the GitHub API, not from READMEs or agent guides. Source read in this pass is listed; it is still not every file. Licences checked first: open-agent-connector Apache-2.0, agent-tools-mcp-hub MIT, executor MIT, mcp-use MIT, inspector Apache-2.0 / MIT transition. open-connector reports no standard licence: **read only, nothing copied**.
+
+| Repository | Files read | What it taught | Built |
+| --- | --- | --- | --- |
+| Anil-matcha/open-agent-connector | `server/app/core/{policy,idempotency,ssrf,redirects}.py` | Block-first allow/deny rules, deny-by-default for stored-credential proxies; idempotency scope key of account + key + person + action; connection pinned to the vetted address; return-URL origin allow-list that refuses userinfo, backslashes, spaces, control characters | `server-and-api` skill: idempotency, per-caller + process rate limits, return-URL rules, block-first rules |
+| tarunjandra/agent-tools-mcp-hub | tool template, `validate_tools.py`, `postgres_query_runner/tool.py` | Each tool ships metadata, a README and one implementation, checked by a validator; SQL tool uses three layers: statement allow-list, read-only session, statement timeout, row cap with `has_more` | `mcp-servers` skill: read-only database tools |
+| UsefulSoftwareCo/executor | `packages/mcp/src/contracts/{execute,elicitation,interactions,tool-mode}.ts`, `implementation/suggestions.ts` | Errors carry a title and sentence for the person plus a separate instruction for the assistant; approvals are single-use, expire after 15 minutes and resume only the exact reviewed call; unknown tool names get nearest-name suggestions (edit distance); slow app discovery times out without blocking other apps | `mcp-servers` skill: all four |
+| mcp-use/mcp-use (inspector package) | `inspector/src/server/{rate-limit,proxy/resource-challenges}.ts`, `middleware.ts` | Caller key is the last forwarded-for entry (the proxy's own view), plus a process-wide ceiling, `Retry-After` on 429; auth challenges are never taken from the browser | `server-and-api` skill: rate-limit key rule |
+| oomol-lab/open-connector (read only, no standard licence) | `src/server/api/{cache-policy,policy-snapshot}.ts`, `providers/shopify/bulk.ts`; layout of ~100 provider folders | Private and runtime responses are `no-store`, shared static ones cached long, `Vary` on sign-in; one policy read per request; large downloads stored as files with a per-call time limit and the body closed on failure | `files-and-background-work` skill (idea only, no code copied) |
+| mcp-use inspector React client | `elicitation/shared/{schemaHelpers,useElicitationForm}.ts`, `utils/samplingProtocol.ts` | Forms built from a tool's input schema: defaults by type, enum choices with titles, required check, URL mode for sign-in | `mcp-servers` skill |
+| github-mcp-server, fastmcp, nango, supabase-mcp | earlier passes (12 and 14 December) | see earlier files | see earlier files |
+
+Still not read: the other ~95 provider folders and the rest of the inspector client (chat, tools tab, layout). Not verified: no real MCP server or connector was run in this pass; the changes are guidance given to the builder and are checked by the existing skill tests only.
+
+
+## Addendum (2026-12-15, evening)
+
+Read, mcp-use inspector client (MIT): `chat/chat-auth-retry.ts` (a half-finished chat turn is kept in session storage per server and session through a full-page sign-in redirect, 15-minute expiry, validated on read), `chat/McpReconnectBanner.tsx` (named reconnect action when credentials are rejected), `chat/ToolLimitWarningBanner.tsx` (warn when a server offers more tools than the model supports). Built: one lesson added to the `mcp-servers` skill. Also found live and fixed this day: step length limits that refused MCP builds, MCP servers planned for stdio (not checkable in the preview), note and plan-card fonts overridden by the answer's rules, preview frames without clipboard permission. Verified live: MCP notes-server build completed with 0 repairs, 5 files. Still unread: other ~95 open-connector provider folders; inspector tools tab, layout and chat message rendering.
+
+## Batch 6 source pass (2026-12-15)
+
+upstash/context7 (MIT) `packages/admin-mcp/src/{confirm,batch}.ts`: a destructive-action `confirm` argument does not stop strong models (their own evaluation), so the user is asked through a form that makes them type the exact target, with a plain refusal when the client cannot show one; stateless servers avoid questions answered by a different instance; a batch holding a request and its own cancellation hangs, so such pairs are removed. Built: one more lesson in the `mcp-servers` skill. Read the file lists of joshrotenberg/skillet (Apache-2.0: bm25, suggest, resolve, annotations) and maxgfr/codeindex (MIT: ast, bm25, cache); their code is not read yet, nothing built from them.

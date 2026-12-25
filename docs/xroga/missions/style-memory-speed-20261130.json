@@ -1,0 +1,152 @@
+{
+  "version": "1.0",
+  "missionId": "STYLE-MEMORY-SPEED-20261130",
+  "baseSha": "be3eda478fe3294ba82b9d4ac6f9131e62737843",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "A reader's lasting wish for how answers look is kept for new chats, and charts, figures, cards and tabs start writing without private reasoning. Web, TypeScript, React, Python and SQL code in an answer has a Run button that runs it in an isolated frame. A drawn block named on its first line is drawn instead of shown as code. Search results and earlier turns that look like credentials are left out instead of failing the answer, and a late icon mark is never shown as text. Loosely written calculators, charts, tables, tags and icon marks are drawn or removed rather than shown raw, named items show blue points, and a refused credential-like message says what to change. Periods read as badges, share charts show percentages, unusable content is shown rather than dropped, and plain words or placeholders after Bearer are no longer treated as credentials. Badges and charts are offered for any subject, chosen by what the answer needs.",
+  "changedFiles": [
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/safeContext.test.ts",
+    "backend/src/ai/safeContext.ts",
+    "backend/src/ai/standingLook.test.ts",
+    "backend/src/ai/standingLook.ts",
+    "backend/src/ai/universal/answerThinking.test.ts",
+    "backend/src/ai/universal/runtimeFailure.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/security/egress/bearerWords.test.ts",
+    "backend/src/security/egress/dataClassification.ts",
+    "docs/xroga/missions/style-memory-speed-20261130.json",
+    "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
+    "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
+    "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+    "frontend/src/lib/answerAccent.test.ts",
+    "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/answerMarks.ts",
+    "frontend/src/lib/badgesAndShares.test.ts",
+    "frontend/src/lib/everyBlockDraws.test.ts",
+    "frontend/src/lib/formatAiMarkdown.tsx",
+    "frontend/src/lib/neverRaw.test.ts",
+    "frontend/src/lib/repairAnswer.ts",
+    "frontend/src/lib/runPreview.test.ts",
+    "frontend/src/lib/runPreview.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": true,
+      "description": "One presentation preference key is written to the verified user's own account details. It is never used for authorization."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": true,
+      "description": "Search evidence has key-like parts masked, and the Bearer pattern is narrower, approved by the owner, so ordinary questions about bearer tokens are no longer refused."
+    },
+    "egress": {
+      "changed": true,
+      "description": "The existing account service is read once per typed answer; no new destination. A preview the reader chooses to run may load only images, styles, fonts and media from the web; it allows no requests or outside scripts. Running Python, TypeScript, React or SQL loads its open runtime from a pinned folder on cdn.jsdelivr.net into that isolated frame; no reader data is sent to it. The credential text pattern no longer matches a plain word or placeholder after Bearer; other credential formats and held server credentials are still refused."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Fewer answers use private reasoning, which lowers token use. No new paid service."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/standingLook.test.ts backend/src/ai/universal/answerThinking.test.ts",
+      "scope": "Marker removal, safe saving, failure handling and reasoning selection.",
+      "negative": true,
+      "reference": "backend/src/ai/standingLook.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/runPreview.test.ts",
+      "scope": "Preview isolation and where Run is offered.",
+      "negative": true,
+      "reference": "frontend/src/lib/runPreview.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/safeContext.test.ts",
+      "scope": "Credential-looking evidence is removed and the egress check still applies.",
+      "negative": true,
+      "reference": "backend/src/ai/safeContext.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/neverRaw.test.ts",
+      "scope": "No raw notation, tolerant calculators and point markers.",
+      "negative": true,
+      "reference": "frontend/src/lib/neverRaw.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/security/egress/bearerWords.test.ts frontend/src/lib/badgesAndShares.test.ts",
+      "scope": "Credential pattern both ways, badges and shares.",
+      "negative": true,
+      "reference": "backend/src/security/egress/bearerWords.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "Whether the model marks a lasting wish correctly, and draws visuals well without reasoning, is verified only on live questions.",
+    "Planning time before an answer is unchanged.",
+    "Compiled languages such as Java, C, C++, Rust, Go and Kotlin, and code needing other packages or a server, cannot be run.",
+    "A real credential of twenty letters or fewer with no other characters after Bearer would no longer be caught by the text pattern; held server credentials are still compared directly."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/standingLook.test.ts",
+    "frontend/src/lib/runPreview.test.ts",
+    "backend/src/ai/safeContext.test.ts",
+    "frontend/src/lib/neverRaw.test.ts",
+    "backend/src/security/egress/bearerWords.test.ts",
+    "frontend/src/lib/badgesAndShares.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

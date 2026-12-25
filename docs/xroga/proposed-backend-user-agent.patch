@@ -1,0 +1,27 @@
+From 53868ea190763334b82bf6c1391440ba126262dd Mon Sep 17 00:00:00 2001
+From: Smoky <officialsmokychain@gmail.com>
+Date: Thu, 3 Dec 2026 15:22:13 +0500
+Subject: [PATCH] fix(egress): bounded public GET sends a plain User-Agent so
+ GitHub and Wikipedia stop answering 403
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ backend/src/security/boundedPublicGet.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/backend/src/security/boundedPublicGet.ts b/backend/src/security/boundedPublicGet.ts
+index 558b50fc7..4287262a4 100644
+--- a/backend/src/security/boundedPublicGet.ts
++++ b/backend/src/security/boundedPublicGet.ts
+@@ -93,7 +93,7 @@ const transport: PublicGetTransport = {
+   resolve: (hostname) => lookup(hostname, { all: true, verbatim: true }),
+   open: (url, pinnedLookup, signal) => new Promise((resolve, reject) => {
+     const req = request(url, { method: 'GET', agent: false, lookup: pinnedLookup, signal,
+-      headers: { Accept: '*/*', 'Accept-Encoding': 'identity' } }, resolve);
++      headers: { Accept: '*/*', 'Accept-Encoding': 'identity', 'User-Agent': 'XrogaBrowserOperator/1.0 (+https://xroga.com)' } }, resolve);
+     req.on('error', reject);
+     req.end();
+   }),
+-- 
+2.54.0.windows.1
+

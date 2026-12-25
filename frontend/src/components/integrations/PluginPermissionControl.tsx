@@ -25,7 +25,7 @@ const PERMISSION_OPTIONS: Array<{
     id: 'always_ask',
     label: 'Always ask',
     description:
-      'Ask before every change. Read-only requests can still run when you explicitly ask.',
+      'Ask before every change, and before reading your data.',
   },
   {
     id: 'read_only',
@@ -43,7 +43,14 @@ const PERMISSION_OPTIONS: Array<{
     id: 'full_access',
     label: 'Full access',
     description:
-      'Your app permissions remain unchanged. Consequential actions still need exact Xroga approval. Provider and platform safeguards still apply.',
+      'Reads, creating and editing run without asking. Deleting, paying, sending or publishing to others and access changes still need exact Xroga approval. Provider and platform safeguards still apply.',
+    highTrust: true,
+  },
+  {
+    id: 'no_ask',
+    label: 'Never ask',
+    description:
+      'Everything runs without asking, including deleting, sending and publishing. Payments still ask.',
     highTrust: true,
   },
 ];
@@ -60,11 +67,11 @@ export function PluginPermissionControl({
   pluginName?: string;
 }) {
   const [permissionMode, setPermissionMode] =
-    useState<XrogaPluginPermissionMode>('low_risk');
+    useState<XrogaPluginPermissionMode>('full_access');
   const [permissionLoading, setPermissionLoading] = useState(true);
   const [permissionSaving, setPermissionSaving] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -126,12 +133,14 @@ export function PluginPermissionControl({
     }
   }
 
-  const selected =
-    PERMISSION_OPTIONS.find((option) => option.id === permissionMode) ??
-    PERMISSION_OPTIONS[2]!;
+  // Until the saved policy arrives, show no mode: a default "Full access" badge misread the real setting (seen live).
+  const selected = permissionLoading
+    ? { id: permissionMode, label: 'Loading…', description: 'Loading this app\u2019s permission setting.', highTrust: false }
+    : PERMISSION_OPTIONS.find((option) => option.id === permissionMode) ??
+      PERMISSION_OPTIONS[2]!;
 
   const menu = menuOpen ? (
-    <div
+    <span
       role="menu"
       aria-label={toolkit ? `${pluginName || 'Plugin'} permission` : 'Default Plugin permission'}
       className="xv-plugin-permission-menu absolute right-0 z-[80] mt-2 w-[min(300px,calc(100vw-24px))] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-1 shadow-[0_16px_38px_rgba(0,0,0,0.18)]"
@@ -178,12 +187,12 @@ export function PluginPermissionControl({
           ) : null}
         </button>
       ))}
-    </div>
+    </span>
   ) : null;
 
   if (buttonOnly) {
     return (
-      <div className="relative inline-flex" ref={menuRef}>
+      <span className="relative inline-flex" ref={(element) => { menuRef.current = element; }}>
         <button
           type="button"
           disabled={permissionLoading || permissionSaving}
@@ -216,12 +225,12 @@ export function PluginPermissionControl({
           <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
         {menu}
-      </div>
+      </span>
     );
   }
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div className="relative" ref={(element) => { menuRef.current = element; }}>
       <div
         className={
           compact
@@ -277,8 +286,8 @@ export function PluginPermissionControl({
       {!compact ? (
         <p className="mt-2 text-[10px] leading-4 text-[var(--text-muted)]">
           {toolkit
-            ? `This setting applies to ${pluginName || 'this Plugin'}. Full access never grants unlimited or unscoped changes. Exact action approval, provider authorization and platform safeguards still apply.`
-            : 'Full access never grants unlimited or unscoped changes. Exact action approval, provider OAuth scopes, account permissions and platform safeguards still apply.'}
+            ? `This setting applies to ${pluginName || 'this Plugin'}. Full access never grants unlimited or unscoped changes. Provider authorization and platform safeguards still apply.`
+            : 'Full access never grants unlimited or unscoped changes. Provider OAuth scopes, account permissions and platform safeguards still apply.'}
         </p>
       ) : null}
     </div>

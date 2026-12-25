@@ -16,7 +16,12 @@ import { challengeNote, detectChallenge } from './challenge';
 
 export const MAX_JOBS = 100;
 export const MAX_FOLLOW = 100;
-const PAGE_TIMEOUT_MS = 20_000;
+/** One page's whole read, a site's own "checking your browser" wait included. */
+const PAGE_TIMEOUT_MS = 35_000;
+/** How long a site's automatic check ("Just a moment...") is given to finish by itself before the page is reported as checked. */
+const CHECK_CLEARS_MS = 15_000;
+/** A page with less text than this was usually still being built by its scripts: it is read once more after a short wait. */
+const THIN_PAGE = 200;
 /**
  * Pages loading in background tabs at the same moment. Chrome loads and renders only so many background tabs at once; opening dozens
  * together left most of them on about:blank and the rest "empty". More pages than this wait their turn in a queue, so every tab that is
@@ -230,12 +235,12 @@ async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): P
   const timer = setTimeout(stop, PAGE_TIMEOUT_MS);
   let tabId: number | undefined;
   try {
-    const opened = await deps.layer.call('tabs', { action: 'open', url }, controller.signal);
+    const opened = await deps.layer.call('tabs', { action: 'open', url, reader: true }, controller.signal);
     tabId = (opened.data as { opened?: number } | undefined)?.opened;
     if (!opened.ok || tabId === undefined) return { ok: false, text: `could not open the page: ${opened.text.split('\n')[0] || 'refused'}` };
     let page = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal);
     // A page that rendered nothing yet (a script-built page in a background tab) is read once more after a short wait.
-    if (page.ok && page.text.includes('<<<page-content') && pageBody(page.text).length < 20 && !controller.signal.aborted) {
+    if (page.ok && page.text.includes('<<<page-content') && pageBody(page.text).length < THIN_PAGE && !controller.signal.aborted) {
       await new Promise(resolve => setTimeout(resolve, 2_500));
       const again = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal).catch(() => undefined);
       if (again?.ok && pageBody(again.text).length > pageBody(page.text).length) page = again;
@@ -244,7 +249,17 @@ async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): P
     // The browser's own error page is not the site's content: say the site was not reached.
     if (/^<<<page-content \S+ site=chromewebdata>>>/m.test(page.text)) return { ok: false, text: `could not reach the site: ${url} did not load in the browser` };
     // A page that is a bot check or a refusal is reported as one, not as content.
-    const challenge = detectChallenge({ title: /«([^»]{0,120})»/.exec(page.text)?.[1], text: pageBody(page.text) });
+    const checked = (p: typeof page) => detectChallenge({ title: /«([^»]{0,120})»/.exec(p.text)?.[1], text: pageBody(p.text) });
+    let challenge = checked(page);
+    // A site's automatic check ("Just a moment...", "Checking your browser") clears by itself in a real browser after a few seconds, as it does for a
+    // person: the page is given that time and read again. A check that wants a person (a captcha) is never answered here.
+    for (const until = Date.now() + CHECK_CLEARS_MS; challenge?.kind === 'wait' && Date.now() < until && !controller.signal.aborted; ) {
+      await new Promise(resolve => setTimeout(resolve, 2_000));
+      const again = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal).catch(() => undefined);
+      if (!again?.ok) break;
+      page = again;
+      challenge = checked(page);
+    }
     if (challenge) return { ok: false, text: `${challengeNote(challenge)} (${url})` };
     // The page's own contact data: mailto links and protected addresses that the visible text does not spell out.
     const data = await deps.layer.call('read', { tabId, format: 'data', maxChars: 4_000 }, controller.signal).catch(() => undefined);

@@ -1,0 +1,111 @@
+{
+  "version": "1.0",
+  "missionId": "GALLERY-LEAD-20261130",
+  "baseSha": "a314cf4f69526fa49bc88a13bd46c4548eaeb82c",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "A photo gallery leads with the subject itself with captions matching what is named, and answers end with what was asked instead of an unrequested advice section. Every flow is drawn as connected nodes that show the logos of the apps they name and that the reader can drag.",
+  "changedFiles": [
+    "backend/src/ai/buildOutputRoom.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "docs/xroga/missions/gallery-lead-20261130.json",
+    "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
+    "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx",
+    "frontend/src/components/terminal/SourceLogo.tsx",
+    "frontend/src/lib/appLogos.ts",
+    "frontend/src/lib/flowLinks.ts",
+    "frontend/src/lib/flowSteps.test.ts",
+    "frontend/src/lib/flowSteps.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credential changes."
+    },
+    "egress": {
+      "changed": true,
+      "description": "The existing bounded site-icon route is now also asked for app logos named in flows. Only short two-part public domains (labels up to 30 characters) are used; longer or deeper addresses are ignored. No new server destination type."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No paid calls change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/buildOutputRoom.test.ts",
+      "scope": "The instructions keep the gallery lead and ending rules.",
+      "negative": true,
+      "reference": "backend/src/ai/buildOutputRoom.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/flowSteps.test.ts",
+      "scope": "App domains, refused long or deep addresses, and connection paths.",
+      "negative": true,
+      "reference": "frontend/src/lib/flowSteps.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "Instruction changes; model behaviour is verified only on live questions after release.",
+    "A photo source may return a drawing or a related variant of the named thing."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/buildOutputRoom.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

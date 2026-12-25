@@ -1,0 +1,103 @@
+{
+  "version": "1.0",
+  "missionId": "PANEL-POLISH-20261201",
+  "baseSha": "c006ed99bf2193a12235d5b880987814b412f829",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "No raw colour marks in text; a product page cover photo comes first; item searches include the reader city; the arrow stays beside the site name.",
+  "changedFiles": [
+    "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/readerContext.test.ts",
+    "backend/src/ai/readerContext.ts",
+    "docs/xroga/missions/panel-polish-20261201.json",
+    "frontend/src/lib/everyBlockDraws.test.ts",
+    "frontend/src/lib/repairAnswer.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Item searches to the existing provider add the city named by the reader browser time zone, validated against real time zones."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/readerContext.test.ts frontend/src/lib/everyBlockDraws.test.ts",
+      "scope": "City validation and mark handling.",
+      "negative": true,
+      "reference": "backend/src/ai/readerContext.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "A city in the search favours but does not guarantee local sellers.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/readerContext.test.ts",
+    "frontend/src/lib/everyBlockDraws.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

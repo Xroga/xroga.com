@@ -184,13 +184,13 @@ export const CanvasArgsSchema = z.strictObject({
   action: z.enum(['click', 'double_click', 'right_click', 'hover', 'drag', 'move', 'field', 'scan', 'map', 'path', 'zoom', 'pan', 'type', 'key']),
   at: placeOnPage.optional().describe('[x, y] fractions of the screenshot'),
   to: placeOnPage.optional().describe('drag end'),
-  px: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('instead of at: [x, y] in PIXELS of the last screenshot (its size is in the screenshot line, for example 1179×832): read the spot straight off the picture, no fractions to compute'),
+  px: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('instead of at: [x, y] in PIXELS of the last screenshot (size in its screenshot line, e.g. 1179×832), read straight off the picture'),
   from: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('same as px: where a drag starts'),
   step: z.number().int().min(12).max(200).optional().describe('scan: pixels between hover points along the strip, default 30'),
   toPx: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('drag end in pixels of the last screenshot'),
   mark: z.number().int().min(1).max(200).optional().describe('instead of at: the number of a mark in the last screenshot taken with marks true'),
   toMark: z.number().int().min(1).max(200).optional().describe('drag end as a mark number'),
-  color: z.string().min(3).max(20).optional().describe('instead of at: a colour chip of the palette by its colour (a hex like #ff0000 or a plain name like red); the chip is found by colour so a changed numbering never lands on the wrong one'),
+  color: z.string().min(3).max(20).optional().describe('instead of at: a palette chip by its colour (hex like #ff0000 or a name like red), found by colour, not by number'),
   label: z.string().min(1).max(80).optional().describe('instead of at: a text the canvas painted, exactly as a screenshot lists it (the label of a menu, a tool, a button)'),
   text: z.string().max(4000).optional().describe('type: text for a field the canvas paints'),
   key: z.string().max(40).optional().describe('key: Enter, Tab, Escape, Backspace, Control+A, F6'),
@@ -208,7 +208,7 @@ export const ScrollArgsSchema = z.strictObject({
   ...actionCommon,
   target: TargetSchema.optional().describe('The container to scroll; default: the page'),
   to: z.union([z.enum(['top', 'bottom']), TargetSchema]).optional(),
-  by: z.strictObject({ pages: z.number().optional(), px: z.number().optional() }).optional(),
+  by: z.strictObject({ pages: z.number().optional(), px: z.number().optional(), x: z.number().optional() }).optional(),
   untilEnd: z.boolean().optional().describe('with to bottom: repeat while the page loads more'),
   maxRounds: z.number().int().min(1).max(100).optional().describe('untilEnd: round limit, default 30'),
 });
@@ -255,6 +255,7 @@ export const WebSearchArgsSchema = z.strictObject({
   query: z.string().trim().min(2).max(300).describe('Words to search for'),
   engine: z.enum(['duckduckgo', 'bing', 'google']).optional().describe('Default duckduckgo; try another if one asks for a human check'),
   limit: z.number().int().min(1).max(30).optional().describe('Results to return, default 10'),
+  more: z.array(z.string().trim().min(2).max(300)).optional(),
 });
 
 export const FormModelArgsSchema = z.strictObject({
@@ -305,6 +306,8 @@ export const TabsArgsSchema = z.strictObject({
   action: z.enum(['list', 'open', 'select', 'close', 'adopt']),
   url: z.string().optional(),
   tabId: z.number().int().optional(),
+  /** open: a background tab that is only read (the delegate's readers). Nothing is added to its page, so the site sees the browser exactly as a person's. */
+  reader: z.boolean().optional(),
 });
 
 export const HandleDialogArgsSchema = z.strictObject({

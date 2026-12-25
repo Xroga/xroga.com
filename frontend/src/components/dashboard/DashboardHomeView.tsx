@@ -108,8 +108,8 @@ export function DashboardHomeView() {
         </header>
         <div className="grid gap-4 md:grid-cols-3">
           <WidgetCard title="Workspace" icon={ActivityIcon}>
-            <p className="text-sm text-[var(--muted)]">Try a few free guest chats, explore ideas, and see how Xroga works.</p>
-            <Link href="/workspace" className="inline-flex text-xs font-semibold text-[var(--accent)] hover:underline">Start a guest chat</Link>
+            <p className="text-sm text-[var(--muted)]">Sign in to chat, build and publish with Xroga.</p>
+            <Link href="/workspace" className="inline-flex text-xs font-semibold text-[var(--accent)] hover:underline">Open Workspace</Link>
           </WidgetCard>
           <WidgetCard title="Projects" icon={BatteryChargingIcon}>
             <p className="text-sm text-[var(--muted)]">Browse the project area. Saving repositories and durable work requires an account.</p>

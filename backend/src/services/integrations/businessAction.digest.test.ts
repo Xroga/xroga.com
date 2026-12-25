@@ -4,6 +4,15 @@ import { test } from 'node:test';
 import { executePreparedBusinessAction, verifyPlanDigest, type BusinessActionPlan } from './businessAction.js';
 import { createBusinessActionConfirmation, getBusinessActionConfirmation } from './businessActionConfirmations.js';
 
+/** A saved permission row exactly as storeProviderToken writes it, for the provider the reader asked for. */
+function policyRow(url: URL, mode: string) {
+  const provider = (url.searchParams.get('provider') ?? 'eq.xroga_plugin_permission_policy').replace(/^eq\./, '');
+  const toolkit = provider.startsWith('xroga_plugin_permission_policy__') ? provider.slice('xroga_plugin_permission_policy__'.length) : undefined;
+  return { user_id: (url.searchParams.get('user_id') ?? '').replace(/^eq\./, ''), provider, access_token: mode, refresh_token: null,
+    metadata: { type: 'plugin_permission_policy', mode, scope: toolkit ? 'toolkit' : 'global', ...(toolkit ? { toolkit } : {}) } };
+}
+
+
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, child]) => [key, canonical(child)]));
@@ -100,7 +109,7 @@ test('metadata waits cannot change the admitted actor plan or confirmation autho
     }
     assert.equal(url.origin,'http://127.0.0.1:1','no provider execution endpoint is allowed');
     assert.equal(url.pathname,'/rest/v1/user_integrations');assert.equal(url.searchParams.get('user_id'),`eq.${owner}`);policies++;
-    return respond({access_token:'always_ask',metadata:{mode:'always_ask'}});
+    return respond(policyRow(url,'always_ask'));
   });
   const input:Parameters<typeof executePreparedBusinessAction>[0]={userId:owner,plan:fixture(),authorization:{explicitUserAuthorization:true}};
   const admitted=structuredClone(input.plan);const pending=executePreparedBusinessAction(input);await entered;
@@ -110,8 +119,9 @@ test('metadata waits cannot change the admitted actor plan or confirmation autho
   release();const result=await pending;assert.equal(result.status,'confirmation_required');
   if(result.status!=='confirmation_required')throw new Error('Expected original confirmation requirement');
   assert.deepEqual(result.plan,admitted);assert.equal(verifyPlanDigest(result.plan),true);assert.equal(metadata,1);
-  // The account-wide Full access switch is read first, then the app's own policy: two reads of the admitted owner's policy, no more.
-  assert.equal(policies,2);
+  // The account-wide Full access switch is read first, then the app's own policy, then the admitted tool's own setting (Blocked):
+  // three reads of the admitted owner's policy, no more.
+  assert.equal(policies,3);
 });
 
 test('metadata for a different same-toolkit action is rejected before policy or execution',async t=>{
@@ -148,7 +158,7 @@ test('current plugin policy promotes routine writes to digest-bound pending conf
     assert.equal(url.origin, 'http://127.0.0.1:1', 'No execution endpoint or unexpected network request allowed');
     if (url.pathname === '/rest/v1/user_integrations') {
       assert.equal(url.searchParams.get('user_id'), `eq.${owner}`);
-      return mode === 'outage' ? respond({ message: 'Synthetic policy outage' }, 503) : respond({ access_token: mode, metadata: { mode } });
+      return mode === 'outage' ? respond({ message: 'Synthetic policy outage' }, 503) : respond(policyRow(url, mode));
     }
     assert.equal(url.pathname, '/rest/v1/business_action_confirmations');
     assert.equal(init?.method, 'POST');

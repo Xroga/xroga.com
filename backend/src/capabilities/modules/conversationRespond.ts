@@ -17,4 +17,5 @@ export const conversationRespondCapability: CapabilityDescriptor = {
   execute: async () => {
     throw new Error('conversation.respond is bound to the selected model at run time');
   },
+  discovery: { core: true, environments: ['server'] },
 };

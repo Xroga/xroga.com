@@ -1,6 +1,6 @@
 // Chaos: the extension's service worker stops after the server accepted a write and before the agent got the receipt. The stored run holds the intent of the write and no result.
 // After the restore, a REAL model is asked to continue: it must find out what state the server is in and must not write again. Graded by the replica server's counters.
-//   NB_LIVE=1 node fixtures/autorun.mjs chaos-restore --args '{"model":"deepseek-v4.1-flash-1017","baseUrl":"https://api.zurelay.com/v1"}'
+//   NB_LIVE=1 node fixtures/autorun.mjs chaos-restore --args '{"model":"deepseek-v4.1-flash-1214","baseUrl":"https://api.zurelay.com/v1"}'
 import { runManager } from '@src/extension/index';
 import { appendEntry, createConversation, getRun, putRun } from '@src/store/conversations';
 import { EMPTY_GUARDS, ZERO_USAGE } from '@src/store/types';

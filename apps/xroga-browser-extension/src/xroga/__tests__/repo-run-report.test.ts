@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 let reply: unknown;
-vi.mock('../bridge', () => ({ workspaceRequest: vi.fn(async () => reply) }));
+vi.mock('../bridge', () => ({
+  contentApi: async () => undefined, workspaceRequest: vi.fn(async () => reply) }));
 
 import { runRepositoryTool } from '../plugins';
 

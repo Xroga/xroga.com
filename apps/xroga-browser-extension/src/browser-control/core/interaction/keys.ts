@@ -20,13 +20,31 @@ export function onMac(): boolean {
 /** The shortcut modifier under the names other tools use: Mod, ControlOrMeta, CmdOrCtrl, CommandOrControl. It is Meta on a Mac and Control elsewhere. */
 const SHORTCUT = /^(?:mod|controlormeta|cmdorctrl|commandorcontrol|ctrlorcmd|controlorcommand)$/i;
 
+/**
+ * The names people and models write for keys, as the browser names them: "Control+Left" is ArrowLeft with Control, "Ctrl" is Control, "Esc" is Escape.
+ * A live run refused "Control+Left" as an unknown key (2026-12-22, Google Sheets); a name that means one key is never a reason to fail.
+ */
+const KEY_ALIASES: Record<string, string> = {
+  left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight', arrowup: 'ArrowUp', arrowdown: 'ArrowDown',
+  ctrl: 'Control', control: 'Control', cmd: 'Meta', command: 'Meta', meta: 'Meta', win: 'Meta', windows: 'Meta', super: 'Meta', option: 'Alt', opt: 'Alt', alt: 'Alt', shift: 'Shift',
+  esc: 'Escape', escape: 'Escape', del: 'Delete', delete: 'Delete', ins: 'Insert', insert: 'Insert', return: 'Enter', enter: 'Enter', tab: 'Tab', backspace: 'Backspace', bksp: 'Backspace',
+  pgup: 'PageUp', pageup: 'PageUp', pgdn: 'PageDown', pgdown: 'PageDown', pagedown: 'PageDown', home: 'Home', end: 'End', space: ' ', spacebar: ' ',
+};
+export function keyName(part: string): string {
+  if (part === ' ') return ' ';
+  const alias = KEY_ALIASES[part.toLowerCase()];
+  if (alias) return alias;
+  if (/^f([1-9]|1[0-2])$/i.test(part)) return part.toUpperCase();
+  return part;
+}
+
 /** A chord split as the page port presses it: parts trimmed, empty parts dropped, the last part is the key. A shortcut modifier name is turned into what this computer uses. */
 export function splitChord(keys: string, mac: boolean = onMac()): { modifiers: string[]; key: string } {
   const parts = keys
     .split('+')
     .map(p => p.trim())
     .filter(Boolean)
-    .map(p => (SHORTCUT.test(p) ? (mac ? 'Meta' : 'Control') : p));
+    .map(p => (SHORTCUT.test(p) ? (mac ? 'Meta' : 'Control') : keyName(p)));
   const key = parts.pop() ?? '';
   return { modifiers: parts, key };
 }

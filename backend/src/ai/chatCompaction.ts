@@ -1,0 +1,40 @@
+export interface HistoryTurn { role: 'user' | 'assistant'; content: string }
+
+const RECENT_BUDGET = 30_000;
+const START_TURNS = 2;
+const START_CHARS = 1_500;
+const DIGEST_LINE = 180;
+const DIGEST_BUDGET = 6_000;
+
+/**
+ * A chat can run for as long as the person likes. The newest turns always go to the model word for word, up to a size
+ * budget; what is older is folded into one short note that keeps how the chat began and one line per older turn, so
+ * nothing from the start is forgotten and the request never grows without bound. No model call: this is deterministic.
+ */
+export function condenseHistory(history: readonly HistoryTurn[], recentBudget = RECENT_BUDGET): HistoryTurn[] {
+  const turns = history.filter(turn => turn.content.trim());
+  let used = 0;
+  let from = turns.length;
+  while (from > 0) {
+    const size = turns[from - 1]!.content.length;
+    if (used + size > recentBudget && turns.length - from >= 2) break;
+    used += size;
+    from -= 1;
+  }
+  // Never start the verbatim part on an answer without its question.
+  if (from > 0 && from < turns.length && turns[from]!.role === 'assistant') from -= 1;
+  if (from <= 0) return turns.map(turn => ({ ...turn }));
+
+  const older = turns.slice(0, from);
+  const start = older.slice(0, START_TURNS).map(turn => `${turn.role === 'user' ? 'Person' : 'You'}: ${turn.content.slice(0, START_CHARS)}`);
+  const middle = older.slice(START_TURNS).map(turn => `- ${turn.role === 'user' ? 'Person' : 'You'}: ${turn.content.replace(/\s+/g, ' ').slice(0, DIGEST_LINE)}`);
+  let digest = middle.join('\n');
+  if (digest.length > DIGEST_BUDGET) digest = `${digest.slice(0, DIGEST_BUDGET / 2)}\n…\n${digest.slice(-DIGEST_BUDGET / 2)}`;
+  const note = [
+    'Earlier in this same chat, folded to keep the conversation short. It is this chat only, never another one.',
+    start.length ? `How it began:\n${start.join('\n')}` : '',
+    digest ? `What followed, one line each:\n${digest}` : '',
+    'The recent turns follow in full. If the person points back to something earlier, use this note.',
+  ].filter(Boolean).join('\n\n');
+  return [{ role: 'user', content: note }, { role: 'assistant', content: 'Understood. I have the whole chat in mind.' }, ...turns.slice(from).map(turn => ({ ...turn }))];
+}

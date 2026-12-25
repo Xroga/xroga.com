@@ -1,0 +1,111 @@
+{
+  "version": "1.0",
+  "missionId": "ANSWER-LANGUAGE-20261201",
+  "baseSha": "1f13cca0f1891ea80596634292f85606c2e944d1",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Saved answers with Workspace marks are never drawn raw, a language the reader asks for is used, and the build plan names each step once and is shown whole.",
+  "changedFiles": [
+    "backend/src/ai/answerMoment.test.ts",
+    "backend/src/ai/answerMoment.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/requestedLanguage.test.ts",
+    "docs/xroga/missions/answer-language-20261201.json",
+    "frontend/src/components/activity/ProcessingSurface.tsx",
+    "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx",
+    "frontend/src/components/response-experience-v2/savedMarks.test.ts",
+    "frontend/src/lib/buildDefaultTodos.ts",
+    "frontend/src/lib/buildPlanLabels.test.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant change."
+    },
+    "approval": {
+      "changed": false,
+      "description": "The approval boundary is unchanged."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress change."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/requestedLanguage.test.ts",
+      "scope": "Requested language.",
+      "negative": true,
+      "reference": "backend/src/ai/requestedLanguage.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/components/response-experience-v2/savedMarks.test.ts",
+      "scope": "No raw marks.",
+      "negative": true,
+      "reference": "frontend/src/components/response-experience-v2/savedMarks.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "A requested language is recognised for named languages and common phrasings.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/requestedLanguage.test.ts",
+    "frontend/src/components/response-experience-v2/savedMarks.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

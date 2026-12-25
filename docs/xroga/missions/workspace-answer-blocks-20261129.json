@@ -1,0 +1,202 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-ANSWER-BLOCKS-20261129",
+  "baseSha": "204f3777f420495705526c1b176d6f4f8b7e0325",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "One shared set of drawn answer blocks (figures, bars, cards, timelines, branching flows, pictures and places) for written and visual answers, the model instructions that use them, the browser language and time zone as a bounded hint, and pictures taken from the pages a search returned. Answers use a clean reading face, coloured Lucide icons chosen by meaning, connected flow nodes, roomy tables and shorter writing without repetition. Charts and picture cards are drawn from written figures and offered pictures. No topic, keyword or number pattern forces a layout; answers adapt to the reader. Answers read as one calm page without summary boxes or divider lines, with compact tables, cards and small icons. Sent messages can be edited and sent again.",
+  "changedFiles": [
+    "backend/src/ai/answerCoverage.test.ts",
+    "backend/src/ai/answerCoverage.ts",
+    "backend/src/ai/answerPictures.test.ts",
+    "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/black-hole/webIntelligence.ts",
+    "backend/src/ai/nativeOpenUi.test.ts",
+    "backend/src/ai/nativeOpenUi.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/nativeOpenUiWorkspace.ts",
+    "backend/src/ai/parallelApproval.ts",
+    "backend/src/ai/parallelSearchMerge.test.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/presentationRelevance.test.ts",
+    "backend/src/ai/prompts.ts",
+    "backend/src/ai/readerContext.test.ts",
+    "backend/src/ai/readerContext.ts",
+    "backend/src/ai/researchAnswer.ts",
+    "backend/src/ai/researchSearchProvider.ts",
+    "backend/src/ai/universal/goalContract.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.test.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/routes/phase1.ts",
+    "backend/src/routes/phase1ChatProgress.ts",
+    "backend/src/security/boundedPublicGet.ts",
+    "docs/xroga/batch-1/phases/PHASE-2-CLOSURE-LEDGER.json",
+    "docs/xroga/batch-1/phases/PHASE-2-REVIEW-DECISIONS.json",
+    "docs/xroga/blockers.md",
+    "docs/xroga/current-state.json",
+    "docs/xroga/current-state.md",
+    "docs/xroga/dependency-inventory.json",
+    "docs/xroga/deployment-topology.md",
+    "docs/xroga/evidence/command-010/CURRENT-PROOF-METADATA-CONTINUATION-20261028.json",
+    "docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json",
+    "docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json",
+    "docs/xroga/missions/workspace-answer-blocks-20261129.json",
+    "docs/xroga/requirements-ledger.json",
+    "docs/xroga/requirements-ledger.md",
+    "docs/xroga/research/source-manifest.json",
+    "docs/xroga/research/source-reconciliation.md",
+    "docs/xroga/runtime-contract.md",
+    "docs/xroga/secret-inventory.md",
+    "docs/xroga/security/caller-reviews.json",
+    "docs/xroga/security/credential-usage-audit.json",
+    "docs/xroga/security/egress-caller-reviews.json",
+    "docs/xroga/security/egress-callers.json",
+    "docs/xroga/security/privileged-callers.json",
+    "frontend/src/components/activity/ActivityTimeline.tsx",
+    "frontend/src/components/native-openui/surface.css",
+    "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
+    "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
+    "frontend/src/components/native-openui/upstream/components/answer-icon.tsx",
+    "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+    "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx",
+    "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx",
+    "frontend/src/components/terminal/ReasoningAndFollowUps.tsx",
+    "frontend/src/components/terminal/SharedAnswerDownloads.tsx",
+    "frontend/src/components/terminal/SortableAnswerTable.test.ts",
+    "frontend/src/components/terminal/SortableAnswerTable.tsx",
+    "frontend/src/components/terminal/SwarmMessageLog.tsx",
+    "frontend/src/components/terminal/WorkspacePeopleControls.tsx",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/answerBlocks.test.ts",
+    "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/answerFormula.test.ts",
+    "frontend/src/lib/answerFormula.ts",
+    "frontend/src/lib/answerMarks.test.ts",
+    "frontend/src/lib/answerMarks.ts",
+    "frontend/src/lib/api.ts",
+    "frontend/src/lib/assistantCopy.ts",
+    "frontend/src/lib/flowSteps.test.ts",
+    "frontend/src/lib/flowSteps.ts",
+    "frontend/src/lib/formatAiMarkdown.tsx",
+    "frontend/src/lib/longDashes.test.ts",
+    "frontend/src/lib/longDashes.ts",
+    "frontend/src/lib/offeredPictures.test.ts",
+    "frontend/src/lib/offeredPictures.ts",
+    "frontend/src/lib/terminal/anyPrompt.test.ts",
+    "frontend/src/lib/terminal/liveLine.test.ts",
+    "frontend/src/lib/video/engine.ts",
+    "frontend/src/lib/video/limits.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One chat request path, tenant identity, usage reservation and settlement, approval boundaries"
+    ],
+    "extend": [
+      "Answer rendering, answer instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing code panel draws the new fenced blocks; the existing chat request carries two browser settings.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials changes."
+    },
+    "egress": {
+      "changed": true,
+      "description": "The server reads up to eight search result pages through the credential-free public fetcher. The reader's browser loads chosen pictures from their own sites without a referrer, which shows those sites the reader's network address. Place map links open Google Maps only when pressed. The language tag and time zone go to the existing model provider. The browser loads only picture addresses the server listed outside the answer text. A Workspace search may now send up to seven further planner queries to the same search provider, each under the same public-query checks and its own persisted egress decision. A places block shows an embedded Google Maps view of the chosen place (keyless embed, loaded lazily when it scrolls into view), which sends that place name and the reader's network address to Google. Answers made from public search may look up up to ten card titles or requested subjects on en.wikipedia.org to show that subject's own photo; page reads identify the product by a fixed User-Agent."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Search may be chosen for more requests (device fixes, places, products), at the existing price per search, and picture lists add instruction text under the same reservation and settlement. Each further search reserves and settles 750 micro-USD of the same user budget; at most eight searches per answer."
+    },
+    "billing": {
+      "changed": true,
+      "description": "Each further search is a separate canonical reservation and settlement."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/answerBlocks.test.ts frontend/src/lib/flowSteps.test.ts",
+      "scope": "Block parsing, including ranges, mixed scales and unfinished text that must stay as text.",
+      "negative": true,
+      "reference": "frontend/src/lib/answerBlocks.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/readerContext.test.ts",
+      "scope": "Only a well-formed language tag and a real time zone reach the instructions.",
+      "negative": true,
+      "reference": "backend/src/ai/readerContext.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/answerPictures.test.ts",
+      "scope": "Only described public https pictures are offered; typed or invented addresses and private targets are refused.",
+      "negative": true,
+      "reference": "backend/src/ai/answerPictures.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/answerMarks.test.ts",
+      "scope": "Icon marks render on screen only; copied and downloaded answers and code stay as written.",
+      "negative": true,
+      "reference": "frontend/src/lib/answerMarks.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/offeredPictures.test.ts",
+      "scope": "Picture addresses written into answer text are never loaded.",
+      "negative": true,
+      "reference": "frontend/src/lib/offeredPictures.test.ts"
+    }
+  ],
+  "rollout": "API and website together.",
+  "rollback": "Return API traffic to the previous revision and promote the previous website deployment. No data change.",
+  "knownGaps": [
+    "Model use of the new blocks and pictures is not verified on the live site.",
+    "Pictures are chosen from their page descriptions, not looked at; Xroga does not draw its own markings on them.",
+    "Pictures are not shown on shared pages or on another device, where the offered list is absent.",
+    "Multiple searches are tested for merging and query rules; the live parallel dispatch is checked only after release."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "frontend/src/lib/answerBlocks.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

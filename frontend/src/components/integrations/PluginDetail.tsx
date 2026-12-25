@@ -20,6 +20,7 @@ import toast from 'react-hot-toast';
 
 import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
 import { PluginPermissionControl } from '@/components/integrations/PluginPermissionControl';
+import { ToolPermissionsPanel } from '@/components/integrations/ToolPermissionsPanel';
 import { api } from '@/lib/api';
 import {
   canonicalPluginId,
@@ -39,6 +40,7 @@ import {
   clearOAuthResult,
   subscribeOAuthResults,
 } from '@/lib/oauthPopupResult';
+import { rememberReconnect } from '@/lib/pluginReconnect';
 import {
   xrogaConnect,
   type XrogaConnectCatalogToolkit,
@@ -766,6 +768,30 @@ export function PluginDetail({ pluginId }: { pluginId: string }) {
     }
   }
 
+  /** Sign in again to a connected app (for example with another account); the old connection is switched off afterwards. */
+  async function handleReconnect() {
+    if (connecting || definition.source === 'native' || noAuth) return;
+    const toolkitSlug = catalog?.slug || connectionToolkit?.toolkit;
+    if (!toolkitSlug) return;
+    setConnecting(true);
+    clearOAuthResult();
+    const popup = window.open('', 'xroga-connect-oauth', 'width=600,height=760,resizable=yes,scrollbars=yes');
+    try {
+      const result = await xrogaConnect.reconnect(toolkitSlug);
+      rememberReconnect(toolkitSlug, result.connectedAccountId);
+      if (popup) {
+        popup.location.href = result.redirectUrl;
+        popup.focus();
+      } else {
+        window.location.href = result.redirectUrl;
+      }
+    } catch (error) {
+      try { popup?.close(); } catch { /* Already closed. */ }
+      setConnecting(false);
+      toast.error(error instanceof Error ? error.message : `Could not reconnect ${definition.name}`);
+    }
+  }
+
   async function handleConnectComposio() {
     if (connectingComposio) return;
     setConnectingComposio(true);
@@ -983,6 +1009,17 @@ export function PluginDetail({ pluginId }: { pluginId: string }) {
               >
                 {connecting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
                 {noAuth ? 'Ready' : connected ? 'Connected' : 'Connect'}
+              </button>
+            ) : null}
+            {definition.source !== 'native' && connected && !noAuth ? (
+              <button
+                type="button"
+                onClick={() => void handleReconnect()}
+                disabled={connecting}
+                title="Sign in again, for example with a different account. The current connection is switched off once the new one works."
+                className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-[var(--border-subtle)] px-4 text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--border-strong)] disabled:opacity-60"
+              >
+                Reconnect
               </button>
             ) : null}
           </section>
@@ -1211,6 +1248,10 @@ export function PluginDetail({ pluginId }: { pluginId: string }) {
               </div>
             )}
           </section>
+
+          {tools.length && !loadingCapabilities ? (
+            <ToolPermissionsPanel toolkit={permissionToolkit} appName={definition.name} tools={tools} />
+          ) : null}
 
           {triggersTotal > 0 || triggers.length ? (
             <section>

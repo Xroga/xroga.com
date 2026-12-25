@@ -90,6 +90,8 @@ interface EvalArgs {
   /** Leave out the public sites (no network). */
   offline?: boolean;
   turnCap?: number;
+  /** Stop at turnCap instead of granting further segments as the product's server does. */
+  fixedTurns?: boolean;
   /** Minutes before a run is aborted (default 5; the 100-item bulk tasks need more). */
   runMinutes?: number;
   /**
@@ -235,6 +237,8 @@ async function runOne(
     : toolsForRun({ disabled: args.tools === 'short' ? SHORT_TOOLS_OFF : [], vision: profile.vision, pointAt: true, agentTools: args.batch === false ? [PLAN_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] : [PLAN_TOOL, BATCH_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] });
   const { tools, full } = args.deferTools === false ? { tools: all, full: undefined } : startingTools(all, task.task);
   const opportunitiesShown = new Set<string>();
+  const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
+  const opportunityAnswers = new Map<string, unknown>();
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), (args.runMinutes ?? 5) * 60_000);
   const timings = new RunTimings();
@@ -259,9 +263,9 @@ async function runOne(
       if (call.toolName === 'leads') return manageLeads(call.input);
       if (call.toolName === 'outreach') return manageOutreach(call.input);
       if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session), signal, fetchHtml });
-      if (call.toolName === 'find_businesses') return findBusinesses(call.input, { signal, wrap: text => session.wrap(text, { site: 'OpenStreetMap' }) });
+      if (call.toolName === 'find_businesses') return findBusinesses(call.input, { signal, kept: businessLists, wrap: text => session.wrap(text, { site: 'OpenStreetMap' }) });
       if (call.toolName === 'find_hiring') return findHiring(call.input, { signal, wrap: text => session.wrap(text, { site: 'public job boards' }) });
-      if (call.toolName === 'find_opportunities') return findOpportunities(call.input, { signal, shown: opportunitiesShown, wrap: text => session.wrap(text, { site: 'public posts and job boards' }) });
+      if (call.toolName === 'find_opportunities') return findOpportunities(call.input, { signal, shown: opportunitiesShown, kept: opportunityAnswers, wrap: text => session.wrap(text, { site: 'public posts and job boards' }) });
       if (call.toolName !== 'delegate') return { text: `${call.toolName} is not available in this test`, isError: true };
       const { jobs, problems } = parseJobs(call.input);
       return jobs.length ? runSubagents({ layer: layerPort(session), signal }, jobs, problems) : { text: problems.join(' '), isError: true };
@@ -271,6 +275,10 @@ async function runOne(
     // A run that never reports leaves these lines behind, so where it stopped is known.
     emit: e => { if (e.type === 'tool_execution_start') console.info('[eval-step]', task.id, Date.now() - stepsFrom, JSON.stringify(e.row).slice(0, 160)); },
     turnCap: args.turnCap ?? 25,
+    // As in the product, the end of a segment is not the end of the task: the server grants the next one (run-manager's extendTurns). The evaluation
+    // grants it too, so a task is measured as the person would see it; the run's minutes (runMinutes) still bound it. `turnCap` alone, with
+    // `fixedTurns`, keeps the old single-segment measurement for comparisons.
+    ...(args.fixedTurns ? {} : { extendTurns: async () => args.turnCap ?? 25 }),
     ...(adaptive ? { effort: adaptive } : {}),
     mode: () => mode,
   });

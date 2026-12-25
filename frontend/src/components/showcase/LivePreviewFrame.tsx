@@ -102,7 +102,7 @@ export function LivePreviewFrame({
       }}
     >
       {visible && scale > 0 && (
-        <iframe
+        <iframe allow="clipboard-write"
           src={src}
           title={title}
           loading="lazy"

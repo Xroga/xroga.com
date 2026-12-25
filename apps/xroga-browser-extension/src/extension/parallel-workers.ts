@@ -23,11 +23,9 @@ export function workersFor(activeRunLimit: number | undefined): number {
   if (!Number.isInteger(activeRunLimit) || (activeRunLimit as number) < 2) return MAX_ACTIVE_WORKERS;
   return Math.max(1, Math.min(MAX_ACTIVE_WORKERS_CEILING, (activeRunLimit as number) - 1));
 }
-/** Tasks one parent may have assigned (running or waiting). How many of them run at once depends on the account's limit; the rest wait. */
-export const MAX_TASKS = 500;
-export const MAX_INSTRUCTION = 100_000;
-export const MAX_RESULT = 100_000;
 /** What one finished task hands to a task that comes after it, and the most all of them may hand over together. */
+/** Longer results than this are kept on the device and referenced from the table. */
+const INLINE_RESULT = 8_000;
 const HANDOFF_EACH = 2_000;
 const HANDOFF_ALL = 6_000;
 // A parent waiting on workers spends a model turn per look; it sleeps until a worker finishes (a result to use), at most a minute.
@@ -57,12 +55,18 @@ export interface WorkerJob {
   parentId: string;
   conversationId?: string;
   windowId?: number;
+  /** The worker's tab is in the person's own window (not one made for it): the window is never closed by the worker, only its tab. */
+  personWindow?: boolean;
+  /** The worker's own tab inside the (shared) worker window. */
+  tabId?: number;
   instruction: string;
   url: string;
   state: WorkerState;
   /** For a worker that finished: how its run ended. */
   outcome?: 'success' | 'partial' | 'failed';
   result?: string;
+  /** A result too long to keep in the job table is stored on this device; the table holds a preview and this reference. */
+  resultRef?: string;
   createdAt: number;
   /** When the worker's run began (not when it was queued). */
   startedAt?: number;
@@ -72,6 +76,8 @@ export interface WorkerJob {
 export interface WorkerTask {
   instruction: string;
   url: string;
+  /** An existing background window of this parent's workers: the worker opens a tab there instead of a new window. */
+  window?: number;
 }
 
 export interface WorkerDeps {
@@ -80,13 +86,22 @@ export interface WorkerDeps {
   load: () => Promise<Record<string, WorkerJob>>;
   save: (jobs: Record<string, WorkerJob>) => Promise<void>;
   /** Opens the worker's window and conversation and starts its run. Resolves once the run has started. */
-  open: (parentId: string, task: WorkerTask) => Promise<{ conversationId: string; windowId?: number }>;
+  open: (parentId: string, task: WorkerTask) => Promise<{ conversationId: string; windowId?: number; tabId?: number; personWindow?: boolean }>;
   /** How many workers this parent may run at once (from the account limit the server reported). Three when absent. */
   activeLimit?: (parentId: string) => number;
+  /** Told how each worker went, so capacity can adapt: a clean finish makes room, a failure to start or a failed end shows pressure. */
+  onWorkerOutcome?: (outcome: 'success' | 'pressure') => void;
+  /** Keeps a long result on this device and returns its reference; the job table then holds only a preview. */
+  storeResult?: (parentId: string, text: string) => Promise<string>;
+  loadResult?: (ref: string) => Promise<string>;
   /** How long a worker may run before the coordinator stops waiting for it (default 15 minutes). */
   deadlineMs?: number;
   stop: (conversationId: string) => void;
   closeWindow: (windowId: number) => Promise<void>;
+  /** Closes one worker's tab. With it, workers share one background window (closed with its last worker) instead of one window each. */
+  closeTab?: (tabId: number) => Promise<void>;
+  /** Workers always join the person's own window as tabs, so the whole batch opens at once with no first window to wait for. */
+  inPersonWindow?: boolean;
   /** The reason a start page is not allowed (not HTTPS, a blocked site), or null. */
   refuse: (url: string) => string | null;
   wait: (ms: number, signal?: AbortSignal) => Promise<void>;
@@ -100,7 +115,7 @@ export const PARALLEL_TOOLS: AgentTool[] = [
     source: 'agent',
     group: 'working',
     description:
-      'Split a goal into tasks that workers do, each in its own Chrome window with its own instruction. Up to 8 tasks; as many run at the same time as the account allows (3 to 6) and the rest wait their turn. Use one task, or none, when a single agent is as fast. ' +
+      'Split a goal into tasks that workers do, each in its own Chrome window with its own instruction. Any number of tasks (ten, twenty, a hundred if the work splits that way); as many run at the same time as this computer and the account can hold, which grows while workers finish cleanly, and the rest wait their turn. Use one task, or none, when a single agent is as fast. ' +
       'Tasks that do not need each other run together. A task that needs another one gives it in `after`: it starts once that task has finished, and receives its result. ' +
       'Give each task an `id` (a short name) when others depend on it. Give tasks that edit the same document, canvas or account page the same `resource`, so they take turns. A task needs a specific instruction and may have an https start page (default: a web search). ' +
       'Use it for work that really splits (several sources to research, assets to prepare before they are assembled); do one thing at a time when each step depends on the screen the last one left. ' +
@@ -111,7 +126,6 @@ export const PARALLEL_TOOLS: AgentTool[] = [
         tasks: {
           type: 'array',
           minItems: 1,
-          maxItems: MAX_TASKS,
           items: {
             type: 'object',
             properties: {
@@ -197,8 +211,8 @@ export class ParallelWorkers {
     for (const [i, item] of raw.entries()) {
       const t = (item ?? {}) as Record<string, unknown>;
       const instruction = typeof t.instruction === 'string' ? t.instruction.trim() : '';
-      if (!instruction || instruction.length > MAX_INSTRUCTION) {
-        return { error: `error INVALID_ARGUMENT (nothing started): task ${i + 1} needs an instruction of up to ${MAX_INSTRUCTION} characters.` };
+      if (!instruction) {
+        return { error: `error INVALID_ARGUMENT (nothing started): task ${i + 1} needs an instruction.` };
       }
       const label = typeof t.id === 'string' && t.id.trim() ? t.id.trim() : `t${i + 1}`;
       if (!LABEL.test(label)) return { error: `error INVALID_ARGUMENT (nothing started): task ${i + 1}: an id is a short name of letters, digits, - and _.` };
@@ -267,6 +281,9 @@ export class ParallelWorkers {
     while (changed) {
       changed = false;
       const mine = Object.values(jobs).filter(j => j.parentId === parentId);
+      // Every task that may start now is chosen first and marked starting (so the limit and the shared-thing rule count it), then they are all opened together:
+      // workers start at the same moment, not one after another.
+      const batch: WorkerJob[] = [];
       for (const job of mine.filter(j => j.state === 'waiting')) {
         const deps = job.after.map(label => mine.find(j => j.label === label));
         const broken = deps.find(d => d && isEnded(d.state) && d.state !== 'completed');
@@ -278,23 +295,39 @@ export class ParallelWorkers {
           continue;
         }
         if (deps.some(d => d && !isEnded(d.state))) continue;
-        if (mine.filter(j => isActive(j.state)).length >= Math.max(1, Math.min(MAX_ACTIVE_WORKERS_CEILING, this.deps.activeLimit?.(parentId) ?? MAX_ACTIVE_WORKERS))) continue;
+        if (mine.filter(j => isActive(j.state)).length >= Math.max(1, this.deps.activeLimit?.(parentId) ?? MAX_ACTIVE_WORKERS)) continue;
         // Exclusive control of a shared thing: wait while another task holds the same resource.
         if (job.resource && mine.some(j => j !== job && isActive(j.state) && j.resource === job.resource)) continue;
         job.state = 'starting';
+        batch.push(job);
+      }
+      if (batch.length) {
         await this.deps.save(jobs);
-        try {
-          const opened = await this.deps.open(parentId, { instruction: this.#handoff(job, jobs), url: job.url });
-          job.conversationId = opened.conversationId;
-          job.windowId = opened.windowId;
-          if (!isEnded(job.state)) {
-            job.state = 'running';
-            job.startedAt = this.deps.now();
+        const openOne = async (job: WorkerJob) => {
+          try {
+            const opened = await this.deps.open(parentId, { instruction: this.#handoff(job, jobs), url: job.url, window: mine.find(j => j !== job && isActive(j.state) && j.windowId !== undefined)?.windowId });
+            job.conversationId = opened.conversationId;
+            job.windowId = opened.windowId;
+            job.personWindow = opened.personWindow;
+            job.tabId = opened.tabId;
+            if (!isEnded(job.state)) {
+              job.state = 'running';
+              job.startedAt = this.deps.now();
+            }
+          } catch (error) {
+            job.state = 'failed';
+            job.endedAt = this.deps.now();
+            job.result = `The worker could not start: ${error instanceof Error ? error.message : 'unknown error'}`.slice(0, 300);
+            this.deps.onWorkerOutcome?.('pressure');
           }
-        } catch (error) {
-          job.state = 'failed';
-          job.endedAt = this.deps.now();
-          job.result = `The worker could not start: ${error instanceof Error ? error.message : 'unknown error'}`.slice(0, 300);
+        };
+        // The first window of a parent is made once; the rest join it, all at the same time.
+        const haveWindow = this.deps.inPersonWindow === true || mine.some(j => isActive(j.state) && j.windowId !== undefined);
+        if (!haveWindow) {
+          await openOne(batch[0]!);
+          await Promise.all(batch.slice(1).map(openOne));
+        } else {
+          await Promise.all(batch.map(openOne));
         }
         await this.deps.save(jobs);
         changed = true;
@@ -310,14 +343,10 @@ export class ParallelWorkers {
         return { text: 'error: a worker cannot start more workers.', isError: true };
       }
       const raw = (input as { tasks?: unknown } | null)?.tasks;
-      if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_TASKS) {
-        return { text: `error INVALID_ARGUMENT (nothing started): give 1 to ${MAX_TASKS} tasks.`, isError: true };
+      if (!Array.isArray(raw) || raw.length < 1) {
+        return { text: 'error INVALID_ARGUMENT (nothing started): give at least one task.', isError: true };
       }
       await this.#prune(jobs);
-      const pending = Object.values(jobs).filter(j => j.parentId === parentId && !isEnded(j.state)).length;
-      if (pending + raw.length > MAX_TASKS) {
-        return { text: `error (nothing started): at most ${MAX_TASKS} tasks can be running or waiting; ${pending} already are. Collect their results first.`, isError: true };
-      }
       const planned = this.#plan(parentId, raw, jobs);
       if ('error' in planned) return { text: planned.error, isError: true };
       const created: WorkerJob[] = planned.plans.map(p => ({
@@ -329,6 +358,8 @@ export class ParallelWorkers {
       return {
         text: JSON.stringify({
           started: created.map(j => ({ id: j.label, task: j.instruction.slice(0, 120), state: j.state, ...(j.after.length ? { after: j.after } : {}), ...(j.state === 'failed' || j.state === 'cancelled' ? { note: j.result } : {}) })),
+          // Live run 2026-12-22: three workers started, and the parent then searched for the same three parts itself for 18 minutes.
+          next: 'These parts are now with the workers. Do not search or read for them yourself: that repeats their work and delays the answer. Do only a part you kept for yourself, then call parallel_task_status (it waits until a worker finishes). When all are back, merge their results and answer.',
         }),
         isError: false,
       };
@@ -350,7 +381,7 @@ export class ParallelWorkers {
         job.endedAt = this.deps.now();
         job.result = `This worker produced no result within ${Math.round(limit / 60_000)} minutes and was stopped. Do the part it was given yourself, or start it again with a narrower task.`;
         if (job.conversationId) toStop.push(job.conversationId);
-        if (job.windowId !== undefined) await this.deps.closeWindow(job.windowId).catch(() => undefined);
+        await this.#release(job, jobs);
         changed = true;
       }
       if (changed) {
@@ -377,14 +408,17 @@ export class ParallelWorkers {
     }
     return {
       text: JSON.stringify({
-        workers: jobs.map(j => ({
+        workers: await Promise.all(jobs.map(async j => ({
           id: j.label,
           task: j.instruction.slice(0, 120),
           state: j.state,
           ...(j.after.length ? { after: j.after } : {}),
           ...(j.outcome ? { outcome: j.outcome } : {}),
-          ...(isEnded(j.state) ? { result: (j.result ?? '').slice(0, MAX_RESULT) } : {}),
-        })),
+          ...(isEnded(j.state) ? { result: j.resultRef ? (await this.deps.loadResult?.(j.resultRef).catch(() => undefined)) ?? j.result ?? '' : (j.result ?? '') } : {}),
+        }))),
+        next: jobs.every(j => isEnded(j.state))
+          ? 'Every worker has ended. Merge their results now and give the answer; redo only a part whose worker failed, with a different method.'
+          : 'Use what is ready. Do not redo the parts still running; call parallel_task_status again to wait for them.',
       }),
       isError: false,
     };
@@ -399,9 +433,14 @@ export class ParallelWorkers {
       job.state = end.status === 'stopped' ? 'cancelled' : end.status === 'done' ? 'completed' : 'failed';
       job.outcome = end.outcome;
       job.endedAt = this.deps.now();
-      job.result = (end.result?.trim() || end.reason || (job.state === 'cancelled' ? 'Stopped.' : 'The worker ended without a result.')).slice(0, MAX_RESULT);
+      job.result = (end.result?.trim() || end.reason || (job.state === 'cancelled' ? 'Stopped.' : 'The worker ended without a result.'));
+      // A long result is kept on this device (OPFS), not in the job table: the table keeps a preview and the reference. If the device cannot store it, the whole text stays in the table so nothing is lost.
+      if (job.result.length > INLINE_RESULT && this.deps.storeResult) {
+        try { job.resultRef = await this.deps.storeResult(job.parentId, job.result); job.result = job.result.slice(0, INLINE_RESULT); } catch { /* keep it inline */ }
+      }
+      if (job.state !== 'cancelled') this.deps.onWorkerOutcome?.(job.state === 'completed' ? 'success' : 'pressure');
       await this.deps.save(jobs);
-      if (job.windowId !== undefined) await this.deps.closeWindow(job.windowId).catch(() => undefined);
+      await this.#release(job, jobs);
       await this.#dispatch(job.parentId, jobs);
     });
   }
@@ -417,27 +456,37 @@ export class ParallelWorkers {
         job.endedAt = this.deps.now();
         job.result = reason;
         if (job.conversationId) toStop.push(job.conversationId);
-        if (job.windowId !== undefined) await this.deps.closeWindow(job.windowId).catch(() => undefined);
+        await this.#release(job, jobs);
       }
       await this.deps.save(jobs);
     });
     for (const id of toStop) this.deps.stop(id);
   }
 
-  /** A worker window was closed by the person: only that worker fails, and the tasks after it do not start. */
+  /** Frees what a finished worker held: its tab, and the shared window once no other worker of any state still needs it. */
+  async #release(job: WorkerJob, jobs: Record<string, WorkerJob>): Promise<void> {
+    if (job.tabId !== undefined && this.deps.closeTab) await this.deps.closeTab(job.tabId).catch(() => undefined);
+    if (job.windowId === undefined || job.personWindow) return;
+    const shared = Object.values(jobs).some(j => j !== job && j.windowId === job.windowId && !isEnded(j.state));
+    if (!shared) await this.deps.closeWindow(job.windowId).catch(() => undefined);
+  }
+
+  /** A worker window was closed by the person: every worker in it fails, and the tasks after them do not start. */
   async windowClosed(windowId: number): Promise<void> {
-    let stop: string | undefined;
+    const stop: string[] = [];
     await this.#locked(async () => {
       const jobs = await this.#jobs();
-      const job = Object.values(jobs).find(j => j.windowId === windowId && !isEnded(j.state));
-      if (!job) return;
-      job.state = 'failed';
-      job.endedAt = this.deps.now();
-      job.result = 'The worker window was closed.';
-      stop = job.conversationId;
+      const hit = Object.values(jobs).filter(j => j.windowId === windowId && !isEnded(j.state));
+      if (!hit.length) return;
+      for (const job of hit) {
+        job.state = 'failed';
+        job.endedAt = this.deps.now();
+        job.result = 'The worker window was closed.';
+        if (job.conversationId) stop.push(job.conversationId);
+      }
       await this.deps.save(jobs);
-      await this.#dispatch(job.parentId, jobs);
+      for (const parentId of new Set(hit.map(j => j.parentId))) await this.#dispatch(parentId, jobs);
     });
-    if (stop) this.deps.stop(stop);
+    for (const id of stop) this.deps.stop(id);
   }
 }

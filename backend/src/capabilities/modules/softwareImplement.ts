@@ -9,4 +9,5 @@ export const softwareImplementCapability: CapabilityDescriptor = {
   validateInput: (value) => Boolean(value && typeof value === 'object'),
   validateOutput: (value) => Boolean(value && typeof value === 'object'),
   execute: async () => { throw new Error('software.implement is bound to the selected model at run time'); },
+  discovery: { core: true, environments: ['browser', 'user-device', 'server'] },
 };
