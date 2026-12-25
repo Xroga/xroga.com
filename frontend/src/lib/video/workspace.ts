@@ -128,9 +128,16 @@ export async function lookCloser(requests: readonly VideoRequest[], signal?: Abo
   for (const request of requests) {
     try {
       if (request.tool === 'footage') {
-        const { fetchFootage } = await import('./footage'), { clips, missed } = await fetchFootage(request.find, brought, signal, undefined, request.tall);
-        const entries = await videoSession.add(clips.map(one => one.file));
-        entries.forEach((entry, i) => { credits.set(entry.id, clips[i]!.clip.credit); notes.push(`${entry.id} is real footage found for "${clips[i]!.words}": ${clips[i]!.clip.credit}.`); });
+        const { fetchFootage } = await import('./footage'), arriving: Array<Promise<VideoEntry>> = [];
+        // Each clip is looked through while the next ones still arrive.
+        const { missed } = await fetchFootage(request.find, brought, signal, undefined, request.tall, one => {
+          arriving.push(videoSession.add([one.file], request.find.length > 3).then(([entry]) => {
+            credits.set(entry!.id, one.clip.credit);
+            notes.push(`${entry!.id} is real footage found for "${one.words}": ${one.clip.credit}.`);
+            return entry!;
+          }));
+        });
+        const entries = await Promise.all(arriving);
         if (missed.length) notes.push(`No open footage was found for: ${missed.join(', ')}. Try other or simpler words, in English.`);
         for (const entry of await settled(entries.map(one => one.id), signal)) {
           if (!entry.index) { notes.push(`${entry.id} could not be opened: ${entry.error ?? 'unknown reason'}. Do not use it.`); continue; }

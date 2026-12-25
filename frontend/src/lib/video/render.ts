@@ -13,6 +13,7 @@ import { createGif, paletteOf } from './gif';
 import type { Region } from './requests';
 import { cleaner, composed, ducker, echo, filter, isStereo, middleOnly, noiseOf, robot } from './effects';
 import { detailed, keyed, levelsOf, styled, type Rgba } from './pixels';
+import { createSharpener, type Sharpener } from './sharpen';
 import { soften, Tempo } from './sound';
 import { calmAt, createShake, type Shake } from './steady';
 import { prepare } from './stills';
@@ -336,6 +337,7 @@ async function checked(blob: Blob, plan: EditPlan, wants: { picture: boolean; so
 
 export async function makeFile(edit: EditRequest, help: RenderHelp): Promise<MadeFile> {
   const { signal, onProgress } = help, sources = new Map<string, Source | Still>(), notes: string[] = [];
+  let sharper: Sharpener | undefined;
   try {
     for (const id of new Set([...edit.parts.filter(part => !part.card).map(part => part.video), ...(edit.music?.video ? [edit.music.video] : []), ...edit.withs.map(one => one.video), ...edit.erase.map(one => one.video), ...edit.overlays.map(one => one.picture), ...(edit.background && isPicture(edit.background) ? [edit.background] : [])])) { throwIfStopped(signal); sources.set(id, await openSource(id, help.fileOf(id))); }
     if (edit.parts.some(part => part.card)) sources.set(CARD, { video: null, audio: null, picture: canvasOf(2, 2), facts: { duration: 3600, width: 0, height: 0, fps: 0, hasSound: false } });
@@ -357,6 +359,7 @@ export async function makeFile(edit: EditRequest, help: RenderHelp): Promise<Mad
     const quiet = new Map<string, readonly Span[]>();
     if (edit.tighten) for (const id of new Set(edit.parts.map(part => part.video))) if (sources.get(id)!.audio) quiet.set(id, await help.quietOf(id));
     const plan = planEdit(edit, id => sources.get(id)?.facts, id => quiet.get(id) ?? []);
+    const spoken = plan.parts.flatMap(part => (part.say ? [{ ...part.say, start: part.at, end: part.at + part.frames / plan.fps }] : []));
     if (edit.tighten) notes.push(plan.removed > 0.05 ? `${plan.removed.toFixed(1)} seconds of pauses were taken out.` : 'No long pauses were found, so none were taken out.');
     const finished = (file: File, more: Partial<MadeFile> = {}): MadeFile => ({ file, notes, ...more });
 
@@ -369,8 +372,11 @@ export async function makeFile(edit: EditRequest, help: RenderHelp): Promise<Mad
         if ('note' in heard && heard.note) { notes.push(heard.note); unread ??= heard.note; }
       }
       cues.sort((a, b) => a.start - b.start);
-      if (!cues.length && plan.parts.every(part => part.card || part.hold || part.reverse)) throw new Error('Captions need a part that plays forwards.');
-      if (!cues.length) throw new Error(unread ? `The speech could not be read for captions: ${unread}` : 'No speech was heard in this part, so there is nothing to write as captions.');
+      // A film of several parts is still the film without captions, and says so; captions alone cannot be made from silence.
+      const alone = isWords(edit.format) || edit.parts.length < 2;
+      if (!cues.length && !alone) notes.push(unread ? 'It has no captions, because the speech could not be read.' : 'It has no captions, because nobody speaks in it.');
+      else if (!cues.length && plan.parts.every(part => part.card || part.hold || part.reverse)) throw new Error('Captions need a part that plays forwards.');
+      if (!cues.length && alone) throw new Error(unread ? `The speech could not be read for captions: ${unread}` : 'No speech was heard in this part, so there is nothing to write as captions.');
     }
     if (isWords(edit.format)) {
       const [write, type] = ({ srt: [toSrt, 'application/x-subrip'], vtt: [toVtt, 'text/vtt'], txt: [toText, 'text/plain'], csv: [toCsv, 'text/csv'] } as const)[edit.format as 'srt'];
@@ -392,7 +398,10 @@ export async function makeFile(edit: EditRequest, help: RenderHelp): Promise<Mad
     const [px, py, pw, ph] = edit.place ?? [0, 0, 1, 1], room = { width: Math.max(2, Math.round(pw * plan.width)), height: Math.max(2, Math.round(ph * plan.height)) };
     const stage = edit.turn % 180 ? { width: room.height, height: room.width } : room, look = edit.look && { ...edit.look };
     const haze = drawing(edit.background === 'blur' ? canvasOf(128 * Math.min(1, plan.width / plan.height), 128 * Math.min(1, plan.height / plan.width)) : small);
-    const touched = Boolean(edit.key || edit.style || look?.sharpen || look?.calm), layer = layered ? drawing(canvasOf(stage.width, stage.height), touched) : context;
+    const touched = Boolean(edit.key || edit.style || look?.sharpen || look?.calm);
+    // Only sharper: the graphics chip does it, and the picture never has to come back to the processor.
+    if (pictures && look?.sharpen && !look.calm && !edit.key && !edit.style) sharper = createSharpener(Math.round(stage.width), Math.round(stage.height), look.sharpen);
+    const layer = layered ? drawing(canvasOf(stage.width, stage.height), touched && !sharper) : context;
     if (look && !('filter' in context)) throw new Error('This browser cannot change colours. Chrome, Edge or Firefox can.');
     const hidden = pictures ? await followed(edit.hide, plan, sources, signal) : { paths: [], notes: [] };
     // Following a subject only means something when part of the picture is cut away.
@@ -441,6 +450,8 @@ export async function makeFile(edit: EditRequest, help: RenderHelp): Promise<Mad
         layer.clearRect(0, 0, stage.width, stage.height); layer.drawImage(one, 0, 0, stage.width, stage.height);
         return;
       }
+      const sharp = sharper?.draw(layer.canvas);
+      if (sharp) { layer.save(); layer.resetTransform(); layer.filter = 'none'; layer.globalAlpha = 1; layer.globalCompositeOperation = 'copy'; layer.drawImage(sharp, 0, 0); layer.restore(); return; }
       const image = layer.getImageData(0, 0, stage.width, stage.height);
       if (edit.key) keyed(image, edit.key.colour, edit.key.width);
       if (look?.sharpen || look?.calm) detailed(image, look.sharpen, look.calm);
@@ -496,7 +507,7 @@ export async function makeFile(edit: EditRequest, help: RenderHelp): Promise<Mad
               fitted(context, logo, [0, 0, 1, 1], { width: one.region[2] * plan.width, height: one.region[3] * plan.height }, 'pad', one.region[0] * plan.width, one.region[1] * plan.height);
               context.globalAlpha = 1;
             }
-            for (const text of edit.texts) if (now >= (text.start ?? 0) && now < (text.end ?? Infinity)) writeText(context, plan, text.text, text.place, text);
+            for (const text of [...edit.texts, ...spoken]) if (now >= (text.start ?? 0) && now < (text.end ?? Infinity)) writeText(context, plan, text.text, text.place, text);
             if (cue) writeText(context, plan, cue.text, edit.captionPlace, edit.words ? { said: saidOf(cue, now) } : {});
             if (edit.fade) {
               const dark = 1 - Math.min(1, (now + 0.5 / plan.fps) / edit.fade, (plan.duration - now - 0.5 / plan.fps) / edit.fade);
@@ -653,7 +664,7 @@ export async function makeFile(edit: EditRequest, help: RenderHelp): Promise<Mad
     const thumbnail = await checked(file, plan, { picture: film(edit), sound });
     if (film(edit) && !sound && !edit.mute && !audible) notes.push('The source has no sound, so this file has none.');
     return finished(file, { seconds: plan.duration, ...(film(edit) ? { width: plan.width, height: plan.height } : {}), ...(thumbnail ? { thumbnail } : {}) });
-  } finally { for (const source of sources.values()) source.input?.dispose(); }
+  } finally { sharper?.close(); for (const source of sources.values()) source.input?.dispose(); }
 }
 const film = (edit: EditRequest) => isFilm(edit.format);
 function thumbnailOf(canvas: HTMLCanvasElement): string {
