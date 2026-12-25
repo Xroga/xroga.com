@@ -84,3 +84,12 @@ test('a private number inside one note among many is covered, and the rest of th
   assert.equal(covered.filter((row, i) => row[1] !== rows[i]![1]).length, 2, 'an order number is left alone');
   assert.deepEqual(personalColumns(['notes'], [['Ask ana@shop.test about it'], ['ok']]).map((item) => [item.what, item.grave]), [['email addresses inside the text', false]]);
 });
+
+test('names and streets inside notes are told in several languages, and ordinary notes are not', () => {
+  for (const [note, what] of [
+    ['Hi, my name is Aisha and the box is broken', 'names of people inside the text'], ['Bitte an Frau Schneider weitergeben', 'names of people inside the text'], ['Spoke with Omar Haddad about the refund', 'names of people inside the text'],
+    ['Leave it at 221B Baker Street please', 'street addresses inside the text'], ['Lieferung an Hauptstraße 12 im Hof', 'street addresses inside the text'], ['Livrer au 12 rue de Rivoli demain', 'street addresses inside the text'], ['Entregar en Calle Mayor 45 por la tarde', 'street addresses inside the text'],
+    ['Dr. Khan lives at 10 Park Road', 'names of people, street addresses inside the text'],
+  ] as const) assert.deepEqual(personalColumns(['notes'], [[note], ['all fine here']]).map((item) => [item.what, item.grave]), [[what, false]], note);
+  for (const note of ['Dear Customer Service, the lid is loose', 'Sold 40 Blue Lamps and 12 Red Chairs', 'Contact support when it is late', 'The drive was full after 20 GB', 'Kind regards from the team', 'Version 12 Street Edition is out']) assert.deepEqual(personalColumns(['notes'], [[note]]), [], note);
+});

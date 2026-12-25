@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMPUTER_TOOLS } from '../../../../backend/src/ai/computerStep';
-import { toGlb } from '../model3d/convert';
 import { work as aside } from '../model3d/aside';
 import { describeModel } from '../model3d/modelFile';
 import { mediaTool, type MediaWork } from './media';
@@ -61,9 +60,8 @@ test('a 3D file is measured, turned into GLB and made lighter, and read back bef
   const made = await modelTool({ path: 'C:\\3d\\plate.obj', name: 'plate.glb', keep: 0.3 }, pc.call, tools);
   assert.ok(made.ok, made.error);
   assert.equal(pc.files['C:\\3d\\plate.glb']!.subarray(0, 4).toString(), 'glTF');
-  assert.match((await modelTool({ path: 'C:\\3d\\a.fbx' }, pc.call, tools)).error ?? '', /Blender|not there|could not/);
+  assert.match((await modelTool({ path: 'C:\\3d\\a.blend' }, pc.call, tools)).error!, /Blender/);
   assert.match((await modelTool({ path: 'C:\\3d\\plate.obj', name: '..\\x.glb' }, pc.call, tools)).error!, /without a folder/);
-  assert.ok(toGlb);
 });
 
 test('the model is told of both tools', () => { for (const tool of ['media', 'model']) assert.ok((COMPUTER_TOOLS as readonly string[]).includes(tool)); });

@@ -520,3 +520,37 @@ describe('an interrupted run resumes on the path that started it', () => {
     assert.equal(policy.resumeUniversally, false);
   });
 });
+
+describe('security problems a passing build brings in', () => {
+  const weak = [...rustCrate, f('tools/a.js', 'exec(req.query.x)')], mended = [...rustCrate, f('tools/a.js', 'run()')], broken = [...rustCrate, f('tools/a.js', 'broken')];
+  const go = async (repairWith: ProjectFile[] | null) => {
+    const seen: string[][] = [];
+    let reviewed: readonly ProjectFile[] = [];
+    const result = await executeUniversalRun({
+      prompt: 'Build a Rust CLI that converts CSV files to JSON', owner, runId: `run-inspect-${repairWith?.at(-1)?.content ?? 'none'}`, flags: enabled,
+      adapters: adapters({
+        implement: async () => weak,
+        runValidation: async (_validation, files) => ({ exitCode: JSON.stringify(files ?? '').includes('broken') ? 1 : 0, stdout: '', stderr: '' }),
+        inspect: async (files) => ({ problems: files.some((file) => file.content?.includes('exec(')) ? ['tools/a.js runs a command'] : [], notes: [] }),
+        repair: async ({ failures }) => { seen.push([...failures]); return repairWith; },
+        review: async (files) => { reviewed = files; return { approved: true, findings: [] }; },
+      }),
+    });
+    return { result, seen, tool: reviewed.find((file) => file.path === 'tools/a.js')?.content };
+  };
+
+  it('are repaired once and the mended files go on', async () => {
+    const { result, seen, tool } = await go(mended);
+    assert.equal(result.outcome, 'completed', result.reason);
+    assert.deepEqual(seen, [['tools/a.js runs a command']]);
+    assert.equal(tool, 'run()');
+  });
+
+  it('never cost a working build: a repair that breaks it, or does nothing, leaves the working files', async () => {
+    for (const outcome of [broken, null]) {
+      const { result, tool } = await go(outcome);
+      assert.equal(result.outcome, 'completed', result.reason);
+      assert.equal(tool, 'exec(req.query.x)');
+    }
+  });
+});

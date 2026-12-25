@@ -3,11 +3,15 @@
  * from the public lists (OSV.dev, jsDelivr's version lookup, PyPI); only package names and versions are sent. What
  * could not be looked up is said to be unchecked, never safe.
  */
-import { each, forgetGraph, licenceNotes, nestedProblems } from './packageGraph.js';
+import { ECOSYSTEM, each, forgetGraph, licenceNotes, nestedProblems } from './packageGraph.js';
 
-const NPM = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i;
+const PLAIN = /^[a-z0-9][a-z0-9._-]*$/i;
+const NAME: Record<PackageKind, RegExp> = { npm: /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i, pypi: PLAIN, cargo: PLAIN, rubygems: PLAIN, nuget: PLAIN, packagist: /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i, go: /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:\/[a-z0-9._~-]*[a-z0-9_~-])*$/i, maven: /^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*$/i };
+const LIST: Record<PackageKind, string> = { npm: 'npm', pypi: 'PyPI', go: 'Go', cargo: 'crates.io', rubygems: 'RubyGems', packagist: 'Packagist', nuget: 'NuGet', maven: 'Maven Central' };
 
-export interface WantedPackage { kind: 'npm' | 'pypi'; name: string; wants: string; dev?: boolean }
+import type { PackageKind, WantedPackage } from './packagesAdded.js';
+import { resolveVersion } from './packageVersions.js';
+export type { WantedPackage };
 export interface PackageReport {
   /** Known problems with a mended version that fits the same major version, or a package that does not exist: to be repaired. */
   problems: string[];
@@ -50,7 +54,8 @@ function mendedIn(advisory: Advisory, name: string, version: string): string | u
 
 async function lookUp(item: WantedPackage, get: typeof fetch, signal: AbortSignal): Promise<Looked> {
   const read = (url: string, init: RequestInit = {}) => get(url, { ...init, signal, redirect: 'error' });
-  let version = /^\s*(?:[=v]*)(\d+\.\d+\.\d+(?:-[\w.]+)?)\s*$/.exec(item.wants)?.[1];
+  let version = item.kind === 'npm' || item.kind === 'pypi' ? /^\s*(?:[=v]*)(\d+\.\d+\.\d+(?:-[\w.]+)?)\s*$/.exec(item.wants)?.[1] : undefined;
+  if (item.kind !== 'npm' && item.kind !== 'pypi') { const found = await resolveVersion(item, read); if (found.state !== 'found') return found; version = found.version; }
   if (item.kind === 'npm' && !version) {
     const response = await read(`https://data.jsdelivr.com/v1/packages/npm/${item.name}/resolved?specifier=${encodeURIComponent(item.wants || 'latest')}`);
     if (response.status === 404) {
@@ -73,7 +78,7 @@ async function lookUp(item: WantedPackage, get: typeof fetch, signal: AbortSigna
     if (!latest || !limit || (/~=/.test(item.wants) && !fits(limit[1]!, latest))) return { state: 'unknown' };
     version = latest;
   }
-  const response = await read('https://api.osv.dev/v1/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version, package: { name: item.name, ecosystem: item.kind === 'npm' ? 'npm' : 'PyPI' } }) });
+  const response = await read('https://api.osv.dev/v1/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version, package: { name: item.name, ecosystem: ECOSYSTEM[item.kind] } }) });
   if (!response.ok) return { state: 'unknown' };
   const { vulns = [] } = (await response.json()) as { vulns?: Advisory[] };
   // The same problem is listed under several names; the entry that says how grave it is comes first.
@@ -91,7 +96,7 @@ export async function packageReport(wanted: readonly WantedPackage[], get: typeo
   const report: PackageReport = { problems: [], notes: [], checked: 0, unchecked: [] };
   const signal = AbortSignal.timeout(budgetMs), now = Date.now();
   const found = await each(wanted, async (item) => {
-    if (!NPM.test(item.name) || item.name.length > 214) return { state: 'unknown' } as Looked;
+    if (!NAME[item.kind].test(item.name) || item.name.length > 214) return { state: 'unknown' } as Looked;
     const key = `${item.kind} ${item.name.toLowerCase()} ${item.wants}`, known = kept.get(key);
     if (known && now - known.at < KEEP_MS) return known.value;
     const value = await lookUp(item, get, signal).catch((): Looked => ({ state: 'unknown' }));
@@ -99,7 +104,7 @@ export async function packageReport(wanted: readonly WantedPackage[], get: typeo
     return value;
   });
   wanted.forEach((item, index) => {
-    const value = found[index]!, name = item.name, where = item.kind === 'npm' ? 'npm' : 'PyPI';
+    const value = found[index]!, name = item.name, where = LIST[item.kind];
     if (value.state === 'unknown') { report.unchecked.push(name); return; }
     if (value.state === 'missing') {
       // A name with a company in front may be private; it is not called an invention.
@@ -140,7 +145,7 @@ async function lookBehind(wanted: readonly WantedPackage[], found: readonly Look
     const { name, version, by: parent, kind } = list[0]!, harmful = list.find((one) => one.malicious);
     if (harmful) { report.problems.push(`The package “${name}” ${version}, which ${parent} brings along, is reported as malicious (${harmful.id}). Remove ${parent}.`); continue; }
     const solved = list.filter((one) => one.fixed && fits(version, one.fixed)), to = solved.map((one) => one.fixed!).reduce((a, b) => (a && !before(a, b) ? a : b), ''), ids = (of: typeof list) => of.slice(0, 3).map((one) => `${one.id}${one.summary ? `: ${one.summary}` : ''}`).join('; ');
-    if (solved.length) report.problems.push(`${key}, which ${parent} brings along, has a known security problem (${ids(solved)}). ${kind === 'npm' ? `Add "overrides": { "${name}": "${to}" } to package.json, or use a newer ${parent}` : `Add ${name}>=${to} to requirements.txt, or use a newer ${parent}`}.`);
+    if (solved.length) report.problems.push(`${key}, which ${parent} brings along, has a known security problem (${ids(solved)}). ${kind === 'npm' ? `Add "overrides": { "${name}": "${to}" } to package.json, or use a newer ${parent}` : kind === 'pypi' ? `Add ${name}>=${to} to requirements.txt, or use a newer ${parent}` : `Ask for ${name} ${to} itself, or use a newer ${parent}`}.`);
     else report.notes.push(`${key}, which ${parent} brings along, has a known security problem (${list.slice(0, 3).map((one) => one.id).join(', ')}) that a small version change does not solve`);
   }
 }

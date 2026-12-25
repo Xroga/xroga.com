@@ -6,7 +6,7 @@ const pipeline = readFileSync(new URL('./pipeline.ts', import.meta.url), 'utf8')
 
 test('problems named by a passing review are fixed, and a worse result is thrown away', () => {
   assert.match(pipeline, /const polishing = qa\.ok && qa\.issues\.length > 0 && !qaOutage;/);
-  assert.match(pipeline, /if \(polishing && !\(qa\.ok && \(compile\.ok \|\| compile\.skipped\)\)\) \(\{ files: nextFiles, qa, compile \} = beforeFix\);/);
+  assert.match(pipeline, /if \(polishing && !\(qa\.ok && \(compile\.ok \|\| compile\.skipped\)\)\) \(\{ files: nextFiles, qa, compile, inspected \} = beforeFix\);/);
 });
 
 test('the repair reads every file it may change', () => {

@@ -401,6 +401,65 @@ function drag(element, options) {
 }
 
 /**
+ * Sparks, confetti, snow or dust as a move of a timeline: timeline([burst(canvas, { x, y, many: 120, for: 2, speed: [200, 700], angle: -90, spread: 70, gravity: 900, colours, size: [4, 9], shape: 'round', 'paper' or 'square', seed: 1 })]).
+ * The picture depends on the second alone, so it can be scrubbed, played backwards and saved. over: seconds in which the pieces start (0 is all at once, like a bang). x and y in pixels of the page's own size, or area: [x, y, width, height] to start anywhere inside.
+ * clear: false draws over what is there, for a second burst on the same canvas. Draws nothing for people who asked for less motion.
+ */
+function burst(canvas, options) {
+  const o = options || {}, next = chance(o.seed || 1), pick = (range, usual) => { const r = range === undefined ? usual : typeof range === 'number' ? [range, range] : range; return r[0] + (r[1] - r[0]) * next(); }, all = o.for || 2, over = o.over || 0, colours = o.colours || ['#ff5a5f', '#ffb400', '#00a699', '#7b61ff'], pull = o.gravity === undefined ? 900 : o.gravity, drag = o.drag === undefined ? 1.2 : o.drag;
+  const pieces = Array.from({ length: Math.min(o.many || 120, 5000) }, () => { const way = ((o.angle === undefined ? -90 : o.angle) + (next() - 0.5) * 2 * (o.spread === undefined ? 180 : o.spread)) * (Math.PI / 180), speed = pick(o.speed, [200, 700]), born = next() * over, area = o.area; return { born, live: pick(o.life, [Math.max(0.1, all - over) * 0.6, Math.max(0.1, all - over)]), vx: Math.cos(way) * speed, vy: Math.sin(way) * speed, x: area ? area[0] + next() * area[2] : null, y: area ? area[1] + next() * area[3] : null, size: pick(o.size, [4, 9]), turn: next() * 6.28, spin: (next() - 0.5) * 14, tip: next() * 6.28, colour: colours[Math.floor(next() * colours.length)] }; });
+  /** Where every piece is at one second: also useful for drawing in another way. */
+  const at = (second) => pieces.flatMap((p) => { const t = second - p.born; if (t < 0 || t >= p.live) return []; const slow = drag ? (1 - Math.exp(-drag * t)) / drag : t, fall = drag ? (pull / drag) * (t - slow) : (pull * t * t) / 2, left = 1 - t / p.live; return [{ dx: p.vx * slow, dy: p.vy * slow + fall, x: p.x, y: p.y, size: p.size, turn: p.turn + p.spin * t, tip: Math.cos(p.tip + p.spin * t), colour: p.colour, opacity: Math.min(1, left * 3) }]; });
+  return { at: o.at, for: all, ease: 'linear', pieces: at, run(t) {
+    const c = canvas.getContext('2d'), ratio = Math.min(2, globalThis.devicePixelRatio || 1), w = canvas.clientWidth || canvas.width, h = canvas.clientHeight || canvas.height;
+    if (canvas.clientWidth && (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio))) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); }
+    const k = canvas.width / w;
+    c.setTransform(1, 0, 0, 1, 0, 0); if (o.clear !== false) c.clearRect(0, 0, canvas.width, canvas.height);
+    if (t <= 0 || t >= 1 || calm()) return;
+    at(t * all).forEach((p) => { const x = (p.x === null ? (o.x === undefined ? w / 2 : o.x) : p.x) + p.dx, y = (p.y === null ? (o.y === undefined ? h / 2 : o.y) : p.y) + p.dy; c.globalAlpha = p.opacity; c.fillStyle = p.colour; c.setTransform(k, 0, 0, k, x * k, y * k); if (o.shape === 'round') { c.beginPath(); c.arc(0, 0, p.size / 2, 0, 6.2832); c.fill(); return; } c.rotate(p.turn); if (o.shape !== 'square') c.scale(1, p.tip); c.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66); });
+    c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0);
+  } };
+}
+
+/**
+ * Tells what fingers, a pen or the mouse do on an element: gestures(element, { onSwipe(way), onPinch({ scale, turn, x, y, done }), onHold(x, y), onDouble(x, y) }). way is left, right, up or down. Give every
+ * gesture a button too, since not everybody can make it. Only what is asked for is taken from the page: scrolling goes on in the directions without a swipe. Gives a function that ends it.
+ */
+function gestures(element, options) {
+  const o = options || {}, on = new Map(), axis = o.axis || 'x', before = element.style.touchAction;
+  let start = null, two = null, held = 0, last = null, quiet = false;
+  const ends = () => { clearTimeout(held); held = 0; }, spot = (event) => { const box = element.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
+  const pair = () => { const [a, b] = Array.from(on.values()); return { far: Math.hypot(b.x - a.x, b.y - a.y) || 1, turn: Math.atan2(b.y - a.y, b.x - a.x), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  const pinch = (done) => { if (!two || !o.onPinch) return; let turn = two.now.turn - two.first.turn; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); const box = element.getBoundingClientRect(); o.onPinch({ scale: two.now.far / two.first.far, turn: (turn * 180) / Math.PI, x: two.now.x - box.left, y: two.now.y - box.top, done }); };
+  const down = (event) => {
+    if (event.button > 0) return;
+    on.set(event.pointerId, { x: event.clientX, y: event.clientY }); quiet = false;
+    if (on.size === 2) { ends(); start = null; const now = pair(); two = { first: now, now }; return; }
+    if (on.size > 2) return;
+    start = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+    if (o.onHold) { const [x, y] = spot(event); held = setTimeout(() => { held = 0; start = null; quiet = true; o.onHold(x, y); }, o.hold || 500); }
+  };
+  const move = (event) => { const was = on.get(event.pointerId); if (!was) return; was.x = event.clientX; was.y = event.clientY; if (two && on.size === 2) { two.now = pair(); pinch(false); } else if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) ends(); };
+  const up = (event) => {
+    if (!on.has(event.pointerId)) return;
+    ends();
+    if (two) { if (on.size === 2) { pinch(true); quiet = true; } on.delete(event.pointerId); if (!on.size) two = null; start = null; return; }
+    on.delete(event.pointerId);
+    if (!start || event.type !== 'pointerup') { start = null; return; }
+    const dx = event.clientX - start.x, dy = event.clientY - start.y, ms = Math.max(1, event.timeStamp - start.at), side = Math.abs(dx) > Math.abs(dy), far = side ? Math.abs(dx) : Math.abs(dy); start = null;
+    // A short quick flick counts as much as a long slow pull.
+    if (far > 10) { last = null; if (o.onSwipe && far > Math.abs(side ? dy : dx) * 1.5 && (axis === 'both' || (axis === 'x') === side) && (far / ms > 0.35 || far > Math.min(160, element.clientWidth / 3))) { quiet = true; o.onSwipe(side ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down'); } return; }
+    if (last && event.timeStamp - last.at < 320 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 24) { last = null; if (o.onDouble) o.onDouble(...spot(event)); } else last = { at: event.timeStamp, x: event.clientX, y: event.clientY };
+  };
+  // The click that follows a gesture is not meant for what lies below.
+  const click = (event) => { if (quiet) { quiet = false; event.preventDefault(); event.stopPropagation(); } }, menu = (event) => { if (o.onHold && event.pointerType !== 'mouse') event.preventDefault(); };
+  const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: up, contextmenu: menu };
+  Object.keys(events).forEach((name) => element.addEventListener(name, events[name])); element.addEventListener('click', click, true);
+  element.style.touchAction = (o.onSwipe && axis === 'both') || o.onSwipe && axis === 'y' && o.onPinch ? 'none' : !o.onSwipe ? (o.onPinch ? 'pan-x pan-y' : before) : axis === 'x' ? 'pan-y' : 'pan-x';
+  return () => { ends(); Object.keys(events).forEach((name) => element.removeEventListener(name, events[name])); element.removeEventListener('click', click, true); element.style.touchAction = before; };
+}
+
+/**
  * Softens the mouse wheel, only where someone asked for it. Touch, keys, the scroll bar, zooming, inner scroll areas and
  * form fields stay the browser's own; so does everything for a person who asked for less motion.
  * options: { soft: 10, snap: selector }. Gives { to(target, offset), stop, start, dispose }.
@@ -435,4 +494,4 @@ function smoothScroll(options) {
 }
 `;
 
-export const XROGA_MOTION = { body: MOTION, names: ['timeline', 'onTick', 'splitText', 'drawn', 'along', 'morph', 'typed', 'flip', 'onView', 'pin', 'media', 'follower', 'drag', 'smoothScroll', 'wiggle', 'chance', 'mapRange', 'clamp', 'wrap', 'snapTo', 'mix', 'easing'], global: 'xrogaMotion' } as const;
+export const XROGA_MOTION = { body: MOTION, names: ['timeline', 'onTick', 'splitText', 'drawn', 'along', 'morph', 'typed', 'flip', 'onView', 'pin', 'media', 'follower', 'drag', 'gestures', 'burst', 'smoothScroll', 'wiggle', 'chance', 'mapRange', 'clamp', 'wrap', 'snapTo', 'mix', 'easing'], global: 'xrogaMotion' } as const;

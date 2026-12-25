@@ -238,7 +238,7 @@ import {
 } from './projectMemory.js';
 import { summarizeRepoForUpdates } from './repoSummarize.js';
 import { scanProjectFiles, redactCriticalSecrets } from './securityScan.js';
-import { newWeakSpots } from './weakSpots.js';
+import { inspectBuild } from './buildInspection.js';
 import {
   pruneUnusedEmptyAssets,
   repairReferencedEmptyClassicAssets,
@@ -3905,6 +3905,9 @@ publicationReason:
     memoryRepo,
     meta?.githubTargetBranch,
   )?.commitSha;
+  // Weak places and unsafe packages this build brings in, looked for while the reviewer reads.
+  const inspect = () => inspectBuild(nextFiles, isUpdate ? previousFiles : []);
+  const inspecting = inspect();
   let qa = await reviewBuildOutput({
     dispatchScope:{...modelScope,connectedAccountId:'platform'},
     prompt: userFacingPrompt,
@@ -3929,11 +3932,10 @@ publicationReason:
       fixHints: [...staticPre.fixHints, ...qa.fixHints],
     };
   }
-  // Weak places this build brings in go to the same one repair pass as the reviewer's own remarks; they never block a ship.
-  const asRecord = (list: typeof nextFiles) => Object.fromEntries(list.map((file) => [file.path, file.content ?? '']));
-  const weakPlaces = () => newWeakSpots(asRecord(nextFiles), isUpdate ? asRecord(previousFiles) : {}).slice(0, 8);
-  const weak = weakPlaces();
-  if (weak.length) qa = { ...qa, issues: [...qa.issues, ...weak], fixHints: [...qa.fixHints, ...weak] };
+  // They go to the same one repair pass as the reviewer's own remarks and never block a ship. A reviewer that could not be
+  // reached stays recognisable as that: its result is left as it is, and the findings are told at the end.
+  let inspected = await inspecting;
+  if (inspected.problems.length && !qaWasUnavailable(qa)) qa = { ...qa, issues: [...qa.issues, ...inspected.problems], fixHints: [...qa.fixHints, ...inspected.problems] };
   if (qa.inputTokens || qa.outputTokens) {
     usage = await getUsage(opts.userId);
   }
@@ -4035,7 +4037,7 @@ publicationReason:
   let repairLoops = 0;
   // A passing review that still names problems is fixed too, not only listed for the reader.
   const polishing = qa.ok && qa.issues.length > 0 && !qaOutage;
-  const beforeFix = { files: nextFiles, qa, compile };
+  const beforeFix = { files: nextFiles, qa, compile, inspected };
   if (
     (polishing || (!qa.ok && qa.fixHints.length > 0 && (qaHadFailuresBeforeCompile || compileNeedsCodeRepair))) &&
     !patchAborted &&
@@ -4167,8 +4169,7 @@ publicationReason:
       if (qa.inputTokens || qa.outputTokens) {
         usage = await getUsage(opts.userId);
       }
-      // What is still weak after the repair is told, not hidden.
-      qa = { ...qa, issues: [...qa.issues, ...weakPlaces()] };
+      inspected = await inspect();
       // Re-compile after fix pass
       executionState.currentWorkingSnapshot=nextFiles.map(file=>({...file}));
       await executionStore.save(executionState);
@@ -4183,10 +4184,10 @@ publicationReason:
       recordModelValidation(fixResult.modelId, qa.ok && (compile.ok || compile.skipped));
     } catch (err) {
       console.warn('[pipeline] QA fix pass failed:', normalizeProviderError(err).safeMessage);
-      if (polishing) ({ files: nextFiles, qa, compile } = beforeFix);
+      if (polishing) ({ files: nextFiles, qa, compile, inspected } = beforeFix);
     }
     // A build that already passed is never made worse: an improvement is kept only if it passes as well.
-    if (polishing && !(qa.ok && (compile.ok || compile.skipped))) ({ files: nextFiles, qa, compile } = beforeFix);
+    if (polishing && !(qa.ok && (compile.ok || compile.skipped))) ({ files: nextFiles, qa, compile, inspected } = beforeFix);
   } else if (!qa.ok && !opts.signal?.aborted && !compileNeedsCodeRepair) {
     emit({
       agent: 'compiler',
@@ -4272,8 +4273,11 @@ publicationReason:
       })
     : nextFiles;
 
+  // What is still open after the repair is told, not hidden.
+  const stillOpen = [...inspected.problems, ...inspected.notes].slice(0, 4).map((one) => `Security: ${one}`);
   const changesSummary = isUpdate
     ? [
+        ...stillOpen,
         ...(prior.fromMemory ? ['Used project memory (no full repo re-read)'] : []),
         ...(usedPatches ? ['Applied surgical SEARCH/REPLACE patches'] : []),
         ...(deletedPaths.length ? [`Deleted ${deletedPaths.join(', ')}`] : []),
@@ -4286,6 +4290,7 @@ publicationReason:
       ]
     : [
         `Built ${projectName}`,
+        ...stillOpen,
         `${nextFiles.length} project files`,
         ...(detectScaffoldKind(userFacingPrompt) !== 'static'
           ? [`Scaffold: ${detectScaffoldKind(userFacingPrompt)}`]

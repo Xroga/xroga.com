@@ -11,7 +11,7 @@ const share = (value: unknown) => typeof value === 'number' && value > 0 && valu
 
 export async function modelTool(args: Record<string, unknown>, call: Call, work?: ModelWork): Promise<ToolAnswer> {
   const path = typeof args.path === 'string' ? args.path.trim() : '';
-  if (!MODEL_FILE.test(path)) return { ok: false, error: 'model needs path: a glb, gltf, stl, obj, ply or 3mf file. Another kind is opened and exported by the program that made it, or by Blender.' };
+  if (!MODEL_FILE.test(path)) return { ok: false, error: 'model needs path: a glb, gltf, fbx, dae, stl, obj, ply or 3mf file. Another kind is opened and exported by the program that made it, or by Blender.' };
   if (args.keep !== undefined && !share(args.keep)) return { ok: false, error: 'keep is the share of the triangles that stays, between 0 and 1, such as 0.5.' };
   try {
     const tools: ModelWork = work ?? { aside: (await import('@/lib/model3d/attached')).aside, describe: (await import('@/lib/model3d/modelFile')).describeModel };
@@ -19,7 +19,7 @@ export async function modelTool(args: Record<string, unknown>, call: Call, work?
     if (!told.info) throw new Error(`${file} could not be read as a 3D model.`);
     const about = tools.describe(told.info), wanted = typeof args.name === 'string' ? args.name.trim() : '';
     if (!wanted && !share(args.keep)) return { ok: true, result: { about } };
-    if (wanted && (!/^[^\\/:*?"<>|]+\.glb$/i.test(wanted))) return { ok: false, error: 'name is the new file without a folder and ends in .glb. For fbx, usd, stl or blend use Blender.' };
+    if (wanted && (!/^[^\\/:*?"<>|]+\.glb$/i.test(wanted))) return { ok: false, error: 'name is the new file without a folder and ends in .glb. To write another kind use Blender.' };
     let model = told.plain ?? (told.info.kind === 'glb' ? bytes : (await tools.aside({ do: 'glb', bytes, file })).plain);
     if (!model) throw new Error(`${file} could not be turned into GLB.`);
     let less: Record<string, unknown> = {};

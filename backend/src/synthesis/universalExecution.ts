@@ -50,6 +50,7 @@ import {
   browserVerificationSummary,
   type WebGateResult,
 } from './webVerificationGate.js';
+import type { InspectBuild } from '../ai/buildInspection.js';
 import type { ArtifactBrowserVerification } from '../ai/engineeringArtifact.js';
 
 export const UNIVERSAL_EXECUTION_SCHEMA_VERSION = '1.0.0' as const;
@@ -148,6 +149,8 @@ readonly commit?: (
 }>;
   /** Optional bounded repair between validation attempts. */
   readonly repair?: (input: { plan: UniversalRunPlan; failures: readonly string[]; files: readonly ProjectFile[] }) => Promise<readonly ProjectFile[] | null>;
+  /** Looks for weak places and unsafe packages this run brings in. What it finds gets one repair and never undoes a passing build. */
+  readonly inspect?: InspectBuild;
   /**
    * Optional browser verification for web projects.
    *
@@ -619,6 +622,39 @@ const rerunPlan =
   if (!report.passed) {
     return fail('failed', 'validation', report.blocker ?? 'validation failed', validationPlan,
       report.blocker ? [report.blocker] : [], files);
+  }
+
+  // ── What the commands do not show: weak places and unsafe packages ──────────
+  if (input.adapters.inspect) {
+    const inspect = () => input.adapters.inspect!(files, existingFiles).catch(() => null);
+    const found = await inspect();
+    if (found) record('validation', `security inspection: ${found.problems.length} problem(s)`, [...found.problems, ...found.notes].join(' ').slice(0, 2_000) || 'nothing found');
+    if (found?.problems.length && input.adapters.repair) {
+      const kept = { files, report };
+      const repairOutcome = implementationState
+        ? await runRepairAsCanonicalTask({
+            state: implementationState,
+            objective: `Repair ${found.problems.length} security problem(s)`,
+            selectedModel: input.implementationRouting?.selectedModel ?? null,
+            provider: input.implementationRouting?.provider ?? null,
+            failureCount: found.problems.length,
+            repair: () => input.adapters.repair!({ plan: validationPlan, failures: found.problems, files }),
+            store: input.executionStore,
+            signal: input.signal,
+          })
+        : { files: await input.adapters.repair({ plan: validationPlan, failures: found.problems, files }), task: null };
+      if (repairOutcome.files) {
+        files = repairOutcome.files;
+        report = await runValidationPlan(planFor(files), input.adapters.runValidation, files);
+        if (report.passed) {
+          const left = await inspect();
+          record('repair', 'security repair applied', left?.problems.length ? `still open: ${left.problems.join(' ').slice(0, 2_000)}` : 'the problems found are closed');
+        } else {
+          ({ files, report } = kept);
+          record('repair', 'security repair undone', `it broke the build, so the working version was kept; still open: ${found.problems.join(' ').slice(0, 1_500)}`);
+        }
+      }
+    }
   }
 
   // ── Browser verification, feeding the same bounded repair ──────────────────

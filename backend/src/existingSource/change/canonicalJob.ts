@@ -2,6 +2,7 @@
  * Runs one existing-project change inside the canonical Cloud Run Job, under the claim's admitted run attempt.
  * The Job entrypoint owns claiming, cancellation polling and terminal run authority; this function owns only the change.
  */
+import { inspectBuild } from '../../ai/buildInspection.js';
 import type { AgentSoftwareExecutorInput } from '../../ai/softwareAgent/AgentSoftwareExecutor.js';
 import { ExistingSourceError } from '../types.js';
 import type { ExistingSourceIntelligence } from '../intelligence/service.js';
@@ -61,7 +62,7 @@ export async function runExistingSourceChangeJob(input: {
   const run = canonicalRunFor(userId, claim.runId, changeId, binding);
   const runtime = deps.runtimeFor?.(run) ?? canonicalChangeRuntime(run);
   const changes = new ChangeService({
-    source: deps.source, intel: deps.intel, store: deps.store, runAgent: deps.runAgent, maxRunningPerOwner: 1,
+    source: deps.source, intel: deps.intel, store: deps.store, runAgent: deps.runAgent, maxRunningPerOwner: 1, inspect: inspectBuild,
     execution: runtime.port, previewVerifierFor: ({ criteria }) => runtime.previewVerifier(criteria),
     modelRouteFor: (owner) => deps.modelRouteFor(owner, claim.runId, context),
   });
