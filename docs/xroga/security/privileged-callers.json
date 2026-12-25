@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "b16fac458f4a3aa23973ef1ae95ef17bae264ac939d9a74245ef113fa9337c20",
+  "reviewRegistrySha256": "e2fe321629624a7e3a708ba446d6fa7617a3dcf4eda9840572e357fd44d52045",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -4936,11 +4936,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "97858e2996689196d03d"
+        "id": "3f69d1c539efb75cac09"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "9e655b8bc2d019cec09d"
+        "id": "a38bd0acf2ea0ac9fe70"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9364,11 +9364,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "97858e2996689196d03d"
+        "id": "3f69d1c539efb75cac09"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "9e655b8bc2d019cec09d"
+        "id": "a38bd0acf2ea0ac9fe70"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -20806,7 +20806,7 @@
       "sourceSha256": "6cc02d3555cadfe52de393ed8d6e1891507f0a340ab31506f8b9d26ddc3c6b32"
     },
     {
-      "id": "97858e2996689196d03d",
+      "id": "3f69d1c539efb75cac09",
       "path": "backend/src/routes/computer.ts",
       "line": 109,
       "enclosing": "<module>",
@@ -20814,7 +20814,7 @@
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d4dd23f2ab1f68d02e53548f482206b79fa8da0e4b4eda917ea4ec174a8d346c",
+      "sourceSha256": "e037c629664e78ed3351afcd68cd21ccb5f2fa6dd7dfc607d0f32193d28703cf",
       "semanticReview": {
         "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
         "reason": "Only the owner-side construction is reviewed. Request bodies are strict zod objects that carry no user id. The approved flag on a step comes from the owner's client and is tracked separately in FINDINGS.md; it is not a tenant-scope question.",
@@ -20822,7 +20822,7 @@
           {
             "path": "backend/src/routes/computer.ts",
             "marker": "router.use('/devices', offline, authMiddleware, ownerRoutes(req => supabaseDeviceStore(getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)))));",
-            "sha256": "d4dd23f2ab1f68d02e53548f482206b79fa8da0e4b4eda917ea4ec174a8d346c"
+            "sha256": "e037c629664e78ed3351afcd68cd21ccb5f2fa6dd7dfc607d0f32193d28703cf"
           },
           {
             "path": "backend/src/routes/computerDevices.ts",
@@ -20838,7 +20838,7 @@
       }
     },
     {
-      "id": "9e655b8bc2d019cec09d",
+      "id": "a38bd0acf2ea0ac9fe70",
       "path": "backend/src/routes/computer.ts",
       "line": 110,
       "enclosing": "<module>",
@@ -20846,7 +20846,7 @@
       "target": "getGlobalSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "NARROW_EXCEPTION",
-      "sourceSha256": "d4dd23f2ab1f68d02e53548f482206b79fa8da0e4b4eda917ea4ec174a8d346c",
+      "sourceSha256": "e037c629664e78ed3351afcd68cd21ccb5f2fa6dd7dfc607d0f32193d28703cf",
       "semanticReview": {
         "authority": "getGlobalSupabaseAdmin('computer_device_agent') is the registered narrow exception for this exact source. The /agent routes accept only a Bearer xrc_ key of fixed shape; poll and finishJob authenticate it by hash on an unrevoked device and touch only that device's own queued or running steps.",
         "reason": "A connected computer has no user session, so a global client with a device-key boundary is the design. It cannot create or list devices, queue steps, or read another computer. No staged database test of the key path exists; the unit tests use an in-memory store.",
@@ -20854,7 +20854,7 @@
           {
             "path": "backend/src/routes/computer.ts",
             "marker": "getGlobalSupabaseAdmin('computer_device_agent')",
-            "sha256": "d4dd23f2ab1f68d02e53548f482206b79fa8da0e4b4eda917ea4ec174a8d346c"
+            "sha256": "e037c629664e78ed3351afcd68cd21ccb5f2fa6dd7dfc607d0f32193d28703cf"
           },
           {
             "path": "backend/src/routes/computerDevices.ts",
