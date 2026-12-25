@@ -273,3 +273,9 @@ Black bars were looked for in moments that are not used. `captionWords` was read
 - Real phones and real 2 to 4 GB computers (memory was simulated), Safari, Firefox and other graphics chips.
 - Redrawing a photo in another style: not seen finishing since its last repair.
 - Several voices in one spoken file: unit tests only.
+
+### Tests on 25 December 2026
+
+- Type checks of website and API: no errors. Website tests: 2,469 of 2,470 pass; the one that fails, `tableResources.test.ts`, failed before this batch.
+- API tests: run in 11 groups. The first five finished, 3,049 pass and none fails; the other six had not finished when this was written.
+- Redrawing a photo: the 3.5 GB model was loaded again, but no picture had come out after about 15 minutes on a fully busy laptop.
