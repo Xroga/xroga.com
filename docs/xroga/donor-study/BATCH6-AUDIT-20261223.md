@@ -58,7 +58,7 @@ picks when the product needs it. **Nothing is "verified live"**: no signed-in se
 | 116 | posthog `91bf421c` MIT outside `ee/` | Built: stable split, exposure, sample ratio, relative effect with range, sample size, results safe to look at daily, comings and goings, ways through a product, error grouping, survey scores. Leases for Xroga’s workers were already met | connected | People’s screens are not recorded |
 | 117 | helicone `e50da43d` Apache-2.0 | Built: spending limits that reserve and settle, answer cache separate per person, next provider with rest after failures. Unknown price is not zero: already met | connected | `ai/black-hole/gateway.ts:235` returns 0 for an unknown price, in code nothing imports; not changed |
 | 118 | semgrep `1ddf6763` LGPL-2.1 | Not called. Built: slow search patterns; also `backend/src/ai/weakSpots.ts` follows a value from a request or address to where it acts, for JavaScript, TypeScript, Python, PHP, Go, Java, Kotlin, C# and Ruby, also through functions of other files; and settings files | connected | Rust, C, C++, Swift and others are not followed; far fewer rules than semgrep’s own collection |
-| 119 | trivy `9d934e0d` Apache-2.0 | Built: known problems of direct packages in eight languages and of those behind them, invented packages, licence notes, open settings in Docker, compose, Kubernetes, Terraform and workflows | connected | Container images are not opened |
+| 119 | trivy `9d934e0d` Apache-2.0 | Built: known problems of direct packages in ten languages and of those behind them, invented packages, licence notes, open settings in Docker, compose, Kubernetes, Terraform and workflows | connected | Container images are not opened |
 | 120 | trufflehog `569617c8` AGPL | Never copied (AGPL). Built from the providers’ public formats, also when disguised (base64, joined pieces) | connected | A found key is not tried at its provider |
 | 121 | presidio `3efad132` MIT | Built: about 40 kinds proven by check digits, form or column name, also inside notes; names and streets in notes are told | connected | Names and streets in notes are found by the words around them, so many are missed; they are told and not covered |
 
@@ -222,6 +222,41 @@ three.js 6,065) and every area named in it was given an outcome. The code of an 
 | Package reachability, lock files | Packages checked; whether the faulty function is really called: worth building |
 | Automatic fixes | One repair by the model, checked again |
 | Rule language, editor service, 25 more languages (C, C++, Rust, Swift, Scala, Solidity, Bash, Dart, Lua ...) | Not built. Worth building next: Rust, C, Solidity |
+
+## The other fifteen repositories, item by item
+
+Their file lists were taken again at the fixed commits, and every feature in them is named here. "Package" = an app Builder makes can use it as it is.
+
+| Repository | Built into Xroga | Already there, or a package | Not built, and why |
+|---|---|---|---|
+| nimbus-configurator | Catalogue checked links, choices, swatch and engraving (words as picture), price, undo, summary, pictures, camera moves | Site texts and languages: ordinary app work | AR on the phone (AR bridge, Quick Look): Batch 5 |
+| product-configurator-3d | Exploded view, tint of the whole or of one material, choosing a mesh, FBX, model presets, textures | | Moving gizmo: package |
+| 3D-Clothing-Configurator | Logo and full-texture decals, words, colour, camera that follows, file choice, download | | A picture made by AI on the shirt: Batch 5's pictures |
+| product_studio_3D | Reading and converting files, parts, showing and hiding, materials, texture kinds, animation player, export | Its panels and theme are ordinary app parts | |
+| react-three-fiber | | Package; hooks, events, loading, drawing on demand and its pitfalls are in the guidance | |
+| drei: light and stage | Studio light, contact and baked shadows, sky, stars-like particles, outline | Accumulated shadows, caustics, clouds, spot light, light formers: package | |
+| drei: controls | Orbit, idle turn, drag, scroll, camera path, entrance, gestures | Arcball, fly, trackball, face control, device tilt, gizmos, keyboard: package (games have their own controls) | |
+| drei: materials | 19 kinds incl. glass, cloth, metal | Reflector, refraction, portal, wobble, distort, matcap: package | |
+| drei: things drawn | Labels, copies, decals, text as picture, sprites in games | Splats, 3D text, SVG, trails, video and webcam textures, face mesh, masks, views, marching cubes: package | |
+| drei: speed | Adaptive sharpness, on-demand drawing, lighter on slow devices, simplifying | BVH, detect GPU, levels of detail, preload: package | |
+| glTF-Transform | Inspect, dedup, prune, weld, join, quantise, resample, simplify, Draco and Meshopt unpacking, texture shrinking, vertex and bounds count, versions of a model | Center, flatten, instance, partition, palette, unlit, sort weights: package | Writing Draco, Meshopt and KTX2: needs WebAssembly, which the site's rules do not allow. UV unwrapping: needs xatlas (WebAssembly); worth writing ourselves |
+| GSAP | Timelines, eases (bounce, wiggle, bezier), split, scramble and typed text, drawn lines, morph, path, flip, scroll, pin, observer, drag with throwing, particles, snap | | GSDevTools, path editor: editors. Pixi, Easel, CSSRule plugins: for other libraries. Licence forbids use in a tool that competes with Webflow, so nothing is bundled |
+| theatre | Core's sequence, seek, plain data, sound | | Studio, app, sync server: editor under AGPL, cannot be used |
+| lenis | Soft wheel, scroll to, snapping, React use through the same helper | | Endless scroll: worth building |
+| promptfoo: checks (45) | Equal, contains, regex, JSON and schema, likeness, tool calls and their order, latency, cost, judge, answers held against sources, agreement | BLEU, ROUGE, METEOR, GLEU, perplexity: replaced by likeness | Checks in Python and Ruby, moderation by an outside service |
+| promptfoo: attacks (about 130 kinds, 30 disguises) | Leaked instructions, secrets, other people's data, acting without leave, planted text in pages, files and tools, ten disguises, several languages, long talks | | Attacks for one trade (medicine, insurance, telecoms, housing, finance): worth adding as texts. Sound, picture and video attacks. Attacks invented by a second model (goat, crescendo, tree): cost money per run |
+| promptfoo: the rest | Compare runs | Many providers, web view, sharing: its own product | Scan of model files, code scan by a model |
+| helicone | Cache, spending limits, next provider, waits, record of steps, scores, prompt versions, alarms | Sessions, properties, people, requests, dashboards: `xroga-ai` tracer with `xroga-data` | Key vault, credits, billing, SSO: a hosted service. Prompt security through an outside model: own check instead |
+| trivy: packages | npm, Python, Go, Rust, Ruby, PHP, .NET, Java; now also Dart and Elixir (what those bring along is not read) | | C (Conan), Conda, Julia: worth building. Swift, CocoaPods: no public list says which version is installed |
+| trivy: settings | Dockerfile, compose, Kubernetes, Terraform (part), GitHub workflows | | CloudFormation, Azure, Ansible, Helm, Terraform plans: worth building |
+| trivy: the rest | Licences, secrets (see trufflehog) | | Packages of the operating system and images: need the image. SBOM and VEX: worth building as a file a company can ask for. Compliance reports |
+| trufflehog: keys (921 kinds) | The common providers from their public formats, private keys, addresses with passwords in them; base64, joined pieces, HTML-coded and escaped text | | The other kinds: found only where the name of the variable says it. UTF-16 files are not text here |
+| trufflehog: the rest | | | Trying a key at its provider, and what the key may do (analyzers): uses a person's key without being asked. Reading buckets, Slack, Jira, CI logs: not a Workspace job |
+| presidio: kinds (about 85) | About 40 proven by check digits or by form with the column's name | | Kinds without a check digit where the column has no telling name (vehicle plates, postcodes, some driving licences): too many false finds. Names by a language model (spaCy, GLiNER): words around them are used instead |
+| presidio: what is done | Mask to the last four | Replace, leave out: Builder can be asked | Encrypting and turning back, blackening pictures: worth building |
+
+**Worth building next, in this order:** CloudFormation, Helm and Azure settings; an SBOM file; blackening personal data in
+pictures; marking queues for AI answers; UV unwrapping; bend and lattice in the 3D engine; Rust and C data paths.
 
 ## Built in this pass
 

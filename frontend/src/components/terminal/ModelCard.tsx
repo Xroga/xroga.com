@@ -40,10 +40,10 @@ export default function ModelCard({ code }: { code: string }) {
   }, [code, plan]);
   if (problem) return <div className={styles.card} role="alert"><p className={styles.waiting}>{problem}</p></div>;
   if (!model || !plan) return <div className={styles.card}><p className={styles.waiting} role="status"><Box size={18} aria-hidden="true" /> {plan ? 'Making the 3D model' : 'Writing the 3D model'}</p></div>;
-  return <Model key={code} model={model} plan={plan} />;
+  return <Model key={code} code={code} model={model} plan={plan} />;
 }
 
-function Model({ model, plan }: { model: ShownModel; plan: Record<string, unknown> }) {
+function Model({ code, model, plan }: { code: string; model: ShownModel; plan: Record<string, unknown> }) {
   const frame = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), view = useRef<ModelView>(), camera = useRef<Camera>({ ...FRONT }), clock = useRef(0);
   const hasFilm = Boolean(plan.film), film = useMemo(() => filmOf(plan, lengthOf(model)), [model, plan]), lasts = hasFilm ? film.seconds : lengthOf(model);
   const [playing, setPlaying] = useState(false), [apart, setApart] = useState(false), [hidden, setHidden] = useState<ReadonlySet<string>>(new Set()), [marked, setMarked] = useState<string>();

@@ -31,6 +31,8 @@ const LISTS: Partial<Record<PackageKind, { url: (name: string) => string; read: 
   cargo: { url: (name) => { const n = name.toLowerCase(); return `https://index.crates.io/${n.length < 3 ? n.length : n.length === 3 ? `3/${n[0]}` : `${n.slice(0, 2)}/${n.slice(2, 4)}`}/${n}`; }, read: (text) => text.trim().split('\n').flatMap((line) => { const one = JSON.parse(line) as { vers: string; yanked?: boolean }; return one.yanked ? [] : [one.vers]; }) },
   rubygems: { url: (name) => `https://rubygems.org/api/v1/versions/${encodeURIComponent(name)}.json`, read: (text) => (JSON.parse(text) as Array<{ number: string }>).map((one) => one.number) },
   packagist: { url: (name) => `https://repo.packagist.org/p2/${name.toLowerCase()}.json`, read: (text, name) => (Object.entries((JSON.parse(text) as { packages: Record<string, Array<{ version: string }>> }).packages).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1] ?? []).map((one) => one.version) },
+  pub: { url: (name) => `https://pub.dev/api/packages/${name}`, read: (text) => (JSON.parse(text) as { versions: Array<{ version: string; retracted?: boolean }> }).versions.flatMap((one) => (one.retracted ? [] : [one.version])) },
+  hex: { url: (name) => `https://hex.pm/api/packages/${name}`, read: (text) => { const all = JSON.parse(text) as { releases: Array<{ version: string }>; retirements?: Record<string, unknown> }; return all.releases.flatMap((one) => (all.retirements?.[one.version] ? [] : [one.version])); } },
   nuget: { url: (name) => `https://api.nuget.org/v3-flatcontainer/${name.toLowerCase()}/index.json`, read: (text) => (JSON.parse(text) as { versions: string[] }).versions },
 };
 
