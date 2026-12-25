@@ -8,7 +8,7 @@ export interface Need { what: string; path?: string }
 export interface Check { right: boolean; wrong?: string[] }
 
 /** Tools that only show, carry or put away a finished result: allowed after everything is right. */
-const DELIVERS = ['open', 'window', 'see', 'read', 'list', 'copy', 'move', 'zip', 'save_build', 'save_attached', 'transfer', 'share', 'clipboard', 'app', 'browser', 'output', 'kill', 'info'];
+const DELIVERS = ['open', 'window', 'see', 'read', 'list', 'copy', 'move', 'zip', 'save_build', 'save_attached', 'transfer', 'github', 'share', 'clipboard', 'app', 'browser', 'output', 'kill', 'info'];
 const words = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []);
 const alike = (a: string, b: string) => {
   const x = words(a), y = words(b);

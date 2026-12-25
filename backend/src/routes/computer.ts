@@ -13,6 +13,7 @@ import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
+import { GithubRefused, githubSchema, handToGithub } from '../ai/computerGithub.js';
 import { supabaseDeviceStore } from '../ai/computerDeviceStore.js';
 import { computerRoutes, historyRoutes, ownerRoutes } from './computerDevices.js';
 import { supabaseHistoryStore } from '../ai/computerHistory.js';
@@ -134,6 +135,33 @@ router.post('/transfer', authMiddleware, async (req: AuthRequest, res) => {
   } catch (error) {
     if (error instanceof TransferRefused) return res.status(400).json({ error: error.message });
     return res.status(502).json({ error: 'The file store did not answer. Try it again.' });
+  }
+});
+
+/** A project folder for GitHub. It is prepared for the person's review through the same publishing Builder uses, never pushed from here. */
+router.post('/github', authMiddleware, async (req: AuthRequest, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (closed()) return res.status(404).json({ error: 'Computer connection is unavailable.' });
+  const body = githubSchema.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: 'This folder cannot be sent as a repository: at most 1000 text files, and a name of letters and digits.' });
+  try {
+    const context = requireTenantContext(req.tenantContext);
+    const [{ pushBuildToGitHub }, { getGitHubToken }] = await Promise.all([import('../services/integrations/githubDeploy.js'), import('../services/integrations/githubAuth.js')]);
+    return res.json(await handToGithub(context, body.data, {
+      connected: async userId => Boolean(await getGitHubToken(userId)),
+      push: pushBuildToGitHub,
+      project: async (owner, name) => {
+        const table = () => getTenantSupabaseAdmin(owner).from('projects');
+        const had = await table().select('id').eq('user_id', owner.userId).eq('name', name).is('github_repo_name', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+        if (had.data) return String(had.data.id);
+        const made = await table().insert({ user_id: owner.userId, name, type: 'app' }).select('id').single();
+        if (made.error || !made.data) throw new GithubRefused('The project could not be kept for your review. Try it again.');
+        return String(made.data.id);
+      },
+    }));
+  } catch (error) {
+    if (error instanceof GithubRefused) return res.status(400).json({ error: error.message });
+    return res.status(502).json({ error: 'GitHub could not prepare this push. Try it again.' });
   }
 });
 

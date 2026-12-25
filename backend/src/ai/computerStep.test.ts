@@ -174,11 +174,20 @@ test('every tool the model may call has a real handler in the Windows helper and
   const windows = helper('windows.ps1'), unix = helper('unix.py');
   const missing: string[] = [];
   for (const tool of COMPUTER_TOOLS) {
-    if (tool === 'build' || tool === 'save_build' || tool === 'save_attached' || tool === 'browser' || tool === 'app' || tool === 'transfer' || tool === 'computers') continue; // these run in the browser (transfer and computers use the helper's run and write); save_build uses the helper's write and unzip
+    if (tool === 'build' || tool === 'save_build' || tool === 'save_attached' || tool === 'browser' || tool === 'app' || tool === 'github' || tool === 'transfer' || tool === 'computers') continue; // these run in the browser (transfer and computers use the helper's run and write); save_build uses the helper's write and unzip
     if (!new RegExp(`'${tool}'`).test(windows)) missing.push(`windows:${tool}`);
     if (!new RegExp(`['"]${tool}['"]`).test(unix) && !['ocr', 'displays', 'selfcheck', 'registry', 'record', 'input', 'look'].includes(tool)) missing.push(`unix:${tool}`);
   }
   assert.deepEqual(missing, []);
+});
+
+test('every file a skill sends the model to fetch from Xroga is there', () => {
+  const missing = COMPUTER_SKILLS.flatMap(skill => [...skill.body.matchAll(/xroga\.com\/connect\/([\w-]+\.\w+)/g)].map(match => match[1]!))
+    .filter(file => { try { return !helper(file); } catch { return true; } });
+  assert.deepEqual([...new Set(missing)], []);
+  const game = COMPUTER_SKILLS.find(skill => skill.id === 'make-a-game')!.body;
+  assert.match(game, /gametool\.mjs/);
+  assert.match(helper('gametool.mjs'), /gamekit\.js/);
 });
 
 test('every PC Doctor mode and repair step a skill names exists in the script', () => {
