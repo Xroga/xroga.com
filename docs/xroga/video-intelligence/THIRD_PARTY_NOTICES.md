@@ -10,6 +10,9 @@ of methods and instructions from these MIT-licensed projects:
 - sidesight, Copyright (c) 2026 SideSight contributors, https://github.com/ZhuXinAI/sidesight
 - agentic-video, Copyright (c) 2026 tlq5l, https://github.com/tlq5l/agentic-video
 - Video-watch-skill, Copyright (c) 2026 oxbshw, https://github.com/justjoehere/Video-watch-skill
+- CLIP ViT-B/32 weights (photo search by words), Copyright (c) 2021 OpenAI, https://github.com/openai/CLIP
+- OpenVoice, tone colour converter V1 (a person's own voice), Copyright 2024 MyShell.ai, https://github.com/myshell-ai/OpenVoice. Used through a public
+  ONNX export whose page names no licence of its own; 129 of its 296 large weight layers are byte for byte those of OpenVoice V1, the rest are merged by the export.
 
 ## MIT License
 
@@ -27,3 +30,10 @@ LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE A
 EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
 THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Marker tables
+
+The dot tables in `frontend/src/lib/video/markerCodes.ts` are data; the reader and maker are Xroga's own.
+
+- ArUco dictionaries: OpenCV, Apache License 2.0, https://github.com/opencv/opencv
+- AprilTag families 36h11 and 25h9: Copyright (C) 2013-2016, The Regents of The University of Michigan, BSD 2-Clause, https://github.com/AprilRobotics/apriltag

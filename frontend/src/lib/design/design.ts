@@ -105,6 +105,8 @@ function readLayer(item: Raw, [width, height]: [number, number], at: number): La
     const text = typeof item.text === 'string' || typeof item.text === 'number' ? String(item.text) : '', asked = String(item.format ?? (item.type === 'barcode' ? 'Code128' : 'QRCode')).replace(/[\s_-]/g, '').toLowerCase(), format = CODES.find(one => one.toLowerCase() === asked) ?? (asked === 'qr' ? 'QRCode' : undefined);
     if (!text || text.length > 2900) return `the code "${id}" needs text of up to 2,900 characters`;
     if (!format) return `the code "${id}" must be one of ${CODES.join(', ')}`;
+    if (MARKER.test(format) && !/^\d{1,4}$/.test(text.trim())) return `the marker "${id}" needs its number as text, such as "7"`;
+    if (MARKER.test(format)) return { ...placed, type, text: String(Number(text)), format, color: '#000000', back: '#ffffff', dots: 'square', label: false };
     return { ...placed, type, text, format, color: colour(item.color) ?? '#000000', back: colour(item.back) ?? '#ffffff', dots: item.dots === 'round' ? 'round' : 'square', label: item.label !== false && !SQUARE.test(format), ...(file(item.logo) ? { logo: file(item.logo)! } : {}) };
   }
   if (type === 'texture') {
@@ -116,8 +118,10 @@ function readLayer(item: Raw, [width, height]: [number, number], at: number): La
   if (type === 'scene') { const scene = readScene(item); return typeof scene === 'string' ? scene : { ...placed, type, scene }; }
   return `the layer "${id}" has no known type; rect, ellipse, line, path, text, image, qr, barcode, texture and scene can be drawn`;
 }
-export const CODES = ['QRCode', 'MicroQRCode', 'DataMatrix', 'Aztec', 'PDF417', 'Code128', 'Code39', 'Code93', 'Codabar', 'EAN13', 'EAN8', 'UPCA', 'UPCE', 'ITF'];
-export const SQUARE = /QR|Matrix|Aztec|PDF417/;
+export const CODES = ['QRCode', 'MicroQRCode', 'DataMatrix', 'Aztec', 'PDF417', 'Code128', 'Code39', 'Code93', 'Codabar', 'EAN13', 'EAN8', 'UPCA', 'UPCE', 'ITF', 'ArUco4x4', 'ArUco5x5', 'ArUco6x6', 'ArUco7x7', 'ArUcoOriginal', 'AprilTag36h11', 'AprilTag25h9'];
+/** Markers for cameras and robots; what they hold is a number. */
+export const MARKER = /^A(?:rUco|prilTag)/;
+export const SQUARE = /QR|Matrix|Aztec|PDF417|^ArUco|^AprilTag/;
 
 const SIDES: Record<string, number> = { hd: 1280, fullhd: 1920, '1080p': 1920, '2k': 2560, '1440p': 2560, '4k': 3840, '5k': 5120, '6k': 6144, '8k': 7680 };
 /** How many real points one point of the layout becomes. */

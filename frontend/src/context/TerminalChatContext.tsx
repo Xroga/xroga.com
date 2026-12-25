@@ -3411,7 +3411,9 @@ if (
             const result = !looksAtVideo ? firstResult : await import('@/lib/video/workspace').then(({ lookCloser, combinedEvidence, makeFiles }) =>
               continueInspection(firstResult, {
                 signal: controller.signal,
-                look: requests => lookCloser(requests, controller.signal),
+                look: requests => lookCloser(requests, controller.signal, text => {
+                  if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text);
+                }),
                 make: edits => makeFiles(edits, text => {
                   if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text);
                 }, controller.signal),

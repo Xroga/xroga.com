@@ -3,13 +3,15 @@
 import { builds } from '@/lib/browserBuilder/runner';
 import { isAudioFile, isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
 import { pastedTextFile } from '@/lib/pastedText';
-import { canRecordScreen, recordScreen, type Recording } from '@/lib/video/recordScreen';
+import { canRecordMeeting, canRecordScreen, recordMeeting, recordScreen, type MeetingRecording, type Recording } from '@/lib/video/recordScreen';
+import { isPhoto, keepCollection } from '@/lib/video/collections';
 import { codeAttachments, followUpVideoAttachments, pictureAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
 import ComputerCard from './ComputerCard';
 import ModeMenu, { ComputerButton } from './ModeMenu';
 import { computer } from '@/lib/computer/store';
 import { VideoShelf } from './VideoShelf';
 import { ModelDownloadDialog } from './ModelDownloadDialog';
+import { OwnVoiceDialog } from './OwnVoiceDialog';
 import { isLocalChromeRequest, useWorkspaceBrowserOperator, WorkspaceBrowserProgress } from '@/components/browser/WorkspaceBrowserOperator';
 
 import { useSyncExternalStore, useEffect, useRef, useState, useCallback } from 'react';
@@ -421,7 +423,9 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
       requestAuthGate('upload');
       return;
     }
-    const incoming = Array.from(list).filter(isChatAttachment);
+    // More photos than one message holds become a collection, which is searched on this device.
+    const photos = [...list].filter(isPhoto), many = photos.length > MAX_CHAT_ATTACHMENTS ? keepCollection(photos) : undefined;
+    const incoming = [...(many ? [many.note] : []), ...Array.from(list).filter(file => isChatAttachment(file) && !(many && isPhoto(file)))];
     const videos = [...list].filter(file => isVideoFile(file) || isAudioFile(file));
     if (!incoming.length && !videos.length) {
       toast.error('Supported: images, videos, sound recordings, PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), CSV, JSON, text, source code and ZIP');
@@ -444,6 +448,26 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   useEffect(() => () => { void recording?.stop().catch(() => {}); }, [recording]);
   const addFilesRef = useRef(addFiles);
   addFilesRef.current = addFiles;
+  const folderRef = useRef<HTMLInputElement>(null);
+  const addFolder = (list: FileList | null) => {
+    if (!list?.length) return;
+    const kept = keepCollection([...list]);
+    if (kept) setFiles(previous => [...previous, kept.note].slice(0, MAX_CHAT_ATTACHMENTS)); else toast.error('There are no photos in this folder.');
+  };
+  const [meeting, setMeeting] = useState<MeetingRecording>(), [canMeet, setCanMeet] = useState(false);
+  useEffect(() => { setCanMeet(canRecordMeeting()); }, []);
+  useEffect(() => () => { void meeting?.stop().catch(() => {}); }, [meeting]);
+  const startMeeting = useCallback(async () => {
+    if (isGuest) { requestAuthGate('upload'); return; }
+    try {
+      const started = await recordMeeting();
+      setMeeting(started);
+      if (!started.others) toast('Only your microphone is recorded. To record the others too, share the meeting tab with its sound.');
+      void started.ended.then(files => { setMeeting(undefined); if (files.length) { addFilesRef.current(files); if (!draftRef.current.trim()) { const text = 'Write the minutes of this meeting: who said what, decisions, and tasks with names and dates.'; setDraft(text); draftRef.current = text; } } else toast.error('The meeting could not be saved.'); });
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'NotAllowedError')) toast.error(error instanceof Error ? error.message : 'The meeting could not be recorded.');
+    }
+  }, [isGuest, requestAuthGate]);
   const startRecording = useCallback(async () => {
     if (isGuest) { requestAuthGate('upload'); return; }
     try {
@@ -593,6 +617,8 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     <>
       <WorkingElsewhere />
       <ModelDownloadDialog />
+      <OwnVoiceDialog />
+      <input ref={folderRef} type="file" multiple hidden aria-hidden="true" tabIndex={-1} {...({ webkitdirectory: '' } as Record<string, string>)} onChange={event => { addFolder(event.target.files); event.target.value = ''; }} />
       <ProjectsQuickPopover open={projectsQuickOpen} onClose={() => setProjectsQuickOpen(false)} anchorRef={projectsButtonRef} />
       <IntegrationsModal open={integrationsOpen} onClose={() => setIntegrationsOpen(false)} anchorRef={pluginsButtonRef}
         onSelect={(plugin) => {
@@ -707,6 +733,10 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
             <span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" /> Recording your screen
             <button type="button" className="rounded-md border px-2 py-1 font-medium" onClick={() => void recording.stop().catch(() => {})}>Stop and attach</button>
           </div> : null}
+          {meeting ? <div role="status" className="flex flex-wrap items-center gap-2 px-3 pt-2 text-xs">
+            <span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" /> Recording the meeting{meeting.others ? '' : ' (microphone only)'}. Make sure everyone knows and agrees.
+            <button type="button" className="rounded-md border px-2 py-1 font-medium" onClick={() => void meeting.stop().catch(() => {})}>Stop and attach</button>
+          </div> : null}
           <form ref={formRef} onSubmit={handleSubmit} className="px-2 sm:px-2.5 py-0.5 sm:py-1 xv-chatbar-input-form">
             <ChatBarInputRow
               arrowSend={!incognito}
@@ -721,7 +751,9 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
                       className="shrink-0"
                       disabled={loading}
                       onAddFiles={requestFilePicker}
-                      onRecordScreen={canRecord && !recording ? () => void startRecording() : undefined}
+                      onRecordMeeting={canMeet && !meeting && !recording ? () => void startMeeting() : undefined}
+                      onAddFolder={() => { if (isGuest) requestAuthGate('upload'); else folderRef.current?.click(); }}
+                      onRecordScreen={canRecord && !recording && !meeting ? () => void startRecording() : undefined}
                     /* Same dialog the removed pill opened, same event dispatched — the
                        trigger moved into the menu, the behaviour did not change. */
                     onOpenIntegrations={() => {

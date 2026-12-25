@@ -3,7 +3,7 @@ import { canvasOf, drawing, throwIfStopped } from '@/lib/video/decoder';
 import { cleanEdges } from '@/lib/video/cutout';
 import type { MadeFile } from '@/lib/video/render';
 import { askLocal, type Picture } from '@/lib/local/ai';
-import { followUp, readDesign, type Design, type DesignRequest, type ImageLayer, type Ink, type RawDesign, type TextLayer } from './design';
+import { followUp, MARKER, readDesign, type Design, type DesignRequest, type ImageLayer, type Ink, type RawDesign, type TextLayer } from './design';
 import { codePlace, drawBackground, drawLayer, drawStrip, laidOut, textBox, toSvg, type Asset, type Assets } from './draw';
 import { rgb } from './gl';
 import { pngWriter } from './png';
@@ -23,7 +23,7 @@ export async function openPicture(file: Blob, longest = 4096): Promise<HTMLCanva
 
 const asked = new Map<string, Promise<boolean>>();
 /** Brings a typeface by its name; a page without it falls back to the device's own letters and says so. */
-function font(family: string, weight: number, italic: boolean, text: string): Promise<boolean> {
+export function font(family: string, weight: number, italic: boolean, text: string): Promise<boolean> {
   const key = `${family} ${weight} ${italic}`;
   if (!asked.has(key)) asked.set(key, new Promise<boolean>(done => {
     const link = document.createElement('link');
@@ -71,6 +71,11 @@ async function checkCodes(design: Design, assets: Assets, scale: number, signal?
     context.setTransform(look, 0, 0, look, -(place.x - rim) * look, -(place.y - rim) * look);
     drawBackground(context, design); for (const one of design.layers) drawLayer(context, one, design, assets, look);
     if (place.step * scale < 1.6) throw new Error(`The code "${layer.id}" is too small to be scanned: each of its dots would be ${(place.step * scale).toFixed(1)} pixels. Make it at least ${Math.ceil((layer.w * 2) / (place.step * scale))} wide.`);
+    if (MARKER.test(layer.format)) {
+      const { findMarkers } = await import('@/lib/video/markers'), { data } = pointsOf(canvas), grey = Uint8Array.from({ length: canvas.width * canvas.height }, (_none, i) => data[i * 4]! * 0.299 + data[i * 4 + 1]! * 0.587 + data[i * 4 + 2]! * 0.114);
+      if (!findMarkers(grey, canvas.width, canvas.height, [layer.format]).some(one => one.id === Number(layer.text))) throw new Error(`The marker "${layer.id}" was made but could not be read back, so it is not offered. Leave a white rim around it.`);
+      continue;
+    }
     const found = await askLocal('codes', { image: pointsOf(canvas) }, { signal }), digits = (value: string) => value.replace(/^0+/, '');
     if (!found.some(one => said(one.text) === said(layer.text) || (/^(?:EAN|UPC|ITF)/.test(layer.format) && digits(one.text).length - digits(layer.text).length <= 1 && digits(one.text).startsWith(digits(layer.text)) && one.text.length >= layer.text.length && layer.text.length >= 6)))
       throw new Error(found.length ? `The code "${layer.id}" was made but reads as "${found[0]!.text.slice(0, 80)}" instead, so it is not offered.` : `The code "${layer.id}" was made but could not be read back, so it is not offered. Give it dark dots on a light, plain back${layer.logo ? ', without a logo' : ''}.`);
@@ -165,6 +170,7 @@ export async function makeDesign(request: DesignRequest, help: DesignHelp): Prom
     throwIfStopped(signal);
     const w = layer.w * scale, h = (layer.h || layer.w) * scale;
     if (layer.type === 'code') {
+      if (MARKER.test(layer.format)) { const { markerDots } = await import('@/lib/video/markers'); assets.codes.set(layer.id, markerDots(layer.format, Number(layer.text))); continue; }
       assets.codes.set(layer.id, await askLocal('code', { text: layer.text, format: layer.format, ...(layer.logo ? { strength: 'H' as const } : layer.format === 'QRCode' ? { strength: 'M' as const } : {}) }, { signal }));
       if (layer.logo) assets.pictures.set(`${layer.id} logo`, await openPicture(used[layer.logo]!, 1024));
     } else if (layer.type === 'texture') { const { texture } = await import('./textures'); assets.pictures.set(layer.id, await texture(layer, w, h)); }

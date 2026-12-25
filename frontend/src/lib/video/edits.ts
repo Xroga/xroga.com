@@ -3,7 +3,7 @@
  * it works out to. Pure functions: nothing is decoded or written here. An edit that cannot be read or does not fit its
  * source is refused with the reason, so the answer never claims a file that was not made.
  */
-import { keptText, parseCube, parseCues } from './texts';
+import { isAss, keptText, parseCube, parseCues } from './texts';
 import { readPlaces, type WatchAsk } from './watch';
 import { STACKS, type Stack } from './stack';
 import { parseTime } from './analysis';
@@ -30,8 +30,8 @@ export const CARD = 'CARD';
 export type MadeSound = { sound: SoundKind; seconds: number } | { tune: Score; seconds: number };
 export const isMade = (id: string) => /^S\d+$/.test(id);
 export interface Card { text: string; sub?: string; background: string; color: string }
-export type Move = 'in' | 'out' | 'left' | 'right' | 'up' | 'down';
-export interface EditPart { video: string; start?: number; end?: number; speed: number; region?: Region; card?: Card; reverse?: boolean; hold?: number; move?: Move; /** The moment that makes the best still is looked for. */ best?: boolean }
+export type Move = 'in' | 'out' | 'left' | 'right' | 'up' | 'down' | 'orbit';
+export interface EditPart { video: string; start?: number; end?: number; speed: number; region?: Region; card?: Card; reverse?: boolean; hold?: number; move?: Move; /** A picture with real distance: near things move more than far ones. */ deep?: boolean; /** The moment that makes the best still is looked for. */ best?: boolean }
 export type Place = 'top' | 'middle' | 'bottom';
 export interface EditText { text: string; start?: number; end?: number; place: Place; color?: string; box?: string; size: number }
 export interface EditHide { video: string; at: number; region: Region; start?: number; end?: number; follow: boolean; style: 'blur' | 'box'; /** Found by a model on the device all through the video, instead of pointed at. */ what?: string }
@@ -52,7 +52,7 @@ export interface EditRequest {
   /** Width to height, or exact pixels. */
   shape?: number; size?: [number, number]; fit: 'crop' | 'pad';
   mute: boolean; fade: number; tighten: boolean;
-  captions: boolean; lines?: Cue[];
+  captions: boolean; lines?: Cue[]; /** An attached ASS file drawn with its own look. */ styled?: { name: string; print: string };
   texts: EditText[]; hide: EditHide[];
   music?: { video?: string; style?: MusicStyle; volume: number; duck: boolean };
   /** The crop follows this subject. */
@@ -142,7 +142,8 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
     const region = part.region === undefined ? undefined : read.region(part.region);
     if (part.region !== undefined && !region) return 'region must be [x, y, width, height] as fractions of the frame';
     const piece: EditPart = { video, speed, ...(best ? { best } : {}), ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }), ...(region ? { region } : {}), ...(part.reverse === true && !isPicture(video) ? { reverse: true } : {}), ...(hold ? { hold } : {}),
-      ...(oneOf(part.move, ['in', 'out', 'left', 'right', 'up', 'down'] as const) ? { move: part.move as Move } : {}) };
+      ...(oneOf(part.move, ['in', 'out', 'left', 'right', 'up', 'down', 'orbit'] as const) ? { move: part.move as Move } : {}), ...(isPicture(video) && (part.deep === true || part.move === 'orbit') ? { deep: true } : {}) };
+    if (part.deep === true && !isPicture(video)) return 'deep gives distance to a still picture; for a video, save the moment as a png first and use that';
     // Forwards and back again, and the whole as often as asked.
     const once = part.boomerang === true && !isPicture(video) && !hold ? [piece, { ...piece, reverse: true }] : [piece];
     for (let i = 0; i < Math.round(number(part.loop, 1, 100) ?? 1); i += 1) parts.push(...once.map(one => ({ ...one })));
@@ -208,19 +209,20 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
   const behind = typeof item.background === 'string' ? item.background.trim() : undefined;
   if (behind && behind !== 'transparent' && behind !== 'blur' && !/^#[0-9a-f]{6}$/i.test(behind) && !(read.video(behind) && isPicture(read.video(behind)!))) return 'background must be transparent, blur, a colour such as #ffffff, or a picture such as P2';
   if (behind === 'transparent' && moving && !isClear(format)) return `${format} files cannot be see-through; webm, apng and awebp can, or give a background colour or picture`;
-  let lines: Cue[] | undefined;
+  let lines: Cue[] | undefined, styled: EditRequest['styled'];
   if (item.lines !== undefined) {
     lines = [];
     if (typeof item.lines === 'string') {
       const file = keptText(item.lines);
       if (!file || /\.cube$/i.test(item.lines)) return `the subtitle file ${item.lines.slice(0, 80)} is not attached in this conversation`;
       lines.push(...parseCues(file.text));
+      if (isAss(file.text) && !isWords(format) && item.captions !== 'words' && item.captionPlace === undefined && item.captionWords === undefined) styled = { name: item.lines, print: file.print };
     } else for (const one of list(item.lines)) {
       const start = parseTime(one.start), end = parseTime(one.end);
       if (start === undefined || end === undefined || end <= start || typeof one.text !== 'string') return 'every caption line needs start, end and text';
       lines.push({ start, end, text: one.text.trim().slice(0, 400) });
     }
-    if (!lines.length) return 'the caption lines are empty';
+    if (!lines.length && !styled) return 'the caption lines are empty';
     if (new Set(parts.map(part => part.video)).size > 1) return 'your own caption lines need parts of a single video';
   }
   const track = item.music && typeof item.music === 'object' ? item.music as Record<string, unknown> : undefined, own = track && makes(track), song = track && (typeof own === 'string' ? own : read.video(track.video)), tune = track && oneOf(track.style, ['calm', 'bright', 'tense', 'beat'] as const);
@@ -298,7 +300,7 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
   return {
     tool: 'edit', name: `${name || (isStill(format) ? 'picture' : 'video')}.${format}`, format, parts, fit: item.fit === 'pad' ? 'pad' : 'crop',
     ...(shape ? { shape } : {}), ...(size ? { size } : {}), mute: item.mute === true, fade: number(item.fade, 0, 5) ?? 0,
-    tighten: item.tighten === true, captions: item.captions === true || item.captions === 'words' || Boolean(lines) || isWords(format), words: item.captions === 'words', captionPlace: item.captionPlace === 'top' || item.captionPlace === 'middle' ? item.captionPlace : 'bottom', ...(lines ? { lines } : {}),
+    tighten: item.tighten === true, captions: item.captions === true || item.captions === 'words' || Boolean(lines) || isWords(format), words: item.captions === 'words', captionPlace: item.captionPlace === 'top' || item.captionPlace === 'middle' ? item.captionPlace : 'bottom', ...(lines ? { lines } : {}), ...(styled ? { styled } : {}),
     texts, hide, ...(song || tune ? { music: { ...(song ? { video: song } : { style: tune! }), volume: number(track!.volume, 0, 2) ?? (song ? 0.2 : 0.35), duck: track!.duck !== false } } : {}),
     focus, overlays, pitch: number(item.pitch, -12, 12) ?? 0, level: item.level === true, outline: item.outline === true,
     turn, ...(oneOf(item.flip, ['horizontal', 'vertical'] as const) ? { flip: item.flip as 'horizontal' | 'vertical' } : {}), ...(look ? { look } : {}), ...(keyColour ? { key: { colour: channels(keyColour), width: number(keyed!.width, 0.1, 1.5) ?? 0.5 } } : {}),
@@ -316,7 +318,7 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
 export interface SourceFacts { duration: number; width: number; height: number; fps: number; hasSound: boolean }
 /** Stretches of a recording with nothing to hear. */
 export interface Span { start: number; end: number }
-export interface PlannedPart extends Placed { region: Region; frames: number; first: boolean; card?: Card; reverse?: boolean; hold?: number; move?: Move }
+export interface PlannedPart extends Placed { region: Region; frames: number; first: boolean; card?: Card; reverse?: boolean; hold?: number; move?: Move; deep?: boolean }
 export interface EditPlan { parts: PlannedPart[]; width: number; height: number; fps: number; frames: number; duration: number; removed: number }
 
 /** The parts of a range that remain once its quiet stretches are taken out. */
@@ -349,7 +351,7 @@ export function planEdit(edit: EditRequest, factsOf: (video: string) => SourceFa
   const sources: SourceFacts[] = [], cut: Array<Omit<PlannedPart, 'at' | 'frames'>> = [];
   let removed = 0;
   for (const part of edit.parts) {
-    const more = { ...(part.card ? { card: part.card } : {}), ...(part.reverse ? { reverse: true } : {}), ...(part.hold ? { hold: part.hold } : {}), ...(part.move ? { move: part.move } : {}) };
+    const more = { ...(part.card ? { card: part.card } : {}), ...(part.reverse ? { reverse: true } : {}), ...(part.hold ? { hold: part.hold } : {}), ...(part.move ? { move: part.move } : {}), ...(part.deep ? { deep: true } : {}) };
     if (part.card) { cut.push({ start: 0, end: part.end!, video: CARD, speed: 1, region: [0, 0, 1, 1], first: true, ...more }); continue; }
     const facts = factsOf(part.video);
     if (!facts) throw new Error(`${part.video} is not available in this conversation.`);

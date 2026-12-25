@@ -32,6 +32,7 @@
     "docs/xroga/mediabunny-attribution.md",
     "docs/xroga/missions/workspace-batch5-20261223.json",
     "docs/xroga/video-intelligence/RFC-BOUNDED-INSPECTION.md",
+    "docs/xroga/video-intelligence/THIRD_PARTY_NOTICES.md",
     "frontend/next.config.mjs",
     "frontend/package-lock.json",
     "frontend/package.json",
@@ -42,10 +43,13 @@
     "frontend/public/local-ai/zxing.js",
     "frontend/public/local-ai/zxing.wasm",
     "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx",
+    "frontend/src/components/response-experience-v2/tableResources.test.ts",
     "frontend/src/components/terminal/AttachedFiles.tsx",
+    "frontend/src/components/terminal/CameraWatch.tsx",
     "frontend/src/components/terminal/ChatBarActionsMenu.tsx",
     "frontend/src/components/terminal/MadeFiles.tsx",
     "frontend/src/components/terminal/ModelDownloadDialog.tsx",
+    "frontend/src/components/terminal/OwnVoiceDialog.tsx",
     "frontend/src/components/terminal/SwarmMessageLog.tsx",
     "frontend/src/components/terminal/TerminalChatBar.tsx",
     "frontend/src/components/terminal/VideoShelf.tsx",
@@ -89,12 +93,16 @@
     "frontend/src/lib/uploadedProject.ts",
     "frontend/src/lib/userScopedCache.ts",
     "frontend/src/lib/video/abilities.test.ts",
+    "frontend/src/lib/video/ass.ts",
     "frontend/src/lib/video/awebp.ts",
+    "frontend/src/lib/video/cameraWatch.ts",
     "frontend/src/lib/video/cards.ts",
+    "frontend/src/lib/video/collections.ts",
     "frontend/src/lib/video/compose.ts",
     "frontend/src/lib/video/continuation.ts",
     "frontend/src/lib/video/cues.ts",
     "frontend/src/lib/video/cutout.ts",
+    "frontend/src/lib/video/deep.ts",
     "frontend/src/lib/video/designWords.test.ts",
     "frontend/src/lib/video/editing.test.ts",
     "frontend/src/lib/video/edits.ts",
@@ -104,16 +112,21 @@
     "frontend/src/lib/video/evidence.ts",
     "frontend/src/lib/video/extras.test.ts",
     "frontend/src/lib/video/extras.ts",
+    "frontend/src/lib/video/finding.ts",
     "frontend/src/lib/video/flac.ts",
     "frontend/src/lib/video/found.ts",
     "frontend/src/lib/video/gif.ts",
     "frontend/src/lib/video/hearing.ts",
     "frontend/src/lib/video/limits.ts",
     "frontend/src/lib/video/made.ts",
+    "frontend/src/lib/video/markerCodes.ts",
+    "frontend/src/lib/video/markers.ts",
     "frontend/src/lib/video/matting.ts",
     "frontend/src/lib/video/mediaWorker.test.ts",
     "frontend/src/lib/video/mediaWorker.ts",
     "frontend/src/lib/video/mp3.ts",
+    "frontend/src/lib/video/openItems.test.ts",
+    "frontend/src/lib/video/ownVoice.ts",
     "frontend/src/lib/video/pictures.ts",
     "frontend/src/lib/video/pixels.ts",
     "frontend/src/lib/video/placesAndTables.test.ts",
@@ -123,6 +136,7 @@
     "frontend/src/lib/video/reps.ts",
     "frontend/src/lib/video/requests.ts",
     "frontend/src/lib/video/routing.test.ts",
+    "frontend/src/lib/video/scripts.test.ts",
     "frontend/src/lib/video/seeing.ts",
     "frontend/src/lib/video/session.ts",
     "frontend/src/lib/video/sound.ts",
@@ -181,7 +195,7 @@
     },
     "approval": {
       "changed": false,
-      "description": "Files are made only on the device and only downloaded by the person."
+      "description": "Files are made only on the device and only downloaded by the person. A camera, a shared screen, a microphone or the person's own voice starts only after a press in the page and the browser's own question; the permission header allows the camera for Xroga's own pages only. A voice is taken only live, after consent and freshly drawn numbers read aloud. An alarm sends nothing: an email is prepared for the person to send."
     },
     "credentials": {
       "changed": false,
@@ -193,7 +207,7 @@
     },
     "cost": {
       "changed": true,
-      "description": "Up to two speech pieces run at once instead of one, within the existing limit of two and the existing budget. Editing and design instructions of at most 16,000 characters travel only with attached media or a clear request for a new media file. A made file ends the answer without another model call."
+      "description": "Up to two speech pieces run at once instead of one, within the existing limit of two and the existing budget. Editing and design instructions of about 19,000 characters travel only with attached media or a clear request for a new media file. A made file ends the answer without another model call."
     },
     "billing": {
       "changed": false,
@@ -272,6 +286,12 @@
       "scope": "Joined photos, counted repetitions, short captions, effects and shop orders match known answers; a photo of another scene and an unknown step are refused.",
       "negative": true,
       "reference": "frontend/src/lib/video/stack.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/video/openItems.test.ts frontend/src/lib/video/scripts.test.ts",
+      "scope": "Markers, styled subtitles, photo search, camera rules, own voice consent, speaker names and depth match known answers; wrong numbers, unknown marker numbers and searches without a place are refused.",
+      "negative": true,
+      "reference": "frontend/src/lib/video/openItems.test.ts"
     }
   ],
   "rollout": "The API first, then the website: the website asks for timed lines and sends the picture index, which an earlier API ignores safely. Owner approval is required before any push, merge or deploy.",
@@ -283,8 +303,9 @@
     "The Computer Agent was not changed because another developer owns it.",
     "Reviewed records that bind pipeline.ts, voiceFree.ts or semanticRequestPlanner.ts describe earlier versions.",
     "Phones, other graphics chips, Safari and Firefox were not tried.",
-    "Voice copying, film generation, native phone apps and webcam scanning are not included.",
-    "Design projects are kept in one browser and do not follow the account."
+    "Film in which people act, native phone apps, somebody else's voice, and watching or joining a meeting with no page open are not included.",
+    "Design projects are kept in one browser and do not follow the account.",
+    "A real camera, a real meeting, a real voice and printed markers were not tried."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [

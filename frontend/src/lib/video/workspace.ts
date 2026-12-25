@@ -12,7 +12,8 @@ import { keepPicture, keptPicture, pictureIndex, PICTURE_INDEX_NAME, wantsCodeRe
 import type { MakeRequest, VideoRequest } from './requests';
 import { designProject } from '@/lib/design/projects';
 import { createVideoSession, type VideoEntry } from './session';
-import { keepMade, type MadeCard } from './made';
+import { allCollections, COLLECTION_NOTE, collectionLine } from './collections';
+import { cardOfCamera, keepMade, type MadeCard } from './made';
 import type { MadeFile } from './render';
 import { quietSpans } from './sound';
 import { timeLeft } from './store';
@@ -74,7 +75,7 @@ export async function videoAttachments(entries: readonly VideoEntry[], otherFile
   if (!entries.length) return [];
   let videos = await settled(entries.map(entry => entry.id), signal);
   // Words are all a sound recording has to show.
-  const hear = videos.length <= 3 && asksForSpeech(message) ? videos : videos.filter(entry => isAudioFile(entry.file)).slice(0, 3);
+  const hear = videos.length <= 3 && asksForSpeech(message) ? videos : videos.filter(entry => isAudioFile(entry.file)).slice(0, 8);
   if (hear.length) {
     await Promise.all(hear.map(entry => listen(entry, signal)));
     videos = await settled(entries.map(entry => entry.id), signal);
@@ -124,7 +125,7 @@ export function combinedEvidence(note: string, newest: ChatAttachment[], origina
 }
 
 /** Carries out the closer looks an answer asked for. One that fails is reported; the others continue. */
-export async function lookCloser(requests: readonly VideoRequest[], signal?: AbortSignal): Promise<{ attachments: ChatAttachment[]; notes: string[]; files: MadeCard[] }> {
+export async function lookCloser(requests: readonly VideoRequest[], signal?: AbortSignal, onProgress?: (text: string) => void): Promise<{ attachments: ChatAttachment[]; notes: string[]; files: MadeCard[] }> {
   const notes: string[] = [], pictures: File[] = [], heard: string[] = [], files: MadeCard[] = [];
   for (const request of requests) {
     try {
@@ -134,6 +135,10 @@ export async function lookCloser(requests: readonly VideoRequest[], signal?: Abo
         const { seen } = await import('./seeing'), result = await seen(request, file, signal);
         notes.push(...result.notes); pictures.push(...result.pictures);
         for (const picture of result.pictures) files.push(keepMade({ file: picture, notes: [] }, undefined, keepPicture(picture)));
+      } else if (request.tool === 'find') {
+        const { found } = await import('./finding'), result = await found(request, { fileOf: id => videoSession.find(id)?.file, keep: keepPicture, ...(signal ? { signal } : {}), ...(onProgress ? { onProgress } : {}) });
+        notes.push(...result.notes); pictures.push(...result.pictures);
+        for (const file of [...result.pictures, ...result.files]) files.push(keepMade({ file, notes: [] }, undefined, file.type.startsWith('image/') ? keepPicture(file) : undefined));
       } else if (request.tool === 'watch') {
         const { watchFile } = await import('./render'), { facts, picture, table } = await watchFile(request.video, videoSession.find(request.video)?.file, request, signal);
         const blob = await new Promise<Blob | null>(resolve => { picture.toBlob(resolve, 'image/jpeg', 0.85); });
@@ -147,7 +152,10 @@ export async function lookCloser(requests: readonly VideoRequest[], signal?: Abo
         const entry = videoSession.find(request.video);
         if (!entry) throw new Error(`${request.video} is not available in this conversation.`);
         await listen(entry, signal);
-        heard.push(speechAnswer(videoSession.find(request.video)!, request.query, request.lines));
+        let turns: Array<{ start: number; end: number; who: number }> | undefined;
+        if (request.speakers) try { turns = await import('./hearing').then(({ speakersIn }) => speakersIn(entry.file, signal)); } catch (error) { if (signal?.aborted) throw error; notes.push(`Who speaks when could not be told apart in ${request.video}: ${error instanceof Error ? error.message : 'unknown reason'}`); }
+        heard.push(speechAnswer(videoSession.find(request.video)!, request.query, request.lines, turns));
+        if (turns?.length) heard.push('Speakers are told apart by voice only and numbered anew in each recording. Use a name only when somebody says it.');
       } else {
         const result = await inspect(request, id => videoSession.find(id)?.file, signal);
         pictures.push(...result.files);
@@ -213,6 +221,7 @@ export async function makeFiles(edits: readonly MakeRequest[], onProgress?: (tex
     const name = edit.name || 'the design';
     onProgress?.(`Making ${name}…`);
     try {
+      if (edit.tool === 'camera') { files.push(cardOfCamera(edit)); continue; }
       if (edit.tool === 'design') {
         const { makeDesign } = await import('@/lib/design/make'), { designId, ...made } = await makeDesign(edit, { fileOf, signal, onProgress });
         keep(made, designId);
@@ -273,6 +282,7 @@ export async function plannedMedia(wish: MediaWish, message: string, now: readon
     if (newest?.videoId) evidence.push(...await followUpVideoAttachments(ids('videoId', cards).slice(-2), message, undefined, true));
     if (!shown.length && !lines.length && !evidence.length) lines.push('Nothing made or attached earlier in this conversation is still open on this page. If the change needs it, ask for the file again.');
   }
+  lines.push(...allCollections().map(collectionLine));
   const seen = await readyToSend(pictures), list = textAttachment(PICTURE_INDEX_NAME, [pictureIndex(shown), ...lines].join('\n').slice(0, 60_000));
   for (const one of [list, ...seen]) showCards(one, []);
   return [list, ...seen, ...evidence];
@@ -290,7 +300,8 @@ export async function pictureAttachments(files: readonly File[], sent: readonly 
     shown.push({ id, name: file.name });
     if (attachment) showCards(attachment, [{ name: file.name, type: file.type, pictureId: id }]);
   }
-  if (!withVideo && !wantsPictureEdit(message)) return [];
+  const folders = files.some(file => COLLECTION_NOTE.test(file.name)) ? allCollections().map(collectionLine) : [];
+  if (!withVideo && !folders.length && !wantsPictureEdit(message)) return [];
   const again: ChatAttachment[] = [];
   if (!shown.length) for (const id of earlier.slice(-4)) {
     const file = keptPicture(id);
@@ -301,8 +312,8 @@ export async function pictureAttachments(files: readonly File[], sent: readonly 
     again.push(attachment);
     shown.push({ id, name: file.name });
   }
-  if (!shown.length) return [];
-  const list = textAttachment(PICTURE_INDEX_NAME, pictureIndex(shown));
+  if (!shown.length && !folders.length) return [];
+  const list = textAttachment(PICTURE_INDEX_NAME, [...(shown.length ? [pictureIndex(shown)] : []), ...folders].join('\n'));
   showCards(list, []);
   return [list, ...again];
 }

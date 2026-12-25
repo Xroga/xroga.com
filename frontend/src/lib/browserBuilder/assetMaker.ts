@@ -55,7 +55,8 @@ export async function makeAssets(wishes: AssetWish[], signal?: AbortSignal, onMa
   }
   for (const [i, request] of requests.entries()) {
     const { edits, refused } = readVideoRequests('```xroga-video\n' + JSON.stringify({ requests: [request] }) + '\n```');
-    if (!edits.length) { out.set(waiting[i]!.key, refused[0] ?? 'the entry is not a request that makes a file'); requests[i] = {}; }
+    const live = edits[0]?.tool === 'camera';
+    if (!edits.length || live) { out.set(waiting[i]!.key, live ? 'watching a camera makes no file for an app; ask for it in the chat, or write it into the app with getUserMedia' : refused[0] ?? 'the entry is not a request that makes a file'); requests[i] = {}; }
   }
   const edits = requests.map((request) => request.tool === undefined ? [] : readVideoRequests('```xroga-video\n' + JSON.stringify({ requests: [request] }) + '\n```').edits.slice(0, 1));
   if (!edits.some((one) => one.length)) return out;

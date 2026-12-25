@@ -58,6 +58,14 @@ of faces, joined photos, counted repetitions and films up to 8K. Nothing new has
   `look.lut` or `lines`.
 - One request may return several files (`split`, `each`) or a zip. `made` lists all of them.
 
+## Added on 26 December 2026
+
+- `find` searches photos by words, likeness, doubles or groups. Open the photos with `files` first, then name their ids in `in`. It never deletes or moves
+  anything: moving files on the disk stays the agent's own step, with its approval.
+- `see` with `markers` reads ArUco and AprilTag markers and measures; `transcript` with `speakers` names the voices of a meeting.
+- `camera` only makes a card. The person has to press start in the page, so do not wait for a result.
+- `speak` with voice `me` opens a window in which the person reads numbers aloud. It fails with a plain sentence if they close it.
+
 ## Tested
 
 The worker's rules by `mediaWorker.test.ts` (opening, saving in pieces, refusal, stopping). The worker with the real engine in Chrome:

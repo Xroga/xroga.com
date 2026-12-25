@@ -7,6 +7,8 @@ import type { Cue } from './cues';
 /** A table that says which colour each colour becomes: `size` steps for red, green and blue, red running fastest. */
 export interface ColourTable { size: number; values: Float32Array; low: [number, number, number]; high: [number, number, number]; flat: boolean }
 
+/** Subtitles of the kind that carries its own looks. */
+export const isAss = (text: string) => /^\s*\[(?:Events|V4\+? Styles)\]/im.test(text);
 export const isMediaText = (file: Pick<File, 'name'>): boolean => /\.(cube|srt|vtt|ass|ssa)$/i.test(file.name);
 
 const kept = new Map<string, { text: string; print: string }>();
@@ -65,7 +67,7 @@ export function tabled(data: Uint8ClampedArray, table: ColourTable, amount = 1):
 const seconds = (text: string) => { const parts = /^(?:(\d+):)?(\d{1,2}):(\d{1,2})[.,](\d{1,3})$/.exec(text.trim()); return parts ? Number(parts[1] ?? 0) * 3600 + Number(parts[2]) * 60 + Number(parts[3]) + Number(`0.${parts[4]}`) : NaN; };
 /** Subtitles of any of the three kinds as timed lines; marks for slant, colour and place are left out. */
 export function parseCues(text: string): Cue[] {
-  const out: Cue[] = [], plain = (words: string) => words.replace(/\{[^}]*\}/g, '').replace(/<[^>]*>/g, '').replace(/\\[Nn]/g, ' ').replace(/\\h/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  const out: Cue[] = [], plain = (words: string) => words.replace(/\{[^}]*\\p[1-9][^}]*\}[^{]*/g, '').replace(/\{[^}]*\}/g, '').replace(/<[^>]*>/g, '').replace(/\\[Nn]/g, ' ').replace(/\\h/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const add = (start: number, end: number, words: string) => { const said = plain(words); if (said && Number.isFinite(start) && end > start) out.push({ start, end, text: said }); };
   if (/^\s*\[Events\]/im.test(text)) {
     let names = ['layer', 'start', 'end', 'style', 'name', 'marginl', 'marginr', 'marginv', 'effect', 'text'], inside = false;
@@ -97,7 +99,7 @@ export function noteOn(name: string, text: string): string {
   }
   const cues = parseCues(text), all = cues.map(cue => `${cue.start.toFixed(2)}-${cue.end.toFixed(2)} ${cue.text}`).join('\n');
   if (!cues.length) return `Subtitles "${name}" hold no readable lines with times.`;
-  return `Subtitles "${name}": ${cues.length} lines up to ${cues.at(-1)!.end.toFixed(1)} seconds, kept on the person's device. To put them on a video or turn them into another subtitle format, give an edit "lines":"${name}" instead of repeating them; lines written out are only for changed or translated words.\nstart-end in seconds, words:\n${all.length > 40_000 ? `${all.slice(0, 40_000)}\n(shortened here; the whole file is kept)` : all}`;
+  return `Subtitles "${name}": ${cues.length} lines up to ${cues.at(-1)!.end.toFixed(1)} seconds, kept on the person's device. To put them on a video or turn them into another subtitle format, give an edit "lines":"${name}" instead of repeating them${/\.(ass|ssa)$/i.test(name) ? '; its own typefaces, colours, places, movement and karaoke are drawn too, unless captions "words", captionPlace or captionWords ask for a plain look' : ''}; lines written out are only for changed or translated words.\nstart-end in seconds, words:\n${all.length > 40_000 ? `${all.slice(0, 40_000)}\n(shortened here; the whole file is kept)` : all}`;
 }
 /** Attached files of these kinds, kept, as the short text that travels with the message. */
 export async function takenIn(file: File): Promise<File> {

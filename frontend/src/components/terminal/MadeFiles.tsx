@@ -4,6 +4,7 @@ import { AudioLines, Captions, Download, Film, Image as ImageIcon } from 'lucide
 import { useEffect, useState } from 'react';
 import { formatTime } from '@/lib/video/analysis';
 import { madeFile, type MadeCard } from '@/lib/video/made';
+import { CameraWatch } from './CameraWatch';
 
 const sizeOf = (bytes: number) => bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
@@ -35,5 +36,5 @@ function MadeFileCard({ card }: { card: MadeCard }) {
 
 /** Files made from the person's videos, ready to play and save. */
 export function MadeFiles({ files }: { files?: ReadonlyArray<MadeCard> }) {
-  return files?.length ? <ul className="xv-made-files" aria-label="Files made for you">{files.map(card => <MadeFileCard key={card.id} card={card} />)}</ul> : null;
+  return files?.length ? <ul className="xv-made-files" aria-label="Files made for you">{files.map(card => card.camera ? <CameraWatch key={card.id} card={{ ...card, camera: card.camera }} /> : <MadeFileCard key={card.id} card={card} />)}</ul> : null;
 }

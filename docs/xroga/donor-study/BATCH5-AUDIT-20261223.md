@@ -298,3 +298,32 @@ sees colour. Builder would have stopped a moving WebP. A small model for portrai
 so it was taken out again; the subject model that was already here (ISNet, MIT) is used.
 
 Not verified: a real film of a moving person (the test film was a moving view of one picture), a real old television recording, real traffic.
+
+## Seventh pass, 26 December 2026: the open list
+
+| Ability | What it does | Seen working |
+|---|---|---|
+| Markers | ArUco (5 kinds) and AprilTag (2) made as files, found in photos, lengths from a marker of known size | Made and read back: yes. Measuring at an angle: unit tests |
+| ASS subtitles | Drawn with their own look: styles, boxes, places, turning, moving, fading, karaoke, shapes, fonts | Yes, one film with all of these |
+| Photo collections | Found by words or likeness, doubles, sorted into groups, as a zip; the photos stay on the device | Yes, on 13 pictures: the astronaut and its smaller, lighter copy came first; the doubles were found |
+| Camera watching | A camera or shared window; rings and keeps a picture and clip when someone or something named is in an area or crosses a line | Yes, with a drawn scene instead of a camera: something that crossed the area in 1.5 s was told of, something that stayed was told of once |
+| Meeting recording | A shared tab and the microphone in one file, in 28 minute parts; minutes name the speakers | Yes, with made tones: both sounds are in the file, parts follow without a gap. Speaker names: unit tests |
+| Own voice | Speech in the person's own voice after they read fresh numbers aloud | Yes, from the window to the finished mp3, with a computer voice at the microphone: likeness to the reader rose from 0.19 to 0.85 (of 1); wrong numbers were refused; the words were heard back correctly |
+| Moving stills | Distance is read from a picture and the camera moves through it | Yes, looked at |
+
+Camera watching runs only while the page is open, tells once per visit, and sends nothing by itself.
+The site's permission header now lets Xroga's own pages ask for the camera (`camera=(self)`, before: no page could). The browser still asks the person.
+
+Found and put right while trying it: reading several voices aloud was broken by two functions of one name, caught by the type check; meeting recording failed on
+Windows because its encoder refuses 64 kbit/s in stereo, so the recorder now asks what the device can write; a camera looked
+only once per 3 seconds on the test laptop and could miss somebody quick, so it now takes a picture every half second and judges those with movement in order.
+`tableResources.test.ts` failed for lack of a folder to write in and now makes and removes its own.
+
+Limits, said plainly: the photo search is by likeness, so a rare word can miss ("a ninja" put the right picture fourth); sorting always picks a group, also where none fits.
+
+Not verified: a real camera, a real meeting, a real person's voice, printed markers, large photo folders, phones, Safari and Firefox, and a signed-in chat with the live model.
+### Tests on 26 December 2026
+
+- Website: all 2,498 tests pass, `tableResources.test.ts` among them. Type checks of website and API: no errors. Lint: no errors.
+- API: only the tests of the changed instructions and product facts were run. The full run was stopped after 1,275 passes and no failure, because the
+  combined branch is tested as a whole.

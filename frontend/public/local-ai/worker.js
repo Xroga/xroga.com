@@ -4,7 +4,7 @@
  * anywhere: every request it makes is a plain download. The Workspace page keeps its stricter policy.
  */
 import { MODELS } from './models.js';
-import { breaths, checksum, halfToNumber, noise, numberToHalf, people, planes, sized, sound, spectrum, tiles, turnsOf, WHO } from './maths.js';
+import { breaths, checksum, halfToNumber, loudnesses, noise, numberToHalf, people, planes, sized, sound, spectrum, tiles, turnsOf, WHO } from './maths.js';
 
 const ENGINE = [
   ['ort', 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.mjs', '329cd956772397a1aedd668e911195d39afefb182f6fc14aafa4f08ac8d8f379'],
@@ -76,7 +76,7 @@ async function filesOf(id) {
   const { gpu, half } = await deviceOf(), files = MODELS[id].files, both = ['fp16', 'quantized'].every(kind => files.some(([path]) => path.includes(`_${kind}`)));
   return both ? files.filter(([path]) => !path.endsWith('.onnx') || path.includes(gpu && half ? '_fp16' : '_quantized')) : files;
 }
-const NEEDS = { picture: ['picture', 'words'], redraw: ['picture', 'words', 'redraw'], speak: ['speak'], hear: ['hear'], speakers: ['turns', 'voices'], stems: ['stems'], objects: ['objects'], pose: ['objects', 'pose'], matte: ['matte'], pick: ['pick'], fill: ['fill'], enlarge: ['enlarge'], depth: ['depth'], codes: [], code: [] };
+const NEEDS = { picture: ['picture', 'words'], redraw: ['picture', 'words', 'redraw'], speak: ['speak'], hear: ['hear'], speakers: ['turns', 'voices'], stems: ['stems'], objects: ['objects'], pose: ['objects', 'pose'], matte: ['matte'], pick: ['pick'], fill: ['fill'], enlarge: ['enlarge'], depth: ['depth'], glance: ['glance'], phrase: ['phrase'], tone: ['tone'], likeVoice: ['tone'], codes: [], code: [] };
 async function missing(tasks) {
   const store = await caches.open(STORE), ids = [...new Set(tasks.flatMap(task => NEEDS[task] ?? []))];
   let bytes = 0;
@@ -366,7 +366,50 @@ async function depth({ image }) {
   return Uint8ClampedArray.from(sized({ width: map.width, height: map.height, data: map.data }, [0, 0, map.width, map.height], image.width, image.height, 1));
 }
 
+/** What a picture shows, as 512 numbers; pictures and words that mean the same lie close together. */
+const oneLong = values => { const long = Math.hypot(...values) || 1; return Float32Array.from(values, value => value / long); };
+async function glance({ image }) {
+  const model = await session('glance', '.onnx', { plain: true }), S = 224, W = image.width, H = image.height, side = Math.min(W, H), out = [];
+  // A wide or tall picture is looked at in two halves, so nothing at its ends is missed.
+  const views = Math.max(W, H) > side * 1.2 ? [0, 1] : [0.5];
+  for (const share of views) out.push(oneLong(await numbers((await model.run({ pixel_values: tensor(model, 'pixel_values', planes(sized(image, [(W - side) * share, (H - side) * share, side, side], S, S), S, S, [0.48145466, 0.4578275, 0.40821073], [0.26862954, 0.26130258, 0.27577711]), [1, 3, S, S]) })).image_embeds)));
+  return out;
+}
+let spell;
+async function phrase({ texts }) {
+  await engine(true);
+  const model = await session('phrase', '.onnx', { plain: true }), out = [];
+  spell ??= await kit.AutoTokenizer.from_pretrained(MODELS.phrase.repo, { revision: MODELS.phrase.revision });
+  for (const text of texts) {
+    const { input_ids, attention_mask } = await spell(text, { truncation: true, max_length: 77 }), feeds = {};
+    for (const name of model.inputNames) feeds[name] = new ort.Tensor('int64', (name === 'attention_mask' ? attention_mask : input_ids).data, input_ids.dims);
+    out.push(oneLong(await numbers((await model.run(feeds)).text_embeds)));
+  }
+  return out;
+}
+
 // ————— speech and sound —————
+/** The colour of a voice, without its words, as 256 numbers. Sound of 22,050 samples a second. */
+async function tone({ samples }) {
+  const model = await session('tone', 'extract', { plain: true }), { values, frames, bins } = loudnesses(samples);
+  return Float32Array.from((await model.run({ [model.inputNames[0]]: new ort.Tensor('float32', values, [1, frames, bins]) }))[model.outputNames[0]].data);
+}
+/** Speech said again in another voice; words and pace stay. */
+async function likeVoice({ samples, like }) {
+  const own = await tone({ samples: samples.subarray(0, 22050 * 40) }), model = await session('tone', 'clone', { plain: true }), PIECE = 22050 * 10, OVER = 256 * 24, out = new Float32Array(samples.length);
+  for (let from = 0; from < samples.length; from += PIECE) {
+    part(from, samples.length);
+    const start = Math.max(0, from - OVER), piece = samples.subarray(start, Math.min(samples.length, from + PIECE + OVER));
+    if (piece.length < 2048) break;
+    const { values, frames, bins } = loudnesses(piece), turned = new Float32Array(values.length);
+    for (let f = 0; f < frames; f += 1) for (let b = 0; b < bins; b += 1) turned[b * frames + f] = values[f * bins + b];
+    const done = await model.run({ audio: new ort.Tensor('float32', turned, [1, bins, frames]), audio_length: new ort.Tensor('int64', BigInt64Array.from([BigInt(frames)]), [1]), src_tone: new ort.Tensor('float32', own, [1, 256, 1]), dest_tone: new ort.Tensor('float32', like, [1, 256, 1]), tau: new ort.Tensor('float32', Float32Array.from([0.3]), [1]) }), wave = done[model.outputNames[0]].data;
+    // Neighbouring pieces run into each other, so no join is heard.
+    for (let i = 0; i < wave.length && start + i < out.length; i += 1) { const at = start + i, rise = start && i < OVER * 2 ? i / (OVER * 2) : 1, fall = from + PIECE + OVER < samples.length && at > from + PIECE - OVER ? Math.max(0, (from + PIECE + OVER - at) / (OVER * 2)) : 1; out[at] += wave[i] * rise * fall; }
+  }
+  return { samples: out, rate: 22050 };
+}
+
 const LANGUAGES = ['en', 'ko', 'ja', 'ar', 'bg', 'cs', 'da', 'de', 'el', 'es', 'et', 'fi', 'fr', 'hi', 'hr', 'hu', 'id', 'it', 'lt', 'lv', 'nl', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sv', 'tr', 'uk', 'vi'];
 let letters, voicesKept = {};
 async function speak({ text, language = 'en', voice = 'F1', speed = 1, steps = 8 }) {
@@ -491,7 +534,7 @@ async function alone(work) {
   tell({ step: 'work', part: 0, text: 'Waiting for another Xroga tab to finish' });
   return navigator.locks.request('xroga-local-ai', work);
 }
-const TASKS = { picture, enlarge, fill, matte, objects, pose, pick, depth, speak, hear, speakers, stems, codes, code };
+const TASKS = { picture, enlarge, fill, matte, objects, pose, pick, depth, glance, phrase, tone, likeVoice, speak, hear, speakers, stems, codes, code };
 let line = Promise.resolve();
 self.onmessage = ({ data: { id, task, input } }) => {
   // One at a time: two models at once would fight for the same memory.

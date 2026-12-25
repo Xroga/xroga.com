@@ -9,7 +9,7 @@ import { fewWords, projectCues, toCsv, toSrt, toText, toVtt, type Cue } from './
 import { canvasOf, contactSheet, drawing, throwIfStopped } from './decoder';
 import { outlineOf } from './cutout';
 import { CARD, channels, isClear, isFilm, isLoop, isMade, isPicture, isStill, isWords, landed, planEdit, type EditPlan, type EditRequest, type SourceFacts, type Span } from './edits';
-import { appeal, growFor, lookedUp, moodOf, plainPoints, redrawn, straightened, touchedUp, viewInto, withoutBars, type Lookup, type Match } from './extras';
+import { appeal, growFor, lookedUp, moodOf, plainPoints, redrawn, straightened, touchedUp, viewInto, withoutBars, type Match } from './extras';
 import { areasAt, coverable, find, type Found } from './found';
 import { createGif, paletteOf } from './gif';
 import type { Region } from './requests';
@@ -22,6 +22,9 @@ import { prepare } from './stills';
 import { freeRoom, madeOnDisk, partedAt, stretches, weak, type DiskFile } from './store';
 import { createTracker, greyOf, lostSpans, placeAt, type Grey, type Sighting } from './track';
 import type { Cutter } from './matting';
+import type { AssScript } from './ass';
+import type { Deep } from './deep';
+import { askLocal } from '@/lib/local/ai';
 import { keptText, parseCube } from './texts';
 import { createWatch, emptyScene, lineCount, tintsOf, watchFacts, watchTable, type Watch, type WatchAsk } from './watch';
 
@@ -423,6 +426,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
   // Looking at the sources settles some of what was asked for, so the work goes on with a copy.
   const edit: EditRequest = { ...asked, parts: asked.parts.map(part => ({ ...part })) }, room_ = help.room && edit.under ? Math.min(help.room, edit.under) : help.room ?? edit.under;
   const { signal, onProgress } = help, sources = new Map<string, Any>(), notes: string[] = [];
+  const deepOpen: Deep[] = [];
   let disk: DiskFile | undefined;
   try {
     for (const id of new Set([...edit.parts.filter(part => !part.card).map(part => part.video), ...(edit.music?.video ? [edit.music.video] : []), ...edit.withs.map(one => one.video), ...edit.erase.map(one => one.video), ...edit.overlays.map(one => one.picture), ...edit.sounds.map(one => one.video), ...(edit.more.like ? [edit.more.like] : []), ...(edit.tags?.cover ? [edit.tags.cover] : []), ...(edit.background && isPicture(edit.background) ? [edit.background] : [])])) { throwIfStopped(signal); sources.set(id, await openSource(id, help.fileOf(id), edit.made)); }
@@ -481,7 +485,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
       }
       cues.sort((a, b) => a.start - b.start);
       if (!cues.length && plan.parts.every(part => part.card || part.hold || part.reverse)) throw new Error('Captions need a part that plays forwards.');
-      if (!cues.length) throw new Error(unread ? `The speech could not be read for captions: ${unread}` : 'No speech was heard in this part, so there is nothing to write as captions.');
+      if (!cues.length && !edit.styled) throw new Error(unread ? `The speech could not be read for captions: ${unread}` : 'No speech was heard in this part, so there is nothing to write as captions.');
     }
     if (isWords(edit.format)) {
       return finished(wordsFile(edit, cues), { seconds: plan.duration });
@@ -560,6 +564,18 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
     const drawnAs = edit.wave && edit.wave !== 'bars' && audible && isFilm(edit.format) ? edit.wave : undefined, waves = drawnAs && await shapes(soundOf(edit, plan, sources, heardOnce, signal), plan, drawnAs);
     const loud = edit.wave === 'bars' && audible && isFilm(edit.format) ? await loudness(soundOf(edit, plan, sources, heardOnce, signal), plan) : undefined;
     const seeThrough = (edit.format === 'png' || edit.format === 'webp' || (isClear(edit.format) && !edit.parts.every(part => part.card))) && (edit.background === 'transparent' || (!edit.background && (Boolean(edit.cutout) || Boolean(edit.key) || (isStill(edit.format) && edit.parts.every(part => isPicture(part.video))))));
+    let script: AssScript | undefined, drawScript: typeof import('./ass').drawAss | undefined;
+    if (edit.styled && pictures) { const { parseAss, assFonts, drawAss } = await import('./ass'); script = parseAss(keptText(edit.styled.name)?.text ?? ''); await assFonts(script); drawScript = drawAss; }
+    const deeps = new Map<string, Deep>();
+    if (pictures) for (const id of new Set(plan.parts.filter(part => part.deep).map(part => part.video))) {
+      onProgress?.(0, 'Reading the distances in the picture');
+      const { deepPicture } = await import('./deep'), picture = sources.get(id)!.picture!, scale = Math.min(1, 1600 / Math.max(picture.width, picture.height)), look_ = canvasOf(picture.width * scale, picture.height * scale), pen = drawing(look_, true);
+      pen.drawImage(picture, 0, 0, look_.width, look_.height);
+      const map = await askLocal('depth', { image: pen.getImageData(0, 0, look_.width, look_.height) }, { ...(signal ? { signal } : {}) }), shades = new ImageData(look_.width, look_.height);
+      map.forEach((value, i) => { shades.data.fill(value, i * 4, i * 4 + 3); shades.data[i * 4 + 3] = 255; }); pen.putImageData(shades, 0, 0);
+      deeps.set(id, deepPicture(picture, look_)); deepOpen.push(deeps.get(id)!);
+      notes.push('The picture was given distance: the camera moves through it and near things move more than far ones. People and things in it stand still.');
+    }
     const table = edit.more.lut && parseCube(keptText(edit.more.lut.name)?.text ?? '');
     let cutter: Cutter | undefined;
     if (filmCut) {
@@ -653,8 +669,8 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
             if (edit.mark!.line) { const count = String(watch.movers.filter(mover => mover.crossed && mover.crossed.time <= time).length); layer.font = `700 ${size * 2}px system-ui, sans-serif`; layer.fillStyle = '#000'; layer.fillRect(size, size, layer.measureText(count).width + size, size * 2.5); layer.fillStyle = '#34d399'; layer.fillText(count, size * 1.5, size * 1.3); }
             layer.restore();
           };
-          const words = () => {
-            const now = frame / plan.fps, cue = edit.captions ? cues.find(line => line.start <= now && line.end > now) : undefined;
+          const words = (time: number) => {
+            const now = frame / plan.fps, cue = edit.captions && !script ? cues.find(line => line.start <= now && line.end > now) : undefined;
             for (const one of edit.overlays) if (now >= (one.start ?? 0) && now < (one.end ?? Infinity)) {
               const logo = sources.get(one.picture)!.picture!;
               context.globalAlpha = one.opacity;
@@ -664,6 +680,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
             for (const text of edit.texts) if (now >= (text.start ?? 0) && now < (text.end ?? Infinity)) writeText(context, plan, text.text, text.place, text);
             if (edit.progress) { context.fillStyle = edit.progress; context.fillRect(0, plan.height - Math.max(4, plan.height / 110), plan.width * (now + 1 / plan.fps) / plan.duration, Math.max(4, plan.height / 110)); }
             if (edit.counter) { const seconds = edit.counter.way === 'up' ? Math.floor(now) : Math.ceil(plan.duration - now - 1e-6); writeText(context, plan, `${seconds >= 3600 ? `${Math.floor(seconds / 3600)}:` : ''}${String(Math.floor(seconds / 60) % 60).padStart(seconds >= 3600 ? 2 : 1, '0')}:${String(seconds % 60).padStart(2, '0')}`, edit.counter.place, { size: 1.6 }); }
+            if (script && !part.card) drawScript!(context, plan.width, plan.height, script, time);
             if (cue) writeText(context, plan, cue.text, edit.captionPlace, edit.words ? { said: saidOf(cue, now) } : {});
             if (edit.fade) {
               const dark = 1 - Math.min(1, (now + 0.5 / plan.fps) / edit.fade, (plan.duration - now - 0.5 / plan.fps) / edit.fade);
@@ -693,12 +710,12 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
               else if (loose) fitted(layer, picture, windowAt(time), stage, fit); else layer.drawImage(picture, 0, 0);
               covered(time);
               // A picture that stands still is cut out once.
-              if (cutter) { if (stillCut?.of === index) { layer.clearRect(0, 0, stage.width, stage.height); layer.drawImage(stillCut.picture, 0, 0); } else { await cutter.cut(layer, cutPart !== index); cutPart = index; if ((source.picture || part.hold) && !edit.hide.length && !watch) stillCut = { of: index, picture: copyOf(layer.canvas) }; } }
+              if (cutter) { if (stillCut?.of === index) { layer.clearRect(0, 0, stage.width, stage.height); layer.drawImage(stillCut.picture, 0, 0); } else { await cutter.cut(layer, cutPart !== index); cutPart = index; if ((source.picture || part.hold) && !part.deep && !edit.hide.length && !watch) stillCut = { of: index, picture: copyOf(layer.canvas) }; } }
               if (layered) {
                 if (touched) touch(frame);
                 if (edit.more.pixelate || edit.more.tilt !== undefined) redrawn(layer, edit.more, stage);
                 if (look && (look.warmth || look.vignette)) lit(layer, look, stage);
-                const slow = moved(part.move, part.frames > 1 ? nth / (part.frames - 1) : 0), view = windowAt(time), per = (fit === 'crop' ? Math.max : Math.min)(stage.width / (view[2] * W), stage.height / (view[3] * H)) * W;
+                const slow = moved(part.deep ? undefined : part.move, part.frames > 1 ? nth / (part.frames - 1) : 0), view = windowAt(time), per = (fit === 'crop' ? Math.max : Math.min)(stage.width / (view[2] * W), stage.height / (view[3] * H)) * W;
                 const margin = 0.06, calm = shake ? calmAt(shake, time, margin) : { x: 0, y: 0, turn: 0 }, grow = slow.scale * (shake ? 1 + 2 * margin : 1);
                 context.save();
                 context.beginPath(); context.rect(px * plan.width, py * plan.height, room.width, room.height); context.clip();
@@ -718,7 +735,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
             if (layered) beside(false);
             if (blended && before && nth < blended) change(context, before, spare, edit.transition!.style, (nth + 1) / (blended + 1), plan);
             if (edit.transition && next?.first && nth === part.frames - 1) before = copyOf(canvas);
-            words();
+            words(time);
             await each(frame);
             frame += 1;
             if (frame % 5 === 0) onProgress?.(frame / plan.frames);
@@ -728,7 +745,8 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
           // Only the wanted stretch of this part.
           times.splice(Math.max(0, stop - opened)); times.splice(0, Math.max(0, first - opened)); frame = Math.max(opened, first);
           if (!source.video) {
-            for (const time of times) await step(time, part.card ? undefined : source.picture);
+            const deep = part.deep ? deeps.get(part.video) : undefined;
+            for (const time of times) await step(time, part.card ? undefined : deep ? deep.at(part.move, part.frames > 1 ? (frame - opened) / (part.frames - 1) : 0.5) : source.picture);
             continue;
           }
           const whole = w > 0.999 && h > 0.999;
@@ -966,7 +984,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
   } catch (error) {
     await disk?.drop();
     throw error;
-  } finally { for (const source of sources.values()) source.input?.dispose(); }
+  } finally { for (const source of sources.values()) source.input?.dispose(); for (const one of deepOpen) one.close(); }
 }
 const size = (bytes: number) => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : bytes >= 1e7 ? `${Math.round(bytes / 1e6)} MB` : bytes >= 1e6 ? `${Number((bytes / 1e6).toFixed(1))} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`;
 const breath = () => new Promise<void>(resolve => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); resolve(); }; port2.postMessage(0); });
@@ -1047,7 +1065,7 @@ export function divided(edit: EditRequest, plan: EditPlan): EditRequest[] {
     for (const part of plan.parts) {
       const a = Math.max(0, from - part.at), b = Math.min(part.frames / plan.fps, to - part.at);
       if (b - a < 0.02) continue;
-      const base = { video: part.video, speed: part.speed, region: part.region, ...(part.move ? { move: part.move } : {}) };
+      const base = { video: part.video, speed: part.speed, region: part.region, ...(part.move ? { move: part.move } : {}), ...(part.deep ? { deep: true } : {}) };
       if (part.card) parts.push({ ...base, start: 0, end: b - a, card: part.card });
       else if (part.hold) parts.push({ ...base, start: part.start, hold: b - a });
       else if (isPicture(part.video)) parts.push({ ...base, end: b - a });

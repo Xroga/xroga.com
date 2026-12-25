@@ -4,6 +4,7 @@ import { askLocal, type Area, type Picture } from '@/lib/local/ai';
 import { formatTime } from './analysis';
 import { canvasOf, drawing, openVideo } from './decoder';
 import { speakersIn } from './hearing';
+import { findMarkers, measured, turnOf } from './markers';
 import { countReps, type Moment } from './reps';
 import type { VideoRequest } from './requests';
 
@@ -58,6 +59,22 @@ export async function seen(request: Extract<VideoRequest, { tool: 'see' }>, file
   if (request.want.every(kind => kind === 'speakers' || kind === 'reps')) return { notes, pictures };
   const canvas = await still(file, request.at, signal), image: Picture = pointsOf(canvas), line = Math.max(2, canvas.width / 400);
   if (request.want.includes('codes')) notes.push(describeCodes(where, await codesIn(canvas, signal)));
+  if (request.want.includes('markers')) {
+    const { width: W, height: H } = canvas, grey = new Uint8Array(W * H), { data } = image; for (let i = 0; i < grey.length; i += 1) grey[i] = data[i * 4]! * 0.299 + data[i * 4 + 1]! * 0.587 + data[i * 4 + 2]! * 0.114;
+    const marks = findMarkers(grey, W, H), lines = (request.measure ?? []).map(([x1, y1, x2, y2]) => [[x1 * W, y1 * H], [x2 * W, y2 * H]] as [[number, number], [number, number]]), unit = request.unit ?? 'cm';
+    notes.push(marks.length ? `Markers in ${where}: ${marks.map(one => `${one.kind} number ${one.id} at ${one.corners.map(([x, y]) => `${(x / W).toFixed(4)},${(y / H).toFixed(4)}`).join(' ')}, turned ${turnOf(one)} degrees`).join('; ')}. Corners go clockwise from the marker's own top left.` : `No ArUco or AprilTag marker was found in ${where}. It has to be whole, flat, sharp and with a white rim.`);
+    if (marks.length && lines.length) {
+      if (!request.side) notes.push('To measure, the length of the black edge of the marker is needed as side.');
+      else {
+        const found = measured(marks, request.side, lines), marked = canvasOf(W, H), draw = drawing(marked), size = line * 8;
+        draw.drawImage(canvas, 0, 0); draw.lineWidth = line * 1.5; draw.strokeStyle = '#30d158'; draw.font = `700 ${size}px system-ui, sans-serif`; draw.textBaseline = 'middle';
+        for (const { corners } of marks) { draw.beginPath(); corners.forEach(([x, y], i) => i ? draw.lineTo(x, y) : draw.moveTo(x, y)); draw.closePath(); draw.stroke(); }
+        found.forEach(({ length }, i) => { const [a, b] = lines[i]!, text = `${length.toFixed(length < 10 ? 2 : 1)} ${unit}`, x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, wide = draw.measureText(text).width; draw.strokeStyle = '#ffd60a'; draw.beginPath(); draw.moveTo(...a); draw.lineTo(...b); draw.stroke(); draw.fillStyle = '#000c'; draw.fillRect(x - wide / 2 - size / 3, y - size * 0.7, wide + size / 1.5, size * 1.4); draw.fillStyle = '#ffd60a'; draw.fillText(text, x - wide / 2, y); });
+        notes.push(`Lengths, from the marker's edge of ${request.side} ${unit}: ${found.map(({ length }, i) => `line ${i + 1} is ${length.toFixed(2)} ${unit}`).join('; ')}. They hold only for things lying in the same flat plane as the marker, and depend on how exactly the end points were chosen.`);
+        pictures.push(...await jpeg(marked, `measured in ${id}.jpg`));
+      }
+    }
+  }
   if (request.want.includes('objects')) {
     const found = await askLocal('objects', { image }, { signal }), count = new Map<string, number>(), marked = canvasOf(canvas.width, canvas.height), draw = drawing(marked);
     draw.drawImage(canvas, 0, 0); draw.lineWidth = line; draw.font = `600 ${line * 6}px system-ui, sans-serif`; draw.textBaseline = 'top';
