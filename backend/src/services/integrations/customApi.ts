@@ -105,7 +105,8 @@ const GET_ACTS = /^(?:SEND|DELETE|DESTROY|REMOVE|PURGE|PAY|CHARGE|REFUND|TRANSFE
 const MONEY_ACTS = /^(?:PAY|CHARGE|REFUND|TRANSFER)$/;
 
 /** The class of an operation, from its method and the words of its own id, path and summary. Words can only make it ask more. */
-export function classifyCustomOperation(method: CustomApiMethod, words: string[]): { consent: CustomApiConsent; actionClass: ActionClass } {
+export function classifyCustomOperation(method: CustomApiMethod, rawWords: string[]): { consent: CustomApiConsent; actionClass: ActionClass } {
+  const words = joinTopUp(rawWords);
   if (method === 'GET') {
     const acts = words.filter(word => GET_ACTS.test(word));
     if (!acts.length) return words.some(moneyInside) ? { consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' } : { consent: 'read', actionClass: 'READ' };
@@ -163,11 +164,15 @@ function scanCall(value: unknown, keys: boolean): { words: string[]; keyWords: s
 }
 
 /** Money verbs, refused wherever they appear in a call. Nouns such as ORDER or INVOICE only count in a path. */
-const MONEY_VERBS = /^(?:PAY|PAYS|PAYMENT|PAYMENTS|CHARGE|CHARGES|REFUND|REFUNDS|TRANSFER|TRANSFERS|PURCHASE|PURCHASES|BUY|CHECKOUT|PAYOUT|PAYOUTS|WITHDRAW|WITHDRAWS|WITHDRAWAL|WITHDRAWALS|DEPOSIT|DEPOSITS)$/;
+const MONEY_VERBS = /^(?:PAY|PAYS|PAYMENT|PAYMENTS|CHARGE|CHARGES|REFUND|REFUNDS|TRANSFER|TRANSFERS|PURCHASE|PURCHASES|BUY|CHECKOUT|PAYOUT|PAYOUTS|WITHDRAW|WITHDRAWS|WITHDRAWAL|WITHDRAWALS|DEPOSIT|DEPOSITS|TOPUP|TOPUPS|RECHARGE|RECHARGES|CASHOUT|CASHOUTS|REDEEM|REDEEMS|DONATE|DONATION|DONATIONS|FUND|FUNDS|FUNDING|FUNDINGS|REMIT|REMITTANCE|DISBURSE|DISBURSEMENT|PREAUTH|SETTLE|SETTLES|TIP|TIPS)$/;
 /** A word that contains a money word without being one, such as CREATECHARGE or REFUNDED: it asks every time. */
-const MONEY_INSIDE = /PAY(?!LOAD)|CHARGE|REFUND|TRANSFER|PURCHASE|WITHDRAW|PAYOUT|CHECKOUT|INVOICE|SUBSCRI|BILLING|DEPOSIT/;
+const MONEY_INSIDE = /PAY(?!LOAD)|CHARGE|REFUND|TRANSFER|PURCHASE|WITHDRAW|PAYOUT|CHECKOUT|INVOICE|SUBSCRI|BILLING|DEPOSIT|TOPUP|CASHOUT|FUNDING|REMIT|DISBURSE/
 const moneyInside = (word: string) => !isMoney(word) && !MONEY_VERBS.test(word) && MONEY_INSIDE.test(word);
-const GET_MONEY_ACTS = /^(?:PAY|CHARGE|REFUND|TRANSFER|WITHDRAW|DEPOSIT|PAYOUT)$/;
+const GET_MONEY_ACTS = /^(?:PAY|CHARGE|REFUND|TRANSFER|WITHDRAW|DEPOSIT|PAYOUT|TOPUP|RECHARGE|CASHOUT|REDEEM|DONATE)$/;
+/** "top up" written as two words is the same money act as TOPUP. */
+const joinTopUp = (words: string[]): string[] => words.flatMap((word, i) => word === 'TOP' && words[i + 1] === 'UP' ? ['TOPUP'] : word === 'UP' && words[i - 1] === 'TOP' ? [] : [word]);
+/** Body fields that carry money: a change with an amount, price or currency in it asks every time. */
+const MONEY_FIELDS = /^(?:AMOUNT|AMOUNTS|CURRENCY|PRICE|PRICES|COST|COSTS|FEE|FEES|TIP|TOTAL|BALANCE|WALLET|IBAN|CVC|CVV)$/;
 
 const RANK: Record<CustomApiConsent, number> = { read: 0, everyday: 1, asks: 2, unsure: 3, money: 4 };
 type CallClass = { consent: CustomApiConsent; actionClass: ActionClass };
@@ -199,7 +204,7 @@ export function effectiveCustomOperation(op: CustomApiOperation, args: Record<st
   if (op.path === '*') {
     const pathWords = callTextWords(typeof input.path === 'string' ? input.path : '');
     const { words, overflow } = scanCall({ query: input.query, body: input.requestBody }, true);
-    const all = [...pathWords, ...words];
+    const all = joinTopUp([...pathWords, ...words]);
     const money = op.method === 'GET' ? all.some(word => GET_MONEY_ACTS.test(word)) : pathWords.some(isMoney) || all.some(word => MONEY_VERBS.test(word));
     if (money) return { ...op, consent: 'money', actionClass: op.method === 'GET' ? 'TRANSFER_OR_FINANCIAL' : 'PURCHASE_OR_SPEND' };
     if (op.method === 'GET') {
@@ -210,19 +215,27 @@ export function effectiveCustomOperation(op: CustomApiOperation, args: Record<st
   }
   const rpc = rpcStyle(op, input);
   const values = scanCall(rpc ? input : { params: op.parameters.map(param => input[param.name]), body: input.requestBody }, rpc);
-  const { words, keyWords, overflow } = values;
+  const words = joinTopUp(values.words);
+  // Path, query and header values say what the call acts on; free body text (a note titled "Pay rent") does not, so in an
+  // ordinary operation a money verb there asks every time instead of being refused.
+  const paramWords = rpc ? words : joinTopUp(scanCall(op.parameters.map(param => input[param.name]), false).words);
+  const usedParamNames = op.parameters.filter(param => input[param.name] !== undefined).flatMap(param => callTextWords(param.name));
+  const keyWords = joinTopUp(values.keyWords);
+  const { overflow } = values;
   // The operation's own name and path, read again here so operations saved before WITHDRAW, DEPOSIT and joined money
   // words were recognised are classed the same as new ones.
-  const ownWords = wordsOf(op.key, op.path);
+  const ownWords = joinTopUp(wordsOf(op.key, op.path));
   const ownMoney = op.method === 'GET' ? ownWords.some(word => GET_MONEY_ACTS.test(word)) : ownWords.some(word => isMoney(word) || MONEY_VERBS.test(word));
   let found: CallClass | undefined;
   if (ownMoney) {
     found = { consent: 'money', actionClass: op.method === 'GET' ? 'TRANSFER_OR_FINANCIAL' : 'PURCHASE_OR_SPEND' };
-  } else if (words.some(word => MONEY_VERBS.test(word)) && (op.method !== 'GET' || rpc || words.some(word => GET_MONEY_ACTS.test(word)))) {
+  } else if (paramWords.some(word => MONEY_VERBS.test(word)) && (op.method !== 'GET' || rpc || paramWords.some(word => GET_MONEY_ACTS.test(word)))) {
     found = { consent: 'money', actionClass: 'PURCHASE_OR_SPEND' };
-  } else if (overflow || words.some(moneyInside) || ownWords.some(moneyInside)
+  } else if (overflow || words.some(word => moneyInside(word) || (op.method !== 'GET' && MONEY_VERBS.test(word))) || ownWords.some(moneyInside)
+    // A path, query or header field named amount, currency, price or total on a write asks every time.
+    || (op.method !== 'GET' && usedParamNames.some(word => MONEY_FIELDS.test(word)))
     // A body field named for money (refund, refund_amount, charge_now) asks every time; nouns such as order or email do not.
-    || keyWords.some(word => MONEY_VERBS.test(word) || moneyInside(word))) {
+    || keyWords.some(word => MONEY_VERBS.test(word) || moneyInside(word) || (op.method !== 'GET' && MONEY_FIELDS.test(word)))) {
     found = { consent: 'unsure', actionClass: askingClass(op.method, words) };
   } else if (rpc) {
     found = { consent: 'asks', actionClass: askingClass(op.method, words) };
