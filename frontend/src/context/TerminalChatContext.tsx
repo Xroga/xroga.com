@@ -113,6 +113,7 @@ import {
   updatePendingBuildSequence,
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
+import { onBrowserStep } from '@/lib/browserSteps';
 import { leadHasActed, leadIsFree, needsTeam, searchesThenActs, requiresSoftwareExecution, withoutEmptyRefusal } from '@/lib/semanticExecution';
 import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, buildIdsIn, lastBuildId } from '@/lib/browserBuilder/runner';
@@ -3098,6 +3099,15 @@ const stopRequestedRunIdRef =
           let steps = 0;
           // The web job the lead handed to the browser, when it did.
           let browserStep: string | undefined;
+          // The browser's own steps show under it, the same way Builder's and the computer's do.
+          let browserSteps = () => {};
+          const showBrowserSteps = () => {
+            browserSteps();
+            browserSteps = onBrowserStep(step => {
+              if ('now' in step) work.thought(step.now);
+              else row(step.ok ? 'completed' : 'failed', step.did, `browser-step-${step.id}`, 'globe', { step: 'browser' });
+            });
+          };
           const kinds: StepKind[] = [];
           // Leaving this chat does not end the work: it goes on, and what it shows waits for the chat to be opened again.
           const work = new KeptWork(originatingSessionId, assistantId, controller.signal, {
@@ -3176,8 +3186,8 @@ const stopRequestedRunIdRef =
             else if (event.phase === 'say') work.event('progress', { agent: 'session', status: 'reasoning_summary', activityId: `computer-say-${steps}`, message: event.text, swarmActivity: event.text });
             else if (event.phase === 'waiting') work.thought(event.what === 'computer' ? 'Waiting for your computer to answer' : steps ? 'Working out the next step' : 'Understanding your request');
             else if (event.phase === 'thinking') work.thought(event.writing ? 'Writing the next piece of work. A large one takes a minute or two' : steps ? 'Working out the next step' : 'Understanding your request');
-            else if (event.phase === 'doing') { steps += 1; leadActed ||= leadHasActed(event); if (event.icon === 'globe') browserStep = `computer-step-${event.id ?? steps}`; work.thought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
-            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
+            else if (event.phase === 'doing') { steps += 1; leadActed ||= leadHasActed(event); if (event.kind === 'browser') { browserStep = `computer-step-${event.id ?? steps}`; showBrowserSteps(); } work.thought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
+            else { if (event.kind === 'browser') browserSteps(); kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
           }, {
             buildId: lastBuildId(buildChatRef.current),
             chat: buildIdsIn(buildChatRef.current),
@@ -3192,6 +3202,7 @@ const stopRequestedRunIdRef =
             history,
             onCard: card => { cards.push(card); showWork(); },
           });
+          void run.finally(() => browserSteps()).catch(() => undefined);
           run.then((answer) => { if (work.wasLeft) settleKept(answer, false); else work.end(); }, () => { if (work.wasLeft) settleKept(null, true); else work.end(); });
           const reply = await work.whileOpen(run).catch((error: unknown) => { if (handedOver?.aborted && !controller.signal.aborted) return null; throw error; });
           if (handedOver?.aborted && !leadActed && !controller.signal.aborted) {

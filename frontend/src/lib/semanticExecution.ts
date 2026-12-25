@@ -28,8 +28,8 @@ export function leadIsFree(plan: SemanticRequestPlan): boolean {
  * lead can hand one over before the first call has decided, and a plain question about a price then spent minutes in the
  * person's browser although the first call had said "search" (live, 2026-12-25). The decision that comes in still counts.
  */
-export function leadHasActed(step: { icon?: string }): boolean {
-  return step.icon !== 'globe';
+export function leadHasActed(step: { kind?: string }): boolean {
+  return step.kind !== 'browser';
 }
 
 /**

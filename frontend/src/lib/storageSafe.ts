@@ -118,6 +118,21 @@ export function sidebarMessagesForStorage(messages: ChatMessage[]): ChatMessage[
   return messagesForStorage(messages.filter(message => !isEmptyAssistantPlaceholder(message)));
 }
 
+/**
+ * Follow what another tab saved under these names, once per burst. What `read` does must only read: a save made in answer to
+ * another tab's save is answered by that tab in turn, without end.
+ */
+export function onSavedElsewhere(keys: readonly string[], read: () => void, target: Window = window): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const heard = (event: StorageEvent) => {
+    // No name means that everything was cleared.
+    if (event.key !== null && !keys.includes(event.key)) return;
+    timer ??= setTimeout(() => { timer = undefined; read(); }, 300);
+  };
+  target.addEventListener('storage', heard);
+  return () => { clearTimeout(timer); target.removeEventListener('storage', heard); };
+}
+
 export function safeStorageSet(storage: Storage, key: string, value: string): boolean {
   try {
     storage.setItem(key, value);

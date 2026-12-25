@@ -145,8 +145,8 @@ export function ensureLiveTerminalUnderSelectedRepo(opts?: {
 /**
  * History entries for the Repositories sidebar — history + index ids with message bodies.
  */
-export function syncRepoTerminalSessions(): TerminalHistoryEntry[] {
-  ensureLiveTerminalUnderSelectedRepo();
+export function syncRepoTerminalSessions(readOnly = false): TerminalHistoryEntry[] {
+  if (!readOnly) ensureLiveTerminalUnderSelectedRepo();
 
   const selected = getSelectedRepoContext();
   const ws = loadWorkspaceSession();
@@ -178,7 +178,7 @@ export function syncRepoTerminalSessions(): TerminalHistoryEntry[] {
     return e;
   });
 
-  if (changed) {
+  if (changed && !readOnly) {
     persistHistory(next);
     for (const e of next) {
       if (e.githubRepoName === repo && e.messageCount > 0) {

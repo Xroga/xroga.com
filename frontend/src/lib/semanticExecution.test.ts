@@ -109,6 +109,6 @@ test('a plan blocked for no stated reason is answered, and a stated reason still
 
 test('a web job at the browser still gives way to the first decision, and work on the computer or in an app does not', async () => {
   const { leadHasActed } = await import('./semanticExecution');
-  assert.equal(leadHasActed({ icon: 'globe' }), false);
-  for (const icon of ['plug', 'code', 'terminal', undefined]) assert.equal(leadHasActed({ icon }), true);
+  assert.equal(leadHasActed({ kind: 'browser' }), false);
+  for (const kind of ['app', 'build', 'command', undefined]) assert.equal(leadHasActed({ kind }), true);
 });

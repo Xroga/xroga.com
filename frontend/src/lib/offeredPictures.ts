@@ -24,7 +24,11 @@ function list(): Set<string> {
 export function rememberPictures(urls: unknown): void {
   if (!Array.isArray(urls)) return;
   const known = list();
-  for (const url of urls.slice(0, 120)) if (typeof url === 'string' && url.startsWith('https://')) { known.delete(url); known.add(url); }
+  let added = false;
+  for (const url of urls.slice(0, 120)) if (typeof url === 'string' && url.startsWith('https://')) { if (!known.delete(url)) added = true; known.add(url); }
+  // Only something new is saved. Every save wakes the other open tabs; two answers drawn in turn used to save the same
+  // addresses in two orders, and two open tabs answered each other's saves without end until both froze (2026-12-25).
+  if (!added) return;
   offered = new Set([...known].slice(-KEPT));
   try { globalThis.localStorage?.setItem(KEY, JSON.stringify([...offered])); } catch { /* Storage may be full or blocked. */ }
 }
