@@ -392,7 +392,7 @@ the same file as in the live version. Both migrations passed 27 checks in a thro
 
 ## Ninth pass, 2026-12-25: function bodies, files, packages
 
-Committed, not live and not pushed. Written for Xroga; no code was copied.
+**Live since 2026-12-25 as dcc5ea5a, not pushed.** Written for Xroga; no code was copied.
 
 Built and wired:
 
@@ -400,6 +400,7 @@ Built and wired:
 - **Forms the way the API describes them.** Before, an object in a form went out as JSON, which an API like Stripe does not take. In Stripe's published description 310 of 606 actions describe their form this way. A checkout order
   with a product, a quantity and metadata was built from that description and read back; it was not sent. (59, and the request runtime of 57)
 - **A body described in parts (`allOf`) is one set of fields,** so a file among them is uploaded and a near name fits. Kinds of a thing are found also when the description does not list them. (59)
+- **Large APIs keep all their actions.** GitHub describes 1,307; Xroga stopped at 1,000 and lost 269 that are still current, releases among them. Now 1,269 are kept, the rest are marked as outdated by GitHub.
 - **Compressed answers and answers in another alphabet** are read instead of refused or garbled. (41, 43)
 
 How far function bodies were read. Bodies were read as code in these files, whole or a long part of them:
@@ -417,4 +418,5 @@ already; paging, waiting for a busy API, dead imports and change impact exist in
 Packages: Next.js 15.5.31, undici 6.29.2 and 7.30.5, zod 4.6.7. No critical advisory is left; the high ones that remain have no fix without a new major version (see `security/DEPENDENCY_REMEDIATION.md`).
 The mission check and the lock file check, which failed on older records, pass.
 
-Checks: @@CHECKS@@
+Checks: 9,007 tests, 8,972 passed, 31 skipped, 4 failed in the full run. Two of the four need a Chromium that this computer does not have; the table test passes in its own runner; the speed test of the computer helper passes when run alone.
+Server and website types, lint, mission check and advisory test pass. Signed-in runs and a real mailbox were not tried; they wait for the joint test.

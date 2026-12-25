@@ -258,4 +258,4 @@ sign-in at the service, and the Builder notices imports of files that are not th
 ## Batch 3, ninth pass (2026-12-25)
 
 Files both ways for own APIs and the own mailbox, forms as the API describes them (310 of Stripe's 606 actions), bodies described in parts, compressed answers. Function bodies were read in chosen files of eleven
-repositories, not in all; the study file lists them. Package updates and two repaired repository checks. Committed, not live.
+repositories, not in all; the study file lists them. Package updates and two repaired repository checks. Live since 2026-12-25 (dcc5ea5a).
