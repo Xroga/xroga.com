@@ -11,7 +11,7 @@ import { stallGuard } from '../ai/stall.js';
 import { isTerminalModelFailure } from '../ai/providerRuntime.js';
 import { firstWordRace, lost } from '../workers/stallRace.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
-import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
+import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, STEP_COPIES, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
 import { lookUpForComputer } from '../ai/computerLookUp.js';
@@ -27,12 +27,12 @@ const modelId = 'deepseek_v4_1_flash_1017';
 // No step cap of its own: a step may write a whole large file, and the account pays only for what is used.
 const MAX_TOKENS = WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS;
 /** Half of the quick steps begin to answer within 3.8 s, three in four within 5.4, and one in eight takes over 10 (331 steps, to
- * 2026-12-24). Past this an identical request is sent, and a third as long after it, and the first one to write is used. */
+ * 2026-12-24). Past this an identical request is sent, and another as long after
+ * each, and the first one to write is used. A request the provider holds sends its headers after 20.2 s and then nothing: twice on 2026-12-25
+ * three in a row were held while others answered in 3 s, and nothing more was sent until the 75 s of silence were over. So there are six. */
 const HEDGE_AFTER_MS = 8_000;
 /** A step that thinks first is quiet for longer when nothing is wrong. */
 const HEDGE_THINKING_MS = 15_000;
-const COPIES = 3;
-const COPY = ['', 'second', 'third'] as const;
 /** An uncertain cost or a security refusal is the answer at once. A second request the balance has no room for is not: the first is still being answered. */
 const endsRace = (error: unknown) => isTerminalModelFailure(error) && (error as { code?: string } | null)?.code !== 'PAID_PROVIDER_CAPACITY_UNAVAILABLE';
 /**
@@ -100,8 +100,8 @@ router.post('/step', (_req, res, next) => {
       }),
     });
     const ask = (turn: ChatMessage[], again: boolean) => firstWordRace((index, signal, claim) =>
-      askOnce(turn, stepCallKey(body.data.attempt, again ? (index ? `retry:${COPY[index] as 'second' | 'third'}` : 'retry') : COPY[index]!), index === 0, asJson(again, answers.at(-1)), signal, claim),
-      quiet.signal, effort === 'none' ? HEDGE_AFTER_MS : HEDGE_THINKING_MS, endsRace, COPIES).finally(() => quiet.done());
+      askOnce(turn, stepCallKey(body.data.attempt, STEP_COPIES[index]!, again), index === 0, asJson(again, answers.at(-1)), signal, claim),
+      quiet.signal, effort === 'none' ? HEDGE_AFTER_MS : HEDGE_THINKING_MS, endsRace, STEP_COPIES.length).finally(() => quiet.done());
     // One path: a reply that is not an action or an answer is corrected here, at once, with the model's own words shown
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
     const read = await takeComputerStep(messages, async (turn, again) => { const result = await ask(turn, again); answers.push(result); return result; });

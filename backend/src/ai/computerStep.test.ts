@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { whyUnusable, COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, stepCallKey, stepFailureReceipt, takeComputerStep, sentBack } from './computerStep.js';
+import { whyUnusable, COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, STEP_COPIES, stepCallKey, stepFailureReceipt, takeComputerStep, sentBack } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -443,12 +443,12 @@ test('stuckNote names three failures or three near-identical steps and stays qui
 
 test('every further call for a step has its own ledger key, and it is a UUID the database accepts', () => {
   const attempt = '3f2b8c1e-0000-4000-8000-000000000000';
-  const keys = (['', 'second', 'retry', 'retry:second', 'third', 'retry:third'] as const).map(call => stepCallKey(attempt, call));
+  const keys = [false, true].flatMap(again => STEP_COPIES.map(copy => stepCallKey(attempt, copy, again)));
   assert.equal(keys[0], attempt);
-  assert.equal(new Set(keys).size, 6);
+  assert.equal(new Set(keys).size, 12);
   for (const key of keys) assert.match(key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
-  assert.equal(stepCallKey(attempt, 'retry'), keys[2]);
-  assert.notEqual(stepCallKey('3f2b8c1e-0000-4000-8000-000000000001', 'retry'), keys[2]);
+  assert.equal(stepCallKey(attempt, '', true), keys[6]);
+  assert.notEqual(stepCallKey('3f2b8c1e-0000-4000-8000-000000000001', '', true), keys[6]);
 });
 
 test('the model is told to work behind the person’s windows and to mark the step that cannot be taken back', () => {

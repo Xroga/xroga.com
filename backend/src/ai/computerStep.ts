@@ -853,7 +853,10 @@ export function computerStepCorrection(finishReason: string | null | undefined, 
  * ledger's column is a UUID, so `<attempt>:retry` was refused by the database and every correction failed before it was
  * sent, reported as "capacity could not be reserved" (found 2026-12-22).
  */
-export function stepCallKey(attempt: string, call: '' | 'second' | 'third' | 'retry' | 'retry:second' | 'retry:third'): string {
+export const STEP_COPIES = ['', 'second', 'third', 'fourth', 'fifth', 'sixth'] as const;
+type StepCopy = typeof STEP_COPIES[number];
+export function stepCallKey(attempt: string, copy: StepCopy, again = false): string {
+  const call = again ? (copy ? `retry:${copy}` : 'retry') : copy;
   if (!call) return attempt;
   const hex = createHash('sha256').update(`computer-step:${attempt}:${call}`).digest('hex');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;

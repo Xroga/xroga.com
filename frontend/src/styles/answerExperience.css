@@ -313,7 +313,7 @@
 @media (min-width: 900px) {
   .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .75rem; }
   .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) > li { flex-direction: column; gap: .5rem; padding: 0; }
-  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) > li > div { width: 100%; }
+  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) > li > [data-node] { width: 100%; }
   .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) > li:not(:last-child)::after { inset-inline-start: 2.2rem; inset-inline-end: -.5rem; top: calc(.3rem + .875rem - 1px); bottom: auto; width: auto; height: 2px; }
 }
 /* On a narrow screen wide tables scroll rather than squeeze their words. */

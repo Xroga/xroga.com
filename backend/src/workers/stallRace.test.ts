@@ -70,6 +70,17 @@ test('a held answer that then writes first keeps the reader, and the second requ
   assert.equal(signals[1]!.aborted, true);
 });
 
+test('copies keep going while every one before them is held, up to the number given', async () => {
+  const signals: AbortSignal[] = []; const shown: string[] = [];
+  const answer = await firstWordRace((index, signal, claim) => {
+    signals.push(signal);
+    return writer(index === 4 ? 5 : 5_000, 5, String(index), signal, claim, shown);
+  }, undefined, 20, () => false, 6);
+  assert.equal(answer, '4');
+  assert.equal(signals.length, 5, 'nothing more is sent once one answers');
+  assert.ok(signals.slice(0, 4).every(signal => signal.aborted));
+});
+
 test('a failure is never answered with a second request', async () => {
   let sent = 0;
   await assert.rejects(firstWordRace(() => { sent++; return Promise.reject(new Error('refused')); }, undefined, 20), /refused/);
