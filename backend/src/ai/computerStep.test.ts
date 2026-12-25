@@ -122,8 +122,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 81);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 81);
+  assert.equal(COMPUTER_SKILLS.length, 82);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 82);
 });
 
 test('a running server is used, and nothing of the person is ended for room', () => {
@@ -174,11 +174,22 @@ test('every tool the model may call has a real handler in the Windows helper and
   const windows = helper('windows.ps1'), unix = helper('unix.py');
   const missing: string[] = [];
   for (const tool of COMPUTER_TOOLS) {
-    if (tool === 'build' || tool === 'save_build' || tool === 'save_attached' || tool === 'browser' || tool === 'app' || tool === 'transfer' || tool === 'computers') continue; // these run in the browser (transfer and computers use the helper's run and write); save_build uses the helper's write and unzip
+    if (tool === 'build' || tool === 'save_build' || tool === 'save_attached' || tool === 'browser' || tool === 'app' || tool === 'github' || tool === 'transfer' || tool === 'computers') continue; // these run in the browser (transfer and computers use the helper's run and write); save_build uses the helper's write and unzip
     if (!new RegExp(`'${tool}'`).test(windows)) missing.push(`windows:${tool}`);
     if (!new RegExp(`['"]${tool}['"]`).test(unix) && !['ocr', 'displays', 'selfcheck', 'registry', 'record', 'input', 'look'].includes(tool)) missing.push(`unix:${tool}`);
   }
   assert.deepEqual(missing, []);
+});
+
+test('every file a skill sends the model to fetch from Xroga is there', () => {
+  const missing = COMPUTER_SKILLS.flatMap(skill => [...skill.body.matchAll(/xroga\.com\/connect\/([\w-]+\.\w+)/g)].map(match => match[1]!))
+    .filter(file => { try { return !helper(file); } catch { return true; } });
+  assert.deepEqual([...new Set(missing)], []);
+  const game = COMPUTER_SKILLS.find(skill => skill.id === 'make-a-game')!.body;
+  assert.match(game, /gametool\.mjs/);
+  assert.match(helper('gametool.mjs'), /gamekit\.js/);
+  // Making a film from nothing and editing one that exists are two different jobs.
+  assert.match(pickComputerSkills('make a 30 second ad video for my coffee shop').map(skill => skill.id).join(' '), /make-a-film/);
 });
 
 test('every PC Doctor mode and repair step a skill names exists in the script', () => {
@@ -676,7 +687,7 @@ test('the details of a call without its tool are used or asked for again, never 
   assert.equal(said.length, 2);
   assert.equal((reply as { tool?: string }).tool, 'copy');
   // Words with data in them are still an answer.
-  assert.deepEqual(readComputerStep('The setting is {"path": "C:/a.png"} in that file.'), { done: 'The setting is {"path": "C:/a.png"} in that file.' });
+  assert.deepEqual(readComputerStep('The setting is {"path": "C:/a.png"} in that file.'), { done: 'The setting is `{"path": "C:/a.png"}` in that file.' });
 });
 test('a call without its name is used when only one tool takes those details, and asked for again when several do', () => {
   assert.deepEqual(readComputerStep('{"command":"Get-Date","cwd":"C:/a"}'), { tool: 'run', args: { command: 'Get-Date', cwd: 'C:/a' }, say: '' });
@@ -766,8 +777,9 @@ test('a call that lost its name is carried out though the rest of the next one h
   // Details that fit two tools are not guessed at either.
   assert.equal(read('{"path": "a.txt", "to": "b.txt"}}cd x'), undefined);
   assert.equal(whyUnusable('{"path": "a.txt", "to": "b.txt"}}cd x'), 'nameless');
-  for (const answer of ['The settings are {"path": "a", "text": "b"} as you asked.', '{"name": "Anna", "age": 3} is the record.', 'Done: see [the file](C:\\r\\a.xlsx).'])
-    assert.deepEqual(read(answer), { done: answer });
+  assert.deepEqual(read('The settings are {"path": "a", "text": "b"} as you asked.'), { done: 'The settings are `{"path": "a", "text": "b"}` as you asked.' });
+  assert.deepEqual(read('{"name": "Anna", "age": 3} is the record.'), { done: '`{"name": "Anna", "age": 3}` is the record.' });
+  assert.deepEqual(read('Done: see [the file](C:\\r\\a.xlsx).'), { done: 'Done: see [the file](C:\\r\\a.xlsx).' });
 });
 
 test('an answer that was sent back is named by its kind, and never by its words', () => {
@@ -807,14 +819,14 @@ test('the end of a call whose beginning was lost is never the answer, also with 
 test('one check run again word for word is named the second time, though a number in its result counts down', async () => {
   const { stuckNote, computerStepEffort } = await import('./computerStep.js');
   // Live on 2026-12-25: the game was right each time, the shield of its ship was counting down.
-  const check = (shield: string, rocks = 2) => ({ tool: 'run', args: { command: 'node dbg.mjs' }, result: `{"id":${shield.length},"running":false,"exitCode":0,"output":"after shot {\\"score\\":20,\\"rocks\\":${rocks},\\"alive\\":true,\\"invuln\\":${shield}}"}` });
+  const check = (shield: string, rocks = 2) => ({ tool: 'run' as const, args: { command: 'node dbg.mjs' }, result: `{"id":${shield.length},"running":false,"exitCode":0,"output":"after shot {\\"score\\":20,\\"rocks\\":${rocks},\\"alive\\":true,\\"invuln\\":${shield}}"}` });
   assert.equal(stuckNote([check('0.98')]), undefined);
   assert.match(stuckNote([check('0.98'), check('1.2357')])!, /run 2 times in a row, word for word.*your own test/);
   assert.equal(stuckNote([check('0.98'), { ...check('1.23'), result: '{"exitCode":0,"output":"after shot: nothing was hit"}' }]), undefined, 'a result in other words tells something new');
-  assert.equal(stuckNote([check('0.98'), { tool: 'edit', args: { path: 'main.js', old: 'a', new: 'b' }, result: 'ok' }, check('0.97')]), undefined, 'run again after a change is work');
+  assert.equal(stuckNote([check('0.98'), { tool: 'edit' as const, args: { path: 'main.js', old: 'a', new: 'b' }, result: 'ok' }, check('0.97')]), undefined, 'run again after a change is work');
   assert.equal(computerStepEffort({ request: 'make a game', turns: [check('0.98'), check('1.23')] } as never), 'none', 'the note costs nothing');
   // Three that went well are not told that their way fails.
-  const near = [1, 2, 3].map(n => ({ tool: 'run', args: { command: `node look.mjs --part game --side left --count ${n}` }, result: `{"exitCode":0,"output":"part ${n} is ${'abc'[n - 1]}"}` }));
+  const near = [1, 2, 3].map(n => ({ tool: 'run' as const, args: { command: `node look.mjs --part game --side left --count ${n}` }, result: `{"exitCode":0,"output":"part ${n} is ${'abc'[n - 1]}"}` }));
   assert.match(stuckNote(near)!, /each went well/);
   assert.doesNotMatch(stuckNote(near)!, /not working/);
   assert.match(stuckNote(near.map(turn => ({ ...turn, result: 'Failed: no' })))!, /all failed.*not working/s);
@@ -831,6 +843,7 @@ test('words followed by the bare details of a call are that call, never a finish
   assert.equal(readComputerStep(move), undefined);
   assert.equal(whyUnusable(move), 'headless');
   // An answer that shows data, whole, is an answer.
-  for (const answer of ['Your settings file is now {"theme":"dark"}', 'Use this:\n```json\n{"path":"a","old":"b","new":"c"}\n```', 'Done. {"path":"a.txt","to":"b.txt"} is what I moved.'])
-    assert.deepEqual(readComputerStep(answer), { done: answer });
+  const box = 'Use this:\n```json\n{"path":"a","old":"b","new":"c"}\n```';
+  assert.deepEqual(readComputerStep(box), { done: box });
+  assert.deepEqual(readComputerStep('Your settings file is now {"theme":"dark"}'), { done: 'Your settings file is now `{"theme":"dark"}`' });
 });

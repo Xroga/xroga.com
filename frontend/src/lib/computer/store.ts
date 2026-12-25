@@ -14,6 +14,7 @@ import { sketchPicture } from './sketch';
 import { describeAttached, saveAttached, type Attached } from './attached';
 import { describePrograms, namedPrograms, programsIn, type Program } from './programs';
 import { describeFiles, rememberTurns, steadily } from './files';
+import { githubTool } from './github';
 import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
 import { builds } from '@/lib/browserBuilder/runner';
 import { runAppTool, type AppLink, type Apps } from './appWorker';
@@ -345,6 +346,12 @@ export const computer = {
           ? (inFolder
             ? { ok: false, error: 'Saving a build needs the full computer connection, not a shared folder. Use Download ZIP in the build.' }
             : saveBuiltFiles(link.buildId, args, approved, toolSignal, notes))
+          : name === 'github'
+          ? githubTool(args, {
+            call: (tool, toolArgs) => inFolder ? folderTool(inFolder, state.mode, tool, toolArgs, approved, toolSignal) : helper('/tool', { tool, args: toolArgs, approved }, toolSignal),
+            send: body => apiFetch('/api/computer/github', { method: 'POST', signal: toolSignal, body: JSON.stringify(body) }),
+            onCard: link.onCard,
+          })
           : name === 'transfer'
           ? (inFolder
             ? { ok: false, error: 'Sending files between computers needs the full computer connection, not a shared folder.' }

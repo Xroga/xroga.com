@@ -13,6 +13,7 @@ import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
+import { GithubRefused, githubSchema, handToGithub } from '../ai/computerGithub.js';
 import { supabaseDeviceStore } from '../ai/computerDeviceStore.js';
 import { computerRoutes, historyRoutes, ownerRoutes } from './computerDevices.js';
 import { supabaseHistoryStore } from '../ai/computerHistory.js';
@@ -31,6 +32,12 @@ const COPIES = 3;
 const COPY = ['', 'second', 'third'] as const;
 /** An uncertain cost or a security refusal is the answer at once. A second request the balance has no room for is not: the first is still being answered. */
 const endsRace = (error: unknown) => isTerminalModelFailure(error) && (error as { code?: string } | null)?.code !== 'PAID_PROVIDER_CAPACITY_UNAVAILABLE';
+/**
+ * Every reply of a step is one JSON object, so the provider is asked for exactly that. Without it the model now and then writes a call in its own
+ * markup, which the provider takes out on the way: 19 of 445 steps on 2026-12-24 came without their tool or their beginning, billed whole, and cost
+ * 18 s each. After an empty reply the next one is asked for without it. `XROGA_COMPUTER_JSON=off` turns it off.
+ */
+const asJson = (again: boolean, last: ChatResult | undefined) => process.env.XROGA_COMPUTER_JSON?.trim().toLowerCase() !== 'off' && (!again || Boolean(last?.text.trim()));
 const router = Router();
 /** `XROGA_COMPUTER_CONNECT=off` closes it. */
 const closed = () => process.env.XROGA_COMPUTER_CONNECT?.trim().toLowerCase() === 'off';
@@ -62,7 +69,8 @@ router.post('/step', (_req, res, next) => {
     // Thinking is billed as output, so a hard step gets room for it.
     const maxTokens = MAX_TOKENS;
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
-    const askOnce = (turn: ChatMessage[], key: string, first: boolean, signal: AbortSignal, claim: () => boolean) => withTenantModelReservation({
+    const answers: ChatResult[] = [];
+    const askOnce = (turn: ChatMessage[], key: string, first: boolean, json: boolean, signal: AbortSignal, claim: () => boolean) => withTenantModelReservation({
       scope: {
         context, userId: context.userId, connectedAccountId: 'platform',
         revalidateBeforeDispatch: async () => {
@@ -74,7 +82,7 @@ router.post('/step', (_req, res, next) => {
       estimatedInputTokens: Buffer.byteLength(JSON.stringify(turn), 'utf8') - pictures.length + pictures.count * 4_000,
       maximumOutputTokens: maxTokens, raced: signal,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
-        maxTokens, temperature: 0.2, reasoningMode: effort,
+        maxTokens, temperature: 0.2, reasoningMode: effort, json,
         // A step that is still thinking or writing is never cut by the clock: 310 s threw away a whole scene on 2026-12-22 and
         // began it again. Silence is what ends it (`quiet`), and the person's Stop.
         totalTimeoutMs: 0,
@@ -89,11 +97,10 @@ router.post('/step', (_req, res, next) => {
       }),
     });
     const ask = (turn: ChatMessage[], again: boolean) => firstWordRace((index, signal, claim) =>
-      askOnce(turn, stepCallKey(body.data.attempt, again ? (index ? `retry:${COPY[index] as 'second' | 'third'}` : 'retry') : COPY[index]!), index === 0, signal, claim),
+      askOnce(turn, stepCallKey(body.data.attempt, again ? (index ? `retry:${COPY[index] as 'second' | 'third'}` : 'retry') : COPY[index]!), index === 0, asJson(again, answers.at(-1)), signal, claim),
       quiet.signal, effort === 'none' ? HEDGE_AFTER_MS : HEDGE_THINKING_MS, endsRace, COPIES).finally(() => quiet.done());
     // One path: a reply that is not an action or an answer is corrected here, at once, with the model's own words shown
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
-    const answers: ChatResult[] = [];
     const read = await takeComputerStep(messages, async (turn, again) => { const result = await ask(turn, again); answers.push(result); return result; });
     // One line a step: which model answered, how hard it thought, and where the time of the whole task went. Nothing of the person's.
     const receipt = answers.at(-1);
@@ -128,6 +135,33 @@ router.post('/transfer', authMiddleware, async (req: AuthRequest, res) => {
   } catch (error) {
     if (error instanceof TransferRefused) return res.status(400).json({ error: error.message });
     return res.status(502).json({ error: 'The file store did not answer. Try it again.' });
+  }
+});
+
+/** A project folder for GitHub. It is prepared for the person's review through the same publishing Builder uses, never pushed from here. */
+router.post('/github', authMiddleware, async (req: AuthRequest, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (closed()) return res.status(404).json({ error: 'Computer connection is unavailable.' });
+  const body = githubSchema.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: 'This folder cannot be sent as a repository: at most 1000 text files, and a name of letters and digits.' });
+  try {
+    const context = requireTenantContext(req.tenantContext);
+    const [{ pushBuildToGitHub }, { getGitHubToken }] = await Promise.all([import('../services/integrations/githubDeploy.js'), import('../services/integrations/githubAuth.js')]);
+    return res.json(await handToGithub(context, body.data, {
+      connected: async userId => Boolean(await getGitHubToken(userId)),
+      push: pushBuildToGitHub,
+      project: async (owner, name) => {
+        const table = () => getTenantSupabaseAdmin(owner).from('projects');
+        const had = await table().select('id').eq('user_id', owner.userId).eq('name', name).is('github_repo_name', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+        if (had.data) return String(had.data.id);
+        const made = await table().insert({ user_id: owner.userId, name, type: 'app' }).select('id').single();
+        if (made.error || !made.data) throw new GithubRefused('The project could not be kept for your review. Try it again.');
+        return String(made.data.id);
+      },
+    }));
+  } catch (error) {
+    if (error instanceof GithubRefused) return res.status(400).json({ error: error.message });
+    return res.status(502).json({ error: 'GitHub could not prepare this push. Try it again.' });
   }
 });
 

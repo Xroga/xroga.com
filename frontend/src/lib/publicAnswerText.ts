@@ -1,4 +1,5 @@
 import { NATIVE_UI_MARKER, PARTIAL_NATIVE_PRESENTATION_NOTE, splitNativeOpenUiAnswer } from '../../../backend/src/ai/nativeOpenUi';
+import { readableAnswer } from '../../../backend/src/ai/wholeAnswer';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import type { Nodes } from 'mdast';
@@ -14,7 +15,9 @@ export function isPresentationLanguage(language?: string): boolean {
 export function publicAnswerText(text: string, streaming = false): string {
   const markerTail = streaming && /<{1,3}[A-Z0-9_>]*[ \t]*$/u.exec(text)?.[0]?.trimEnd();
   const partialMarker = markerTail && NATIVE_UI_MARKER.trim().startsWith(markerTail);
-  return presentationSyntax.test(text) || partialMarker ? splitNativeOpenUiAnswer(text, streaming).text : text;
+  const shown = presentationSyntax.test(text) || partialMarker ? splitNativeOpenUiAnswer(text, streaming).text : text;
+  // Whatever wrote it, and whenever it was saved, nobody is shown the raw pieces of a program as an answer.
+  return streaming ? shown : readableAnswer(shown);
 }
 
 /** The leading visual-recovery marker is internal wording; copied and exported answers start at the answer. */

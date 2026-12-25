@@ -119,7 +119,7 @@ READ_ONLY = re.compile(r'\A[ \t]*(whoami|hostname|pwd|date|ps|df|uptime|node --v
 
 
 # Places whose files later run by themselves. Outside "full" a change there is always asked about.
-AUTOSTART = re.compile(r'/(\.bashrc|\.bash_profile|\.bash_login|\.profile|\.zshrc|\.zprofile|\.zshenv|\.zlogin|\.gitconfig)$|/(LaunchAgents|LaunchDaemons|\.config/autostart|\.config/systemd|\.config/fish|\.git/hooks)(/|$)')
+AUTOSTART = re.compile(r'/(\.bashrc|\.bash_profile|\.bash_login|\.profile|\.zshrc|\.zprofile|\.zshenv|\.zlogin|\.gitconfig)$|/(LaunchAgents|LaunchDaemons|\.config/autostart|\.config/systemd|\.config/fish|\.git/hooks)(/|$)', re.I)
 
 
 def autostart(path):
@@ -180,6 +180,26 @@ def cover(a):
     return {'covered': box, 'seconds': seconds, 'note': 'A click on it removes it.'}
 
 
+def share_folder(root):
+    """A folder as one zip. What holds passwords or keys stays here, by its own name or behind a link, and is named."""
+    import zipfile
+    kept = lambda p: SECRET_PATHS.search(p) or SECRET_PATHS.search(os.path.realpath(p))
+    target, left = os.path.join(tempfile.mkdtemp(dir=WORK), os.path.basename(root) + '.zip'), []
+    with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED, strict_timestamps=False) as made:
+        for folder, dirs, files in os.walk(root):
+            left += [os.path.relpath(os.path.join(folder, d), root) for d in dirs if kept(os.path.join(folder, d))]
+            dirs[:] = [d for d in dirs if not kept(os.path.join(folder, d))]
+            if folder != root:
+                made.write(folder, os.path.relpath(folder, root))
+            for name in files:
+                path = os.path.join(folder, name)
+                if kept(path):
+                    left.append(os.path.relpath(path, root))
+                elif os.path.isfile(path):
+                    made.write(path, os.path.relpath(path, root))
+    return target, left
+
+
 def share(a):
     """One file offered to another computer or a phone on the same network, at an address nobody can guess."""
     import http.server, secrets, socket, threading, urllib.parse
@@ -190,9 +210,9 @@ def share(a):
             server.server_close()
         servers.clear()
         return {'shares': 0}
-    path = safe(a.get('path'))
+    path, left = safe(a.get('path')), []
     if os.path.isdir(path):
-        path = shutil.make_archive(os.path.join(tempfile.mkdtemp(dir=WORK), os.path.basename(path)), 'zip', path)
+        path, left = share_folder(path)
     elif not os.path.isfile(path):
         raise ValueError('No such file or folder.')
     name = os.path.basename(path)
@@ -229,7 +249,7 @@ def share(a):
         raise ValueError('This computer is not on a network.')
     finally:
         probe.close()
-    return {'urls': ['http://%s:%d%s' % (address, server.server_address[1], wanted)], 'bytes': os.path.getsize(path), 'minutes': minutes,
+    return {'leftOut': left, 'urls': ['http://%s:%d%s' % (address, server.server_address[1], wanted)], 'bytes': os.path.getsize(path), 'minutes': minutes,
             'note': 'The other computer or phone must be on the same network and opens the address in its browser.'}
 
 
@@ -2151,7 +2171,7 @@ def work(op, a):
                     break
                 skipped += len(piece)
             text = stream.read(60000)
-            return {'path': path, 'bytes': os.path.getsize(path), 'from': skipped, 'more': bool(stream.read(1)), 'text': hide(text)}
+            return {'path': path, 'bytes': os.path.getsize(path), 'from': skipped, 'next': skipped + len(text), 'more': bool(stream.read(1)), 'text': hide(text)}
     if op == 'search':
         root = safe(a.get('path'))
         names, needle, found = patterns(a.get('name')), str(a.get('text') or ''), []
