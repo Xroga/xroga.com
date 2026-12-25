@@ -129,3 +129,24 @@ export function rota(shifts: readonly Shift[], people: readonly Worker[], rules:
   }
   return { shifts: shifts.map((shift) => ({ id: shift.id, day: shift.day, people: names.get(shift.id)!, missing: (shift.needs ?? 1) - names.get(shift.id)!.length })), people: people.map((one) => ({ id: one.id, hours: near(hours(has.get(one.id)!)), shifts: has.get(one.id)!.length })), open: shifts.reduce((sum, shift) => sum + (shift.needs ?? 1) - names.get(shift.id)!.length, 0) };
 }
+
+export interface PayRule {
+  name: string; /** One of these: a percentage, a fixed amount, or steps such as { from: 0, percent: 10 }, each rate for its own part. */ percent?: number; amount?: number; steps?: ReadonlyArray<{ from: number; percent: number }>;
+  /** Counted on all pay, or on what is left after the rules that come before tax. */ of?: 'gross' | 'taxable'; beforeTax?: boolean; /** Free of it, and the most it is counted on. */ free?: number; most?: number; /** Paid by the employer on top. */ employer?: boolean; /** The limits are for a year. */ yearly?: boolean;
+}
+/** A payslip from the rules a person gives, in their order. It knows no country's law and guesses no rate. */
+export function payslip(pay: { base: number; extras?: ReadonlyArray<{ name: string; amount: number; taxFree?: boolean }>; currency?: string; periods?: number }, rules: readonly PayRule[]) {
+  const currency = pay.currency, small = (amount: number) => toMinor(amount, currency), big = (amount: number) => fromMinor(amount, currency), periods = pay.periods ?? 12, extras = pay.extras ?? [];
+  if (!(periods > 0) || pay.base < 0) throw new Error('Pay and the number of pay days in a year must be more than nothing.');
+  const gross = small(pay.base) + extras.reduce((sum, one) => sum + small(one.amount), 0), counted = gross - extras.filter((one) => one.taxFree).reduce((sum, one) => sum + small(one.amount), 0);
+  let taxable = counted;
+  const lines = rules.map((rule) => {
+    if ([rule.percent, rule.amount, rule.steps].filter((one) => one !== undefined).length !== 1) throw new Error(`${rule.name}: give a percentage, an amount, or steps.`);
+    const times = rule.yearly ? periods : 1, whole = (rule.of === 'taxable' ? taxable : counted) * times, capped = Math.max(Math.min(whole, rule.most === undefined ? Infinity : small(rule.most)) - small(rule.free ?? 0), 0);
+    const steps = [...(rule.steps ?? [])].sort((a, b) => a.from - b.from), amount = rule.amount !== undefined ? small(rule.amount) : roundWhole((rule.percent !== undefined ? capped * rule.percent / 100 : steps.reduce((sum, step, index) => sum + Math.max(Math.min(capped, index + 1 < steps.length ? small(steps[index + 1]!.from) : Infinity) - small(step.from), 0) * step.percent / 100, 0)) / times);
+    if (rule.beforeTax && !rule.employer) taxable = Math.max(taxable - amount, 0);
+    return { name: rule.name, on: big(roundWhole(capped / times)), amount, employer: Boolean(rule.employer) };
+  });
+  const taken = lines.filter((one) => !one.employer).reduce((sum, one) => sum + one.amount, 0), top = lines.filter((one) => one.employer).reduce((sum, one) => sum + one.amount, 0);
+  return { gross: big(gross), lines: lines.map((one) => ({ ...one, amount: big(one.amount) })), taken: big(taken), net: big(gross - taken), employerCost: big(gross + top), ...(taken > gross ? { problem: 'More is taken than was earned.' } : {}), note: 'Counted by the rules given, which are not checked against any law.' };
+}

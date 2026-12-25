@@ -202,12 +202,12 @@ revaluation, job card, quality inspection, putaway rule, till closing, loyalty, 
 | Parts lists, production, dates | Built: `explodeParts`, `planParts` |
 | Books that balance, undo and close | Built: `createBooks` |
 | Debts by age, payments spread over invoices | Built: `agedDebts`, `spreadPayment` |
-| Several currencies | Built in part: `rateDifference`; one set of books keeps one currency |
+| Several currencies | Built: a ledger line keeps its foreign amount and rate, `foreignOpen` lists what is open, `revalue` and `rateDifference` give the change; reports are in the currency of the books |
 | Quote, order, delivery, invoice as linked papers | Guidance: S:94, S:96 |
 | Work orders with machine capacity | Built in the second round: `planMachines` |
 | Reminders with fees, budgets, open amounts at today's rate | Built in the second round: `budget.ts` |
 | Quality checks, places for arriving goods | Built in the second round: `inspect`, `controlChart`, `putAway` |
-| Payroll | No: law differs by country, so a wrong figure would harm |
+| Payroll | Built in part: `payslip` counts by the rules the person enters (steps, limits, allowances, employer share). No country's rates are supplied, since they differ and change and a wrong one would harm |
 
 ### 133 Odoo (`odoo/odoo` 8f8f5b0a, LGPL-3.0)
 Read: tax, payment terms, reconciliation models, reservations, parts lists. Second round: loyalty, leave allocation and accrual,
@@ -352,5 +352,9 @@ limit), and pass since. The third, the real Chromium test in `browserReadOnlyTra
 30-second limit while the computer was busy; alone it passes in 2.4 seconds, and it behaves the same on `911be3715`. Its code
 and the test were not changed. Frontend: 2,530 tests, 2,529 passed; `tableResources.test.ts` needs the local maintenance runner.
 
-The job list the model reads grew from about 4,000 to about 7,300 characters. The test's limit was raised from 6,500 to 7,500
+**After that run** four gaps were closed: foreign currencies and branch marks inside the ledger, payslips by entered rules, joining
+turned shapes, and the debugging skill no longer answers to everyday requests such as a letter about a broken heater. Forty everyday
+requests in five languages were tried; none now brings in a skill. The tests of the changed parts were run again, not the whole suites.
+
+The job list the model reads grew from about 4,000 to about 7,500 characters. The test's limit was raised from 6,500 to 7,500
 after shortening. The text is the same each time, so a provider can cache it; its effect on speed with a live model is not measured.

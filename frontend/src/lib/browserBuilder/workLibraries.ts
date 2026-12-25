@@ -141,15 +141,21 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "function createBooks(setup) {\n" +
     "  let currency = (setup.currency ?? \"USD\").toUpperCase(), money = (minor) => fromMinor(minor, currency), accounts = new Map(setup.accounts.map((account) => [account.code, account]));\n" +
     "  if (accounts.size !== setup.accounts.length) throw new Error(\"Two accounts have the same code.\");\n" +
-    "  let kept = [], byId = /* @__PURE__ */ new Map(), closed = setup.closedUntil, same = (a, b) => a.date === b.date && JSON.stringify(a.lines) === JSON.stringify(b.lines), read = (entry) => {\n" +
+    "  let kept = [], byId = /* @__PURE__ */ new Map(), closed = setup.closedUntil, same = (a, b) => a.date === b.date && JSON.stringify(a.lines) === JSON.stringify(b.lines), extra = (line) => ({ ...line.party ? { party: line.party } : {}, ...line.mark ? { mark: line.mark } : {}, ...line.foreign ? { foreign: { currency: line.foreign.currency.toUpperCase(), amount: line.foreign.amount, rate: line.foreign.rate } } : {} }), read = (entry) => {\n" +
     "    dayNumber(entry.date);\n" +
     "    let lines = entry.lines.map((line) => {\n" +
     "      if (!accounts.has(line.account)) throw new Error(`There is no account \\u201c${line.account}\\u201d.`);\n" +
+    "      let other = line.foreign;\n" +
+    "      if (other && !(other.rate > 0)) throw new Error(`The rate for ${other.currency} is missing.`);\n" +
+    "      if (other && line.debit === void 0 && line.credit === void 0) {\n" +
+    "        let own = toMinor(fromMinor(toMinor(other.amount, other.currency), other.currency) * other.rate, currency);\n" +
+    "        return { account: line.account, amount: own, ...extra(line) };\n" +
+    "      }\n" +
     "      let debit = toMinor(line.debit ?? 0, currency), credit = toMinor(line.credit ?? 0, currency);\n" +
     "      if (debit < 0 || credit < 0 || debit && credit) throw new Error(\"A line has either a debit or a credit, and neither is below zero.\");\n" +
-    "      return { account: line.account, amount: debit - credit, ...line.party ? { party: line.party } : {} };\n" +
-    "    }).filter((line) => line.amount), off = lines.reduce((sum, line) => sum + line.amount, 0);\n" +
-    "    if (lines.length < 2) throw new Error(`Entry ${entry.id} needs two lines or more with an amount.`);\n" +
+    "      return { account: line.account, amount: debit - credit, ...extra(line) };\n" +
+    "    }).filter((line) => line.amount), off = lines.reduce((sum, line) => sum + line.amount, 0), turned = lines.filter((line) => line.foreign).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));\n" +
+    "    if (off && Math.abs(off) <= turned.length && (turned[0].amount -= off, off = 0), lines.length < 2) throw new Error(`Entry ${entry.id} needs two lines or more with an amount.`);\n" +
     "    if (off) throw new Error(`Entry ${entry.id} does not balance: debits and credits differ by ${money(Math.abs(off))} ${currency}.`);\n" +
     "    return { id: entry.id, date: entry.date, note: entry.note ?? \"\", lines, ...entry.undoes ? { undoes: entry.undoes } : {} };\n" +
     "  }, add = (entry, opening = !1) => {\n" +
@@ -176,7 +182,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "      return { code: account.code, name: account.name, minor: sign * (debit - credit) };\n" +
     "    });\n" +
     "    return { rows: rows.filter((row) => row.minor).map(({ minor, ...row }) => ({ ...row, amount: money(minor) })), total: rows.reduce((sum, row) => sum + row.minor, 0) };\n" +
-    "  }, out = (entry) => ({ id: entry.id, date: entry.date, note: entry.note, ...entry.undoes ? { undoes: entry.undoes } : {}, lines: entry.lines.map((line) => ({ account: line.account, ...line.amount > 0 ? { debit: money(line.amount) } : { credit: money(-line.amount) }, ...line.party ? { party: line.party } : {} })) });\n" +
+    "  }, out = (entry) => ({ id: entry.id, date: entry.date, note: entry.note, ...entry.undoes ? { undoes: entry.undoes } : {}, lines: entry.lines.map((line) => ({ account: line.account, ...line.amount > 0 ? { debit: money(line.amount) } : { credit: money(-line.amount) }, ...extra(line) })) });\n" +
     "  return {\n" +
     "    post: (entry) => out(add(entry)),\n" +
     "    /** Takes an entry back with one that is its opposite. The first stays readable. */\n" +
@@ -186,7 +192,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "      let earlier = kept.find((entry) => entry.undoes === id);\n" +
     "      if (earlier) return out(earlier);\n" +
     "      if (one.undoes) throw new Error(\"This entry already takes another one back.\");\n" +
-    "      return out(add({ id: undoId, date, note: `Takes back ${id}`, undoes: id, lines: one.lines.map((line) => ({ account: line.account, ...line.amount > 0 ? { credit: money(line.amount) } : { debit: money(-line.amount) }, ...line.party ? { party: line.party } : {} })) }));\n" +
+    "      return out(add({ id: undoId, date, note: `Takes back ${id}`, undoes: id, lines: one.lines.map((line) => ({ account: line.account, ...line.amount > 0 ? { credit: money(line.amount) } : { debit: money(-line.amount) }, ...extra(line), ...line.foreign ? { foreign: { ...line.foreign, amount: -line.foreign.amount } } : {} })) }));\n" +
     "    },\n" +
     "    close(until) {\n" +
     "      if (dayNumber(until), closed && until < closed) throw new Error(`The books are already closed up to ${closed}.`);\n" +
@@ -201,6 +207,28 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    trialBalance(from, to) {\n" +
     "      let rows = [...sums(from, to)].map(([code, { debit: debit2, credit: credit2 }]) => ({ code, name: accounts.get(code).name, debit: money(Math.max(debit2 - credit2, 0)), credit: money(Math.max(credit2 - debit2, 0)), net: debit2 - credit2 })).sort((a, b) => a.code < b.code ? -1 : 1), debit = rows.reduce((sum, row) => sum + Math.max(row.net, 0), 0), credit = rows.reduce((sum, row) => sum + Math.max(-row.net, 0), 0);\n" +
     "      return { rows: rows.map(({ net, ...row }) => row), debit: money(debit), credit: money(credit), balanced: debit === credit };\n" +
+    "    },\n" +
+    "    /** Income, costs and result for each branch or project. What has no mark is shown as such. */\n" +
+    "    results(from, to) {\n" +
+    "      let found = /* @__PURE__ */ new Map();\n" +
+    "      for (let entry of kept) if ((!from || entry.date >= from) && (!to || entry.date <= to)) for (let line of entry.lines) {\n" +
+    "        let kind = accounts.get(line.account).kind;\n" +
+    "        if (kind !== \"income\" && kind !== \"expense\") continue;\n" +
+    "        let at = found.get(line.mark ?? \"(none)\") ?? { income: 0, expense: 0 };\n" +
+    "        at[kind] += kind === \"income\" ? -line.amount : line.amount, found.set(line.mark ?? \"(none)\", at);\n" +
+    "      }\n" +
+    "      return [...found].map(([mark, at]) => ({ mark, income: money(at.income), expense: money(at.expense), result: money(at.income - at.expense) })).sort((a, b) => b.result - a.result);\n" +
+    "    },\n" +
+    "    /** What is held and owed in other currencies on a day, ready for `revalue`. */\n" +
+    "    foreignOpen(at) {\n" +
+    "      let found = /* @__PURE__ */ new Map();\n" +
+    "      for (let entry of kept) if (!at || entry.date <= at) for (let line of entry.lines) {\n" +
+    "        let kind = accounts.get(line.account).kind;\n" +
+    "        if (!line.foreign || kind !== \"asset\" && kind !== \"liability\") continue;\n" +
+    "        let key = `${line.account} ${line.foreign.currency}`, one = found.get(key) ?? { account: line.account, currency: line.foreign.currency, amount: 0, bookedAt: 0 };\n" +
+    "        one.amount += toMinor(line.foreign.amount, line.foreign.currency), one.bookedAt += line.amount, found.set(key, one);\n" +
+    "      }\n" +
+    "      return [...found.values()].filter((one) => one.amount || one.bookedAt).map((one) => ({ ...one, amount: fromMinor(one.amount, one.currency), bookedAt: money(one.bookedAt) }));\n" +
     "    },\n" +
     "    profitAndLoss(from, to) {\n" +
     "      let income = side(\"income\", from, to), expense = side(\"expense\", from, to);\n" +
@@ -1859,7 +1887,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    return { ...one, group: r >= 4 && f >= 4 ? \"best\" : r >= 4 && one.times === 1 ? \"new\" : r <= 2 && (f >= 4 || m >= 4) ? \"win back\" : r <= 2 ? \"asleep\" : f >= 4 || m >= 4 ? \"loyal\" : \"usual\" };\n" +
     "  }).sort((a, b) => b.amount - a.amount);\n" +
     "}\n" },
-  'xroga-team': { global: 'xrogaTeam', names: ["billTime","coverage","leaveBalance","leaveDays","rota","workedHours"], body:
+  'xroga-team': { global: 'xrogaTeam', names: ["billTime","coverage","leaveBalance","leaveDays","payslip","rota","workedHours"], body:
     "var two = (value) => String(value).padStart(2, \"0\");\n" +
     "function dayNumber(day) {\n" +
     "  let found = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|T)/.exec(String(day)), at = found ? Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])) : NaN;\n" +
@@ -2108,6 +2136,16 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    has.get(free.id).push(shift), names.get(shift.id).push(free.id);\n" +
     "  }\n" +
     "  return { shifts: shifts.map((shift) => ({ id: shift.id, day: shift.day, people: names.get(shift.id), missing: (shift.needs ?? 1) - names.get(shift.id).length })), people: people.map((one) => ({ id: one.id, hours: near(hours(has.get(one.id))), shifts: has.get(one.id).length })), open: shifts.reduce((sum, shift) => sum + (shift.needs ?? 1) - names.get(shift.id).length, 0) };\n" +
+    "}\n" +
+    "function payslip(pay, rules) {\n" +
+    "  let currency = pay.currency, small = (amount) => toMinor(amount, currency), big = (amount) => fromMinor(amount, currency), periods = pay.periods ?? 12, extras = pay.extras ?? [];\n" +
+    "  if (!(periods > 0) || pay.base < 0) throw new Error(\"Pay and the number of pay days in a year must be more than nothing.\");\n" +
+    "  let gross = small(pay.base) + extras.reduce((sum, one) => sum + small(one.amount), 0), counted = gross - extras.filter((one) => one.taxFree).reduce((sum, one) => sum + small(one.amount), 0), taxable = counted, lines = rules.map((rule) => {\n" +
+    "    if ([rule.percent, rule.amount, rule.steps].filter((one) => one !== void 0).length !== 1) throw new Error(`${rule.name}: give a percentage, an amount, or steps.`);\n" +
+    "    let times = rule.yearly ? periods : 1, whole = (rule.of === \"taxable\" ? taxable : counted) * times, capped = Math.max(Math.min(whole, rule.most === void 0 ? 1 / 0 : small(rule.most)) - small(rule.free ?? 0), 0), steps = [...rule.steps ?? []].sort((a, b) => a.from - b.from), amount = rule.amount !== void 0 ? small(rule.amount) : roundWhole((rule.percent !== void 0 ? capped * rule.percent / 100 : steps.reduce((sum, step, index) => sum + Math.max(Math.min(capped, index + 1 < steps.length ? small(steps[index + 1].from) : 1 / 0) - small(step.from), 0) * step.percent / 100, 0)) / times);\n" +
+    "    return rule.beforeTax && !rule.employer && (taxable = Math.max(taxable - amount, 0)), { name: rule.name, on: big(roundWhole(capped / times)), amount, employer: !!rule.employer };\n" +
+    "  }), taken = lines.filter((one) => !one.employer).reduce((sum, one) => sum + one.amount, 0), top = lines.filter((one) => one.employer).reduce((sum, one) => sum + one.amount, 0);\n" +
+    "  return { gross: big(gross), lines: lines.map((one) => ({ ...one, amount: big(one.amount) })), taken: big(taken), net: big(gross - taken), employerCost: big(gross + top), ...taken > gross ? { problem: \"More is taken than was earned.\" } : {}, note: \"Counted by the rules given, which are not checked against any law.\" };\n" +
     "}\n" },
   'xroga-formula': { global: 'xrogaFormula', names: ["FormulaProblem","calculate","calculateFields","fillText","formulaFields","formulaFunctions","matchColumns"], body:
     "var two = (value) => String(value).padStart(2, \"0\");\n" +
@@ -3821,8 +3859,13 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "}\n" +
     "function joinLayers(layers, how, id) {\n" +
     "  if (layers.length < 2) throw new Error(\"Choose at least two shapes.\");\n" +
-    "  if (layers.some((layer) => layer.turn)) throw new Error(\"A turned shape cannot be joined yet. Set its turn to 0 first.\");\n" +
-    "  let placed = (layer) => writePath(readPath(layerPath(layer)).map((line2) => ({ ...line2, points: line2.points.map((point) => ({ x: point.x + layer.x, y: point.y + layer.y, ...point.in ? { in: [point.in[0] + layer.x, point.in[1] + layer.y] } : {}, ...point.out ? { out: [point.out[0] + layer.x, point.out[1] + layer.y] } : {} })) }))), d = layers.slice(1).reduce((sum, layer) => joinShapes(sum, placed(layer), how), placed(layers[0])), lines = readPath(d), all = lines.flatMap((line2) => line2.points);\n" +
+    "  let placed = (layer) => {\n" +
+    "    let angle = (layer.turn ?? 0) * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle), cx = layer.w / 2, cy = layer.h / 2, put = (x2, y2) => [layer.x + cx + (x2 - cx) * cos - (y2 - cy) * sin, layer.y + cy + (x2 - cx) * sin + (y2 - cy) * cos];\n" +
+    "    return writePath(readPath(layerPath(layer)).map((line2) => ({ ...line2, points: line2.points.map((point) => {\n" +
+    "      let [x2, y2] = put(point.x, point.y);\n" +
+    "      return { x: x2, y: y2, ...point.in ? { in: put(...point.in) } : {}, ...point.out ? { out: put(...point.out) } : {} };\n" +
+    "    }) })));\n" +
+    "  }, d = layers.slice(1).reduce((sum, layer) => joinShapes(sum, placed(layer), how), placed(layers[0])), lines = readPath(d), all = lines.flatMap((line2) => line2.points);\n" +
     "  if (!all.length) throw new Error(\"Nothing is left of these shapes.\");\n" +
     "  let x = Math.min(...all.map((p) => p.x)), y = Math.min(...all.map((p) => p.y)), { fill, line, lineWidth, opacity, name } = layers[0];\n" +
     "  return { id, kind: \"path\", ...name ? { name } : {}, x: round2(x), y: round2(y), w: round2(Math.max(...all.map((p) => p.x)) - x), h: round2(Math.max(...all.map((p) => p.y)) - y), d: writePath(lines.map((one) => ({ ...one, points: one.points.map((p) => ({ x: p.x - x, y: p.y - y })) }))), ...fill ? { fill } : {}, ...line ? { line } : {}, ...lineWidth ? { lineWidth } : {}, ...opacity !== void 0 ? { opacity } : {} };\n" +
