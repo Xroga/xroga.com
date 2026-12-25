@@ -465,7 +465,7 @@ test('forms, lists and objects are written the way the API describes them', () =
   } })).operations;
   const op = (key: string) => swagger.find(item => item.key === key)!;
   const base = 'https://api.example.com';
-  assert.deepEqual(swagger.map(item => item.key).sort(), ['CREATE_NOTE', 'CREATE_TOKEN', 'FIND_THINGS']); // a file that must be there cannot come from chat
+  assert.deepEqual(swagger.map(item => item.key).sort(), ['CREATE_NOTE', 'CREATE_TOKEN', 'FIND_THINGS', 'UPLOAD_FILE']);
   const note = buildCustomApiRequest(base, op('CREATE_NOTE'), { requestBody: { title: 'Hello' } });
   assert.match(note.contentType!, /^multipart\/form-data; boundary=(\w+)$/);
   assert.match(note.body!.toString(), /^--xroga\w+\r\nContent-Disposition: form-data; name="title"\r\n\r\nHello\r\n--xroga\w+--\r\n$/);

@@ -1,4 +1,5 @@
 import test, { after, before } from 'node:test';
+import { receivedFile, refsIn, schemaWithFiles, withFiles } from './appFiles.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer, type AddressInfo, type Server, type Socket } from 'node:net';
@@ -212,6 +213,25 @@ test('a mailbox takes the same path as any own API: sealed, owner only, sending 
   assert.equal(runsWithoutAsking(await plan('MARK_EMAILS', { ids: [5], as: 'read' }), 'full_access'), true);
   assert.equal(runsWithoutAsking(await plan('SEND_EMAIL', mail), 'no_ask'), true);
   await assert.rejects(plan('SEND_EMAIL', { subject: 'x', text: 'y' }), /missing: to/);
+  // A file from the chat goes with the mail, and one that was not approved or is gone sends nothing.
+  const offer = { name: 'Offer ü.pdf', mimeType: 'application/pdf', bytes: Buffer.from('%PDF-1.4 synthetic offer') };
+  const tool = (await customApiCandidates(context, 'action', 'send an email from work mail')).find(one => one.slug.endsWith('_SEND_EMAIL'))!;
+  assert.deepEqual((schemaWithFiles(tool.inputSchema, [offer.name]).schema as any).properties.attachments.items.enum, [offer.name]);
+  const placed = withFiles(context.userId, tool.inputSchema, { to: mail.to, subject: 'Your offer', text: 'Attached.', attachments: [offer.name] }, [offer]);
+  assert.equal(placed.missing, false);
+  await go('SEND_EMAIL', placed.arguments);
+  assert.match(sent.at(-1)!.data, /Content-Type: application\/pdf/); assert.ok(sent.at(-1)!.data.replace(/\s/g, '').includes(offer.bytes.toString('base64')));
+  const count = sent.length, [ref] = refsIn(placed.arguments);
+  await assert.rejects(go('SEND_EMAIL', { ...placed.arguments, attachments: [{ ...ref, sha256: createHash('sha256').update('another file').digest('hex') }] }), /no longer here, so nothing was sent/);
+  assert.equal(sent.length, count);
+  // The files of a received email are opened only when asked for; a logo inside the text is not one of them.
+  put('INBOX', 11, 'From: amina@client.example\r\nTo: me@firm.example\r\nSubject: Bill\r\nDate: Thu, 04 Dec 2026 10:00:00 +0000\r\nMessage-ID: <b@client.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=mix',
+    `--mix\r\nContent-Type: multipart/related; boundary=rel\r\n\r\n--rel\r\nContent-Type: text/html\r\n\r\n<p>See the bill <img src="cid:logo"></p>\r\n--rel\r\nContent-Type: image/png\r\nContent-ID: <logo>\r\nContent-Transfer-Encoding: base64\r\n\r\niVBORw0KGgo=\r\n--rel--\r\n--mix\r\nContent-Type: text/csv; name="bill.csv"\r\nContent-Disposition: attachment; filename="bill.csv"\r\n\r\nitem,price\r\nlamp,40\r\n--mix--`);
+  assert.equal((await go('READ_EMAILS', { ids: [11] })).files, undefined);
+  const bill = (await go('READ_EMAILS', { ids: [11], open_attachments: true })).files!;
+  assert.deepEqual(bill.map(one => one.name), ['bill.csv']); assert.match(bill[0]!.text, /lamp,40/);
+  assert.match(receivedFile(bill[0]!.id)!.bytes.toString(), /lamp,40/);
+  folders.get('INBOX')!.mails.pop();
   const before = sent.length;
   assert.equal(((await go('SEND_EMAIL', mail)).data as { sent: boolean }).sent, true);
   assert.equal(sent.length, before + 1);

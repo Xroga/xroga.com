@@ -6,6 +6,7 @@
 //
 // The key is sealed by the CredentialVault at registration and opened only in executeCustomApiPlan, after the exact permit was
 // checked, the egress receipt written and the permit consumed. It never enters a plan, a card, a model prompt, a log or an error.
+import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
 import { rankIndex, wordsIn } from '../../ai/textRank.js';
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
@@ -23,7 +24,9 @@ import { persistSecurityDecision } from '../../security/egress/securityDecision.
 import { admitPublicTarget, boundedPublicGet, publicHttpsUrl } from '../../security/egress/urlPolicy.js';
 import type { PublicResolver } from '../../security/boundedPublicGet.js';
 import { runtimeCredentialVault } from './credentialVaultRuntime.js';
-import { ComposioClientError, type XrogaConnectTool } from './composioClient.js';
+import { ComposioClientError, heldPlanFiles, type XrogaConnectTool } from './composioClient.js';
+import { redactOperationsValue } from '../../operations/operationsEngine.js';
+import { receiveFiles, refsIn, type AppFile, type FileRef, type ReceivedFile } from './appFiles.js';
 import { pauseFor, waitBeforeAskingAgain } from './askAgain.js';
 import { withoutHiddenText } from '../../ai/hiddenText.js';
 import { ASKS, MONEY } from './standingConsent.js';
@@ -42,6 +45,8 @@ const MAX_OPERATIONS = 1000;
 const MAX_SPEC_BYTES = 10 * 1024 * 1024;
 const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
+/** What a request or an answer may hold when it carries files: the size the file route of the chat takes. */
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const CALL_TIMEOUT_MS = 60_000;
 const MAX_REDIRECTS = 5;
 export const MAX_CUSTOM_API_CANDIDATES = 12;
@@ -59,7 +64,7 @@ export interface CustomApiParameter { name: string; in: 'path' | 'query' | 'head
   wide?: true; description?: string; schema?: unknown;
   /** How a list or an object is written in the address, where the description says so. Without it a list repeats the name. */
   style?: 'comma' | 'space' | 'pipe' | 'deep' | 'json' }
-export type CustomApiMediaType = 'application/json' | 'application/x-www-form-urlencoded' | 'multipart/form-data' | 'text/plain' | 'application/xml';
+export type CustomApiMediaType = 'application/json' | 'application/x-www-form-urlencoded' | 'multipart/form-data' | 'text/plain' | 'application/xml' | 'application/octet-stream';
 export interface CustomApiOperation {
   /** Upper-case words, unique within the API; the end of the tool slug. */
   key: string;
@@ -69,7 +74,7 @@ export interface CustomApiOperation {
   /** Plain words for the model and the card, from the spec, cleaned. */
   summary: string;
   parameters: CustomApiParameter[];
-  body?: { required: boolean; schema?: unknown; mediaType?: CustomApiMediaType; /** The outermost element of a body in XML. */ xmlRoot?: string; /** The exact name of its kind of JSON, like application/vnd.api+json. */ sentAs?: string };
+  body?: { required: boolean; schema?: unknown; mediaType?: CustomApiMediaType; /** The outermost element of a body in XML. */ xmlRoot?: string; /** The exact name of its kind of JSON, like application/vnd.api+json, or of the one kind of file it takes. */ sentAs?: string; /** How a form writes its lists and objects, by field, where the description says so. */ forms?: Record<string, NonNullable<CustomApiParameter['style']>> };
   /** One field of a GraphQL API. The path is empty then: every call goes to the address itself, and body.schema holds the arguments. */
   graphql?: GraphqlCall;
   consent: CustomApiConsent;
@@ -142,6 +147,32 @@ export function classifyCustomOperation(method: CustomApiMethod, words: string[]
 type Json = Record<string, unknown>;
 const isRecord = (value: unknown): value is Json => !!value && typeof value === 'object' && !Array.isArray(value);
 
+/**
+ * One object in place of the parts it is described with (allOf), so that every field is known by its name. A part that says more than
+ * fields, such as a choice, stays a part; a field that two parts describe differently has to satisfy both.
+ */
+function joined(schema: Json): Json {
+  if (!Array.isArray(schema.allOf)) return schema;
+  const { allOf, ...own } = schema, left: unknown[] = [];
+  if (own.properties !== undefined && !isRecord(own.properties)) return schema;
+  const properties = new Map(Object.entries(isRecord(own.properties) ? own.properties : {})), required = new Set(Array.isArray(own.required) ? own.required.map(String) : []);
+  let whole = own;
+  for (const part of allOf) {
+    if (isRecord(part) && !Object.keys(part).length) continue; // A part that says nothing, like the thing this one is a kind of.
+    const plainPart = isRecord(part) && (isRecord(part.properties) || Array.isArray(part.required)) && Object.keys(part).every(key => /^(?:type|properties|required|title|description|additionalProperties|nullable|deprecated|xml)$/.test(key))
+      && (part.type === undefined || part.type === 'object') && (own.type === undefined || own.type === 'object') && !isRecord(part.additionalProperties);
+    if (!plainPart) { left.push(part); continue; }
+    const { properties: fields, required: needed, additionalProperties: _others, ...rest } = part;
+    for (const [name, rule] of Object.entries(isRecord(fields) ? fields : {})) {
+      const had = properties.get(name);
+      properties.set(name, had === undefined || JSON.stringify(had) === JSON.stringify(rule) ? rule : joined({ allOf: [had, rule] }));
+    }
+    for (const name of Array.isArray(needed) ? needed : []) required.add(String(name));
+    whole = { ...rest, ...whole };
+  }
+  if (left.length === allOf.length) return schema;
+  return { ...whole, type: 'object', properties: Object.fromEntries(properties), ...(required.size ? { required: [...required] } : {}), ...(left.length ? { allOf: left } : {}) };
+}
 /** Replaces local $refs (#/components/schemas/X, #/definitions/X) up to ten levels deep, and drops anything else that points away. */
 function resolveSchema(schema: unknown, spec: Json, depth = 0, seen: Set<string> = new Set()): unknown {
   if (depth > 10) return {};
@@ -160,13 +191,16 @@ function resolveSchema(schema: unknown, spec: Json, depth = 0, seen: Set<string>
     out[key] = typeof value === 'string' ? value.slice(0, 300) : resolveSchema(value, spec, depth + 1, seen);
   }
   // The kinds of one thing are often named only here, and without them their own fields would stay unknown.
-  const kinds = isRecord(schema.discriminator) && isRecord(schema.discriminator.mapping) ? schema.discriminator.mapping : undefined;
+  const self = [...seen].at(-1), all = spec.swagger === '2.0' ? spec.definitions : isRecord(spec.components) ? spec.components.schemas : undefined;
+  const kinds = !isRecord(schema.discriminator) ? undefined : isRecord(schema.discriminator.mapping) ? schema.discriminator.mapping
+    // Without a list of them, its kinds are the ones that say they are built on it.
+    : self && isRecord(all) ? Object.fromEntries(Object.entries(all).filter(([, one]) => isRecord(one) && Array.isArray(one.allOf) && one.allOf.some(part => isRecord(part) && part.$ref === self)).map(([name]) => [name, name])) : undefined;
   if (kinds && !schema.oneOf && !schema.anyOf) {
     const at = spec.swagger === '2.0' ? '#/definitions/' : '#/components/schemas/';
     const named = [...new Set(Object.values(kinds).map(String))].slice(0, 20).map(name => resolveSchema({ $ref: name.startsWith('#') ? name : at + name }, spec, depth + 1, seen)).filter(one => isRecord(one) && Object.keys(one).length);
     if (named.length) out.anyOf = named;
   }
-  return out;
+  return joined(out);
 }
 /** What may be sent: fields that only the API itself fills in are left out. */
 function sendable(schema: unknown): unknown {
@@ -199,6 +233,16 @@ function parameterStyle(param: Json): CustomApiParameter['style'] {
   if (param.style === 'spaceDelimited') return 'space';
   if (param.style === 'pipeDelimited') return 'pipe';
   return param.explode === false || param.in !== 'query' ? 'comma' : undefined;
+}
+
+/** The same for the fields of a form (the OpenAPI encoding object). An API like Stripe takes its objects only as metadata[plan]=pro. */
+function formStyles(encoding: unknown): Record<string, NonNullable<CustomApiParameter['style']>> | undefined {
+  const styles = Object.entries(isRecord(encoding) ? encoding : {}).flatMap(([name, rule]) => {
+    if (!isRecord(rule)) return [];
+    const style = typeof rule.contentType === 'string' && JSON_TYPE.test(rule.contentType) ? 'json' as const : parameterStyle({ in: 'query', style: rule.style, explode: rule.explode });
+    return style ? [[name, style] as const] : [];
+  });
+  return styles.length ? Object.fromEntries(styles) : undefined;
 }
 
 /**
@@ -239,7 +283,16 @@ function xmlRootOf(raw: unknown, schema: unknown): string {
   if (isRecord(schema) && isRecord(schema.xml) && typeof schema.xml.name === 'string') return schema.xml.name;
   return /"\$ref":"#\/(?:components\/schemas|definitions)\/([A-Za-z_][\w.-]*)"/.exec(JSON.stringify(raw) ?? '')?.[1] ?? 'request';
 }
-const isFile = (schema: unknown) => isRecord(schema) && (schema.type === 'file' || schema.format === 'binary' || typeof schema.contentMediaType === 'string');
+const isFile = (schema: unknown): boolean => isRecord(schema) && (schema.type === 'file' || schema.format === 'binary' || typeof schema.contentMediaType === 'string');
+/** The same fields, where one that takes a file is marked the way the file route of connected apps knows it. */
+function withFileFields(schema: Json): Json {
+  const asFile = (one: Json): Json => ({ type: 'string', file_uploadable: true, ...(typeof one.description === 'string' ? { description: one.description } : {}) });
+  if (isFile(schema)) return asFile(schema);
+  if (!isRecord(schema.properties)) return schema;
+  return { ...schema, properties: Object.fromEntries(Object.entries(schema.properties).map(([name, one]) => [name,
+    isRecord(one) && isFile(one) ? asFile(one) : isRecord(one) && isRecord(one.items) && isFile(one.items) ? { ...one, items: asFile(one.items) } : one])) };
+}
+const hasFileField = (schema: unknown): boolean => isRecord(schema) && isRecord(schema.properties) && Object.values(schema.properties).some(one => isFile(one) || (isRecord(one) && isFile(one.items)));
 
 const METHODS: CustomApiMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const GENERIC: Array<Omit<CustomApiOperation, 'consent' | 'actionClass'>> = [
@@ -320,27 +373,27 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
         const content = requestBody.content as Json;
         const json = jsonKind(Object.keys(content)), jsonType = json?.type;
         const mediaType: CustomApiMediaType | undefined = jsonType ? 'application/json'
-          : content['application/x-www-form-urlencoded'] ? 'application/x-www-form-urlencoded'
+          : content['application/x-www-form-urlencoded'] && !(isRecord(content['multipart/form-data']) && hasFileField(content['multipart/form-data'].schema)) ? 'application/x-www-form-urlencoded'
           : content['multipart/form-data'] ? 'multipart/form-data'
           : Object.keys(content).some(type => XML_TYPE.test(type)) ? 'application/xml'
-          : Object.keys(content).some(type => type.startsWith('text/')) ? 'text/plain' : undefined;
-        if (!mediaType) continue; // Files and other binary bodies are not sent from chat.
-        const media = content[jsonType ?? (mediaType === 'application/xml' ? Object.keys(content).find(type => XML_TYPE.test(type))! : mediaType === 'text/plain' ? Object.keys(content).find(type => type.startsWith('text/'))! : content['application/x-www-form-urlencoded'] ? 'application/x-www-form-urlencoded' : 'multipart/form-data')];
+          : Object.keys(content).some(type => type.startsWith('text/')) ? 'text/plain'
+          : Object.keys(content).length ? 'application/octet-stream' : undefined; // Any other kind is the file itself.
+        if (!mediaType) continue;
+        const media = content[jsonType ?? (mediaType === 'application/xml' ? Object.keys(content).find(type => XML_TYPE.test(type))! : mediaType === 'text/plain' ? Object.keys(content).find(type => type.startsWith('text/'))! : mediaType)];
         const schema = isRecord(media) && isRecord(media.schema) ? sendable(media.schema) as Json : {};
-        // A file that must be there cannot be given from chat; the other fields of a form can.
-        if (mediaType === 'multipart/form-data' && Array.isArray(schema.required) && schema.required.some(name => isRecord(schema.properties) && isFile(schema.properties[String(name)]))) continue;
-        body = { required: requestBody.required === true, schema, mediaType, ...(json?.sentAs ? { sentAs: json.sentAs } : {}), ...(mediaType === 'application/xml' ? { xmlRoot: xmlRootOf(op.requestBody, schema) } : {}) };
+        const kinds = Object.keys(content), kind = mediaType === 'application/octet-stream' && kinds.length === 1 && /^[\w.+-]+\/[\w.+-]+$/.test(kinds[0]!) ? kinds[0] : json?.sentAs;
+        body = { required: requestBody.required === true || mediaType === 'application/octet-stream', schema: mediaType === 'application/octet-stream' ? { type: 'string', format: 'binary' } : schema, mediaType, ...(kind ? { sentAs: kind } : {}), ...(mediaType === 'application/x-www-form-urlencoded' && formStyles((media as Json).encoding) ? { forms: formStyles((media as Json).encoding) } : {}), ...(mediaType === 'application/xml' ? { xmlRoot: xmlRootOf(op.requestBody, schema) } : {}) };
       } else if (method !== 'GET' && formFields.length) {
-        if (formFields.some(field => field.required === true && isFile(field))) continue;
         const takes = [op.consumes, spec.consumes].find(Array.isArray) ?? [];
         body = { required: formFields.some(field => field.required === true),
           schema: { type: 'object', required: formFields.filter(field => field.required === true).map(field => field.name),
-            properties: Object.fromEntries(formFields.filter(field => !isFile(field)).map(field => [field.name, { type: field.type ?? 'string', ...(field.items ? { items: field.items } : {}),
+            properties: Object.fromEntries(formFields.map(field => [field.name, { type: field.type ?? 'string', ...(field.items ? { items: field.items } : {}),
               ...(field.enum ? { enum: field.enum } : {}), ...(plain(field.description, 200) ? { description: plain(field.description, 200) } : {}) }])) },
-          mediaType: takes.includes('multipart/form-data') && !takes.includes('application/x-www-form-urlencoded') ? 'multipart/form-data' : 'application/x-www-form-urlencoded' };
+          mediaType: formFields.some(isFile) || takes.includes('multipart/form-data') && !takes.includes('application/x-www-form-urlencoded') ? 'multipart/form-data' : 'application/x-www-form-urlencoded' };
       } else if (method !== 'GET' && swaggerBody) {
         const takes = ([op.consumes, spec.consumes].find(Array.isArray) ?? []).map(String), xml = takes.some(type => XML_TYPE.test(type)) && !takes.some(type => /json/i.test(type));
-        body = { required: swaggerBody.required === true, schema: sendable(swaggerBody.schema ?? {}), mediaType: xml ? 'application/xml' : 'application/json', ...(!xml && jsonKind(takes)?.sentAs ? { sentAs: jsonKind(takes)!.sentAs } : {}), ...(xml ? { xmlRoot: xmlRootOf(op.parameters, swaggerBody.schema) } : {}) };
+        body = isFile(swaggerBody.schema) ? { required: true, schema: { type: 'string', format: 'binary' }, mediaType: 'application/octet-stream', ...(takes.length === 1 && /^[\w.+-]+\/[\w.+-]+$/.test(takes[0]!) ? { sentAs: takes[0] } : {}) }
+          : { required: swaggerBody.required === true, schema: sendable(swaggerBody.schema ?? {}), mediaType: xml ? 'application/xml' : 'application/json', ...(!xml && jsonKind(takes)?.sentAs ? { sentAs: jsonKind(takes)!.sentAs } : {}), ...(xml ? { xmlRoot: xmlRootOf(op.parameters, swaggerBody.schema) } : {}) };
       }
       const operationId = typeof op.operationId === 'string' ? op.operationId : '';
       const key = freeKey(wordsOf(operationId).join('_') || [method, ...wordsOf(path)].join('_'), method, used);
@@ -359,13 +412,14 @@ export function customOperationSchema(op: CustomApiOperation): Record<string, un
     return { type: 'object', additionalProperties: false, required: ['path'], properties: {
       path: { type: 'string', description: 'Path under the API base URL, starting with /' },
       query: { type: 'object', description: 'Query parameters (text, numbers or true/false)' },
-      ...(op.body ? { requestBody: { type: 'object', description: 'JSON body' } } : {}),
+      ...(op.body ? { requestBody: { type: 'object', description: 'JSON body, or the other fields of the form when a file goes with it' },
+        file: { type: 'string', file_uploadable: true, description: 'Only to upload a file.' }, fileField: { type: 'string', description: 'The form field the file goes in. Left out, the file itself is the body.' } } : {}),
     } };
   }
   if (op.graphql) return isRecord(op.body?.schema) ? op.body.schema : { type: 'object' };
   const properties: Json = {};
   for (const param of op.parameters) properties[param.name] = { ...(isRecord(param.schema) ? param.schema : {}), ...(param.description ? { description: param.description } : {}) };
-  if (op.body) properties.requestBody = isRecord(op.body.schema) ? op.body.schema : {};
+  if (op.body) properties.requestBody = isRecord(op.body.schema) ? (['multipart/form-data', 'application/octet-stream'].includes(op.body.mediaType ?? '') ? withFileFields(op.body.schema) : op.body.schema) : {};
   return { type: 'object', additionalProperties: false, properties,
     required: [...op.parameters.filter(param => param.required).map(param => param.name), ...(op.body?.required ? ['requestBody'] : [])] };
 }
@@ -416,6 +470,10 @@ function queryPairs(name: string, value: unknown, style: CustomApiParameter['sty
   if (style === 'json' && !scalar(value)) return [[name, JSON.stringify(value)]];
   if (scalar(value)) return [[name, String(value)]];
   if (Array.isArray(value)) {
+    if (style === 'deep' && !value.every(scalar)) { // Objects in a list are numbered, so that their fields stay together: items[0][price].
+      const pairs = value.map((item, index) => queryPairs(`${name}[${index}]`, item, 'deep'));
+      return pairs.every(pair => pair !== undefined) ? pairs.flat() as Array<[string, string]> : undefined;
+    }
     if (!value.every(scalar)) return undefined;
     return style === 'comma' || style === 'space' || style === 'pipe' ? [[name, value.join(JOINED[style])]] : value.map(item => [style === 'deep' ? `${name}[]` : name, String(item)]);
   }
@@ -427,13 +485,29 @@ function queryPairs(name: string, value: unknown, style: CustomApiParameter['sty
   return pairs.every(pair => pair !== undefined) ? pairs.flat() as Array<[string, string]> : undefined;
 }
 
-/** The fields of a form; a list repeats its name and anything deeper is sent as JSON. */
-const formPairs = (body: Json): Array<[string, string]> => Object.entries(body).flatMap(([name, value]): Array<[string, string]> =>
-  value === undefined || value === null ? [] : Array.isArray(value) && value.every(scalar) ? value.map(item => [name, String(item)])
-    : [[name, scalar(value) ? String(value) : JSON.stringify(value)]]);
+/** The fields of a form, written as the API describes them; otherwise a list repeats its name and anything deeper is sent as JSON. */
+const formPairs = (body: Json, forms: NonNullable<CustomApiOperation['body']>['forms'] = {}): Array<[string, string]> => Object.entries(body).flatMap(([name, value]): Array<[string, string]> =>
+  value === undefined || value === null ? [] : (Object.hasOwn(forms, name) ? queryPairs(name, value, forms[name]) : undefined) ?? (Array.isArray(value) && value.every(scalar) ? value.map(item => [name, String(item)])
+    : [[name, scalar(value) ? String(value) : JSON.stringify(value)]]));
 
+/** The files of a request by their fingerprint. A request that is only checked has none, and stands for them with nothing. */
+type Files = ReadonlyMap<string, AppFile>;
+const fileRef = (value: unknown): FileRef | undefined => (isRecord(value) && value.xroga_file === true ? refsIn(value)[0] : undefined);
+/** A form with files in it (RFC 7578). A list of files repeats its name, like any other list. */
+function formWithFiles(fields: Json, files?: Files): { body: Buffer; contentType: string } {
+  const quoted = (name: string) => name.replace(/"/g, '%22').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  const parts = Object.entries(fields).flatMap(([name, value]): Array<{ head: string; body: Buffer }> => {
+    const given = (Array.isArray(value) && value.length ? value : [value]).map(fileRef);
+    if (given.every(one => one !== undefined)) return given.map(one => ({ body: files?.get(one!.sha256)?.bytes ?? Buffer.alloc(0),
+      head: `Content-Disposition: form-data; name="${quoted(name)}"; filename="${quoted(one!.name)}"\r\nContent-Type: ${/^[\w.+-]+\/[\w.+-]+$/.test(one!.mimetype) ? one!.mimetype : 'application/octet-stream'}` }));
+    return formPairs({ [name]: value }).map(([key, text]) => ({ head: `Content-Disposition: form-data; name="${quoted(key)}"`, body: Buffer.from(text) }));
+  });
+  const boundary = `xroga${createHash('sha256').update(JSON.stringify(fields)).digest('hex').slice(0, 40)}`;
+  return { contentType: `multipart/form-data; boundary=${boundary}`,
+    body: Buffer.concat([...parts.flatMap(part => [Buffer.from(`--${boundary}\r\n${part.head}\r\n\r\n`), part.body, Buffer.from('\r\n')]), Buffer.from(`--${boundary}--\r\n`)]) };
+}
 /** One request from declared parameters only. The final URL must keep the base URL's origin and path. */
-export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, args: Record<string, unknown>): CustomApiRequest {
+export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, args: Record<string, unknown>, files?: Files): CustomApiRequest {
   if (!isRecord(args)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
   const base = publicHttpsUrl(baseUrl);
   if (op.graphql) {
@@ -447,7 +521,7 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
   }
   const basePath = base.pathname.replace(/\/+$/, '');
   if (op.path !== '*') args = fitted(op, args);
-  else for (const key of Object.keys(args)) if (!['path', 'query', ...(op.body ? ['requestBody'] : [])].includes(key)) throw fail(`This action has no "${key.slice(0, 80)}". It takes: path, query${op.body ? ', requestBody' : ''}.`, 'CUSTOM_API_ARGUMENTS_INVALID');
+  else for (const key of Object.keys(args)) if (!['path', 'query', ...(op.body ? ['requestBody', 'file', 'fileField'] : [])].includes(key)) throw fail(`This action has no "${key.slice(0, 80)}". It takes: path, query${op.body ? ', requestBody, file, fileField' : ''}.`, 'CUSTOM_API_ARGUMENTS_INVALID');
   const missing = (name: string) => fail(`A required detail for this request is missing: ${name}.`, 'CUSTOM_API_ARGUMENTS_INVALID');
   let path: string;
   const query: Array<[string, string]> = [];
@@ -502,19 +576,29 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
   for (const [name, value] of query) url.searchParams.append(name, value);
   let body: Buffer | undefined;
   let contentType: string | undefined;
-  if (args.requestBody !== undefined) {
+  const loose = op.path === '*' ? fileRef(args.file) : undefined;
+  if (loose && typeof args.fileField === 'string' && args.fileField) {
+    ({ body, contentType } = formWithFiles({ ...(isRecord(args.requestBody) ? args.requestBody : {}), [args.fileField]: args.file }, files));
+  } else if (loose || op.body?.mediaType === 'application/octet-stream') {
+    const one = loose ?? fileRef(args.requestBody);
+    if (!one) throw missing('requestBody, the file to upload');
+    body = files?.get(one.sha256)?.bytes ?? Buffer.alloc(0);
+    contentType = (loose ? undefined : op.body?.sentAs) ?? one.mimetype;
+  } else if (args.requestBody !== undefined) {
     if (op.method === 'GET' || !op.body) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
     const mediaType = op.body.mediaType ?? 'application/json';
     if (mediaType === 'application/x-www-form-urlencoded') {
       if (!isRecord(args.requestBody)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
-      body = Buffer.from(new URLSearchParams(formPairs(args.requestBody)).toString());
+      body = Buffer.from(new URLSearchParams(formPairs(args.requestBody, op.body.forms)).toString());
     } else if (mediaType === 'multipart/form-data') {
       if (!isRecord(args.requestBody)) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
-      const pairs = formPairs(args.requestBody);
-      const boundary = `xroga${createHash('sha256').update(JSON.stringify(pairs)).digest('hex').slice(0, 40)}`;
-      const quoted = (name: string) => name.replace(/"/g, '%22').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
-      body = Buffer.from(`${pairs.map(([name, value]) => `--${boundary}\r\nContent-Disposition: form-data; name="${quoted(name)}"\r\n\r\n${value}\r\n`).join('')}--${boundary}--\r\n`);
-      contentType = `multipart/form-data; boundary=${boundary}`;
+      // A name in place of the file would arrive as a word, and the API would keep that as if it were the upload.
+      const fields = isRecord(op.body.schema) && isRecord(op.body.schema.properties) ? op.body.schema.properties : {};
+      for (const [name, value] of Object.entries(args.requestBody)) {
+        const rule = fields[name], many = isRecord(rule) && isFile(rule.items);
+        if ((isFile(rule) || many) && value !== null && !(Array.isArray(value) ? value : [value]).every(fileRef)) throw fail(`"${name.slice(0, 80)}" takes a file. Give the name of an attached file in requestBody.${name.slice(0, 80)}.`, 'CUSTOM_API_ARGUMENTS_INVALID');
+      }
+      ({ body, contentType } = formWithFiles(args.requestBody, files));
     } else if (mediaType === 'application/xml') {
       const xml = typeof args.requestBody === 'string' ? args.requestBody : dataToXml(args.requestBody, op.body.schema, op.body.xmlRoot ?? 'request');
       if (!xml) throw fail('The request arguments are not valid.', 'CUSTOM_API_ARGUMENTS_INVALID');
@@ -523,8 +607,9 @@ export function buildCustomApiRequest(baseUrl: string, op: CustomApiOperation, a
       body = Buffer.from(typeof args.requestBody === 'string' ? args.requestBody : JSON.stringify(args.requestBody));
     } else body = Buffer.from(JSON.stringify(withExactNumbers(args.requestBody, op.body.schema)));
     contentType ??= mediaType === 'text/plain' ? 'text/plain; charset=utf-8' : op.body.sentAs ?? mediaType;
-    if (body.length > MAX_BODY_BYTES) throw fail('The request is too large (more than 1 MB).', 'CUSTOM_API_BODY_TOO_LARGE');
   } else if (op.body?.required) throw missing('requestBody');
+  const carries = refsIn(args).length > 0;
+  if (body && body.length > (carries ? 2 * MAX_FILE_BYTES : MAX_BODY_BYTES)) throw fail(`The request is too large (more than ${carries ? 50 : 1} MB).`, 'CUSTOM_API_BODY_TOO_LARGE');
   return { url: publicHttpsUrl(url.href), method: op.method, headers, ...(body ? { body, contentType } : {}) };
 }
 
@@ -603,12 +688,49 @@ let transport = defaultTransport;
 /** Test-only: replaces the network. */
 export function setCustomApiTransportForTests(value?: CustomApiTransport): void { transport = value ?? defaultTransport; }
 
+/** Keeps files for the person to download and reads their words, which pass the same floor as every tool result. */
+const received = async (files: readonly AppFile[], clean: (text: string) => string): Promise<{ files?: ReceivedFile[] }> => {
+  const kept = await receiveFiles(undefined, undefined, undefined, files);
+  return kept.length ? { files: kept.map(one => ({ ...one, text: clean(String(redactOperationsValue(one.text, 'tool_output'))) })) } : {};
+};
+/** Whether an answer is a file to hand over and not data to read: a PDF, a picture, an archive, or what the API itself calls an attachment. */
+function isFileAnswer(contentType: string, disposition?: string): boolean {
+  const kind = contentType.split(';')[0]!.trim().toLowerCase();
+  if (/\bjson\b|\+json$/.test(kind)) return false;
+  return /^\s*attachment\b/i.test(disposition ?? '') || /^(?:image|audio|video|font)\//.test(kind) || (/^application\//.test(kind) && !/xml|javascript|graphql|x-www-form-urlencoded|yaml/.test(kind));
+}
+/** Some servers compress every answer, also when asked not to. What comes out may not be larger than an answer may be. */
+function unpacked(bytes: Buffer, encoding: string, most: number): Buffer {
+  const ways: Record<string, (data: Buffer, options: { maxOutputLength: number }) => Buffer> = { gzip: gunzipSync, 'x-gzip': gunzipSync, br: brotliDecompressSync, deflate: inflateSync };
+  const way = Object.hasOwn(ways, encoding) ? ways[encoding] : undefined;
+  if (!way) throw fail('Your API answered in a form Xroga cannot read.', 'CUSTOM_API_RESPONSE_UNREADABLE', 502);
+  try { return bytes.length ? way(bytes, { maxOutputLength: most }) : bytes; }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ERR_BUFFER_TOO_LARGE') throw fail('Your API answered with more data than Xroga reads at once.', 'CUSTOM_API_RESPONSE_TOO_LARGE', 502);
+    throw fail('Your API answered in a form Xroga cannot read.', 'CUSTOM_API_RESPONSE_UNREADABLE', 502);
+  }
+}
+/** The words of an answer in the alphabet it names; older systems still answer in windows-1252 or Shift_JIS. */
+function wordsSent(bytes: Buffer, contentType: string): string {
+  const named = /charset\s*=\s*"?([\w.:-]+)/i.exec(contentType)?.[1];
+  if (named && !/^utf-?8$/i.test(named)) { try { return new TextDecoder(named).decode(bytes); } catch { /* an unknown name is read as UTF-8 */ } }
+  return bytes.toString('utf8');
+}
+/** The name the API gives a file (RFC 6266), or the end of the address it came from. */
+function nameOfAnswer(disposition: string | undefined, url: URL, kind: string): string {
+  const said = /filename\*\s*=\s*[\w-]*'[^']*'([^;]+)/i.exec(disposition ?? '')?.[1] ?? /filename\s*=\s*"?([^";]+)"?/i.exec(disposition ?? '')?.[1];
+  let name = said ?? url.pathname.split('/').filter(Boolean).pop() ?? 'file';
+  try { name = decodeURIComponent(name.trim()); } catch { /* kept as it was written */ }
+  const end = /^[\w-]+\/(?:x-)?([a-z0-9]{2,5})$/.exec(kind)?.[1];
+  return /\.[A-Za-z0-9]{1,8}$/.test(name) || !end ? name : `${name}.${end}`;
+}
+
 /**
- * One attempt, pinned DNS, 60 s, 5 MiB. Redirects are followed only on the same address (scheme, host and port), so the key never
+ * One attempt, pinned DNS, 60 s, 5 MiB (a file 25 MiB). Redirects are followed only on the same address (scheme, host and port), so the key never
  * reaches another site; a redirect elsewhere is returned unfollowed. Errors carry no URL or key.
  */
 export async function sendCustomApiRequest(url: URL, method: string, headers: Record<string, string>, body?: Buffer, io: CustomApiTransport = transport)
-  : Promise<{ statusCode: number; contentType: string; text: string; headers?: IncomingMessage['headers'] }> {
+  : Promise<{ statusCode: number; contentType: string; text: string; headers?: IncomingMessage['headers']; /** The answer itself, when it is a file. */ file?: Buffer }> {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);
   let response: IncomingMessage | undefined;
   try {
@@ -631,19 +753,20 @@ export async function sendCustomApiRequest(url: URL, method: string, headers: Re
       current = next;
     }
     const statusCode = response.statusCode ?? 0;
-    const encoding = response.headers['content-encoding'];
-    if (encoding && encoding !== 'identity') throw fail('Your API answered in a form Xroga cannot read.', 'CUSTOM_API_RESPONSE_UNREADABLE', 502);
-    const declared = response.headers['content-length'];
-    if (declared && Number(declared) > MAX_RESPONSE_BYTES) throw fail('Your API answered with more data than Xroga reads at once.', 'CUSTOM_API_RESPONSE_TOO_LARGE', 502);
+    const encoding = String(response.headers['content-encoding'] ?? '').trim().toLowerCase();
+    const contentType = String(response.headers['content-type'] ?? ''), asFile = statusCode >= 200 && statusCode < 300 && isFileAnswer(contentType, response.headers['content-disposition']);
+    const declared = response.headers['content-length'], most = asFile ? MAX_FILE_BYTES : MAX_RESPONSE_BYTES;
+    if (declared && Number(declared) > most) throw fail('Your API answered with more data than Xroga reads at once.', 'CUSTOM_API_RESPONSE_TOO_LARGE', 502);
     const chunks: Buffer[] = [];
     let count = 0;
     for await (const chunk of response) {
       const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
       count += bytes.length;
-      if (count > MAX_RESPONSE_BYTES) throw fail('Your API answered with more data than Xroga reads at once.', 'CUSTOM_API_RESPONSE_TOO_LARGE', 502);
+      if (count > most) throw fail('Your API answered with more data than Xroga reads at once.', 'CUSTOM_API_RESPONSE_TOO_LARGE', 502);
       chunks.push(bytes);
     }
-    return { statusCode, contentType: String(response.headers['content-type'] ?? ''), text: Buffer.concat(chunks, count).toString('utf8'), headers: response.headers };
+    const sent = Buffer.concat(chunks, count), whole = encoding && encoding !== 'identity' ? unpacked(sent, encoding, most) : sent;
+    return { statusCode, contentType, text: asFile ? '' : wordsSent(whole, contentType), headers: response.headers, ...(asFile && count ? { file: whole } : {}) };
   } catch (error) {
     if (error instanceof ComposioClientError) throw error;
     if (controller.signal.aborted) throw fail('Your API did not answer in time. It may or may not have acted; check before trying again.', 'CUSTOM_API_TIMEOUT', 504);
@@ -668,7 +791,8 @@ const toRow = (row: Json): CustomApiRow => ({
   id: String(row.id), userId: String(row.user_id), name: String(row.name), baseUrl: String(row.base_url),
   authStyle: String(row.auth_style) as CustomApiAuthStyle, authName: row.auth_name ? String(row.auth_name) : null,
   tokenUrl: row.token_url ? String(row.token_url) : null,
-  operations: Array.isArray(row.operations) ? row.operations as CustomApiOperation[] : [], specDigest: String(row.spec_digest),
+  // What a mailbox can do is Xroga's own list, so a mailbox connected earlier knows what was added since.
+  operations: row.auth_style === 'mailbox' ? structuredClone([...MAILBOX_OPERATIONS]) : Array.isArray(row.operations) ? row.operations as CustomApiOperation[] : [], specDigest: String(row.spec_digest),
   keyCiphertext: row.key_ciphertext ? String(row.key_ciphertext) : null, credentialRevision: Number(row.credential_revision),
   dailyCallLimit: row.daily_call_limit === null || row.daily_call_limit === undefined ? null : Number(row.daily_call_limit), callsDay: row.calls_day ? String(row.calls_day) : null, callsCount: Number(row.calls_count),
   revokedAt: row.revoked_at ? String(row.revoked_at) : null,
@@ -1134,8 +1258,8 @@ export function customApiSummary(row: Pick<CustomApiRow, 'name'>, op: CustomApiO
 const riskOf = (op: CustomApiOperation): BusinessActionPlan['risk'] => op.consent === 'read' ? 'read' : op.method === 'DELETE' ? 'destructive' : 'write';
 
 /** The request an action makes. A mailbox speaks no HTTP: its details are checked in the same way, and its address only names the place. */
-function requestOf(row: CustomApiRow, op: CustomApiOperation, args: Record<string, unknown>): CustomApiRequest {
-  if (row.authStyle !== 'mailbox') return buildCustomApiRequest(row.baseUrl, op, args);
+function requestOf(row: CustomApiRow, op: CustomApiOperation, args: Record<string, unknown>, files?: Files): CustomApiRequest {
+  if (row.authStyle !== 'mailbox') return buildCustomApiRequest(row.baseUrl, op, args, files);
   const said = fitted(op, args), gap = op.parameters.find(param => param.required && (said[param.name] === undefined || said[param.name] === null));
   if (gap) throw fail(`A required detail for this request is missing: ${gap.name}.`, 'CUSTOM_API_ARGUMENTS_INVALID');
   return { url: new URL(op.path, row.baseUrl), method: op.method, headers: {} };
@@ -1356,7 +1480,7 @@ const denied = (code = 'CUSTOM_API_DISPATCH_DENIED') => fail('This API action is
 
 /** Runs one approved plan. Only called from executePreparedBusinessAction with the permit of the claimed approval. */
 export async function executeCustomApiPlan(userId: string, plan: BusinessActionPlan, permit: AuthorityPermit | undefined)
-  : Promise<{ statusCode: number; data: unknown }> {
+  : Promise<{ statusCode: number; data: unknown; files?: ReceivedFile[] }> {
   if (!customApiEnabled()) throw denied('CUSTOM_API_OFF');
   const { businessActionAuthorityScope } = await import('./businessAction.js');
   const scope = businessActionAuthorityScope(plan);
@@ -1373,7 +1497,9 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
   if (!op || op.consent === 'money' || plan.risk !== riskOf(op) || scope.actionClass !== op.actionClass
     || canonicalAuthorityJson(plan.requiredScopes) !== canonicalAuthorityJson([`customapi:${op.consent}`])) throw denied();
   if (row.needsSignIn) throw signInNeeded(row);
-  const req = requestOf(row, op, plan.arguments);
+  // The approved files, looked up before anything is counted or used: when one is gone, nothing has happened yet.
+  const files = await heldPlanFiles(userId, plan.arguments);
+  const req = requestOf(row, op, plan.arguments, files);
   if (!(await store.reserveCall(row))) throw fail(`${row.name} reached the daily limit of ${row.dailyCallLimit} calls you set for it. Try again tomorrow or raise it.`, 'CUSTOM_API_DAILY_LIMIT', 429);
   await enforceEgress({ context, actionClass: op.actionClass, binding, authorityPermit: permit,
     // A mailbox has a second server, the one that sends.
@@ -1390,8 +1516,9 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
   }
   if (row.authStyle === 'mailbox') {
     try {
-      const data = await runMailbox(JSON.parse(key) as Mailbox, op.key, fitted(op, plan.arguments));
-      return { statusCode: 200, data: JSON.parse(scrubSecret(JSON.stringify(data), (JSON.parse(key) as Mailbox).secret)) as unknown };
+      const opened: AppFile[] = [];
+      const data = await runMailbox(JSON.parse(key) as Mailbox, op.key, fitted(op, plan.arguments), { given: files, opened });
+      return { statusCode: 200, data: JSON.parse(scrubSecret(JSON.stringify(data), (JSON.parse(key) as Mailbox).secret)) as unknown, ...await received(opened, text => scrubSecret(text, (JSON.parse(key) as Mailbox).secret)) };
     } catch (error) {
       if (!(error instanceof MailboxProblem)) throw error;
       const problem = fail(error.message, 'CUSTOM_API_MAILBOX_FAILED', 502);
@@ -1424,6 +1551,11 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
     const refusal = response.statusCode >= 400 && response.statusCode < 500 && response.statusCode !== 408;
     if (refusal || plan.risk === 'read') Object.assign(error, { providerMessage: `Error ${response.statusCode}. ${reasonGiven(text)}`.trim() });
     throw error;
+  }
+  if (response.file) {
+    const mimeType = response.contentType.split(';')[0]!.trim().toLowerCase() || 'application/octet-stream';
+    const kept = await received([{ name: nameOfAnswer(response.headers?.['content-disposition'], req.url, mimeType), mimeType, bytes: response.file }], clean);
+    return { statusCode: response.statusCode, data: { file: kept.files?.[0]?.name ?? 'file', type: mimeType, bytes: response.file.length }, ...kept };
   }
   let data: unknown = text;
   if (/json/i.test(response.contentType) || /^\s*[[{]/.test(text)) { try { data = parseExactJson(text); } catch { /* plain text stays */ } }
