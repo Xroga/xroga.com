@@ -1,0 +1,108 @@
+/**
+ * Checks on a table: what must be true of its columns and rows, how many break it and which ones. A check that cannot be
+ * done is reported as not done and never as passed. Studied in Batch 7 (Great Expectations); the code is Xroga's own.
+ */
+export type TableRow = Readonly<Record<string, unknown>>;
+export interface Check {
+  /** filled, unique, type, between, one of, not one of, matches, not matches, length, growing, falling, equal, above, same, sum, together unique, rows, columns, mean, median, middle, spread, total, distinct, in table, no outliers */
+  is: string; column?: string; columns?: readonly string[]; value?: unknown; least?: number | string; most?: number | string; list?: readonly unknown[]; pattern?: string; type?: string; other?: string; where?: { column: string; is: unknown };
+  /** The share of rows that must hold, 1 for all. */ share?: number; note?: string; strict?: boolean; within?: number; table?: string;
+}
+export interface CheckResult { check: string; ok: boolean | null; tested: number; wrong: number; share?: number; found?: unknown; examples: Array<{ row: number; value: unknown }>; why?: string }
+const isEmpty = (value: unknown) => value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
+const asNumber = (value: unknown): number => (typeof value === 'number' ? value : typeof value === 'string' && /^\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?\s*$/i.test(value) ? Number(value) : NaN);
+const DAY = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+const isDay = (value: unknown) => typeof value === 'string' && DAY.test(value) && !Number.isNaN(Date.parse(value.slice(0, 10))) && new Date(`${value.slice(0, 10)}T00:00:00Z`).toISOString().startsWith(value.slice(0, 10));
+const TYPES: Record<string, (value: unknown) => boolean> = {
+  number: (value) => Number.isFinite(asNumber(value)), whole: (value) => Number.isInteger(asNumber(value)), text: (value) => typeof value === 'string', date: isDay, 'yes or no': (value) => typeof value === 'boolean' || /^(?:true|false|yes|no|0|1)$/i.test(String(value)),
+  email: (value) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value)), web: (value) => { try { return /^https?:$/.test(new URL(String(value)).protocol); } catch { return false; } }, json: (value) => { if (typeof value !== 'string') return typeof value === 'object'; try { JSON.parse(value); return true; } catch { return false; } },
+};
+/** Numbers by size, dates by time, other text by letters. Two different kinds cannot be compared. */
+function compare(a: unknown, b: unknown): number {
+  const x = asNumber(a), y = asNumber(b);
+  if (!Number.isNaN(x) && !Number.isNaN(y)) return x - y;
+  if (isDay(a) && isDay(b)) return Date.parse(String(a)) - Date.parse(String(b));
+  return Number.isNaN(x) && Number.isNaN(y) && typeof a === 'string' && typeof b === 'string' ? (a < b ? -1 : a > b ? 1 : 0) : NaN;
+}
+const key = (value: unknown) => { const number = asNumber(value); return Number.isNaN(number) ? `t${typeof value === 'object' ? JSON.stringify(value) : String(value)}` : `n${number}`; };
+export function quantile(sorted: readonly number[], share: number): number { const place = (sorted.length - 1) * share, low = Math.floor(place); return sorted.length ? sorted[low]! + (sorted[Math.ceil(place)]! - sorted[low]!) * (place - low) : NaN; }
+function pattern(source: string): RegExp {
+  if (source.length > 300 || /\([^)]*[+*][^)]*\)\s*[+*{]/.test(source)) throw new Error('This pattern could take for ever. Write it without a repeat inside a repeat.');
+  return new RegExp(source, 'u');
+}
+/** checkTable(rows, checks, { tables }): each check with how many rows were tested, how many broke it, and the first of them (row 1 is the first row of data). */
+export function checkTable(rows: readonly TableRow[], checks: readonly Check[], options: { tables?: Readonly<Record<string, readonly TableRow[]>>; examples?: number } = {}): { ok: boolean; passed: number; failed: number; notDone: number; results: CheckResult[] } {
+  const names = new Set(rows.flatMap((row, index) => (index < 1000 ? Object.keys(row) : []))), most = options.examples ?? 5;
+  const results = checks.map((check): CheckResult => {
+    const label = check.note ?? [check.column ?? check.columns?.join(' + '), check.is, check.type ?? check.pattern ?? check.list?.slice(0, 6).join(', ') ?? check.other ?? check.table, check.least !== undefined || check.most !== undefined ? `${check.least ?? '…'} to ${check.most ?? '…'}` : check.value].filter((part) => part !== undefined && part !== '').join(' ');
+    const none = (why: string): CheckResult => ({ check: label, ok: null, tested: 0, wrong: 0, examples: [], why });
+    const missing = [check.column, check.other, check.where?.column, ...(check.is === 'columns' ? [] : check.columns ?? [])].filter((name): name is string => name !== undefined && !names.has(name) && !(check.is === 'in table' && name === check.other));
+    if (check.is === 'columns') { const wanted = check.columns ?? [], left = wanted.filter((name) => !names.has(name)), extra = check.strict ? [...names].filter((name) => !wanted.includes(name)) : []; return { check: label, ok: !left.length && !extra.length, tested: wanted.length, wrong: left.length + extra.length, examples: [], ...(left.length || extra.length ? { why: [left.length && `missing: ${left.join(', ')}`, extra.length && `not expected: ${extra.join(', ')}`].filter(Boolean).join('; ') } : {}) }; }
+    if (check.is === 'rows') { const ok = (check.value === undefined || rows.length === Number(check.value)) && (check.least === undefined || rows.length >= Number(check.least)) && (check.most === undefined || rows.length <= Number(check.most)); return { check: label, ok, tested: rows.length, wrong: 0, found: rows.length, examples: [] }; }
+    if (missing.length) return none(`there is no column “${missing[0]}”`);
+    if (!rows.length) return none('the table has no rows');
+    const inside = (value: unknown) => (check.least === undefined || (check.strict ? compare(value, check.least) > 0 : compare(value, check.least) >= 0)) && (check.most === undefined || (check.strict ? compare(value, check.most) < 0 : compare(value, check.most) <= 0));
+    const picked = rows.map((row, index) => ({ row, index })).filter(({ row }) => !check.where || key(row[check.where.column]) === key(check.where.is));
+    const column = check.column ?? check.columns?.[0];
+    if (!column) return none('it names no column');
+    const each = (test: (value: unknown, row: TableRow, index: number) => boolean, withEmpty = false, show?: (row: TableRow) => unknown): CheckResult => {
+      const wrong: CheckResult['examples'] = [];
+      let tested = 0, bad = 0;
+      picked.forEach(({ row, index }, place) => { if (!withEmpty && (isEmpty(row[column]) || (check.other !== undefined && check.is !== 'in table' && isEmpty(row[check.other])))) return; tested += 1; if (!test(row[column], row, place)) { bad += 1; if (wrong.length < most) wrong.push({ row: index + 1, value: show ? show(row) : row[column] ?? null }); } });
+      if (!tested) return none('every value is empty');
+      const share = (tested - bad) / tested;
+      return { check: label, ok: share >= (check.share ?? 1), tested, wrong: bad, share: Number(share.toFixed(4)), examples: wrong };
+    };
+    const figure = (work: (values: number[]) => number): CheckResult => {
+      const all = picked.map(({ row }) => row[column]).filter((value) => !isEmpty(value)), values = all.map(asNumber).filter(Number.isFinite);
+      if (!values.length) return none('no value is a number');
+      if (values.length < all.length) return { ...none(`${all.length - values.length} of ${all.length} values are not numbers`), ok: false, tested: all.length, wrong: all.length - values.length };
+      const found = Number(work(values).toPrecision(12)), aim = check.value === undefined ? true : Math.abs(found - Number(check.value)) <= (check.within ?? 1e-9);
+      return { check: label, ok: aim && inside(found), tested: values.length, wrong: 0, found, examples: [] };
+    };
+    try {
+      switch (check.is) {
+        case 'filled': return each((value) => !isEmpty(value), true);
+        case 'unique': case 'together unique': { const fields = check.columns?.length ? check.columns : [column], sign = (row: TableRow) => fields.map((name) => key(row[name])).join('\u0001'), count = new Map<string, number>(); for (const { row } of picked) if (!fields.some((name) => isEmpty(row[name]))) count.set(sign(row), (count.get(sign(row)) ?? 0) + 1); return each((_, row) => (count.get(sign(row)) ?? 1) === 1, false, fields.length > 1 ? (row) => fields.map((name) => row[name]) : undefined); }
+        case 'type': { const test = TYPES[check.type ?? '']; return test ? each(test) : none(`“${check.type}” is not a type; use ${Object.keys(TYPES).join(', ')}`); }
+        case 'between': return check.least === undefined && check.most === undefined ? none('it has no limit') : each(inside);
+        case 'one of': case 'not one of': { if (!check.list?.length) return none('it has no list'); const list = new Set(check.list.map(key)); return each((value) => list.has(key(value)) === (check.is === 'one of')); }
+        case 'matches': case 'not matches': { const test = pattern(check.pattern ?? ''); return each((value) => test.test(String(value).slice(0, 5000)) === (check.is === 'matches')); }
+        case 'length': return each((value) => { const size = [...String(value)].length; return size >= Number(check.least ?? 0) && size <= Number(check.most ?? Infinity); });
+        case 'growing': case 'falling': { let before: unknown; const turn = check.is === 'growing' ? 1 : -1; return each((value) => { const ok = before === undefined || (check.strict ? compare(value, before) * turn > 0 : compare(value, before) * turn >= 0); before = value; return ok; }); }
+        case 'equal': return check.other === undefined ? each((value) => key(value) === key(check.value)) : each((value, row) => key(value) === key(row[check.other!]), true, (row) => [row[column], row[check.other!]]);
+        case 'above': return check.other === undefined ? none('it needs another column to compare with') : each((value, row) => (check.strict === false ? compare(value, row[check.other!]) >= 0 : compare(value, row[check.other!]) > 0), false, (row) => [row[column], row[check.other!]]);
+        case 'same': { const first = picked.find(({ row }) => !isEmpty(row[column]))?.row[column]; return each((value) => key(value) === key(first)); }
+        case 'sum': { const parts = check.columns ?? []; if (parts.length < 2 && check.other === undefined) return none('it needs the columns to add'); return each((_, row) => Math.abs(parts.reduce((sum, name) => sum + (isEmpty(row[name]) ? 0 : asNumber(row[name])), 0) - (check.other !== undefined ? asNumber(row[check.other]) : Number(check.value))) <= (check.within ?? 0.005), false, (row) => [...parts, ...(check.other ? [check.other] : [])].map((name) => row[name])); }
+        case 'in table': { const other = options.tables?.[check.table ?? '']; if (!other) return none(`there is no table “${check.table}”`); const field = check.other ?? column; if (!other.some((row) => field in row)) return none(`there is no column “${field}” in “${check.table}”`); const there = new Set(other.map((row) => key(row[field]))); return each((value) => there.has(key(value))); }
+        case 'no outliers': { const values = picked.map(({ row }) => asNumber(row[column])).filter(Number.isFinite).sort((a, b) => a - b), low = quantile(values, 0.25), high = quantile(values, 0.75), room = (high - low) * Number(check.value ?? 3); if (values.length < 8) return none('there are too few numbers to tell'); return each((value) => { const number = asNumber(value); return !Number.isFinite(number) || (number >= low - room && number <= high + room); }); }
+        case 'distinct': { const found = new Set(picked.map(({ row }) => row[column]).filter((value) => !isEmpty(value)).map(key)).size; return { check: label, ok: (check.value === undefined || found === Number(check.value)) && inside(found), tested: picked.length, wrong: 0, found, examples: [] }; }
+        case 'mean': return figure((values) => values.reduce((a, b) => a + b, 0) / values.length);
+        case 'total': return figure((values) => values.reduce((a, b) => a + b, 0));
+        case 'median': return figure((values) => quantile(values.sort((a, b) => a - b), 0.5));
+        case 'middle': return figure((values) => quantile(values.sort((a, b) => a - b), Number(check.share ?? 0.5)));
+        case 'spread': return figure((values) => { const mean = values.reduce((a, b) => a + b, 0) / values.length; return Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / Math.max(values.length - 1, 1)); });
+        default: return none(`“${check.is}” is not a check`);
+      }
+    } catch (error) { return none(error instanceof Error ? error.message : String(error)); }
+  });
+  const count = (ok: boolean | null) => results.filter((result) => result.ok === ok).length;
+  // A list with nothing in it, or with something left undone, proves nothing and is not a pass.
+  return { ok: results.length > 0 && results.every((result) => result.ok === true), passed: count(true), failed: count(false), notDone: count(null), results };
+}
+/** Checks that a good table seems to keep already, to start from. Each is a guess from this data: a person decides which are rules. */
+export function suggestChecks(rows: readonly TableRow[]): Check[] {
+  if (rows.length < 5) return [];
+  const out: Check[] = [{ is: 'columns', columns: [...new Set(rows.slice(0, 1000).flatMap((row) => Object.keys(row)))] }];
+  for (const column of out[0]!.columns!) {
+    const values = rows.map((row) => row[column]).filter((value) => !isEmpty(value)), full = values.length / rows.length;
+    if (full >= 0.98) out.push({ is: 'filled', column, ...(full < 1 ? { share: 0.98 } : {}) });
+    if (values.length < 5) continue;
+    const distinct = new Set(values.map(key)), type = ['whole', 'number', 'date', 'email', 'web'].find((name) => values.filter(TYPES[name]!).length / values.length >= 0.97);
+    if (type) out.push({ is: 'type', column, type });
+    if (distinct.size / values.length >= 0.99 && (/(?:^|[_\s])(?:id|no|number|code|email|sku|key)$/i.test(column) || /[a-z]Id$/.test(column) || type === 'email')) out.push({ is: 'unique', column });
+    if (type === 'whole' || type === 'number') { const numbers = values.map(asNumber).filter(Number.isFinite); if (numbers.reduce((least, value) => Math.min(least, value), Infinity) >= 0) out.push({ is: 'between', column, least: 0 }); if (distinct.size > 8) out.push({ is: 'no outliers', column }); }
+    else if (!type && distinct.size <= 12 && values.length / distinct.size >= 4) { const count = new Map<string, { value: unknown; times: number }>(); for (const value of values) { const held = count.get(key(value)) ?? { value, times: 0 }; held.times += 1; count.set(key(value), held); } out.push({ is: 'one of', column, list: [...count.values()].filter((one) => one.times > 1).map((one) => one.value) }); }
+  }
+  return out;
+}

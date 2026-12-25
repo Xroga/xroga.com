@@ -37,6 +37,8 @@ test('actual pipeline, completion and SoftwareAgent calls bind tenant, account r
   let executionRow:Record<string,unknown>|undefined;
   let atomicReceipts=0;
   let receivedAnswer = '';
+  let workReplies: string[] = [];
+  const workSaid: string[] = [];
   let lastReservedInput = 0;
   let lastReservedOutput = 0;
   let lastProviderMaxTokens = 0;
@@ -105,7 +107,8 @@ test('actual pipeline, completion and SoftwareAgent calls bind tenant, account r
         {headers:{'x-request-id':'synthetic-wrong-model','x-zurelay-model':body.model}});
       if(mode==='droppedStream')return new Response('data: '+JSON.stringify({model:body.model,choices:[{delta:{content:'unconfirmed bytes'},finish_reason:null}]})+'\n\n',
         {headers:{'content-type':'text/event-stream','x-request-id':'synthetic-drop','x-zurelay-model':body.model}});
-      if(body.stream)return new Response('data: '+JSON.stringify({id:'synthetic-provider-receipt',choices:[{delta:{content:['presentation','native','native-plain','native-document'].includes(mode)?receivedAnswer:'owned result'},finish_reason:'stop'}],model:'deepseek-v4.1-flash-1017',usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-provider-receipt','x-zurelay-model':'deepseek-v4.1-flash-1017'}});
+      if(mode==='work'){workSaid.push(JSON.stringify(body.messages));receivedAnswer=workReplies.shift()??'';}
+      if(body.stream)return new Response('data: '+JSON.stringify({id:'synthetic-provider-receipt',choices:[{delta:{content:['presentation','native','native-plain','native-document','work'].includes(mode)?receivedAnswer:'owned result'},finish_reason:'stop'}],model:'deepseek-v4.1-flash-1017',usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-provider-receipt','x-zurelay-model':'deepseek-v4.1-flash-1017'}});
       return Response.json({id:'synthetic-provider-receipt',choices:[{message:{content:'{"stack":"static","files":[],"notes":[]}'},finish_reason:'stop'}],model:'deepseek-v4.1-flash-1017',usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}},{headers:{'x-request-id':'synthetic-provider-receipt','x-zurelay-model':'deepseek-v4.1-flash-1017'}});
     }
     assert.equal(url.origin,env.SUPABASE_URL,'Unexpected transport is never allowed');
@@ -401,6 +404,15 @@ test('actual pipeline, completion and SoftwareAgent calls bind tenant, account r
   assert.equal(atomicReceipts,receiptsPlain+1);
   assert.equal(quotaReadsAtDispatch - beforePlainQuota, 1, 'Ordinary chat reads current quota only at model dispatch');
   assert.equal(quotaReads - beforePlainQuota, 2, 'Published chat retains the settled quota refresh');
+
+  // Ordinary chat: the model asks for a calculation in its reply, is given the exact result, and answers from it.
+  reset('work');resetModelRuntimeHealth();
+  workReplies=['```work\n{"tool":"loan","title":"Working out the loan","amount":20000,"yearlyRate":7.5,"months":36,"start":"2027-01-01"}\n```','You pay 622.12 a month.'];
+  let workShown='';const beforeWork:number=effects,receiptsWork:number=atomicReceipts;
+  const worked=await runChatPipeline({...plainRequest,prompt:'What do I pay each month for a loan of 20000 at 7.5% over 36 months?',workspaceSearch:{prompt:'What do I pay each month for a loan of 20000 at 7.5% over 36 months?'},onDelta:text=>workShown+=text});
+  assert.equal(worked.response,'You pay 622.12 a month.');assert.doesNotMatch(workShown,/```work|yearlyRate/);
+  assert.equal(effects,beforeWork+2);assert.equal(atomicReceipts,receiptsWork+2,'Each round is settled once');
+  assert.match(workSaid[1]!,/622\.12/);assert.doesNotMatch(workSaid[0]!,/622\.12/);
 
   const pdfPrompt = 'Create a PDF executive report from this attached dataset.';
   const dataset = {url:'data:text/csv;base64,' + Buffer.from('ticket,attendees\n25,40').toString('base64'),

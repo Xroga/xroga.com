@@ -11,6 +11,8 @@
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
  *  xroga-product  fair experiments, switches, error groups and survey scores
+ *  xroga-books, -stock, -booking, -plan, -crm, -orders, -learn, -checks, -offline, -design  the work engines, packed by
+ *              scripts/xroga/pack-libraries.mjs from backend/src/ai/work and ./engines, so chat and built apps count alike
  *  xroga-ai    tests, attacks, spending limits, caching and fallback for AI features
  */
 import { SEARCH, SEARCH_NAMES } from './searchHelper';
@@ -23,6 +25,7 @@ import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
 import { XROGA_AI } from './helpersAi';
 import { XROGA_PRODUCT } from './helpersProduct';
+import { WORK_LIBRARIES } from './workLibraries';
 
 const DATA = `
 async function fetchAll(url, options) {
@@ -650,6 +653,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-shop3d': { body: SHOP3D, names: SHOP3D_NAMES, global: 'xrogaShop3d' },
   'xroga-search': { body: SEARCH, names: SEARCH_NAMES, global: 'xrogaSearch' },
   'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
+  ...WORK_LIBRARIES,
 };
 
 /** Every library by name, longest first, so a new one is found without being listed a second time. */
