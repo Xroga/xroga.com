@@ -36,7 +36,7 @@
   "schemaImpact": {
     "changed": true,
     "migrations": [
-      "20261219170000_build_runs.sql"
+      "supabase/migrations/20261219170000_build_runs.sql"
     ],
     "rollout": "Additive: one new table public.xroga_build_runs with RLS (owner read only); writes only through the API with the service role. Applied to project nzenxdfumxrnsmybazmo on 2026-12-19 with the owner's approval given in chat (\"Yes, write and apply\").",
     "rollback": "drop table public.xroga_build_runs;"
@@ -72,8 +72,18 @@
     }
   },
   "tests": [
-    "backend: npx tsx --test src/routes/buildRuns.test.ts",
-    "frontend: TSX_TSCONFIG_PATH=frontend/tsconfig.json node --import tsx --test frontend/src/lib/browserBuilder/*.test.ts (148 pass)"
+    {
+      "command": "backend: npx tsx --test src/routes/buildRuns.test.ts",
+      "scope": "The build run route: owner only, bounded and safe input",
+      "negative": true,
+      "reference": "backend/src/routes/buildRuns.test.ts"
+    },
+    {
+      "command": "frontend: TSX_TSCONFIG_PATH=frontend/tsconfig.json node --import tsx --test frontend/src/lib/browserBuilder/*.test.ts (148 pass)",
+      "scope": "Recording a build from the browser builder",
+      "negative": false,
+      "reference": "frontend/src/lib/browserBuilder/buildRecorder.test.ts"
+    }
   ],
   "rollout": "API and website together. The browser sends records best-effort, so a missing or failing endpoint never affects a build.",
   "rollback": "Redeploy the previous API revision and website deployment; then drop the table if the record is no longer wanted.",

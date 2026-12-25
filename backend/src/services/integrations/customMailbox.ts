@@ -16,6 +16,7 @@ import PostalMime from 'postal-mime';
 import { getDomain } from 'tldts';
 import { readableText } from '../../ai/pageText.js';
 import { admitPublicTarget } from '../../security/egress/urlPolicy.js';
+import { refsIn, type AppFile } from './appFiles.js';
 import type { CustomApiConsent, CustomApiOperation, CustomApiParameter } from './customApi.js';
 
 type Json = Record<string, unknown>;
@@ -40,6 +41,7 @@ const operation = (key: string, method: CustomApiOperation['method'], consent: C
   ({ key, method, path: `/mailbox/${key.toLowerCase().replace(/_/g, '-')}`, summary, parameters, consent, actionClass });
 const letter = [
   field('subject', text, 'Subject line.', true), field('text', text, 'The message in plain text.', true), field('html', text, 'The same message in HTML, only when it needs formatting.'),
+  field('attachments', list({ type: 'string', file_uploadable: true }), 'Files to attach.'),
   field('cc', list(text), 'Copy to these addresses.'), field('bcc', list(text), 'Hidden copy to these addresses.'),
   field('reply_to_id', { type: 'integer' }, 'When this answers an email: its id, so that the answer stays in the same conversation.'), field('folder', text, 'The folder of the email that is answered. Default: inbox.'),
 ];
@@ -50,7 +52,7 @@ export const MAILBOX_OPERATIONS: readonly CustomApiOperation[] = [
     field('since', day, 'From this day on, YYYY-MM-DD.'), field('before', day, 'Before this day, YYYY-MM-DD.'), field('unread', { type: 'boolean' }, 'true: only unread ones.'),
     field('limit', { type: 'integer', minimum: 1 }, 'How many to list. Default: 25.'), field('before_id', { type: 'integer' }, 'For the next page: next_before_id of the page before.'),
   ]),
-  operation('READ_EMAILS', 'GET', 'read', 'READ', 'Read the full text of one or more emails in the mailbox', [ids, folder]),
+  operation('READ_EMAILS', 'GET', 'read', 'READ', 'Read the full text of one or more emails in the mailbox, and the files attached to them', [ids, field('open_attachments', { type: 'boolean' }, 'true: also open the attached files, to read what they say or to give them to the person. Without it only their names are listed.'), folder]),
   operation('LIST_FOLDERS', 'GET', 'read', 'READ', 'List the folders of the mailbox with their unread and total counts', []),
   operation('SAVE_DRAFT', 'POST', 'everyday', 'CREATE', 'Save an email as a draft in the mailbox without sending it', [field('to', list(text), 'Recipient addresses.'), ...letter]),
   operation('MARK_EMAILS', 'PATCH', 'everyday', 'UPDATE', 'Mark emails as read, unread, starred or not starred', [ids, field('as', { type: 'string', enum: ['read', 'unread', 'starred', 'unstarred'] }, 'How to mark them.', true), folder]),
@@ -218,7 +220,7 @@ async function present(client: ImapFlow, wanted: number[]): Promise<number[]> {
   return wanted;
 }
 
-async function compose(box: Mailbox, args: Json, client: ImapFlow) {
+async function compose(box: Mailbox, args: Json, client: ImapFlow, given?: ReadonlyMap<string, AppFile>) {
   const answered = args.reply_to_id === undefined ? undefined : numbers(args.reply_to_id)[0];
   let thread: { inReplyTo?: string; references?: string[] } = {};
   if (answered) {
@@ -231,14 +233,15 @@ async function compose(box: Mailbox, args: Json, client: ImapFlow) {
   }
   const to = (value: unknown) => (Array.isArray(value) ? value : value === undefined ? [] : [value]).map(String);
   const mail = new MailComposer({ from: box.address, to: to(args.to), cc: to(args.cc), bcc: to(args.bcc), subject: String(args.subject ?? ''), text: String(args.text ?? ''), ...(words(args.html) ? { html: String(args.html) } : {}),
+    attachments: refsIn(args.attachments).flatMap(ref => { const file = given?.get(ref.sha256); return file ? [{ filename: ref.name, contentType: ref.mimetype, content: file.bytes }] : []; }),
     ...thread, disableFileAccess: true, disableUrlAccess: true }).compile();
   return { envelope: mail.getEnvelope(), messageId: mail.messageId(), raw: await mail.build(), answered };
 }
 
-/** Does one of MAILBOX_OPERATIONS. The arguments were checked against its description before. */
-export async function runMailbox(box: Mailbox, key: string, args: Json): Promise<unknown> {
+/** Does one of MAILBOX_OPERATIONS. The arguments were checked against its description before. Files to send come in "given"; files that were attached to an email go to "opened". */
+export async function runMailbox(box: Mailbox, key: string, args: Json, files: { given?: ReadonlyMap<string, AppFile>; opened?: AppFile[] } = {}): Promise<unknown> {
   if (key === 'SEND_EMAIL') {
-    const mail = await withMailbox(box, client => compose(box, args, client));
+    const mail = await withMailbox(box, client => compose(box, args, client, files.given));
     if (!mail.envelope.to.length) throw new MailboxProblem('Give at least one address to send this to.');
     const transport = await sender(box);
     let refused: string[];
@@ -262,7 +265,7 @@ export async function runMailbox(box: Mailbox, key: string, args: Json): Promise
       return { folders: all.map(one => ({ folder: one.path, ...(one.specialUse ? { kind: one.specialUse.replace(/^\\/, '').toLowerCase() } : {}), unread: one.status?.unseen, total: one.status?.messages })) };
     }
     if (key === 'SAVE_DRAFT') {
-      const mail = await compose(box, args, client), place = await special(client, '\\Drafts') ?? await findFolder(client, 'Drafts');
+      const mail = await compose(box, args, client, files.given), place = await special(client, '\\Drafts') ?? await findFolder(client, 'Drafts');
       const kept = await client.append(place, mail.raw, ['\\Draft', '\\Seen']);
       if (!kept) throw new MailboxProblem('The mail server did not save the draft.');
       return { saved: true, folder: place, ...(kept.uid ? { id: kept.uid } : {}) };
@@ -283,9 +286,13 @@ export async function runMailbox(box: Mailbox, key: string, args: Json): Promise
     if (key === 'READ_EMAILS') {
       const emails: Json[] = [];
       for (const id of wanted) {
-        const one = await client.fetchOne(String(id), { envelope: true, flags: true, source: { maxLength: MOST_BYTES } }, { uid: true });
+        const one = await client.fetchOne(String(id), { envelope: true, flags: true, source: { maxLength: args.open_attachments === true ? 3 * MOST_BYTES : MOST_BYTES } }, { uid: true });
         if (!one || !one.source) continue;
         const mail = await PostalMime.parse(one.source);
+        // Pictures that belong to the text itself, like a logo under a signature, are not what somebody attached.
+        if (args.open_attachments === true) for (const file of mail.attachments.filter(each => !each.related)) {
+          files.opened?.push({ name: file.filename ?? 'attachment', mimeType: file.mimeType, bytes: typeof file.content === 'string' ? Buffer.from(file.content) : Buffer.from(file.content as ArrayBuffer) });
+        }
         emails.push({ ...lineOf(one), ...(people(one.envelope?.cc) ? { cc: people(one.envelope?.cc) } : {}), text: (mail.text?.trim() || readableText(mail.html ?? '')).trim(),
           ...(mail.attachments.length ? { attachments: mail.attachments.map(file => ({ name: file.filename ?? 'unnamed', type: file.mimeType, bytes: typeof file.content === 'string' ? file.content.length : file.content.byteLength })) } : {}) });
       }

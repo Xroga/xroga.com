@@ -1134,10 +1134,17 @@ export async function prepareBusinessAction(
   // The approved tools of servers the person added themselves; the app search does not list them. Each change asks the person.
   const ownSearch = input.fixedSelection || input.found ? [] : ownMcpTools(tenantContext, 'write');
   const customOnly = async (): Promise<BusinessActionPreparationOutcome> => {
-    const choice = await selectActionToolAndArguments({ tenantContext, userId: input.userId, useCase, tools: customTools, signal: input.signal,
+    const given = input.files ?? [], names = given.map((file) => file.name);
+    const choice = await selectActionToolAndArguments({ tenantContext, userId: input.userId, useCase, files: given, signal: input.signal,
+      tools: customTools.map((tool) => ({ ...tool, inputSchema: schemaWithFiles(tool.inputSchema, names).schema as Record<string, unknown> | undefined })),
       referenceEvidence: input.referenceEvidence?.slice(0, 3).map((item) => ({ sourceRequest: item.sourceRequest.slice(0, 500), toolkit: item.toolkit.slice(0, 100),
         toolSlug: item.toolSlug.slice(0, 160), data: item.data.slice(0, 8_000) })) });
-    return { status: 'ready', plan: await prepareCustomApiPlan({ context: tenantContext, slug: choice.toolSlug, arguments: choice.arguments,
+    return ownApiPlan(choice, given);
+  };
+  const ownApiPlan = async (choice: { toolSlug: string; arguments: Record<string, unknown> }, given: readonly AppFile[]): Promise<BusinessActionPreparationOutcome> => {
+    const tool = customTools.find((one) => one.slug === choice.toolSlug), placed = withFiles(input.userId, tool?.inputSchema, choice.arguments, given);
+    if (placed.missing) return { status: 'unavailable', message: `${tool?.name?.split(': ')[0] ?? 'This'} needs a file for this. Attach it to your message and ask again.` };
+    return { status: 'ready', plan: await prepareCustomApiPlan({ context: tenantContext, slug: choice.toolSlug, arguments: placed.arguments,
       useCase, forceConfirmation: input.forceConfirmation }) };
   };
 
@@ -1332,8 +1339,7 @@ export async function prepareBusinessAction(
   }
 
   if (customTools.some((tool) => tool.slug === selection.toolSlug)) {
-    return { status: 'ready', plan: await prepareCustomApiPlan({ context: tenantContext, slug: selection.toolSlug,
-      arguments: selection.arguments, useCase, forceConfirmation: input.forceConfirmation }) };
+    return ownApiPlan({ toolSlug: selection.toolSlug, arguments: selection.arguments }, files);
   }
 
   const selected =
@@ -1590,7 +1596,7 @@ export async function executePreparedBusinessAction(
     }
     const {executeCustomApiPlan}=await import('./customApi.js');
     const result=await trackProgress('Using your API',()=>'Used your API',()=>executeCustomApiPlan(input.userId,input.plan,input.authorityPermit));
-    return{status:'success',toolkit:input.plan.toolkit,toolSlug:input.plan.toolSlug,resultText:boundedResult(result.data??{}),resultDigest:preparedActionDigest(result)};
+    return{status:'success',toolkit:input.plan.toolkit,toolSlug:input.plan.toolSlug,resultText:boundedResult(result.data??{}),resultDigest:preparedActionDigest({statusCode:result.statusCode,data:result.data}),...(result.files?{files:result.files}:{})};
   }
   let metadataContext:TenantContext|undefined;
   if (input.authorityPermit) {

@@ -272,5 +272,10 @@ remaining files were seen by name and first comment only, not read line by line.
 ## Batch 3, eighth pass (2026-12-25)
 
 What the seventh pass named as not built is built: signed requests, a password for a token, sign-in in the browser, XML as data. New from the reading: a person's own mailbox (IMAP and SMTP), a removed API ends its
-sign-in at the service, and the Builder notices imports of files that are not there. Not live; needs the migration `20261225090000_custom_api_sign_in.sql`. Details and honest reading depth:
+sign-in at the service, and the Builder notices imports of files that are not there. Live since 2026-12-25 (5408b296f). Details and honest reading depth:
 `WORKSPACE-BATCH3-SECOND-PASS-20261223.md`.
+
+## Batch 3, ninth pass (2026-12-25)
+
+Files both ways for own APIs and the own mailbox, forms as the API describes them (310 of Stripe's 606 actions), bodies described in parts, compressed answers. Function bodies were read in chosen files of eleven
+repositories, not in all; the study file lists them. Package updates and two repaired repository checks. Committed, not live.

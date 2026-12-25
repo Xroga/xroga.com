@@ -2992,18 +2992,23 @@ async function assertOnlyActiveAccount(userId: string, toolkit: string, approved
 }
 
 /** The files a prepared action names, or undefined when it names none. Their words pass the same secret floor as its arguments. */
-async function filesOfPlan(userId: string, args: Record<string, unknown>) {
-  const { AppFileError, heldFiles, refsIn, sendFiles } = await import('./appFiles.js');
+export async function heldPlanFiles(userId: string, args: Record<string, unknown>) {
+  const { AppFileError, heldFiles, refsIn } = await import('./appFiles.js');
   if (!refsIn(args).length) return undefined;
-  const plainly = <T>(error: T): never => { throw error instanceof AppFileError ? new ComposioClientError(error.message, { status: 409, code: error.code }) : error; };
   let files: ReturnType<typeof heldFiles>;
-  try { files = heldFiles(userId, args); } catch (error) { return plainly(error); }
+  try { files = heldFiles(userId, args); } catch (error) { throw error instanceof AppFileError ? new ComposioClientError(error.message, { status: 409, code: error.code }) : error; }
   for (const file of files.values()) {
     if (!file.bytes.includes(0) && classifyOutboundData({ file: file.bytes.toString('utf8') }).classification === 'CREDENTIAL_SECRET') {
       throw new ComposioClientError(`The file ${file.name} contains a password or key, so it was not sent.`, { status: 422, code: 'SECRET_EGRESS_DENIED' });
     }
   }
-  return { send: (input: Parameters<typeof sendFiles>[2]) => sendFiles(args, files, input).catch(plainly) };
+  return files;
+}
+async function filesOfPlan(userId: string, args: Record<string, unknown>) {
+  const { AppFileError, sendFiles } = await import('./appFiles.js'), files = await heldPlanFiles(userId, args);
+  return files && { send: (input: Parameters<typeof sendFiles>[2]) => sendFiles(args, files, input).catch((error: unknown) => {
+    throw error instanceof AppFileError ? new ComposioClientError(error.message, { status: 409, code: error.code }) : error;
+  }) };
 }
 
 async function executeDiscoveredComposioTool(
