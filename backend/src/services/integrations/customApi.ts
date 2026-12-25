@@ -9,6 +9,7 @@
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
 import { rankIndex, wordsIn } from '../../ai/textRank.js';
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import { CORE_SCHEMA, load as quickYaml } from 'js-yaml';
 import { parse as parseYaml } from 'yaml';
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
@@ -296,7 +297,9 @@ export function baseWithSpecPath(base: URL, specText: string | undefined): strin
 
 function readSpec(text: string): unknown {
   try { return JSON.parse(text); } catch {
-    // YAML through the yaml library; few aliases, so a crafted file cannot expand without bound.
+    // js-yaml reads a large description in a tenth of the time, and nobody else is served meanwhile. It does not count aliases, so a file
+    // that could hold one goes through the yaml library, where a crafted file cannot expand without bound.
+    if (!/(?:^|[\s[{,:-])&[^\s,[\]{}]/.test(text)) try { return quickYaml(text, { schema: CORE_SCHEMA }); } catch { /* the other reader forgives more */ }
     try { return parseYaml(text, { maxAliasCount: 100, prettyErrors: false }); } catch { return undefined; }
   }
 }

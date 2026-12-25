@@ -113,7 +113,7 @@ import {
   updatePendingBuildSequence,
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
-import { leadIsFree, needsTeam, searchesThenActs, requiresSoftwareExecution, withoutEmptyRefusal } from '@/lib/semanticExecution';
+import { leadHasActed, leadIsFree, needsTeam, searchesThenActs, requiresSoftwareExecution, withoutEmptyRefusal } from '@/lib/semanticExecution';
 import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, buildIdsIn, lastBuildId } from '@/lib/browserBuilder/runner';
 import { buildIndexNote, chooseEarlierBuild } from '@/lib/browserBuilder/intent';
@@ -3096,6 +3096,8 @@ const stopRequestedRunIdRef =
         const leadHere = async (handedOver?: AbortSignal): Promise<boolean> => {
           // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
           let steps = 0;
+          // The web job the lead handed to the browser, when it did.
+          let browserStep: string | undefined;
           const kinds: StepKind[] = [];
           // Leaving this chat does not end the work: it goes on, and what it shows waits for the chat to be opened again.
           const work = new KeptWork(originatingSessionId, assistantId, controller.signal, {
@@ -3174,7 +3176,7 @@ const stopRequestedRunIdRef =
             else if (event.phase === 'say') work.event('progress', { agent: 'session', status: 'reasoning_summary', activityId: `computer-say-${steps}`, message: event.text, swarmActivity: event.text });
             else if (event.phase === 'waiting') work.thought(event.what === 'computer' ? 'Waiting for your computer to answer' : steps ? 'Working out the next step' : 'Understanding your request');
             else if (event.phase === 'thinking') work.thought(event.writing ? 'Writing the next piece of work. A large one takes a minute or two' : steps ? 'Working out the next step' : 'Understanding your request');
-            else if (event.phase === 'doing') { steps += 1; leadActed = true; work.thought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
+            else if (event.phase === 'doing') { steps += 1; leadActed ||= leadHasActed(event); if (event.icon === 'globe') browserStep = `computer-step-${event.id ?? steps}`; work.thought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
             else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
           }, {
             buildId: lastBuildId(buildChatRef.current),
@@ -3192,7 +3194,10 @@ const stopRequestedRunIdRef =
           });
           run.then((answer) => { if (work.wasLeft) settleKept(answer, false); else work.end(); }, () => { if (work.wasLeft) settleKept(null, true); else work.end(); });
           const reply = await work.whileOpen(run).catch((error: unknown) => { if (handedOver?.aborted && !controller.signal.aborted) return null; throw error; });
-          if (handedOver?.aborted && !steps && !controller.signal.aborted) return false;
+          if (handedOver?.aborted && !leadActed && !controller.signal.aborted) {
+            if (browserStep) row('completed', 'Left the browser: Xroga can do this directly', browserStep);
+            return false;
+          }
           // Words alone from the lead cannot schedule anything: when the plan says this is a scheduled task, its own path answers.
           if (handedOver && !steps && !built && !controller.signal.aborted && (await plannedAlongside?.catch(() => undefined))?.goalContract.scheduledTask === true) return false;
           if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return true;

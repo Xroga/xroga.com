@@ -169,3 +169,11 @@ test('no field, choice or action of a description is lost', () => {
   assert.deepEqual(checkArguments(schema, { requestBody: { field99: 'x', currency: 'c134' } }).problems, []);
   assert.match(checkArguments(schema, { requestBody: { currency: 'nothing' } }).problems.join(), /must be one of/);
 });
+
+test('a description in YAML is read, also with anchors, and a crafted one cannot grow without bound', () => {
+  const yaml = (shared: string, use: string) => `openapi: "3.0.0"\ninfo: {title: "Tom & Jerry", version: "1"}\n${shared}paths:\n  /items:\n    get:\n      operationId: listItems\n      parameters:\n        - ${use}\n`;
+  const plain = parseCustomApiSpec(yaml('', '{name: since, in: query, schema: {type: string, example: 2026-12-25}}')).operations;
+  assert.deepEqual(parseCustomApiSpec(yaml('x-one: &one {name: since, in: query, schema: {type: string}}\n', '*one')).operations.map(one => one.parameters), plain.map(one => one.parameters));
+  const bomb = Array.from({ length: 9 }, (_, at) => `x-${at + 1}: &a${at + 1} [${Array.from({ length: 12 }, () => (at ? `*a${at}` : 'x')).join(', ')}]\n`).join('');
+  assert.throws(() => parseCustomApiSpec(yaml(bomb, '{name: q, in: query, schema: {enum: *a9}}')), /API description/);
+});

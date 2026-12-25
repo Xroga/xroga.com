@@ -223,3 +223,15 @@ test('a Google Books cover is never offered, since a missing one still loads as 
   const html = '<meta property="og:image" content="https://books.google.com.sg/books/content?id=a&img=1"><title>The Roman Empire history</title>';
   assert.deepEqual(pagePictures(html, 'https://books.google.com.sg/books?id=a'), []);
 });
+
+test('a site’s own share image is no photo of the thing, and a page with the whole name comes before one with part of it', async () => {
+  const lead = (image: string) => pagePictures(`<html><head><title>Shalimar Gardens</title><meta property="og:image" content="${image}"></head><body></body></html>`, new URL('https://www.trip.com/lahore/shalimar')).length;
+  for (const generic of ['https://pages.trip.com/images/trip-og-image.png', 'https://trip.com/default-share.jpg', 'https://trip.com/og.png']) assert.equal(lead(generic), 0, generic);
+  for (const real of ['https://trip.com/shalimar-og-image.jpg', 'https://trip.com/images/12345.jpg', 'https://trip.com/image.jpg']) assert.equal(lead(real), 1, real);
+  const read = async (url: string) => ({ bytes: Buffer.from(JSON.stringify({ query: { pages: [
+    { index: 1, title: 'Wazir Khan', description: 'Governor of the Mughal era', thumbnail: { source: 'https://upload.wikimedia.org/portrait.jpg' } },
+    { index: 2, title: 'Wazir Khan Mosque', description: 'Mosque in Lahore, Pakistan', thumbnail: { source: 'https://upload.wikimedia.org/mosque.jpg' } },
+  ] } })), contentType: 'application/json', finalUrl: url, statusCode: 200 });
+  const result = await addSubjectPictures('```cards\n# Wazir Khan Mosque | mosque\n- The most heavily tiled mosque of the Mughal era\n```', [], read);
+  assert.deepEqual(result.pictures.map(picture => picture.url.split('/').pop()), ['mosque.jpg']);
+});
