@@ -4607,7 +4607,7 @@
     {
       "id": "7b6e1f490ce974fc3971",
       "callSha256": "9bdd54f164230d27aca5d0bdf34fc470042478bcc9bd0f1037b146d00f035cd4",
-      "sourceFileSha256": "fee776812211dfeabc9916666794ee0c3dbc5790277a9f7019b13a6b831b3d8a",
+      "sourceFileSha256": "1e88796b1bbd53e9f16b0c415bd13aba286b2dfff4afa374a2add53a59f00210",
       "disposition": "VERIFIED_GUARD",
       "trust": "FIXED_COMPOSIO_TRANSPORT_ORIGINAL_CONTEXT_CURRENT_OWNED_SESSION_FINITE_PUBLIC_DISCOVERY_EXACT_PRIVATE_EGRESS_AND_NATIVE_CONFIGURATION_CONFIRMATION",
       "tenantAuthority": "ISSUED_ACTOR_OWNER_SOURCE_CREDENTIAL_EPOCH_LIVE_ACCOUNT_ONE_USE_CLAIM_SECRET_FLOOR_TERMINAL_DENIAL_AND_VERIFIED_COMPLETION",
@@ -4653,6 +4653,12 @@
         ],
         "review": "Read de59dd003..HEAD (dcbeb5b7e, 0f63d542d, da56730ea, 72add291b, 2989b4eb7, 96d8a7d97, ce83bf3e2, c9378cf6d). The planner-written searchIntent (at most 200 characters, emails, links, 4+ digit runs, code characters and secret-like text removed) now goes to Composio tool search; the call is declared PUBLIC and the recipient is the same Composio API. The reconnect PATCH is limited to exact status paths after an owner check. More delete and write words make actions ask. Execute timeout 120 s. Accepted with the observation in the findings file.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRecheck20261225": {
+        "previousSourceSha256": "fee776812211dfeabc9916666794ee0c3dbc5790277a9f7019b13a6b831b3d8a",
+        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
+        "review": "The outgoing call is unchanged. App search now sends only words from the fixed DISCOVERY_WORDS list, which replaces the free planner text described in securityRereview20261224. Word forms can only raise risk, and repeat actions are writes.",
+        "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       }
     },
     {
@@ -5942,7 +5948,7 @@
     {
       "id": "8573c2991b77b670dedc",
       "callSha256": "892c8fa934ca47bcaba5da476ea758982f09820f653944da9ce4c406a7957aae",
-      "sourceFileSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceFileSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "disposition": "VERIFIED_GUARD",
       "trust": "USER_REGISTERED_PUBLIC_API_PINNED_PUBLIC_ADDRESS_SAME_ORIGIN_REDIRECTS_ONLY",
       "tenantAuthority": "OWNER_SCOPED_CONNECTION_AND_THE_CANONICAL_APPROVAL_BOUNDARY_FOR_WRITES",
@@ -5950,12 +5956,12 @@
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "redirects are followed on the same address only, so the key never reaches another site",
-          "sha256": "764a223ac6fcaf9c8668a1754e229a04c885e01a83286a5fc695a0431dff0efd"
+          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
         },
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "the key is attached only by the adapter, the chosen way, and echoes of it are hidden",
-          "sha256": "764a223ac6fcaf9c8668a1754e229a04c885e01a83286a5fc695a0431dff0efd"
+          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
         },
         {
           "path": "docs/xroga/evidence/custom-api/security-review-20261224.md",
@@ -5966,12 +5972,18 @@
       "securityRereview20261224": {
         "review": "The default transport opens node:http(s) request with a lookup pinned to the address that was checked as public, no agent reuse, identity encoding and size and time limits; redirects stay on the same origin, the key is added only by the adapter and echoes of it are scrubbed. Read against the code and docs/xroga/evidence/custom-api/security-review-20261224.md.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRecheck20261225": {
+        "previousSourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
+        "review": "The transport is unchanged: public address only, pinned DNS, same-origin redirects, key added only by the adapter. The approval gaps found by this reviewer are closed: money operations are not offered, and money fields and unrecognised changes always ask. The money check is a word list, so XROGA_CUSTOM_API stays off until the owner decides.",
+        "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       }
     },
     {
       "id": "876f159c0707d1500d34",
       "callSha256": "67fff4e301747200b131dd83d8377ba80ce227e0463809f76e377e354fcded0e",
-      "sourceFileSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceFileSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "disposition": "VERIFIED_GUARD",
       "trust": "URL_TRANSPORT_BOUNDARY_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
       "tenantAuthority": "AUTHENTICATED_REGISTRATION_NO_CREDENTIAL_SENT_WITH_THE_SPEC_FETCH",
@@ -5990,6 +6002,12 @@
       "securityRereview20261224": {
         "review": "registerCustomApi reads the API description from a person-supplied link through the canonical boundedPublicGet (public address only, 30 s, 5 redirects, size cap) without the API key, and returns a fixed message on failure.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRecheck20261225": {
+        "previousSourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
+        "review": "The fetch is unchanged and sends no key. Reading the fetched description now has a limit on work and stored size.",
+        "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       }
     },
     {

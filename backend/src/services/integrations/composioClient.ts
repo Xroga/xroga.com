@@ -1469,6 +1469,17 @@ const WRITE_TOKENS = new Set([
   'DECLINE',
   'MARK',
   'SUBMIT',
+  // Doing something again is still doing it (GITHUB_REREQUEST_CHECK_SUITE read as a "check", so as a read).
+  'REREQUEST',
+  'RERUN',
+  'RETRY',
+  'RESEND',
+  'RESTART',
+  'REOPEN',
+  'REDELIVER',
+  'REDEPLOY',
+  'TRIGGER',
+  'DISPATCH',
 ]);
 
 const READ_TOKENS = new Set(['GET','LIST','SEARCH','FETCH','FIND','READ','RETRIEVE','LOOKUP','QUERY','DESCRIBE','INSPECT','VIEW','CHECK','DOWNLOAD','DISCOVER','BROWSE']);

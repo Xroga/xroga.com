@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "faad7581fd1bd7270f1f46080366b4c34354ace662f5b944f737b16611a201f5",
+  "reviewRegistrySha256": "f702c849f2896f09f37f60e4aff6aec94d5c9caa713f00537b47f97bf6ae5826",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -5648,43 +5648,43 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1e38c8653f63043e783b"
+        "id": "ca4278a341f8daeb344a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "230137950f4e55ac4be9"
+        "id": "93e67e6cec0bad16386d"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "20ae107647a008554581"
+        "id": "fa48ebefb85cde12a3c2"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "edb7e820aaccbbddf50a"
+        "id": "87a5fd74473e408ace6a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "295b8101b1cdb64fb7e8"
+        "id": "b491c62692c371ceb066"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "fd1b6ffadd0893c01855"
+        "id": "aa28cdecd566a9b23eda"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "392494885fbdb5f01dba"
+        "id": "3f170d85bb2df75baeec"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "eb2e9e2d6747c59220e7"
+        "id": "bdda9a71f32fea7156bd"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "5764fef5ad18a66712de"
+        "id": "5b3460745ee621ecf761"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "344a1b76b8b9b3314b10"
+        "id": "e9d4b57fbe5d789b8b59"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9992,43 +9992,43 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "1e38c8653f63043e783b"
+        "id": "ca4278a341f8daeb344a"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "230137950f4e55ac4be9"
+        "id": "93e67e6cec0bad16386d"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "20ae107647a008554581"
+        "id": "fa48ebefb85cde12a3c2"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "edb7e820aaccbbddf50a"
+        "id": "87a5fd74473e408ace6a"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "295b8101b1cdb64fb7e8"
+        "id": "b491c62692c371ceb066"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "fd1b6ffadd0893c01855"
+        "id": "aa28cdecd566a9b23eda"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "392494885fbdb5f01dba"
+        "id": "3f170d85bb2df75baeec"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "eb2e9e2d6747c59220e7"
+        "id": "bdda9a71f32fea7156bd"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "5764fef5ad18a66712de"
+        "id": "5b3460745ee621ecf761"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "344a1b76b8b9b3314b10"
+        "id": "e9d4b57fbe5d789b8b59"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -25758,15 +25758,15 @@
       }
     },
     {
-      "id": "1e38c8653f63043e783b",
+      "id": "ca4278a341f8daeb344a",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 420,
+      "line": 451,
       "enclosing": "buildCustomApiRequest",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "semanticReview": {
         "authority": "Built-in Buffer.from allocates local bytes for an outgoing request body, a Basic authorization header, the secret-scrubbing forms of a key, or a streamed response chunk. It carries no identity, database handle or storage authority.",
         "reason": "Eight matches in buildCustomApiRequest, applyCustomApiAuth, scrubSecret, sendCustomApiRequest and oauthClientCredentialsToken are byte encodings only. Egress and credential handling of these paths are reviewed by the egress and credential audits, not by this tenant record. The static scanner matched the method name from.",
@@ -25774,31 +25774,31 @@
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "body = Buffer.from(form.toString());",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           }
         ]
       }
     },
     {
-      "id": "230137950f4e55ac4be9",
+      "id": "93e67e6cec0bad16386d",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 422,
+      "line": 453,
       "enclosing": "buildCustomApiRequest",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "semanticReview": {
         "authority": "Built-in Buffer.from allocates local bytes for an outgoing request body, a Basic authorization header, the secret-scrubbing forms of a key, or a streamed response chunk. It carries no identity, database handle or storage authority.",
         "reason": "Eight matches in buildCustomApiRequest, applyCustomApiAuth, scrubSecret, sendCustomApiRequest and oauthClientCredentialsToken are byte encodings only. Egress and credential handling of these paths are reviewed by the egress and credential audits, not by this tenant record. The static scanner matched the method name from.",
@@ -25806,31 +25806,31 @@
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "body = Buffer.from(form.toString());",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           }
         ]
       }
     },
     {
-      "id": "20ae107647a008554581",
+      "id": "fa48ebefb85cde12a3c2",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 423,
+      "line": 454,
       "enclosing": "buildCustomApiRequest",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "semanticReview": {
         "authority": "Built-in Buffer.from allocates local bytes for an outgoing request body, a Basic authorization header, the secret-scrubbing forms of a key, or a streamed response chunk. It carries no identity, database handle or storage authority.",
         "reason": "Eight matches in buildCustomApiRequest, applyCustomApiAuth, scrubSecret, sendCustomApiRequest and oauthClientCredentialsToken are byte encodings only. Egress and credential handling of these paths are reviewed by the egress and credential audits, not by this tenant record. The static scanner matched the method name from.",
@@ -25838,31 +25838,31 @@
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "body = Buffer.from(form.toString());",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           }
         ]
       }
     },
     {
-      "id": "edb7e820aaccbbddf50a",
+      "id": "87a5fd74473e408ace6a",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 437,
+      "line": 468,
       "enclosing": "applyCustomApiAuth",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "semanticReview": {
         "authority": "Built-in Buffer.from allocates local bytes for an outgoing request body, a Basic authorization header, the secret-scrubbing forms of a key, or a streamed response chunk. It carries no identity, database handle or storage authority.",
         "reason": "Eight matches in buildCustomApiRequest, applyCustomApiAuth, scrubSecret, sendCustomApiRequest and oauthClientCredentialsToken are byte encodings only. Egress and credential handling of these paths are reviewed by the egress and credential audits, not by this tenant record. The static scanner matched the method name from.",
@@ -25870,31 +25870,31 @@
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "body = Buffer.from(form.toString());",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           }
         ]
       }
     },
     {
-      "id": "295b8101b1cdb64fb7e8",
+      "id": "b491c62692c371ceb066",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 451,
+      "line": 482,
       "enclosing": "scrubSecret",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "semanticReview": {
         "authority": "Built-in Buffer.from allocates local bytes for an outgoing request body, a Basic authorization header, the secret-scrubbing forms of a key, or a streamed response chunk. It carries no identity, database handle or storage authority.",
         "reason": "Eight matches in buildCustomApiRequest, applyCustomApiAuth, scrubSecret, sendCustomApiRequest and oauthClientCredentialsToken are byte encodings only. Egress and credential handling of these paths are reviewed by the egress and credential audits, not by this tenant record. The static scanner matched the method name from.",
@@ -25902,31 +25902,31 @@
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "body = Buffer.from(form.toString());",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           }
         ]
       }
     },
     {
-      "id": "fd1b6ffadd0893c01855",
+      "id": "aa28cdecd566a9b23eda",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 510,
+      "line": 541,
       "enclosing": "sendCustomApiRequest",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "semanticReview": {
         "authority": "Built-in Buffer.from allocates local bytes for an outgoing request body, a Basic authorization header, the secret-scrubbing forms of a key, or a streamed response chunk. It carries no identity, database handle or storage authority.",
         "reason": "Eight matches in buildCustomApiRequest, applyCustomApiAuth, scrubSecret, sendCustomApiRequest and oauthClientCredentialsToken are byte encodings only. Egress and credential handling of these paths are reviewed by the egress and credential audits, not by this tenant record. The static scanner matched the method name from.",
@@ -25934,31 +25934,31 @@
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "body = Buffer.from(form.toString());",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           }
         ]
       }
     },
     {
-      "id": "392494885fbdb5f01dba",
+      "id": "3f170d85bb2df75baeec",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 547,
+      "line": 578,
       "enclosing": "supabaseCustomApiStore",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "custom_api_connections",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "semanticReview": {
         "authority": "supabaseCustomApiStore takes an issued TenantContext, re-checks it with requireTenantContext and builds the only custom_api_connections handle from getTenantSupabaseAdmin(actor). list, get, revoke and reserveCall all filter user_id = actor.userId; insert refuses a row whose userId differs and writes user_id from the actor, not from the row. Every caller in this file passes requireTenantContext(context), and the routes take that context from req.tenantContext set by authMiddleware.",
         "reason": "Only the custom API store boundary is reviewed. The service key ignores row security, so the explicit owner predicate on every query is what scopes it; the existing test shows another person cannot see the API. This does not certify egress, credential vault use or the daily limit accounting.",
@@ -25966,31 +25966,31 @@
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "if (row.userId !== actor.userId) throw unavailable();",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "db().select('*').eq('user_id', actor.userId).eq('id', id).maybeSingle()",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.test.ts",
             "marker": "only the owner sees their API, and money operations are never offered",
-            "sha256": "764a223ac6fcaf9c8668a1754e229a04c885e01a83286a5fc695a0431dff0efd"
+            "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
           }
         ]
       }
     },
     {
-      "id": "eb2e9e2d6747c59220e7",
+      "id": "bdda9a71f32fea7156bd",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 547,
+      "line": 578,
       "enclosing": "supabaseCustomApiStore",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "semanticReview": {
         "authority": "supabaseCustomApiStore takes an issued TenantContext, re-checks it with requireTenantContext and builds the only custom_api_connections handle from getTenantSupabaseAdmin(actor). list, get, revoke and reserveCall all filter user_id = actor.userId; insert refuses a row whose userId differs and writes user_id from the actor, not from the row. Every caller in this file passes requireTenantContext(context), and the routes take that context from req.tenantContext set by authMiddleware.",
         "reason": "Only the custom API store boundary is reviewed. The service key ignores row security, so the explicit owner predicate on every query is what scopes it; the existing test shows another person cannot see the API. This does not certify egress, credential vault use or the daily limit accounting.",
@@ -25998,31 +25998,31 @@
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "if (row.userId !== actor.userId) throw unavailable();",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "db().select('*').eq('user_id', actor.userId).eq('id', id).maybeSingle()",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.test.ts",
             "marker": "only the owner sees their API, and money operations are never offered",
-            "sha256": "764a223ac6fcaf9c8668a1754e229a04c885e01a83286a5fc695a0431dff0efd"
+            "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
           }
         ]
       }
     },
     {
-      "id": "5764fef5ad18a66712de",
+      "id": "5b3460745ee621ecf761",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 759,
+      "line": 790,
       "enclosing": "oauthClientCredentialsToken",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "semanticReview": {
         "authority": "Built-in Buffer.from allocates local bytes for an outgoing request body, a Basic authorization header, the secret-scrubbing forms of a key, or a streamed response chunk. It carries no identity, database handle or storage authority.",
         "reason": "Eight matches in buildCustomApiRequest, applyCustomApiAuth, scrubSecret, sendCustomApiRequest and oauthClientCredentialsToken are byte encodings only. Egress and credential handling of these paths are reviewed by the egress and credential audits, not by this tenant record. The static scanner matched the method name from.",
@@ -26030,31 +26030,31 @@
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "body = Buffer.from(form.toString());",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           }
         ]
       }
     },
     {
-      "id": "344a1b76b8b9b3314b10",
+      "id": "e9d4b57fbe5d789b8b59",
       "path": "backend/src/services/integrations/customApi.ts",
-      "line": 760,
+      "line": 791,
       "enclosing": "oauthClientCredentialsToken",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "semanticReview": {
         "authority": "Built-in Buffer.from allocates local bytes for an outgoing request body, a Basic authorization header, the secret-scrubbing forms of a key, or a streamed response chunk. It carries no identity, database handle or storage authority.",
         "reason": "Eight matches in buildCustomApiRequest, applyCustomApiAuth, scrubSecret, sendCustomApiRequest and oauthClientCredentialsToken are byte encodings only. Egress and credential handling of these paths are reviewed by the egress and credential audits, not by this tenant record. The static scanner matched the method name from.",
@@ -26062,17 +26062,17 @@
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "body = Buffer.from(form.toString());",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           },
           {
             "path": "backend/src/services/integrations/customApi.ts",
             "marker": "const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);",
-            "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+            "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
           }
         ]
       }

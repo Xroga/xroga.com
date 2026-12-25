@@ -42,6 +42,14 @@ limit can be set; there is none by default.
   unless it deletes, sends or pays. With a description, the call's values (path, query and header values, body values)
   can only raise the declared class; GraphQL, RPC and command operations always ask and all their text counts. A word with
   a money word inside it (CREATECHARGE, REFUNDED) and a call too large to read whole are `unsure`.
+- A described operation's own name and path are read again on every call, so a withdrawal, deposit or joined money word
+  (CREATECHARGE) is caught even in an operation saved earlier. A body field named for money (refund, refund_amount,
+  charge_now) makes the call `unsure`; ordinary field names such as order or email do not.
+- Money also goes by other names: top-up (one word or two), funding, fund, donate, tip, disburse, remit, settle, cash-out
+  and redeem count as money. A write whose body, query or path field is named amount, currency, price, total, fee, cost,
+  balance or wallet is `unsure`. In an ordinary described operation free body text such as a note titled "Pay rent" is
+  `unsure` rather than refused; a money word in the path, query or header values is still refused.
+- One operation over its own size budget is left out and the rest of the description still reads.
 - `unsure` asks every time, even for a person who chose to be asked only about money (`no_ask`); `money` is not offered.
 - A description is read against one budget (20,000 nodes and 256 KiB per operation, 500,000 nodes for the file, 12 MiB
   stored), so `$ref`s that repeat into each other cannot grow without bound; a description over it is refused.
