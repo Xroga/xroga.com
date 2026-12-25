@@ -217,6 +217,35 @@ test('second review: addresses written without a scheme, and a server path under
   const other = parseCustomApiSpec(JSON.stringify({ ...JSON.parse(spec), servers: [{ url: '//other.example.net/v1' }] }));
   assert.ok(other.operations.length > 0);
 });
+test('third review: a GET named for spending asks, lists stay reads, and command words in the address count', async () => {
+  const body = { content: { 'application/json': { schema: { type: 'object' } } } };
+  const q = (name: string) => ({ name, in: 'query', schema: { type: 'string' } });
+  const ops = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: {
+    '/trade/buy': { get: { operationId: 'buyStock', parameters: [q('symbol')] } },
+    '/bets/place': { get: { operationId: 'placeBet' } },
+    '/tokens/swap': { get: { summary: 'Swap tokens' } },
+    '/orders': { get: { operationId: 'listOrders' } },
+    '/trades': { get: { operationId: 'listTrades' } },
+    '/bets': { get: { operationId: 'listBets' } },
+    '/places': { get: { operationId: 'listPlaces' } },
+    '/search': { get: { operationId: 'searchProducts', parameters: [q('query')] } },
+    '/tasks': { post: { operationId: 'createTask', parameters: [q('action'), q('do')], requestBody: body } },
+  } })).operations;
+  const op = (key: string) => ops.find(item => item.key === key)!;
+  assert.equal(op('BUY_STOCK').consent, 'unsure');
+  assert.equal(op('PLACE_BET').consent, 'unsure');
+  assert.equal(ops.find(item => item.path === '/tokens/swap')!.consent, 'unsure');
+  for (const key of ['LIST_ORDERS', 'LIST_TRADES', 'LIST_BETS', 'LIST_PLACES', 'SEARCH_PRODUCTS']) assert.equal(op(key).consent, 'read', key);
+  // Argument values never make a read spend: searching for "buy shoes" is still a read.
+  assert.equal(effectiveCustomOperation(op('SEARCH_PRODUCTS'), { query: 'buy shoes' }).consent, 'read');
+  // A GET saved as a read before this rule is classed again before it runs.
+  assert.equal(effectiveCustomOperation({ ...op('BUY_STOCK'), consent: 'read', actionClass: 'READ' }, { symbol: 'ABC' }).consent, 'unsure');
+  // A write whose query names its action is a command: unless every word is harmless, it asks every time.
+  const task = op('CREATE_TASK');
+  assert.equal(effectiveCustomOperation(task, { action: 'trade', requestBody: {} }).consent, 'unsure');
+  assert.equal(effectiveCustomOperation(task, { do: 'upgrade', requestBody: {} }).consent, 'unsure');
+  assert.equal(effectiveCustomOperation(task, { requestBody: { title: 'x' } }).consent, 'everyday');
+});
 test('an API saved under the older rules is classed again before each call', () => {
   const saved: CustomApiOperation = { key: 'CREATE_TRADE', method: 'POST', path: '/trades', summary: 'Create a trade', parameters: [], body: { required: false }, consent: 'everyday', actionClass: 'CREATE' };
   assert.equal(effectiveCustomOperation(saved, { requestBody: { symbol: 'ABC' } }).consent, 'unsure');

@@ -43786,10 +43786,10 @@
         "backend/src/services/integrations/composioControl.ts:13",
         "backend/src/services/integrations/connectedAppsUngated.test.ts:5",
         "backend/src/services/integrations/customApi.test.ts:12",
-        "backend/src/services/integrations/customApi.test.ts:412",
-        "backend/src/services/integrations/customApi.test.ts:582",
-        "backend/src/services/integrations/customApi.ts:1010",
-        "backend/src/services/integrations/customApi.ts:964",
+        "backend/src/services/integrations/customApi.test.ts:441",
+        "backend/src/services/integrations/customApi.test.ts:611",
+        "backend/src/services/integrations/customApi.ts:1031",
+        "backend/src/services/integrations/customApi.ts:985",
         "backend/src/services/integrations/githubApproval.ts:6",
         "backend/src/services/integrations/supabaseApproval.ts:12",
         "backend/src/services/integrations/supabaseProjectCreation.ts:15",
@@ -45800,7 +45800,7 @@
       "id": "surface:8c09d220c0a2514c3b1c",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/customApi.ts",
-      "sha256": "2717d467d6780b15309850ac8ece2b0df6132a88a365c6feebfdcb450ad6792a",
+      "sha256": "8804675004ba3699561ce16caa6295252602b5ede3c8397ef2444fbfdf481d8e",
       "symbols": [
         "CALL_TIMEOUT_MS",
         "CUSTOM_API_TOOLKIT_PREFIX",
@@ -45826,6 +45826,7 @@
         "GENERIC",
         "GET_ACTS",
         "GET_MONEY_ACTS",
+        "GET_SPEND",
         "HARMLESS_ACTION",
         "HARMLESS_THING",
         "HARMLESS_WORD",
@@ -45850,6 +45851,7 @@
         "MONEY_FIELDS",
         "MONEY_INSIDE",
         "MONEY_VERBS",
+        "PLACED",
         "RANK",
         "RPC_KEYS",
         "RPC_WORDS",
@@ -45927,6 +45929,7 @@
         "forms",
         "found",
         "get",
+        "getSpends",
         "head",
         "headers",
         "input",
@@ -46040,6 +46043,7 @@
         "specServer",
         "specText",
         "spend",
+        "spendingGet",
         "start",
         "status",
         "statusCode",
@@ -46153,10 +46157,10 @@
         "backend/src/services/integrations/customApi.ts#oauthClientCredentialsToken"
       ],
       "tenantBoundary": [
-        "backend/src/services/integrations/customApi.ts:692 (user_id)",
-        "backend/src/services/integrations/customApi.ts:697 (user_id)",
-        "backend/src/services/integrations/customApi.ts:709 (user_id)",
-        "backend/src/services/integrations/customApi.ts:720 (user_id)"
+        "backend/src/services/integrations/customApi.ts:710 (user_id)",
+        "backend/src/services/integrations/customApi.ts:715 (user_id)",
+        "backend/src/services/integrations/customApi.ts:727 (user_id)",
+        "backend/src/services/integrations/customApi.ts:738 (user_id)"
       ],
       "approvalBoundary": [
         "backend/src/services/integrations/customApi.ts#preparedActionDigest",
@@ -164142,12 +164146,12 @@
       "id": "queue:f1b36d22c651f2f87f87",
       "name": "const { parentPort, workerData } = require('node:worker_threads');\n       try { parentPort.postMessage({ ok: true, value: require(workerData.path).parse(workerData.text, { maxAliasCount: 100, prettyErrors: false }) }); }\n       catch { parentPort.postMessage({ ok: false }); }",
       "definitions": [
-        "backend/src/services/integrations/customApi.ts:381"
+        "backend/src/services/integrations/customApi.ts:397"
       ],
       "factorySymbols": [],
       "producers": [],
       "consumers": [
-        "backend/src/services/integrations/customApi.ts:381"
+        "backend/src/services/integrations/customApi.ts:397"
       ],
       "callers": [],
       "producerStatus": "NO_PRODUCER_FOUND",
@@ -181397,7 +181401,7 @@
     {
       "id": "test-suite:69018e8b5c9e3b3d4dc2",
       "sourcePath": "backend/src/services/integrations/customApi.test.ts",
-      "declaredTests": 33,
+      "declaredTests": 34,
       "skipLocations": [],
       "focusLocations": []
     },

@@ -212,13 +212,26 @@ const askingClass = (method: CustomApiMethod, words: string[]): ActionClass => {
   return found.consent === 'asks' || found.consent === 'unsure' ? found.actionClass : 'ADMINISTRATIVE_HIGH_RISK';
 };
 
+/** Spending verbs in a GET's own name, path or summary. Only the operation's own words count, never argument values, so a
+ * search for 'buy shoes' is still a read. PLACE counts only with what is placed (a bet, bid, order or trade). */
+const GET_SPEND = /^(?:BUY|SELL|PURCHASE|CHECKOUT|SWAP|STAKE|UPGRADE)$/;
+const PLACED = /^(?:BET|BID|ORDER|TRADE)$/;
+export function getSpends(words: string[]): boolean {
+  const all = joinTopUp(words);
+  return all.some(word => GET_SPEND.test(word) || GET_SPEND.test(singular(word)))
+    || (all.includes('PLACE') && all.some(word => PLACED.test(word) || PLACED.test(singular(word))));
+}
+
 /** Operations whose real action travels in the arguments: GraphQL, RPC and command endpoints. */
 const RPC_WORDS = /^(?:GRAPHQL|GQL|RPC|JSONRPC|TRPC|SOAP|BATCH|EXECUTE|INVOKE|COMMAND|COMMANDS|ACTION|ACTIONS|OPERATION|OPERATIONS|MUTATION|MUTATIONS)$/;
-const RPC_KEYS = /^(?:query|mutation|operationName|method|action|command|operation|procedure)$/;
+const RPC_KEYS = /^(?:query|mutation|operationName|method|action|command|operation|procedure|do)$/;
 function rpcStyle(op: CustomApiOperation, args: Record<string, unknown>): boolean {
   if ([...wordsOf(op.key), ...callTextWords(op.path)].some(word => RPC_WORDS.test(word))) return true;
   const body = args.requestBody;
-  return isRecord(body) && Object.entries(body).some(([key, value]) => RPC_KEYS.test(key) && typeof value === 'string');
+  if (isRecord(body) && Object.entries(body).some(([key, value]) => RPC_KEYS.test(key) && typeof value === 'string')) return true;
+  // A change whose query or header names its action (?action=trade, ?do=upgrade) is a command too. Not on a GET: there a
+  // parameter named query is an ordinary search.
+  return op.method !== 'GET' && op.parameters.some(param => (param.in === 'query' || param.in === 'header') && RPC_KEYS.test(param.name) && typeof args[param.name] === 'string');
 }
 
 /** The class of one call, from the words of the call itself, when the plan is prepared and again before it runs.
@@ -292,6 +305,9 @@ export function effectiveCustomOperation(op: CustomApiOperation, args: Record<st
     if ((FOREIGN_LETTER.test(`${op.path} ${op.summary}`) || unknownPathWord) && RANK.unsure > RANK[found?.consent ?? op.consent]) {
       found = { consent: 'unsure', actionClass: askingClass(op.method, words) };
     }
+  } else if (getSpends(wordsOf(op.key, op.path, op.summary)) && RANK.unsure > RANK[found?.consent ?? op.consent]) {
+    // A GET named for spending (buyStock, /bets/place) is not a read, whatever its method says. Saved APIs too.
+    found = { consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
   }
   return found && RANK[found.consent] > RANK[op.consent] ? { ...op, ...found } : op;
 }
@@ -462,8 +478,10 @@ function operationsFromSpec(spec: unknown, budget: SchemaBudget = newSchemaBudge
       // A write named or described in another script cannot be read as harmless: it asks every time.
       const foreign = method !== 'GET' && RANK[sorted.consent] < RANK.unsure
         && FOREIGN_LETTER.test(`${operationId} ${path} ${plain(op.summary, 160)} ${plain(op.description, 160)}`);
+      // A GET whose own name, path or summary spends (buy, sell, swap, place a bet) asks every time; GET /orders stays a read.
+      const spendingGet = method === 'GET' && sorted.consent === 'read' && getSpends(wordsOf(operationId, path, summary));
       operations.push({ key, method, path, summary, parameters, ...(body ? { body } : {}),
-        ...(foreign ? { consent: 'unsure' as const, actionClass: 'ADMINISTRATIVE_HIGH_RISK' as const } : sorted) });
+        ...(foreign || spendingGet ? { consent: 'unsure' as const, actionClass: 'ADMINISTRATIVE_HIGH_RISK' as const } : sorted) });
       } catch (error) {
         if (budget.totalNodes >= 0 && (error as { code?: string }).code === 'CUSTOM_API_SPEC_TOO_COMPLEX') { leftOut += 1; continue; }
         throw error;
@@ -914,7 +932,10 @@ export async function customApiCandidates(context: TenantContext, mode: 'read' |
     if (row.revokedAt || (row.authStyle !== 'none' && !row.keyCiphertext)) continue;
     const nameWords = wordsOf(row.name).map(singular);
     const named = nameWords.length > 0 && nameWords.every(word => wanted.has(word));
-    for (const op of row.operations) {
+    for (const saved of row.operations) {
+      // Classed under today's rules, so a GET saved as a read before spending GETs were recognised is offered as an action
+      // that asks, not as a read.
+      const op = effectiveCustomOperation(saved, {});
       if (op.consent === 'money' || (mode === 'read') !== (op.consent === 'read')) continue;
       const words = new Set(wordsOf(op.key, op.path === '*' ? '' : op.path, op.summary).map(singular));
       const score = [...wanted].filter(word => words.has(word)).length + (named ? 3 : 0);
