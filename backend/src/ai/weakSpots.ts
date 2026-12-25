@@ -262,6 +262,26 @@ function terraform(body: string): WeakSpot[] {
   return out;
 }
 
+/**
+ * A search pattern that can take minutes on a short text made for it: a group that repeats, and whose inside is one repeating part with nothing else that must be there
+ * ((\w+)*, ([a-z]+\s?)+). The same text then fits in more ways than can be tried. Said only where a person's values arrive and the pattern must reach an end.
+ */
+export function slowPatterns(body: string): WeakSpot[] {
+  if (!GIVEN.test(body)) return [];
+  const out: WeakSpot[] = [], ATOM = /(\\[wWdDsS.\-]|\[(?:\\.|[^\]\\])+\]|\.|\\?[\w\s@-])([+*?]|\{\d+(?:,\d*)?\})?/y;
+  for (const match of body.matchAll(/(?:[=(,:!&|?;{}[]\s*|\breturn\s+|^\s*)\/((?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+)\/[a-z]*|(?:\bRegExp\(\s*|\bre\.\w+\(\s*r?)(["'`])((?:\\.|(?!\2)[^\\\n])+)\2/gm)) {
+    const pattern = match[1] ?? match[3]!;
+    for (const group of pattern.matchAll(/\((?:\?:|\?<\w+>)?((?:\\.|\[(?:\\.|[^\]\\])*\]|[^()\\[|])+)\)(?:[+*]|\{\d+,\})([\s\S]*)/g)) {
+      const after = group[2]!.replace(/^\)+/, '');
+      if (!after || /^(?:\.\*|\[\\s\\S\]\*)\$?$/.test(after)) continue;
+      const inside = group[1]!; let many = 0, needed = 0; ATOM.lastIndex = 0;
+      while (ATOM.lastIndex < inside.length) { const one = ATOM.exec(inside); if (!one) { needed = 9; break; } if (/^(?:[+*]|\{\d+,\})/.test(one[2] ?? '')) many += 1; else if (!/^[?]|^\{0/.test(one[2] ?? '')) needed += 1; }
+      if (many === 1 && !needed) { out.push({ line: lineAt(body, match.index + match[0].length - 1), key: 'pattern', text: 'uses a search pattern that can take minutes on a short text written for it, so one person could stop the server (a repeated group whose inside repeats too). Repeat only once, or give the parts a fixed separator, and limit the length of the text first' }); break; }
+    }
+  }
+  return out;
+}
+
 /** What is wrong in one file, whatever kind it is. */
 export function weakSpots(name: string, body: string, helpers: readonly Helper[] = [], server: readonly ServerHelper[] = []): WeakSpot[] {
   if (body.length > 400_000) return [];
@@ -272,7 +292,7 @@ export function weakSpots(name: string, body: string, helpers: readonly Helper[]
   if (/\.tf$/i.test(name)) return terraform(body);
   if (!CODE.test(name) || /(?:^|\/)(?:tests?|__tests__)\/|\.(?:test|spec)\.|(?:^|\/)xroga-[\w-]+\.js$/i.test(name)) return [];
   const bare = without(body);
-  return [...followedValues(body, helpers), ...TURNED_OFF.flatMap(([re, key, text]) => { const at = bare.search(re); return at < 0 ? [] : [{ line: lineAt(bare, at), key, text }]; })];
+  return [...followedValues(body, helpers), ...slowPatterns(bare), ...TURNED_OFF.flatMap(([re, key, text]) => { const at = bare.search(re); return at < 0 ? [] : [{ line: lineAt(bare, at), key, text }]; })];
 }
 
 /** The weak places a change brings in; what a repository already had is not this change's doing. */

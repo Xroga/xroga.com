@@ -3,7 +3,7 @@
  * browser makes the solid, shows it and saves it (frontend/src/lib/model3d/shape.js). Sent only with a request about a 3D
  * object, so other answers are no longer and no slower. No extra model call.
  */
-const ABOUT_3D = /\b3[\s-]?d\b|three[\s-]dimensional|\b(?:stl|glb|gltf|3mf|openscad|lithophanes?)\b|\bblender\b[^.\n]{0,80}\b(?:model|mesh|render|scene|animation|character|object|script)|\b(?:model|mesh|render|scene|animat\w+|character|object)\b[^.\n]{0,80}\bblender\b|\bcad\s+(?:model|file|drawing|design|part)|३डी|3डी|थ्री\s?डी|تھری\s?ڈی|ثلاثي(?:ة)?\s+ال[أا]بعاد|سه\s?بعدی|三维|三維|立体模型|立體模型|3次元|3차원|입체|тр[её]хмерн|3[\s-]?д\b|tridimension|dreidimension|üç boyutlu|tiga dimensi/iu;
+const ABOUT_3D = /\b3[\s-]?d\b|three[\s-]dimensional|\b(?:stl|glb|gltf|3mf|openscad|lithophanes?)\b|\bblender\b[^.\n]{0,80}\b(?:model|mesh|render|scene|animation|character|object|script)|\b(?:model|mesh|render|scene|animat\w+|character|object)\b[^.\n]{0,80}\bblender\b|\bcad\s+(?:model|file|drawing|design|part)|३डी|3डी|थ्री\s?डी|تھری\s?ڈی|ثلاثي(?:ة)?\s+ال[أا]بعاد|سه\s?بعدی|三维|三維|立体模型|立體模型|3次元|3차원|입체|тр[её]хмерн|3[\s-]?д\b|tridimension|dreidimension|(?:üç|3) boyutlu|\b3b\b(?=[^.\n]{0,40}(?:model|tasar|çiz|nesne|yazıcı|baskı|yap))|tiga dimensi/iu;
 const MADE = /(?:^|\n)[ \t]*(?:`{3,}|~{3,})[ \t]*model3d\b/;
 
 /** Whether an answer may need to make or change a 3D object. A model made earlier in the chat keeps this open for "make it taller". */

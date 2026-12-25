@@ -2,6 +2,7 @@
  * A model as a picture or a film. Every frame is drawn for its own moment and pressed by the browser's encoder, so a slow
  * device takes longer but never drops one. The MP4 around it is written here; nothing is downloaded.
  */
+import { filmName, piecesOf } from './pieces';
 import type { ShownModel } from './seen';
 import { FRONT, openView, type Camera, type ModelView } from './view';
 
@@ -51,30 +52,49 @@ function stage(model: ShownModel, w: number, h: number): Promise<{ canvas: HTMLC
 
 export async function pictureOf(model: ShownModel, camera: Camera, { width = 2400, height = 1800, background, time = 0, apart = 0, hidden }: { width?: number; height?: number; background?: string; time?: number; apart?: number; hidden?: ReadonlySet<string> }): Promise<Blob> {
   const { canvas, view } = await stage(model, width, height);
+  if (canvas.getContext('webgl2')!.drawingBufferWidth < width) { view.free(); throw new Error('This device cannot draw a picture that large. Choose a smaller size'); }
   try { view.draw(camera, { background, time, apart, hidden }); return await new Promise<Blob>((done, fail) => canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error('The picture could not be saved'))), 'image/png')); } finally { view.free(); }
 }
 
-const CODECS = ['avc1.640033', 'avc1.64002a', 'avc1.4d402a', 'avc1.42e02a'];
-export async function filmFile(model: ShownModel, film: FilmPlan, { width = 1920, height = 1080, fps = 30, hidden, signal, onShare }: { width?: number; height?: number; fps?: number; hidden?: ReadonlySet<string>; signal?: AbortSignal; onShare?: (share: number) => void } = {}): Promise<Blob> {
+const CODECS = ['avc1.640034', 'avc1.640033', 'avc1.64002a', 'avc1.4d402a', 'avc1.42e02a'];
+export async function filmFile(model: ShownModel, film: FilmPlan, { width = 1920, height = 1080, fps = 30, hidden, signal, onShare, plan = '' }: { plan?: string; width?: number; height?: number; fps?: number; hidden?: ReadonlySet<string>; signal?: AbortSignal; onShare?: (share: number) => void } = {}): Promise<Blob> {
   if (typeof VideoEncoder === 'undefined') return recorded(model, film, { width, height, fps, hidden, signal, onShare });
   let config: VideoEncoderConfig | undefined;
   for (const codec of CODECS) { const one: VideoEncoderConfig = { codec, width, height, framerate: fps, bitrate: Math.round(width * height * fps * 0.14), avc: { format: 'avc' } }; if ((await VideoEncoder.isConfigSupported(one).catch(() => undefined))?.supported) { config = one; break; } }
   if (!config) return recorded(model, film, { width, height, fps, hidden, signal, onShare });
-  const { canvas, view } = await stage(model, width, height), sheet = canvasOf(width, height), c = sheet.getContext('2d', { alpha: false })!, frames = Math.max(1, Math.round(film.seconds * fps)), samples: Array<{ data: Uint8Array; key: boolean }> = [];
-  let head: Uint8Array | undefined, tone: VideoColorSpaceInit | undefined, failed: Error | undefined;
-  const encoder = new VideoEncoder({ output: (chunk, meta) => { const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); samples.push({ data, key: chunk.type === 'key' }); tone ??= meta?.decoderConfig?.colorSpace; const d = meta?.decoderConfig?.description; if (d && !head) head = ArrayBuffer.isView(d) ? new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) as ArrayBuffer) : new Uint8Array((d as ArrayBuffer).slice(0)); }, error: (error) => { failed = error; } });
+  const sheet = canvasOf(width, height), c = sheet.getContext('2d', { alpha: false })!, frames = Math.max(1, Math.round(film.seconds * fps)), each = fps * 2, many = Math.ceil(frames / each), kept = await piecesOf(filmName(model, plan, film, width, height, fps, [...(hidden ?? [])].sort(), config.codec));
+  let shown = await stage(model, width, height), lost = 0;
+  const lostNow = () => shown.canvas.getContext('webgl2')?.isContextLost() ?? true;
+  if (shown.canvas.getContext('webgl2')!.drawingBufferWidth < width) { shown.view.free(); throw new Error('This device cannot draw a film that large. Choose a smaller size'); }
+  let samples: Array<{ data: Uint8Array; key: boolean }> = [], head: Uint8Array | undefined, tone: VideoColorSpaceInit | undefined, failed: Error | undefined, known: Uint8Array | undefined;
+  const encoder = new VideoEncoder({ output: (chunk, meta) => { const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); samples.push({ data, key: chunk.type === 'key' }); tone ??= meta?.decoderConfig?.colorSpace; const d = meta?.decoderConfig?.description; if (d && !head) head = ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength).slice() : new Uint8Array(d as ArrayBuffer).slice(); }, error: (error) => { failed = error; } });
   try {
     encoder.configure(config);
-    for (let i = 0; i < frames; i += 1) {
-      signal?.throwIfAborted(); if (failed) throw failed;
-      const time = i / fps, moment = momentOf(film, time); view.draw(moment.camera, { time, apart: moment.apart, background: film.background, hidden }); c.drawImage(canvas, 0, 0); writeWords(c, moment, width, height, film.background);
-      const frame = new VideoFrame(sheet, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) }); encoder.encode(frame, { keyFrame: i % (fps * 2) === 0 }); frame.close(); onShare?.(i / frames);
-      // The encoder is waited for only when it is behind, and the page gets its turn.
-      while (encoder.encodeQueueSize > 8 && !failed) await new Promise((next) => setTimeout(next, 2)); if (i % 6 === 5) await new Promise((next) => setTimeout(next));
+    for (let piece = 0; piece < many; piece += 1) {
+      const before = await kept.read(piece);
+      if (before) { known ??= before.head; onShare?.(Math.min(1, ((piece + 1) * each) / frames)); signal?.throwIfAborted(); continue; }
+      samples = [];
+      for (let i = piece * each; i < Math.min(frames, (piece + 1) * each); i += 1) {
+        signal?.throwIfAborted(); if (failed) throw failed;
+        const time = i / fps, moment = momentOf(film, time); shown.view.draw(moment.camera, { time, apart: moment.apart, background: film.background, hidden }); c.drawImage(shown.canvas, 0, 0); writeWords(c, moment, width, height, film.background);
+        const frame = new VideoFrame(sheet, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) }); encoder.encode(frame, { keyFrame: i % each === 0 }); frame.close(); onShare?.(i / frames);
+        // The encoder is waited for only when it is behind, and the page gets its turn. Large frames are heavy, so fewer of them wait.
+        while (encoder.encodeQueueSize > (width * height > 4e6 ? 2 : 8) && !failed) await new Promise((next) => setTimeout(next, 2)); if (i % 6 === 5) await new Promise((next) => setTimeout(next));
+      }
+      await encoder.flush(); if (failed) throw failed;
+      // The graphics chip was taken away (memory, a sleeping phone): only this piece is drawn again.
+      if (lostNow()) { if ((lost += 1) > 5) throw new Error('This device keeps stopping its 3D graphics. What is ready is kept: close other tabs and press Video again'); shown.view.free(); await new Promise((next) => setTimeout(next, 500 * lost)); shown = await stage(model, width, height); piece -= 1; continue; }
+      if (!head || !samples.length) throw new Error('The film could not be written');
+      // Pieces of another encoder do not fit together with these: begin again with this one.
+      if (known && (known.length !== head.length || known.some((v, k) => v !== head![k]))) { await kept.clear(); known = undefined; return await filmFile(model, film, { plan, width, height, fps, hidden, signal, onShare }); }
+      known ??= head;
+      const bytes = new Uint8Array(samples.reduce((sum, one) => sum + one.data.length, 0)); let at = 0; for (const one of samples) { bytes.set(one.data, at); at += one.data.length; }
+      await kept.keep(piece, { data: bytes.buffer as ArrayBuffer, sizes: samples.map((one) => one.data.length), keys: samples.map((one) => one.key), head, tone, at: Date.now() });
     }
-    await encoder.flush(); if (failed) throw failed; if (!head || !samples.length) throw new Error('The film could not be written');
-    return new Blob([mp4(samples, head, width, height, fps, tone) as BlobPart], { type: 'video/mp4' });
-  } finally { if (encoder.state !== 'closed') encoder.close(); view.free(); }
+    const all = []; for (let piece = 0; piece < many; piece += 1) { const one = await kept.read(piece); if (!one) throw new Error('A piece of the film is missing. Press Video again'); all.push({ ...one, data: new Blob([one.data]) }); }
+    const file = new Blob([mp4Head(all.flatMap((one) => one.sizes.map((size, k) => ({ size, key: one.keys[k]! }))), all[0]!.head, width, height, fps, all[0]!.tone) as BlobPart, ...all.map((one) => one.data)], { type: 'video/mp4' });
+    await kept.clear(); return file;
+  } finally { if (encoder.state !== 'closed') encoder.close(); shown.view.free(); }
 }
 
 /** For browsers without that encoder: the film is played once and recorded, in the form the browser can write. */
@@ -91,16 +111,20 @@ async function recorded(model: ShownModel, film: FilmPlan, { width, height, fps,
   } finally { view.free(); }
 }
 
-/** One video track as an MP4 that starts playing before it is fully loaded. */
-export function mp4(samples: ReadonlyArray<{ data: Uint8Array; key: boolean }>, head: Uint8Array, w: number, h: number, fps: number, tone?: VideoColorSpaceInit): Uint8Array {
+/** One video track as an MP4 that starts playing before it is fully loaded: everything that stands before the pictures themselves. */
+export function mp4Head(samples: ReadonlyArray<{ size: number; key: boolean }>, head: Uint8Array, w: number, h: number, fps: number, tone?: VideoColorSpaceInit): Uint8Array {
   // The colours as the encoder really wrote them; players shift dark tones when this is wrong.
   const kind = (names: Record<string, number>, name?: string | null) => names[name ?? ''] ?? 1, colours = [kind({ bt709: 1, bt470bg: 5, smpte170m: 6 }, tone?.primaries), kind({ bt709: 1, smpte170m: 6, 'iec61966-2-1': 13 }, tone?.transfer), kind({ bt709: 1, bt470bg: 5, smpte170m: 6 }, tone?.matrix)];
   const u = (...v: number[]) => { const out = new Uint8Array(v.length * 4), d = new DataView(out.buffer); v.forEach((n, i) => d.setUint32(i * 4, n)); return out; }, s = (...v: number[]) => { const out = new Uint8Array(v.length * 2), d = new DataView(out.buffer); v.forEach((n, i) => d.setUint16(i * 2, n)); return out; }, t = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0));
   const join = (list: Uint8Array[]) => { const out = new Uint8Array(list.reduce((sum, b) => sum + b.length, 0)); let at = 0; for (const b of list) { out.set(b, at); at += b.length; } return out; }, box = (name: string, ...inside: Uint8Array[]) => { const body = join(inside); return join([u(body.length + 8), t(name), body]); };
-  const scale = fps * 512, long = samples.length * 512, films = Math.round((samples.length * 1000) / fps), matrix = u(0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000), size = samples.reduce((sum, one) => sum + one.data.length, 0), keys = samples.flatMap((one, i) => (one.key ? [i + 1] : []));
+  const scale = fps * 512, long = samples.length * 512, films = Math.round((samples.length * 1000) / fps), matrix = u(0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000), size = samples.reduce((sum, one) => sum + one.size, 0), keys = samples.flatMap((one, i) => (one.key ? [i + 1] : []));
   const top = box('ftyp', t('isom'), u(0x200), t('isomiso2avc1mp41'));
   const moov = (from: number) => box('moov', box('mvhd', u(0, 0, 0, 1000, films, 0x10000, 0x01000000, 0, 0), matrix, u(0, 0, 0, 0, 0, 0, 2)), box('trak', box('tkhd', u(3, 0, 0, 1, 0, films, 0, 0, 0, 0), matrix, u(w * 65536, h * 65536)), box('mdia', box('mdhd', u(0, 0, 0, scale, long), s(0x55c4, 0)), box('hdlr', u(0, 0), t('vide'), u(0, 0, 0), t('Xroga\0')), box('minf', box('vmhd', u(1, 0, 0)), box('dinf', box('dref', u(0, 1), box('url ', u(1)))),
-    box('stbl', box('stsd', u(0, 1), box('avc1', u(0), s(0, 1), u(0, 0, 0, 0), s(w, h), u(0x480000, 0x480000, 0), s(1), new Uint8Array(32), s(24, 0xffff), box('avcC', head), box('colr', t('nclx'), s(...colours), Uint8Array.of(tone?.fullRange ? 128 : 0)))), box('stts', u(0, 1, samples.length, 512)), box('stss', u(0, keys.length, ...keys)), box('stsc', u(0, 1, 1, samples.length, 1)), box('stsz', u(0, 0, samples.length, ...samples.map((one) => one.data.length))), box('stco', u(0, 1, from)))))));
+    box('stbl', box('stsd', u(0, 1), box('avc1', u(0), s(0, 1), u(0, 0, 0, 0), s(w, h), u(0x480000, 0x480000, 0), s(1), new Uint8Array(32), s(24, 0xffff), box('avcC', head), box('colr', t('nclx'), s(...colours), Uint8Array.of(tone?.fullRange ? 128 : 0)))), box('stts', u(0, 1, samples.length, 512)), box('stss', u(0, keys.length, ...keys)), box('stsc', u(0, 1, 1, samples.length, 1)), box('stsz', u(0, 0, samples.length, ...samples.map((one) => one.size))), box('stco', u(0, 1, from)))))));
   const at = top.length + moov(0).length + 8;
-  return join([top, moov(at), u(size + 8), t('mdat'), ...samples.map((one) => one.data)]);
+  if (at + size > 4e9) throw new Error('The film is too large for one file. Make it shorter or choose a smaller size');
+  return join([top, moov(at), u(size + 8), t('mdat')]);
+}
+export function mp4(samples: ReadonlyArray<{ data: Uint8Array; key: boolean }>, head: Uint8Array, w: number, h: number, fps: number, tone?: VideoColorSpaceInit): Uint8Array {
+  const start = mp4Head(samples.map((one) => ({ size: one.data.length, key: one.key })), head, w, h, fps, tone), out = new Uint8Array(start.length + samples.reduce((sum, one) => sum + one.data.length, 0)); out.set(start); let at = start.length; for (const one of samples) { out.set(one.data, at); at += one.data.length; } return out;
 }

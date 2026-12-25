@@ -9,7 +9,7 @@
   ],
   "state": "IN_PROGRESS",
   "risk": "high",
-  "scope": "Workspace Batch 6 (sources 102-121): read (GLB, STL, OBJ, PLY, 3MF, FBX, Collada), unpack, measure, lighten and check attached 3D models and carry them into apps; 3D, motion, experiment and AI-feature libraries for generated apps; one server list of secret keys, also disguised ones; hiding keys from the model during a build; known problems, licences and nested packages; weak spots in generated code in nine languages and in settings; the same checks with one safe repair in server builds; personal data covered in tables that ship in apps; and deeper builder guidance; closed 3D objects, films and test results made inside a chat answer by the same engine Builder apps and a command line tool use.",
+  "scope": "Workspace Batch 6 (sources 102-121): read (GLB, STL, OBJ, PLY, 3MF, FBX, Collada), unpack, measure, lighten and check attached 3D models and carry them into apps; 3D, motion, experiment and AI-feature libraries for generated apps; one server list of secret keys, also disguised ones; hiding keys from the model during a build; known problems, licences and nested packages; weak spots in generated code in nine languages and in settings; the same checks with one safe repair in server builds; personal data covered in tables that ship in apps; and deeper builder guidance; closed 3D objects, films and test results made inside a chat answer by the same engine Builder apps and a command line tool use; game parts for generated apps (bodies, controls, sound, saving, levels, playing together, landscape, weather); guided tours and tap maps; slow search patterns in server code; films up to 4K written in kept pieces.",
   "changedFiles": [
     "backend/src/ai/answerSkills.test.ts",
     "backend/src/ai/buildInspection.test.ts",
@@ -36,6 +36,7 @@
     "backend/src/ai/universal/productTruth.ts",
     "backend/src/ai/universal/semanticRequestPlanner.ts",
     "backend/src/ai/weakSpots.ts",
+    "backend/src/ai/weakSpotsPattern.test.ts",
     "backend/src/ai/weakSpotsServer.test.ts",
     "backend/src/ai/weakSpotsServer.ts",
     "backend/src/ai/weakSpotsText.ts",
@@ -70,6 +71,7 @@
     "frontend/src/lib/browserBuilder/helpers3d.ts",
     "frontend/src/lib/browserBuilder/helpersAi.test.ts",
     "frontend/src/lib/browserBuilder/helpersAi.ts",
+    "frontend/src/lib/browserBuilder/helpersGame.ts",
     "frontend/src/lib/browserBuilder/helpersMotion.test.ts",
     "frontend/src/lib/browserBuilder/helpersMotion.ts",
     "frontend/src/lib/browserBuilder/helpersProduct.test.ts",
@@ -86,6 +88,10 @@
     "frontend/src/lib/chatUploads.ts",
     "frontend/src/lib/codeNotes.ts",
     "frontend/src/lib/experiment.ts",
+    "frontend/src/lib/game/physics.js",
+    "frontend/src/lib/game/scenery.d.ts",
+    "frontend/src/lib/game/scenery.js",
+    "frontend/src/lib/game/scenery.test.ts",
     "frontend/src/lib/model3d/aside.ts",
     "frontend/src/lib/model3d/attached.ts",
     "frontend/src/lib/model3d/balls.fixture.ts",
@@ -103,6 +109,8 @@
     "frontend/src/lib/model3d/model3d.test.ts",
     "frontend/src/lib/model3d/modelFile.ts",
     "frontend/src/lib/model3d/modelModule.ts",
+    "frontend/src/lib/model3d/pieces.test.ts",
+    "frontend/src/lib/model3d/pieces.ts",
     "frontend/src/lib/model3d/readWorker.ts",
     "frontend/src/lib/model3d/seen.ts",
     "frontend/src/lib/model3d/shape.d.ts",
@@ -241,6 +249,24 @@
       "scope": "A finding gets one repair; a repair that breaks a passing change, edits its tests or fails is undone and the problem is told.",
       "negative": true,
       "reference": "backend/src/ai/buildInspection.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/game/physics.test.ts frontend/src/lib/game/play.test.ts frontend/src/lib/game/scenery.test.ts",
+      "scope": "Bodies rest, stack and stay outside each other; saves survive a damaged copy; landscape and plants repeat from their seed.",
+      "negative": true,
+      "reference": "frontend/src/lib/game/physics.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/weakSpotsPattern.test.ts",
+      "scope": "Patterns that can hang a server are told; ordinary ones and files that take no input are left alone.",
+      "negative": true,
+      "reference": "backend/src/ai/weakSpotsPattern.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/model3d/pieces.test.ts",
+      "scope": "Kept film pieces: same name for the same film, no storage, too large a file refused.",
+      "negative": true,
+      "reference": "frontend/src/lib/model3d/pieces.test.ts"
     }
   ],
   "rollout": "The API and the website in either order. Owner approval is required before any push, merge or deploy.",

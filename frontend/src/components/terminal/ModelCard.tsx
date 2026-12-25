@@ -9,6 +9,9 @@ import { filmFile, filmOf, momentOf, pictureOf } from '@/lib/model3d/film';
 import { FRONT, openView, type Camera, type ModelView } from '@/lib/model3d/view';
 import styles from './modelCard.module.css';
 
+type Size = 'hd' | '4k' | '8k';
+const PICTURES: Record<Size, { width: number; height: number }> = { hd: { width: 2400, height: 1800 }, '4k': { width: 3840, height: 2880 }, '8k': { width: 7680, height: 5760 } };
+const FILMS: Record<Size, [number, number]> = { hd: [1920, 1080], '4k': [3840, 2160], '8k': [3840, 2160] };
 const long = (mm: number) => (mm >= 1000 ? `${+(mm / 1000).toFixed(2)} m` : mm >= 100 ? `${+(mm / 10).toFixed(1)} cm` : `${+mm.toFixed(1)} mm`);
 const safe = (name: string) => name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0, 60) || 'model';
 
@@ -44,7 +47,7 @@ function Model({ model, plan }: { model: ShownModel; plan: Record<string, unknow
   const frame = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), view = useRef<ModelView>(), camera = useRef<Camera>({ ...FRONT }), clock = useRef(0);
   const hasFilm = Boolean(plan.film), film = useMemo(() => filmOf(plan, lengthOf(model)), [model, plan]), lasts = hasFilm ? film.seconds : lengthOf(model);
   const [playing, setPlaying] = useState(false), [apart, setApart] = useState(false), [hidden, setHidden] = useState<ReadonlySet<string>>(new Set()), [marked, setMarked] = useState<string>();
-  const [busy, setBusy] = useState(''), [note, setNote] = useState(''), [blocked, setBlocked] = useState(false), work = useRef<AbortController>();
+  const [size, setSize] = useState<Size>('hd'), [busy, setBusy] = useState(''), [note, setNote] = useState(''), [blocked, setBlocked] = useState(false), work = useRef<AbortController>();
   // While the film plays the camera is the film's; at rest it is the person's.
   const scene = useRef({ playing, apart, hidden, marked }); scene.current = { playing, apart, hidden, marked };
   const shift = useRef(0), pending = useRef(0);
@@ -120,7 +123,7 @@ function Model({ model, plan }: { model: ShownModel; plan: Record<string, unknow
     if (work.current === own) { work.current = undefined; setBusy(''); }
   };
   const written = (make: (from: ShownModel) => Uint8Array, end: string, type: string) => () => void run(`Writing the ${end.toUpperCase()} file`, async () => [new Blob([make({ ...model, parts: model.parts.filter((part) => !hidden.has(part.id)) }) as BlobPart], { type }), `${name}.${end}`]);
-  const filmed = (width: number, height: number) => () => void run('Drawing the film', async (signal) => { const blob = await filmFile(model, film, { width, height, hidden, signal, onShare: (share) => setBusy(`Drawing the film, ${Math.round(share * 100)}%`) }); return [blob, `${name}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`]; });
+  const filmed = (width: number, height: number) => () => void run('Drawing the film', async (signal) => { const blob = await filmFile(model, film, { plan: code, width, height, hidden, signal, onShare: (share) => setBusy(`Drawing the film, ${Math.round(share * 100)}%`) }); return [blob, `${name}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`]; });
   const textured = model.parts.some((part) => part.picture), solid = model.volume > 0;
   const files: Array<[label: string, hint: string, act: () => void]> = [
     ...(textured ? [] : [['GLB', 'Blender, games, websites, AR', written(toGlbFile, 'glb', 'model/gltf-binary')] as [string, string, () => void]]),
@@ -146,9 +149,10 @@ function Model({ model, plan }: { model: ShownModel; plan: Record<string, unknow
     </figcaption>
     <div className={styles.files}>
       {files.map(([label, hint, act]) => <button key={label} type="button" disabled={Boolean(busy)} onClick={act} title={hint}><Download aria-hidden="true" /> {label}</button>)}
-      <button type="button" disabled={Boolean(busy)} onClick={() => void run('Drawing the picture', async () => [await pictureOf(model, camera.current, { background: film.background, time: clock.current, apart: shift.current, hidden }), `${name}.png`])} title="This view, 2400 × 1800"><CameraIcon aria-hidden="true" /> Picture</button>
-      <button type="button" disabled={Boolean(busy)} onClick={filmed(1920, 1080)} title={`${hasFilm ? 'The film' : 'A turn around the model'}, ${Math.round(film.seconds)} seconds, 1920 × 1080`}><Clapperboard aria-hidden="true" /> Video</button>
-      <button type="button" disabled={Boolean(busy)} onClick={filmed(1080, 1920)} title="The same, upright for phones, 1080 × 1920"><Clapperboard aria-hidden="true" /> Upright video</button>
+      <button type="button" disabled={Boolean(busy)} onClick={() => void run('Drawing the picture', async () => [await pictureOf(model, camera.current, { ...PICTURES[size], background: film.background, time: clock.current, apart: shift.current, hidden }), `${name}.png`])} title={`This view, ${PICTURES[size].width} × ${PICTURES[size].height}`}><CameraIcon aria-hidden="true" /> Picture</button>
+      <button type="button" disabled={Boolean(busy)} onClick={filmed(FILMS[size][0], FILMS[size][1])} title={`${hasFilm ? 'The film' : 'A turn around the model'}, ${Math.round(film.seconds)} seconds, ${FILMS[size].join(' × ')}`}><Clapperboard aria-hidden="true" /> Video</button>
+      <button type="button" disabled={Boolean(busy)} onClick={filmed(FILMS[size][1], FILMS[size][0])} title={`The same, upright for phones, ${FILMS[size][1]} × ${FILMS[size][0]}`}><Clapperboard aria-hidden="true" /> Upright video</button>
+      <select aria-label="Size of pictures and videos" value={size} disabled={Boolean(busy)} onChange={(event) => setSize(event.target.value as Size)}><option value="hd">Full HD</option><option value="4k">4K</option><option value="8k">8K picture, 4K video</option></select>
     </div>
     <p className={styles.status} role="status">{busy ? <>{busy} <button type="button" onClick={() => { work.current?.abort(); setBusy(''); }}>Stop</button></> : note}</p>
     {model.parts.length > 1 ? <details><summary>Parts</summary><ul className={styles.parts}>{model.parts.map((part) => <li key={part.id}>

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { shapeGuidance, wantsShape } from './shapeSkill.js';
 
 test('requests for a 3D object get the instructions, in many languages', () => {
-  for (const ask of ['Make a 3D model of a phone stand', 'I need an STL for my printer', 'एक 3डी मॉडल बनाओ', 'اصنع لي مجسم ثلاثي الأبعاد', '做一个三维模型', 'Сделай 3D модель', 'Erstelle ein dreidimensionales Haus', 'make a chair model in Blender', 'a CAD drawing of a bracket']) assert.ok(wantsShape(ask), ask);
+  for (const ask of ['Make a 3D model of a phone stand', 'I need an STL for my printer', 'एक 3डी मॉडल बनाओ', 'اصنع لي مجسم ثلاثي الأبعاد', '做一个三维模型', 'Сделай 3D модель', 'Erstelle ein dreidimensionales Haus', 'make a chair model in Blender', 'a CAD drawing of a bracket', 'Bana bir 3B vazo modeli yap', '3 boyutlu bir ev tasarla']) assert.ok(wantsShape(ask), ask);
 });
 test('other requests stay as short as they were', () => {
   for (const ask of ['Hello', 'Write a poem about the sea', 'What is the best blender for smoothies?', 'Explain this contract', 'Compare 3 drinks', 'translate this into French']) assert.equal(shapeGuidance(ask), '', ask);

@@ -254,4 +254,4 @@ function openWorld(options = {}) {
   return world;
 }
 
-export { openWorld, turned };
+export { add3, cross3, dot3, openWorld, sub3, turned, unit3 };
