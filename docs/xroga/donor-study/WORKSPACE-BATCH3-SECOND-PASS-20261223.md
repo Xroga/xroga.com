@@ -434,3 +434,16 @@ Built:
 - Search: over 12 live answers the search step took 5.6 s (median) while the provider took 1.0 s. The result pages are now read while the private copy is stored, and once for both text and photos. The rule that unstored results never reach the model is unchanged.
 
 Open: the signed-in joint test of the released version, and a new speed measurement after release.
+
+## Eleventh pass, 2026-12-26: faults seen in the owner's recording
+
+| Seen | Cause | Change |
+|---|---|---|
+| "This builder step is not valid" | Files of the chat's other builds were sent to a schema that refused unknown fields, so every second build failed | They stay in the browser; unknown fields are dropped, never read, and a refusal names the field |
+| A dragon request showed the zoo film | The build mark stood bare in the history and the model copied it as its answer | Builds are told to the model in words; a copied mark counts as work to do, not as an answer |
+| "This answer stopped when you left the chat" | The note was written into the chat as the answer, which also kept the real one out | An answer cut off before any work is asked again by itself, twice at most and never in two tabs |
+| Messages gone, preview gone | Every tab wrote its own whole copy of the chat and of the saved builds | What a tab changed is put into what is saved; other tabs are told |
+| Every build looked alike | The Builder's standing text set one palette rule, layout, file set and motion, and gave web page rules to games | The request decides; games, films and 3D models have guidance of their own, with real pictures (Openverse) and free 3D assets (Poly Haven) |
+
+Not covered: builds are kept in the browser that made them, so another device still shows the note and not the files.
+Commons video search could not be checked from this network, so no free footage source is named to the Builder.
