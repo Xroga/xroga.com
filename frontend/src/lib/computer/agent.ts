@@ -173,6 +173,8 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'selfcheck') return 'Check what this computer can do';
   if (name === 'browser') return `Hand to the browser: ${String(args.task ?? '').slice(0, 400)}${typeof args.url === 'string' ? ` (${args.url.slice(0, 200)})` : ''}`;
   if (name === 'skill') return `Look up a published method${args.find ? `: ${String(args.find)}` : ''}`;
+  if (name === 'media') { const files = Object.values(args.files && typeof args.files === 'object' ? args.files : {}).map(String).join(', '), jobs = Array.isArray(args.jobs) ? args.jobs.length : 0; return jobs ? `Make ${jobs === 1 ? 'a new file' : `${jobs} new files`}${files ? ` from ${files}` : ''}` : `Look at ${files || 'a video'}`; }
+  if (name === 'model') return `${args.name || args.keep ? 'Make a new GLB from' : 'Measure the 3D model'} ${path}`;
   if (name === 'pdf') return `Make new files from ${Object.values(args.files && typeof args.files === 'object' ? args.files : {}).map(String).join(', ') || 'a PDF'}`;
   if (name === 'github') return `Prepare ${String(args.from ?? 'the project')} for your GitHub`;
   if (name === 'app') return `Use your apps: ${String(args.task ?? '').slice(0, 400)}`;

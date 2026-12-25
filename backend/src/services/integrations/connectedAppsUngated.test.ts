@@ -4,7 +4,7 @@ import { createTenantContext } from '../../security/tenantContext.js';
 import { readBusinessData } from './businessRead.js';
 import { prepareBusinessAction } from './businessAction.js';
 import { splitExplicitBusinessWorkflow } from './businessWorkflow.js';
-import { readBuilderStep, MAX_BUILDER_APP_READS } from '../../ai/browserBuilderStep.js';
+import { readBuilderStep, LOOKUP_ROOM } from '../../ai/browserBuilderStep.js';
 import { CapabilityRegistry } from '../../ai/universal/capabilityRegistry.js';
 import { businessReadCapability } from '../../capabilities/modules/businessRead.js';
 import { businessActionCapability } from '../../capabilities/modules/businessAction.js';
@@ -46,7 +46,7 @@ test('a builder lookup can ask several connected apps at once', () => {
   const reply = readBuilderStep('write', '```need\n' + lines.join('\n') + '\n```');
   assert.ok(reply && 'need' in reply);
   assert.equal((reply as { need: { app?: string[] } }).need.app?.length, 3);
-  assert.ok(MAX_BUILDER_APP_READS >= 3);
+  assert.ok(LOOKUP_ROOM.app >= 3);
 });
 
 test('connected-app capabilities are always shown to the planner, whatever words the request uses', () => {

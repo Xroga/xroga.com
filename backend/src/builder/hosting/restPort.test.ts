@@ -85,6 +85,20 @@ describe('Vercel REST adapter', () => {
     await assert.rejects(createRestVercelPort(odd.transport).getDeployment(TOKEN, PERSONAL, 'dpl_abc1234567'), VercelPortError);
   });
 
+  it('finds only the newest usable preview of one operation, even when the provider ignores the filter', async () => {
+    const mark = { xrogaOperation: 'operation-1' };
+    const row = (uid: string, over: Record<string, unknown> = {}) => ({ uid, url: `${uid}.vercel.app`, state: 'BUILDING', target: null, created: 1, projectId: 'prj_abc1234567', meta: mark, ...over });
+    let rows: unknown[] = [row('dpl_other', { meta: { xrogaOperation: 'operation-2' }, created: 9 }), row('dpl_failed', { state: 'ERROR', created: 8 }), row('dpl_live', { target: 'production', created: 7 }), row('dpl_old'), row('dpl_mine', { created: 5 })];
+    const { transport, requests } = api(() => ({ status: 200, body: { deployments: rows } }));
+    const port = createRestVercelPort(transport);
+    assert.equal((await port.findPreviewDeployment(TOKEN, TEAM, 'prj_abc1234567', 'operation-1'))?.id, 'dpl_mine');
+    assert.equal(requests[0].path, '/v6/deployments?teamId=team_abcdefgh1234&projectId=prj_abc1234567&meta-xrogaOperation=operation-1');
+    rows = [];
+    assert.equal(await port.findPreviewDeployment(TOKEN, TEAM, 'prj_abc1234567', 'operation-1'), null);
+    // An answer that cannot be read is not "there is none".
+    await assert.rejects(createRestVercelPort(api(() => ({ status: 200, body: {} })).transport).findPreviewDeployment(TOKEN, TEAM, 'prj_abc1234567', 'operation-1'), VercelPortError);
+  });
+
   it('returns a bounded build-log tail for failures', async () => {
     const { transport } = api(() => ({ status: 200, body: Array.from({ length: 60 }, (_, i) => ({ text: `line ${i}` })) }));
     const tail = await createRestVercelPort(transport).buildLogTail(TOKEN, PERSONAL, 'dpl_abc1234567');

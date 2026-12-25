@@ -5,8 +5,24 @@
  *  xroga-data  reads paged APIs and CSV, checks rows and merges updates (the ideas of Airbyte's loaders and dbt's tests)
  *  xroga-sql   analytical SQL over files and rows in the browser (DuckDB, MIT)
  *  xroga-rest  a ready API over named database tables (the idea of Hasura's instant APIs)
+ *  xroga-flow  work in steps that survives a restart, asks a person and never pays twice (flowHelper.ts)
+ *  xroga-media pictures, sound and video made in steps, again only where something changed (mediaHelper.ts)
+ *  xroga-documents  joins, changes, fills, signs, blacks out and reads PDFs (paperHelper.ts, from papers/engine.js)
+ *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
+ *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
+ *  xroga-product  fair experiments, switches, error groups and survey scores
+ *  xroga-ai    tests, attacks, spending limits, caching and fallback for AI features
  */
+import { SEARCH, SEARCH_NAMES } from './searchHelper';
+import { FLOW, FLOW_NAMES } from './flowHelper';
+import { FLOW_PLANS, FLOW_PLAN_NAMES } from './flowPlans';
 import type { BuildFiles } from './loop';
+import { MEDIA, MEDIA_NAMES } from './mediaHelper';
+import { PAPERS, PAPER_NAMES, PAPER_NEEDS } from './paperHelper';
+import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
+import { XROGA_3D, XROGA_MOTION } from './helpers3d';
+import { XROGA_AI } from './helpersAi';
+import { XROGA_PRODUCT } from './helpersProduct';
 
 const DATA = `
 async function fetchAll(url, options) {
@@ -710,7 +726,7 @@ function createStore(initial) {
 }
 `;
 
-const FLOW = `
+const APPROVALS = `
 /**
  * Sign-off for a record (a leave request, an order, an expense). State lives on the request, never on the record it is about.
  *   draft -submit-> running; running -approve-> approved, -reject-> rejected, -return-> returned, -withdraw-> withdrawn;
@@ -999,12 +1015,26 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-rest': { body: CORE + REST, names: ['restApi'], global: 'xrogaRest' },
   'xroga-graphql': { body: CORE + GRAPHQL, names: ['graphqlApi'], global: 'xrogaGraphql', needs: { graphql: ['{ buildSchema, graphql }', '^16'] } },
   'xroga-keys': { body: KEYS, names: ['keyProxy', 'proxyRequest'], global: 'xrogaKeys' },
+  'xroga-3d': XROGA_3D,
+  'xroga-motion': XROGA_MOTION,
+  'xroga-product': XROGA_PRODUCT,
+  'xroga-ai': XROGA_AI,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
   'xroga-store': { body: STORE, names: ['createStore'], global: 'xrogaStore' },
-  'xroga-flow': { body: FLOW, names: ['approvalMove', 'approvalMovesFrom', 'reviewStep', 'beforeScheduledRun', 'matches'], global: 'xrogaFlow' },
   'xroga-safe': { body: SAFE, names: ['safeFetch', 'checkAddress', 'privateAddress', 'redact', 'stripSecrets', 'needsReconnect'], global: 'xrogaSafe' },
   'xroga-files': { body: FILES, names: ['sharedList', 'checkManifest'], global: 'xrogaFiles' },
+  'xroga-flow': { body: APPROVALS + FLOW + FLOW_PLANS, names: ['approvalMove', 'approvalMovesFrom', 'reviewStep', 'beforeScheduledRun', 'matches', ...FLOW_NAMES, ...FLOW_PLAN_NAMES], global: 'xrogaFlow' },
+  'xroga-documents': { body: PAPERS, names: PAPER_NAMES, global: 'xrogaDocuments', needs: PAPER_NEEDS },
+  'xroga-shop': { body: SHOP, names: SHOP_NAMES, global: 'xrogaShop' },
+  'xroga-shop3d': { body: SHOP3D, names: SHOP3D_NAMES, global: 'xrogaShop3d' },
+  'xroga-search': { body: SEARCH, names: SEARCH_NAMES, global: 'xrogaSearch' },
+  'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
 };
+
+/** Every library by name, longest first, so a new one is found without being listed a second time. */
+const NAMED = Object.keys(HELPERS).sort((a, b) => b.length - a.length).join('|');
+const LOADED = new RegExp(`<script\\b[^>]*\\ssrc\\s*=\\s*["']([^"']*?(${NAMED})\\.js)["']`, 'gi');
+const IMPORTED = new RegExp(`(?:\\bfrom\\s+|\\bimport\\s*\\(\\s*|\\brequire\\(\\s*)["']((?:\\.{1,2}/|@/)[^"']*?(${NAMED}))(?:\\.js)?["']`, 'g');
 
 /** The manifest with what a helper imports, so the downloaded app installs it. */
 function withDependencies(text: string, needs: Record<string, readonly [string, string]>): string {
@@ -1022,20 +1052,21 @@ export function withHelpers(files: BuildFiles): BuildFiles {
   let out = files;
   for (const [from, body] of Object.entries(files)) {
     if (!/\.(?:[cm]?[jt]sx?|html?)$/i.test(from)) continue;
-    const page = /\.html?$/i.test(from);
-    const asked = page ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|store|flow|safe|files))\.js)["']/gi)
-      : body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models|store|flow|safe|files)))(?:\.js)?["']/g);
+    const html = /\.html?$/i.test(from);
+    // A page can load a library with src, or import it in a module script written into the page.
+    const asked = [...(html ? body.matchAll(LOADED) : []), ...body.matchAll(IMPORTED)];
     for (const match of asked) {
+      const page = html && match[0].startsWith('<');
       const spec = match[1]!, helper = HELPERS[match[2]!.toLowerCase()]!;
       const parts = spec.startsWith('@/') ? ['src'] : spec.startsWith('/') ? [] : from.split('/').slice(0, -1);
       for (const step of spec.replace(/^@\/|^\//, '').split('/')) { if (step === '..') parts.pop(); else if (step !== '.') parts.push(step); }
       const path = parts.join('/').replace(/\.js$/, '') + '.js';
       if (out[path] !== undefined) continue;
-      if (page && helper.needs) continue;
+      if (html && helper.needs) continue;
       const names = helper.names.join(', ');
-      const commonJs = !page && /\brequire\(\s*["']/.test(body) && !/^\s*import\s/m.test(body);
+      const commonJs = !html && /\brequire\(\s*["']/.test(body) && !/^\s*import\s/m.test(body);
       const tail = page ? `window.${helper.global} = { ${names} };\n` : commonJs ? `module.exports = { ${names} };\n` : `export { ${names} };\n`;
-      const uses = Object.entries(helper.needs ?? {}).map(([name, [wanted]]) => (commonJs ? `const ${wanted} = require('${name}');\n` : `import ${wanted} from '${name}';\n`)).join('');
+      const uses = Object.entries(helper.needs ?? {}).map(([name, [wanted]]) => (commonJs ? `const ${wanted.replace('* as ', '')} = require('${name}');\n` : `import ${wanted} from '${name}';\n`)).join('');
       out = { ...out, [path]: HEADER + uses + helper.body + tail };
       if (helper.needs && out['package.json'] !== undefined) out = { ...out, 'package.json': withDependencies(out['package.json'], helper.needs) };
     }

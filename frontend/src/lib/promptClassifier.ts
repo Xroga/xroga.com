@@ -16,6 +16,12 @@ export function isTrivialPrompt(prompt: string): boolean {
   return false;
 }
 
+/** A greeting or thanks, which needs nothing said before it. "Yes", "no" and "ok" answer something, so they are never cut off from it. */
+export function opensConversation(prompt: string): boolean {
+  const t = prompt.trim();
+  return !t || (t.length <= 24 && (GREETING.test(t) || /^(thanks|thank\s*you|thx|bye|goodbye|see\s*ya)\b[!.,?\s]*$/i.test(t)));
+}
+
 export function isSimpleChat(prompt: string): boolean {
   const t = prompt.trim();
   if (isTrivialPrompt(t)) return true;

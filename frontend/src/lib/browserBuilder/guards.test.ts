@@ -79,3 +79,18 @@ test('an import of a file that is not there is found where the project cannot ru
   assert.deepEqual(found({ 'a.ts': "import './b';" }, {}, '- x\n'.repeat(20_000)), []);
   assert.deepEqual(found({ 'pkg/main.py': 'from .models import User\nfrom ..core.db import connect\nfrom . import helpers', 'core/db/__init__.py': '' }), ['pkg/main.py imports .models, which was never written. Write it, or change the import.']);
 });
+
+test('the guard and the server agree on what a secret is', async () => {
+  const { readFileSync } = await import('node:fs');
+  const samples = JSON.parse(readFileSync(new URL('../../../../backend/src/security/secretSamples.json', import.meta.url), 'utf8')) as Record<'secret' | 'open', Record<string, string[]>>;
+  for (const [name, parts] of Object.entries(samples.secret)) assert.deepEqual(filesWithSecrets({ 'a.js': `const k = \`${parts.join('')}\`;` }), ['a.js'], name);
+  for (const [name, parts] of Object.entries(samples.open)) assert.deepEqual(filesWithSecrets({ 'a.js': `const k = "${parts.join('')}";` }), [], name);
+});
+
+test('a key hidden in pieces, escapes or base64 is still a key in the code', () => {
+  const key = 'sk' + '_live_' + 'aB3dE5fG7hJ9kL1mN3pQ5rS7';
+  for (const body of [`const k = '${key.slice(0, 6)}' + "${key.slice(6)}";`, `const k = '${Array.from(key, (letter) => `\\u00${letter.charCodeAt(0).toString(16)}`).join('')}';`, `const k = atob('${btoa(key)}');`]) {
+    assert.deepEqual(filesWithSecrets({ 'a.js': body }), ['a.js'], body);
+  }
+  assert.deepEqual(filesWithSecrets({ 'a.js': `const a = 'Hello ' + 'there'; const p = 'data:image/png;base64,${'iVBORw0KGgo'.repeat(400)}';` }), []);
+});

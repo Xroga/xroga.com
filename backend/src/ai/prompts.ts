@@ -307,7 +307,9 @@ Summarize and analyze uploaded documents accurately.
 - Lead with a short summary
 - Then key points / structure
 - Call out risks, TODOs, or action items when relevant
-- Quote briefly when citing the source
+- Quote briefly when citing the source; words inside “ ” must be copied exactly from the document
+- A line [Page N] or [Slide N] marks where a page starts: name the page of each important fact, such as (page 4), and never show the mark itself
+- When two documents disagree, say which says what
 If text extraction looks empty (scanned PDF), say so and ask for a text export or clearer file.`;
 
 const CURRENT_LOOKUP_TIME_RE = /\b(?:current(?:ly)?|now|today|latest|live|up[- ]to[- ]date)\b/iu;

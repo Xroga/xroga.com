@@ -188,7 +188,7 @@ test('a mailbox takes the same path as any own API: sealed, owner only, sending 
   setCustomApiReceiptStoreForTests(async (_context, receipt) => { receipts.push(JSON.stringify(receipt)); return undefined; });
   setCustomApiStoreForTests((context: TenantContext) => {
     const mine = () => rows.filter(row => row.userId === context.userId);
-    return { list: async () => mine(), get: async id => mine().find(row => row.id === id), insert: async row => { rows.push(structuredClone(row)); }, revoke: async () => true, saveSignIn: async () => true, reserveCall: async () => true };
+    return { list: async () => mine(), names: async () => mine().map(row => ({ name: row.name, mailbox: row.authStyle === 'mailbox' })), get: async id => mine().find(row => row.id === id), insert: async row => { rows.push(structuredClone(row)); }, revoke: async () => true, saveSignIn: async () => true, reserveCall: async () => true };
   });
   const context = createTenantContext({ userId: '11111111-1111-4111-8111-111111111111', via: 'remote_getuser' }), stranger = createTenantContext({ userId: '22222222-2222-4222-8222-222222222222', via: 'remote_getuser' });
   const connect = (apiKey: string) => registerCustomApi(context, { name: 'Work mail', baseUrl: '', authStyle: 'mailbox', apiKey, signIn: { username: 'me@firm.example' } });

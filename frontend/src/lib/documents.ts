@@ -2,27 +2,35 @@
  * A large document is read on the reader's own computer, so only its words (or, for a scanned PDF,
  * pictures of its pages) travel with the message. The file itself is not uploaded or stored.
  */
+import { EPUB_PART, epubText, odfText, rtfText, wordText } from './officeText';
+import { linesOf, pagesText, type Item, type Line } from './pdfLayout';
+
+export { wordText };
+
 const PAGE_SIDE = 1600;
 
-export type DocumentKind = 'pdf' | 'docx' | 'text';
+export type DocumentKind = 'pdf' | 'docx' | 'epub' | 'odf' | 'rtf' | 'text';
 
 export function documentKind(file: Pick<File, 'type' | 'name'>): DocumentKind | undefined {
   if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return 'pdf';
   if (file.type.includes('wordprocessingml') || /\.docx$/i.test(file.name)) return 'docx';
-  if (file.type.startsWith('text/') || /json|markdown|csv|xml/i.test(file.type) || /\.(txt|md|csv|json|log)$/i.test(file.name)) return 'text';
+  if (/\.epub$/i.test(file.name) || file.type.includes('epub')) return 'epub';
+  if (/\.od[tps]$/i.test(file.name) || file.type.includes('opendocument')) return 'odf';
+  if (/\.rtf$/i.test(file.name) || /\/rtf\b/.test(file.type)) return 'rtf';
+  if (file.type.startsWith('text/') || /json|markdown|csv|xml/i.test(file.type) || /\.(txt|md|csv|tsv|json|jsonl|ndjson|log)$/i.test(file.name)) return 'text';
   return undefined;
 }
 
-/** The words of a Word document's main part: one line per paragraph, tabs between cells. */
-export function wordText(xml: string): string {
-  return xml
-    .replace(/<w:tab\b[^>]*\/>|<\/w:tc>/g, '\t')
-    .replace(/<w:br\b[^>]*\/>|<\/w:p>/g, '\n')
-    .replace(/<w:(?:instrText|delText)\b[^>]*>[^<]*<\/w:(?:instrText|delText)>/g, '')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+/** A file of rows: answers about it are calculated, so all of it is needed and not only its start. */
+export const isTable = (name: string) => /\.(csv|tsv|jsonl|ndjson|json|xlsx)$/i.test(name.replace(/ \(text\)\.txt$/, ''));
+/** What the server can calculate from, before and after packing. */
+const TABLE_BYTES = 60 * 1024 * 1024;
+
+/** A large table packed whole, to about a fifth of its size. Undefined when it is too large, or this browser cannot pack. */
+export async function packedTable(file: File, room: number): Promise<File | undefined> {
+  if (!isTable(file.name) || /\.xlsx$/i.test(file.name) || file.size > TABLE_BYTES || typeof CompressionStream === 'undefined') return undefined;
+  const packed = await new Response(file.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+  return packed.size <= room ? new File([packed], file.name, { type: 'application/gzip' }) : undefined;
 }
 
 /** The text kept from a document, saying plainly when it is only the start of it. */
@@ -32,28 +40,98 @@ export function textFile(name: string, text: string, limit: number, readNote = '
   return new File([note ? `[${note}]\n\n` : '', cut ? text.slice(0, limit) : text], `${name} (text).txt`, { type: 'text/plain' });
 }
 
-async function pdfFiles(file: File, limit: number, pictures: number): Promise<File[]> {
+/** A page with hardly any words is a scan when something is drawn on it, and only then is a picture of it worth sending. */
+const isWordless = (text: string) => text.replace(/\s+/g, '').length < 20;
+/** Every picture in a PDF is named so in its plain bytes, so a PDF without one is never opened here. */
+export async function holdsPictures(file: File): Promise<boolean> {
+  const text = new TextDecoder('latin1').decode(await file.arrayBuffer());
+  return /\/Subtype\s*\/Image\b/.test(text);
+}
+
+/** Which pages to send as pictures: the scanned ones, from the first, as far as there is room. */
+export const pagesToDraw = (scanned: readonly number[], room: number): { drawn: number[]; left: number[] } => ({ drawn: scanned.slice(0, Math.max(0, room)), left: scanned.slice(Math.max(0, room)) });
+
+const NUMBERED = /\b(fig(?:ure|\.)?|table|chart|diagram|scheme|plate|abbildung|abb\.|tabelle|figura|tabla|tableau|tabela)\s*(\d{1,3})\b|(चित्र|तालिका|شکل|الشكل|جدول|الجدول|图|表|図)\s*(\d{1,3})/giu;
+/** The pages a question points at: the one that holds "Figure 3", or one it names by number. A figure is seen, not only its caption read. */
+export function pagesAsked(request: string, pages: readonly string[]): number[] {
+  const found = new Set<number>();
+  for (const [, word, number, other, count] of request.matchAll(NUMBERED)) {
+    const kind = (word ?? other)!.toLowerCase(), name = word ? (/^fig/.test(kind) ? 'fig(?:ure|ura|\\.)?' : /^ab/.test(kind) ? 'abb(?:ildung|\\.)' : /^tab/.test(kind) ? 'tab(?:le|elle|la|leau|ela)' : kind) : kind;
+    const caption = new RegExp(`^\\W*${name}\\s*${number ?? count}(?!\\d)\\s*[.:|–—-]?`, 'imu');
+    const at = pages.findIndex((text) => caption.test(text));
+    if (at >= 0) found.add(at + 1);
+  }
+  for (const [, number] of request.matchAll(/\b(?:page|p\.|seite|página|पेज|पृष्ठ|صفحہ|صفحة)\s*(\d{1,4})\b/giu)) if (Number(number) >= 1 && Number(number) <= pages.length) found.add(Number(number));
+  return [...found].slice(0, 4);
+}
+/** Whether the question is about what is drawn. */
+const LOOKS = /\b(?:images?|pictures?|photos?|figures?|diagrams?|charts?|graphs?|screenshots?|logos?|drawings?|signatures?|stamps?|bild(?:er)?|im[aá]gen(?:es)?|gr[aá]ficos?|sch[eé]mas?)\b|तस्वीर|फ़?ोटो|चित्र|تصویر|تصاویر|صورة|صور|图片|图表|写真/iu;
+
+/** A smaller PDF is read by the server; what it cannot read, the scanned pages, goes along as pictures. */
+export async function withScannedPages(file: File, pictures: number, request = ''): Promise<File[]> {
+  try { return pictures > 0 && (request.search(NUMBERED) >= 0 || await holdsPictures(file)) ? await pdfFiles(file, Infinity, pictures, file, request) : [file]; }
+  // The server opens it once more and says what is wrong with it.
+  catch { return [file]; }
+}
+
+/** The pictures inside a Word or PowerPoint file, when it has hardly any words or the question is about what is shown. */
+export async function withInnerPictures(file: File, pictures: number, request = ''): Promise<File[]> {
+  if (pictures < 1 || !/\.(?:docx|pptx)$/i.test(file.name)) return [file];
+  try {
+    const { default: JSZip } = await import('jszip');
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    const media = Object.values(zip.files).filter((entry) => /^(?:word|ppt)\/media\/[^/]+\.(?:png|jpe?g|webp|gif)$/i.test(entry.name));
+    if (!media.length) return [file];
+    if (!LOOKS.test(request)) {
+      const text = await Promise.all(Object.values(zip.files).filter((entry) => /^(?:word\/document|ppt\/slides\/slide\d+)\.xml$/.test(entry.name)).map((entry) => entry.async('string')));
+      if (text.join('').replace(/<[^>]+>|\s+/g, '').length > 200) return [file];
+    }
+    // Lines and small ornaments say nothing.
+    const read = (await Promise.all(media.slice(0, 60).map(async (entry) => ({ name: entry.name.slice(entry.name.lastIndexOf('/') + 1), blob: await entry.async('blob') })))).filter(({ blob }) => blob.size > 4_000)
+      .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })).slice(0, Math.min(pictures, 12));
+    return [file, ...read.map(({ name, blob }) => new File([blob], `${file.name} ${name}`, { type: `image/${/jpe?g$/i.test(name) ? 'jpeg' : name.slice(name.lastIndexOf('.') + 1).toLowerCase()}` }))];
+  } catch { return [file]; }
+}
+
+async function pdfFiles(file: File, limit: number, pictures: number, whole?: File, request = ''): Promise<File[]> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString();
   const loading = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
   const pdf = await loading.promise;
   try {
-    const parts: string[] = [];
+    const lines: Line[][] = [];
+    const scanned: number[] = [], wordless: number[] = [];
     let length = 0, read = 0;
     while (read < pdf.numPages && length < limit) {
       const page = await pdf.getPage(++read);
       const content = await page.getTextContent();
       const text = content.items.map(item => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : '')).join('');
-      parts.push(`[Page ${read}]\n${text}`);
+      if (isWordless(text)) wordless.push(read);
+      // Past the room for pictures a page is only named, so it is not opened to see what is on it.
+      if (isWordless(text) && (scanned.length > pictures || (await page.getOperatorList()).fnArray.some(op => op === pdfjs.OPS.paintImageXObject || op === pdfjs.OPS.paintInlineImageXObject || op === pdfjs.OPS.paintImageMaskXObject))) scanned.push(read);
+      lines.push(linesOf(content.items.filter((item) => 'str' in item && item.str) as Item[]));
       length += text.length;
       page.cleanup();
     }
+    // The same reading as on the server: headings, columns, tables over two pages and words broken at a line's end.
+    const { pages, every } = pagesText(lines);
+    const parts = [...pages.map((text, index) => `[Page ${index + 1}]\n${text ?? ''}`), ...(every.length ? [`[every page also says: ${every.join(' / ').slice(0, 400)}]`] : [])];
+    const asked = pagesAsked(request, pages.map((text) => text ?? '')).filter((page) => !wordless.includes(page));
     // A scanned PDF has hardly any words in it: its pages are shown as pictures instead.
-    if (length >= read * 20 || pictures < 1) {
-      return [textFile(file.name, parts.join('\n\n'), limit, read < pdf.numPages ? `Pages 1 to ${read} of ${pdf.numPages} were read.` : '')];
-    }
-    const shown = Math.min(pictures, pdf.numPages), images: File[] = [];
-    for (let number = 1; number <= shown; number += 1) {
+    const words = wordless.length < read;
+    // With no words anywhere, letters may be drawn as shapes: those pages are shown too.
+    if (!words && !scanned.length) scanned.push(...wordless);
+    if ((!scanned.length && !asked.length) || pictures < 1) return [whole ?? textFile(file.name, parts.join('\n\n'), limit, read < pdf.numPages ? `Pages 1 to ${read} of ${pdf.numPages} were read.` : '')];
+    // The words travel as one file; beside them, or instead of them, the pages that are only pictures.
+    // A place is kept for the words, and one for the note that names the pages left out where the words cannot carry it.
+    const room = pictures - (words ? 1 : 0);
+    const shown = asked.slice(0, Math.max(0, room));
+    const { drawn, left } = pagesToDraw(scanned, (scanned.length > room - shown.length && !(words && !whole) ? room - 1 : room) - shown.length), images: File[] = [];
+    const note = [read < pdf.numPages ? `Pages 1 to ${read} of ${pdf.numPages} were read.` : '', drawn.length ? `Pages ${drawn.join(', ')} are scans, attached as pictures.` : '', shown.length ? `Page ${shown.join(', ')} is attached as a picture too.` : '', left.length ? `These scanned pages were not read, so say so if the answer may be there: ${left.slice(0, 200).join(', ')}.` : ''].filter(Boolean).join(' ');
+    if (words && whole) images.push(whole);
+    if (words && !whole) images.push(textFile(file.name, parts.join('\n\n'), limit, note));
+    else if (left.length) images.push(new File([`[${file.name}: ${note}]`], `${file.name} (pages).txt`, { type: 'text/plain' }));
+    for (const number of [...shown, ...drawn]) {
       const page = await pdf.getPage(number);
       const base = page.getViewport({ scale: 1 });
       const viewport = page.getViewport({ scale: PAGE_SIDE / Math.max(base.width, base.height) });
@@ -74,15 +152,27 @@ async function pdfFiles(file: File, limit: number, pictures: number): Promise<Fi
 }
 
 /** What to send in place of a large document: at most `limit` characters, or at most `pictures` page images. */
-export async function readDocument(file: File, kind: DocumentKind, limit: number, pictures: number): Promise<File[]> {
+export async function readDocument(file: File, kind: DocumentKind, limit: number, pictures: number, request = ''): Promise<File[]> {
   try {
-    if (kind === 'pdf') return await pdfFiles(file, limit, pictures);
+    if (kind === 'pdf') return await pdfFiles(file, limit, pictures, undefined, request);
     if (kind === 'docx') {
       const { default: JSZip } = await import('jszip');
-      const main = (await JSZip.loadAsync(await file.arrayBuffer())).file('word/document.xml');
+      const zip = await JSZip.loadAsync(await file.arrayBuffer()), part = (name: string) => zip.file(`word/${name}.xml`)?.async('string');
+      const main = await part('document');
       if (!main) throw new Error('no document inside');
-      return [textFile(file.name, wordText(await main.async('string')), limit)];
+      const [footnotes, endnotes, comments] = await Promise.all([part('footnotes'), part('endnotes'), part('comments')]);
+      const [, ...inner] = await withInnerPictures(file, pictures - 1, request);
+      return [textFile(file.name, wordText(main, { footnotes, endnotes, comments }), limit), ...inner];
     }
+    if (kind === 'epub' || kind === 'odf') {
+      const { default: JSZip } = await import('jszip');
+      const zip = await JSZip.loadAsync(await file.arrayBuffer());
+      const parts = new Map(await Promise.all(Object.values(zip.files).filter((entry) => (kind === 'epub' ? EPUB_PART : /^content\.xml$/).test(entry.name)).map(async (entry) => [entry.name, await entry.async('string')] as const)));
+      const text = kind === 'epub' ? epubText(parts) : odfText(parts.get('content.xml') ?? '');
+      if (!text) throw new Error('no document inside');
+      return [textFile(file.name, text, limit)];
+    }
+    if (kind === 'rtf') return [textFile(file.name, rtfText(new TextDecoder('latin1').decode(await file.arrayBuffer())), limit)];
     // A character is at most four bytes, so this slice always holds `limit` characters when the file does.
     const slice = file.slice(0, limit * 4);
     const text = await slice.text();

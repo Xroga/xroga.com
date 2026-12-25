@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { DUE_WORK, cleanStorage, runEverythingDue, verifyBusinessAutomationSchedulerToken } from './businessAutomationScheduler.js';
 import { processDueScheduledTasks } from '../services/integrations/scheduledPrompts.js';
@@ -55,4 +56,11 @@ test('unfinished uploads are cleaned every six hours, finished files are not tou
   assert.equal(await cleanStorage(async () => { throw new Error('no storage'); }, start + 7 * hour), false);
   assert.equal(await cleanStorage(async () => null, start + 14 * hour), false);
   assert.deepEqual(asked, [{ limit: 200, scanOrphans: false, checkReady: false }]);
+});
+
+test('tidying follows the work people wait for on every tick, also when that work fails or Google deliveries are off', () => {
+  const source = readFileSync(new URL('./businessAutomationScheduler.ts', import.meta.url), 'utf8');
+  assert.match(source, /await runEverythingDue\(\);\s*\} finally \{ await tidyAfterTick\(\); \}/);
+  const maintenance = readFileSync(new URL('../workers/googleDeliveryMaintenance.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(maintenance.slice(maintenance.indexOf('export async function maintainGoogleDeliveries')), /recoverStaleProviderHolds|sweepChatTurns/);
 });

@@ -97,6 +97,8 @@ export function stepLabel(tool: string, args: Record<string, unknown>, say?: str
     case 'build': label = { doing: 'Building it', did: 'Built it', kind: 'make', icon: 'code' }; break;
     case 'skill': label = { doing: 'Reading a published method', did: 'Read a published method', kind: 'read', icon: 'file-text' }; break;
     case 'pdf': label = { doing: 'Working on the PDF', did: 'Worked on the PDF', kind: 'change', icon: 'file-text' }; break;
+    case 'media': label = Array.isArray(args.jobs) && args.jobs.length ? { doing: 'Editing the video, sound or pictures', did: 'Edited the video, sound or pictures', kind: 'change', icon: 'video' } : { doing: 'Watching the video', did: 'Watched the video', kind: 'look', icon: 'video' }; break;
+    case 'model': label = args.name || args.keep ? { doing: 'Working on the 3D model', did: 'Worked on the 3D model', kind: 'change', icon: 'cog' } : { doing: 'Measuring the 3D model', did: 'Measured the 3D model', kind: 'read', icon: 'cog' }; break;
     case 'github': { const project = base(args.from); label = { doing: `Preparing ${project} for your GitHub`, did: `Prepared ${project} for your GitHub`, kind: 'build', icon: 'folder-down' }; break; }
     case 'save_build': label = { doing: 'Saving the project on this computer', did: 'Saved the project on this computer', kind: 'build', icon: 'folder-down' }; break;
     case 'output': label = { doing: 'Waiting for the command to finish', did: 'Read the command output', kind: 'command', icon: 'cog' }; break;

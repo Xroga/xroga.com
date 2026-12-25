@@ -1,61 +1,57 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { deflateRawSync } from 'node:zlib';
-import ExcelJS from 'exceljs';
-import { docxText, odfText, pptxText } from './officeText.js';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import JSZip from 'jszip';
 import { prepareAttachments } from './attachments.js';
+import { epubText, odfText, rtfText, wordText } from './officeText.js';
 
-/** A real ZIP with a central directory; the local headers carry no sizes (data descriptor), as many Office tools write them. */
-function zip(entries: Record<string, string>, tableAtEnd = true): Buffer {
-  const locals: Buffer[] = [], table: Buffer[] = [];
-  let offset = 0;
-  for (const [name, text] of Object.entries(entries)) {
-    const n = Buffer.from(name), data = deflateRawSync(Buffer.from(text, 'utf8'));
-    const local = Buffer.alloc(30); local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(8, 8); local.writeUInt16LE(n.length, 26);
-    if (!tableAtEnd) local.writeUInt32LE(data.length, 18);
-    const central = Buffer.alloc(46); central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(8, 10);
-    central.writeUInt32LE(data.length, 20); central.writeUInt16LE(n.length, 28); central.writeUInt32LE(offset, 42);
-    locals.push(local, n, data); table.push(central, n); offset += 30 + n.length + data.length;
-  }
-  const dir = Buffer.concat(table);
-  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(Object.keys(entries).length, 10); end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...locals, ...(tableAtEnd ? [dir, end] : [])]);
-}
+const p = (text: string, more = '') => `<w:p>${more}<w:r><w:t>${text}</w:t></w:r></w:p>`;
+const cell = (text: string, given = '') => `<w:tc><w:tcPr>${given}</w:tcPr>${text ? p(text) : '<w:p/>'}</w:tc>`;
 
-test('a Word file keeps paragraph breaks, table cells and the entities in its text', () => {
-  const xml = '<w:document><w:body><w:p><w:r><w:t>Plan &amp; budget</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Item</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Cost</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>';
-  const text = docxText(zip({ 'word/document.xml': xml }));
-  assert.match(text, /Plan & budget\n/);
-  assert.match(text, /Item/); assert.match(text, /Cost/);
+test('merged cells, notes and comments of a Word file are kept where they belong', () => {
+  const xml = `<w:body><w:tbl><w:tr>${cell('Region')}${cell('Sales', '<w:gridSpan w:val="2"/>')}</w:tr><w:tr>${cell('North', '<w:vMerge w:val="restart"/>')}${cell('Q1')}${cell('10')}</w:tr><w:tr>${cell('', '<w:vMerge/>')}${cell('Q2')}${cell('12')}</w:tr></w:tbl>`
+    + `<w:p><w:r><w:t>Growth held</w:t></w:r><w:r><w:footnoteReference w:id="2"/></w:r><w:r><w:commentReference w:id="0"/></w:r></w:p></w:body>`;
+  const notes = `<w:footnotes><w:footnote w:type="separator" w:id="0">${p('')}</w:footnote><w:footnote w:id="2">${p('Before tax.')}</w:footnote></w:footnotes>`;
+  const comments = `<w:comments><w:comment w:id="0" w:author="Mira &amp; Co">${p('Check this figure')}</w:comment></w:comments>`;
+  assert.equal(wordText(xml, { footnotes: notes, comments }), 'Region | Sales | \nNorth | Q1 | 10\nNorth | Q2 | 12\nGrowth held[^2][comment 0]\n## Notes\n[^2] Before tax.\n## Comments\n[comment 0] Mira & Co: Check this figure');
+  assert.doesNotMatch(wordText(xml), /\[\^2\]|comment/);
 });
 
-test('slides come in order, not alphabetical, with notes labelled', () => {
-  const slide = (t: string) => `<p:sld><a:p><a:r><a:t>${t}</a:t></a:r></a:p></p:sld>`;
-  const text = pptxText(zip({ 'ppt/slides/slide10.xml': slide('ten'), 'ppt/slides/slide2.xml': slide('two'), 'ppt/slides/slide1.xml': slide('one'), 'ppt/notesSlides/notesSlide2.xml': slide('say hello') }));
-  assert.ok(text.indexOf('one') < text.indexOf('two') && text.indexOf('two') < text.indexOf('ten'));
-  assert.match(text, /Notes for slide 2:\nsay hello/);
+test('an OpenDocument text and presentation read in order', () => {
+  assert.equal(odfText('<office:text><text:tracked-changes><text:p>old</text:p></text:tracked-changes><text:h text:outline-level="2">Plan</text:h><text:p>One<text:s/>two &amp; three</text:p><text:p/><text:list><text:list-item><text:p>First</text:p></text:list-item></text:list>'
+    + '<table:table table:name="Costs"><table:table-row><table:table-cell><text:p>Rent</text:p></table:table-cell><table:table-cell/><table:table-cell><text:p>900</text:p></table:table-cell><table:table-cell table:number-columns-repeated="1000"/></table:table-row></table:table></office:text>'),
+  '## Plan\nOne two & three\n- First\n[Table Costs]\nRent |  | 900');
+  assert.equal(odfText('<draw:page draw:name="a"><text:p>Hello</text:p></draw:page><draw:page draw:name="b"><text:p>Bye</text:p></draw:page>'), '[Slide 1]\nHello\n[Slide 2]\nBye');
 });
 
-test('an OpenDocument text file is read', () => {
-  assert.match(odfText(zip({ 'content.xml': '<office:text><text:p>First</text:p><text:p>Second <text:span>part</text:span></text:p></office:text>' })), /First\nSecond part/);
+const BOOK = {
+  'META-INF/container.xml': '<rootfile full-path="OEBPS/book.opf"/>',
+  'OEBPS/book.opf': '<dc:title>The River</dc:title><dc:creator>A. Writer</dc:creator><manifest><item id="c2" href="two.xhtml"/><item href="one%20a.xhtml" id="c1"/></manifest><spine><itemref idref="c1"/><itemref idref="c2"/></spine>',
+  'OEBPS/two.xhtml': '<html><head><title>x</title></head><body><h1>Two</h1><p>It fell.</p></body></html>', 'OEBPS/one a.xhtml': '<html><body><h1>One</h1><p>It rose.</p></body></html>',
+};
+test('a book is read in the order of its spine', () => {
+  assert.equal(epubText(new Map(Object.entries(BOOK))), '# The River\nBy A. Writer\n\n# One\nIt rose.\n\n# Two\nIt fell.');
 });
 
-test('a ZIP whose entries have no table at the end is still read', () => {
-  assert.match(docxText(zip({ 'word/document.xml': '<w:p><w:r><w:t>old style</w:t></w:r></w:p>' }, false)), /old style/);
+test('RTF gives its words, other scripts and table cells, without fonts and hidden parts', () => {
+  const rtf = '{\\rtf1\\ansi\\ansicpg1252{\\fonttbl{\\f0 Arial;}}{\\*\\generator Word;}{\\info{\\title Secret}}\\pard Caf\\\'e9 \\u2361?\\b bold\\b0 text\\par \\trowd A\\cell B\\cell\\row End \\{x\\}\\par}';
+  assert.equal(rtfText(rtf), 'Café ह' + 'bold' + 'text\nA | B\nEnd {x}');
 });
 
-test('a spreadsheet and a slide deck attached to a chat are read, and an unknown type is said out loud', async () => {
-  const book = new ExcelJS.Workbook(); const sheet = book.addWorksheet('Sales');
-  sheet.addRow(['Region', 'Total']); sheet.addRow(['North', 1200]); sheet.addRow(['South', { formula: 'B2*2', result: 2400 }]);
-  const xlsx = Buffer.from(await book.xlsx.writeBuffer());
-  const url = (buffer: Buffer) => `data:application/octet-stream;base64,${buffer.toString('base64')}`;
-  const prepared = await prepareAttachments([
-    { url: url(xlsx), name: 'sales.xlsx' },
-    { url: url(zip({ 'ppt/slides/slide1.xml': '<a:p><a:r><a:t>Launch plan</a:t></a:r></a:p>' })), name: 'deck.pptx' },
-    { url: `data:application/octet-stream;base64,${Buffer.from('x').toString('base64')}`, name: 'thing.xyz' },
+test('attached books, OpenDocument and RTF reach the answer; the browser reads them the same way', async () => {
+  const zip = new JSZip();
+  for (const [name, body] of Object.entries(BOOK)) zip.file(name, body);
+  const odt = new JSZip();
+  odt.file('content.xml', '<text:p>From an odt</text:p>');
+  const url = (bytes: Buffer) => 'data:application/octet-stream;base64,' + bytes.toString('base64');
+  const read = await prepareAttachments([
+    { name: 'river.epub', url: url(await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })) },
+    { name: 'a.odt', url: url(await odt.generateAsync({ type: 'nodebuffer' })) },
+    { name: 'b.rtf', url: url(Buffer.from('{\\rtf1 Plain words}')) },
+    { name: 'c.epub', url: url(Buffer.from('not a book')) },
   ]);
-  const by = (name: string) => prepared.documents.find(doc => doc.name === name)!.text;
-  assert.match(by('sales.xlsx'), /Sheet "Sales"/); assert.match(by('sales.xlsx'), /North\t1200/); assert.match(by('sales.xlsx'), /South\t2400/);
-  assert.match(by('deck.pptx'), /Slide 1:\nLaunch plan/);
-  assert.match(by('thing.xyz'), /Could not read thing\.xyz/);
+  assert.match(read.documentBlock, /It rose\.[\s\S]*From an odt[\s\S]*Plain words[\s\S]*Could not read attachment: no words were found/);
+  for (const [server, browser] of [['./officeText.ts', 'officeText.ts'], ['./pdfLayout.ts', 'pdfLayout.ts']]) {
+    assert.equal(readFileSync(new URL(server!, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), readFileSync(new URL('../../../frontend/src/lib/' + browser, import.meta.url), 'utf8').replace(/\r\n/g, '\n'));
+  }
 });

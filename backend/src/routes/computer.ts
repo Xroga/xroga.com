@@ -19,7 +19,7 @@ import { supabaseDeviceStore } from '../ai/computerDeviceStore.js';
 import { computerRoutes, historyRoutes, ownerRoutes } from './computerDevices.js';
 import { supabaseHistoryStore } from '../ai/computerHistory.js';
 import { getGlobalSupabaseAdmin, getTenantSupabaseAdmin } from '../security/serviceRoleGuard.js';
-import { getPrivateBucket } from '../storage/runtime.js';
+import { getComputerTransferStore } from '../storage/runtime.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
 // No step cap of its own: a step may write a whole large file, and the account pays only for what is used.
@@ -130,9 +130,9 @@ router.post('/transfer', authMiddleware, async (req: AuthRequest, res) => {
   try {
     // The owner comes from the verified server identity, never from the request.
     const context = requireTenantContext(req.tenantContext);
-    const drive = closed() ? null : getPrivateBucket();
-    if (!drive) return res.status(503).json({ error: 'Sending files over the internet is unavailable right now.' });
-    return res.json(await transfer(context.userId, body.data, drive.store, drive.bucket));
+    const files = closed() ? null : getComputerTransferStore();
+    if (!files) return res.status(503).json({ error: 'Sending files over the internet is unavailable right now.' });
+    return res.json(await transfer(context.userId, body.data, files.store, files.bucket));
   } catch (error) {
     if (error instanceof TransferRefused) return res.status(400).json({ error: error.message });
     return res.status(502).json({ error: 'The file store did not answer. Try it again.' });

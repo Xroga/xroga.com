@@ -153,7 +153,8 @@ const corsOptions: cors.CorsOptions = {
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Xroga-Language', 'X-Xroga-Trace'],
+  // X-Xroga-Turn names one chat turn so a dropped stream can rejoin it and Stop can end it (routes/phase1ChatProgress.ts).
+  allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Xroga-Language', 'X-Xroga-Trace', 'X-Xroga-Turn'],
   exposedHeaders: ['X-Xroga-Trace'],
 };
 

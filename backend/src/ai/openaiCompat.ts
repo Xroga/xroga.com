@@ -1,4 +1,6 @@
 import { partialReporter } from './progressChannel.js';
+import { currentStopSignal } from './stopSignal.js';
+import { traceMark } from './turnTrace.js';
 import OpenAI, {type ClientOptions} from 'openai';
 import { isDeepStrictEqual } from 'node:util';
 import { getSecret } from '../config/envSecrets.js';
@@ -260,6 +262,34 @@ export function watchSilence(response: Response, alive: () => void, done: () => 
   return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
+/**
+ * The longest any one model call may run. No real reply comes near it (the longest task limit is 55 minutes); it ends a
+ * connection that only sends keep-alives, and keeps every live call well inside STALE_HOLD_MS.
+ */
+export const LONGEST_MODEL_CALL_MS = 60 * 60_000;
+
+/**
+ * Ends a call after `silentMs` without a byte, or after `longestMs` in all. The silence limit restarts with every
+ * `arm`, so a reply still being written is not cut off part way; the overall one never restarts.
+ */
+export function callWatchdog(silentMs: number, longestMs = LONGEST_MODEL_CALL_MS): { signal: AbortSignal; arm(): void; disarm(): void } {
+  const control = new AbortController();
+  const end = (message: string) => control.abort(new DOMException(message, 'TimeoutError'));
+  let silence: ReturnType<typeof setTimeout> | undefined;
+  const longest = setTimeout(() => end(`Model provider was still sending after ${Math.round(longestMs / 60_000)} minutes`), longestMs);
+  longest.unref?.();
+  return {
+    signal: control.signal,
+    arm() {
+      clearTimeout(silence);
+      if (silentMs <= 0) return;
+      silence = setTimeout(() => end(`Model provider sent nothing for ${Math.round(silentMs / 1000)}s`), silentMs);
+      silence.unref?.();
+    },
+    disarm() { clearTimeout(silence); clearTimeout(longest); },
+  };
+}
+
 export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispatch?:(wireBody:string)=>Promise<void>,reservationGuard=beforeDispatch,
   onTiming?: (phase: 'queue' | 'provider_headers', elapsedMs: number) => void, totalTimeoutMs = MODEL_PROVIDER_TIMEOUT_MS): OpenAI {
   publicHttpsUrl(endpoint.baseUrl);
@@ -282,14 +312,20 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       // before an operator disabled the provider. Never send those bytes first.
       try { assertModelProviderDestination(endpoint.provider,endpoint.baseUrl); }
       catch { return deniedResponse('MODEL_DESTINATION_DENIED'); }
+      // The person pressed Stop: no new call leaves (answered as a local refusal, so nothing is counted as sent),
+      // and one already on the wire is ended below.
+      const stopped=currentStopSignal();
+      if(stopped?.aborted)return deniedResponse('MODEL_DISPATCH_BINDING_DENIED');
       const queuedAt = performance.now();
+      traceMark('model_queued');
       // No spacing and no per-user cap. The only wait is a pause the provider itself asked for with a 429.
-      await waitForProviderCapacity(init.signal as AbortSignal|undefined);
+      await waitForProviderCapacity(stopped&&init.signal?AbortSignal.any([init.signal as AbortSignal,stopped]):(init.signal as AbortSignal|undefined)??stopped);
       onTiming?.('queue', performance.now() - queuedAt);
       try {
         if (!beforeDispatch) modelAdmissionDenied();
         validateZurelayRequest(JSON.parse(init.body), endpoint.apiModel);
         await beforeDispatch(init.body);
+        if(stopped?.aborted)throw Error('Stopped before dispatch');
       }
       catch {
         // Let the SDK preserve the local policy code, rather than wrapping a
@@ -302,20 +338,11 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       headers.delete(PUTS_IN_ORDER);
       let response:Response;
       const providerStarted = performance.now();
-      // The limit counts silence, not total time: it restarts whenever the provider sends a byte. A reply that is still
-      // being written is never cut off part way, however long it is; a call that goes quiet for the whole limit ends.
-      const watchdog=new AbortController();
-      let silence:ReturnType<typeof setTimeout>|undefined;
-      // 0 means the caller owns the lifetime: its own signal and its own watch for silence.
-      const arm=()=>{
-        if(totalTimeoutMs<=0)return;
-        if(silence)clearTimeout(silence);
-        silence=setTimeout(()=>watchdog.abort(new DOMException(`Model provider sent nothing for ${Math.round(totalTimeoutMs/1000)}s`,'TimeoutError')),totalTimeoutMs);
-        silence.unref?.();
-      };
-      const disarm=()=>{if(silence)clearTimeout(silence);silence=undefined;};
+      traceMark('model_sent');
+      // The limit counts silence, not total time: it restarts whenever the provider sends a byte. 0: the caller watches itself.
+      const {signal:watchdog,arm,disarm}=callWatchdog(totalTimeoutMs);
       arm();
-      const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),watchdog.signal]);
+      const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),watchdog,...(stopped?[stopped]:[])]);
       // A 429 is the provider declining before it does any work, so it is safe to ask again once it says when. The request
       // keeps waiting for the provider's own signal until it succeeds, the caller cancels, or nothing was heard for the whole limit.
       try{for(;;){
@@ -327,6 +354,7 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       }}catch(error){disarm();throw error;}
       response=watchSilence(response,arm,disarm);
       onTiming?.('provider_headers', performance.now() - providerStarted);
+      traceMark('model_headers');
       if(response.ok)noteProviderSuccess();
       if(response.redirected||(response.status>=300&&response.status<400)){
         await response.body?.cancel().catch(()=>undefined);
@@ -620,6 +648,7 @@ export async function chatCompletionStream(
       }
       if (delta) {
         if(reply.text().length+delta.length>DEFAULT_BUILDER_BUDGET.maxOutputChars)throw Object.assign(Error('Provider exceeded the bounded output buffer'),{code:'BUILDER_OUTPUT_LIMIT'});
+        if (!reply.text()) traceMark('model_first_text');
         reply.add(delta);
       }
 

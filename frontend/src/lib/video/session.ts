@@ -17,6 +17,8 @@ export interface VideoEntry {
   index?: VideoIndex;
   speech?: { segments: SpeechSegment[]; note?: string };
   error?: string;
+  /** Made here from other videos. It is looked at only when a later message is about it. */
+  made?: boolean;
 }
 export type Indexer = (file: File, options: { signal: AbortSignal; batch: boolean; onProgress: (part: number) => void }) => Promise<VideoIndex>;
 
@@ -72,6 +74,13 @@ export function createVideoSession(indexer: Indexer, concurrency = videoLimits.c
         added.push(find(entry.id)!);
       }
       return added;
+    },
+    /** Gives a file made here its own id, without reading it yet. */
+    keep(file: File): string {
+      const id = `V${++counter}`;
+      entries = [...entries, { id, key: `made:${id}`, file, status: 'stopped', progress: 0, made: true }];
+      listeners.forEach(listener => listener());
+      return id;
     },
     retry(id: string) { const entry = find(id); if (entry && (entry.status === 'failed' || entry.status === 'stopped')) queue(id); },
     stop(id: string) {

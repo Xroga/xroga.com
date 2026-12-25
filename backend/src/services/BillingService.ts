@@ -1,4 +1,5 @@
 import crypto, {
+  randomInt,
   randomUUID,
 } from 'node:crypto';
 
@@ -14,7 +15,7 @@ import {
 import {
   getProviderEntitlementStatus,
 } from '../ai/providerBudget.js';
-import {readWhopCheckoutOwner,whopCheckoutOwnerFromResponse} from './whopCheckoutOwnership.js';
+import {readWhopCheckoutOwner,readWhopMembership,whopCheckoutOwnerFromResponse} from './whopCheckoutOwnership.js';
 import {requireTenantContext,requireResourceOwner,type TenantContext} from '../security/tenantContext.js';
 import {authorityContextForPermit,consumeAuthorityPermit,AuthorityError} from '../security/authority/enforce.js';
 import type {AuthorityPermit} from '../security/authority/types.js';
@@ -146,6 +147,12 @@ export interface BillingStatus {
     >;
 }
 
+
+/** Whop states in which the next period will be charged. */
+const RENEWING_STATUSES = new Set(['active', 'activated', 'trialing', 'past_due', 'payment_failed']);
+
+/** Earlier versions could save a failed payment, under its own id, as if it were a membership. Such a row is no plan. */
+const FAILED_PAYMENT_ROWS = 'pay\\_%';
 
 export class BillingServiceError
   extends Error {
@@ -1223,6 +1230,7 @@ export class BillingService {
           'user_id',
           userId,
         )
+        .not('whop_membership_id', 'like', FAILED_PAYMENT_ROWS)
         .order(
           'last_synced_at',
           {
@@ -1266,6 +1274,22 @@ export class BillingService {
   }
 
 
+  /**
+   * Whether this person already pays for a plan that will renew. Every membership counts, not only the one that changed
+   * last, and one that cannot be read is an error: guessing "no" could sell the same plan twice.
+   */
+  static async hasRenewingPlan(userId: string): Promise<boolean> {
+    const entitlement = await getProviderEntitlementStatus(userId);
+    if (entitlement.state !== 'paid_active') return false;
+    const { data, error } = await getSupabaseAdmin().from('whop_memberships')
+      .select('whop_membership_id,status,renewal_period_end,cancel_at_period_end').eq('user_id', userId)
+      .order('last_synced_at', { ascending: false }).limit(100);
+    if (error) throw new BillingServiceError('storage_unavailable', 'Your current plan could not be checked. Please try again.', 503);
+    // Earlier versions could save a failed payment as if it were a membership; such a row says nothing about a plan.
+    return (data ?? []).some((membership) => !String(membership.whop_membership_id).startsWith('pay_') && !membership.cancel_at_period_end && RENEWING_STATUSES.has(String(membership.status))
+      && Date.parse(String(membership.renewal_period_end ?? entitlement.endsAt)) > Date.now());
+  }
+
   static async getUserBillingStatus(
     userId:
       string,
@@ -1291,6 +1315,7 @@ export class BillingService {
             'user_id',
             userId,
           )
+          .not('whop_membership_id', 'like', FAILED_PAYMENT_ROWS)
           .order(
             'last_synced_at',
             {
@@ -1925,15 +1950,16 @@ export class BillingService {
         data,
         'membership_id',
       ) ||
-      pickString(
+      // A failed payment's own id is not a membership's.
+      (fallbackStatus === 'payment_failed' && membership === data ? '' : pickString(
         membership,
         'id',
-      );
+      ));
 
 
     const checkout=nestedRecord(data.checkout_configuration);
     const checkoutId=pickString(data,'checkout_configuration_id')||pickString(checkout,'id')||pickString(membership,'checkout_configuration_id');
-    let persistedIdentifiers: { whop_plan_id?: string; whop_account_id?: string; whop_checkout_configuration_id?: string|null } = {};
+    let persistedIdentifiers: { whop_plan_id?: string; whop_account_id?: string; whop_checkout_configuration_id?: string|null; last_synced_at?: string } = {};
     // The signed provider event establishes its source, not permission to move
     // an existing membership to the actor named in its metadata.
     if (membershipId) {
@@ -1947,7 +1973,7 @@ export class BillingService {
             'whop_memberships',
           )
           .select(
-            'user_id,whop_membership_id,whop_plan_id,whop_account_id,whop_checkout_configuration_id',
+            'user_id,whop_membership_id,whop_plan_id,whop_account_id,whop_checkout_configuration_id,last_synced_at',
           )
           .eq(
             'whop_membership_id',
@@ -1982,131 +2008,83 @@ export class BillingService {
     }
 
 
-    const manageUrl =
-      pickString(
-        membership,
-        'manage_url',
-      );
-
-
-    const row = {
-      user_id:
-        userId,
-
-      whop_membership_id:
-        membershipId,
-
-      whop_member_id:
-        pickString(
-          membership,
-          'member_id',
-        ) ||
-        null,
-
-      whop_payment_id:
-        pickString(
-          data,
-          'payment_id',
-        ) ||
-        null,
-
-      whop_checkout_configuration_id:
-        checkoutId || persistedIdentifiers.whop_checkout_configuration_id ||
-        null,
-
-      whop_plan_id:
-        pickString(
-          membership,
-          'plan_id',
-        ) ||
-        pickString(
-          data,
-          'plan_id',
-        ) ||
-        persistedIdentifiers.whop_plan_id ||
-        process.env
-          .WHOP_PLAN_ID ||
-        null,
-
-      whop_account_id:
-        pickString(
-          membership,
-          'account_id',
-          'company_id',
-        ) ||
-        persistedIdentifiers.whop_account_id ||
-        process.env
-          .WHOP_COMPANY_ID ||
-        null,
-
-      billing_provider:
-        'whop',
-
-      status:
-        pickString(
-          membership,
-          'status',
-        ) ||
-        fallbackStatus,
-
-      renewal_period_start:
-        parseDate(
-          membership
-            .renewal_period_start,
-        )
-          ?.toISOString() ??
-        null,
-
-      renewal_period_end:
-        (
-          parseDate(
-            membership
-              .renewal_period_end,
-          ) ??
-          parseDate(
-            membership
-              .expires_at,
-          )
-        )
-          ?.toISOString() ??
-        null,
-
-      cancel_at_period_end:
-        Boolean(
-          membership
-            .cancel_at_period_end,
-        ),
-
-      manage_url:
-        manageUrl
-          ? safeWhopUrl(
-              manageUrl,
-              'Subscription management',
-            )
-          : null,
-
-      last_synced_at:
-        new Date()
-          .toISOString(),
+    // Whop may deliver events late or out of order, so what the membership is now is read from Whop itself. Who owns it
+    // and which account and plan it belongs to are still decided above and below, never by this read.
+    const identity = {
+      accountId: persistedIdentifiers.whop_account_id || process.env.WHOP_COMPANY_ID?.trim() || APPROVED_ACCOUNT_ID,
+      planId: persistedIdentifiers.whop_plan_id || process.env.WHOP_PLAN_ID?.trim() || APPROVED_PLAN_ID,
     };
-
-
-    if (!row.whop_plan_id || !row.whop_account_id) throw new Error('membership_identity_unavailable');
-    if(row.whop_account_id!==(process.env.WHOP_COMPANY_ID?.trim()||APPROVED_ACCOUNT_ID)
-      ||(persistedIdentifiers.whop_plan_id&&row.whop_plan_id!==persistedIdentifiers.whop_plan_id)
-      ||(!persistedIdentifiers.whop_plan_id&&row.whop_plan_id!==(process.env.WHOP_PLAN_ID?.trim()||APPROVED_PLAN_ID)))throw new Error('membership_owner_mismatch');
-    // Insert-ignore closes the lookup/insert race. The following mutation must
-    // match both the provider ID and its persisted owner and return one row.
+    // A failed payment's event carries the payment's own status and dates, which say nothing about the membership.
+    const event: Record<string, unknown> = fallbackStatus === 'payment_failed' && membership === data ? {} : membership;
     const db = getSupabaseAdmin();
-    const inserted = await db.from('whop_memberships').upsert(row, {
-      onConflict: 'whop_membership_id', ignoreDuplicates: true,
-    });
-    if (inserted.error) throw new Error('membership_sync_failed');
-    const updated = await db.from('whop_memberships').update(row)
-      .eq('whop_membership_id', membershipId).eq('user_id', userId)
-      .select('whop_membership_id').maybeSingle();
-    if (updated.error) throw new Error('membership_sync_failed');
-    if (!updated.data||updated.data.whop_membership_id!==membershipId) throw new Error('membership_owner_mismatch');
+    let known = persistedIdentifiers.last_synced_at;
+    let hasRead = false;
+
+    // Each save counts only if nobody saved since this delivery last looked. Otherwise it reads Whop again, so of two
+    // deliveries handled at the same moment the one that asked Whop last is the one that stays.
+    for (let tries = 1; ; tries++) {
+      const current = await readWhopMembership({ membershipId, ...identity, apiKey: process.env.WHOP_API_KEY ?? '', apiVersion: WHOP_API_VERSION_DATE });
+      if (!current) console.warn('[whop-membership] current record unavailable, using the event');
+      // Never put the event over what another delivery has just saved, once Whop itself was heard. Whop sends it again.
+      if (!current && hasRead) throw new Error('membership_sync_failed');
+      hasRead = Boolean(current);
+      // What Whop says now comes first, even when it says "none"; the event fills in only what Whop left out.
+      const said = (...keys: string[]): unknown => {
+        for (const source of [current, event]) for (const key of keys) if (source && source[key] !== undefined) return source[key];
+        return undefined;
+      };
+      const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+      // A field nobody mentioned is left out of the save, so what is stored stays.
+      const date = (...keys: string[]) => { const value = said(...keys); return value === undefined ? undefined : parseDate(value)?.toISOString() ?? null; };
+      const manageUrl = text(said('manage_url')) || pickString(membership, 'manage_url');
+      const renews = date('renewal_period_end', 'current_period_end');
+      const cancels = said('cancel_at_period_end');
+      const row = {
+        user_id: userId,
+        whop_membership_id: membershipId,
+        whop_member_id: text(said('member_id')) || pickString(membership, 'member_id') || undefined,
+        whop_payment_id: pickString(data, 'payment_id') || undefined,
+        whop_checkout_configuration_id: checkoutId || persistedIdentifiers.whop_checkout_configuration_id || null,
+        whop_plan_id: pickString(membership, 'plan_id', 'variant_id') || pickString(data, 'plan_id')
+          || persistedIdentifiers.whop_plan_id || process.env.WHOP_PLAN_ID || null,
+        whop_account_id: pickString(membership, 'account_id', 'company_id')
+          || persistedIdentifiers.whop_account_id || process.env.WHOP_COMPANY_ID || null,
+        billing_provider: 'whop',
+        status: text(said('status')) || fallbackStatus,
+        renewal_period_start: date('renewal_period_start', 'current_period_start'),
+        renewal_period_end: renews ?? date('expires_at') ?? renews,
+        cancel_at_period_end: cancels === undefined ? undefined : Boolean(cancels),
+        manage_url: manageUrl ? safeWhopUrl(manageUrl, 'Subscription management') : undefined,
+        // Also the mark that shows whether somebody else saved in between, so its last digits are random.
+        last_synced_at: new Date().toISOString().replace('Z', String(randomInt(1000)).padStart(3, '0') + 'Z'),
+      };
+
+      if (!row.whop_plan_id || !row.whop_account_id) throw new Error('membership_identity_unavailable');
+      if(row.whop_account_id!==(process.env.WHOP_COMPANY_ID?.trim()||APPROVED_ACCOUNT_ID)
+        ||(persistedIdentifiers.whop_plan_id&&row.whop_plan_id!==persistedIdentifiers.whop_plan_id)
+        ||(!persistedIdentifiers.whop_plan_id&&row.whop_plan_id!==(process.env.WHOP_PLAN_ID?.trim()||APPROVED_PLAN_ID)))throw new Error('membership_owner_mismatch');
+
+      if (!known) {
+        // Insert-ignore closes the lookup/insert race: when somebody else inserted first, the update below matches nothing.
+        const inserted = await db.from('whop_memberships').upsert(row, { onConflict: 'whop_membership_id', ignoreDuplicates: true });
+        if (inserted.error) throw new Error('membership_sync_failed');
+      }
+      // The mutation must match the provider ID, its persisted owner and what was last read, and return one row.
+      const updated = await db.from('whop_memberships').update(row)
+        .eq('whop_membership_id', membershipId).eq('user_id', userId).eq('last_synced_at', known ?? row.last_synced_at)
+        .select('whop_membership_id').maybeSingle();
+      if (updated.error) throw new Error('membership_sync_failed');
+      if (updated.data) {
+        if (updated.data.whop_membership_id !== membershipId) throw new Error('membership_owner_mismatch');
+        break;
+      }
+      const now = await db.from('whop_memberships').select('user_id,last_synced_at').eq('whop_membership_id', membershipId).maybeSingle();
+      if (now.error) throw new Error('membership_sync_failed');
+      if (now.data?.user_id !== userId || !now.data.last_synced_at) throw new Error('membership_owner_mismatch');
+      // Whop sends the event again after an error, so giving up here loses nothing.
+      if (tries >= 4) throw new Error('membership_sync_failed');
+      known = now.data.last_synced_at as string;
+    }
 
 
     if (

@@ -2,23 +2,18 @@
  * Chat attachments — images (Grok vision) and docs (extract text → LLM).
  */
 
-import { createRequire } from 'module';
 import type { ModelId } from './models.js';
 import { boundedPublicGet, publicHttpsUrl } from '../security/egress/urlPolicy.js';
 import { withoutCredentialLines } from './safeContext.js';
-import { focusDocument } from './documentFocus.js';
-import { tableFigures } from '../services/integrations/resultData.js';
-import { docxText, odfText, pptxText, xlsxText } from './officeText.js';
-
-// Import implementation directly — package root runs demo code on load in ESM
-const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const pdfParse = require('pdf-parse/lib/pdf-parse.js') as (
-  data: Buffer,
-) => Promise<{ text?: string }>;
+import { documentEvidence, pdfText } from './documentText.js';
+import { EPUB_PART, epubText, odfText, rtfText, wordText } from './officeText.js';
+import { dataKind, describeTable, openData, tableRows, type DataSession } from './dataFiles.js';
+import type { DataFile } from './dataEngine.js';
 
 export interface ChatAttachment {
   url: string;
+  /** Set for an address written in the message; the page readers take over when it turns out to be no data. */
+  linked?: 'file' | 'sheet';
   mimeType?: string;
   name?: string;
 }
@@ -30,7 +25,12 @@ export interface PreparedAttachments {
   documentBlock: string;
   hasImages: boolean;
   hasDocuments: boolean;
+  /** The data files as tables to calculate from, only when asked for with keepData. The caller closes it. */
+  data?: DataSession;
 }
+
+/** A small file is also shown whole beside its description; a larger one is read by calculating from it. */
+const WHOLE_DATA_CHARS = 20_000;
 
 const IMAGE_MIME = /^image\/(png|jpe?g|webp|gif)$/i;
 function guessMime(att: ChatAttachment): string {
@@ -49,6 +49,7 @@ function guessMime(att: ChatAttachment): string {
   if (/\.(odt|ods|odp)$/i.test(name)) return 'application/vnd.oasis.opendocument.text';
   if (/\.md$/i.test(name)) return 'text/markdown';
   if (/\.csv$/i.test(name)) return 'text/csv';
+  if (/\.xlsx$/i.test(name)) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   if (/\.json$/i.test(name)) return 'application/json';
   if (/\.txt$/i.test(name)) return 'text/plain';
   if (att.url.startsWith('data:')) {
@@ -115,64 +116,107 @@ async function fetchAsBuffer(url: string): Promise<Buffer> {
   return (await boundedPublicGet(url,{maxBytes:16*1024*1024,timeoutMs:20_000,maxRedirects:3})).bytes;
 }
 
+/** The text of a PDF with each page named, so an answer can say on which page something stands. */
 async function extractPdfText(buf: Buffer): Promise<string> {
   try {
-    // The bundled reader misreads a Node Buffer and reports a broken file. A plain byte array reads correctly.
-    const parsed = await pdfParse(new Uint8Array(buf) as unknown as Buffer);
-    return (parsed.text || '').trim();
+    return await pdfText(buf);
   } catch (err) {
     console.warn('[attachments] pdf-parse failed:', (err as Error).message);
     return '';
   }
 }
 
-function extractWtText(xml: string): string {
-  const parts = [...xml.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]);
-  return parts.join(' ').replace(/\s+/g, ' ').trim();
+const entity: Record<string, string> = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' };
+/** Words of an Office part: one line per paragraph, a tab between cells, and a word split over several runs kept whole. */
+function officeWords(xml: string): string {
+  return xml
+    .replace(/<w:(?:instrText|delText)\b[^>]*>[^<]*<\/w:(?:instrText|delText)>/g, '')
+    .replace(/<w:tab\b[^>]*\/>|<\/w:tc>|<\/a:tc>/g, '\t').replace(/<[wa]:br\b[^>]*\/>|<\/[wa]:p>/g, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&(lt|gt|quot|apos|amp);/g, (_, name: string) => entity[name]!).replace(/\n\t/g, '\t').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/** Minimal ZIP reader for DOCX (local file headers + deflate/store). */
+/** The named parts of a ZIP, found through its own list, so files written by any program can be read. */
+async function zipParts(buf: Buffer, wanted: RegExp): Promise<Map<string, string>> {
+  const { inflateRawSync } = await import('zlib');
+  const found = new Map<string, string>();
+  const end = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (end < 0 || end + 22 > buf.length) {
+    // A file cut short has lost its list; each part still carries its own name and size.
+    for (let at = 0, room = 60 * 1024 * 1024; at + 30 <= buf.length && buf.readUInt32LE(at) === 0x04034b50;) {
+      const size = buf.readUInt32LE(at + 18), nameEnd = at + 30 + buf.readUInt16LE(at + 26), start = nameEnd + buf.readUInt16LE(at + 28);
+      const name = buf.toString('utf8', at + 30, nameEnd);
+      if (!size || start + size > buf.length) break;
+      if (wanted.test(name)) {
+        const packed = buf.subarray(start, start + size), part = buf.readUInt16LE(at + 8) === 0 ? packed : inflateRawSync(packed, { maxOutputLength: room });
+        room -= part.length;
+        found.set(name, part.toString('utf8'));
+      }
+      at = start + size;
+    }
+    return found;
+  }
+  let at = buf.readUInt32LE(end + 16), room = 60 * 1024 * 1024;
+  for (let count = buf.readUInt16LE(end + 10); count > 0 && at + 46 <= end && buf.readUInt32LE(at) === 0x02014b50; count -= 1) {
+    const nameEnd = at + 46 + buf.readUInt16LE(at + 28), name = buf.toString('utf8', at + 46, nameEnd);
+    const local = buf.readUInt32LE(at + 42), size = buf.readUInt32LE(at + 20), method = buf.readUInt16LE(at + 10);
+    if (wanted.test(name) && local + 30 <= buf.length) {
+      const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+      const packed = buf.subarray(start, start + size);
+      const part = method === 0 ? packed : inflateRawSync(packed, { maxOutputLength: room });
+      room -= part.length;
+      found.set(name, part.toString('utf8'));
+      if (room <= 0) break;
+    }
+    at = nameEnd + buf.readUInt16LE(at + 30) + buf.readUInt16LE(at + 32);
+  }
+  return found;
+}
+
 async function extractDocxText(buf: Buffer): Promise<string> {
   try {
-    const asUtf8 = buf.toString('utf8');
-    if (asUtf8.includes('<w:t')) {
-      const direct = extractWtText(asUtf8);
-      if (direct) return direct;
-    }
-  } catch {
-    /* continue */
-  }
-
-  try {
-    const { inflateRawSync } = await import('zlib');
-    const target = 'word/document.xml';
-    let offset = 0;
-    while (offset + 30 < buf.length) {
-      if (buf.readUInt32LE(offset) !== 0x04034b50) break;
-      const method = buf.readUInt16LE(offset + 8);
-      const compSize = buf.readUInt32LE(offset + 18);
-      const nameLen = buf.readUInt16LE(offset + 26);
-      const extraLen = buf.readUInt16LE(offset + 28);
-      const name = buf.subarray(offset + 30, offset + 30 + nameLen).toString('utf8');
-      const dataStart = offset + 30 + nameLen + extraLen;
-      const data = buf.subarray(dataStart, dataStart + compSize);
-      offset = dataStart + compSize;
-      if (name !== target) continue;
-      let xml: Buffer;
-      if (method === 0) xml = Buffer.from(data);
-      else if (method === 8) xml = inflateRawSync(data);
-      else continue;
-      return extractWtText(xml.toString('utf8'));
-    }
+    const parts = await zipParts(buf, /^word\/(?:document|footnotes|endnotes|comments)\.xml$/), packed = parts.get('word/document.xml');
+    if (packed) return wordText(packed, { footnotes: parts.get('word/footnotes.xml'), endnotes: parts.get('word/endnotes.xml'), comments: parts.get('word/comments.xml') });
+    const plain = buf.toString('utf8');
+    return plain.includes('<w:t') ? wordText(plain) : '';
   } catch (err) {
     console.warn('[attachments] docx zip extract failed:', (err as Error).message);
+    return '';
   }
-  return '';
+}
+
+/** A book, an OpenDocument file or RTF. '' when the file is none of these. */
+async function otherText(name: string, mime: string, buf: Buffer): Promise<string> {
+  if (/\.epub$/i.test(name) || /epub/i.test(mime)) return epubText(await zipParts(buf, EPUB_PART));
+  if (/\.od[tps]$/i.test(name) || /opendocument/i.test(mime)) return odfText((await zipParts(buf, /^content\.xml$/)).get('content.xml') ?? '');
+  return buf.toString('latin1', 0, 5) === '{\\rtf' ? rtfText(buf.toString('latin1')) : '';
+}
+const OTHER = /\.(?:epub|od[tps]|rtf)$/i, OTHER_MIME = /epub|opendocument|\/rtf\b/i;
+
+/** Every slide in order, with the speaker's notes that belong to it. */
+async function extractSlides(buf: Buffer): Promise<string> {
+  const parts = await zipParts(buf, /^ppt\/(?:slides\/slide|notesSlides\/notesSlide)\d+\.xml$|^ppt\/slides\/_rels\/slide\d+\.xml\.rels$/);
+  const slides = [...parts.keys()].flatMap((name) => /^ppt\/slides\/slide(\d+)\.xml$/.exec(name)?.[1] ?? []).map(Number).sort((x, y) => x - y);
+  return slides.map((number, index) => {
+    const notes = /notesSlides\/(notesSlide\d+\.xml)/.exec(parts.get(`ppt/slides/_rels/slide${number}.xml.rels`) ?? '')?.[1];
+    const spoken = notes ? officeWords(parts.get(`ppt/notesSlides/${notes}`) ?? '').replace(/\n?\d+$/, '').trim() : '';
+    return `[Slide ${index + 1}]\n${officeWords(parts.get(`ppt/slides/slide${number}.xml`)!)}${spoken ? `\n[Notes]\n${spoken}` : ''}`;
+  }).join('\n\n');
+}
+
+/** The first words of a packed text file, without unpacking the rest of it. */
+async function startOfPacked(buf: Buffer, chars: number): Promise<string> {
+  const { createGunzip } = await import('zlib');
+  const parts: Buffer[] = [];
+  let size = 0;
+  const unpacked = createGunzip();
+  unpacked.end(buf);
+  for await (const part of unpacked) { parts.push(part as Buffer); size += (part as Buffer).length; if (size >= chars * 4) break; }
+  return Buffer.concat(parts).toString('utf8').slice(0, chars);
 }
 
 export async function prepareAttachments(
   raw: unknown,
-  opts?: { maxImages?: number; maxDocs?: number; maxDocChars?: number; /** What the reader asked: when files must be cut, the parts about it are kept. */ question?: string },
+  opts?: { maxImages?: number; maxDocs?: number; maxDocChars?: number; keepData?: boolean; /** What was asked, so a document too long to send whole gives the passages that matter. */ question?: string },
 ): Promise<PreparedAttachments> {
   const maxImages = opts?.maxImages ?? 25;
   const maxDocs = opts?.maxDocs ?? 25;
@@ -184,6 +228,7 @@ export async function prepareAttachments(
   const list = Array.isArray(raw) ? raw : [];
   const images: PreparedAttachments['images'] = [];
   const documents: PreparedAttachments['documents'] = [];
+  const dataFiles: Array<DataFile & { at: number }> = [];
 
   for (const item of list) {
     if (!item || typeof item !== 'object') continue;
@@ -200,13 +245,27 @@ export async function prepareAttachments(
     if (documents.length >= maxDocs) continue;
 
     try {
-      if (mime === 'application/pdf' || /\.pdf$/i.test(name)) {
+      const kind = dataKind(name, mime);
+      if (kind) {
+        const buf = await fetchAsBuffer(att.url);
+        // A private sheet answers with a sign-in page, which is not data.
+        if (att.linked && kind !== 'xlsx' && /^\s*<(?:!doctype|html|\?xml|head)\b/i.test(buf.toString('utf8', 0, 300))) throw new Error('it is not shared publicly, or it is a page and not a data file');
+        const gzip = buf[0] === 0x1f && buf[1] === 0x8b;
+        dataFiles.push({ name, kind, gzip, bytes: buf, at: documents.length });
+        // Replaced by the table's description below; kept as it is when the file turns out to hold no table.
+        const text = kind === 'xlsx' || gzip ? '' : buf.toString('utf8');
+        documents.push({ name, mimeType: mime, text: text.slice(0, maxDocChars), chars: text.length });
+      } else if (mime.includes('presentationml') || /\.pptx$/i.test(name)) {
+        const text = await extractSlides(await fetchAsBuffer(att.url));
+        if (!text) throw new Error('no slides with text were found in it');
+        documents.push({ name, mimeType: mime, text: text.slice(0, maxDocChars), chars: text.length });
+      } else if (mime === 'application/pdf' || /\.pdf$/i.test(name)) {
         const buf = await fetchAsBuffer(att.url);
         const text = await extractPdfText(buf);
         documents.push({
           name,
           mimeType: 'application/pdf',
-          text: text.slice(0, readCap),
+          text,
           chars: text.length,
         });
       } else if (
@@ -214,41 +273,39 @@ export async function prepareAttachments(
         /\.docx$/i.test(name)
       ) {
         const buf = await fetchAsBuffer(att.url);
-        let text = docxText(buf) || await extractDocxText(buf);
+        let text = await extractDocxText(buf);
         if (!text.trim()) {
           text = '[DOCX received — could not extract text. Ask user to paste text or upload PDF/TXT.]';
         }
         documents.push({
           name,
           mimeType: mime,
-          text: text.slice(0, readCap),
+          text,
           chars: text.length,
         });
-      } else if (/presentationml|\.pptx$/i.test(mime + name) || /\.pptx$/i.test(name)) {
-        const text = pptxText(await fetchAsBuffer(att.url));
-        documents.push({ name, mimeType: mime, text: (text || '[PowerPoint received, but no text was found on its slides.]').slice(0, readCap), chars: text.length });
-      } else if (/spreadsheetml|\.xlsx$/i.test(mime + name)) {
-        const text = await xlsxText(await fetchAsBuffer(att.url));
-        documents.push({ name, mimeType: mime, text: (text || '[Excel file received, but no cells with values were found.]').slice(0, readCap), chars: text.length });
-      } else if (/opendocument|\.(odt|ods|odp)$/i.test(mime + name)) {
-        const text = odfText(await fetchAsBuffer(att.url));
-        documents.push({ name, mimeType: mime, text: (text || '[OpenDocument file received, but no text was found in it.]').slice(0, readCap), chars: text.length });
+      } else if (OTHER.test(name) || OTHER_MIME.test(mime)) {
+        const text = await otherText(name, mime, await fetchAsBuffer(att.url));
+        if (!text) throw new Error('no words were found in it');
+        documents.push({ name, mimeType: mime, text, chars: text.length });
       } else if (isTextishMime(mime, name)) {
         const buf = await fetchAsBuffer(att.url);
         const text = buf.toString('utf8');
         documents.push({
           name,
           mimeType: mime,
-          text: text.slice(0, readCap),
+          text,
           chars: text.length,
         });
-      } else {
-        // A type nobody reads here is said out loud, so the answer tells the reader instead of ignoring the file.
-        const note = `[Could not read ${name}: files of type ${mime} are not read yet. Ask the reader for a PDF, Word, Excel, PowerPoint, text or image copy.]`;
-        documents.push({ name, mimeType: mime, text: note, chars: 0 });
+      } else if (!isImageMime(mime)) {
+        documents.push({ name, mimeType: mime, chars: 0, text: `[${name} is a kind of file that cannot be read here. Say so plainly, do not guess what it holds, and ask for it as PDF, Word, PowerPoint, Excel (.xlsx), OpenDocument, EPUB, RTF, CSV or text.]` });
       }
     } catch (err) {
       console.warn('[attachments] extract failed:', name, (err as Error).message);
+      if (att.linked === 'file') continue;
+      if (att.linked === 'sheet') {
+        documents.push({ name, mimeType: mime, chars: 0, text: '[The linked Google Sheet could not be opened. Say so plainly and do not guess what it holds. Ask the person to set its sharing to "Anyone with the link", or to download it as Excel or CSV and attach it.]' });
+        continue;
+      }
       documents.push({
         name,
         mimeType: mime,
@@ -258,26 +315,37 @@ export async function prepareAttachments(
     }
   }
 
-  // Totals and counts are worked out here over every row, before anything is cut, so they are never the model's own adding up.
-  const sums = documents.map((d) => {
-    if (!d.chars || !/csv|tab-separated|spreadsheet|excel/i.test(d.mimeType) && !/\.(csv|tsv|xlsx|ods)$/i.test(d.name)) return '';
-    const sheets = /^Sheet "/.test(d.text) ? d.text.split(/\n\n(?=Sheet ")/) : [d.text];
-    const told = sheets.flatMap((sheet) => {
-      const [, title, rows] = /^(Sheet ".*?") \(\d+ rows, \d+ columns\):\n([\s\S]*)$/.exec(sheet) ?? [, '', sheet];
-      const text = tableFigures(rows!);
-      return text ? [`${title ? `${title}: ` : ''}${text}`] : [];
-    }).join('\n');
-    return told ? `Exact figures, worked out by Xroga over every row:\n${told}\n\n` : '';
-  });
+  const data = dataFiles.length ? await openData(dataFiles.map(({ at: _at, ...file }) => file)) : undefined;
+  for (const file of dataFiles) {
+    const tables = data?.tables.filter((table) => table.file === file.name) ?? [];
+    const document = documents[file.at]!;
+    if (tables.length) {
+      const about = tables.map(describeTable).join('\n\n');
+      const room = opts?.keepData ? WHOLE_DATA_CHARS : Math.max(2_000, Math.floor(maxDocChars / documents.length) - about.length - 400);
+      const share = Math.floor(room / tables.length);
+      document.text = [about, ...tables.map((table) => (opts?.keepData && table.csv.length > share ? '' : `Rows of ${table.name}:\n${tableRows(table, share)}`))].filter(Boolean).join('\n\n').slice(0, maxDocChars);
+      document.chars = document.text.length;
+    } else if (!document.text) {
+      const reason = data?.unread.find((item) => item.name === file.name)?.reason;
+      const start = file.gzip && file.kind !== 'xlsx' ? await startOfPacked(Buffer.from(file.bytes), Math.min(maxDocChars, 400_000)).catch(() => '') : '';
+      if (start) {
+        document.text = `[${file.name} is too large to calculate from, so only its start is shown. Never give a total, count, average or ranking for the whole file; say what the limit is and suggest splitting it.]\n${start}`;
+        document.chars = document.text.length;
+        continue;
+      }
+      document.text = `[${file.name} could not be read as a table${reason ? `: ${reason}` : ': it holds no rows'}. Say so plainly and do not guess what it holds.]`;
+      document.chars = 0;
+    }
+  }
+  if (data && (!opts?.keepData || !data.tables.length)) data.close();
 
-  // When the documents are longer than the answer can read, every one keeps an equal share.
-  const allFit = documents.reduce((sum, d) => sum + d.text.length, 0) <= maxDocChars;
-  const share = allFit ? maxDocChars : Math.max(1, Math.floor(maxDocChars / documents.length) - 200);
-  if (opts?.question && !allFit) for (const d of documents) if (d.text.length > share) d.text = focusDocument(d.text, opts.question, share);
+  // When the documents are longer than the answer can read, each gives its share of what bears on the question.
+  const heads = documents.reduce((sum, d) => sum + d.name.length + d.mimeType.length + 60, 0);
+  const evidence = documentEvidence(documents, opts?.question ?? '', Math.max(1, maxDocChars - heads));
   const documentBlock = documents
     .map(
       (d, index) =>
-        `--- FILE: ${d.name} (${d.mimeType}, ${d.chars} chars) ---\n${sums[index]}${d.text.slice(0, share) || '(empty / scanned PDF with no extractable text)'}`,
+        `--- FILE: ${d.name} (${d.mimeType}, ${d.chars} chars) ---\n${evidence[index] || '(empty / scanned PDF with no extractable text)'}`,
     )
     .join('\n\n')
     .slice(0, maxDocChars);
@@ -288,6 +356,7 @@ export async function prepareAttachments(
     documentBlock,
     hasImages: images.length > 0,
     hasDocuments: documents.length > 0,
+    ...(data?.tables.length && opts?.keepData ? { data } : {}),
   };
 }
 
@@ -301,9 +370,11 @@ const REMEMBERED_FILE_CHARS = 200_000;
 
 /** The words read from the reader's own files, returned to that reader so a follow-up question can include them.
  * Keys are hidden and nothing is stored on the server. */
-export function readFileTexts(prepared: PreparedAttachments): Array<{ name: string; text: string }> {
+export function readFileTexts(prepared: PreparedAttachments, links: ReadonlyArray<{ url: string; name: string }> = []): Array<{ name: string; text: string; url?: string }> {
   return prepared.documents.filter(d => d.chars > 0 && d.text.trim() && !d.text.startsWith('[DOCX received'))
-    .map(d => ({ name: d.name.slice(0, 120), text: withoutCredentialLines(d.text.slice(0, REMEMBERED_FILE_CHARS)) }));
+    .map(d => ({ name: d.name.slice(0, 120), text: withoutCredentialLines(d.text.slice(0, REMEMBERED_FILE_CHARS)),
+      // With its address, a later question can have the rows read again.
+      ...(links.find(link => link.name === d.name) ? { url: links.find(link => link.name === d.name)!.url } : {}) }));
 }
 
 /** Pick vision / doc model per product rules. */

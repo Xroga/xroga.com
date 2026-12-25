@@ -11,6 +11,7 @@ import dynamic from 'next/dynamic';
 import { AppWindow, PanelRight, Redo2, Undo2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { buildWorking, panelBuild, previewWaits } from '@/lib/browserBuilder/panelBuild';
+import { messageOf } from '@/lib/browserBuilder/places';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { needsEngineFrame, withMemoryStorage } from '@/lib/isolatedPreview';
 import { localName, sitePage } from '@/lib/browserBuilder/browserCheck';
@@ -103,7 +104,7 @@ export function BrowserBuild({ id }: { id: string }) {
   }, [needsSupabase]);
   const files = useMemo(() => withSupabase(session?.files ?? {}, project), [session, project]);
   const preview = useMemo(() => {
-    const page = session && (sitePage(files, shown && files[shown] !== undefined ? shown : undefined));
+    const page = session && (sitePage(files, shown && files[shown] !== undefined ? shown : undefined, true));
     return page ? withPointer(withMemoryStorage(page), nonce) : '';
   }, [session, files, shown, nonce]);
   useEffect(() => {
@@ -127,12 +128,13 @@ export function BrowserBuild({ id }: { id: string }) {
       const change = before ? lineChanges(before, files[path]!) : undefined;
       return { path, before, after: files[path]!, added: change?.added ?? files[path]!.replace(/\n$/, '').split('\n').length, removed: change?.removed ?? 0 };
     });
+    for (const path of session?.removed ?? []) if (session?.base?.[path] !== undefined && files[path] === undefined) trail.push({ path, before: session.base[path]!, after: '', added: 0, removed: session.base[path]!.replace(/\n$/, '').split('\n').length });
     // Files, Code, Preview, Changes, Terminal and Deploy all speak about this build. Code starts on its main file.
     const main = paths.find((path) => path === 'index.html') ?? paths[0]!;
     // The file being read stays open when the build's files change.
     const open = store.openFilePaths.filter((path) => files[path] !== undefined);
     useProjectWorkspaceStore.setState(open.length && store.openFilePath && files[store.openFilePath] !== undefined ? { openFilePaths: open } : { openFilePath: main, openFilePaths: [main] });
-    useProjectWorkspaceStore.setState({ projectFiles: shownFiles, lastFileTrail: trail, lastChanges: trail.map((file) => `${file.before ? 'Edited' : 'Created'} ${file.path}`),
+    useProjectWorkspaceStore.setState({ projectFiles: shownFiles, lastFileTrail: trail, lastChanges: trail.map((file) => `${files[file.path] === undefined ? 'Removed' : file.before ? 'Edited' : 'Created'} ${file.path}`),
       terminalLog: session?.check ? ['$ xroga verify ' + main, ...session.check.checked.map((text) => '✓ ' + text), ...session.check.failures.map((text) => '✗ ' + text), ...session.check.unchecked.map((text) => '– ' + text),
         '', `${session.check.checked.length} passed, ${session.check.failures.length} failed, ${session.check.unchecked.length} not checked`] : [] });
     previewWaits.set(!canShow(session));
@@ -163,7 +165,7 @@ export function BrowserBuild({ id }: { id: string }) {
 
   // Only a build that passed its check is offered to be opened; until then there is nothing finished to show.
   const ready = session.status === 'done' && !running;
-  const changed = session.repo ? names.filter((name) => session.base?.[name] !== session.files[name]) : [];
+  const changed = session.repo || session.upload ? names.filter((name) => session.base?.[name] !== session.files[name]) : [];
   return <section aria-live="polite" data-xroga-build="" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 14 }}>
     <BuildThinking session={session} running={running} />
     {running && session.status === 'checking' ? <LiveTest /> : null}
@@ -183,11 +185,11 @@ export function BrowserBuild({ id }: { id: string }) {
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaImage: nonce }, '*')}>Save as image</button>
       </div> : null}
     </BuildPreviewPanel> : null}
-    {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
+    {raised && !running ? <p role="alert">The preview raised: {messageOf(raised)}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button>
       {/* The version before this change is kept, so a page that breaks can go straight back to the one that worked. */}
       {session.base && !session.repo && !session.undone && Object.keys(session.base).length ? <>{' '}<button type="button" className={button} onClick={() => builds.undo(id)}>Go back to the version that worked</button></> : null}</p> : null}
-    {running ? null : <BuildFilesCard locked={session.locked} onLock={session.repo ? undefined : (name) => builds.lock(id, name)} names={session.repo ? changed : names} base={session.base} files={session.files} onOpen={(name) => (session.repo ? showPreview(id, name) : openInPanel('changes'))} actions={[
+    {running ? null : <BuildFilesCard locked={session.locked} onLock={session.repo ? undefined : (name) => builds.lock(id, name)} names={session.repo || session.upload ? changed : names} base={session.base} files={session.files} onOpen={(name) => (session.repo ? showPreview(id, name) : openInPanel('changes'))} actions={[
       { label: 'Open side panel', icon: PanelRight, run: () => openInPanel('changes') },
       session.base && !session.repo && Object.keys(session.base).length ? { label: session.undone ? 'Put the change back' : 'Undo this change', icon: session.undone ? Redo2 : Undo2, run: () => builds.undo(id) } : undefined,
       session.future?.length ? { label: 'Redo the change', icon: Redo2, run: () => builds.redo(id) } : undefined,

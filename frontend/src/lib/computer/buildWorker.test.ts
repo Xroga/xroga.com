@@ -35,6 +35,15 @@ test('the lead hands a job to the builder and is told the files and what was che
   assert.equal(link.buildId, 'new', 'save_build must find what was just built');
 });
 
+test('the lead names every build of the chat, so a second product and a later change each reach the right one', async () => {
+  const { fake, calls } = builder(done());
+  const link: BuildLink = { buildId: 'site', chat: ['site'] };
+  await runBuildTool({ task: 'a game' }, link, signal(), fake, () => 'game');
+  await runBuildTool({ task: 'the site header' }, link, signal(), fake, () => 'site-2');
+  assert.deepEqual(calls.map(call => (call[2] as string[]).slice(0, 2)), [['site', 'game'], ['site', 'game']]);
+  assert.equal(link.buildId, 'site-2');
+});
+
 test('a build that needs the person is not reported as done', async () => {
   const { fake } = builder(done({ status: 'needs_reader', question: 'Which language?' }));
   const answer = await runBuildTool({ task: 'x' }, {}, signal(), fake, () => 'new');

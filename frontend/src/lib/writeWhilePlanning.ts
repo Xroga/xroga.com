@@ -151,6 +151,8 @@ export type EarlyAnswer = {
   adopt: (handlers: AnswerHandlers) => Promise<Phase1ChatResult>;
   /** Stop listening. Nothing from this request is shown. */
   discard: () => void;
+  /** True once the reply has begun with this mark, by which the assistant asks for something before it can answer. */
+  begins: (mark: string) => boolean;
   /** Resolves when the request is over, however it ended. */
   settled: Promise<void>;
   /** True once words arrive that are the whole answer; false when the model asked for more, or it failed. */
@@ -244,7 +246,8 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
     },
   }));
   let failed: unknown;
-  const settled = answer.then((result) => { read(result?.response ?? ''); decide(wordsAreTheAnswer(result?.response ?? '') === true); name(false); }, (error: unknown) => { failed = error; decide(false); name(false); })
+  let reply: string | undefined;
+  const settled = answer.then((result) => { reply = result?.response; read(result?.response ?? ''); decide(wordsAreTheAnswer(result?.response ?? '') === true); name(false); }, (error: unknown) => { failed = error; decide(false); name(false); })
     .finally(() => signal.removeEventListener('abort', stop));
   return {
     adopt: (handlers) => {
@@ -254,6 +257,7 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
       return answer;
     },
     discard: stop,
+    begins: (mark) => (reply ?? latest ?? '').trimStart().startsWith(mark),
     settled,
     words,
     worker,

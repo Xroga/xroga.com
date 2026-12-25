@@ -20,3 +20,22 @@ test('a build that named no skills still gets the one that fits from a single st
   }
   assert.equal(answerSkillGuidance('make a snake game', 3), '', 'a chat answer still needs two shared words');
 });
+
+test('workflow, media and research products get their own rules', () => {
+  for (const [question, skill] of [
+    ['Build a visual flow editor where people join triggers and actions into an automation with run history', 'workflow-builders'],
+    ['Make a studio that generates AI video and images with a render queue', 'ai-image-and-video-generation'],
+    ['An app that reads PDFs, invoices and contracts and answers with sources', 'research-and-document-analysis'],
+  ] as const) assert.ok(picked(question).includes(skill), `${question}: ${picked(question).join()}`);
+});
+
+test('experiments, AI safety, motion and settings are found by the words people use', () => {
+  for (const [question, skill] of [
+    ['Is my A/B test between two versions of the page finished, and which one is better?', 'visitors-and-funnels'],
+    ['How do I protect my chatbot from prompt injection and limit what it costs?', 'ai-features'],
+    ['Build a landing page with pinned sections, parallax and animated text', 'animated-sites'],
+    ['Check my code, packages, licences and Docker settings for security', 'security-review'],
+    ['A 3D product configurator for a chair with materials and an attached model', 'three-d'],
+  ] as const) assert.ok(picked(question).includes(skill), `${question}: ${picked(question).join()}`);
+  assert.match(answerSkillGuidance('How do I protect my chatbot from prompt injection and limit what it costs?'), /write that part out in full/);
+});

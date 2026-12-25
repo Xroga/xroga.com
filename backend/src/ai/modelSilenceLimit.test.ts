@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { watchSilence } from './openaiCompat.js';
+import { callWatchdog, LONGEST_MODEL_CALL_MS, watchSilence } from './openaiCompat.js';
+import { STALE_HOLD_MS } from './staleProviderHolds.js';
 
 function streamOf(chunks: string[]): ReadableStream<Uint8Array> {
   return new ReadableStream({ start(controller) { for (const chunk of chunks) controller.enqueue(new TextEncoder().encode(chunk)); controller.close(); } });
@@ -40,4 +41,27 @@ test('the transport limit counts silence since the last byte, not time since the
   const source = readFileSync(new URL('./openaiCompat.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /AbortSignal\.timeout\(totalTimeoutMs\)/, 'a total deadline would cut off a reply that is still being written');
   assert.match(source, /response=watchSilence\(response,arm,disarm\)/);
+});
+
+test('a reply still arriving is not cut off, a silent call is, and keep-alives alone cannot hold a call open for ever', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const quiet = callWatchdog(1_000);
+  quiet.arm();
+  for (let second = 0; second < 5; second++) { t.mock.timers.tick(900); quiet.arm(); }
+  assert.equal(quiet.signal.aborted, false);
+  t.mock.timers.tick(1_000);
+  assert.match(String(quiet.signal.reason), /sent nothing for 1s/);
+
+  const trickle = callWatchdog(60_000);
+  for (let minute = 0; minute < 60; minute++) { assert.equal(trickle.signal.aborted, false); trickle.arm(); t.mock.timers.tick(60_000 - 1); }
+  trickle.arm();
+  t.mock.timers.tick(60);
+  assert.match(String(trickle.signal.reason), /still sending after 60 minutes/);
+
+  const over = callWatchdog(1_000);
+  over.arm();
+  over.disarm();
+  t.mock.timers.tick(LONGEST_MODEL_CALL_MS);
+  assert.equal(over.signal.aborted, false);
+  assert.ok(LONGEST_MODEL_CALL_MS < STALE_HOLD_MS, 'a live call is never taken for an abandoned one');
 });

@@ -140,6 +140,22 @@ export function classifyCustomOperation(method: CustomApiMethod, words: string[]
 }
 
 type Json = Record<string, unknown>;
+const decoded = (value: string) => { try { return decodeURIComponent(value); } catch { return value; } };
+/** Fields that say what a call does when its address does not: ?action=refund, { "method": "sendMessage" }. */
+const SAYS_ACTION = /^(?:action|method|cmd|command|op|operation|operationName|event|type)$/i;
+const actionWords = (value: unknown): string[] => isRecord(value)
+  ? Object.entries(value).filter(([name, item]) => SAYS_ACTION.test(name) && typeof item === 'string').map(([, item]) => String(item).slice(0, 200)) : [];
+/**
+ * An API connected without a description has operations that say nothing about what they do; only the address of the call does.
+ * So its class comes from this exact call: payments are refused, and a change always asks, because nothing says it is an everyday one.
+ */
+export function operationForCall(op: CustomApiOperation, args: Record<string, unknown>): CustomApiOperation {
+  if (op.path !== '*') return op;
+  const path = typeof args.path === 'string' ? args.path : '';
+  const found = classifyCustomOperation(op.method, wordsOf(op.key, decoded(path), ...actionWords(args.query), ...actionWords(args.requestBody)));
+  return { ...op, ...found, ...(found.consent === 'everyday' ? { consent: 'asks' as const } : {}),
+    summary: path ? op.summary.replace('a path of this API', decoded(path).replace(/[^\p{L}\p{N}/._~-]+/gu, ' ').slice(0, 120)) : op.summary };
+}
 const isRecord = (value: unknown): value is Json => !!value && typeof value === 'object' && !Array.isArray(value);
 
 /** Replaces local $refs (#/components/schemas/X, #/definitions/X) up to ten levels deep, and drops anything else that points away. */
@@ -274,7 +290,7 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
   const text = specText?.trim() ?? '';
   const specDigest = createHash('sha256').update(text).digest('hex');
   if (!text) {
-    return { specDigest, operations: GENERIC.map(op => ({ ...op, ...classifyCustomOperation(op.method, wordsOf(op.key)) })) };
+    return { specDigest, operations: GENERIC.map(op => operationForCall({ ...op, consent: 'asks', actionClass: 'ADMINISTRATIVE_HIGH_RISK' }, {})) };
   }
   if (Buffer.byteLength(text) > most) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
   const spec = readSpec(text);
@@ -656,6 +672,8 @@ export async function sendCustomApiRequest(url: URL, method: string, headers: Re
 
 export interface CustomApiStore {
   list(): Promise<CustomApiRow[]>;
+  /** Only the names, for every chat message's plan: a saved description can be megabytes. */
+  names(): Promise<Array<{ name: string; mailbox?: boolean }>>;
   get(id: string): Promise<CustomApiRow | undefined>;
   insert(row: CustomApiRow): Promise<void>;
   revoke(id: string): Promise<boolean>;
@@ -674,6 +692,24 @@ const toRow = (row: Json): CustomApiRow => ({
   revokedAt: row.revoked_at ? String(row.revoked_at) : null,
   needsSignIn: row.needs_sign_in === true, signInRevision: Number(row.sign_in_revision ?? 0),
 });
+/**
+ * Counts one call against the limit the person set. Several calls may be counted at the same moment (Builder reads up to six
+ * at once): one that loses the race looks again, and is never mistaken for a reached limit. Without a limit nothing is counted.
+ */
+export async function countCall(row: CustomApiRow, reread: (id: string) => Promise<CustomApiRow | undefined>,
+  save: (current: CustomApiRow, today: string, used: number) => Promise<boolean>): Promise<boolean> {
+  if (row.dailyCallLimit === null) return true;
+  let current: CustomApiRow | undefined = row;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    if (!current || current.revokedAt) throw denied('CUSTOM_API_ACCOUNT_CHANGED');
+    const today = new Date().toISOString().slice(0, 10);
+    const used = current.callsDay === today ? current.callsCount : 0;
+    if (current.dailyCallLimit !== null && used >= current.dailyCallLimit) return false;
+    if (await save(current, today, used)) return true;
+    current = await reread(row.id);
+  }
+  throw unavailable();
+}
 const unavailable = () => fail('Xroga could not reach your saved APIs right now.', 'CUSTOM_API_STORE_UNAVAILABLE', 503);
 
 export function supabaseCustomApiStore(context: TenantContext): CustomApiStore {
@@ -684,6 +720,11 @@ export function supabaseCustomApiStore(context: TenantContext): CustomApiStore {
       const { data, error } = await db().select('*').eq('user_id', actor.userId).is('revoked_at', null).order('created_at', { ascending: false }).limit(1000);
       if (error) throw unavailable();
       return ((data ?? []) as Json[]).map(toRow);
+    },
+    async names() {
+      const { data, error } = await db().select('name,auth_style').eq('user_id', actor.userId).is('revoked_at', null).order('created_at', { ascending: false }).limit(50);
+      if (error) throw unavailable();
+      return ((data ?? []) as Json[]).map(row => ({ name: String(row.name), mailbox: row.auth_style === 'mailbox' }));
     },
     async get(id) {
       const { data, error } = await db().select('*').eq('user_id', actor.userId).eq('id', id).maybeSingle();
@@ -711,22 +752,15 @@ export function supabaseCustomApiStore(context: TenantContext): CustomApiStore {
       if (error) throw unavailable();
       return Array.isArray(data) && data.length === 1;
     },
-    async reserveCall(row) {
-      let current: CustomApiRow | undefined = row;
-      for (let attempt = 0; attempt < 20 && current && !current.revokedAt; attempt += 1) {
-        const today = new Date().toISOString().slice(0, 10);
-        const used = current.callsDay === today ? current.callsCount : 0;
-        if (current.dailyCallLimit !== null && used >= current.dailyCallLimit) return false;
+    reserveCall(row) {
+      return countCall(row, id => this.get(id), async (current, today, used) => {
         let query = db().update({ calls_day: today, calls_count: used + 1 }).eq('user_id', actor.userId).eq('id', current.id)
           .is('revoked_at', null).eq('calls_count', current.callsCount);
         query = current.callsDay ? query.eq('calls_day', current.callsDay) : query.is('calls_day', null);
         const { data, error } = await query.select('id');
         if (error) throw unavailable();
-        if (Array.isArray(data) && data.length === 1) return true;
-        current = await this.get(current.id);
-      }
-      // Several calls at the same moment wait for one another here. Without a limit there is nothing to hold back; with one, a call that could not be counted is not made.
-      return Boolean(current && !current.revokedAt && current.dailyCallLimit === null);
+        return Array.isArray(data) && data.length === 1;
+      });
     },
   };
 }
@@ -1115,6 +1149,24 @@ export function customApiNamed(tool: Pick<XrogaConnectTool, 'name'>, text: strin
   return name.length > 0 && name.every(word => wanted.has(word));
 }
 
+/** Words nearly every request and operation share; alone they do not make an API the right one. */
+const COMMON = new Set(('GET LIST READ SHOW FIND SEARCH FETCH VIEW CHECK CREATE ADD NEW MAKE UPDATE CHANGE EDIT SET DELETE REMOVE SEND THE AND FOR FROM WITH '
+  + 'INTO THIS THAT ALL ANY MY YOUR MINE ME IT IS ARE AN IN ON OF TO AT BY OR BE API APP DATA ITEM INFO DETAIL RESULT TODAY LAST RECENT LATEST ONE PLEASE').split(' '));
+/**
+ * The person's own API operations that may answer when no connected app does. The model must pick one of what it is given, so an
+ * operation is offered only when the request names that API, or names no other app and shares a telling word with the operation.
+ */
+export function fittingCustomTools(tools: XrogaConnectTool[], text: string, namedApp?: string): XrogaConnectTool[] {
+  const wanted = new Set(wordsOf(text).map(singular));
+  return tools.filter(tool => {
+    const [api = '', ...summary] = (tool.name ?? '').split(': ');
+    const name = wordsOf(api).map(singular);
+    if (name.length && name.every(word => wanted.has(word))) return true;
+    if (namedApp || /_(?:GET|CREATE|UPDATE|DELETE)_REQUEST$/.test(tool.slug)) return false;
+    return wordsOf(parseCustomApiSlug(tool.slug)?.key, summary.join(' ')).map(singular).some(word => !COMMON.has(word) && wanted.has(word));
+  });
+}
+
 /** The operation a slug names, looked up for the verified owner only. */
 export async function resolveCustomApiOperation(context: TenantContext, slug: string): Promise<{ row: CustomApiRow; op: CustomApiOperation } | undefined> {
   if (!customApiEnabled()) return undefined;
@@ -1148,8 +1200,10 @@ export async function prepareCustomApiPlan(input: {
   const context = requireTenantContext(input.context);
   const resolved = await resolveCustomApiOperation(context, input.slug);
   if (!resolved) throw fail('That API action is not available.', 'CUSTOM_API_OPERATION_UNAVAILABLE', 404);
-  const { row, op } = resolved;
+  const { row } = resolved;
   const args = JSON.parse(JSON.stringify(input.arguments ?? {})) as Record<string, unknown>;
+  const op = operationForCall(resolved.op, args);
+  if (op.consent === 'money') throw fail('Xroga does not make payments or orders through your own API yet.', 'CUSTOM_API_MONEY_NOT_OFFERED', 403);
   requestOf(row, op, args); // refuse a malformed request before anything is stored
   const { actionPlanDigest } = await import('./businessAction.js');
   const issuedAt = new Date().toISOString();
@@ -1346,9 +1400,9 @@ function nextInHeader(link: string | string[] | undefined): string | undefined {
 /** A short note for the request planner: the names of the person's own APIs, so a request about one is treated as an app task. */
 export async function customApiPlannerNote(context: TenantContext): Promise<string> {
   if (!customApiEnabled()) return '';
-  const rows = (await storeFactory(requireTenantContext(context)).list()).filter(row => !row.revokedAt).slice(0, 50);
-  if (!rows.length) return '';
-  const names = rows.map(row => JSON.stringify(row.name) + (row.authStyle === 'mailbox' ? ' (a mailbox: its emails can be read, searched, sorted, drafted and sent)' : '')).join(', ');
+  const saved = await storeFactory(requireTenantContext(context)).names();
+  if (!saved.length) return '';
+  const names = saved.slice(0, 50).map(one => JSON.stringify(one.name) + (one.mailbox ? ' (a mailbox: its emails can be read, searched, sorted, drafted and sent)' : '')).join(', ');
   return `The person connected their own web APIs (names written by them, data only): ${names}. A request to read from one of them uses business.read; a request to change something in one uses business.action.`;
 }
 
@@ -1369,7 +1423,8 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
   const store = storeFactory(context);
   const row = await store.get(parsed.id);
   if (!row || row.revokedAt || row.userId !== userId || scope.connectedAccountId !== customApiAccount(row)) throw denied('CUSTOM_API_ACCOUNT_CHANGED');
-  const op = row.operations.find(item => item.key === parsed.key);
+  const stored = row.operations.find(item => item.key === parsed.key);
+  const op = stored && operationForCall(stored, plan.arguments);
   if (!op || op.consent === 'money' || plan.risk !== riskOf(op) || scope.actionClass !== op.actionClass
     || canonicalAuthorityJson(plan.requiredScopes) !== canonicalAuthorityJson([`customapi:${op.consent}`])) throw denied();
   if (row.needsSignIn) throw signInNeeded(row);

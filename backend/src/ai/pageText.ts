@@ -4,32 +4,17 @@
  * and not only on its summary. Page text is untrusted data, bounded, and never an instruction. A page that cannot be
  * read changes nothing; nothing is bypassed.
  */
-import { createRequire } from 'node:module';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 import { fetchPage, type PageFetch } from './answerPictures.js';
 import { withoutHiddenText } from './hiddenText.js';
+import { pdfText, placesOf } from './documentText.js';
+import { readableText } from './officeText.js';
 import { relevantPassages } from './pagePassages.js';
 
-const LINKED = 3, RESULTS = 5, ENOUGH = 3, READ_MS = 4_000, GRACE_MS = 500, LINKED_MS = 8_500, PDF_PAGES = 60;
+export { readableText };
+
+const LINKED = 3, RESULTS = 5, MOST_RESULTS = 12, ENOUGH = 3, READ_MS = 4_000, GRACE_MS = 500, LINKED_MS = 8_500, PDF_PAGES = 150;
 const LINKED_CHARACTERS = 16_000, RESULT_CHARACTERS = 4_000;
-const entities: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
-
-/** The readable words of a page, without its code, menus and footers. */
-export function readableText(html: string): string {
-  const clean = html.replace(/<!--[\s\S]*?-->|<(script|style|noscript|template|svg|iframe)\b[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<(nav|aside|footer|header|form)\b[\s\S]*?<\/\1>/gi, ' ');
-  const main = [...clean.matchAll(/<(article|main)\b[^>]*>[\s\S]*?<\/\1>/gi)].map(found => found[0]).sort((a, b) => b.length - a.length)[0];
-  return (main && main.length > clean.length / 5 ? main : clean)
-    .replace(/<h([1-6])\b[^>]*>/gi, (_tag, level: string) => '\n' + '#'.repeat(Number(level)) + ' ').replace(/<li\b[^>]*>/gi, '\n- ').replace(/<\/t[dh]>\s*(?=<t[dh]\b)/gi, ' | ')
-    .replace(/<\/(?:p|div|li|h[1-6]|tr|section|ul|ol|table|blockquote)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ')
-    .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (all, name: string) => {
-      if (name[0] !== '#') return entities[name.toLowerCase()] ?? all;
-      const code = parseInt(name.slice(name[1]?.toLowerCase() === 'x' ? 2 : 1), name[1]?.toLowerCase() === 'x' ? 16 : 10);
-      return code > 31 && code < 0x110000 ? String.fromCodePoint(code) : ' ';
-    })
-    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/[^\S\n]+/g, ' ').replace(/ ?\n[\s]*/g, '\n').trim();
-}
-
 /** One reading of each page, shared by the answer's text, photos and prices. */
 export function sharedPageRead(signal?: AbortSignal, read: PageFetch = fetchPage): PageFetch {
   const reading = new Map<string, ReturnType<PageFetch>>();
@@ -53,11 +38,10 @@ export function linkedAddresses(prompt: string): string[] {
 }
 
 const PDF = /^application\/pdf\b/i;
-const pdfParse = createRequire(import.meta.url)('pdf-parse/lib/pdf-parse.js') as (data: Uint8Array, options: { max: number }) => Promise<{ text: string }>;
 
 /** The words of a web page, a text file or a PDF; '' when there is nothing to read. */
 async function pageWords(page: { bytes: Buffer; contentType: string }): Promise<string> {
-  if (PDF.test(page.contentType)) return (await pdfParse(Uint8Array.from(page.bytes), { max: PDF_PAGES })).text.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/[^\S\n]+/g, ' ').trim();
+  if (PDF.test(page.contentType)) return pdfText(page.bytes, PDF_PAGES);
   if (!/^text\/(?:html|plain)\b/i.test(page.contentType)) return '';
   const raw = page.bytes.toString('utf8');
   return /^text\/plain/i.test(page.contentType) ? raw.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim() : readableText(raw);
@@ -70,11 +54,14 @@ const within = <T>(promise: Promise<T>, signal: AbortSignal) => Promise.race([pr
 
 /**
  * Pages the person linked are waited for. Search result pages are read side by side, and the answer starts once
- * enough of them have arrived, so one slow website does not hold it up.
+ * enough of them have arrived, so one slow website does not hold it up. A question that needed several searches reads
+ * more pages, and passages are chosen by the searches' words too: a question in Hindi still finds its English passage.
  */
-export async function readPageNotes(prompt: string, results: readonly string[], read: PageFetch, signal?: AbortSignal): Promise<string> {
+export async function readPageNotes(prompt: string, results: readonly string[], read: PageFetch, signal?: AbortSignal, searches: readonly string[] = []): Promise<string> {
+  const wide = Math.max(0, searches.length - 1), enoughPages = ENOUGH + Math.ceil(wide * 0.75);
+  const looking = [prompt, ...searches].join('\n');
   const linked = linkedAddresses(prompt);
-  const found = [...new Set(results.filter(url => url.startsWith('https://') && !linked.includes(url)))].slice(0, RESULTS);
+  const found = [...new Set(results.filter(url => url.startsWith('https://') && !linked.includes(url)))].slice(0, Math.min(MOST_RESULTS, RESULTS + wide));
   if (!linked.length && !found.length) return '';
   const outer = signal ? [signal] : [];
   const linkedLimit = AbortSignal.any([AbortSignal.timeout(LINKED_MS), ...outer]);
@@ -87,9 +74,11 @@ export async function readPageNotes(prompt: string, results: readonly string[], 
       const text = withoutHiddenText(await within((async () => pageWords(await read(url, limit)))(), limit));
       if (text.length < 200) throw new Error('empty');
       // A long page gives its opening and the passages closest to the question.
-      const passage = relevantPassages(text, prompt, own ? LINKED_CHARACTERS : RESULT_CHARACTERS);
-      if (!own && ++arrived === ENOUGH) grace = setTimeout(() => enough.abort(), GRACE_MS);
-      return `PAGE ${url}${own ? ' (linked by the person)' : ''}\n${containsCredentialSecretText(passage) ? '' : passage}`;
+      const passage = relevantPassages(text, looking, own ? LINKED_CHARACTERS : RESULT_CHARACTERS, text.startsWith('[Page ') ? placesOf : undefined);
+      if (!own && ++arrived === enoughPages) grace = setTimeout(() => enough.abort(), GRACE_MS);
+      // Publishers mark a withdrawn paper at the top of its page (PaperQA checks the same before it trusts one).
+      const withdrawn = /\bretracted (?:article|paper|publication)\b|^\W*retracted\b|\bthis (?:article|paper|study) (?:has been|was) (?:retracted|withdrawn)\b/im.test(text.slice(0, 3_000));
+      return `PAGE ${url}${own ? ' (linked by the person)' : ''}${withdrawn ? '\nThe publisher marks this work as retracted. Do not rely on its findings; if it is mentioned, say that it was retracted.' : ''}\n${containsCredentialSecretText(passage) ? '' : passage}`;
     } catch {
       return own ? `PAGE ${url} (linked by the person)\nThis page could not be opened here. Say so, and do not guess what it contains.` : '';
     }

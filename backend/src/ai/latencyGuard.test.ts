@@ -94,3 +94,23 @@ test('the model stream relay sends each delta to the reader without awaiting any
   assert.ok(body.includes('reply.add(delta)'), 'deltas are handed to the reader as they arrive');
   assert.doesNotMatch(body, /\bawait\b/, 'no database write, log flush or timer inside the per-chunk loop');
 });
+
+/**
+ * Defaults seen in the entry-27 references that would limit or slow the Workspace if copied: Vercel Chatbot's
+ * `export const maxDuration = 60` and five-step stop, the AI SDK's re-paced `smoothStream` and one-step default,
+ * LangGraph's 25-step recursion limit, and assistant-ui's frame-paced `useSmooth` reveal of text already received.
+ */
+test('no inherited reference default limits or re-paces the Workspace', () => {
+  const INHERITED: Array<[RegExp, string]> = [
+    [/export\s+const\s+maxDuration\s*=/, 'a fixed route duration (maxDuration)'],
+    [/\bsmoothStream\s*\(/, 're-paced streaming (smoothStream)'],
+    [/\b(?:stepCountIs|isStepCount)\s*\(\s*\d{1,2}\s*\)/, 'a small fixed step count'],
+    [/\brecursionLimit\s*:\s*\d{1,2}\b/, 'a small fixed recursion limit'],
+    [/\buseSmooth\s*\(/, 'frame-paced text reveal (useSmooth)'],
+  ];
+  const found = files.flatMap((path) => {
+    const source = read(path);
+    return INHERITED.filter(([pattern]) => pattern.test(source)).map(([, what]) => `${path.slice(repo.length + 1)}: ${what}`);
+  });
+  assert.deepEqual(found, []);
+});

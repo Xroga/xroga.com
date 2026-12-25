@@ -101,7 +101,6 @@
     "frontend/src/components/auth/authSignupLayout.test.ts",
     "frontend/src/lib/contactPhone.test.ts",
     "frontend/src/lib/contactPhone.ts",
-    "frontend/src/lib/onboarding.test.ts",
     "frontend/src/lib/publicUrlInventory.ts",
     "frontend/src/lib/supabase/authErrors.test.ts",
     "frontend/src/lib/supabase/authErrors.ts",

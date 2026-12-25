@@ -1,0 +1,307 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-BATCH2-20261222",
+  "baseSha": "c2b3566e8025dcc2088cc9bc0f986bdb42687ae2",
+  "requirementIds": [
+    "XR-FAMILY-billing",
+    "XR-ORIGINAL-F107",
+    "XR-ORIGINAL-F108"
+  ],
+  "state": "IN_PROGRESS",
+  "risk": "high",
+  "scope": "Workspace Batch 2 (sources 21-40): remove artificial waits from chat and Builder, rejoin a dropped answer and stop one from any server, return plan budget a dead server left locked, recover a payment webhook whose server died, keep several products apart in one Builder chat, read the structure of a connected Supabase database, and trace one chat turn from the browser to the model. Answer exactly from attached or linked data files, label many texts, and carry whole tables into built apps.",
+  "changedFiles": [
+    "backend/src/ai/answerTiming.test.ts",
+    "backend/src/ai/attachments.pdf.test.ts",
+    "backend/src/ai/attachments.ts",
+    "backend/src/ai/browserBuilderStep.test.ts",
+    "backend/src/ai/browserBuilderStep.ts",
+    "backend/src/ai/builderAttempt.test.ts",
+    "backend/src/ai/builderAttempt.ts",
+    "backend/src/ai/builderSkills.ts",
+    "backend/src/ai/builderTables.test.ts",
+    "backend/src/ai/builderTables.ts",
+    "backend/src/ai/codeMap.test.ts",
+    "backend/src/ai/codeMap.ts",
+    "backend/src/ai/computerStep.ts",
+    "backend/src/ai/dataEngine.ts",
+    "backend/src/ai/dataFiles.test.ts",
+    "backend/src/ai/dataFiles.ts",
+    "backend/src/ai/latencyGuard.test.ts",
+    "backend/src/ai/modelSilenceLimit.test.ts",
+    "backend/src/ai/openaiCompat.egress.test.ts",
+    "backend/src/ai/openaiCompat.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/progressChannel.test.ts",
+    "backend/src/ai/progressChannel.ts",
+    "backend/src/ai/staleProviderHolds.test.ts",
+    "backend/src/ai/staleProviderHolds.ts",
+    "backend/src/ai/stopSignal.test.ts",
+    "backend/src/ai/stopSignal.ts",
+    "backend/src/ai/turnRelay.ts",
+    "backend/src/ai/turnStore.test.ts",
+    "backend/src/ai/turnStore.ts",
+    "backend/src/ai/turnTrace.test.ts",
+    "backend/src/ai/turnTrace.ts",
+    "backend/src/ai/universal/capabilityDiscovery.test.ts",
+    "backend/src/ai/universal/capabilityRegistry.ts",
+    "backend/src/ai/universal/planner.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/builder/data/databaseReport.test.ts",
+    "backend/src/builder/data/databaseReport.ts",
+    "backend/src/builder/hosting/authority.ts",
+    "backend/src/builder/hosting/fakeVercel.testsupport.ts",
+    "backend/src/builder/hosting/hosting.test.ts",
+    "backend/src/builder/hosting/port.ts",
+    "backend/src/builder/hosting/restPort.test.ts",
+    "backend/src/builder/hosting/restPort.ts",
+    "backend/src/builder/hosting/service.ts",
+    "backend/src/builder/operations.ts",
+    "backend/src/builder/providerBoundary.security.test.ts",
+    "backend/src/builder/providerTransports.ts",
+    "backend/src/capabilities/modules/attachmentAnalyze.ts",
+    "backend/src/capabilities/modules/conversationRespond.ts",
+    "backend/src/capabilities/modules/publicResearch.ts",
+    "backend/src/capabilities/modules/softwareImplement.ts",
+    "backend/src/index.ts",
+    "backend/src/lib/deployVerify.test.ts",
+    "backend/src/lib/deployVerify.ts",
+    "backend/src/lib/netlify.ts",
+    "backend/src/lib/pollUntil.ts",
+    "backend/src/lib/publishingProviderRequest.ts",
+    "backend/src/lib/releaseReconcile.test.ts",
+    "backend/src/lib/vercel.ts",
+    "backend/src/routes/billing.ts",
+    "backend/src/routes/billingCheckout.security.test.ts",
+    "backend/src/routes/billingWebhook.test.ts",
+    "backend/src/routes/billingWebhook.ts",
+    "backend/src/routes/billingWebhookClaim.test.ts",
+    "backend/src/routes/browserBuilder.ts",
+    "backend/src/routes/businessAutomationScheduler.test.ts",
+    "backend/src/routes/businessAutomationScheduler.ts",
+    "backend/src/routes/phase1.ts",
+    "backend/src/routes/phase1ChatProgress.test.ts",
+    "backend/src/routes/phase1ChatProgress.ts",
+    "backend/src/routes/phase1ChatResume.test.ts",
+    "backend/src/security/serviceRoleGuard.ts",
+    "backend/src/services/BillingService.checkoutOwnership.test.ts",
+    "backend/src/services/BillingService.ts",
+    "backend/src/services/integrations/githubDeploy.ts",
+    "backend/src/services/integrations/githubSourceRead.test.ts",
+    "backend/src/services/whopCheckoutOwnership.test.ts",
+    "backend/src/services/whopCheckoutOwnership.ts",
+    "backend/src/synthesis/delivery/projectDeliveryService.ts",
+    "backend/src/synthesis/livePreview/coordinator.ts",
+    "backend/src/workers/browserReadOnlyTransport.security.test.ts",
+    "backend/src/workers/googleDeliveryMaintenance.ts",
+    "docs/WHOP_SETUP.md",
+    "docs/xroga/donor-study/BATCH2-SPEED-AUDIT-20261222.md",
+    "docs/xroga/missions/account-recovery-google-contact-20261028.json",
+    "docs/xroga/missions/response-experience-v2-906.json",
+    "docs/xroga/missions/workspace-batch2-20261222.json",
+    "docs/xroga/secret-inventory.md",
+    "frontend/src/components/terminal/TerminalChatBar.tsx",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/api.ts",
+    "frontend/src/lib/browserBuilder/capabilities.test.ts",
+    "frontend/src/lib/browserBuilder/given.ts",
+    "frontend/src/lib/browserBuilder/loop.ts",
+    "frontend/src/lib/browserBuilder/modelSteps.ts",
+    "frontend/src/lib/browserBuilder/projects.test.ts",
+    "frontend/src/lib/browserBuilder/projects.ts",
+    "frontend/src/lib/browserBuilder/recall.test.ts",
+    "frontend/src/lib/browserBuilder/recall.ts",
+    "frontend/src/lib/browserBuilder/runner.ts",
+    "frontend/src/lib/browserBuilder/sessionStore.ts",
+    "frontend/src/lib/browserBuilder/tables.test.ts",
+    "frontend/src/lib/chatTurnReconnect.test.ts",
+    "frontend/src/lib/chatUploads.test.ts",
+    "frontend/src/lib/chatUploads.ts",
+    "frontend/src/lib/computer/buildWorker.test.ts",
+    "frontend/src/lib/computer/buildWorker.ts",
+    "frontend/src/lib/documents.ts",
+    "frontend/src/lib/fileMemory.test.ts",
+    "frontend/src/lib/fileMemory.ts",
+    "frontend/src/lib/turnTiming.test.ts",
+    "frontend/src/lib/turnTiming.ts",
+    "frontend/src/lib/voicePcm.test.ts",
+    "frontend/src/lib/writeWhilePlanning.test.ts",
+    "frontend/src/lib/writeWhilePlanning.ts",
+    "scripts/xroga/measure-chat-delay.mts",
+    "supabase/migrations/20261222120000_chat_turns.sql",
+    "frontend/src/lib/uploadedProject.ts",
+    "frontend/src/lib/uploadedProject.test.ts",
+    "frontend/src/lib/projectZip.ts",
+    "frontend/src/lib/browserBuilder/runPlan.ts",
+    "frontend/src/lib/browserBuilder/runPlan.test.ts",
+    "frontend/src/components/terminal/DevWorkspacePanel.tsx",
+    "frontend/src/components/workspace/BrowserBuilder.tsx",
+    "frontend/src/components/workspace/BuildDelivery.tsx"
+  ],
+  "decisions": {
+    "keep": [
+      "Model admission, budget reservation, settlement, approval and tenant checks"
+    ],
+    "extend": [
+      "Chat progress stream",
+      "Browser Builder loop and lookups",
+      "Capability registry",
+      "Whop webhook receipt handling"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Every change sits in the existing chat route, model transport, Builder loop, registry or webhook route. No second orchestrator, scheduler or queue was added.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": true,
+    "migrations": [
+      "supabase/migrations/20261222120000_chat_turns.sql"
+    ],
+    "rollout": "Additive: one table and four functions, reachable by the service role only. Apply before or after the API; without it a turn is known to its own server only.",
+    "rollback": "Drop the four functions and the table. Nothing in it outlives ten minutes."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No sign-in changes. Stop and rejoin use the verified user from the existing middleware."
+    },
+    "tenant": {
+      "changed": true,
+      "description": "Chat turns are keyed by verified user and turn id, and a running turn is shared between servers in a table keyed by user and a hash of that id, sealed with a key made from the id. Two maintenance operations are registered in the service role guard: deleting expired turns, and ending stale budget holds for the owner on each row. The database reader is bound to the signed-in tenant context and an owned project."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "The existing pinned Supabase connection is used. No credential is stored, returned or logged. Queries over attached data run in a separate process with an empty environment that can only read. Lines that hold a credential are removed before a result reaches the model, and a table that holds one is not put into an app."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Four fixed catalog SELECT statements join the exact allow list for Supabase management reads. They return structure, never rows of the tables the person keeps data in. A report that contains a secret is withheld. One read of the Vercel release list joins the fixed provider addresses; it is refused unless it asks for one release by its random mark. Builder hosting gains one read of the same list, allowed only inside a running approved preview and only for that operation's id and project. A data file address or public Google Sheet the person writes in a message is fetched through the existing guarded public fetch (HTTPS, public addresses only, 16 MB, 20 seconds, three redirects), at most three for one message, without any credential."
+    },
+    "cost": {
+      "changed": true,
+      "description": "A rejoined answer, researched or not, is not run again while the server writing it is alive and reachable through the database, and Stop ends the model call. One model call runs for 60 minutes at most. Builder may use one more model call when a request moves to another project or asks for a lookup. A plain question reuses the quota check already under way for the same request; the reservation still decides. A model call hold older than two hours is charged for what was sent, never more, and the rest is returned (owner decision 2026-12-22). A question over data files may use up to eight model calls, and labelling reads at most 2,000 different texts for one block, in batches of up to 60. Every call goes through the same admission, reservation and settlement, and a refusal stops the rest."
+    },
+    "billing": {
+      "changed": true,
+      "description": "A Whop receipt left in processing for five minutes, or failed, is taken over by one later delivery with a growing claim number. A membership event is skipped when a newer one for the same membership was already applied. Payments are never skipped. A checkout is refused while a paid plan is running and will renew, or when that cannot be read. Two checkouts opened before either is paid can still both be paid."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test src/routes/billingWebhook.test.ts src/routes/billingWebhookClaim.test.ts",
+      "scope": "Crash after receipt, one takeover in a race, a stale handler, a late membership event.",
+      "negative": true,
+      "reference": "backend/src/routes/billingWebhookClaim.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/browserBuilder/projects.test.ts",
+      "scope": "A website and a game in one chat: separate files, edits that leave the other unchanged, joining only on request, undo, locks and storage.",
+      "negative": true,
+      "reference": "frontend/src/lib/browserBuilder/projects.test.ts"
+    },
+    {
+      "command": "tsx --test src/builder/data/databaseReport.test.ts src/builder/providerBoundary.security.test.ts",
+      "scope": "Missing, unreadable and empty parts told apart; any other SQL, project or account is refused.",
+      "negative": true,
+      "reference": "backend/src/builder/providerBoundary.security.test.ts"
+    },
+    {
+      "command": "tsx --test src/routes/phase1ChatProgress.test.ts src/routes/phase1ChatResume.test.ts src/ai/turnTrace.test.ts src/ai/stopSignal.test.ts src/ai/latencyGuard.test.ts",
+      "scope": "First words before the answer ends, rejoin, Stop, isolated traces, no artificial waits.",
+      "negative": true,
+      "reference": "backend/src/routes/phase1ChatProgress.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/turnStore.test.ts",
+      "scope": "Rejoin and Stop across two servers, another person refused, a dead server, no wait added, text unreadable without the turn id.",
+      "negative": true,
+      "reference": "backend/src/ai/turnStore.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/staleProviderHolds.test.ts",
+      "scope": "Charges no more than what was sent and never above the hold; live, web and voice calls untouched.",
+      "negative": true,
+      "reference": "backend/src/ai/staleProviderHolds.test.ts"
+    },
+    {
+      "command": "tsx --test src/routes/billingCheckout.security.test.ts",
+      "scope": "A running plan is not sold twice, also when it was paid after the approval opened; an ended or cancelled plan can be bought.",
+      "negative": true,
+      "reference": "backend/src/routes/billingCheckout.security.test.ts"
+    },
+    {
+      "command": "tsx --test src/lib/releaseReconcile.test.ts src/lib/publishingTransport.security.test.ts",
+      "scope": "A lost or unreadable reply never causes a second release, a failed build says why, and the release lookup cannot list anything else.",
+      "negative": true,
+      "reference": "backend/src/lib/releaseReconcile.test.ts"
+    },
+    {
+      "command": "tsx --test src/builder/hosting/hosting.test.ts src/builder/hosting/restPort.test.ts src/builder/providerBoundary.security.test.ts",
+      "scope": "One approved operation makes one preview, also after a lost reply or a retry; the lookup lists nothing outside a running operation.",
+      "negative": true,
+      "reference": "backend/src/builder/providerBoundary.security.test.ts"
+    },
+    {
+      "command": "tsx --test src/services/whopCheckoutOwnership.test.ts src/services/BillingService.checkoutOwnership.test.ts",
+      "scope": "Membership events out of order or at the same moment end at what Whop holds; a record of another account or plan is refused.",
+      "negative": true,
+      "reference": "backend/src/services/BillingService.checkoutOwnership.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/dataFiles.test.ts src/ai/builderTables.test.ts",
+      "scope": "Exact totals over whole files, an endless or writing query, a private sheet, labels never offered, a refused budget, a table with credentials, a table too large to ship.",
+      "negative": true,
+      "reference": "backend/src/ai/dataFiles.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/uploadedProject.test.ts frontend/src/lib/browserBuilder/runPlan.test.ts",
+      "scope": "A project ZIP read without packages and secrets, a file that unpacks too large, the download with only changed files, and Builder going on from an attached project.",
+      "negative": true,
+      "reference": "frontend/src/lib/uploadedProject.test.ts"
+    }
+  ],
+  "rollout": "The API first, then the website: the website sends the X-Xroga-Turn header with chat and planning, and an API from before this work refuses it. Owner approval is required before any push, merge or deploy.",
+  "rollback": "Return the website to the previous release first, then the API. No data to restore.",
+  "knownGaps": [
+    "No live before and after timing; the offline measurement covers Xroga's own delay only.",
+    "The shared chat turn migration was run on a throwaway PostgreSQL 17.5, not on a Supabase project.",
+    "Stale holds of web and voice calls stay locked until the billing cycle ends.",
+    "The database report was run on a real Postgres engine and on fixtures, not on a live Supabase project.",
+    "The caller review records for billingWebhook.ts and providerTransports.ts describe earlier versions and need a fresh security review.",
+    "Reading the current membership from Whop needs member:basic:read on the live key, which was not checked; without it the event is used as before.",
+    "The fixes made after the second reader's second review were tested but not reviewed again.",
+    "A reader who rejoined through another server is not counted as waiting by the server that writes the answer.",
+    "Finding a release by its mark was tried against a stand-in, not the live Vercel API.",
+    "The reviewed record of publishingProviderRequest.ts describes the version before the release lookup and needs a fresh independent security review.",
+    "The review records covering builder/hosting/authority.ts describe the version before the preview lookup and need the same review.",
+    "No live model was used for the data questions or labels; how well a real model writes them is not measured.",
+    "The database report query for links without an index has not run on a real Postgres.",
+    "The project ZIP upload is proven by tests, not in a signed-in browser or with a live model."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/donor-study/BATCH2-SPEED-AUDIT-20261222.md"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner release approval.",
+      "Fresh independent review of the bound files listed in the known gaps.",
+      "Authenticated and live verification."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "BLOCKED",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

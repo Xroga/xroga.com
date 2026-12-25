@@ -11,6 +11,7 @@ import type { Phase2Store } from '../phase2Store.js';
 import type { BuilderService } from '../service.js';
 import type { ExternalOperation } from '../types.js';
 import type { ProjectFile } from '../../ai/patches.js';
+import { OPERATION_MARK } from './port.js';
 import type { VercelTransport } from './restPort.js';
 import type { PreviewPlan, PromotionPlan } from './service.js';
 
@@ -55,7 +56,9 @@ export function createBuilderVercelBoundary(supplied: TenantContext, deps: {
     if (token !== connection.token || typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || /[%\\#\x00-\x20\x7f]/.test(path) || containsCredentialSecretText(path)) throw builderAdmissionDenied();
     const url = new URL('https://api.vercel.com' + path), method = init?.method ?? 'GET', effect = currentBuilderEffect();
     const segment = '[A-Za-z0-9_-]{1,100}';
-    const read = method === 'GET' && init?.body === undefined && (['/v2/user', '/v2/teams'].includes(url.pathname)
+    // Lists only what one running preview operation made; the query is checked against that operation below.
+    const find = method === 'GET' && init?.body === undefined && url.pathname === '/v6/deployments';
+    const read = find || method === 'GET' && init?.body === undefined && (['/v2/user', '/v2/teams'].includes(url.pathname)
       || new RegExp(`^/v9/projects/${segment}$`).test(url.pathname)
       || new RegExp(`^/v13/deployments/${segment}$`).test(url.pathname)
       || new RegExp(`^/v3/deployments/${segment}/events$`).test(url.pathname));
@@ -63,6 +66,7 @@ export function createBuilderVercelBoundary(supplied: TenantContext, deps: {
     if (init?.body !== undefined) { if (typeof init.body !== 'string' || Buffer.byteLength(init.body) > 32 * 1024 * 1024) throw builderAdmissionDenied(); try { body = JSON.parse(init.body); } catch { throw builderAdmissionDenied(); } }
     for (const [key, value] of url.searchParams) {
       if (url.searchParams.getAll(key).length !== 1 || !(key === 'teamId' && /^team_[A-Za-z0-9]{8,40}$/.test(value)
+        || find && ['projectId', 'meta-' + OPERATION_MARK].includes(key)
         || key === 'limit' && value === '40' && url.pathname.endsWith('/events')
         || key === 'upsert' && value === 'true' && url.pathname.endsWith('/env')
         || ['forceNew', 'skipAutoDetectionConfirmation'].includes(key) && value === '1' && url.pathname === '/v13/deployments')) throw builderAdmissionDenied();
@@ -77,6 +81,8 @@ export function createBuilderVercelBoundary(supplied: TenantContext, deps: {
       if (!state) { state = { projectId: plan.action === 'promote_production' ? plan.vercelProjectId : typeof plan.remoteProjectId === 'string' ? plan.remoteProjectId : null, created: false, deployed: false, promoted: false, deploymentId: plan.action === 'promote_production' ? plan.deploymentId : null }; states.set(effect, state); }
       await effect.check();
     }
+    if (find && (!effect || plan?.action !== 'deploy_preview' || !state?.projectId || url.searchParams.get('projectId') !== state.projectId
+      || url.searchParams.get('meta-' + OPERATION_MARK) !== effect.operation.id)) throw builderAdmissionDenied();
     if (!read) {
       if (!effect || !plan || !state || method !== 'POST') throw builderAdmissionDenied();
       if (plan.action === 'deploy_preview') {
@@ -91,7 +97,7 @@ export function createBuilderVercelBoundary(supplied: TenantContext, deps: {
           const files = inspectNativeArtifactSource(await deps.filesFor(effect.operation), [token]);
           const expected = { name: plan.project.name, project: plan.project.name,
             files: files.map(file => ({ file: file.path, data: Buffer.from(file.content).toString('base64'), encoding: 'base64' })),
-            meta: { xrogaProject: effect.operation.projectId, xrogaRevision: plan.revision.id, xrogaContentSha256: plan.revision.contentSha256, ...(plan.githubCommitSha ? { githubCommitSha: plan.githubCommitSha } : {}) },
+            meta: { xrogaProject: effect.operation.projectId, xrogaRevision: plan.revision.id, xrogaContentSha256: plan.revision.contentSha256, [OPERATION_MARK]: effect.operation.id, ...(plan.githubCommitSha ? { githubCommitSha: plan.githubCommitSha } : {}) },
             ...(plan.framework ? { projectSettings: { framework: plan.framework } } : {}) };
           if (!state.projectId || state.deployed || !isDeepStrictEqual(body, expected)) throw builderAdmissionDenied();
           state.deployed = true;

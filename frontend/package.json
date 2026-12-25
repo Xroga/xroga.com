@@ -26,6 +26,7 @@
     "exceljs": "^4.4.0",
     "katex": "^0.17.0",
     "lucide-react": "^1.21.0",
+    "mediabunny": "1.66.8",
     "minisearch": "7.2.0",
     "motion": "^12.42.2",
     "nerdamer-prime": "1.5.0",
