@@ -385,3 +385,7 @@ How far the files known only by name were read in this pass: the names of their 
 runtime were read as code. Function bodies elsewhere were not read line by line, so "every line was read" is not claimed.
 
 Looked at and not taken: enterprise sign-in between companies (44), git packing (55), analytics (56), telemetry, and the plumbing of MCP clients, because Xroga has its own or no use for them.
+
+Checks, after the live ae3a9d4bd was merged: 856 server and 451 website test files ran; 8,949 tests passed and 3 failed: `qaBoundary` and `voicePcm` need a browser that is not installed, `tableResources` has its own
+runner. After the last change to the mailbox the tests of the mailbox, own APIs and own tools ran again and passed. Website types and lint are clean; the server's type check reports 10 errors, all in `computerStep.test.ts`, which is
+the same file as in the live version. Both migrations passed 27 checks in a throwaway Postgres engine. The form was filled in a headless browser with the server replaced. Not tried: a real mailbox, a real sign-in at any service, a signed-in account.

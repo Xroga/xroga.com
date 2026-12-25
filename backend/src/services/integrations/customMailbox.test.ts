@@ -98,7 +98,7 @@ const network: MailNetwork = {
   reach: async ({ port }) => ({ host: '127.0.0.1', port: port === 993 || port === 143 ? imapPort : smtpPort }),
   mx: async domain => (domain === 'gone.example' ? ['gone-example.mail.protection.outlook.com'] : domain === 'hosted.example' ? ['aspmx.l.google.com'] : domain === 'amt.example' ? ['mx.gv.at'] : domain === 'kanzlei.example' ? ['mx1.post.firma.gv.at'] : []),
   srv: async name => (name === '_imaps._tcp.said.example' ? [{ host: 'box.other.example', port: 993 }] : []),
-  answers: async ({ host, port }) => tried.push(host) && answering.has(`${host}:${port}`),
+  answers: async ({ host, port }) => (tried.push(host), answering.has(`${host}:${port}`)),
 };
 before(async () => {
   servers = [createServer(imap), createServer(smtp)];
