@@ -350,7 +350,7 @@ export const computer = {
             ? { ok: false, error: 'Saving a build needs the full computer connection, not a shared folder. Use Download ZIP in the build.' }
             : saveBuiltFiles(link.buildId, args, approved, toolSignal, notes))
           : name === 'skill'
-          ? apiFetch<Record<string, unknown>>('/api/computer/skill', { method: 'POST', signal: toolSignal, body: JSON.stringify({ find: args.find, open: args.open }) })
+          ? apiFetch<Record<string, unknown>>('/api/computer/skill', { method: 'POST', signal: toolSignal, body: JSON.stringify({ find: args.find, open: args.open, ask: args.ask }) })
             .then(result => ({ ok: true, result }), error => ({ ok: false, error: error instanceof Error ? error.message : 'The skill library could not be reached.' }))
           : name === 'pdf' || name === 'media' || name === 'model'
           ? (inFolder

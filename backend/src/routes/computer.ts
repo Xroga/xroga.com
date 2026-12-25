@@ -1,4 +1,5 @@
 import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from '../ai/responsePresentation.js';
+import { z } from 'zod';
 import { Router } from 'express';
 import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
@@ -13,6 +14,7 @@ import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
+import { lookUpForComputer } from '../ai/computerLookUp.js';
 import { lookUpSkill, readSkill, SKILL_RULE } from '../ai/skillLibrary.js';
 import { GithubRefused, githubSchema, handToGithub } from '../ai/computerGithub.js';
 import { supabaseDeviceStore } from '../ai/computerDeviceStore.js';
@@ -143,9 +145,15 @@ router.post('/transfer', authMiddleware, async (req: AuthRequest, res) => {
 router.post('/skill', authMiddleware, async (req: AuthRequest, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (closed()) return res.status(404).json({ error: 'Computer connection is unavailable.' });
-  const { find, open } = (req.body ?? {}) as { find?: unknown; open?: unknown };
+  const { find, open, ask } = (req.body ?? {}) as { find?: unknown; open?: unknown; ask?: unknown };
+  if (ask !== undefined) {
+    const lines = z.array(z.string().trim().min(1).max(400)).min(1).max(12).safeParse(typeof ask === 'string' ? ask.split('\n').filter(line => line.trim()) : ask);
+    if (!lines.success) return res.status(400).json({ error: 'ask is a list of up to 12 lines such as "docs: three GLTFLoader" or "open: service stripe".' });
+    const text = await lookUpForComputer(lines.data);
+    return text ? res.json({ text }) : res.status(404).json({ error: 'Nothing was found for this. Do the work without it, or use the browser.' });
+  }
   const asked = typeof open === 'string' && open.trim() ? open : typeof find === 'string' ? find : '';
-  if (!asked.trim() || asked.length > 400) return res.status(400).json({ error: 'skill needs find: a few words for the kind of work, or open: the place of one.' });
+  if (!asked.trim() || asked.length > 400) return res.status(400).json({ error: 'skill needs find: a few words for the kind of work, open: the place of one, or ask: look-up lines.' });
   const text = asked === open ? await readSkill(open.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/(?:tree|blob)\/[^/]+/, '')) : await lookUpSkill(asked);
   return text ? res.json({ rule: SKILL_RULE, text }) : res.status(404).json({ error: 'This method could not be read. Do the work without it.' });
 });
