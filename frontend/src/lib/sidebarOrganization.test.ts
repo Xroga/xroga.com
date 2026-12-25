@@ -106,3 +106,11 @@ test('a queued sidebar save cannot move a previous account’s conversation to t
  await new Promise<void>(resolve => setImmediate(resolve));
  assert.deepEqual(writes.map(({ user_id, id }) => [user_id, id]), [['account-b', 'conversation']]);
 });
+
+test('a cut-off reply is given back empty, so the page can go on with it, and never as words that look like an answer',()=>{
+ const source=read('./sidebarOrganization.ts');
+ const loader=source.slice(source.indexOf('export async function loadSidebarChatById'),source.indexOf('const lastWritten'));
+ assert.ok(loader.length>200);
+ assert.doesNotMatch(loader,/content:/);
+ assert.doesNotMatch(loader,/interrupted/i);
+});

@@ -1,6 +1,6 @@
 'use client';
 import { createClient } from '@/lib/supabase/client';
-import { isEmptyAssistantPlaceholder, sidebarMessagesForStorage } from '@/lib/storageSafe';
+import { sidebarMessagesForStorage } from '@/lib/storageSafe';
 import { hasUnfinishedAssistant, keepFinishedReplies } from '@/lib/chatRunControl';
 import { noteHeld, withMissing } from '@/lib/chatMerge';
 import type { TerminalHistoryEntry } from '@/lib/terminalHistory';
@@ -45,10 +45,8 @@ export async function loadSidebarChatById(userId:string,id:string):Promise<Termi
  const {data,error}=await owned(userId).from('xroga_sidebar_chats').select('*').eq('user_id',userId).eq('id',id).maybeSingle();
  if(error) throw error; if(!data) return null;
  const messages: TerminalHistoryEntry['messages'] = Array.isArray(data.messages) ? data.messages : [];
- return {id:data.id,title:data.title,prompt:data.prompt,preview:data.preview,messages:messages.map(message =>
-  message && isEmptyAssistantPlaceholder(message)
-   ? { ...message, content: 'This reply was interrupted before it could be saved. Send your question again to retry.' }
-   : message),
+ // An empty reply stays empty: words put here counted as the answer, and the page then never went on with it by itself.
+ return {id:data.id,title:data.title,prompt:data.prompt,preview:data.preview,messages,
  kind:data.kind||'chat',status:data.status||'active',messageCount:data.message_count||0,createdAt:data.created_at,updatedAt:data.updated_at} as TerminalHistoryEntry;
 }
 /** When this page last wrote each chat: the same time still stored means nobody else has saved since. */
