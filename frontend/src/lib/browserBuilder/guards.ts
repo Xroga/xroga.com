@@ -99,6 +99,55 @@ function missingExports(files: BuildFiles, base: BuildFiles): string[] {
   return problems;
 }
 
+const IMPORTS = /(?:^|[;\s])(?:import|export)\s[^'"`;]*?from\s*['"]([^'"]+)['"]|(?:^|[;\s])import\s*['"]([^'"]+)['"]|\b(?:require|import)\(\s*['"]([^'"]+)['"]\s*\)/gm;
+const PY_NEAR = /^[ \t]*from\s+(\.+)([A-Za-z_][\w.]*)\s+import\b/gm;
+/** What a tool writes when the project is set up or built is not in the repository, and that is no mistake. */
+const MADE_LATER = /(?:^|\/)(?:\+types|\$types|\.[\w-]+|dist|build|out|gen|generated|__generated__|_generated)(?:\/|$)|[._-]?generated\b/i;
+/** The outline of a repository this long may have left names out, so what it does not name may still exist. */
+const WHOLE_OUTLINE = 55_000;
+
+/**
+ * An import of a project file that is not there: never written, or deleted while others still use it. A preview shows this by
+ * itself; this is for a project that cannot run in the browser. `outline` names the files of the repository that were not opened.
+ */
+export function missingImports(files: BuildFiles, base: BuildFiles = {}, outline = ''): string[] {
+  const listed = new Set([...Object.keys(files), ...Array.from(outline.matchAll(/^- (.+)$/gm), (match) => match[1]!.trim())]);
+  const near = (from: string, steps: string[]) => {
+    const at = from.split('/').slice(0, -1);
+    for (const step of steps) { if (step === '..') at.pop(); else if (step && step !== '.') at.push(step); }
+    return at.join('/');
+  };
+  const wantedBy = (name: string, body: string): Array<{ said: string; forms: string[] }> => {
+    if (/\.py$/i.test(name)) {
+      return Array.from(body.matchAll(PY_NEAR), ([, dots = '', rest = '']) => {
+        const path = near(name, [...Array<string>(dots.length - 1).fill('..'), ...rest.split('.')]);
+        return { said: dots + rest, forms: [`${path}.py`, `${path}.pyi`, `${path}/`] };
+      });
+    }
+    if (!/\.(?:tsx?|jsx?|mts|cts|mjs|cjs)$/i.test(name) || /\.d\.ts$/i.test(name)) return [];
+    return Array.from(bare(body).matchAll(IMPORTS), (match) => (match[1] ?? match[2] ?? match[3])!)
+      // Pictures, styles and other files need not be named in the outline, so only code is looked for.
+      .filter((said) => /^\.{1,2}(?:\/|$)/.test(said) && !/[?!]/.test(said) && (!/\.[a-z0-9]+$/i.test(said) || /\.[mc]?[jt]sx?$/i.test(said)))
+      .map((said) => {
+        const path = near(name, said.split('/')), stem = path.replace(/\.[mc]?jsx?$/i, '');
+        return { said, forms: [path, ...[path, stem].flatMap((one) => ['.', '/index.'].map((end) => one + end))] };
+      });
+  };
+  // "x." stands for x with any ending, "x/" for anything inside x.
+  const all = [...listed], there = (forms: string[], names: readonly string[]) => forms.some((form) => (/[./]$/.test(form) ? names.some((one) => one.startsWith(form)) : names.includes(form)));
+  const problems = new Set<string>(), gone = Object.keys(base).filter((name) => files[name] === undefined);
+  for (const [name, body] of Object.entries(files)) {
+    const before = body === base[name] ? undefined : new Set(wantedBy(name, base[name] ?? '').map((one) => one.said));
+    if (!before && !gone.length) continue;
+    for (const { said, forms } of wantedBy(name, body)) {
+      if (there(forms, all)) continue;
+      if (there(forms, gone)) problems.add(`${name} imports ${said}, which was deleted. Put it back, or change the import.`);
+      else if (before && !before.has(said) && outline.length < WHOLE_OUTLINE && !MADE_LATER.test(forms[0]!)) problems.add(`${name} imports ${said}, which was never written. Write it, or change the import.`);
+    }
+  }
+  return [...problems];
+}
+
 /** A database call whose statement is written right there, in any of the three quoting styles. */
 const SQL_CALL = /(?:\.|->|::|\b)(?:query|execute|executemany|exec|prepare|raw|rawQuery|all|get|run|\$queryRawUnsafe|\$executeRawUnsafe|mysqli_query|pg_query)\s*\(\s*(?:\$\w+\s*,\s*)?(f?)(`|"|')((?:\\.|(?!\2)[\s\S])*)\2(\s*[+.]\s*(?=[$\w]))?/g;
 const STATEMENT = /^\s*(?:select|insert\s+into|update|delete\s+from|with)\b/i;

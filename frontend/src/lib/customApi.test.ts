@@ -45,3 +45,10 @@ test('each way of signing in asks for its own details, and only those are sent',
   assert.deepEqual(customApiSignInInput('bearer', typed), {});
   assert.deepEqual(customApiSignInInput('signature', typed), { signIn: { secretInBase64: true } });
 });
+
+test('a mailbox asks for the address and the password, not for a web address', () => {
+  assert.deepEqual(customApiFields.mailbox!.filter((one) => one.required).map((one) => one.name), ['username']);
+  assert.equal(customApiSecret('mailbox')?.label, 'Password or app password');
+  assert.deepEqual(customApiSignInInput('mailbox', { username: 'a@b.example', imapServer: '', clientId: 'amina' }), { clientId: 'amina', signIn: { username: 'a@b.example' } });
+  assert.match(source('frontend/src/components/integrations/CustomApiManager.tsx'), /Connect a mailbox/);
+});

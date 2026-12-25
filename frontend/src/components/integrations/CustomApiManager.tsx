@@ -65,6 +65,8 @@ export function CustomApiManager() {
   const choice = CUSTOM_API_AUTH_CHOICES.find((item) => item.value === authStyle)!;
   const fields = customApiFields[authStyle] ?? [];
   const secret = customApiSecret(authStyle);
+  /** A mailbox has no web address or description: the email address and the password are enough. */
+  const mailbox = authStyle === 'mailbox';
 
   function input(one: CustomApiField) {
     const id = `custom-api-${one.name}`;
@@ -102,12 +104,12 @@ export function CustomApiManager() {
     try {
       const result = await customApi.create({
         name: name.trim(),
-        baseUrl: baseUrl.trim(),
-        ...(specText.trim() ? { specText } : specUrl.trim() ? { specUrl: specUrl.trim() } : {}),
+        baseUrl: mailbox ? '' : baseUrl.trim(),
+        ...(mailbox ? {} : specText.trim() ? { specText } : specUrl.trim() ? { specUrl: specUrl.trim() } : {}),
         authStyle,
         ...(choice.needsName ? { authName: authName.trim() } : {}),
         ...(authStyle !== 'none' && apiKey ? { apiKey } : {}),
-        ...(moreKeys.trim() ? { moreKeys } : {}),
+        ...(moreKeys.trim() && !mailbox ? { moreKeys } : {}),
         ...customApiSignInInput(authStyle, details),
       });
       if (result.api.signInUrl) {
@@ -157,7 +159,7 @@ export function CustomApiManager() {
   if (loadFailed) {
     return (
       <section className="rounded-token-md border border-[var(--border-subtle)] p-4">
-        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Your own API</h3>
+        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Your own API or mailbox</h3>
         <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">Your APIs could not be loaded just now.</p>
         <button type="button" onClick={() => void load()} className="mt-2 rounded-token-md border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)]">Try again</button>
       </section>
@@ -166,7 +168,7 @@ export function CustomApiManager() {
   if (!enabled) {
     return (
       <section className="rounded-token-md border border-[var(--border-subtle)] p-4">
-        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Your own API</h3>
+        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Your own API or mailbox</h3>
         <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">Connecting your own API is not switched on yet.</p>
       </section>
     );
@@ -176,17 +178,21 @@ export function CustomApiManager() {
     <section className="rounded-token-md border border-[var(--border-subtle)] p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">Your own API</h3>
+          <h3 className="text-sm font-semibold text-[var(--text-primary)]">Your own API or mailbox</h3>
           <p className="mt-1 max-w-xl text-xs leading-5 text-[var(--text-secondary)]">
-            Connect any web API with your own key, then ask for it in the chat. Reading runs straight away. Changes follow your
+            Connect any web API with your own key, or a mailbox at any email provider, then ask for it in the chat. Reading runs straight away. Changes follow your
             plugin permission; deleting, sending to others and sharing always ask first. Payment actions are not offered yet.
           </p>
         </div>
         {!open ? (
-          <button type="button" onClick={() => setOpen(true)}
-            className="shrink-0 rounded-token-sm border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]">
-            Connect an API
-          </button>
+          <div className="flex shrink-0 gap-2">
+            {([['Connect an API', 'bearer'], ['Connect a mailbox', 'mailbox']] as const).map(([words, style]) => (
+              <button key={style} type="button" onClick={() => { setAuthStyle(style); setOpen(true); }}
+                className="rounded-token-sm border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                {words}
+              </button>
+            ))}
+          </div>
         ) : null}
       </div>
 
@@ -194,8 +200,9 @@ export function CustomApiManager() {
         <form onSubmit={save} className="mt-4 space-y-3">
           <div>
             <label className={label} htmlFor="custom-api-name">Name</label>
-            <input id="custom-api-name" className={field} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required placeholder="My Shop" />
+            <input id="custom-api-name" className={field} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required placeholder={mailbox ? 'Work mail' : 'My Shop'} />
           </div>
+          {mailbox ? null : (<>
           <div>
             <label className={label} htmlFor="custom-api-url">Address</label>
             <input id="custom-api-url" className={field} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} required inputMode="url" placeholder="https://api.example.com/v1" />
@@ -208,6 +215,7 @@ export function CustomApiManager() {
               onChange={(e) => setSpecText(e.target.value)} placeholder="…or paste it here (JSON or YAML)" />
             <p className={hint}>Leave this empty and Xroga looks for the description itself. If none is found, it can still read and change any path you name.</p>
           </div>
+          </>)}
           <div>
             <label className={label} htmlFor="custom-api-auth">How Xroga signs in</label>
             <select id="custom-api-auth" className={field} value={authStyle} onChange={(e) => setAuthStyle(e.target.value as CustomApiAuthStyle)}>
@@ -239,12 +247,12 @@ export function CustomApiManager() {
               <div className="mt-3 space-y-3">{fields.filter((one) => !one.required).map(input)}</div>
             </details>
           ) : null}
-          <div>
+          {mailbox ? null : (<div>
             <label className={label} htmlFor="custom-api-more-keys">Extra keys or headers (optional)</label>
             <textarea id="custom-api-more-keys" autoComplete="off" spellCheck={false} className={`${field} h-16 font-mono text-[11px]`} value={moreKeys}
               onChange={(e) => setMoreKeys(e.target.value)} placeholder={'X-App-Id: 12345\nversion=2024-07'} />
             <p className={hint}>For an API that wants more than one. One on each line: &ldquo;Name: value&rdquo; goes in a header, &ldquo;name=value&rdquo; in the address (and in the sign-in, for an API that asks for an audience). Saved encrypted too.</p>
-          </div>
+          </div>)}
           <div className="flex gap-2">
             <button type="submit" disabled={busy === 'save'}
               className="inline-flex items-center gap-1.5 rounded-token-sm bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">

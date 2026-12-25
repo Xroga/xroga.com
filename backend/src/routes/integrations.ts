@@ -1983,7 +1983,7 @@ router.get('/custom-api', async (req: AuthRequest, res) => {
 router.post('/custom-api', async (req: AuthRequest, res) => {
   const parsed = z.object({
     name: z.string().trim().min(1).max(60),
-    baseUrl: z.string().trim().min(10).max(500),
+    baseUrl: z.string().trim().max(500).default(''),
     specText: z.string().max(10 * 1024 * 1024).optional(),
     specUrl: z.string().trim().max(1000).optional(),
     authStyle: z.enum(CUSTOM_API_AUTH_STYLES),
@@ -1994,7 +1994,7 @@ router.post('/custom-api', async (req: AuthRequest, res) => {
     clientId: z.string().trim().max(500).optional(),
     scope: z.string().trim().max(1000).optional(),
     signIn: z.object({
-      ...Object.fromEntries((['username', 'fields', 'tokenHeader', 'keyId', 'claims', 'region', 'service', 'sessionToken', 'token', 'tokenSecret', 'realm', 'method', 'text', 'kind', 'form', 'lines', 'authorizeUrl'] as const)
+      ...Object.fromEntries((['username', 'fields', 'tokenHeader', 'keyId', 'claims', 'region', 'service', 'sessionToken', 'token', 'tokenSecret', 'realm', 'method', 'text', 'kind', 'form', 'lines', 'authorizeUrl', 'imapServer', 'smtpServer'] as const)
         .map(name => [name, z.string().max(4000).optional()])),
       secretInBase64: z.boolean().optional(),
     }).strict().optional(),

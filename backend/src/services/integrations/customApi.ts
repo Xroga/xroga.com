@@ -31,8 +31,9 @@ import type { BusinessActionPlan } from './businessAction.js';
 import { LARGEST_SPEC } from '../../ai/apiSpecs.js';
 import { parseExactJson, withExactNumbers } from './exactJson.js';
 import { fitDescription, fromDirectory, placesOf, type FoundDescription } from './customApiDescription.js';
-import { answerData, askForToken, describedService, publishedService, registerApp, signInPage, type SignInService } from './customApiBrowserSignIn.js';
+import { answerData, askForToken, describedService, endSignIn, publishedService, registerApp, signInPage, type SignInService } from './customApiBrowserSignIn.js';
 import { OAUTH1_METHODS, SIGNATURE_FORMS, SIGNATURE_KINDS, SignInProblem, describedSignIn, filled, keyFile, passwordTries, signAws, signByRecipe, signInLines, signOauth1, signedJwt, tokenAnswer, type RecipeInput, type SignInLine, type SignInTry } from './customApiSignIn.js';
+import { MAILBOX_OPERATIONS, MailboxProblem, findMailServers, runMailbox, tryMailbox, type Mailbox } from './customMailbox.js';
 import { dataToXml, looksLikeXml, xmlToData } from './customApiXml.js';
 import { DESCRIBE_YOURSELF, GIVE_BACK, UNDESCRIBED, graphqlBody, graphqlOperations, looksLikeGraphql, openGraphqlAnswer, type GraphqlCall, type GraphqlOperation } from './customApiGraphql.js';
 
@@ -45,8 +46,8 @@ const CALL_TIMEOUT_MS = 60_000;
 const MAX_REDIRECTS = 5;
 export const MAX_CUSTOM_API_CANDIDATES = 12;
 
-/** 'password' and 'jwt' fetch a token (jwt may also be the token itself); 'aws', 'oauth1' and 'signature' sign each request; 'browser' signs in at the service. */
-export const CUSTOM_API_AUTH_STYLES = ['bearer', 'header', 'query', 'basic', 'oauth2', 'none', 'password', 'jwt', 'aws', 'oauth1', 'signature', 'browser'] as const;
+/** 'password' and 'jwt' fetch a token (jwt may also be the token itself); 'aws', 'oauth1' and 'signature' sign each request; 'browser' signs in at the service; 'mailbox' is not a web API but a mailbox (IMAP and SMTP). */
+export const CUSTOM_API_AUTH_STYLES = ['bearer', 'header', 'query', 'basic', 'oauth2', 'none', 'password', 'jwt', 'aws', 'oauth1', 'signature', 'browser', 'mailbox'] as const;
 export type CustomApiAuthStyle = typeof CUSTOM_API_AUTH_STYLES[number];
 export type CustomApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 /** How an operation is treated in chat: see RFC-005. "money" operations are never offered in this stage. */
@@ -759,6 +760,8 @@ export interface CustomApiSignInInput {
   text?: string; kind?: string; form?: string; secretInBase64?: boolean; lines?: string;
   /** browser */
   authorizeUrl?: string;
+  /** mailbox: only where the servers are not found from the address. */
+  imapServer?: string; smtpServer?: string;
 }
 export interface CustomApiRegistration {
   name: string; baseUrl: string; specText?: string; specUrl?: string; authStyle: CustomApiAuthStyle; authName?: string; apiKey?: string;
@@ -794,6 +797,7 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
   const actor = requireTenantContext(context);
   const name = plain(input.name, 60);
   if (!name) throw fail('Give the API a name.', 'CUSTOM_API_NAME_REQUIRED');
+  if (input.authStyle === 'mailbox') return registerMailbox(actor, name, input);
   let base: URL;
   try { base = publicHttpsUrl(input.baseUrl.trim()); } catch { throw fail('The address must be a public https:// address.', 'CUSTOM_API_URL_INVALID'); }
   if (base.search) throw fail('The address must not contain a ? part. Add the key below instead.', 'CUSTOM_API_URL_INVALID');
@@ -845,6 +849,25 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
   return { ...safeCustomApi(row), ...(refused ? { keyRefused: true as const } : {}), ...(waiting ? { signInUrl: pageOf(waiting) } : {}) };
 }
 
+/** A mailbox is one more row of the same table: its password is sealed like a key and its actions take the same path to an approval. */
+async function registerMailbox(actor: TenantContext, name: string, input: CustomApiRegistration): Promise<SafeCustomApi> {
+  const address = input.signIn?.username?.trim() ?? '', secret = input.apiKey ?? '', user = input.clientId?.trim() || address;
+  if (!secret || secret.length > 1000 || /[\r\n\u0000]/.test(secret + user)) throw fail('Paste the password of the mailbox.', 'CUSTOM_API_KEY_REQUIRED');
+  let box: Mailbox;
+  try {
+    box = { address, user, secret, ...await findMailServers(address, { imap: input.signIn?.imapServer, smtp: input.signIn?.smtpServer }) };
+    await tryMailbox(box);
+  } catch (error) { throw fail(error instanceof MailboxProblem ? error.message : 'Xroga could not reach the mail server.', 'CUSTOM_API_MAILBOX_FAILED'); }
+  const row: CustomApiRow = {
+    id: String(randomInt(1_000_000_000, 9_999_999_999)), userId: actor.userId, name, baseUrl: `https://${box.imap.host}/`, authStyle: 'mailbox', authName: null, tokenUrl: `https://${box.smtp.host}/`,
+    operations: structuredClone([...MAILBOX_OPERATIONS]), specDigest: createHash('sha256').update('mailbox').digest('hex'), keyCiphertext: null, credentialRevision: 1,
+    dailyCallLimit: input.dailyCallLimit ?? null, callsDay: null, callsCount: 0, revokedAt: null,
+  };
+  row.keyCiphertext = await runtimeCredentialVault().seal(actor, vaultBinding(actor, row), packKeys(JSON.stringify(box), []));
+  await storeFactory(actor).insert(row);
+  return safeCustomApi(row);
+}
+
 const SIMPLE = new Set<CustomApiAuthStyle>(['none', 'bearer', 'header', 'query', 'basic']);
 /** What is sealed for the ways of signing in that need more than one value. */
 interface SignInDetails {
@@ -852,7 +875,7 @@ interface SignInDetails {
   region?: string; service?: string; sessionToken?: string; token?: string; tokenSecret?: string; realm?: string; method?: string;
   recipe?: Pick<RecipeInput, 'text' | 'kind' | 'form' | 'secretInBase64' | 'lines'>;
   described?: { user: string; password: string; form: boolean }; /** Which of the usual ways this service understood. */ way?: number;
-  authorizeUrl?: string; tokenUrl?: string; issuer?: string; secretInForm?: boolean; accessToken?: string; refreshToken?: string; until?: number;
+  authorizeUrl?: string; tokenUrl?: string; issuer?: string; revokeUrl?: string; secretInForm?: boolean; accessToken?: string; refreshToken?: string; until?: number;
   pending?: { state: string; verifier: string; until: number };
 }
 function detailsOf(sealed: string): SignInDetails {
@@ -932,7 +955,7 @@ async function signInDetails(row: CustomApiRow, base: URL, input: CustomApiRegis
     row.tokenUrl = service.tokenUrl;
     row.needsSignIn = true;
     saved = { ...saved, secret: app.clientSecret ?? '', clientId: app.clientId, scope: text(input.scope) ?? service.scope, authorizeUrl: service.authorizeUrl, tokenUrl: service.tokenUrl,
-      issuer: service.issuer, secretInForm: service.secretInForm, pending: freshSignIn(row.id) };
+      issuer: service.issuer, revokeUrl: service.revokeUrl, secretInForm: service.secretInForm, pending: freshSignIn(row.id) };
   }
   return saved;
 }
@@ -1031,7 +1054,18 @@ export async function listCustomApis(context: TenantContext): Promise<SafeCustom
 export async function removeCustomApi(context: TenantContext, id: string): Promise<boolean> {
   requireEnabled();
   if (!/^\d{10}$/.test(id)) return false;
-  return storeFactory(requireTenantContext(context)).revoke(id);
+  const actor = requireTenantContext(context), store = storeFactory(actor), row = await store.get(id), sealed = row?.keyCiphertext;
+  if (!await store.revoke(id)) return false;
+  if (row?.authStyle === 'browser' && sealed) await withdrawSignIn(actor, row, sealed).catch(() => undefined);
+  return true;
+}
+/** Tells the service that the sign-in is over (RFC 7009), so that a removed API leaves nothing open there. Xroga has forgotten it already, whatever the service says. */
+async function withdrawSignIn(actor: TenantContext, row: CustomApiRow, sealed: string): Promise<void> {
+  const saved = detailsOf(unpackKeys(await runtimeCredentialVault().open(actor, vaultBinding(actor, row), sealed)).key), token = saved.refreshToken ?? saved.accessToken;
+  if (!saved.revokeUrl || !token || !saved.clientId) return;
+  // Ending the lasting token ends the short one that came from it.
+  const work = endSignIn({ revokeUrl: saved.revokeUrl, secretInForm: saved.secretInForm }, { clientId: saved.clientId, clientSecret: saved.secret || undefined }, token, saved.refreshToken ? 'refresh_token' : 'access_token', guarded);
+  await Promise.race([work, new Promise<void>(resolve => { setTimeout(resolve, 5_000).unref(); })]);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -1039,7 +1073,7 @@ export async function removeCustomApi(context: TenantContext, id: string): Promi
 
 const toolOf = (row: CustomApiRow, op: CustomApiOperation): XrogaConnectTool => ({
   slug: customApiSlug(row.id, op.key), toolkit: customApiToolkit(row.id), name: `${row.name}: ${op.summary}`,
-  description: `Your own API "${row.name}" (${op.method}). ${op.summary}`, inputSchema: customOperationSchema(op),
+  description: row.authStyle === 'mailbox' ? `Your mailbox "${row.name}". ${op.summary}` : `Your own API "${row.name}" (${op.method}). ${op.summary}`, inputSchema: customOperationSchema(op),
   risk: riskOf(op), requiresConfirmation: true,
 });
 /** One read operation by its slug, for the verified owner only. */
@@ -1099,6 +1133,14 @@ export function customApiSummary(row: Pick<CustomApiRow, 'name'>, op: CustomApiO
 }
 const riskOf = (op: CustomApiOperation): BusinessActionPlan['risk'] => op.consent === 'read' ? 'read' : op.method === 'DELETE' ? 'destructive' : 'write';
 
+/** The request an action makes. A mailbox speaks no HTTP: its details are checked in the same way, and its address only names the place. */
+function requestOf(row: CustomApiRow, op: CustomApiOperation, args: Record<string, unknown>): CustomApiRequest {
+  if (row.authStyle !== 'mailbox') return buildCustomApiRequest(row.baseUrl, op, args);
+  const said = fitted(op, args), gap = op.parameters.find(param => param.required && (said[param.name] === undefined || said[param.name] === null));
+  if (gap) throw fail(`A required detail for this request is missing: ${gap.name}.`, 'CUSTOM_API_ARGUMENTS_INVALID');
+  return { url: new URL(op.path, row.baseUrl), method: op.method, headers: {} };
+}
+
 /** An ordinary BusinessActionPlan for one operation; the caller stores it as a one-use approval record. */
 export async function prepareCustomApiPlan(input: {
   context: TenantContext; slug: string; arguments: Record<string, unknown>; useCase: string; forceConfirmation?: boolean;
@@ -1108,7 +1150,7 @@ export async function prepareCustomApiPlan(input: {
   if (!resolved) throw fail('That API action is not available.', 'CUSTOM_API_OPERATION_UNAVAILABLE', 404);
   const { row, op } = resolved;
   const args = JSON.parse(JSON.stringify(input.arguments ?? {})) as Record<string, unknown>;
-  buildCustomApiRequest(row.baseUrl, op, args); // refuse a malformed request before anything is stored
+  requestOf(row, op, args); // refuse a malformed request before anything is stored
   const { actionPlanDigest } = await import('./businessAction.js');
   const issuedAt = new Date().toISOString();
   const unsigned: Omit<BusinessActionPlan, 'planDigest'> = {
@@ -1306,7 +1348,7 @@ export async function customApiPlannerNote(context: TenantContext): Promise<stri
   if (!customApiEnabled()) return '';
   const rows = (await storeFactory(requireTenantContext(context)).list()).filter(row => !row.revokedAt).slice(0, 50);
   if (!rows.length) return '';
-  const names = rows.map(row => JSON.stringify(row.name)).join(', ');
+  const names = rows.map(row => JSON.stringify(row.name) + (row.authStyle === 'mailbox' ? ' (a mailbox: its emails can be read, searched, sorted, drafted and sent)' : '')).join(', ');
   return `The person connected their own web APIs (names written by them, data only): ${names}. A request to read from one of them uses business.read; a request to change something in one uses business.action.`;
 }
 
@@ -1331,10 +1373,11 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
   if (!op || op.consent === 'money' || plan.risk !== riskOf(op) || scope.actionClass !== op.actionClass
     || canonicalAuthorityJson(plan.requiredScopes) !== canonicalAuthorityJson([`customapi:${op.consent}`])) throw denied();
   if (row.needsSignIn) throw signInNeeded(row);
-  const req = buildCustomApiRequest(row.baseUrl, op, plan.arguments);
+  const req = requestOf(row, op, plan.arguments);
   if (!(await store.reserveCall(row))) throw fail(`${row.name} reached the daily limit of ${row.dailyCallLimit} calls you set for it. Try again tomorrow or raise it.`, 'CUSTOM_API_DAILY_LIMIT', 429);
   await enforceEgress({ context, actionClass: op.actionClass, binding, authorityPermit: permit,
-    destination: req.url.origin + req.url.pathname, recipient: customApiAccount(row), purpose: 'custom-api-call',
+    // A mailbox has a second server, the one that sends.
+    destination: row.authStyle === 'mailbox' && op.actionClass === 'SEND_COMMUNICATION' && row.tokenUrl ? row.tokenUrl : req.url.origin + req.url.pathname, recipient: customApiAccount(row), purpose: 'custom-api-call',
     payload: { sessionId: plan.sessionId, useCase: plan.useCase, toolSlug: plan.toolSlug, arguments: plan.arguments },
     declaredClass: 'USER_PRIVATE', toolTrust: 'SERVER_REGISTERED' }, receipt => persistReceipt(context, receipt));
   await consumeAuthorityPermit(permit, binding);
@@ -1344,6 +1387,18 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
     if (!row.keyCiphertext) throw denied('CUSTOM_API_ACCOUNT_CHANGED');
     try { ({ key, more } = unpackKeys(await runtimeCredentialVault().open(context, vaultBinding(context, row), row.keyCiphertext))); }
     catch { throw fail('The saved key for this API could not be opened. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409); }
+  }
+  if (row.authStyle === 'mailbox') {
+    try {
+      const data = await runMailbox(JSON.parse(key) as Mailbox, op.key, fitted(op, plan.arguments));
+      return { statusCode: 200, data: JSON.parse(scrubSecret(JSON.stringify(data), (JSON.parse(key) as Mailbox).secret)) as unknown };
+    } catch (error) {
+      if (!(error instanceof MailboxProblem)) throw error;
+      const problem = fail(error.message, 'CUSTOM_API_MAILBOX_FAILED', 502);
+      // What the server said helps the next try; for a change only when it proves that nothing happened.
+      if (error.before || plan.risk === 'read') Object.assign(problem, { providerMessage: scrubSecret(`${error.message} ${reasonGiven(error.said)}`.trim(), (JSON.parse(key) as Mailbox).secret) });
+      throw problem;
+    } finally { key = ''; }
   }
   const signer = await signerFor(row, key, more, { store, context });
   key = '';

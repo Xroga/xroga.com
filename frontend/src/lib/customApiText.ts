@@ -1,6 +1,6 @@
 // Pure types and wording for custom APIs (RFC-005); no browser or network imports, so tests can load it.
 /** A custom API the person connected (RFC-005). The server never sends the key, only whether one is saved. */
-export type CustomApiAuthStyle = 'bearer' | 'header' | 'query' | 'basic' | 'oauth2' | 'none' | 'password' | 'jwt' | 'aws' | 'oauth1' | 'signature' | 'browser';
+export type CustomApiAuthStyle = 'bearer' | 'header' | 'query' | 'basic' | 'oauth2' | 'none' | 'password' | 'jwt' | 'aws' | 'oauth1' | 'signature' | 'browser' | 'mailbox';
 export interface SafeCustomApi {
   id: string;
   toolkit: string;
@@ -92,6 +92,12 @@ export const customApiFields: Partial<Record<CustomApiAuthStyle, readonly Custom
     { name: 'tokenUrl', top: true, label: 'Token address', hint: 'Empty: Xroga looks for it itself.' },
     { name: 'scope', top: true, label: 'Scope' },
   ],
+  mailbox: [
+    { name: 'username', required: true, label: 'Email address', placeholder: 'you@yourcompany.com' },
+    { name: 'clientId', top: true, label: 'User name', hint: 'Only if you sign in to your mail with something other than your address.' },
+    { name: 'imapServer', label: 'Server that reads mail (IMAP)', placeholder: 'imap.yourcompany.com', hint: 'Empty: Xroga looks for it itself.' },
+    { name: 'smtpServer', label: 'Server that sends mail (SMTP)', placeholder: 'smtp.yourcompany.com', hint: 'Empty: Xroga looks for it itself.' },
+  ],
 };
 /** The secret of each way, and whether it may be written on several lines. Browser sign-in needs one only for some apps. */
 export function customApiSecret(style: CustomApiAuthStyle): { label: string; severalLines?: true; optional?: true } | null {
@@ -105,6 +111,7 @@ export function customApiSecret(style: CustomApiAuthStyle): { label: string; sev
     oauth1: { label: 'Consumer secret' },
     signature: { label: 'Secret or private key', severalLines: true },
     browser: { label: 'Client secret', optional: true },
+    mailbox: { label: 'Password or app password' },
   } as Partial<Record<CustomApiAuthStyle, { label: string; severalLines?: true; optional?: true }>>)[style] ?? { label: 'Your key' };
 }
 /** Only what belongs to the chosen way is sent, so nothing typed for another way goes along. */
@@ -131,6 +138,7 @@ export const CUSTOM_API_AUTH_CHOICES: Array<{ value: CustomApiAuthStyle; label: 
   { value: 'oauth1', label: 'Signed with OAuth 1', needsName: false },
   { value: 'signature', label: 'Signed as the API\u2019s manual says', needsName: false },
   { value: 'none', label: 'No key needed', needsName: false },
+  { value: 'mailbox', label: 'It is a mailbox (any email provider)', needsName: false },
 ];
 
 /** "customapi_1234567890" is shown as "Your API"; the card's own sentence names the API. */

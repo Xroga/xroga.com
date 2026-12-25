@@ -16,7 +16,7 @@ import {
   setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
 import { createHash } from 'node:crypto';
-import { customApiReturnUrl, customOperationSchema, finishCustomApiSignIn, forgetCustomApiTokensForTests, startCustomApiSignIn } from './customApi.js';
+import { removeCustomApi, customApiReturnUrl, customOperationSchema, finishCustomApiSignIn, forgetCustomApiTokensForTests, startCustomApiSignIn } from './customApi.js';
 import { setPauseForTests, waitBeforeAskingAgain } from './askAgain.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
@@ -766,7 +766,8 @@ test('signing in in the browser: found by itself, good once and only for its own
   let token = 0, refresh = 'refresh_synthetic_0', refuse = false;
   const seen = net({
     'https://crm.example.com/.well-known/oauth-protected-resource': () => ({ status: 200, body: '{"authorization_servers":["https://id.example.com/t1"],"scopes_supported":["people.read"]}' }),
-    'https://id.example.com/.well-known/oauth-authorization-server/t1': () => ({ status: 200, body: JSON.stringify({ issuer: 'https://id.example.com/t1', authorization_endpoint: 'https://id.example.com/authorize', token_endpoint: 'https://id.example.com/token', registration_endpoint: 'https://id.example.com/register' }) }),
+    'https://id.example.com/.well-known/oauth-authorization-server/t1': () => ({ status: 200, body: JSON.stringify({ issuer: 'https://id.example.com/t1', authorization_endpoint: 'https://id.example.com/authorize', token_endpoint: 'https://id.example.com/token', revocation_endpoint: 'https://id.example.com/revoke', registration_endpoint: 'https://id.example.com/register' }) }),
+    'https://id.example.com/revoke': () => ({ status: 503, body: '' }),
     'https://id.example.com/register': ({ body }) => ({ status: 201, body: JSON.stringify({ client_id: 'made-client', redirect_uris: JSON.parse(body).redirect_uris }) }),
     'https://id.example.com/token': ({ body }) => {
       const said = new URLSearchParams(body);
@@ -810,6 +811,13 @@ test('signing in in the browser: found by itself, good once and only for its own
     const again = new URL((await startCustomApiSignIn(context, api.id)).signInUrl).searchParams.get('state')!;
     await finishCustomApiSignIn(context, { state: again, code: 'c2' });
     assert.deepEqual((await ask(context, api.id, '/people')).data, ['Amina']);
+    // Removing the API ends the sign-in at the service too; a stranger ends nothing.
+    assert.equal(await removeCustomApi(ctx(stranger), api.id), false);
+    assert.ok(!seen.some(one => one.url.pathname === '/revoke'));
+    assert.equal(await removeCustomApi(context, api.id), true);
+    const ended = seen.filter(one => one.url.pathname === '/revoke');
+    assert.equal(ended.length, 1);
+    assert.deepEqual(Object.fromEntries(new URLSearchParams(ended[0]!.body)), { token: refresh, token_type_hint: 'refresh_token', client_id: 'made-client' });
   } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
 });
 

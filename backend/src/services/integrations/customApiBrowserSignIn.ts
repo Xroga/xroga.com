@@ -19,7 +19,7 @@ const address = (value: unknown, near?: URL): string | undefined => {
 };
 
 export type Send = (url: URL, method: string, headers: Record<string, string>, body?: Buffer) => Promise<{ statusCode: number; contentType: string; text: string }>;
-export interface SignInService { authorizeUrl: string; tokenUrl: string; registrationUrl?: string; issuer?: string; scope?: string; secretInForm?: boolean; /** It gives a lasting sign-in when asked for "offline_access". */ lasting?: boolean }
+export interface SignInService { authorizeUrl: string; tokenUrl: string; registrationUrl?: string; revokeUrl?: string; issuer?: string; scope?: string; secretInForm?: boolean; /** It gives a lasting sign-in when asked for "offline_access". */ lasting?: boolean }
 
 /** What an answer of a sign-in service says, in any of the forms such services write. */
 export function answerData(answer: { contentType: string; text: string }): unknown {
@@ -58,7 +58,7 @@ export async function publishedService(base: URL, send: Send, also: readonly str
     const said = answers.find(one => address(one.authorization_endpoint) && address(one.token_endpoint));
     if (!said) return undefined;
     const ways = words(said.token_endpoint_auth_methods_supported);
-    return { authorizeUrl: address(said.authorization_endpoint)!, tokenUrl: address(said.token_endpoint)!, registrationUrl: address(said.registration_endpoint), issuer: word(said.issuer), ...(words(said.scopes_supported).includes('offline_access') ? { lasting: true } : {}),
+    return { authorizeUrl: address(said.authorization_endpoint)!, tokenUrl: address(said.token_endpoint)!, registrationUrl: address(said.registration_endpoint), ...(address(said.revocation_endpoint) ? { revokeUrl: address(said.revocation_endpoint) } : {}), issuer: word(said.issuer), ...(words(said.scopes_supported).includes('offline_access') ? { lasting: true } : {}),
       ...(ways.length && !ways.includes('client_secret_basic') ? { secretInForm: true } : {}) } satisfies SignInService;
   }));
   const service = found.find(Boolean);
@@ -110,4 +110,12 @@ export async function askForToken(service: Pick<SignInService, 'tokenUrl' | 'sec
   }
   if (app.clientSecret) form.set('client_secret', app.clientSecret);
   return ask({});
+}
+
+/** Ends a sign-in at the service (RFC 7009). It answers 200 also for a token it no longer knows, so nothing is read from the answer. */
+export async function endSignIn(service: { revokeUrl: string; secretInForm?: boolean }, app: SignInApp, token: string, kind: 'refresh_token' | 'access_token', send: Send): Promise<void> {
+  const form = new URLSearchParams({ token, token_type_hint: kind, client_id: app.clientId }), basic = app.clientSecret && !service.secretInForm;
+  if (app.clientSecret && !basic) form.set('client_secret', app.clientSecret);
+  await send(publicHttpsUrl(service.revokeUrl), 'POST', { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json',
+    ...(basic ? { Authorization: `Basic ${Buffer.from(`${encodeURIComponent(app.clientId)}:${encodeURIComponent(app.clientSecret!)}`).toString('base64')}` } : {}) }, Buffer.from(form.toString()));
 }
