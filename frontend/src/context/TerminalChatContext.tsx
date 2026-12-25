@@ -35,6 +35,7 @@ import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmat
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
 import { capacityUnavailableLine } from '@/lib/capacityMessage';
 import { buildCompletedChatHistory } from '@/lib/chatHistory';
+import { keepFilesFor } from '@/lib/connectFiles';
 import { CALCULATE_MARK, keptTables, rememberFiles, rememberTables, withoutKeptMark, withRememberedFiles } from '@/lib/fileMemory';
 import { isMathQueryPrompt } from '@/lib/mathDetect';
 import type { SwarmProgressEvent } from '@/lib/swarm';
@@ -3365,6 +3366,7 @@ if (
                 if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
               } };
             let sentAttachments = attachments;
+            keepFilesFor(displayPrompt, attachments);
             let sentHistory = history;
             const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history: sentHistory, ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
             const askForAnswer = () => sendAnswerRequest().catch((answerError: unknown) => {

@@ -14,7 +14,7 @@ export const CHUNK_BYTES = 4_000_000;
 type Helper = (tool: string, args: Record<string, unknown>, approved: boolean) => Promise<ToolAnswer>;
 export interface BuildSource { download(projectId: string): Promise<{ blob: Blob; filename: string }> }
 
-const toBase64 = async (blob: Blob): Promise<string> => {
+export const toBase64 = async (blob: Blob): Promise<string> => {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let text = '';
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

@@ -1,4 +1,5 @@
 import { readerPlaceRule } from '../ai/readerContext.js';
+import { AttachedFileUnreadable, attachedFileEvidence } from '../services/integrations/attachedFileEvidence.js';
 import { makeFilesPlanning } from '../ai/videoInspectionSkill.js';
 import { customApiPlannerNote } from '../services/integrations/customApi.js';
 import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
@@ -241,6 +242,16 @@ function displayToolkitName(
         part.slice(1),
     )
     .join(' ');
+}
+
+/** The person's attached files as evidence for a connected-app request; a file that cannot be read stops it before anything runs. */
+async function readForApps(attachments: unknown, question: string, pieces?: number) {
+  try {
+    return await attachedFileEvidence(attachments, question, pieces);
+  } catch (error) {
+    if (!(error instanceof AttachedFileUnreadable)) throw error;
+    throw new RuntimeFailure('CAPABILITY_UNSUPPORTED', error.message, { status: 422, retryable: false });
+  }
 }
 
 function businessWorkflowProgressMarkdown(progress: BusinessWorkflowProgress): string {
@@ -831,29 +842,25 @@ router.post(
       const explicitWorkflow = semanticGoal.data.requiredCapabilities.every((capability) =>
           capability === 'business.action' ||
           capability === 'business.read' ||
-          capability === 'conversation.respond',
+          capability === 'conversation.respond' ||
+          capability === 'attachment.analyze',
         )
         ? plannedWorkflowSteps(message, semanticGoal.data.appSteps) ?? splitExplicitBusinessWorkflow(message)
         : null;
 
       if (explicitWorkflow) {
-        if (attachments?.length) {
-          throw new RuntimeFailure(
-            'CAPABILITY_UNSUPPORTED',
-            'Xroga Connect cannot combine uploaded attachments with connected-app actions in the same execution yet.',
-            { status: 422, retryable: false },
-          );
-        }
+        // One piece: a saved workflow keeps what its steps work from, and that stays small.
+        const attached = await readForApps(attachments, message, 1);
         let workflow;
         try {
-          workflow = await createBusinessWorkflowRun(requireTenantContext(req.tenantContext), message, explicitWorkflow);
+          workflow = await createBusinessWorkflowRun(requireTenantContext(req.tenantContext), message, explicitWorkflow, attached?.pieces[0]);
         } catch (error) {
           throw businessRuntimeFailure(error, 'Xroga Connect could not start the multi-app workflow. Check its status before retrying because an earlier step may already have completed.');
         }
 
         const usage = await getUsage(userId);
         return res.json({
-          response: businessWorkflowProgressMarkdown(workflow),
+          response: `${businessWorkflowProgressMarkdown(workflow)}${attached ? `\n\n${attached.note}` : ''}`,
           intent: `business_workflow_${workflow.run.status}`,
           usage: usageToTokenUsage(usage),
           webSources: [],
@@ -865,34 +872,12 @@ router.post(
       }
 
       /*
-       * Attachment analysis uses a separate
-       * vision/document trust boundary.
-       *
-       * Do not let uploaded content silently
-       * become instructions for a connected
-       * app read or state-changing action.
+       * What the person attached reaches an app request only as bounded reference evidence, never as
+       * instructions, and a change that uses it always waits for review.
        */
-      if (
-        (
-          requiresBusinessRead ||
-          requiresBusinessAction
-        ) &&
-        attachments?.length
-      ) {
-        throw new RuntimeFailure(
-          'CAPABILITY_UNSUPPORTED',
-
-          'Xroga Connect cannot combine uploaded attachments with connected-app reads or actions in the same execution yet. Please complete the connected-app request and attachment analysis as separate steps.',
-
-          {
-            status:
-              422,
-
-            retryable:
-              false,
-          },
-        );
-      }
+      const attachedForApps = requiresBusinessRead || requiresBusinessAction
+        ? await readForApps(attachments, message)
+        : null;
 
       /*
        * An ambiguous read-then-act workflow cannot promote untrusted
@@ -947,6 +932,7 @@ router.post(
                   message
                     .trim(),
                 ...(semanticGoal.data.appSearch ? { appSearch: semanticGoal.data.appSearch } : {}),
+                ...(attachedForApps?.pieces.length ? { referenceEvidence: attachedForApps.pieces, forceConfirmation: true } : {}),
               },
             );
         } catch (error) {
@@ -1175,6 +1161,7 @@ router.post(
             {
               response:
                 `${execution.message}\n\n` +
+                (attachedForApps ? `${attachedForApps.note}\n\n` : '') +
                 'Nothing has been changed yet.\n\n' +
                 `[Review action](${confirmationUi})`,
 
@@ -1241,7 +1228,8 @@ router.post(
           {
             response:
               `Done — ${prepared.plan.summary}\n\n` +
-              `${appName} confirmed the action completed.`,
+              `${appName} confirmed the action completed.` +
+              (attachedForApps ? `\n\n${attachedForApps.note}` : ''),
 
             intent:
               'business_action_completed',
@@ -1295,6 +1283,7 @@ router.post(
                   message
                     .trim(),
                 ...(semanticGoal.data.appSearch ? { appSearch: semanticGoal.data.appSearch } : {}),
+                ...(attachedForApps?.pieces.length ? { referenceEvidence: attachedForApps.pieces } : {}),
               },
             );
         } catch (error) {

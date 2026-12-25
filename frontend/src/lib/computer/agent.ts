@@ -6,6 +6,7 @@ export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
 export type Reply = { about?: string; tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; also?: Array<{ tool: string; args?: Record<string, unknown> }>; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
 import { changedPaths, whileHolding } from './fileLock';
+import { describePaperCall } from './paperCall';
 import { stepEvidence, stepLabel, type Progress, type StepLabel } from './narration';
 import { NOTHING_CHANGED, unchanged, unproven, unread } from './proof';
 
@@ -129,6 +130,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'browser') return `Hand to the browser: ${String(args.task ?? '').slice(0, 400)}${typeof args.url === 'string' ? ` (${args.url.slice(0, 200)})` : ''}`;
   if (name === 'app') return `Use your apps: ${String(args.task ?? '').slice(0, 400)}`;
   if (name === 'build') return `Build: ${String(args.task ?? '').slice(0, 400)}`;
+  if (name === 'pdf') return describePaperCall(args);
   if (name === 'save_build') return `Save the built project to ${String(args.to ?? 'a folder')}`;
   if (name === 'registry') return `Read the registry key ${String(args.path ?? '')}`;
   if (name === 'see') return args.window ? `Take a picture of the window ${String(args.window)}` : 'Take a picture of the screen';

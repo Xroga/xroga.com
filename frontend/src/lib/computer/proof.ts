@@ -5,7 +5,7 @@ type Turn = { tool: string; args: Record<string, unknown>; result: string };
 
 const CHANGES = ['write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip', 'delete', 'record', 'save_build', 'undo'];
 /** These can change files without saying which, so nothing is stated about a task that used one. */
-const MAY_CHANGE = ['run', 'input', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'window', 'clipboard', 'endprocess', 'browser'];
+const MAY_CHANGE = ['run', 'input', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'window', 'clipboard', 'endprocess', 'browser', 'pdf'];
 const ONLY_READ = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'output', 'windows', 'screen', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'registry', 'document', 'processes', 'wait'];
 const PATH = /(?:\b[A-Za-z]:\\|~[\\/])[^\s`'"<>|*?,;()]+/g;
 

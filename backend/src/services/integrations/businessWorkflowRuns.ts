@@ -3,6 +3,7 @@ import { getTenantSupabaseAdmin } from '../../security/serviceRoleGuard.js';
 import { prepareBusinessAction, type BusinessActionPreparationOutcome, type BusinessActionReferenceEvidence, type BusinessActionExecutionOutcome } from './businessAction.js';
 import { cancelBusinessActionConfirmation, createBusinessActionConfirmation, type SafeBusinessActionConfirmation } from './businessActionConfirmations.js';
 import { readBusinessData, type BusinessReadOutcome } from './businessRead.js';
+import { ATTACHED_FILE } from './attachedFileEvidence.js';
 import { MAX_WORKFLOW_STEPS, type BusinessWorkflowStep } from './businessWorkflow.js';
 
 type RunStatus = 'running' | 'executing' | 'awaiting_confirmation' | 'setup_required' | 'completed' | 'failed' | 'cancelled';
@@ -105,20 +106,25 @@ async function updateRun(context: TenantContext, row: RunRow, values: Partial<Ru
   return data;
 }
 
+const evidenceOf = (outcome: StepOutcome): BusinessActionReferenceEvidence => ({
+  sourceRequest: outcome.request,
+  toolkit: outcome.toolkit,
+  toolSlug: outcome.toolSlug,
+  data: outcome.data,
+});
+
 function previousEvidence(row: RunRow, step: BusinessWorkflowStep): BusinessActionReferenceEvidence[] | undefined {
+  // What the person attached belongs to every step, whether or not the step builds on an earlier one.
+  const attached = row.outcomes.filter((outcome) => outcome.toolkit === ATTACHED_FILE);
+  const earlier = row.outcomes.filter((outcome) => outcome.stepIndex < row.step_index && outcome.toolkit !== ATTACHED_FILE);
+  if (attached.length && (!step.dependsOnPrevious || !earlier.length)) return attached.map(evidenceOf);
   if (!step.dependsOnPrevious) return undefined;
-  const earlier = row.outcomes.filter((outcome) => outcome.stepIndex < row.step_index);
   const wantsReadResults = /\b(?:results?|found|matching|search(?:ed)?|leads?|clients?)\b/i.test(step.request);
-  const relevant = wantsReadResults ? earlier.filter((outcome) => outcome.kind === 'read') : earlier.slice(-1);
+  const relevant = [...(wantsReadResults ? earlier.filter((outcome) => outcome.kind === 'read') : earlier.slice(-1)), ...attached];
   if (!relevant.length || relevant.length > 3 || relevant.some((outcome) => outcome.data.length > 8_000)) {
     throw new Error('The dependent action needs an exact, bounded previous result before it can be prepared.');
   }
-  return relevant.map((outcome) => ({
-    sourceRequest: outcome.request,
-    toolkit: outcome.toolkit,
-    toolSlug: outcome.toolSlug,
-    data: outcome.data,
-  }));
+  return relevant.map(evidenceOf);
 }
 
 /** The read at `from` and the reads right after it that do not depend on an earlier step: they can run at the same time. */
@@ -223,12 +229,12 @@ export async function createBusinessWorkflowRun(
   context: TenantContext,
   request: string,
   steps: BusinessWorkflowStep[],
-  initialEvidence?: { toolkit: string; toolSlug: string; data: string },
+  initialEvidence?: { sourceRequest?: string; toolkit: string; toolSlug: string; data: string },
 ): Promise<BusinessWorkflowProgress> {
   const { userId } = requireTenantContext(context);
   if (steps.length < 2 || steps.length > MAX_WORKFLOW_STEPS) throw new Error(`A connected-app workflow needs two to ${MAX_WORKFLOW_STEPS} explicit steps.`);
   if (initialEvidence && initialEvidence.data.length > 8_000) throw new Error('The trigger payload is too large for a bounded workflow.');
-  const outcomes: StepOutcome[] = initialEvidence ? [{ stepIndex: -1, request: 'Authorized app trigger event', kind: 'read', toolkit: initialEvidence.toolkit, toolSlug: initialEvidence.toolSlug, data: initialEvidence.data }] : [];
+  const outcomes: StepOutcome[] = initialEvidence ? [{ stepIndex: -1, request: initialEvidence.sourceRequest ?? 'Authorized app trigger event', kind: 'read', toolkit: initialEvidence.toolkit, toolSlug: initialEvidence.toolSlug, data: initialEvidence.data }] : [];
   const { data, error } = await getTenantSupabaseAdmin(context)
     .from('business_workflow_runs')
     .insert({ user_id: userId, request: request.slice(0, 1_500), steps, outcomes, status: 'running' })
