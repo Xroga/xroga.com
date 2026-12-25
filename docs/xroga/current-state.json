@@ -4753,7 +4753,8 @@
       ],
       "callers": [
         "backend/src/ai/computerTransfer.test.ts:3",
-        "backend/src/routes/computer.ts:12"
+        "backend/src/routes/computer.ts:12",
+        "backend/src/storage/transferArea.security.test.ts:3"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -4767,7 +4768,8 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
-        "backend/src/ai/computerTransfer.test.ts"
+        "backend/src/ai/computerTransfer.test.ts",
+        "backend/src/storage/transferArea.security.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -35037,7 +35039,7 @@
       "id": "surface:3fa357fa5219e58ecc40",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/computer.ts",
-      "sha256": "d4dd23f2ab1f68d02e53548f482206b79fa8da0e4b4eda917ea4ec174a8d346c",
+      "sha256": "e037c629664e78ed3351afcd68cd21ccb5f2fa6dd7dfc607d0f32193d28703cf",
       "symbols": [
         "MAX_TOKENS",
         "again",
@@ -35045,13 +35047,13 @@
         "body",
         "cancel",
         "closed",
-        "config",
         "context",
         "controller",
         "correction",
         "effort",
         "error",
         "failure",
+        "files",
         "maxTokens",
         "messages",
         "modelId",
@@ -35075,7 +35077,7 @@
         "../middleware/auth.js",
         "../security/serviceRoleGuard.js",
         "../security/tenantContext.js",
-        "../storage/r2ObjectStore.js",
+        "../storage/runtime.js",
         "./computerDevices.js",
         "express"
       ],
@@ -35093,7 +35095,7 @@
         "backend/src/routes/computerDevices.ts",
         "backend/src/security/serviceRoleGuard.ts",
         "backend/src/security/tenantContext.ts",
-        "backend/src/storage/r2ObjectStore.ts"
+        "backend/src/storage/runtime.ts"
       ],
       "entryPoints": [
         "backend/src/index.ts"
@@ -54014,7 +54016,7 @@
         "backend/src/storage/migration/cliContext.ts:11",
         "backend/src/storage/migration/postgresMigration.integration.test.ts:12",
         "backend/src/storage/migration/runOutputArtifacts.integration.test.ts:13",
-        "backend/src/storage/runtime.ts:9"
+        "backend/src/storage/runtime.ts:10"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -54517,14 +54519,13 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/routes/computer.ts:16",
         "backend/src/storage/migration/cliContext.ts:5",
         "backend/src/storage/r2.provider.integration.test.ts:7",
         "backend/src/storage/r2BucketBoundary.security.test.ts:4",
         "backend/src/storage/r2ObjectStore.test.ts:4",
         "backend/src/storage/r2ObjectStore.test.ts:55",
         "backend/src/storage/r2ObjectStore.wire.integration.test.ts:7",
-        "backend/src/storage/runtime.ts:7",
+        "backend/src/storage/runtime.ts:8",
         "scripts/browser/run-workflows.mts:330",
         "scripts/browser/run-workflows.mts:409",
         "scripts/storage/inventory-storage.mts:6"
@@ -54640,8 +54641,9 @@
       "id": "surface:baeb3b7f0965203b7e51",
       "subsystem": "file_storage",
       "sourcePath": "backend/src/storage/runtime.ts",
-      "sha256": "eea38d7458b200d83916d29c27d36242535774f6c40501656088773a77dbd699",
+      "sha256": "c7fa138f4bb5c18b4d80b6627cb9dde2c8326aae18c1129df6b3257d61c99a9b",
       "symbols": [
+        "AreaStore",
         "ResolvedStorageConfig",
         "StorageConfigError",
         "StorageReadSource",
@@ -54651,11 +54653,15 @@
         "bad",
         "c",
         "cfg",
+        "confineStore",
         "createPool",
         "err",
+        "getComputerTransferStore",
         "getMigrationLedger",
         "getStorageService",
+        "inside",
         "needsDrive",
+        "openPrivateStore",
         "p",
         "parts",
         "plan",
@@ -54680,6 +54686,7 @@
         "../security/tenantContext.js",
         "./databaseTls.js",
         "./migration/postgresLedger.js",
+        "./objectStore.js",
         "./policy.js",
         "./postgresRepository.js",
         "./r2ObjectStore.js",
@@ -54707,6 +54714,7 @@
         "backend/src/ai/sonnetApproval.test.ts:7",
         "backend/src/index.ts:68",
         "backend/src/routes/browserRuns.ts:20",
+        "backend/src/routes/computer.ts:16",
         "backend/src/routes/drive.ts:4",
         "backend/src/routes/localBrowser.ts:17",
         "backend/src/routes/localBrowserDevice.ts:6",
@@ -54718,6 +54726,7 @@
         "backend/src/storage/config.matrix.test.ts:4",
         "backend/src/storage/migration/cliContext.ts:2",
         "backend/src/storage/quotaConfig.test.ts:4",
+        "backend/src/storage/transferArea.security.test.ts:4",
         "backend/src/workers/browserCapability.ts:20",
         "scripts/storage/inventory-storage.mts:7"
       ],
@@ -54740,7 +54749,8 @@
         "backend/src/ai/sonnetApproval.test.ts",
         "backend/src/services/integrations/researchResult.test.ts",
         "backend/src/storage/config.matrix.test.ts",
-        "backend/src/storage/quotaConfig.test.ts"
+        "backend/src/storage/quotaConfig.test.ts",
+        "backend/src/storage/transferArea.security.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -54873,7 +54883,7 @@
         "backend/src/storage/postgresRepository.integration.test.ts:8",
         "backend/src/storage/r2.provider.integration.test.ts:9",
         "backend/src/storage/r2ObjectStore.wire.integration.test.ts:9",
-        "backend/src/storage/runtime.ts:8",
+        "backend/src/storage/runtime.ts:9",
         "backend/src/storage/testing/harness.ts:5",
         "scripts/browser/run-workflows.mts:331",
         "scripts/browser/run-workflows.mts:410"
@@ -153455,7 +153465,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:8f8363bb731eb98ec2db",
+      "id": "registration:ac972d5bfda98c5cfeb1",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 24,
       "receiver": "router",
@@ -153469,7 +153479,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:154c5a849899cff2a920",
+      "id": "registration:7bd6d2c54dda914a7256",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 89,
       "receiver": "router",
@@ -153483,7 +153493,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:7bcdca981ee14748015a",
+      "id": "registration:0e43f6f94474a158fe05",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 109,
       "receiver": "router",
@@ -153499,7 +153509,7 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:d6f0a6d55b6d77f18ec3",
+      "id": "registration:18c88a19202223dd33d6",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 110,
       "receiver": "router",
@@ -158378,8 +158388,8 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:bc0c93d9b301f9164a53",
-      "registrationId": "registration:8f8363bb731eb98ec2db",
+      "id": "route:4ff0c5e41ed913011168",
+      "registrationId": "registration:ac972d5bfda98c5cfeb1",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 24,
       "method": "POST",
@@ -158395,8 +158405,8 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:290901e551b2ed06aef8",
-      "registrationId": "registration:154c5a849899cff2a920",
+      "id": "route:27e2c9ef0bec65afed11",
+      "registrationId": "registration:7bd6d2c54dda914a7256",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 89,
       "method": "POST",
@@ -182088,6 +182098,13 @@
       "id": "test-suite:8a108a22ac66b1595e0d",
       "sourcePath": "backend/src/storage/storageService.test.ts",
       "declaredTests": 65,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:9bfeaddc1e6a0f5faff7",
+      "sourcePath": "backend/src/storage/transferArea.security.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
