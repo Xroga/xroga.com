@@ -107,11 +107,16 @@ const isMoney = (word: string) => MONEY.test(word) || MONEY.test(singular(word))
 const GET_ACTS = /^(?:SEND|DELETE|DESTROY|REMOVE|PURGE|PAY|CHARGE|REFUND|TRANSFER|SHARE|INVITE|PUBLISH|CANCEL|EXECUTE|RUN|NOTIFY|BROADCAST|TRIGGER|RESET|CREATE|UPDATE|DISABLE|DEACTIVATE|ENABLE|ACTIVATE|SUSPEND|BAN|BLOCK|UNBLOCK|LOCK|UNLOCK|APPROVE|REJECT|ARCHIVE|CLOSE|REVOKE|GRANT|RESTART|KILL|TERMINATE|ERASE|WIPE|CLEAR|EMPTY|TRASH|SUBSCRIBE|UNSUBSCRIBE|SUBMIT|CONFIRM)$/;
 const MONEY_ACTS = /^(?:PAY|CHARGE|REFUND|TRANSFER)$/;
 /** Things whose creation or change is an everyday edit. Kept short on purpose: anything not here asks. */
-const HARMLESS_THING = /^(?:NOTE|TASK|TODO|CONTACT|TAG|LABEL|CARD|LIST|PAGE|DOC|DOCUMENT|FOLDER|PROJECT|ISSUE|TICKET|REMINDER|BOOKMARK|ROW|SHEET|BOARD|COLUMN|FIELD|LEAD|COMPANY|CUSTOMER|CLIENT|CATEGORY|MILESTONE|SECTION|CHECKLIST|DRAFT|TEMPLATE|WIKI|SUBTASK|STATUS|TITLE|NAME|DESCRIPTION|COLOR|COLOUR|NOTEBOOK|ENTRY)$/;
+const HARMLESS_THING = /^(?:NOTE|TASK|TODO|CONTACT|TAG|LABEL|LIST|PAGE|DOC|DOCUMENT|FOLDER|PROJECT|ISSUE|REMINDER|BOOKMARK|ROW|SHEET|BOARD|COLUMN|FIELD|LEAD|COMPANY|CUSTOMER|CLIENT|CATEGORY|MILESTONE|SECTION|CHECKLIST|DRAFT|TEMPLATE|WIKI|SUBTASK|STATUS|TITLE|NAME|DESCRIPTION|COLOR|COLOUR|NOTEBOOK|ENTRY)$/;
 /** Actions that only create or edit, and the small words of names and summaries ("Create a new note for the user"). */
 const HARMLESS_ACTION = /^(?:CREATE|ADD|NEW|INSERT|UPDATE|EDIT|MODIFY|CHANGE|RENAME|SAVE|UPSERT|MARK|COMPLETE|REOPEN|SET|PATCH|PUT|POST|WRITE|APPEND|ATTACH|DETACH|MOVE|REORDER|SORT|PIN|UNPIN|STAR|UNSTAR|ASSIGN|UNASSIGN)$/;
 const FILLER = /^(?:THE|AN|AND|OR|OF|TO|FOR|IN|ON|AT|BY|WITH|FROM|INTO|AS|IT|ITS|THIS|THAT|MY|YOUR|ONE|ID|IDS|API|USER|ME|EXISTING|GIVEN|SPECIFIED|SINGLE|MULTIPLE|BULK|DETAIL|DETAILS|INFO|ITEM|ITEMS|BY)$/;
 const HARMLESS_WORD = { test: (word: string) => HARMLESS_THING.test(word) || HARMLESS_ACTION.test(word) || FILLER.test(word) };
+const isHarmless = (word: string) => HARMLESS_WORD.test(word) || HARMLESS_WORD.test(singular(word));
+/** A letter outside A-Z (भुगतान, оплата, 付款). Words are read in English only, so such text cannot be shown harmless. */
+const FOREIGN_LETTER = /[^\P{L}A-Za-z]/u;
+/** Path parameters named like an identifier, whose values are ids and slugs, not actions. */
+const ID_PARAM = /(?:^|[_-])(?:id|ids|uuid|guid|slug|key|ref|number|no)$|[a-z](?:Id|Ids|Uuid|Slug|Key|Ref|Number)$/;
 
 /** The class of an operation, from its method and the words of its own id, path and summary. Words can only make it ask more. */
 export function classifyCustomOperation(method: CustomApiMethod, rawWords: string[]): { consent: CustomApiConsent; actionClass: ActionClass } {
@@ -263,7 +268,9 @@ export function effectiveCustomOperation(op: CustomApiOperation, args: Record<st
     || keyWords.some(word => MONEY_VERBS.test(word) || moneyInside(word) || (op.method !== 'GET' && MONEY_FIELDS.test(word)))) {
     found = { consent: 'unsure', actionClass: askingClass(op.method, words) };
   } else if (rpc) {
-    found = { consent: 'asks', actionClass: askingClass(op.method, words) };
+    // A command or GraphQL call carries its action in its arguments: only a call whose every word is known harmless is an
+    // ordinary ask; any other (trade, bet, upgrade, an unknown mutation) asks every time.
+    found = { consent: words.every(isHarmless) ? 'asks' : 'unsure', actionClass: askingClass(op.method, words) };
   } else if (op.method === 'GET') {
     const get = classifyCustomOperation('GET', words);
     if (get.consent !== 'read') found = get;
@@ -275,13 +282,23 @@ export function effectiveCustomOperation(op: CustomApiOperation, args: Record<st
   if (op.method !== 'GET') {
     const own = classifyCustomOperation(op.method, wordsOf(op.key, op.path, op.summary));
     if (RANK[own.consent] > RANK[found?.consent ?? op.consent]) found = own;
+    // Text in another script, in the operation itself or in a path value, cannot be read as harmless.
+    // A path value that is a plain word (no digits) names a thing or an action: unless it is a known harmless word, or the
+    // parameter is an id or slug, it asks every time. Ids such as 42, a1b2 or 7f3e-... stay as they are.
+    const pathValues = op.parameters.filter(param => param.in === 'path' && typeof input[param.name] === 'string' && !ID_PARAM.test(param.name))
+      .map(param => String(input[param.name]));
+    const unknownPathWord = pathValues.some(value => FOREIGN_LETTER.test(value)
+      || (/\p{L}/u.test(value) && !/\d/.test(value) && callTextWords(value).some(word => !isHarmless(word))));
+    if ((FOREIGN_LETTER.test(`${op.path} ${op.summary}`) || unknownPathWord) && RANK.unsure > RANK[found?.consent ?? op.consent]) {
+      found = { consent: 'unsure', actionClass: askingClass(op.method, words) };
+    }
   }
   return found && RANK[found.consent] > RANK[op.consent] ? { ...op, ...found } : op;
 }
 
 /** Work left for reading one description: nodes for the whole file, nodes and bytes for the current operation. */
 interface SchemaBudget { totalNodes: number; nodes: number; bytes: number }
-const newSchemaBudget = (): SchemaBudget => ({ totalNodes: MAX_SCHEMA_NODES_TOTAL, nodes: MAX_SCHEMA_NODES_PER_OPERATION, bytes: MAX_SCHEMA_BYTES_PER_OPERATION });
+export const newSchemaBudget = (totalNodes: number = MAX_SCHEMA_NODES_TOTAL): SchemaBudget => ({ totalNodes, nodes: MAX_SCHEMA_NODES_PER_OPERATION, bytes: MAX_SCHEMA_BYTES_PER_OPERATION });
 const tooComplex = () => fail('The API description is too complex to read: its definitions repeat into each other too much.', 'CUSTOM_API_SPEC_TOO_COMPLEX');
 function spend(budget: SchemaBudget, bytes: number): void {
   budget.totalNodes -= 1; budget.nodes -= 1; budget.bytes -= bytes;
@@ -348,7 +365,8 @@ function specServer(spec: Json): CustomApiSpecServer | undefined {
   }
   if (!raw || raw.length > 500 || raw.includes('{')) return undefined;
   try {
-    const absolute = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw);
+    // //other.host is another host too, written without its scheme.
+    const absolute = /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(raw);
     const url = new URL(raw, 'https://relative.invalid');
     return { ...(absolute ? { host: url.host.toLowerCase() } : {}), path: url.pathname.replace(/\/+$/, '') };
   } catch { return undefined; }
@@ -368,13 +386,14 @@ function parseYamlInWorker(text: string, timeoutMs: number): Promise<unknown> {
     const timer = setTimeout(() => { void worker.terminate(); reject(fail('The API description took too long to read.', 'CUSTOM_API_SPEC_TOO_COMPLEX')); }, timeoutMs);
     const done = (fn: () => void) => { clearTimeout(timer); void worker.terminate(); fn(); };
     worker.once('message', (message: { ok: boolean; value?: unknown }) => done(() => resolve(message.ok ? message.value : undefined)));
-    worker.once('error', () => done(() => resolve(undefined)));
+    // Running out of its memory limit is the usual error here: the file is too large to read, not 'not a description'.
+    worker.once('error', () => done(() => reject(fail('The API description is too large to read. Paste it as JSON, or a smaller file.', 'CUSTOM_API_SPEC_TOO_COMPLEX'))));
     worker.once('exit', () => done(() => resolve(undefined)));
   });
 }
 
 /** How the server reads a description (pasted, linked or found): JSON directly, YAML in a time-limited worker. */
-export async function readCustomApiSpec(specText: string | undefined, options: { maxBytes?: number; timeoutMs?: number } = {})
+export async function readCustomApiSpec(specText: string | undefined, options: { maxBytes?: number; timeoutMs?: number; budget?: SchemaBudget; requireHost?: string } = {})
   : Promise<{ operations: CustomApiOperation[]; specDigest: string; server?: CustomApiSpecServer }> {
   const text = specText?.trim() ?? '';
   if (!text) return parseCustomApiSpec(undefined);
@@ -382,16 +401,20 @@ export async function readCustomApiSpec(specText: string | undefined, options: {
   if (Buffer.byteLength(text) > maxBytes) throw fail(`The API description is too large (more than ${Math.round(maxBytes / 1024 / 1024)} MB).`, 'CUSTOM_API_SPEC_TOO_LARGE');
   let spec: unknown;
   try { spec = JSON.parse(text); } catch { spec = await parseYamlInWorker(text, options.timeoutMs ?? MAX_YAML_MS); }
-  return { ...operationsFromSpec(spec), specDigest: createHash('sha256').update(text).digest('hex') };
+  return { ...operationsFromSpec(spec, options.budget, options.requireHost), specDigest: createHash('sha256').update(text).digest('hex') };
 }
 
-function operationsFromSpec(spec: unknown): { operations: CustomApiOperation[]; server?: CustomApiSpecServer } {
+/** The operations of a parsed description. A budget passed in is shared and used up across calls (discovery reads up to 22
+ * files with one small budget). With requireHost, a description whose servers name another host is refused before any of
+ * it is expanded. */
+function operationsFromSpec(spec: unknown, budget: SchemaBudget = newSchemaBudget(), requireHost?: string): { operations: CustomApiOperation[]; server?: CustomApiSpecServer } {
   if (!isRecord(spec) || (typeof spec.openapi !== 'string' && spec.swagger !== '2.0') || !isRecord(spec.paths)) {
     throw fail('The API description must be an OpenAPI or Swagger file (JSON or YAML).', 'CUSTOM_API_SPEC_INVALID');
   }
+  const server = specServer(spec);
+  if (requireHost && server?.host && server.host !== requireHost.toLowerCase()) throw fail('This description is for another address.', 'CUSTOM_API_SPEC_OTHER_HOST');
   const operations: CustomApiOperation[] = [];
   const used = new Set<string>();
-  const budget = newSchemaBudget();
   let leftOut = 0;
   for (const [path, item] of Object.entries(spec.paths)) {
     if (!isRecord(item) || !path.startsWith('/') || path.length > 300 || /[?#\\]|\.\./.test(path)) continue;
@@ -435,8 +458,12 @@ function operationsFromSpec(spec: unknown): { operations: CustomApiOperation[]; 
       for (let n = 2; used.has(key); n += 1) key = `${key.slice(0, 54)}_${n}`;
       used.add(key);
       const summary = plain(op.summary, 160) || plain(op.description, 160) || wordsOf(operationId || `${method} ${path}`).join(' ').toLowerCase();
+      const sorted = classifyCustomOperation(method, wordsOf(operationId, path, plain(op.summary, 160)));
+      // A write named or described in another script cannot be read as harmless: it asks every time.
+      const foreign = method !== 'GET' && RANK[sorted.consent] < RANK.unsure
+        && FOREIGN_LETTER.test(`${operationId} ${path} ${plain(op.summary, 160)} ${plain(op.description, 160)}`);
       operations.push({ key, method, path, summary, parameters, ...(body ? { body } : {}),
-        ...classifyCustomOperation(method, wordsOf(operationId, path, plain(op.summary, 160))) });
+        ...(foreign ? { consent: 'unsure' as const, actionClass: 'ADMINISTRATIVE_HIGH_RISK' as const } : sorted) });
       } catch (error) {
         if (budget.totalNodes >= 0 && (error as { code?: string }).code === 'CUSTOM_API_SPEC_TOO_COMPLEX') { leftOut += 1; continue; }
         throw error;
@@ -445,7 +472,6 @@ function operationsFromSpec(spec: unknown): { operations: CustomApiOperation[]; 
   }
   if (!operations.length) throw leftOut ? tooComplex() : fail('No usable operations were found in the API description.', 'CUSTOM_API_SPEC_EMPTY');
   if (Buffer.byteLength(JSON.stringify(operations)) > MAX_STORED_OPERATIONS_BYTES) throw tooComplex();
-  const server = specServer(spec);
   return { operations, ...(server ? { server } : {}) };
 }
 
@@ -751,6 +777,8 @@ export const SPEC_LOCATIONS = ['openapi.json', 'openapi.yaml', 'swagger.json', '
 const MAX_DISCOVERED_SPEC_BYTES = 1024 * 1024;
 const DISCOVERY_DEADLINE_MS = 20_000;
 const DISCOVERY_YAML_MS = 2_000;
+/** Schema work for the whole search (about a tenth of one pasted file's budget). */
+const DISCOVERY_SCHEMA_NODES = 50_000;
 
 export function specCandidates(base: URL): string[] {
   const roots = [`${base.origin}${base.pathname.replace(/\/+$/, '')}/`, `${base.origin}/`];
@@ -775,18 +803,23 @@ export function setCustomApiSpecReaderForTests(value?: SpecReader): void { specR
 export async function discoverSpec(base: URL, read: SpecReader = specReader, deadlineMs = DISCOVERY_DEADLINE_MS): Promise<string | undefined> {
   const candidates = specCandidates(base);
   const until = Date.now() + deadlineMs;
+  // One small budget for the whole search: a host that answers every address with a file of repeated $refs uses it up once,
+  // not 22 times. Registration then reads the chosen file once more with the normal budget.
+  const budget = newSchemaBudget(DISCOVERY_SCHEMA_NODES);
   // A few at a time, so a slow or silent server cannot hold the person's request for long.
   for (let start = 0; start < candidates.length; start += 6) {
     const left = until - Date.now();
-    if (left <= 0) return undefined;
+    if (left <= 0 || budget.totalNodes <= 0) return undefined;
     const texts = await Promise.all(candidates.slice(start, start + 6).map(url => read(url, Math.min(8_000, left), MAX_DISCOVERED_SPEC_BYTES)));
     for (const text of texts) {
-      if (!text?.trim() || Buffer.byteLength(text) > MAX_DISCOVERED_SPEC_BYTES || !looksLikeSpec(text) || Date.now() >= until) continue;
+      // Let other requests run between files, so the deadline and everyone else's work are not held up.
+      await new Promise<void>(resolve => setImmediate(resolve));
+      if (Date.now() >= until || budget.totalNodes <= 0) return undefined;
+      if (!text?.trim() || Buffer.byteLength(text) > MAX_DISCOVERED_SPEC_BYTES || !looksLikeSpec(text)) continue;
       try {
-        const found = await readCustomApiSpec(text, { maxBytes: MAX_DISCOVERED_SPEC_BYTES, timeoutMs: Math.min(DISCOVERY_YAML_MS, Math.max(1, until - Date.now())) });
-        if (found.server?.host && found.server.host !== base.host.toLowerCase()) continue;
+        await readCustomApiSpec(text, { maxBytes: MAX_DISCOVERED_SPEC_BYTES, timeoutMs: Math.min(DISCOVERY_YAML_MS, Math.max(1, until - Date.now())), budget, requireHost: base.host });
         return text;
-      } catch { /* not a usable description; try the next place */ }
+      } catch { /* not a usable description of this host; try the next place */ }
     }
   }
   return undefined;
@@ -798,7 +831,9 @@ export async function discoverSpec(base: URL, read: SpecReader = specReader, dea
  * A server on another host is ignored: the typed host is the only one ever called. */
 export function fitSpecToBase(base: URL, server: CustomApiSpecServer | undefined, operations: CustomApiOperation[]): { baseUrl: string; operations: CustomApiOperation[] } {
   let basePath = base.pathname.replace(/\/+$/, '');
-  if (!basePath && server?.path && server.path !== '/' && (!server.host || server.host === base.host.toLowerCase())
+  // The server path is used when it only narrows what was typed: nothing typed, or a typed /api under a server /api/v1.
+  if (server?.path && server.path !== '/' && (!server.host || server.host === base.host.toLowerCase())
+    && (!basePath || server.path.startsWith(`${basePath}/`))
     && /^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]{1,200}$/.test(server.path) && !/\/\/|(?:^|\/)\.{1,2}(?:\/|$)/.test(server.path)) basePath = server.path;
   let fitted = operations;
   const described = operations.filter(op => op.path !== '*');

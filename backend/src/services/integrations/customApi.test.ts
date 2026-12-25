@@ -149,6 +149,74 @@ test('a described change runs unasked only when every word is a known harmless a
   assert.equal(cls('DELETE', 'terminateInstance', '/instances/{id}'), 'unsure');
 });
 
+test('second review: a JSON file of repeated $refs at every address cannot freeze the search', async () => {
+  // Wide, not deep: 60 references at each level expand to thousands of nodes per operation, in a file of about 40 KB.
+  const props = (make: (k: number) => unknown) => Object.fromEntries(Array.from({ length: 60 }, (_, k) => [`p${k}`, make(k)]));
+  const schemas: Record<string, unknown> = { S0: { type: 'object', properties: props(() => ({ type: 'string' })) } };
+  for (let i = 1; i <= 2; i += 1) schemas[`S${i}`] = { type: 'object', properties: props(() => ({ $ref: `#/components/schemas/S${i - 1}` })) };
+  const paths = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`/r${i}`, { post: { operationId: `createNote${i}`, requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/S2' } } } } } }]));
+  for (const servers of [undefined, [{ url: 'https://other.example.net' }], [{ url: '//other.example.net' }]]) {
+    const hostile = JSON.stringify({ openapi: '3.0.0', ...(servers ? { servers } : {}), paths, components: { schemas } });
+    assert.ok(hostile.length < 80_000);
+    let last = performance.now(), longest = 0;
+    const tick = setInterval(() => { const now = performance.now(); longest = Math.max(longest, now - last); last = now; }, 10);
+    const started = performance.now();
+    const found = await discoverSpec(new URL('https://api.example.com'), async () => hostile);
+    clearInterval(tick);
+    assert.equal(found, undefined);
+    assert.ok(performance.now() - started < 3_000, `search ended quickly (${Math.round(performance.now() - started)} ms)`);
+    assert.ok(longest < 1_000, `no long pause (${Math.round(longest)} ms)`);
+  }
+});
+
+test('second review: text in another script, plain words in path values and command calls ask every time', () => {
+  const body = { content: { 'application/json': { schema: { type: 'object' } } } };
+  const pid = (name: string) => [{ name, in: 'path', required: true, schema: { type: 'string' } }];
+  const ops = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: {
+    '/notes': { post: { operationId: 'createNote', summary: 'भुगतान करें', requestBody: body } },
+    '/tasks/भुगतान': { post: { operationId: 'createTask', requestBody: body } },
+    '/tasks/{kind}': { post: { operationId: 'addTask', parameters: pid('kind'), requestBody: body } },
+    '/notes/{noteId}': { patch: { operationId: 'updateNote', parameters: pid('noteId'), requestBody: body } },
+    '/cards': { post: { operationId: 'createCard', requestBody: body } },
+    '/tickets': { post: { operationId: 'createTicket', requestBody: body } },
+    '/lists': { post: { operationId: 'createList', requestBody: body } },
+  } })).operations;
+  const op = (key: string) => ops.find(item => item.key === key)!;
+  assert.equal(op('CREATE_NOTE').consent, 'unsure', 'a summary in another script');
+  assert.equal(op('CREATE_TASK').consent, 'unsure', 'a path in another script');
+  assert.equal(op('CREATE_CARD').consent, 'unsure', 'a card may be a payment card');
+  assert.equal(op('CREATE_TICKET').consent, 'unsure', 'a ticket may be bought');
+  assert.equal(op('CREATE_LIST').consent, 'everyday');
+  const kind = op('ADD_TASK');
+  assert.equal(effectiveCustomOperation(kind, { kind: 'trade', requestBody: {} }).consent, 'unsure');
+  assert.equal(effectiveCustomOperation(kind, { kind: 'भुगतान', requestBody: {} }).consent, 'unsure');
+  assert.equal(effectiveCustomOperation(kind, { kind: 'note', requestBody: {} }).consent, 'everyday');
+  assert.equal(effectiveCustomOperation(kind, { kind: '42', requestBody: {} }).consent, 'everyday', 'an id-like value is fine');
+  assert.equal(effectiveCustomOperation(op('UPDATE_NOTE'), { noteId: 'trade', requestBody: {} }).consent, 'everyday', 'an id parameter holds ids');
+  // A saved operation with a summary in another script asks too.
+  const saved: CustomApiOperation = { key: 'CREATE_NOTE', method: 'POST', path: '/notes', summary: 'भुगतान करें', parameters: [], body: { required: false }, consent: 'everyday', actionClass: 'CREATE' };
+  assert.equal(effectiveCustomOperation(saved, { requestBody: {} }).consent, 'unsure');
+  // Command calls: only an all-harmless action is an ordinary ask; anything else asks every time, also for no_ask.
+  const rpc = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: {
+    '/tasks/{action}': { post: { operationId: 'createTaskAction', parameters: pid('action'), requestBody: body } },
+  } })).operations[0]!;
+  for (const action of ['trade', 'bet', 'upgrade']) {
+    const consent = effectiveCustomOperation(rpc, { action, requestBody: {} }).consent;
+    assert.equal(consent, 'unsure', action);
+    const plan = { toolkit: 'customapi_1234567890', toolSlug: 'CUSTOMAPI_1234567890_X', risk: 'write' as const, arguments: { action }, requiredScopes: [`customapi:${consent}`] };
+    assert.equal(runsWithoutAsking(plan, 'no_ask'), false, action);
+  }
+  const note = ops.find(item => item.key === 'CREATE_LIST')!;
+  assert.equal(effectiveCustomOperation(note, { requestBody: { action: 'trade' } }).consent, 'unsure', 'an action field in the body');
+});
+
+test('second review: addresses written without a scheme, and a server path under a typed path', () => {
+  const ops = parseCustomApiSpec(spec).operations;
+  assert.equal(fitSpecToBase(new URL('https://api.example.com/api'), { path: '/api/v1' }, ops).baseUrl, 'https://api.example.com/api/v1');
+  assert.equal(fitSpecToBase(new URL('https://api.example.com/v1'), { path: '/v1' }, ops).baseUrl, 'https://api.example.com/v1');
+  const other = parseCustomApiSpec(JSON.stringify({ ...JSON.parse(spec), servers: [{ url: '//other.example.net/v1' }] }));
+  assert.ok(other.operations.length > 0);
+});
 test('an API saved under the older rules is classed again before each call', () => {
   const saved: CustomApiOperation = { key: 'CREATE_TRADE', method: 'POST', path: '/trades', summary: 'Create a trade', parameters: [], body: { required: false }, consent: 'everyday', actionClass: 'CREATE' };
   assert.equal(effectiveCustomOperation(saved, { requestBody: { symbol: 'ABC' } }).consent, 'unsure');
