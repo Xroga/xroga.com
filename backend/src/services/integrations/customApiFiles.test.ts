@@ -148,3 +148,8 @@ test('the kinds of a thing are known also when the description does not list the
   const said = JSON.stringify(op('ADD_PET', list).body!.schema);
   assert.match(said, /"lives"/); assert.doesNotMatch(said, /weight/);
 });
+
+test('a very large API keeps its last action', () => {
+  const paths = Object.fromEntries(Array.from({ length: 1400 }, (_, index) => [`/thing${index}`, { get: { operationId: `readThing${index}` } }]));
+  assert.equal(parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths })).operations.at(-1)!.path, '/thing1399');
+});

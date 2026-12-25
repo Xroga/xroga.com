@@ -41,7 +41,7 @@ import { dataToXml, looksLikeXml, xmlToData } from './customApiXml.js';
 import { DESCRIBE_YOURSELF, GIVE_BACK, UNDESCRIBED, graphqlBody, graphqlOperations, looksLikeGraphql, openGraphqlAnswer, type GraphqlCall, type GraphqlOperation } from './customApiGraphql.js';
 
 export const CUSTOM_API_TOOLKIT_PREFIX = 'customapi_';
-const MAX_OPERATIONS = 1000;
+const MAX_OPERATIONS = 5000; // GitHub describes 1,307. What is left out here is an action nobody can find.
 const MAX_SPEC_BYTES = 10 * 1024 * 1024;
 const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
