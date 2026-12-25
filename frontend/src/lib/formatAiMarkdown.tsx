@@ -40,6 +40,7 @@ import {
   subscribeOAuthResults,
 } from './oauthPopupResult';
 
+import { filesFor } from './connectFiles';
 import { xrogaConnect } from './xrogaConnect';
 import { compactConnectedAppConfirmationMarkdown, previewConnectedAppResult, readableActionResult, readableResultRows, readableActionSpend, takeConfirmedReadResult, workspaceReviewId } from './connectedAppResult';
 import { RESEARCH_RECEIPT_AVAILABLE } from './researchHandoff';
@@ -1029,9 +1030,17 @@ function XrogaConnectionCard({
           const providerBoundTask =
             `${descriptor.task}\n\nUse ${candidate.name} for this request.`;
 
+          // The files that came with the request go on with it.
+          const files =
+            filesFor(
+              descriptor.task,
+            );
+
           const plan =
             await api.phase1.plan(
               providerBoundTask,
+              undefined,
+              files,
             );
 
           if (
@@ -1069,7 +1078,7 @@ function XrogaConnectionCard({
             await api.phase1.chat(
               providerBoundTask,
               undefined,
-              undefined,
+              files,
               plan.goalContract,
             );
 

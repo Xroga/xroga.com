@@ -8,7 +8,7 @@ import type { ChatMessage } from './openaiCompat.js';
 import { withoutCredentialLines } from './safeContext.js';
 import { readingShapeRule } from './nativeOpenUiPrompt.js';
 
-export const COMPUTER_TOOLS = ['info', 'map', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'build', 'save_build', 'browser', 'app', 'registry', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record', 'table', 'undo', 'cover', 'layout', 'share', 'transfer', 'computers'] as const;
+export const COMPUTER_TOOLS = ['info', 'map', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'build', 'save_build', 'browser', 'app', 'registry', 'copy', 'zip', 'unzip', 'document', 'pdf', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record', 'table', 'undo', 'cover', 'layout', 'share', 'transfer', 'computers'] as const;
 
 export const computerStepSchema = z.object({
   attempt: z.string().uuid(),
@@ -100,6 +100,8 @@ copy {path, to}                           a file or a whole folder; never overwr
 zip {path, to}                            pack a file or folder into a new .zip, for a backup or to send
 unzip {path, to}                          into a new folder
 document {path, from?}                    the text and cells of a .docx, .xlsx or .pptx file
+pdf {files:["full path",...]}             what PDFs on this computer are and say: pages, form fields with their exact names, and the text. Nothing needs installing
+pdf {files, job, to?}                     makes new files from PDFs, PNGs and JPEGs on this computer; originals never change and a taken name gets a number. In files, PDFs are F1, F2 and pictures P1, P2 in the order given. to is a folder or a full file path (without it: beside the first file). job is {"files":[{"name":"new.pdf","parts":[{"file":"F1","pages":"1-3"}], ...}]}: parts join, reorder and leave out pages; each "page", "file" or a number splits; turn [{"pages":"2","by":90}]; fill {"Field name":"value"}; stamp [{"text" or "picture":"P1","after":"Signature:" or "at":[x,y] or "place":"bottom-right"}], {"text":"DRAFT","watermark":true}; numbers true; hide [{"words":["..."]}] blacks out for good; paper "A4"; smaller true shrinks. The ending of name decides the kind: pdf; xlsx or csv take the tables out; docx, md or txt the words; png or jpg pictures of the pages. Fill in and sign only with what the person gave. Use this before installing any PDF program; scanned pages have no words to read, so look at them with see or an installed OCR
 processes {name?}                         running programs with their memory use
 endprocess {id, name}                     force a program to stop; unsaved work in it is lost
 clipboard {text?}                         read the clipboard, or put text on it

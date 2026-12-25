@@ -1,21 +1,16 @@
 # From Batch 4 to the developer of the computer agent
 
-None of the computer agent's or the extension's code was changed. This says what is ready to be called and what to connect.
+The owner asked on 2026-12-25 for the PDF tool to be connected, so section 1 is done on the Batch 4 branch. The rest is still a proposal and none of it was put into the computer agent.
 
-## 1. PDFs on the person's computer: ready to be called
+## 1. PDFs on the person's computer: connected as the `pdf` tool
 
-`runPaperRequest(request, files)` in `frontend/src/lib/papers/make.ts` runs in the page, needs nothing installed and knows nothing of the chat.
-
-- `files`: `{ F1: Uint8Array, P1: Uint8Array }`, the bytes the agent read from disk.
-- `request`: one entry of `readPaperRequests(answer).requests` (`papers/requests.ts`), which reads the model's block strictly.
-- Result: `[{ name, type, data, notes, pages }]`. Write each under a new name; never over the original without the person's yes.
-- Errors are plain sentences: give them back to the model as the action's result.
-
-What the model has to know is `paperSkillFor` in `backend/src/ai/paperSkill.ts`.
-
-To connect: an action such as `{"tool":"pdf","files":{"F1":"C:\\...\\a.pdf"},"job":{...},"to":"C:\\...\\b.pdf"}` that reads the files, calls the function, writes the result and reads its size back. A folder of files is a loop over it.
-
-Tested: the function, in Node and Chromium. Not tested: any call from the agent.
+- `frontend/src/lib/computer/papers.ts` (the work) and `paperCall.ts` (the sentence of the approval question) are new files.
+- Small connections: `store.ts` (just before `save_build`), `agent.ts` (`describeCall`), `narration.ts`, `proof.ts`, `saveBuild.ts` (`toBase64` exported, as in the live version) and `backend/src/ai/computerStep.ts` (name and two description lines after `document`).
+- How it works: one `run` encodes the files into temporary text, `read` brings it to the page in pieces, SHA-256 proves it whole, the page's document engine makes the new files and `write` saves them. Nothing is uploaded or installed. A taken name gets a number, originals stay, the temporary text is removed, also after a failure. The helper programs did not change, so open connections keep working.
+- Approval is the one `run` already has, asked once with every file named.
+- When merging with the newer computer agent, keep both sides: the only line both change is the list `COMPUTER_TOOLS`, which needs `'pdf'` added after `'document'`.
+- Not there: another computer over the internet (`on`), a shared folder, and recognition of scanned pages.
+- Tested with real PowerShell commands on Windows (`papers.test.ts`). Not tested: macOS and Linux commands on those systems, and a run with the real model.
 
 ## 2. Playbooks for computerSkills.ts
 

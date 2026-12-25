@@ -270,6 +270,13 @@ export const computer = {
           ? runOn(args, name, approved, toolSignal, reach(toolSignal, state.connected))
           : !state.connected && !inFolder
           ? { ok: false, error: 'No computer is connected, so this cannot be done here.' }
+          : name === 'pdf'
+          ? (inFolder
+            ? { ok: false, error: 'PDF work on files needs the full computer connection, not a shared folder. The person can attach the PDF to the chat instead.' }
+            : import('./papers').then(({ runPaperTool }) => runPaperTool(args, approved, {
+              call: (tool, toolArgs, ok) => helper('/tool', { tool, args: toolArgs, approved: ok }, toolSignal),
+              windows: /"system":"Windows"/.test(state.computer), signal: toolSignal,
+            })))
           : name === 'save_build'
           ? (inFolder
             ? { ok: false, error: 'Saving a build needs the full computer connection, not a shared folder. Use Download ZIP in the build.' }
