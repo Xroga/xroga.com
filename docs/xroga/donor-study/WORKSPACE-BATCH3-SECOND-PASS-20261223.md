@@ -420,3 +420,17 @@ The mission check and the lock file check, which failed on older records, pass.
 
 Checks: 9,007 tests, 8,972 passed, 31 skipped, 4 failed in the full run. Two of the four need a Chromium that this computer does not have; the table test passes in its own runner; the speed test of the computer helper passes when run alone.
 Server and website types, lint, mission check and advisory test pass. Signed-in runs and a real mailbox were not tried; they wait for the joint test.
+
+## Tenth pass, 2026-12-25 and 26 (local, not live, not pushed)
+
+The ninth pass was pushed as `e0db15b0d`.
+
+Read whole: repomix `gitRemoteParse.ts` and `gitHubArchive.ts`; repo-to-skill `gapfill.py` and `phases.py`; fastmcp `openapi/execute.ts`, `parser.ts` and `director.ts`. Read in part: codeindex `delta.ts`, `rules.ts`, `relations.ts`; repo-to-skill `validate/schema.py`; supabase-mcp `database-operation-tools.ts`. Not read: executor, mcp-use, inspector `SchemaForm` and `conformance`, codeindex resolve and bind, repomix `fileSearch` and `skillTechStack`, context7, skillet, github-mcp-server, open-agent-connector providers. The 20 repositories are therefore not fully read.
+
+Built:
+- GitHub addresses open as copied; own APIs keep every field, choice and referenced action; large YAML descriptions are read fast.
+- Two open Workspace tabs no longer answer each other's saves without end (this froze the page).
+- A question handed to the browser gives way when the first decision says search. Browser work shows its own steps in the answer.
+- Search: over 12 live answers the search step took 5.6 s (median) while the provider took 1.0 s. The result pages are now read while the private copy is stored, and once for both text and photos. The rule that unstored results never reach the model is unchanged.
+
+Open: the signed-in joint test of the released version, and a new speed measurement after release.
