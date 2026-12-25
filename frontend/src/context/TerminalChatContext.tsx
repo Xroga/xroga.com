@@ -29,6 +29,7 @@ import { MAX_CHAT_ATTACHMENTS } from '@/lib/chatUploads';
 import type { MadeCard } from '@/lib/video/made';
 import { finishPapers, keptPaperAttachments, withPaperNote } from '@/lib/papers/chat';
 import { FILES_MARK } from '@/lib/video/pictures';
+import { beforeReferences, REFERENCE_MARK } from '@/lib/papers/references';
 import { beforePaperRequest, PAPER_INDEX_NAME, PAPER_MARK, paperIdsOf, withKeptPapers } from '@/lib/papers/kept';
 import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, buildPlan, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
@@ -3103,7 +3104,7 @@ const stopRequestedRunIdRef =
                 if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
                 if (text.trimStart().startsWith('{')) return;
                 if (devicesNow && '[[use-device]]'.startsWith(text.trim().slice(0, 14))) return;
-                if ([CALCULATE_MARK, PAPER_MARK, FILES_MARK].some(mark => mark.startsWith(text.trim().slice(0, mark.length)))) return;
+                if ([CALCULATE_MARK, PAPER_MARK, FILES_MARK, REFERENCE_MARK].some(mark => mark.startsWith(text.trim().slice(0, mark.length)))) return;
                 setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: text } : message)));
               },
               retract: () => {
@@ -3390,7 +3391,7 @@ if (
                 if (shown.trimStart().startsWith('{')) return;
                 // The hand-over mark is for Xroga, not for the reader.
                 if (devicesNow && '[[use-device]]'.startsWith(shown.trim().slice(0, 14))) return;
-                if ([CALCULATE_MARK, PAPER_MARK, FILES_MARK].some(mark => mark.startsWith(shown.trim().slice(0, mark.length)))) return;
+                if ([CALCULATE_MARK, PAPER_MARK, FILES_MARK, REFERENCE_MARK].some(mark => mark.startsWith(shown.trim().slice(0, mark.length)))) return;
                 setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: shown } : message)));
                 // The whole answer is on screen: the waiting line goes now, not after photos and links.
                 if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
@@ -3451,8 +3452,17 @@ if (
                 },
               }))
               .finally(() => { if (!worksOnPapers) setPendingReply((current) => current?.messageId === assistantId ? null : current); });
+            // The works a text refers to are looked up from here when the answer asks; it then answers with what was found.
+            const lookedUp = !lookedAt.response?.includes(REFERENCE_MARK) || controller.signal.aborted ? lookedAt : await import('@/lib/papers/references').then(async ({ checkWorks, readCitedWorks, referenceAttachment }) => {
+              const { works = [] } = readCitedWorks(lookedAt.response ?? '') ?? {};
+              setPendingReply({ messageId: assistantId, kind: 'standard' });
+              const note = await checkWorks(works, { signal: controller.signal, onProgress: text => { if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text); } });
+              if (controller.signal.aborted) return lookedAt;
+              sentAttachments = [...(sentAttachments ?? []), referenceAttachment(note)].slice(-25);
+              return askForAnswer();
+            }).finally(() => { if (!worksOnPapers) setPendingReply((current) => current?.messageId === assistantId ? null : current); });
             // Changed PDFs are made here from the person's own files; the assistant is asked again only when one could not be made.
-            const result = !worksOnPapers ? lookedAt : await finishPapers(lookedAt, {
+            const result = !worksOnPapers ? lookedUp : await finishPapers(lookedUp, {
               signal: controller.signal,
               ask: note => { sentAttachments = withPaperNote([...(answerFiles ?? []), ...papersAsked], note); return askForAnswer(); },
               onProgress: text => { if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text); },
@@ -3464,7 +3474,7 @@ if (
             if (!earlierTables.length) { rememberTables(userMessageId, [...(attachments ?? []), ...linked]); rememberFiles(userMessageId, readNow); }
             else rememberTables(userMessageId, attachments);
             finishThinking(result.webSources);
-            const rawReply = (result.response || '').split(CALCULATE_MARK).join('').split(PAPER_MARK).join('').split(FILES_MARK).join('').trim();
+            const rawReply = beforeReferences(result.response || '').split(CALCULATE_MARK).join('').split(PAPER_MARK).join('').split(FILES_MARK).join('').trim();
             fullReply = rawReply;
             if (devicesNow && rawReply.includes('[[use-device]]')) {
               handedBack = true;

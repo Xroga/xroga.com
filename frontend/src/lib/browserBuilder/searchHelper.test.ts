@@ -74,3 +74,16 @@ test('the file is written into an app that imports it', () => {
   const files = withHelpers({ 'src/server.ts': "import { openIndex } from './xroga-search.js';" });
   assert.match(files['src/xroga-search.js']!, /export \{ splitText, openIndex, memoryDocuments, chatMemory \}/);
 });
+
+test('a hard question may be asked in other words and its passages judged, and a model that fails changes nothing', async () => {
+  const index = await s.openIndex({});
+  await index.put({ id: 'a', title: 'Returns', text: 'Money goes back to your card within five working days after we receive the parcel.' });
+  await index.put({ id: 'b', title: 'Hours', text: 'The shop opens at nine and closes at six.' });
+  await index.put({ id: 'c', title: 'Private', text: 'Money goes back to card of the owner only.', owner: 'sara' });
+  assert.deepEqual(await index.search('refund duration'), []);
+  const ask = async (prompt: string) => (prompt.startsWith('Write 3') ? '1. when does money go back to my card\n2. shop opens' : '1');
+  assert.deepEqual((await index.search('refund duration', { ask, wider: true, judge: true })).map((one: any) => one.id), ['a']);
+  assert.ok(!(await index.search('refund duration', { ask, wider: true })).some((one: any) => one.id === 'c'), 'a wider search still shows nobody else’s document');
+  assert.deepEqual(await index.search('shop opens', { ask: async () => { throw new Error('down'); }, wider: true, judge: true }), await index.search('shop opens', { ask: async () => 'Sorry, I cannot.', judge: true }));
+  assert.deepEqual(await index.search('refund duration', { ask: async (prompt: string) => (prompt.startsWith('Write 3') ? 'money card' : '0'), wider: true, judge: true }), []);
+});
