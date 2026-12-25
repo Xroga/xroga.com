@@ -37,3 +37,31 @@ export function pngWriter(width: number, height: number, alpha: boolean, dotsPer
     async end(): Promise<Blob> { await writer.close(); await done; parts.push(chunk('IEND', new Uint8Array(0))); return new Blob(parts, { type: 'image/png' }); },
   };
 }
+
+/** Writes a picture that moves (APNG): every colour is kept, unlike in a GIF. Only the area that changed is written. */
+export function apngWriter(width: number, height: number, count: number, fps: number) {
+  const parts: BlobPart[] = [], head = new Uint8Array(13), view = new DataView(head.buffer), control = new Uint8Array(8);
+  view.setUint32(0, width); view.setUint32(4, height); head[8] = 8; head[9] = 6;
+  new DataView(control.buffer).setUint32(0, count);
+  parts.push(new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('acTL', control));
+  let before: Uint32Array | undefined, order = 0, shown = 0;
+  return {
+    async add(points: Uint8ClampedArray) {
+      const now = new Uint32Array(points.slice().buffer);
+      let left = width, top = height, right = -1, bottom = -1;
+      if (!before) { left = 0; top = 0; right = width - 1; bottom = height - 1; }
+      else for (let y = 0, i = 0; y < height; y += 1) for (let x = 0; x < width; x += 1, i += 1) if (now[i] !== before[i]) { if (x < left) left = x; if (x > right) right = x; if (y < top) top = y; bottom = y; }
+      if (right < 0) left = top = right = bottom = 0;
+      const w = right - left + 1, h = bottom - top + 1, bytes = new Uint8Array(now.buffer), rows = new Uint8Array(h * (w * 4 + 1));
+      // Each row as the difference to the one above it.
+      for (let y = 0; y < h; y += 1) { const at = y * (w * 4 + 1), from = ((top + y) * width + left) * 4; rows[at] = y ? 2 : 0; for (let i = 0; i < w * 4; i += 1) rows[at + 1 + i] = bytes[from + i]! - (y ? bytes[from + i - width * 4]! : 0); }
+      const packed = new Uint8Array(await new Response(new Blob([rows]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()), place = new Uint8Array(26), one = new DataView(place.buffer);
+      one.setUint32(0, order); order += 1; one.setUint32(4, w); one.setUint32(8, h); one.setUint32(12, left); one.setUint32(16, top); one.setUint16(20, Math.round(1000 / fps)); one.setUint16(22, 1000);
+      parts.push(chunk('fcTL', place));
+      if (!shown) parts.push(chunk('IDAT', packed));
+      else { const data = new Uint8Array(packed.length + 4); new DataView(data.buffer).setUint32(0, order); order += 1; data.set(packed, 4); parts.push(chunk('fdAT', data)); }
+      shown += 1; before = now;
+    },
+    end: () => new Blob([...parts, chunk('IEND', new Uint8Array(0))], { type: 'image/apng' }),
+  };
+}

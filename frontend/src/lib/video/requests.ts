@@ -18,12 +18,14 @@ export type VideoRequest =
   /** Finds things, people, codes, distances or speakers with a model on the person's device. */
   | { tool: 'see'; video: string; at: number; want: SeeKind[] }
   /** Counts and follows what moves in front of a camera that stands still. */
+  /** What kind of file it is, and how loud. */
+  | { tool: 'info'; video: string }
   | { tool: 'watch'; video: string; start?: number; end?: number; line?: [number, number, number, number]; region?: Region };
 
 export const SEE = ['objects', 'codes', 'pose', 'depth', 'speakers'] as const;
 export type SeeKind = typeof SEE[number];
 /** Words read aloud, and a song taken apart; both end as sound files. */
-export interface SpeakRequest { tool: 'speak'; name: string; text: string; language: string; voice: string; speed: number }
+export interface SpeakRequest { tool: 'speak'; name: string; text: string; language: string; voice: string; speed: number; /** Several speakers, or words said at their own times, as a translation of a video needs. */ lines?: Array<{ text: string; voice: string; language: string; start?: number; end?: number }> }
 export interface SplitRequest { tool: 'split'; name: string; video: string; want: 'voice' | 'music' | 'all' }
 export type MakeRequest = EditRequest | DesignRequest | SpeakRequest | SplitRequest;
 export const VOICES = ['F1', 'F2', 'F3', 'F4', 'F5', 'M1', 'M2', 'M3', 'M4', 'M5'];
@@ -44,16 +46,19 @@ function region(value: unknown): Region | undefined {
 
 /** Sounds to make, or why not. */
 function readSound(item: Record<string, unknown>): SpeakRequest | SplitRequest | string {
-  const given = typeof item.name === 'string' ? item.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0, 80) : '', stem = given.replace(/\.\w{2,4}$/, ''), kind = /\.(wav|ogg|m4a)$/i.exec(given)?.[1]?.toLowerCase() ?? 'm4a';
+  const given = typeof item.name === 'string' ? item.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0, 80) : '', stem = given.replace(/\.\w{2,4}$/, ''), kind = /\.(wav|ogg|m4a|mp3|flac)$/i.exec(given)?.[1]?.toLowerCase() ?? 'm4a';
   if (item.tool === 'split') {
     const video = videoId(item.video);
     return video ? { tool: 'split', name: `${stem || 'song'}.${kind}`, video, want: item.want === 'voice' || item.want === 'music' ? item.want : 'all' } : 'to take a song apart, give the id of an attached recording, such as V1';
   }
-  const text = typeof item.text === 'string' ? item.text.trim() : '', language = typeof item.language === 'string' ? item.language.toLowerCase().slice(0, 2) : 'en';
+  const tongue = (value: unknown, other: string) => typeof value === 'string' ? value.toLowerCase().slice(0, 2) : other, voiceOf = (value: unknown, other: string) => VOICES.find(voice => voice === String(value).toUpperCase()) ?? other, language = tongue(item.language, 'en'), main = voiceOf(item.voice, 'F1');
+  const lines = (Array.isArray(item.lines) ? item.lines as Record<string, unknown>[] : []).flatMap(line => typeof line?.text === 'string' && line.text.trim() ? [{ text: line.text.trim(), voice: voiceOf(line.voice, main), language: tongue(line.language, language), ...(parseTime(line.start) === undefined ? {} : { start: parseTime(line.start)! }), ...(parseTime(line.end) === undefined ? {} : { end: parseTime(line.end)! }) }] : []);
+  const text = lines.length ? lines.map(line => line.text).join('\n') : typeof item.text === 'string' ? item.text.trim() : '', strange = lines.find(line => !SPOKEN.includes(line.language));
+  if (strange) return `text can be read aloud in ${SPOKEN.join(', ')}, not in ${strange.language}`;
   if (!text) return 'there are no words to read aloud';
   if (text.length > 12_000) return 'up to 12,000 characters can be read aloud at a time';
   if (!SPOKEN.includes(language)) return `text can be read aloud in ${SPOKEN.join(', ')}, not in ${language}`;
-  return { tool: 'speak', name: `${stem || 'voice'}.${kind}`, text, language, voice: VOICES.find(voice => voice === String(item.voice).toUpperCase()) ?? 'F1', speed: typeof item.speed === 'number' ? Math.max(0.7, Math.min(1.6, item.speed)) : 1 };
+  return { tool: 'speak', name: `${stem || 'voice'}.${kind}`, text, language, voice: main, speed: typeof item.speed === 'number' ? Math.max(0.7, Math.min(1.6, item.speed)) : 1, ...(lines.length ? { lines } : {}) };
 }
 
 function one(value: unknown): VideoRequest | undefined {
@@ -72,6 +77,7 @@ function one(value: unknown): VideoRequest | undefined {
     return a && b ? { tool: 'compare', a, b } : undefined;
   }
   if (!video) return;
+  if (item.tool === 'info') return { tool: 'info', video };
   if (item.tool === 'frames') {
     const at = (Array.isArray(item.at) ? item.at : [item.at]).map(parseTime).filter((time): time is number => time !== undefined);
     return at.length ? { tool: 'frames', video, at: at.slice(0, videoLimits.framesPerRequest) } : undefined;

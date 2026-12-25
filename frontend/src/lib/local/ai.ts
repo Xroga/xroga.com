@@ -12,7 +12,7 @@ export interface LocalTasks {
   matte: { input: { image: Picture }; output: Uint8ClampedArray };
   pick: { input: { image: Picture; box: Area }; output: { mask: Uint8Array; sure: number } };
   objects: { input: { image: Picture; sure?: number }; output: Array<{ name: string; sure: number; region: Area }> };
-  pose: { input: { image: Picture }; output: Array<{ region: Area; joints: Array<{ name: string; x: number; y: number; sure: number }> }> };
+  pose: { input: { image: Picture; /** People already found. */ boxes?: Area[] }; output: Array<{ region: Area; joints: Array<{ name: string; x: number; y: number; sure: number }> }> };
   depth: { input: { image: Picture }; output: Uint8ClampedArray };
   speak: { input: { text: string; language?: string; voice?: string; speed?: number }; output: { samples: Float32Array; rate: number; lines: SpokenLine[] } };
   hear: { input: { samples: Float32Array; language?: string }; output: SpokenLine[] };

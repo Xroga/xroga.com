@@ -91,6 +91,24 @@ export function change(context: CanvasRenderingContext2D, before: HTMLCanvasElem
   else if (style === 'zoom') { const grow = 1 + ease * 0.35; context.globalAlpha = 1 - ease; context.drawImage(before, (width - width * grow) / 2, (height - height * grow) / 2, width * grow, height * grow); }
   else if (style === 'black') { if (part < 0.5) context.drawImage(before, 0, 0); context.globalAlpha = 1 - Math.abs(2 * part - 1); context.fillStyle = '#000'; context.fillRect(0, 0, width, height); }
   else if (style === 'wipe') { const at = Math.round(width * ease); if (at < width) context.drawImage(before, at, 0, width - at, height, at, 0, width - at, height); }
+  else if (style === 'white') { if (part < 0.5) context.drawImage(before, 0, 0); context.globalAlpha = 1 - Math.abs(2 * part - 1); context.fillStyle = '#fff'; context.fillRect(0, 0, width, height); }
+  else if (style === 'blur') { context.globalAlpha = 1 - ease; context.filter = `blur(${(ease * width / 40).toFixed(1)}px)`; context.drawImage(before, 0, 0); context.filter = 'none'; }
+  else if (style === 'doors') { const half = width / 2, at = half * ease; context.drawImage(before, 0, 0, half, height, -at, 0, half, height); context.drawImage(before, half, 0, half, height, half + at, 0, half, height); }
+  else if (style === 'spin') { context.save(); context.globalAlpha = 1 - ease; context.translate(width / 2, height / 2); context.rotate(ease * Math.PI); context.scale(1 - ease * 0.9, 1 - ease * 0.9); context.drawImage(before, -width / 2, -height / 2); context.restore(); }
+  else if (style === 'circle' || style === 'clock' || style === 'blinds' || style === 'dissolve') {
+    // What is still to be seen of the picture before.
+    context.save(); context.beginPath();
+    if (style === 'circle') { context.rect(0, 0, width, height); context.arc(width / 2, height / 2, Math.hypot(width, height) / 2 * ease, 0, Math.PI * 2, true); }
+    else if (style === 'clock') { context.moveTo(width / 2, height / 2); context.arc(width / 2, height / 2, Math.hypot(width, height), (2 * part - 0.5) * Math.PI, 1.5 * Math.PI); context.closePath(); }
+    else if (style === 'blinds') for (let i = 0; i < 12; i += 1) context.rect(0, (i + ease) * height / 12, width, (1 - ease) * height / 12 + 0.5);
+    else { const size = Math.ceil(Math.max(width, height) / 48); for (let y = 0; y * size < height; y += 1) for (let x = 0; x * size < width; x += 1) if ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453 % 1 + 1) % 1 > part) context.rect(x * size, y * size, size, size); }
+    context.clip('evenodd'); context.drawImage(before, 0, 0); context.restore();
+  } else if (style === 'squares') {
+    const away = 1 - Math.abs(2 * part - 1), across = Math.max(8, Math.round(width / (1 + away * width / 14))), down = Math.max(5, Math.round(across * height / width)), room = drawing(spare);
+    room.clearRect(0, 0, across, down); room.drawImage(part < 0.5 ? before : context.canvas, 0, 0, across, down);
+    context.imageSmoothingEnabled = false; context.drawImage(spare, 0, 0, across, down, 0, 0, width, height); context.imageSmoothingEnabled = true;
+  } else if (style === 'up' || style === 'down') { const room = drawing(spare), way = style === 'up' ? 1 : -1, at = height * ease * way; room.clearRect(0, 0, width, height); room.drawImage(context.canvas, 0, 0); context.drawImage(before, 0, -at); context.drawImage(spare, 0, height * way - at); }
+  else if (style === 'push') { const room = drawing(spare); room.clearRect(0, 0, width, height); room.drawImage(context.canvas, 0, 0); context.drawImage(before, 0, 0); context.drawImage(spare, width * (1 - ease), 0); }
   else { const room = drawing(spare); room.clearRect(0, 0, width, height); room.drawImage(context.canvas, 0, 0); const at = width * ease; context.drawImage(before, -at, 0); context.drawImage(spare, width - at, 0); }
   context.globalAlpha = 1;
 }
@@ -114,6 +132,16 @@ export function drawWave(context: CanvasRenderingContext2D, plan: Size, loud: Fl
     context.beginPath(); context.roundRect(plan.width * 0.1 + i * gap, (plan.height - height) / 2, gap * 0.56, height, gap * 0.28); context.fill();
   }
   context.globalAlpha = 1;
+}
+
+/** Other ways to show sound: as a line, around a circle, or as the strength of each pitch. */
+export function drawSound(context: CanvasRenderingContext2D, plan: Size, style: 'line' | 'circle' | 'spectrum', now: Float32Array, color = '#ffffff') {
+  const { width, height } = plan, low = Math.min(width, height);
+  context.save(); context.strokeStyle = context.fillStyle = color; context.lineWidth = Math.max(2, low / 180); context.lineJoin = 'round'; context.beginPath();
+  if (style === 'spectrum') { const gap = width * 0.86 / now.length; now.forEach((value, i) => context.roundRect(width * 0.07 + i * gap, height * 0.82 - Math.max(gap * 0.4, height * 0.6 * value), gap * 0.66, Math.max(gap * 0.4, height * 0.6 * value), gap * 0.2)); context.fill(); }
+  else if (style === 'line') { now.forEach((value, i) => { const x = width * (0.06 + 0.88 * i / (now.length - 1)), y = height / 2 - value * height * 0.32; if (i) context.lineTo(x, y); else context.moveTo(x, y); }); context.stroke(); }
+  else { now.forEach((value, i) => { const angle = i / now.length * Math.PI * 2 - Math.PI / 2, from = low * 0.2, to = from + Math.max(low * 0.008, low * 0.22 * value); context.moveTo(width / 2 + Math.cos(angle) * from, height / 2 + Math.sin(angle) * from); context.lineTo(width / 2 + Math.cos(angle) * to, height / 2 + Math.sin(angle) * to); }); context.lineCap = 'round'; context.stroke(); }
+  context.restore();
 }
 
 /** One area of a picture, filling a place or wholly inside it. */

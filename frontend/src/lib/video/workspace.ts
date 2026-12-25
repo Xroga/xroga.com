@@ -15,6 +15,7 @@ import { createVideoSession, type VideoEntry } from './session';
 import { keepMade, type MadeCard } from './made';
 import type { MadeFile } from './render';
 import { quietSpans } from './sound';
+import { timeLeft } from './store';
 import { indexSound, monoAudio, SPEECH_RATE, transcribeSamples } from './speech';
 import type { SpokenLine } from '@/lib/local/ai';
 
@@ -139,6 +140,9 @@ export async function lookCloser(requests: readonly VideoRequest[], signal?: Abo
         if (blob) { const file = new File([blob], `movement in ${request.video}.jpg`, { type: 'image/jpeg' }); pictures.push(file); files.push(keepMade({ file, width: picture.width, height: picture.height, notes: [] }, undefined, keepPicture(file))); }
         files.push(keepMade({ file: new File([table], `movement in ${request.video}.csv`, { type: 'text/csv' }), notes: facts }));
         notes.push(...facts, `A picture of where things moved in ${request.video}, and a table of each one, were made and shown to the person.`);
+      } else if (request.tool === 'info') {
+        const { fileFacts } = await import('./render');
+        notes.push(await fileFacts(request.video, videoSession.find(request.video)?.file, signal));
       } else if (request.tool === 'transcript') {
         const entry = videoSession.find(request.video);
         if (!entry) throw new Error(`${request.video} is not available in this conversation.`);
@@ -173,10 +177,41 @@ export async function makeFiles(edits: readonly MakeRequest[], onProgress?: (tex
     earlier.set(made.file.name.toLowerCase(), made.file);
     files.push(keepMade(made, /^(video|audio)\//.test(type) ? videoSession.keep(made.file) : undefined, type.startsWith('image/') && type !== 'image/gif' && type !== 'image/svg+xml' ? keepPicture(made.file) : undefined, designId));
   };
-  for (const edit of edits.flatMap((one): MakeRequest[] => one.tool === 'edit' ? apart(one) : [one])) {
+  const help = (name: string) => {
+    let shown = '', begun = performance.now(), last = 0;
+    return {
+      ...(signal ? { signal } : {}), fileOf, ...(room ? { room } : {}),
+      async cuesOf(id: string) {
+        // What was read aloud here is known word for word and need not be listened to.
+        const known = spoken.get(id.replace(/^V@/, '').toLowerCase());
+        if (known) return { cues: evenLines(known.map(line => ({ ...line }))).lines };
+        const entry = videoSession.find(id);
+        if (!entry) return { cues: [] };
+        onProgress?.(`Listening to ${id} for ${name}…`);
+        await listen(entry, signal);
+        const speech = videoSession.find(id)?.speech, cues = evenLines(speech?.segments ?? []);
+        const notes = [speech?.note, cues.estimated ? `The caption times of ${id} are estimated, because the speech service gave none for each line.` : undefined].filter(Boolean);
+        return { cues: cues.lines, ...(notes.length ? { note: notes.join(' ') } : {}) };
+      },
+      quietOf: async (id: string) => { const file = fileOf(id); return file ? quietSpans(await monoAudio(file), SPEECH_RATE) : []; },
+      onProgress(part: number, text?: string) {
+        // A new kind of work begins its own count.
+        if (part < last) begun = performance.now();
+        last = part;
+        const now = `${text ? `${text} for ${name}` : `Making ${name}`}… ${Math.floor(part * 100)}%${timeLeft(part, (performance.now() - begun) / 1000)}`;
+        if (now !== shown) { shown = now; onProgress?.(now); }
+      },
+    };
+  };
+  const wanted: MakeRequest[] = [];
+  for (const edit of edits) {
+    if (edit.tool !== 'edit') { wanted.push(edit); continue; }
+    if (!edit.split) { wanted.push(...apart(edit)); continue; }
+    try { const { pieces } = await import('./render'); wanted.push(...await pieces(edit, help(edit.name))); } catch (error) { if (signal?.aborted) throw error; failed.push(`${edit.name}: ${error instanceof Error ? error.message : 'it could not be divided'}`); }
+  }
+  for (const edit of wanted) {
     const name = edit.name || 'the design';
     onProgress?.(`Making ${name}…`);
-    let shown = -1;
     try {
       if (edit.tool === 'design') {
         const { makeDesign } = await import('@/lib/design/make'), { designId, ...made } = await makeDesign(edit, { fileOf, signal, onProgress });
@@ -191,23 +226,7 @@ export async function makeFiles(edits: readonly MakeRequest[], onProgress?: (tex
       }
       // The media code is large, so it is loaded only when something is made.
       const { makeFile } = await import('./render');
-      keep(await makeFile(edit, {
-        signal, fileOf, room,
-        async cuesOf(id) {
-          // What was read aloud here is known word for word and need not be listened to.
-          const known = spoken.get(id.replace(/^V@/, '').toLowerCase());
-          if (known) return { cues: evenLines(known.map(line => ({ ...line }))).lines };
-          const entry = videoSession.find(id);
-          if (!entry) return { cues: [] };
-          onProgress?.(`Listening to ${id} for ${edit.name}…`);
-          await listen(entry, signal);
-          const speech = videoSession.find(id)?.speech, cues = evenLines(speech?.segments ?? []);
-          const notes = [speech?.note, cues.estimated ? `The caption times of ${id} are estimated, because the speech service gave none for each line.` : undefined].filter(Boolean);
-          return { cues: cues.lines, ...(notes.length ? { note: notes.join(' ') } : {}) };
-        },
-        quietOf: async id => { const file = fileOf(id); return file ? quietSpans(await monoAudio(file), SPEECH_RATE) : []; },
-        onProgress(part) { const percent = Math.floor(part * 20) * 5; if (percent > shown) { shown = percent; onProgress?.(`Making ${edit.name}… ${percent}%`); } },
-      }));
+      keep(await makeFile(edit, help(name)));
     } catch (error) {
       if (signal?.aborted) throw error;
       failed.push(`${name}: ${error instanceof Error ? error.message : 'it could not be made.'}`);

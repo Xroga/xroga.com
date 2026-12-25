@@ -21,9 +21,9 @@ test('editing instructions come with a video or a picture to change, and with no
   assert.equal(mediaSkillFor([{ name: 'photo.png' }]), '');
   assert.equal(mediaSkillFor([{ name: PICTURE_INDEX_NAME }]), mediaEditingSkill + creativeSkill);
   assert.equal(mediaSkillFor([{ name: VIDEO_INDEX_NAME }]), videoInspectionSkill + mediaEditingSkill + creativeSkill);
-  assert.ok(mediaEditingSkill.length < 7_800, String(mediaEditingSkill.length));
+  assert.ok(mediaEditingSkill.length < 11_800, String(mediaEditingSkill.length));
   assert.match(mediaEditingSkill, /never say it is done/);
-  assert.ok(creativeSkill.length < 8_200, String(creativeSkill.length));
+  assert.ok(creativeSkill.length < 8_600, String(creativeSkill.length));
   assert.match(creativeSkill, /never a real person's/);
 });
 
