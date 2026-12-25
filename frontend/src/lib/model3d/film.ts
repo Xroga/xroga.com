@@ -77,10 +77,18 @@ export async function pictureOf(model: ShownModel, camera: Camera, { width = 240
   } finally { view.free(); }
 }
 
+let taken: Uint8ClampedArray | undefined, line: Uint8ClampedArray | undefined;
 /** One moment of the film, drawn piece by piece onto the sheet, with its words. */
 function drawMoment(c: CanvasRenderingContext2D, { canvas, view }: { canvas: HTMLCanvasElement; view: ModelView }, film: FilmPlan, time: number, width: number, height: number, hidden?: ReadonlySet<string>) {
   const { across, down, w, h } = piecesFor(width, height), moment = momentOf(film, time);
-  for (let k = 0; k < across * down; k += 1) { const left = (k % across) * w, top = Math.floor(k / across) * h; view.draw(moment.camera, { time, apart: moment.apart, background: film.background, hidden, piece: { left, top, width, height, again: k > 0 } }); c.drawImage(canvas, left, top); }
+  for (let k = 0; k < across * down; k += 1) {
+    const left = (k % across) * w, top = Math.floor(k / across) * h; view.draw(moment.camera, { time, apart: moment.apart, background: film.background, hidden, piece: { left, top, width, height, again: k > 0 } });
+    if (across * down === 1) { c.drawImage(canvas, 0, 0); continue; }
+    // Read back point by point: handed over as a picture, every piece of every frame would stay on the graphics chip for a while.
+    const size = w * h * 4; if (taken?.length !== size) { taken = new Uint8ClampedArray(size); line = new Uint8ClampedArray(w * 4); } view.read(new Uint8Array(taken.buffer));
+    for (let y = 0; y < h >> 1; y += 1) { const a = y * w * 4, b = (h - 1 - y) * w * 4; line!.set(taken.subarray(a, a + w * 4)); taken.copyWithin(a, b, b + w * 4); taken.set(line!, b); }
+    c.putImageData(new ImageData(taken as Uint8ClampedArray<ArrayBuffer>, w, h), left, top);
+  }
   writeWords(c, moment, width, height, film.background);
 }
 
@@ -92,7 +100,7 @@ export async function filmFile(model: ShownModel, film: FilmPlan, { width = 1920
   if (!config) return recorded(model, film, { width, height, fps, hidden, signal, onShare });
   // The whole picture lies in ordinary memory; the graphics chip holds one piece of it.
   const cut = piecesFor(width, height), sheet = canvasOf(width, height), c = sheet.getContext('2d', { alpha: false, willReadFrequently: true })!, frames = Math.max(1, Math.round(film.seconds * fps)), each = fps * 2, many = Math.ceil(frames / each), kept = await piecesOf(filmName(model, plan, film, width, height, fps, [...(hidden ?? [])].sort(), config.codec));
-  let shown = await stage(model, cut.w, cut.h), lost = 0;
+  let shown = await stage(model, cut.w, cut.h), lost = 0, inside = width * height > 4e6 ? 3 : 8;
   let samples: Array<{ data: Uint8Array; key: boolean }> = [], head: Uint8Array | undefined, tone: VideoColorSpaceInit | undefined, failed: Error | undefined, known: Uint8Array | undefined;
   const encoder = new VideoEncoder({ output: (chunk, meta) => { const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); samples.push({ data, key: chunk.type === 'key' }); tone ??= meta?.decoderConfig?.colorSpace; const d = meta?.decoderConfig?.description; if (d && !head) head = ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength).slice() : new Uint8Array(d as ArrayBuffer).slice(); }, error: (error) => { failed = error; } });
   try {
@@ -106,7 +114,10 @@ export async function filmFile(model: ShownModel, film: FilmPlan, { width = 1920
         drawMoment(c, shown, film, i / fps, width, height, hidden);
         const frame = new VideoFrame(sheet, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) }); encoder.encode(frame, { keyFrame: i % each === 0 }); frame.close(); onShare?.(i / frames);
         // The encoder is waited for only when it is behind, and the page gets its turn. Large frames are heavy, so fewer of them wait.
-        while (encoder.encodeQueueSize > (width * height > 4e6 ? 1 : 3) && !failed) await new Promise((next) => setTimeout(next, 2)); if (i % 6 === 5) await new Promise((next) => setTimeout(next));
+        while (encoder.encodeQueueSize > (width * height > 4e6 ? 1 : 3) && !failed) await new Promise((next) => setTimeout(next, 2));
+        // Those inside the encoder take memory too. One that gives nothing back until it holds more is allowed more.
+        for (let since = performance.now(), had = samples.length; i - piece * each + 1 - samples.length > inside && !failed;) { await new Promise((next) => setTimeout(next, 2)); if (samples.length !== had) { had = samples.length; since = performance.now(); } else if (performance.now() - since > 400) inside += 4; }
+        if (i % 6 === 5) await new Promise((next) => setTimeout(next));
       }
       await encoder.flush(); if (failed) throw failed;
       // The graphics chip was taken away (memory, a sleeping phone): only this piece is drawn again.
@@ -121,7 +132,7 @@ export async function filmFile(model: ShownModel, film: FilmPlan, { width = 1920
     const all = []; for (let piece = 0; piece < many; piece += 1) { const one = await kept.read(piece); if (!one) throw new Error('A piece of the film is missing. Press Video again'); all.push({ ...one, data: new Blob([one.data]) }); }
     const file = new Blob([mp4Head(all.flatMap((one) => one.sizes.map((size, k) => ({ size, key: one.keys[k]! }))), all[0]!.head, width, height, fps, all[0]!.tone) as BlobPart, ...all.map((one) => one.data)], { type: 'video/mp4' });
     await kept.clear(); return file;
-  } finally { if (encoder.state !== 'closed') encoder.close(); shown.view.free(); }
+  } finally { if (encoder.state !== 'closed') encoder.close(); shown.view.free(); taken = line = undefined; }
 }
 
 /** For browsers without that encoder: the film is played once and recorded, in the form the browser can write. */

@@ -1,6 +1,6 @@
 /**
  * The same question as weakSpots.ts asks of JavaScript and Python, for the other languages servers are written in: Go, Java,
- * Kotlin, C# and Ruby. Does a value a person sends reach a command, a query, a file, an address or a page? Xroga's own rules.
+ * Kotlin, C#, Ruby and Rust. Does a value a person sends reach a command, a query, a file, an address or a page? Xroga's own rules.
  * A value that is checked, or turned into a number or a fixed form, is left alone.
  */
 import type { WeakSpot } from './weakSpots.js';
@@ -17,6 +17,8 @@ interface Language {
   safe: RegExp;
   /** Texts that hold values: what stands between these signs. */
   filled?: RegExp;
+  /** Those signs count in every text, without a sign in front of them. */
+  inline?: boolean;
   sinks: readonly Sink[];
   start: RegExp;
   /** The name of a parameter in a function's list. */
@@ -106,6 +108,23 @@ const LANGUAGES: readonly Language[] = [
     start: /^[ \t]*def\s+(?:self\.)?(\w+[?!]?)\s*\(/gm, names: (one) => one.replace(/[:=].*$/s, '').trim(),
     off: [[/\bVERIFY_NONE\b/, 'tls'], [/\.permit!/, 'fields'], [/\bDigest::(?:MD5|SHA1|SHA256)\.\w+[ (][^\n]{0,40}pass(?:word|wd)/i, 'hash'], [new RegExp(`${SECRET}\\s*=[^\\n]{0,40}\\brand\\b`, 'i'), 'random']],
   },
+  {
+    file: /\.rs$/i,
+    given: /\b(?:req|request|parts)\.(?:query_string|uri|headers|param|query|path|match_info|cookie)\(/,
+    // Values that arrive as a number or another fixed form cannot do harm.
+    taken: /\b(?:Query|Path|Json|Form|RawQuery)\(\s*(?:mut\s+)?(\w+)\s*\)\s*:\s*(?:\w+::)*(?:Query|Path|Json|Form|RawQuery)\b(?!<\s*(?:[iu](?:\d+|size)|f(?:32|64)|bool|(?:uuid::)?Uuid)\s*>)|(\w+)\s*:\s*(?:web::|extract::)(?:Query|Path|Json|Form)<(?!\s*(?:[iu](?:\d+|size)|f(?:32|64)|bool|(?:uuid::)?Uuid)\s*>)/g,
+    set: /^\s*let\s+(?:mut\s+)?(\w+)(?:\s*:\s*[^=]+)?\s*=(?!=)\s*(.+)$/,
+    safe: /[\w.()&*?]+\.(?:parse::<[^>]*>|len|is_empty|file_name)\(\)|\b(?:encode_\w+|escape_\w+|html_escape::\w+|urlencoding::encode)\((?:[^()]|\([^()]*\))*\)/g,
+    filled: /\{(\w+)(?::[^{}]*)?\}/g, inline: true,
+    sinks: [
+      { open: /\bCommand::new\s*\(\s*"(?:\/bin\/)?(?:ba|z)?sh"\s*\)\s*\.arg\(\s*"-c"\s*\)\s*\.arg\s*\(/g, key: 'command', at: 0 }, { open: /\bCommand::new\s*\(\s*"(?:\/bin\/)?(?:ba|z)?sh"\s*\)\s*\.args\s*\(/g, key: 'command', at: 0 }, { open: /\bCommand::new\s*\(/g, key: 'command', at: 0, whole: true },
+      { open: /\b(?:query|query_as|query_scalar|sql_query)(?:::<(?:[^<>]|<[^<>]*>)*>)?\s*\(/g, key: 'sql', at: 0 }, { open: /\.(?:execute|query|query_one|query_opt|query_row|prepare|batch_execute|execute_batch|simple_query)\s*\(/g, key: 'sql', at: 0, also: /\b(?:select|insert|update|delete|with)\b/i },
+      { open: /\b(?:fs::(?:read|read_to_string|write|remove_file|remove_dir_all|read_dir|copy)|File::(?:open|create)|NamedFile::open(?:_async)?)\s*\(/g, key: 'path', at: 0 }, { open: /\breqwest::(?:blocking::)?get\s*\(|\bclient\.(?:get|post|put|delete|head)\s*\(/g, key: 'address', at: 0, whole: true },
+      { open: /\bRedirect::(?:to|temporary|permanent|found)\s*\(/g, key: 'redirect', at: 0, whole: true }, { open: /(?<![\w.:])(?:Html|PreEscaped)\s*\(/g, key: 'markup', at: 0 },
+    ],
+    start: /^[ \t]*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+(\w+)(?:<[^>]*>)?\s*\(/gm, names: (one) => one.split(':')[0]!.replace(/\b(?:mut|&)\s*/g, '').trim(),
+    off: [[/danger_accept_invalid_(?:certs|hostnames)\(\s*true\s*\)|SslVerifyMode::NONE/, 'tls'], [/\b(?:Md5|Sha1|Sha256)::digest\([^)\n]*pass(?:word|wd)/i, 'hash']],
+  },
 ];
 /** Whether a file takes in anything a person sends. */
 export const takesIn = (language: Language, body: string) => language.given.test(body) || (language.taken ? new RegExp(language.taken.source).test(body) : false);
@@ -114,18 +133,18 @@ export const languageOf = (name: string): Language | undefined => LANGUAGES.find
 export interface ServerHelper { name: string; at: number; file: string; key: string; whole: boolean }
 
 /** A program without its comments, each line in its place. */
-const without = (body: string, ruby: boolean) => (ruby ? body.replace(/^\s*#(?!\{).*$/gm, '') : body.replace(/\/\*[\s\S]*?\*\//g, (text) => text.replace(/[^\n]/g, ' ')).replace(/(^|\s)\/\/.*$/gm, '$1'));
+const without = (raw: string, ruby: boolean, rust = false) => { /* A lifetime ('a) is no text, and a test client only asks the program itself. */ const body = rust ? raw.replace(/'(?=[a-z_]\w*\b(?!'))/g, ' ').replace(/\bclient(?=\.)/g, /\bTestClient\b/.test(raw) ? 'tester' : 'client') : raw; return (ruby ? body.replace(/^\s*#(?!\{).*$/gm, '') : body.replace(/\/\*[\s\S]*?\*\//g, (text) => text.replace(/[^\n]/g, ' ')).replace(/(^|\s)\/\/.*$/gm, '$1')); };
 
 function follow(language: Language, body: string, helpers: readonly ServerHelper[], seed?: readonly string[]): Array<{ at: number; key: string; text: string }> {
   const names = new Map<string, boolean>(), ruby = language.file.test('a.rb'), out: Array<{ at: number; key: string; text: string }> = [];
   /** The values in a piece of code, without the words that only stand in a text. */
   const values = (text: string) => {
-    const inside = language.filled && (ruby || /\$/.test(text)) ? Array.from(text.matchAll(language.filled), (match) => match[1] ?? match[2] ?? '').join(' ') : '';
+    const inside = language.filled && (ruby || language.inline || /\$/.test(text)) ? Array.from(text.matchAll(language.filled), (match) => match[1] ?? match[2] ?? '').join(' ') : '';
     return `${text.replace(language.safe, '0').replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`/g, '""')} ${inside.replace(language.safe, '0')}`;
   };
   // A request is asked for a value by its name, which is lost once texts are taken out; the call itself still stands.
   const holds = (text: string, whole = false) => { const said = values(text); if (!seed && language.given.test(said)) return true; for (const [name, free] of names) if ((free || !whole) && new RegExp(`(?<![\\w.@])${literal(name)}(?![\\w(])`).test(said)) return true; return false; };
-  const checked = (name: string) => { const n = literal(name); return new RegExp(`(?:contains|containsKey|Contains|ContainsKey|include\\?|key\\?|matches|MatchString|IsMatch|match\\?|HasPrefix|startsWith|StartsWith|start_with\\?|IsLocalUrl|isValid\\w*|IsValid\\w*|valid\\w*\\?|validate\\w*|Validate\\w*|slices\\.Contains)\\s*\\([^()\\n]{0,80}(?<![\\w.])${n}(?!\\w)|(?<![\\w.@])${n}\\.(?:matches|match\\?|startsWith|StartsWith|HasPrefix|start_with\\?|in\\?)|(?<![\\w.@])${n}\\s*(?:!=|==|=~|!~)\\s*(?!""|''|nil|null)["'/]|\\w*(?:allowed|Allowed|ALLOWED|known|permitted)\\w*\\[\\s*${n}\\s*\\]|\\b(?:switch|when|case)\\s*\\(?\\s*${n}\\s*\\)?\\s*(?:\\{|\\n)`).test(body); };
+  const checked = (name: string) => { const n = literal(name); return new RegExp(`(?:contains|containsKey|Contains|ContainsKey|include\\?|key\\?|matches|MatchString|IsMatch|match\\?|is_match|HasPrefix|starts_with|is_valid\\w*|startsWith|StartsWith|start_with\\?|IsLocalUrl|isValid\\w*|IsValid\\w*|valid\\w*\\?|validate\\w*|Validate\\w*|slices\\.Contains)\\s*\\([^()\\n]{0,80}(?<![\\w.])${n}(?!\\w)|(?<![\\w.@])${n}\\.(?:matches|match\\?|startsWith|StartsWith|HasPrefix|start_with\\?|in\\?)|(?<![\\w.@])${n}\\s*(?:!=|==|=~|!~)\\s*(?!""|''|nil|null)["'/]|\\w*(?:allowed|Allowed|ALLOWED|known|permitted)\\w*\\[\\s*${n}\\s*\\]|\\b(?:switch|when|case)\\s*\\(?\\s*${n}\\s*\\)?\\s*(?:\\{|\\n)`).test(body); };
   const keep = (name: string, free: boolean) => { if (/^@?[A-Za-z_]\w*$/.test(name) && name !== '_' && name !== 'err' && !names.has(name) && !checked(name)) names.set(name, free); };
   for (const name of seed ?? []) keep(name, true);
   if (!seed && language.taken) for (const match of body.matchAll(language.taken)) keep((language.file.test('a.cs') ? match[2] : match[1] ?? match[2])!, true);
@@ -147,12 +166,12 @@ function follow(language: Language, body: string, helpers: readonly ServerHelper
     if (!value || (sink.also && !sink.also.test(sink.at === undefined ? all : value) && !/^@?\w+$/.test(value))) continue;
     // A named setting of a call, such as where(name: params[:name]), is passed beside the statement.
     if (sink.key === 'sql' && /^:?\w+(?::(?!:)|\s*=>)/.test(value)) continue;
-    if (sink.key === 'path' && /\.normalize\(\)|GetFullPath|filepath\.Clean|File\.expand_path/.test(body) && /startsWith|StartsWith|HasPrefix|start_with\?/.test(body)) continue;
+    if (sink.key === 'path' && /\.normalize\(\)|GetFullPath|filepath\.Clean|File\.expand_path|canonicalize\(/.test(body) && /startsWith|StartsWith|HasPrefix|start_with\?|starts_with/.test(body)) continue;
     if (sink.whole ? front(value) : holds(value)) out.push({ at: match.index, key: sink.key, text: SAYS[sink.key]! });
   }
   for (const helper of helpers) for (const match of body.matchAll(new RegExp(`(?<!\\w)${literal(helper.name)}\\s*\\(`, 'g'))) {
     const before = body.slice(body.lastIndexOf('\n', match.index) + 1, match.index);
-    if (/\b(?:func|fun|def|def self\.|void|String|string|Task|int)\s*(?:\([^)]*\)\s*)?(?:self\.)?$/.test(before) || quoted(match.index)) continue;
+    if (/\b(?:func|fun|fn|def|def self\.|void|String|string|Task|int)\s*(?:\([^)]*\)\s*)?(?:self\.)?$/.test(before) || quoted(match.index)) continue;
     const value = parts(argument(body, match.index + match[0].length, true))[helper.at];
     if (value && (helper.whole ? front(value) : holds(value))) out.push({ at: match.index, key: helper.key, text: `hands a value a person sends to ${helper.name}${helper.file ? ` in ${helper.file}` : ''}, which ${SAYS[helper.key]}` });
   }
@@ -166,7 +185,7 @@ export function serverHelpers(files: Record<string, string>, language: Language)
   let read = 0;
   for (const [file, raw] of Object.entries(files)) {
     if (!language.file.test(file) || raw.length > 400_000 || TESTS.test(file) || (read += raw.length) > 3_000_000) continue;
-    const body = without(raw, ruby);
+    const body = without(raw, ruby, language.file.test('a.rs'));
     const acts = language.sinks.some(({ open }) => new RegExp(open.source, open.flags.replace('g', '')).test(body));
     for (const match of body.matchAll(language.start)) {
       const name = match[1]!, from = match.index + match[0].length, takes = argument(body, from, true);
@@ -187,7 +206,7 @@ export const TESTS = /(?:^|\/)(?:tests?|spec|__tests__|src\/test)\/|_test\.go$|(
 export function serverWeakSpots(name: string, raw: string, helpers: readonly ServerHelper[] = []): WeakSpot[] {
   const language = languageOf(name);
   if (!language || TESTS.test(name)) return [];
-  const body = without(raw, language.file.test('a.rb'));
+  const body = without(raw, language.file.test('a.rb'), language.file.test('a.rs'));
   const spots = takesIn(language, body) ? follow(language, body, helpers.map((one) => (one.file === name ? { ...one, file: '' } : one))) : [];
   return [...spots, ...language.off.flatMap(([re, key]) => { const at = body.search(re); return at < 0 ? [] : [{ at, key, text: SAYS[key]! }]; })].map(({ at, key, text }) => ({ line: lineAt(body, at), key, text }));
 }

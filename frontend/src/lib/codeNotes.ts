@@ -1,5 +1,6 @@
 /** Weak places in code an answer shows, found by the same check Builder uses. It runs in the browser once the code stands still, so no answer waits for it. */
-const FILES: Record<string, string> = { js: 'a.js', javascript: 'a.js', jsx: 'a.jsx', ts: 'a.ts', typescript: 'a.ts', tsx: 'a.tsx', py: 'a.py', python: 'a.py', php: 'a.php', go: 'a.go', golang: 'a.go', java: 'a.java', kotlin: 'a.kt', kt: 'a.kt', cs: 'a.cs', csharp: 'a.cs', 'c#': 'a.cs', ruby: 'a.rb', rb: 'a.rb', dockerfile: 'Dockerfile', docker: 'Dockerfile', yaml: 'a.yml', yml: 'a.yml', tf: 'a.tf', hcl: 'a.tf', terraform: 'a.tf' };
+const FILES: Record<string, string> = { js: 'a.js', javascript: 'a.js', jsx: 'a.jsx', ts: 'a.ts', typescript: 'a.ts', tsx: 'a.tsx', py: 'a.py', python: 'a.py', php: 'a.php', go: 'a.go', golang: 'a.go', java: 'a.java', kotlin: 'a.kt', kt: 'a.kt', cs: 'a.cs', csharp: 'a.cs', 'c#': 'a.cs', ruby: 'a.rb', rb: 'a.rb', dockerfile: 'Dockerfile', docker: 'Dockerfile', yaml: 'a.yml', yml: 'a.yml', tf: 'a.tf', hcl: 'a.tf', terraform: 'a.tf',
+  rust: 'a.rs', rs: 'a.rs', c: 'a.c', cpp: 'a.cpp', 'c++': 'a.cpp', cc: 'a.cpp', solidity: 'a.sol', sol: 'a.sol', sh: 'a.sh', bash: 'a.sh', shell: 'a.sh' };
 
 export const checkable = (language?: string): boolean => Object.hasOwn(FILES, language?.toLowerCase() ?? '');
 export async function codeNotes(code: string, language: string): Promise<string[]> {
