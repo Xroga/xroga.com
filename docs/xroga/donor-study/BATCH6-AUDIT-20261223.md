@@ -293,7 +293,8 @@ pictures; marking queues for AI answers; UV unwrapping; bend and lattice in the 
   89 s; no sideways scrolling, no crash. A real phone was **not** tried.
 - **A real graphics chip** (Intel Iris Xe of this PC, headless Chrome): a two-second film at 640 × 360 in about 1 s, four in a row; the landscape of 322,000 triangles drew
   without errors; the game was played by touch and seen by a second player. Smoothness could not be judged: a headless page was held at 30 pictures a second.
-- **Known fault, only without a graphics chip:** when Chrome draws by software alone, the second or third film made in the same page took the tab down, on every
+- **Open fault:** the tab can crash. On the real chip, in low-memory mode with 256 MB for scripts, it crashed once right after the 3D card was shown (2026-12-25), so the
+  repaired film button has not been pressed successfully since its repair. And when Chrome draws by software alone, the second or third film made in the same page took the tab down, on every
   repeated try. Small pages with the same encoder and graphics did not, so the cause is not known. The pieces already made are kept and the film goes on after opening the page again.
 - **A film continues after an interruption.** Finished two-second pieces stay on the device for three days. Two faults were found by trying and mended: the browser
   says a piece is stored before it is on the disk, and a slow device keeps more triangles of the same shape, which gave the film another name.
