@@ -6,8 +6,10 @@
 import { ECOSYSTEM, each, forgetGraph, licenceNotes, nestedProblems } from './packageGraph.js';
 
 const PLAIN = /^[a-z0-9][a-z0-9._-]*$/i;
-const NAME: Record<PackageKind, RegExp> = { npm: /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i, pypi: PLAIN, cargo: PLAIN, rubygems: PLAIN, nuget: PLAIN, pub: /^\w+$/, hex: /^\w+$/, packagist: /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i, go: /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:\/[a-z0-9._~-]*[a-z0-9_~-])*$/i, maven: /^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*$/i };
-const LIST: Record<PackageKind, string> = { npm: 'npm', pypi: 'PyPI', go: 'Go', cargo: 'crates.io', rubygems: 'RubyGems', packagist: 'Packagist', nuget: 'NuGet', maven: 'Maven Central', pub: 'pub.dev', hex: 'Hex' };
+const NAME: Record<PackageKind, RegExp> = { npm: /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i, pypi: PLAIN, cargo: PLAIN, rubygems: PLAIN, nuget: PLAIN, pub: /^\w+$/, hex: /^\w+$/, julia: /^[A-Za-z]\w*$/, cran: /^[A-Za-z][A-Za-z0-9.]*$/, conan: /^[a-z0-9_][a-z0-9_+.-]*$/, swift: /^git(?:hub|lab)\.com\/[\w-][\w.-]*\/[\w-][\w.-]*$/i, packagist: /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i, go: /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:\/[a-z0-9._~-]*[a-z0-9_~-])*$/i, maven: /^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*$/i };
+const LIST: Record<PackageKind, string> = { npm: 'npm', pypi: 'PyPI', go: 'Go', cargo: 'crates.io', rubygems: 'RubyGems', packagist: 'Packagist', nuget: 'NuGet', maven: 'Maven Central', pub: 'pub.dev', hex: 'Hex', swift: 'GitHub', julia: 'Julia’s General registry', cran: 'CRAN', conan: 'ConanCenter' };
+/** These lists tell of a problem without saying how grave it is, so each one counts. */
+const NO_GRADE = new Set<PackageKind>(['julia', 'cran']);
 
 import type { PackageKind, WantedPackage } from './packagesAdded.js';
 import { resolveVersion } from './packageVersions.js';
@@ -78,6 +80,8 @@ async function lookUp(item: WantedPackage, get: typeof fetch, signal: AbortSigna
     if (!latest || !limit || (/~=/.test(item.wants) && !fits(limit[1]!, latest))) return { state: 'unknown' };
     version = latest;
   }
+  // Nobody publishes the known problems of C++ packages by their name here; the caller is told so.
+  if (item.kind === 'conan') return { state: 'found', version: version!, bad: [] };
   const response = await read('https://api.osv.dev/v1/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version, package: { name: item.name, ecosystem: ECOSYSTEM[item.kind] } }) });
   if (!response.ok) return { state: 'unknown' };
   const { vulns = [] } = (await response.json()) as { vulns?: Advisory[] };
@@ -87,7 +91,7 @@ async function lookUp(item: WantedPackage, get: typeof fetch, signal: AbortSigna
     if ([advisory.id, ...(advisory.aliases ?? [])].some((id) => seen.has(id))) continue;
     for (const id of [advisory.id, ...(advisory.aliases ?? [])]) seen.add(id);
     const malicious = advisory.id.startsWith('MAL-');
-    bad.push({ id: advisory.id, malicious, grave: malicious || /^(?:HIGH|CRITICAL)$/i.test(advisory.database_specific?.severity ?? ''), summary: (advisory.summary ?? '').replace(/[\r\n`]+/g, ' ').slice(0, 140), fixed: mendedIn(advisory, item.name, version!) });
+    bad.push({ id: advisory.id, malicious, grave: malicious || /^(?:HIGH|CRITICAL)$/i.test(advisory.database_specific?.severity ?? '') || (NO_GRADE.has(item.kind) && !advisory.database_specific?.severity), summary: (advisory.summary ?? '').replace(/[\r\n`]+/g, ' ').slice(0, 140), fixed: mendedIn(advisory, item.name, version!) });
   }
   return { state: 'found', version: version!, bad };
 }
@@ -113,6 +117,7 @@ export async function packageReport(wanted: readonly WantedPackage[], get: typeo
       return;
     }
     report.checked += 1;
+    if (item.kind === 'conan' && value.state === 'found') report.unchecked.push(`known problems of ${name}`);
     if (value.state === 'no-version') { report.problems.push(`No published version of “${name}” fits “${item.wants}”, so the app cannot be installed. Use a version that exists.`); return; }
     const harmful = value.bad.filter((one) => one.malicious);
     if (harmful.length) { report.problems.push(`The package “${name}” ${value.version} is reported as malicious (${harmful[0]!.id}). Remove it.`); return; }

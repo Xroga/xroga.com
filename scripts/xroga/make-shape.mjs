@@ -1,6 +1,6 @@
 /**
  * Makes 3D files from a plan without a browser, Blender or any package:
- *   node scripts/xroga/make-shape.mjs plan.json out.glb out.stl out.3mf out.obj
+ *   node scripts/xroga/make-shape.mjs plan.json out.glb out.stl out.3mf out.obj out.usdz
  *   node scripts/xroga/make-shape.mjs --standalone make-shape-alone.mjs   (one file that runs anywhere with Node 18 or newer)
  * It is the engine of the chat and of Builder (frontend/src/lib/model3d/shape.js). Raised text, pictures and attached models need a browser.
  */
@@ -8,9 +8,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const TOOL = `
 const [planFile, ...outs] = process.argv.slice(2);
-if (!planFile || !outs.length) { console.error('Use: node make-shape.mjs plan.json out.glb [out.stl out.3mf out.obj]'); process.exit(2); }
-const kinds = { glb: toGlbFile, stl: toStlFile, '3mf': to3mfFile, obj: toObjFile }, wrong = outs.find((name) => !kinds[name.split('.').pop().toLowerCase()]);
-if (wrong) { console.error('Cannot write ' + wrong + ': use .glb, .stl, .3mf or .obj'); process.exit(2); }
+if (!planFile || !outs.length) { console.error('Use: node make-shape.mjs plan.json out.glb [out.stl out.3mf out.obj out.usdz]'); process.exit(2); }
+const kinds = { glb: toGlbFile, stl: toStlFile, '3mf': to3mfFile, obj: toObjFile, usdz: toUsdzFile }, wrong = outs.find((name) => !kinds[name.split('.').pop().toLowerCase()]);
+if (wrong) { console.error('Cannot write ' + wrong + ': use .glb, .stl, .3mf, .obj or .usdz'); process.exit(2); }
 try {
   const model = buildShape(readFileSync(planFile, 'utf8'));
   for (const name of outs) writeFileSync(name, kinds[name.split('.').pop().toLowerCase()](model));

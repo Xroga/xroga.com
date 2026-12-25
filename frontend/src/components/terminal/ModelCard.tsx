@@ -4,7 +4,7 @@ import { Box, Camera as CameraIcon, Clapperboard, Download, Eye, EyeOff, Maximiz
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { ShownModel } from '@/lib/model3d/seen';
 import { planIn, shapeFor } from '@/lib/model3d/shapes';
-import { lengthOf, to3mfFile, toGlbFile, toObjFile, toStlFile } from '@/lib/model3d/shapeFiles';
+import { lengthOf, to3mfFile, toGlbFile, toObjFile, toStlFile, toUsdzFile } from '@/lib/model3d/shapeFiles';
 import { filmFile, filmOf, momentOf, pictureOf } from '@/lib/model3d/film';
 import { FRONT, openView, type Camera, type ModelView } from '@/lib/model3d/view';
 import styles from './modelCard.module.css';
@@ -12,6 +12,14 @@ import styles from './modelCard.module.css';
 type Size = 'hd' | '4k' | '8k';
 const PICTURES: Record<Size, { width: number; height: number }> = { hd: { width: 2400, height: 1800 }, '4k': { width: 3840, height: 2880 }, '8k': { width: 7680, height: 5760 } };
 const FILMS: Record<Size, [number, number]> = { hd: [1920, 1080], '4k': [3840, 2160], '8k': [3840, 2160] };
+/** iPhones and iPads stand a model in the room themselves when a link offers it this way. */
+const standsInRoom = () => typeof document !== 'undefined' && Boolean(document.createElement('a').relList?.supports?.('ar'));
+function standInRoom(file: Uint8Array) {
+  const link = document.createElement('a'), url = URL.createObjectURL(new Blob([file as BlobPart], { type: 'model/vnd.usdz+zip' }));
+  // It is taken for such a link only with a picture inside.
+  link.rel = 'ar'; link.href = url; link.download = 'model.usdz'; link.appendChild(document.createElement('img')); link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
 const long = (mm: number) => (mm >= 1000 ? `${+(mm / 1000).toFixed(2)} m` : mm >= 100 ? `${+(mm / 10).toFixed(1)} cm` : `${+mm.toFixed(1)} mm`);
 const safe = (name: string) => name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0, 60) || 'model';
 
@@ -127,7 +135,7 @@ function Model({ code, model, plan }: { code: string; model: ShownModel; plan: R
   const filmed = (width: number, height: number) => () => void run('Drawing the film', async (signal) => { const blob = await filmFile(model, film, { plan: code, width, height, hidden, signal, onShare: (share) => setBusy(`Drawing the film, ${Math.round(share * 100)}%`) }); return [blob, `${name}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`]; });
   const textured = model.parts.some((part) => part.picture), solid = model.volume > 0;
   const files: Array<[label: string, hint: string, act: () => void]> = [
-    ...(textured ? [] : [['GLB', 'Blender, games, websites, AR', written(toGlbFile, 'glb', 'model/gltf-binary')] as [string, string, () => void]]),
+    ...(textured ? [] : [['GLB', 'Blender, games, websites, AR', written(toGlbFile, 'glb', 'model/gltf-binary')], ['USDZ', 'iPhone, iPad and Apple programs, AR', written(toUsdzFile, 'usdz', 'model/vnd.usdz+zip')]] as Array<[string, string, () => void]>),
     ['STL', '3D printing', written(toStlFile, 'stl', 'model/stl')], ['3MF', '3D printing with colours', written(to3mfFile, '3mf', 'model/3mf')], ['OBJ', 'Most 3D programs', written(toObjFile, 'obj', 'model/obj')],
   ];
   return <figure className={styles.card} aria-label={`3D model: ${name}`}>
@@ -149,6 +157,7 @@ function Model({ code, model, plan }: { code: string; model: ShownModel; plan: R
       <span>{model.size.map(long).join(' × ')}{solid ? ` · ${model.volume >= 100 ? Math.round(model.volume) : +model.volume.toFixed(1)} cm³` : ''} · {model.parts.length} {model.parts.length === 1 ? 'part' : 'parts'}</span>
     </figcaption>
     <div className={styles.files}>
+      {!textured && standsInRoom() ? <button type="button" disabled={Boolean(busy)} onClick={() => { setNote(''); try { standInRoom(toUsdzFile({ ...model, parts: model.parts.filter((part) => !hidden.has(part.id)) })); } catch { setNote('This model could not be shown in your room.'); } }} title="See it in its real size through the camera"><Box aria-hidden="true" /> In your room</button> : null}
       {files.map(([label, hint, act]) => <button key={label} type="button" disabled={Boolean(busy)} onClick={act} title={hint}><Download aria-hidden="true" /> {label}</button>)}
       <button type="button" disabled={Boolean(busy)} onClick={() => void run('Drawing the picture', async () => [await pictureOf(model, camera.current, { ...PICTURES[size], background: film.background, time: clock.current, apart: shift.current, hidden }), `${name}.png`])} title={`This view, ${PICTURES[size].width} × ${PICTURES[size].height}`}><CameraIcon aria-hidden="true" /> Picture</button>
       <button type="button" disabled={Boolean(busy)} onClick={filmed(FILMS[size][0], FILMS[size][1])} title={`${hasFilm ? 'The film' : 'A turn around the model'}, ${Math.round(film.seconds)} seconds, ${FILMS[size].join(' × ')}`}><Clapperboard aria-hidden="true" /> Video</button>

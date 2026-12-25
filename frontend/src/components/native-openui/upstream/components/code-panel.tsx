@@ -9,7 +9,7 @@ import { offeredOnly } from "@/lib/offeredPictures";
 import { IN_EXTENSION } from "@/lib/surface";
 import { AnswerBlockView, FlowRows } from "./answer-blocks";
 import { MarkdownBlocks } from "./markdown";
-import React, { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { HighlightedToken } from "@/lib/codeHighlight";
 import { checkable, codeNotes } from "@/lib/codeNotes";
 import { isPresentationLanguage } from "@/lib/publicAnswerText";
@@ -34,6 +34,16 @@ export function CodePanel(written: { code: string; language?: string; file?: str
   if (written.language?.toLowerCase() === "model3d") return <Suspense fallback={null}><ModelCard code={written.code} /></Suspense>;
   if (written.language?.toLowerCase() === "abtest") return <Suspense fallback={null}><TestCard code={written.code} /></Suspense>;
   return <WrittenCode {...written} />;
+}
+
+/** A guest's page asks nothing: the lists are looked up for signed-in people only. */
+async function askAboutPackages(code: string, language?: string, file?: string): Promise<string[]> {
+  const { packagesInCode, packageNotes } = await import("@/lib/packageNotes");
+  const packages = packagesInCode(code, language, file);
+  if (!packages.length) return [];
+  const { apiFetch, getAccessToken } = await import("@/lib/api");
+  if (!await getAccessToken()) return [];
+  return packageNotes(packages, wanted => apiFetch("/api/browser-builder/packages", { method: "POST", body: JSON.stringify({ packages: wanted }) }));
 }
 
 function WrittenCode(written: { code: string; language?: string; file?: string; inProject?: boolean }) {
@@ -74,6 +84,20 @@ function WrittenCode(written: { code: string; language?: string; file?: string; 
     const wait = setTimeout(() => void codeNotes(code, language).then(list => { if (current) setNotes({ code, list }); }).catch(() => {}), 900);
     return () => { current = false; clearTimeout(wait); };
   }, [code, internal, language]);
+  // Packages named here are looked up in the public lists once the block is in view, so nothing is asked for code nobody reads.
+  const box = useRef<HTMLDivElement>(null);
+  const [packages, setPackages] = useState<{ code: string; list: string[] }>();
+  useEffect(() => {
+    const element = box.current;
+    if (!element || internal || IN_EXTENSION || written.inProject || typeof IntersectionObserver === "undefined") return;
+    let current = true, wait: ReturnType<typeof setTimeout> | undefined;
+    const seen = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) { clearTimeout(wait); return; }
+      wait = setTimeout(() => { seen.disconnect(); void askAboutPackages(code, language, written.file).then(list => { if (current && list.length) setPackages({ code, list }); }).catch(() => {}); }, 900);
+    });
+    seen.observe(element);
+    return () => { current = false; clearTimeout(wait); seen.disconnect(); };
+  }, [code, internal, language, written.file, written.inProject]);
   if (internal) return null;
   const colored = highlight?.code === code && highlight.language === language ? highlight.lines : undefined;
   const copy = () =>
@@ -113,7 +137,7 @@ function WrittenCode(written: { code: string; language?: string; file?: string; 
   const open = Boolean(runs) && running;
   const runLabel = runs && showsPage(runs) ? "Preview" : "Run";
   return (
-    <div className={writing ? "iui-codeblock xv-writing" : "iui-codeblock"}>
+    <div ref={box} className={writing ? "iui-codeblock xv-writing" : "iui-codeblock"}>
       <div className="iui-codeblock-head">
         <span className="iui-codeblock-language">{writing ? <PenLine size={15} aria-hidden="true" /> : <Code2 size={15} aria-hidden="true" />}{written.file ?? label}</span>
         <span className="iui-codeblock-actions">
@@ -143,6 +167,7 @@ function WrittenCode(written: { code: string; language?: string; file?: string; 
             onLoad={event => event.currentTarget.contentWindow?.postMessage({ xrogaRun: previewDocument(code, runs) }, "*")} />
         : <iframe allow="clipboard-write" className="xv-run-preview" data-output={showsPage(runs) ? undefined : ""} title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" srcDoc={previewDocument(code, runs)} /> : null}
       {!open && notes?.code === code && notes.list.length ? <details className="xv-code-notes"><summary>{notes.list.length === 1 ? "1 weak place in this code" : notes.list.length + " weak places in this code"}</summary><ul>{notes.list.map(note => <li key={note}>{note}</li>)}</ul></details> : null}
+      {!open && packages?.code === code ? <details className="xv-code-notes"><summary>{packages.list.length === 1 ? "1 thing to know before you install" : packages.list.length + " things to know before you install"}</summary><ul>{packages.list.map(note => <li key={note} dir="auto">{note}</li>)}</ul></details> : null}
     </div>
   );
 }

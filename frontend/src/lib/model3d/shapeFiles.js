@@ -1,5 +1,5 @@
 /**
- * What buildShape made, as files other programs open: GLB (with materials and movement), STL, OBJ and 3MF. Part of the
+ * What buildShape made, as files other programs open: GLB and USDZ (with materials and movement), STL, OBJ and 3MF. Part of the
  * same engine as shape.js and, like it, written into apps that use it.
  */
 import { placeAtTime } from './shape.js';
@@ -71,13 +71,14 @@ function toObjFile(model) {
   return new TextEncoder().encode(lines.join('\n') + '\n');
 }
 
-/** Files in one ZIP, not squeezed. */
-function zipped(files) {
+/** Files in one ZIP, not squeezed. Some programs read them in place and want each to start at a round number of bytes. */
+function zipped(files, round = 1) {
   const table = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }), out = [], list = []; let at = 0;
   for (const [name, data] of files) {
     let crc = 0xffffffff; for (let i = 0; i < data.length; i++) crc = table[(crc ^ data[i]) & 255] ^ (crc >>> 8); crc = (crc ^ 0xffffffff) >>> 0;
-    const title = new TextEncoder().encode(name), head = (sign, more) => { const v = new DataView(new ArrayBuffer(sign === 0x04034b50 ? 30 : 46)); let o = 0; const w = (n, x) => { if (n === 2) v.setUint16(o, x, true); else v.setUint32(o, x, true); o += n; }; w(4, sign); if (more !== undefined) w(2, 20); w(2, 20); w(2, 0x800); w(2, 0); w(2, 0); w(2, 0x21); w(4, crc); w(4, data.length); w(4, data.length); w(2, title.length); w(2, 0); if (more !== undefined) { w(2, 0); w(2, 0); w(2, 0); w(4, 0); w(4, more); } return new Uint8Array(v.buffer); };
-    out.push(head(0x04034b50), title, data); list.push(head(0x02014b50, at), title); at += 30 + title.length + data.length;
+    const title = new TextEncoder().encode(name), short = (round - (at + 30 + title.length) % round) % round, gap = new Uint8Array(short && short < 4 ? short + round : short); if (gap.length) { gap[0] = 0x86; gap[1] = 0x19; gap[2] = (gap.length - 4) & 255; gap[3] = (gap.length - 4) >> 8; }
+    const head = (sign, more) => { const v = new DataView(new ArrayBuffer(sign === 0x04034b50 ? 30 : 46)); let o = 0; const w = (n, x) => { if (n === 2) v.setUint16(o, x, true); else v.setUint32(o, x, true); o += n; }; w(4, sign); if (more !== undefined) w(2, 20); w(2, 20); w(2, 0x800); w(2, 0); w(2, 0); w(2, 0x21); w(4, crc); w(4, data.length); w(4, data.length); w(2, title.length); w(2, more === undefined ? gap.length : 0); if (more !== undefined) { w(2, 0); w(2, 0); w(2, 0); w(4, 0); w(4, more); } return new Uint8Array(v.buffer); };
+    out.push(head(0x04034b50), title, gap, data); list.push(head(0x02014b50, at), title); at += 30 + title.length + gap.length + data.length;
   }
   const size = list.reduce((sum, b) => sum + b.length, 0), end = new DataView(new ArrayBuffer(22)); end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, at, true);
   return joinedBytes([...out, ...list, new Uint8Array(end.buffer)]);
@@ -95,4 +96,31 @@ function to3mfFile(model) {
   return zipped([['[Content_Types].xml', text('<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')], ['_rels/.rels', text('<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')], ['3D/3dmodel.model', text(xml)]]);
 }
 
-export { placeOf, lengthOf, toGlbFile, toStlFile, toObjFile, to3mfFile };
+/** USDZ for iPhone, iPad and Apple's programs: metres, y up, with materials and movement. */
+function toUsdzFile(model) {
+  const n = (v) => +v.toFixed(5), light = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return n(v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); });
+  const up = (list, scale) => { const out = []; for (let i = 0; i < list.length; i += 3) out.push(`(${n(list[i] * scale)}, ${n(list[i + 2] * scale)}, ${n(-list[i + 1] * scale)})`); return out.join(', '); };
+  const text = (v) => '"' + v.replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ') + '"', long = lengthOf(model), frames = long ? Math.min(600, Math.max(2, Math.ceil(long * 24) + 1)) : 0, out = [], looks = new Map(), looked = [];
+  out.push(`#usda 1.0\n(\n    customLayerData = {\n        string creator = "Xroga"\n    }\n    defaultPrim = "Root"\n    metersPerUnit = 1\n    upAxis = "Y"\n${frames ? `    startTimeCode = 0\n    endTimeCode = ${frames - 1}\n    timeCodesPerSecond = ${n((frames - 1) / long)}\n    framesPerSecond = ${n((frames - 1) / long)}\n` : ''})\n\ndef Xform "Root" (\n    assetInfo = {\n        string name = ${text(model.name)}\n    }\n    kind = "component"\n)\n{\n`);
+  model.parts.forEach((part, i) => {
+    const key = `${part.material}|${part.color}|${part.colors ? 1 : 0}`; if (!looks.has(key)) { looks.set(key, looks.size); looked.push(part); }
+    // Written the way this format counts: each row says where one direction goes, and the last one the place.
+    const place = (time) => { const [a, b, c, d, e, f, g, h, k, x, y, z] = placeOf(model, part.id, time), row = (...v) => `(${v.map(n).join(', ')})`; return `(${row(a, g, -d, 0)}, ${row(c, k, -f, 0)}, ${row(-b, -h, e, 0)}, ${row(x / 1000, z / 1000, -y / 1000, 1)})`; };
+    const moves = frames && model.moves.some((move) => move.parts.includes(part.id)), count = part.index.length / 3;
+    out.push(`    def Xform "Part_${i + 1}" (\n        displayName = ${text(part.id)}\n    )\n    {\n`);
+    if (moves) out.push(`        matrix4d xformOp:transform.timeSamples = {\n${Array.from({ length: frames }, (_, f) => `            ${f}: ${place(f === frames - 1 ? long - 1e-6 : long * f / (frames - 1))},\n`).join('')}        }\n        uniform token[] xformOpOrder = ["xformOp:transform"]\n`);
+    out.push(`        def Mesh "Surface" (\n            prepend apiSchemas = ["MaterialBindingAPI"]\n        )\n        {\n            uniform bool doubleSided = 1\n            int[] faceVertexCounts = [`, new Array(count).fill(3).join(', '), ']\n            int[] faceVertexIndices = [', Array.from(part.index).join(', '), ']\n            point3f[] points = [', up(part.positions, 0.001), ']\n            normal3f[] normals = [', up(part.normals, 1), '] (\n                interpolation = "vertex"\n            )\n');
+    if (part.colors) { const own = []; for (let c = 0; c < part.colors.length; c += 4) own.push(`(${n(part.colors[c] / 255)}, ${n(part.colors[c + 1] / 255)}, ${n(part.colors[c + 2] / 255)})`); out.push('            color3f[] primvars:displayColor = [', own.join(', '), '] (\n                interpolation = "vertex"\n            )\n'); }
+    out.push(`            uniform token subdivisionScheme = "none"\n            rel material:binding = </Root/Looks/Look_${looks.get(key) + 1}>\n        }\n    }\n`);
+  });
+  out.push('    def Scope "Looks"\n    {\n');
+  looked.forEach((part, i) => {
+    const color = `(${light(part.color).join(', ')})`, at = `/Root/Looks/Look_${i + 1}`;
+    out.push(`        def Material "Look_${i + 1}"\n        {\n            token outputs:surface.connect = <${at}/Surface.outputs:surface>\n            def Shader "Surface"\n            {\n                uniform token info:id = "UsdPreviewSurface"\n                color3f inputs:diffuseColor${part.colors ? `.connect = <${at}/Colors.outputs:result>` : ` = ${color}`}\n${part.glow ? `                color3f inputs:emissiveColor = ${color}\n` : ''}                float inputs:metallic = ${n(part.metal)}\n                float inputs:roughness = ${n(part.rough)}\n                float inputs:opacity = ${n(part.cover)}\n                token outputs:surface\n            }\n${part.colors ? `            def Shader "Colors"\n            {\n                uniform token info:id = "UsdPrimvarReader_float3"\n                string inputs:varname = "displayColor"\n                float3 inputs:fallback = ${color}\n                float3 outputs:result\n            }\n` : ''}        }\n`);
+  });
+  out.push('    }\n}\n');
+  const code = new TextEncoder();
+  return zipped([['model.usda', joinedBytes(out.map((one) => code.encode(one)))]], 64);
+}
+
+export { placeOf, lengthOf, toGlbFile, toStlFile, toObjFile, to3mfFile, toUsdzFile };

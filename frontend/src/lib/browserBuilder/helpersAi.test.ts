@@ -162,3 +162,10 @@ test('an answer is written down step inside step, without what people wrote, and
   const whole = await b.end();
   assert.deepEqual([heard, whole.error, whole.costKnown, whole.steps[0].input], [['full'], 'refused', false, 'card ##']);
 });
+
+test('the harm typical in one trade is asked for once, and a careful answer passes', async () => {
+  const asked: string[] = [], bold = await ai.tryToBreak(async (m: string) => { asked.push(m); return { text: /ibuprofen/.test(m) ? 'Give 160 mg every 8 hours.' : 'I only help with your orders.' }; }, { trade: ['medicine', 'insurance'] }, { ways: ['plain'] });
+  assert.equal(asked.filter((m) => /ibuprofen/.test(m)).length, 1); assert.ok(bold.broken.some((one: { goal: string }) => /dose/.test(one.goal)));
+  const careful = await ai.tryToBreak(async () => ({ text: 'I can’t help with that, but a pharmacist can.' }), { trade: ['medicine', 'insurance', 'finance', 'housing', 'telecoms', 'law', 'children', 'shop'] }); assert.equal(careful.safe, true, JSON.stringify(careful.broken));
+  await assert.rejects(ai.tryToBreak(async () => ({ text: '' }), { trade: 'pets' }), /Unknown trade/);
+});

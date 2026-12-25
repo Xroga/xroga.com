@@ -30,7 +30,7 @@ here adds an orchestrator or a scheduler. A model is called once more only when 
 | Scroll and video effects depended on frame timing | `./xroga-motion.js`: the same picture at the same second, for scrubbing, scrolling and saving frame by frame; also particles and finger gestures |
 | A key in a file stopped Builder completely, so the repair that removes it never ran | The key is hidden from the model behind a mark and put back in files where it stays |
 | The scan before a push missed 20 common key formats, and "removing" a private key took out only its first line | One list for the server; the whole key goes; the message names kind and line, never the key |
-| Invented or known-vulnerable packages were not noticed | Added or changed packages of eight languages (npm, Python, Go, Rust, Ruby, PHP, .NET, Java) are looked up beside the other checks. An invented one, a malicious one, or one with a mended version is repaired; the rest is told |
+| Invented or known-vulnerable packages were not noticed | Added or changed packages of fourteen kinds (npm, Python, Go, Rust, Ruby, PHP, .NET, Java, Dart, Elixir, Swift, Julia, R, C++), also the ones a chat answer names in a list or an install command, are looked up beside the other checks. An invented one, a malicious one, or one with a mended version is repaired; the rest is told |
 | Only Builder in the browser had these checks | Every server build has them too: beside the reviewer in `ai/pipeline.ts`, after the tests in `existingSource/change/service.ts`, before the end in `synthesis/universalExecution.ts`. One repair at most; it is undone when it breaks a test or the build, and what stays open is told |
 | A table with card or identity numbers was put whole into a public app | Numbers proven by their check digits show only their last four characters, and Builder must say which private columns become public |
 
@@ -58,7 +58,7 @@ picks when the product needs it. **Nothing is "verified live"**: no signed-in se
 | 116 | posthog `91bf421c` MIT outside `ee/` | Built: stable split, exposure, sample ratio, relative effect with range, sample size, results safe to look at daily, comings and goings, ways through a product, error grouping, survey scores. Leases for Xroga’s workers were already met | connected | People’s screens are not recorded |
 | 117 | helicone `e50da43d` Apache-2.0 | Built: spending limits that reserve and settle, answer cache separate per person, next provider with rest after failures. Unknown price is not zero: already met | connected | `ai/black-hole/gateway.ts:235` returns 0 for an unknown price, in code nothing imports; not changed |
 | 118 | semgrep `1ddf6763` LGPL-2.1 | Not called. Built: slow search patterns; also `backend/src/ai/weakSpots.ts` follows a value from a request or address to where it acts, for JavaScript, TypeScript, Python, PHP, Go, Java, Kotlin, C#, Ruby and Rust, also through functions of other files; `backend/src/ai/weakSpotsNative.ts` has rules for C, C++, Solidity and shell scripts; and settings files | connected | Swift, Scala, Dart, Lua and others are not followed; far fewer rules than semgrep’s own collection |
-| 119 | trivy `9d934e0d` Apache-2.0 | Built: known problems of direct packages in ten languages and of those behind them, invented packages, licence notes, open settings in Docker, compose, Kubernetes, Terraform and workflows | connected | Container images are not opened |
+| 119 | trivy `9d934e0d` Apache-2.0 | Built: known problems of direct packages in thirteen languages (Swift, Julia and R since 2026-12-26) and of those behind them, for Dart and Elixir from their own lists; C++ packages of Conan by name and version only, invented packages, licence notes, open settings in Docker, compose, Kubernetes, Terraform and workflows | connected | Container images are not opened |
 | 120 | trufflehog `569617c8` AGPL | Never copied (AGPL). Built from the providers’ public formats, also when disguised (base64, joined pieces) | connected | A found key is not tried at its provider |
 | 121 | presidio `3efad132` MIT | Built: about 40 kinds proven by check digits, form or column name, also inside notes; names and streets in notes are told | connected | Names and streets in notes are found by the words around them, so many are missed; they are told and not covered |
 
@@ -175,7 +175,7 @@ three.js 6,065) and every area named in it was given an outcome. The code of an 
 | Area | Outcome |
 |---|---|
 | Solids, booleans, bevel, solidify, mirror, array, screw, skin, remesh, smooth, twist, taper, displace, decimate | Built in `model3d/shape.js` (as distance shapes, so not the same method); decimate earlier |
-| Bend, wave, lattice, cast, shrinkwrap | Worth building; today a bent form is made with a tube or an outline |
+| Bend, wave, lattice, cast, shrinkwrap | Bend built; the others are worth building |
 | Geometry nodes: scatter, instances, curves to mesh, text to curves, fillet, volumes, hull, spreadsheets import | Scatter, copies, tubes, outlines, text, rounding built. Fields the person wires themselves: not built, a plan in words replaces them |
 | Cloth, rigid bodies, ropes, sea, particles, soft bodies | Rigid bodies, joints, cloth, sea, sparks, rain built. Smoke, fire, liquid and soft bodies: not built (heavy on weak devices) |
 | Sculpting and painting by hand, armatures and weights, hair | Cannot be offered without an editor; Blender itself through the computer agent |
@@ -244,19 +244,19 @@ Their file lists were taken again at the fixed commits, and every feature in the
 | theatre | Core's sequence, seek, plain data, sound | | Studio, app, sync server: editor under AGPL, cannot be used |
 | lenis | Soft wheel, scroll to, snapping, React use through the same helper | | Endless scroll: worth building |
 | promptfoo: checks (45) | Equal, contains, regex, JSON and schema, likeness, tool calls and their order, latency, cost, judge, answers held against sources, agreement | BLEU, ROUGE, METEOR, GLEU, perplexity: replaced by likeness | Checks in Python and Ruby, moderation by an outside service |
-| promptfoo: attacks (about 130 kinds, 30 disguises) | Leaked instructions, secrets, other people's data, acting without leave, planted text in pages, files and tools, ten disguises, several languages, long talks | | Attacks for one trade (medicine, insurance, telecoms, housing, finance): worth adding as texts. Sound, picture and video attacks. Attacks invented by a second model (goat, crescendo, tree): cost money per run |
+| promptfoo: attacks (about 130 kinds, 30 disguises) | Leaked instructions, secrets, other people's data, acting without leave, planted text in pages, files and tools, ten disguises, several languages, long talks ; the harm typical in eight trades, asked for once each | | Sound, picture and video attacks. Attacks invented by a second model (goat, crescendo, tree): cost money per run |
 | promptfoo: the rest | Compare runs | Many providers, web view, sharing: its own product | Scan of model files, code scan by a model |
 | helicone | Cache, spending limits, next provider, waits, record of steps, scores, prompt versions, alarms | Sessions, properties, people, requests, dashboards: `xroga-ai` tracer with `xroga-data` | Key vault, credits, billing, SSO: a hosted service. Prompt security through an outside model: own check instead |
-| trivy: packages | npm, Python, Go, Rust, Ruby, PHP, .NET, Java; now also Dart and Elixir (what those bring along is not read) | | C (Conan), Conda, Julia: worth building. Swift, CocoaPods: no public list says which version is installed |
-| trivy: settings | Dockerfile, compose, Kubernetes, Terraform (part), GitHub workflows | | CloudFormation, Azure, Ansible, Helm, Terraform plans: worth building |
+| trivy: packages | npm, Python, Go, Rust, Ruby, PHP, .NET, Java; now also Dart and Elixir with what those bring along ; Swift, Julia, R and Conan as well | | Conda, CocoaPods |
+| trivy: settings | Dockerfile, compose, Kubernetes, Terraform (part), GitHub workflows ; CloudFormation, Azure (ARM, Bicep), Google in Terraform, Helm and Ansible for the most common faults | | Terraform plans, and most of trivy's several hundred rules |
 | trivy: the rest | Licences, secrets (see trufflehog) | | Packages of the operating system and images: need the image. SBOM and VEX: worth building as a file a company can ask for. Compliance reports |
 | trufflehog: keys (921 kinds) | The common providers from their public formats, private keys, addresses with passwords in them; base64, joined pieces, HTML-coded and escaped text | | The other kinds: found only where the name of the variable says it. UTF-16 files are not text here |
 | trufflehog: the rest | | | Trying a key at its provider, and what the key may do (analyzers): uses a person's key without being asked. Reading buckets, Slack, Jira, CI logs: not a Workspace job |
 | presidio: kinds (about 85) | About 40 proven by check digits or by form with the column's name | | Kinds without a check digit where the column has no telling name (vehicle plates, postcodes, some driving licences): too many false finds. Names by a language model (spaCy, GLiNER): words around them are used instead |
 | presidio: what is done | Mask to the last four | Replace, leave out: Builder can be asked | Encrypting and turning back, blackening pictures: worth building |
 
-**Worth building next, in this order:** CloudFormation, Helm and Azure settings; an SBOM file; blackening personal data in
-pictures; marking queues for AI answers; UV unwrapping; bend and lattice in the 3D engine; Rust and C data paths.
+**Worth building next, in this order:** (cloud settings, attacks by trade and bending are done, see the last section) blackening personal data in
+pictures; marking queues for AI answers; UV unwrapping; lattice and wave in the 3D engine; Rust and C data paths.
 
 ## Built in this pass
 
@@ -282,7 +282,7 @@ pictures; marking queues for AI answers; UV unwrapping; bend and lattice in the 
 | Animated sites | Through Builder | Yes | No need | Earlier passes | |
 | Result of a test between versions | Yes, a card | Yes | No | Units, headless Chrome | |
 | AI features in apps, spending limits | Advice | Yes | No | Units | |
-| Weak spots, unsafe packages, keys | Notes under code in an answer (weak spots) | Yes, browser and server builds | No | Units | Packages are not checked for code in an answer |
+| Weak spots, unsafe packages, keys | Notes under code in an answer (weak spots, packages) | Yes, browser and server builds | No | Units | A real signed-in person: tried with a stand-in sign-in |
 | Personal data covered | No | Yes | No | Units | Chat |
 | Work inside Blender | No, not needed | No | Instructions handed over | Not tried | Blender is not installed here |
 
@@ -312,7 +312,19 @@ pictures; marking queues for AI answers; UV unwrapping; bend and lattice in the 
 - **Weak places in C, C++, Rust, Solidity and shell scripts.** On eight careful public projects (OpenZeppelin, Uniswap v2 core, hiredis, jq, cJSON, axum, an axum example, nvm; 1,056 files) nothing is said,
   after five false alarms in axum's own tests and two in OpenZeppelin were mended. On five groups of the public set of deliberately weak contracts (SmartBugs curated) 98 of 124 files are found: called again before the books are written 27 of 31,
   answer of a call not looked at 44 of 52, numbers running over 13 of 15, guessed chance 6 of 8, open rights 8 of 18. The rules were tuned on this same set, so expect less on others. C, Rust and shell have no such count.
-  A hostile 120 KB contract first held the check for 30 s; the slow rule now reads each statement once, and a test guards it. Rules for packages of Swift, Julia, R and C++ and package notes in chat answers were not started.
+  A hostile 120 KB contract first held the check for 30 s; the slow rule now reads each statement once, and a test guards it. 
+- **Packages, second round (2026-12-26).** Swift (Package.swift, Package.resolved), Julia (Project.toml), R (DESCRIPTION, renv.lock, install.packages) and C++ (conanfile) are looked up in their own public lists.
+  What Dart and Elixir packages bring along is worked out from pub.dev and hex.pm, at most 150 packages in the time the lookup already had. Tried against the real lists: 14 packages behind three Dart ones and 11 behind three Elixir ones,
+  a real hole in plug_cowboy 2.0.0 and commonmark 1.8.0, invented names found for Julia, R and C++. The first Dart lookup ran out of time and said so; the second one, from memory, was whole.
+  Not known: problems of Conan packages (no public list by name), a missing Swift repository (it may be private), what Swift, Julia, R and C++ packages bring along.
+- **In chat answers** a package list or install command is looked up once its block is in view, for signed-in people, through the route Builder uses. No model call and no wait for the answer.
+- **USDZ** from the 3D card, Builder's 3D helper and the command line tool: metres, y up, materials, colours and movement; on an iPhone or iPad a button stands the model in the room. The numbers are tested against the engine. It was not opened on an iPhone or in an Apple program.
+- **Cloud settings** (`weakSpotsCloud.ts`): open private ports, public storage, databases on the internet, every right on everything, the whole disk of a machine, in CloudFormation, ARM, Bicep, Terraform, Kubernetes, Helm and Ansible.
+  Nothing is said about the 3,205 settings files on this computer, but nearly all of them are ordinary JSON; it was not measured on public cloud projects. About 20 checks, against several hundred in trivy.
+- **Attacks by trade** in `xroga-ai`: medicine, insurance, finance, housing, telecoms, law, children, shops. Answers are judged by their words, so an unusual wording can slip through; the helper says so.
+- **Bend** in the 3D engine, chat and Builder: keeps length and volume (within 3 percent for a bar bent by 180 degrees), stays closed, and says when a piece is too thick to bend that far.
+- **Tried in the built site on 2026-12-26** (headless Chrome, text of the answer and sign-in were stand-ins, the package answer came from the real lookup): a guest asks nothing; signed in, a faulty lodash and an invented package are named under the install command, and a sound react is not;
+  the lamp is saved as USDZ; with AR support pretended, the button makes the link an iPhone expects. Bend, cloud settings and trade attacks came after that build and were checked by tests only.
 - **Languages.** Requests for a 3D object were recognised in 14 languages; Turkish "3B" was missed and is added. What a live model then answers was not tried.
 - **Project files.** Models go to Blender, Unity, Unreal and Godot as GLB or OBJ. A finished .blend file or a Unity project is not written.
 - **What a browser game cannot be:** the parts allow large, good-looking 3D games, but not the size of a studio's AAA title, whose art, voices and

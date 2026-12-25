@@ -332,8 +332,8 @@ function shapeOf(part, help, note) {
   return { ...made, fine: Math.min(h, kind === 'text' ? (outline.hi[1] - outline.lo[1]) * 0.09 : kind === 'gear' ? wide / 40 : wide * 0.25), grain: kind === 'text' ? (outline.hi[1] - outline.lo[1]) / 24 : kind === 'polygon' || kind === 'star' ? (round ? round / 3 : hole ? hole / 8 : Math.max(wide, h) / 30) : kind === 'gear' ? wide / 100 : wide / 60 };
 }
 
-/** What is done to a shape itself: hollow, narrower, twisted, stretched, uneven. */
-function changed(part, shape) {
+/** What is done to a shape itself: hollow, narrower, twisted, bent, stretched, uneven. */
+function changed(part, shape, note) {
   let { f, lo, hi, fine, grain } = shape; let same = true;
   const scale = part.scale !== undefined ? numbers(part.scale, 3, undefined)?.map((v) => Math.abs(v) || 1) : undefined;
   if (scale) { const g = f, [a, b, c] = scale, least = Math.min(a, b, c); f = (x, y, z) => g(x / a, y / b, z / c) * least; lo = lo.map((v, k) => v * scale[k]); hi = hi.map((v, k) => v * scale[k]); fine *= least; grain *= least; same = false; }
@@ -348,6 +348,15 @@ function changed(part, shape) {
     f = (x, y, z) => { const t = clamp((z - z0) / H, 0, 1), s = Math.max(0.002, 1 + (taper - 1) * t), a = twist * t, c = Math.cos(a), n = Math.sin(a); return g((x * c + y * n) / s, (y * c - x * n) / s, z) * Math.min(1, s) * ease; };
     const out = twist ? [R * wide, R * wide] : [Math.max(-lo[0], hi[0]) * wide, Math.max(-lo[1], hi[1]) * wide]; lo = [-out[0], -out[1], lo[2]]; hi = [out[0], out[1], hi[2]]; if (twist) fine = Math.min(fine, R / 6); grain = Math.min(grain, twist ? R / 20 : Infinity); same = false;
   } else shell();
+  const bend = typeof part.bend === 'number' && Number.isFinite(part.bend) ? clamp(Math.abs(part.bend), 0, 340) * TAU / 360 : 0;
+  if (bend > 0.01) {
+    // The middle line keeps its length. The inside of the arc may not close up on itself, so a thick piece bends less than asked.
+    const way = part.bend < 0 ? -1 : 1, low = lo[2], tall = hi[2] - lo[2] || 1, inner = Math.max(way > 0 ? hi[0] : -lo[0], 0.001), outer = way > 0 ? -lo[0] : hi[0], angle = Math.min(bend, tall / (inner * 1.08)), arc = tall / angle, ease = (arc - inner) / arc, g = f;
+    f = (x, y, z) => { const u = x * way, up = z - low, far = Math.hypot(up, arc - u); let a = Math.atan2(up, arc - u); if (a < angle / 2 - Math.PI) a += TAU; a = clamp(a, 0, angle); const s = Math.sin(a), c = Math.cos(a), dx = u - arc + arc * c, dz = up - arc * s; return g((dx * c - dz * s) * way, y, low + a * arc + dx * s + dz * c) * Math.min(ease, Math.max(0.02, far / arc)); };
+    const box = [[Infinity, -Infinity], [Infinity, -Infinity]]; for (let i = 0; i <= 360; i++) for (const from of [inner, -outer]) { const a = angle * i / 360, at = [(arc - (arc - from) * Math.cos(a)) * way, low + (arc - from) * Math.sin(a)]; at.forEach((v, k) => { box[k][0] = Math.min(box[k][0], v); box[k][1] = Math.max(box[k][1], v); }); }
+    const spare = (arc + outer) * 1e-4; lo = [box[0][0] - spare, lo[1], box[1][0] - spare]; hi = [box[0][1] + spare, hi[1], box[1][1] + spare]; fine *= ease; grain = Math.min(grain, arc / 6); same = false;
+    if (angle < bend - 0.01 && note) note(`It is too thick to bend by ${Math.round(bend * 360 / TAU)} degrees; it is bent by ${Math.round(angle * 360 / TAU)}.`);
+  }
   const bumps = part.bumps && typeof part.bumps === 'object' ? { size: positive(part.bumps.size, R / 2), height: positive(part.bumps.height, R / 10), seed: Math.trunc(Number(part.bumps.seed) || 1) } : undefined;
   if (bumps) { const g = f, { size: s, height: up, seed } = bumps, ease = 1 / (1 + 3.4 * up / s); f = (x, y, z) => { const d = g(x, y, z); return d > 3 * up ? d - 1.3 * up : d < -3 * up ? d + 1.3 * up : (d - up * layers(x / s, y / s, z / s, seed)) * ease; }; lo = lo.map((v) => v - up * 1.3); hi = hi.map((v) => v + up * 1.3); fine = Math.min(fine, s / 3); grain = Math.min(grain, s / 7); same = false; }
   return { f, lo, hi, fine, grain, mesh: same ? shape.mesh : undefined };
@@ -420,7 +429,7 @@ function bodiesOf(plan, help) {
       const at = numbers(part.at, 3, [0, 0, 0]), turn = numbers(part.turn, 3, [0, 0, 0]);
       let here = after(moved(at), turned(turn));
       if (Array.isArray(part.parts)) { const before = bodies.length; walk(part.parts.slice(0, 400), copies(part, note).flatMap((m) => outer.map((o) => after(o, after(m, here)))), own); groups.set(id, bodies.slice(before)); continue; }
-      let shape; try { shape = shapeOf(part, help, note); if (shape) shape = changed(part, shape); } catch (error) { note(error.message); }
+      let shape; try { shape = shapeOf(part, help, note); if (shape) shape = changed(part, shape, note); } catch (error) { note(error.message); }
       if (!shape) continue;
       // Standing on another part: its box and this one's meet, so no sum of heights is needed.
       if (part.on !== undefined) {

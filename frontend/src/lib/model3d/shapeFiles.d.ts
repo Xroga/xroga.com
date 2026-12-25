@@ -5,3 +5,4 @@ export function toGlbFile(model: ShapeModel): Uint8Array;
 export function toStlFile(model: ShapeModel): Uint8Array;
 export function toObjFile(model: ShapeModel): Uint8Array;
 export function to3mfFile(model: ShapeModel): Uint8Array;
+export function toUsdzFile(model: ShapeModel): Uint8Array;

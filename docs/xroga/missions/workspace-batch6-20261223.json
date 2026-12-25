@@ -24,6 +24,8 @@
     "backend/src/ai/packageAdvisories.ts",
     "backend/src/ai/packageGraph.test.ts",
     "backend/src/ai/packageGraph.ts",
+    "backend/src/ai/packageTree.test.ts",
+    "backend/src/ai/packageTree.ts",
     "backend/src/ai/packageVersions.test.ts",
     "backend/src/ai/packageVersions.ts",
     "backend/src/ai/packagesAdded.ts",
@@ -36,6 +38,8 @@
     "backend/src/ai/universal/productTruth.ts",
     "backend/src/ai/universal/semanticRequestPlanner.ts",
     "backend/src/ai/weakSpots.ts",
+    "backend/src/ai/weakSpotsCloud.test.ts",
+    "backend/src/ai/weakSpotsCloud.ts",
     "backend/src/ai/weakSpotsNative.test.ts",
     "backend/src/ai/weakSpotsNative.ts",
     "backend/src/ai/weakSpotsPattern.test.ts",
@@ -132,6 +136,7 @@
     "frontend/src/lib/model3d/touching.js",
     "frontend/src/lib/model3d/unpack.ts",
     "frontend/src/lib/model3d/view.ts",
+    "frontend/src/lib/packageNotes.ts",
     "frontend/src/lib/publicAnswerText.ts",
     "frontend/src/styles/answerExperience.css",
     "scripts/xroga/make-shape.mjs",
@@ -283,6 +288,18 @@
       "scope": "A picture written in strips is whole and right; a stopped device is told; no piece is larger than Full HD.",
       "negative": true,
       "reference": "frontend/src/lib/model3d/png.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/packageTree.test.ts",
+      "scope": "Packages of Swift, Julia, R and C++ are read and found in their lists; what Dart and Elixir packages bring is followed; private, local and unknown ones are never called missing.",
+      "negative": true,
+      "reference": "backend/src/ai/packageTree.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/weakSpotsCloud.test.ts",
+      "scope": "Open ports, storage, databases and rights are found in the settings of cloud accounts; ordinary rules, outgoing traffic, remarks and unrelated files are not.",
+      "negative": true,
+      "reference": "backend/src/ai/weakSpotsCloud.test.ts"
     }
   ],
   "rollout": "The API and the website in either order. Owner approval is required before any push, merge or deploy.",

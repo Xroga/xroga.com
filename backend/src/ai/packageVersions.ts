@@ -36,6 +36,21 @@ const LISTS: Partial<Record<PackageKind, { url: (name: string) => string; read: 
   nuget: { url: (name) => `https://api.nuget.org/v3-flatcontainer/${name.toLowerCase()}/index.json`, read: (text) => (JSON.parse(text) as { versions: string[] }).versions },
 };
 
+const VERSIONS_TOML = (text: string) => text.split(/^\["/m).slice(1).flatMap((part) => (/^\s*yanked\s*=\s*true/m.test(part) ? [] : [part.slice(0, part.indexOf('"'))]));
+Object.assign(LISTS, {
+  // Swift has no list of its own: the versions of a package are the marks of its repository.
+  swift: { url: (name) => `https://${name}.git/info/refs?service=git-upload-pack`, read: (text) => [...new Set(Array.from(text.matchAll(/refs\/tags\/v?(\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?)(?:\^\{\})?$/gm), (match) => match[1]!))] },
+  julia: { url: (name) => `https://raw.githubusercontent.com/JuliaRegistries/General/master/${name.endsWith('_jll') ? 'jll/' : ''}${name[0]!.toUpperCase()}/${name}/Versions.toml`, read: VERSIONS_TOML },
+  cran: { url: (name) => `https://crandb.r-pkg.org/${name}/all`, read: (text) => Object.keys((JSON.parse(text) as { versions?: Record<string, unknown> }).versions ?? {}) },
+  conan: { url: (name) => `https://center2.conan.io/v2/conans/search?q=${encodeURIComponent(name)}/*`, read: (text) => (JSON.parse(text) as { results: string[] }).results.map((one) => one.split('/')[1]!.split('@')[0]!) },
+} satisfies typeof LISTS);
+/** Where a name missing from its list may still be a real package: the second home of R's packages. */
+const ELSEWHERE: Partial<Record<PackageKind, (name: string) => string>> = { cran: (name) => `https://bioconductor.org/packages/release/bioc/html/${name}.html` };
+/** R writes 1.8-7 where others write 1.8.7; elsewhere a number after a line marks a trial version. */
+const even = (version: string, kind: PackageKind) => (kind === 'cran' ? version.replace(/-/g, '.') : version);
+/** Published versions that are no trials, newest first; trials only when there is nothing else. */
+export function newestFirst(all: readonly string[]): string[] { const steady = all.filter((version) => !trial(version)); return [...(steady.length ? steady : all)].sort((a, b) => order(b, a)); }
+
 export type Resolved = { state: 'found'; version: string } | { state: 'missing' | 'no-version' | 'unknown' };
 /** The version a package of these lists would be installed in: the newest one that fits, or for .NET the lowest. */
 export async function resolveVersion(item: WantedPackage, read: (url: string) => Promise<Response>): Promise<Resolved> {
@@ -43,15 +58,19 @@ export async function resolveVersion(item: WantedPackage, read: (url: string) =>
   // Go and Java name one exact version.
   if (!list) { const version = plainVersion(item.wants); return /^\d[\w.+-]*$/.test(version) && !/\+$/.test(version) ? { state: 'found', version } : { state: 'unknown' }; }
   const response = await read(list.url(item.name));
-  if (response.status === 404) return { state: 'missing' };
+  if (response.status === 404) {
+    const other = ELSEWHERE[item.kind];
+    return other && (await read(other(item.name))).status !== 404 ? { state: 'unknown' } : { state: 'missing' };
+  }
   if (!response.ok) return { state: 'unknown' };
-  const all = list.read(await response.text(), item.name), wants = item.kind === 'nuget' && /^\d/.test(item.wants) ? `>=${item.wants}` : item.wants || '*';
-  if (!all.length) return { state: 'unknown' };
-  const exact = all.find((version) => plainVersion(version) === plainVersion(item.wants));
-  if (exact) return { state: 'found', version: plainVersion(exact) };
-  const steady = all.filter((version) => !trial(version)), choice = (steady.length ? steady : all).map((version) => ({ version, fits: meets(version, wants, item.kind) }));
+  const said = list.read(await response.text(), item.name), written = new Map(said.map((version) => [even(version, item.kind), version])), all = [...written.keys()], wants = item.kind === 'nuget' && /^\d/.test(item.wants) ? `>=${item.wants}` : item.wants || '*';
+  // C++'s list answers a name it does not know with an empty page.
+  if (!all.length) return { state: item.kind === 'conan' ? 'missing' : 'unknown' };
+  const exact = all.find((version) => plainVersion(version) === even(plainVersion(item.wants), item.kind));
+  if (exact) return { state: 'found', version: plainVersion(written.get(exact)!) };
+  const steady = all.filter((version) => !trial(version)), choice = (steady.length ? steady : all).map((version) => ({ version, fits: meets(version, even(wants, item.kind), item.kind) }));
   if (choice.some((one) => one.fits === undefined)) return { state: 'unknown' };
   const fitting = choice.filter((one) => one.fits).map((one) => one.version).sort(order);
   const version = item.kind === 'nuget' && item.wants ? fitting[0] : fitting.at(-1);
-  return version ? { state: 'found', version: plainVersion(version) } : { state: 'no-version' };
+  return version ? { state: 'found', version: plainVersion(written.get(version)!) } : { state: 'no-version' };
 }

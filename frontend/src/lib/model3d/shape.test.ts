@@ -4,7 +4,7 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { buildShape } from './shape.js';
-import { lengthOf, placeOf, to3mfFile, toGlbFile, toObjFile, toStlFile } from './shapeFiles.js';
+import { lengthOf, placeOf, to3mfFile, toGlbFile, toObjFile, toStlFile, toUsdzFile } from './shapeFiles.js';
 import { readModel } from './modelFile';
 import { read3mf } from './convert';
 import { filmOf, momentOf, mp4 } from './film';
@@ -63,6 +63,32 @@ test('every file it writes is read back with the same measures', async () => {
   for (const [name, bytes] of [['a.stl', toStlFile(model)], ['a.obj', toObjFile(model)]] as const) assert.equal(readModel(bytes, name).triangles, model.triangles, name);
   assert.equal(readModel(await read3mf(to3mfFile(model)), 'm.glb').triangles, model.triangles);
   const half = placeOf(model, 'blade', 1); near(half[0]!, -1, 0.01);
+});
+
+test('the file for iPhones starts at a round byte, counts in metres with y up, and moves its parts as the others do', () => {
+  const model = buildShape({ name: 'Lamp "A"', parts: [{ id: 'foot', shape: 'box', size: [60, 40, 10] }, { id: 'arm', shape: 'box', size: [30, 4, 10], at: [100, 0, 20], color: ['#ff0000', '#0000ff'] }, { id: 'glass', shape: 'sphere', r: 5, at: [0, 0, 60], material: 'glass' }], moves: [{ part: 'arm', turn: [0, 0, 90], seconds: 2, back: true }] }, {}, 0.5);
+  const file = toUsdzFile(model), head = new DataView(file.buffer, file.byteOffset); assert.equal(head.getUint32(0, true), 0x04034b50); assert.equal(head.getUint16(8, true), 0, 'not squeezed');
+  const from = 30 + head.getUint16(26, true) + head.getUint16(28, true), text = new TextDecoder().decode(file.subarray(from, from + head.getUint32(18, true)));
+  assert.equal(from % 64, 0); assert.ok(text.startsWith('#usda 1.0') && text.endsWith('}\n'));
+  assert.equal(text.split('{').length, text.split('}').length); assert.equal(text.split('def Mesh').length - 1, model.parts.length); assert.match(text, /string name = "Lamp \\"A\\""/); assert.doesNotMatch(text, /NaN|undefined|Infinity/);
+  const lists = [...text.matchAll(/faceVertexIndices = \[([^\]]*)\]\s+point3f\[\] points = \[([^\]]*)\]/g)]; assert.equal(lists.reduce((sum, one) => sum + one[1]!.split(',').length / 3, 0), model.triangles);
+  lists.forEach((one, i) => { const places = one[2]!.match(/[-\d.e]+/g)!.map(Number), part = model.parts[i]!; assert.ok(Math.max(...one[1]!.split(',').map(Number)) < places.length / 3); near(Math.max(...places.filter((_, k) => k % 3 === 1)), part.hi[2]! / 1000, 1e-4); near(Math.max(...places.filter((_, k) => k % 3 === 2)), -part.lo[1]! / 1000, 1e-4); });
+  // The place of the moving part, applied as this format applies it, puts a corner where the engine puts it.
+  const end = Number(/endTimeCode = (\d+)/.exec(text)![1]), rate = Number(/timeCodesPerSecond = ([\d.]+)/.exec(text)![1]); near(end / rate, lengthOf(model), 0.01);
+  for (const frame of [0, 17, Math.round(end / 2)]) {
+    const m = new RegExp(`\\n\\s+${frame}: \\(([^\\n]*)\\),\\n`).exec(text)![1]!.match(/[-\d.e]+/g)!.map(Number), at = placeOf(model, 'arm', frame / rate), v = [110, 7, 30], own = [v[0]! / 1000, v[2]! / 1000, -v[1]! / 1000, 1];
+    const made = [0, 1, 2].map((k) => own.reduce((sum, value, row) => sum + value * m[row * 4 + k]!, 0)), wanted = [0, 1, 2].map((k) => at[k * 3]! * v[0]! + at[k * 3 + 1]! * v[1]! + at[k * 3 + 2]! * v[2]! + at[9 + k]!);
+    near(made[0]!, wanted[0]! / 1000, 2e-4); near(made[1]!, wanted[2]! / 1000, 2e-4); near(made[2]!, -wanted[1]! / 1000, 2e-4);
+  }
+  assert.match(text, /primvars:displayColor/); assert.match(text, /inputs:opacity = 0\.\d/);
+});
+
+test('a bent shape keeps its length and volume, stays closed, and says when it is too thick', () => {
+  const bar = (bend: number, r = 4) => buildShape({ name: 'Tap', parts: [{ id: 'bar', shape: 'cylinder', r, h: 100, bend }] }, {}, 0.7), straight = bar(0), half = bar(180), back = bar(-180);
+  assert.equal(half.parts[0]!.open, 0); near(half.volume / straight.volume, 1, 0.03); near(back.volume / half.volume, 1, 0.01); assert.deepEqual(half.notes, []);
+  // Half a circle whose middle line is 100 long: two times 31.8 wide, and the bar's own thickness on both sides.
+  near(half.size[0]!, 2 * 100 / Math.PI + 8, 1); near(half.size[2]!, 100 / Math.PI + 4, 1); near(bar(90).size[0]!, 200 / Math.PI + 4, 1);
+  const thick = bar(340, 30); assert.equal(thick.parts[0]!.open, 0); assert.match(thick.notes.join(' '), /too thick to bend by 340 degrees; it is bent by \d+/);
 });
 
 test('a film turns softly from shot to shot, and without a plan goes once around', () => {
