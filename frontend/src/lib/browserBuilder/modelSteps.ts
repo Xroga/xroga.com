@@ -90,6 +90,8 @@ export function backOnline(signal?: AbortSignal, view: Pick<Window, 'addEventLis
 
 export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}, limit?: number, online = backOnline, ids: StepIds = inMemory()): Pick<BuilderDeps, 'plan' | 'write' | 'repair'> {
   const kind = repository ? { repository: true } : {};
+  // The files of the chat's other builds are read in this browser. Sent along, they made the server refuse the whole step.
+  const { others: _others, ...sent } = given;
   const ask = async (body: Record<string, unknown>, signal?: AbortSignal) => {
     const name = stepName(body), before = ids.get(name);
     let turn: StepTurn = { id: before ?? crypto.randomUUID(), rejoin: before !== undefined };
@@ -150,13 +152,13 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
   };
   return {
     plan: async (request, _effort, signal, history) => {
-      const { plan, skills, question, parts, agreement } = await ask({ step: 'plan', request, ...(history?.length ? { history } : {}), ...given }, signal);
+      const { plan, skills, question, parts, agreement } = await ask({ step: 'plan', request, ...(history?.length ? { history } : {}), ...sent }, signal);
       if (typeof question === 'string' && question) return { plan: [], question };
       if (!Array.isArray(plan) || !plan.every((item) => typeof item === 'string')) throw new Error('The builder step returned no plan.');
       const shares = Array.isArray(parts) && parts.length > 1 && typeof agreement === 'string' ? { parts: parts.map(strings), agreement } : undefined;
       return strings(skills).length || shares ? { plan: plan as string[], ...(strings(skills).length ? { skills: strings(skills) } : {}), ...shares } : plan as string[];
     },
-    write: async (request, plan, _effort, signal, base, more) => files(await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: withoutRows(base) } : {}), ...more, ...given, ...kind }, signal), base),
+    write: async (request, plan, _effort, signal, base, more) => files(await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: withoutRows(base) } : {}), ...more, ...sent, ...kind }, signal), base),
     repair: async (request, current, failures, effort, signal, more) => {
       const rest = { ...more, written: undefined };
       return files(await ask({ step: 'repair', request, files: withoutRows(current), failures: failures.slice(0, 400).map(shorten), effort, ...rest, ...kind }, signal), current);

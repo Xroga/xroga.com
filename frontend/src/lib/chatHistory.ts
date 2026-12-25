@@ -22,6 +22,14 @@ function stoppedNote(message: ChatHistoryMessage): string {
     ? ` Already done before the stop:\n${done.map((step) => `- ${step}`).join('\n')}\nA step that was running at the stop may or may not have happened: check it before doing it again.` : ''}]`;
 }
 
+const BUILD_MARK = /```xroga-build\s*([^\s`]*)\s*```/g;
+/**
+ * A build stands in the chat as a mark with its number. The model is told in words what was built: shown the bare mark, it
+ * copied it as its answer to the next request, and the person got the earlier build again (live, 2026-12-25).
+ */
+const buildsInWords = (content: string, describe?: (id: string) => string | undefined) =>
+  content.replace(BUILD_MARK, (_all, id: string) => `[Xroga note: ${describe?.(id) ?? 'Xroga built something here with its builder'}]`);
+
 /**
  * The conversation as the model reads it, always a question followed by its reply. A message that never got a reply stays
  * in it, said as such: leaving it out meant that the model did not know what the person had just asked for. The prompt
@@ -31,6 +39,7 @@ export function buildCompletedChatHistory(
   messages: ChatHistoryMessage[],
   limit = 200,
   current?: string,
+  describeBuild?: (id: string) => string | undefined,
 ): CompletedChatHistoryTurn[] {
   const turns: CompletedChatHistoryTurn[] = [];
   let asked: string | null = null;
@@ -40,7 +49,7 @@ export function buildCompletedChatHistory(
   };
 
   for (const message of messages) {
-    const content = message.content?.trim() ?? '';
+    const content = buildsInWords(message.content?.trim() ?? '', describeBuild);
     if (message.role === 'user') {
       if (!content) continue;
       unanswered();

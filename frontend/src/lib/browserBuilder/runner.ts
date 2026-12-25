@@ -21,7 +21,7 @@ import { newBuildSession } from './newSession';
 import type { Across, BuildSession, BuilderDeps, Given, Need } from './loop';
 import { createBuildRecorder, timedSteps } from './buildRecorder';
 import { loadSessions, saveSession } from './sessionStore';
-import { browserDisk, createBuilderStore } from './builderStore';
+import { browserDisk, createBuilderStore, otherTabs } from './builderStore';
 import { lookInProject, lookupNotes, openedProject, wholeProject, type UploadedProject } from '../uploadedProject';
 import { changeOf, chatProjects, describeProject, likelyProject, lockRule } from './projects';
 
@@ -253,6 +253,19 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
   return {
     view,
     carryOn,
+    /** Another tab saved builds: those shown here and not being made here take over what it saved. */
+    refresh: () => {
+      if (!owner || !views.size) return;
+      const all = new Map(loadSessions(storage(), owner).map((item) => [item.id, item]));
+      let new_ = false;
+      for (const [key, shown] of views) {
+        const id = key.slice(owner.length + 1), now = all.get(id);
+        if (!now || stops.has(id) || JSON.stringify(shown.session) === JSON.stringify(now)) continue;
+        views.set(key, { session: now, running: false });
+        new_ = true;
+      }
+      if (new_) listeners.forEach((tell) => tell());
+    },
     subscribe: (tell: () => void) => { listeners.add(tell); return () => { listeners.delete(tell); }; },
     /** A different account starts from its own saved builds; the last account's work is stopped. */
     setOwner: (next: string) => {
@@ -421,7 +434,7 @@ function uploaded(id: string, now: Record<string, string>, words: readonly strin
 
 /** Created in the browser on first use: saved builds go to IndexedDB on the reader's computer, not into the small localStorage. */
 let saved: ReturnType<typeof createBuilderStore> | undefined;
-const kept = () => (saved ??= createBuilderStore(browserDisk, window.localStorage));
+const kept = () => (saved ??= createBuilderStore(browserDisk, window.localStorage, otherTabs(), () => builds.refresh()));
 
 export const builds = createRunner(
   () => kept().store,

@@ -140,7 +140,12 @@ router.post('/step', (req, res, next) => {
   next();
 }, authMiddleware, async (req: AuthRequest, res) => {
   const body = builderStepSchema.safeParse(req.body);
-  if (!body.success) return res.status(400).json({ error: 'This builder step is not valid.' });
+  if (!body.success) {
+    // Names of fields only, never what they hold.
+    const wrong = [...new Set(body.error.issues.map((issue) => `${issue.path.slice(0, 1).join('') || 'step'}:${issue.code}`))].slice(0, 8);
+    console.warn('[browser-builder] step refused', { fields: wrong });
+    return res.status(400).json({ error: `The builder could not read this request (${wrong.join(', ')}). Send it again.` });
+  }
 
   // The step's own attempt id joins these times to the browser's request; the log holds only a short hash of it.
   const trace = createTurnTrace(body.data.attempt);

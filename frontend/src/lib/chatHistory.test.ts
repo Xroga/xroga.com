@@ -46,3 +46,12 @@ test('keeps bounded complete pairs in chronological order', () => {
     [{ role: 'user', content: 'two' }, { role: 'assistant', content: 'second' }],
   );
 });
+
+test('a build in the chat is told in words, so its mark cannot be copied as the next answer', () => {
+  const id = '773f0a79-0000-4000-8000-000000000000';
+  const [, reply] = buildCompletedChatHistory([
+    { role: 'user', content: 'a film about a zoo' },
+    { role: 'assistant', content: '```xroga-build\n' + id + '\n```' },
+  ], 200, undefined, (asked) => (asked === id ? 'Xroga built a zoo film' : undefined));
+  assert.equal(reply!.content, '[Xroga note: Xroga built a zoo film]');
+});

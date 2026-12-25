@@ -175,6 +175,8 @@ const HAND_ON = '[[more]]';
 /** The chat's own word for "this has to be done on their computer or in their browser". Taken for an answer, it cancelled the lead that
  *  was already doing the job and started it a second time (found live 2026-12-24). */
 const USE_DEVICE = '[[use-device]]';
+/** The mark of an earlier build, copied from the chat instead of an answer: the model meant that this is something to build. */
+const BUILD_MARK = '```xroga-build';
 /** Without what nobody sees before it: the provider sometimes puts a zero-width space first, which trimStart() keeps, and the marker was shown as the answer. */
 const fromFirstLetter = (text: string) => text.replace(/^[\s\u200B\u2060\uFEFF]+/, '');
 /** The search service takes 128 characters: a longer line ends at a word. */
@@ -184,6 +186,7 @@ const searchesIn = (text: string) => [...new Set(text.split('|').map(fitSearch).
 /** The worker a marker names. Undefined while the marker is not complete or there is none; false for one that names nobody. */
 export function workerIn(reply: string): Worker | false | undefined {
   if (fromFirstLetter(reply).startsWith(USE_DEVICE)) return { kind: 'computer' };
+  if (fromFirstLetter(reply).startsWith(BUILD_MARK)) return { kind: 'build', skills: [] };
   const marker = /^\[\[more\b[\s:,]*([^\]]*)\]\]/.exec(fromFirstLetter(reply));
   if (!marker) return undefined;
   const [, name = '', rest = ''] = /^([a-z]*)\b[\s,:]*([\s\S]*)$/i.exec(marker[1]!.trim()) ?? [];
@@ -209,8 +212,8 @@ export function workerIn(reply: string): Worker | false | undefined {
 /** Undefined while the first characters could still turn out to be the marker. */
 export function wordsAreTheAnswer(text: string): boolean | undefined {
   const start = fromFirstLetter(text);
-  if (start.startsWith(HAND_ON.slice(0, 6)) || start.startsWith(USE_DEVICE)) return false;
-  return HAND_ON.startsWith(start) || USE_DEVICE.startsWith(start) ? undefined : true;
+  if (start.startsWith(HAND_ON.slice(0, 6)) || start.startsWith(USE_DEVICE) || start.startsWith(BUILD_MARK)) return false;
+  return HAND_ON.startsWith(start) || USE_DEVICE.startsWith(start) || BUILD_MARK.startsWith(start) ? undefined : true;
 }
 
 export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSignal, run: RunAnswer): EarlyAnswer {
