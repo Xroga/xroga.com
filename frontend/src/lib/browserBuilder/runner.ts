@@ -15,12 +15,16 @@ import { projectKind } from './programs';
 import { removedNames, type RemovedName } from './removedNames';
 import { folderPlans, runPlan, runWords } from './runPlan';
 import { storedStepIds, type StepIds } from './modelSteps';
-import { newBuildSession, runBuild, type Across, type BuildSession, type BuilderDeps, type Given, type Need } from './loop';
+import { newBuildSession } from './newSession';
+import type { Across, BuildSession, BuilderDeps, Given, Need } from './loop';
 import { createBuildRecorder, timedSteps } from './buildRecorder';
 import { loadSessions, saveSession } from './sessionStore';
 import { browserDisk, createBuilderStore } from './builderStore';
 import { lookInProject, lookupNotes, openedProject, wholeProject, type UploadedProject } from '../uploadedProject';
 import { changeOf, chatProjects, describeProject, likelyProject, lockRule } from './projects';
+
+/** The loop carries the text of every library a build may use, about 290 KB: it is fetched when a build starts, not with every chat. */
+const buildLoop = () => import('./loop');
 
 
 /** The newest build named in a chat, if there is one. */
@@ -128,6 +132,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     const release = await held(start.id);
     if (!release) { over(); stops.delete(start.id); show(start, false, 'This build is already running in another tab.'); return; }
     mark(liveKey(mine, start.id), '1');
+    const loop = buildLoop();
+    loop.catch(() => undefined);
     let cut = false;
     const time = turnTiming('build-' + start.id);
     const timed = (next: BuildSession) => {
@@ -155,6 +161,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       }
       saveSession(storage(), mine, start);
       const steps = await deps(Boolean(start.repo || start.upload), given.get(start.id), storedStepIds(storage, `xroga_build_steps:${mine}:${start.id}`));
+      const { runBuild } = await loop.catch(buildLoop);
       const finished = await runBuild(start, {
         ...steps,
         ...routes.get(start.id),

@@ -39,13 +39,17 @@ export async function writeBlob(path: string, blob: Blob, call: Call): Promise<s
   return size !== undefined && size !== blob.size ? `${path} was not written whole: ${size} of ${blob.size} bytes.` : undefined;
 }
 
-/** Where the results go: the folder asked for, else beside the first file. A source is never written over, also when the wanted name is its own. */
+/** Where the results go: the folder asked for (a whole file name in its place names the first result of that kind), else beside the first file. A source is never written over, also when the wanted name is its own. */
 export function placeFor(sources: readonly string[], to: unknown): (name: string) => string {
-  const first = sources[0] ?? '', given = typeof to === 'string' ? to.trim() : '';
-  const mark = (given || first).includes('\\') ? '\\' : '/', folder = (given || first.slice(0, Math.max(0, first.lastIndexOf(mark)))).replace(/[\\/]+$/, '');
+  const first = sources[0] ?? '', asked = typeof to === 'string' ? to.trim() : '', ending = (path: string) => /\.(\w{2,5})$/.exec(path)?.[1]?.toLowerCase();
+  let whole = asked, given = asked;
+  const mark = (asked || first).includes('\\') ? '\\' : '/', above = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf(mark)));
   const same = (path: string) => path.replace(/\//g, '\\').toLowerCase(), taken = new Set(sources.map(same));
   return name => {
-    let path = `${folder}${folder ? mark : ''}${name}`;
+    const named = whole && ending(whole) && ending(whole) === ending(name) ? whole : '';
+    if (named) { given = above(named); whole = ''; }
+    const folder = (given || above(first)).replace(/[\\/]+$/, '');
+    let path = named || `${folder}${folder ? mark : ''}${name}`;
     while (taken.has(same(path))) path = path.replace(/(\.\w+)$/, ' (new)$1');
     taken.add(same(path));
     return path;

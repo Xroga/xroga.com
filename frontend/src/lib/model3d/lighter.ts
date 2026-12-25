@@ -71,6 +71,15 @@ function facesOnly(p: Float32Array, n: Float32Array, index: Uint32Array): boolea
   return true;
 }
 
+/** True when each triangle has one direction for its three corners: a faceted shape, where every edge would count as a seam. */
+function faceted(n: Float32Array, index: Uint32Array): boolean {
+  for (let t = 0; t < index.length; t += 3) {
+    const a = index[t]! * 3;
+    for (const k of [index[t + 1]! * 3, index[t + 2]! * 3]) if (n[a]! * n[k]! + n[a + 1]! * n[k + 1]! + n[a + 2]! * n[k + 2]! < 0.9998 * Math.hypot(n[a]!, n[a + 1]!, n[a + 2]!) * Math.hypot(n[k]!, n[k + 1]!, n[k + 2]!)) return false;
+  }
+  return true;
+}
+
 /** Leaves out moments of a movement that lie on the way between their neighbours. */
 function fewerMoments(times: Float32Array, values: Float32Array, lanes: number, step: boolean, slack: number): number[] {
   const keep = [0];
@@ -146,7 +155,7 @@ export function lighter(bytes: Uint8Array, { round = false, keep = 1, limit = 0 
     const alone = !targets.length && !lists.some((one) => /^(?:JOINTS|WEIGHTS)_/.test(one.name));
     if (triangles && floats(place.item)) {
       const turned = lists.find((one) => one.name === 'NORMAL' && one.target < 0);
-      if (alone && turned && floats(turned.item) && !lists.some((one) => one.name === 'TANGENT') && facesOnly(new Float32Array(place.bytes.buffer), new Float32Array(turned.bytes.buffer), index)) lists = lists.filter((one) => one !== turned);
+      if (alone && turned && floats(turned.item) && !lists.some((one) => one.name === 'TANGENT') && (facesOnly(new Float32Array(place.bytes.buffer), new Float32Array(turned.bytes.buffer), index) || (keep < 1 && faceted(new Float32Array(turned.bytes.buffer), index)))) lists = lists.filter((one) => one !== turned);
     }
     if (round) for (const one of lists) {
       if (!floats(one.item)) continue;

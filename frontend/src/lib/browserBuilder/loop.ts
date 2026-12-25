@@ -140,8 +140,7 @@ export interface BuilderDeps {
   watch?: { file?: (path: string) => void; text?: (path: string, add: string) => void; plan?: (steps: string[]) => void; reasoning?: (note: { effort?: string; characters?: number }) => void };
 }
 
-export const newBuildSession = (id: string, request: string, base?: BuildFiles): BuildSession =>
-  ({ id, request, status: 'planning', plan: [], files: {}, repairs: 0, seen: [], ...(base ? { base } : {}) });
+export { newBuildSession } from './newSession';
 
 /** A small, stable fingerprint; it only has to tell two states of one session apart. */
 function fingerprint(value: unknown): string {

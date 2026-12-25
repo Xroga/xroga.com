@@ -17,16 +17,17 @@ export async function modelTool(args: Record<string, unknown>, call: Call, work?
     const tools: ModelWork = work ?? { aside: (await import('@/lib/model3d/attached')).aside, describe: (await import('@/lib/model3d/modelFile')).describeModel };
     const file = path.split(/[\\/]/).pop()!, bytes = await readBytes(path, call), told = await tools.aside({ do: 'read', bytes, file });
     if (!told.info) throw new Error(`${file} could not be read as a 3D model.`);
-    const about = tools.describe(told.info), wanted = typeof args.name === 'string' ? args.name.trim() : '';
+    const about = tools.describe(told.info), whole = typeof args.to === 'string' && /\.glb$/i.test(args.to.trim()) ? args.to.trim().split(/[\\/]/).pop()! : '', wanted = typeof args.name === 'string' && args.name.trim() ? args.name.trim() : whole;
     if (!wanted && !share(args.keep)) return { ok: true, result: { about } };
     if (wanted && (!/^[^\\/:*?"<>|]+\.glb$/i.test(wanted))) return { ok: false, error: 'name is the new file without a folder and ends in .glb. To write another kind use Blender.' };
     let model = told.plain ?? (told.info.kind === 'glb' ? bytes : (await tools.aside({ do: 'glb', bytes, file })).plain);
     if (!model) throw new Error(`${file} could not be turned into GLB.`);
     let less: Record<string, unknown> = {};
     if (share(args.keep)) {
-      const light = (await tools.aside({ do: 'lighter', bytes: model, how: { keep: share(args.keep) } })).light;
-      if (light) { model = light.bytes; less = { triangles: `${light.before} before, ${light.triangles} now`, moved: `the surface moved by at most ${(light.moved * 100).toFixed(2)}% of the model's size, by estimate` }; }
-      else less = { note: 'It could not be made lighter without damage, so its shapes stayed as they were.' };
+      // The share asked for decides; how far the surface moved for it is said, so the look can be judged.
+      const light = (await tools.aside({ do: 'lighter', bytes: model, how: { keep: share(args.keep), limit: 1 } })).light;
+      if (light && light.triangles < light.before) { model = light.bytes; less = { triangles: `${light.before} before, ${light.triangles} now`, moved: `the surface moved by at most ${(light.moved * 100).toFixed(2)}% of the model's size, by estimate` }; }
+      else less = { note: 'No triangle could go without tearing the surface (often every face is hard-edged), so its shapes stayed as they were. Blender can remesh it or smooth it first.' };
     }
     // What was written is read again, so a damaged file is never handed over.
     const after = (await tools.aside({ do: 'read', bytes: model, file: 'model.glb' })).info;

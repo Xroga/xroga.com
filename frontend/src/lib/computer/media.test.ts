@@ -1,3 +1,4 @@
+import { placeFor } from './fileBytes';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMPUTER_TOOLS } from '../../../../backend/src/ai/computerStep';
@@ -65,3 +66,31 @@ test('a 3D file is measured, turned into GLB and made lighter, and read back bef
 });
 
 test('the model is told of both tools', () => { for (const tool of ['media', 'model']) assert.ok((COMPUTER_TOOLS as readonly string[]).includes(tool)); });
+
+test('a whole file name where a folder was meant names the result, and the next ones go beside it', () => {
+  const place = placeFor(['C:\\clips\\a.mp4'], 'D:\\out\\final.mp4');
+  assert.equal(place('film.mp4'), 'D:\\out\\final.mp4');
+  assert.equal(place('cover.png'), 'D:\\out\\cover.png');
+  assert.equal(placeFor(['C:\\clips\\a.mp4'], 'D:\\out')('film.mp4'), 'D:\\out\\film.mp4');
+  assert.equal(placeFor(['/home/a/a.mp4'], undefined)('a.mp4'), '/home/a/a (new).mp4');
+  assert.equal(placeFor(['C:\\a.mp4'], 'C:\\a.mp4')('b.mp4'), 'C:\\a (new).mp4');
+});
+
+test('the real simplifier takes the share asked for, from a smooth shape and from a faceted one', async () => {
+  const side = 40, at = (u: number, v: number) => [Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u)];
+  for (const smooth of [true, false]) {
+    const lines: string[] = [], faces: string[] = []; let count = 0, turns = 0;
+    for (let i = 0; i < side; i += 1) for (let j = 0; j < side; j += 1) {
+      const [u, w, v, z] = [i, i + 1, j, j + 1].map((k, n) => (k / side) * (n < 2 ? 2 * Math.PI : Math.PI)) as [number, number, number, number];
+      const four = [at(u, v), at(w, v), at(w, z), at(u, z)], middle = at((u + w) / 2, (v + z) / 2);
+      for (const p of four) { lines.push(`v ${p.map((n) => n.toFixed(5)).join(' ')}`); lines.push(`vn ${(smooth ? p : middle).map((n) => n.toFixed(5)).join(' ')}`); }
+      const [a, b, c, d] = [1, 2, 3, 4].map((k) => `${count + k}//${turns + k}`); count += 4; turns += 4;
+      faces.push(`f ${a} ${b} ${c}`, `f ${a} ${c} ${d}`);
+    }
+    const pc = computer({ 'C:\\3d\\ball.obj': Buffer.from([...lines, ...faces].join('\n')) }, 4_000_000);
+    const made = await modelTool({ path: 'C:\\3d\\ball.obj', to: 'C:\\3d\\small.glb', keep: 0.25 }, pc.call, tools);
+    assert.equal(made.ok, true, made.error);
+    const [, before, now] = /^(\d+) before, (\d+) now$/.exec(String((made.result as { triangles?: string }).triangles)) ?? [];
+    assert.ok(Number(now) < Number(before) * 0.35, `${smooth ? 'smooth' : 'faceted'}: ${before} to ${now}`);
+  }
+});
