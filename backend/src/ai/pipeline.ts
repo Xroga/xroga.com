@@ -1055,7 +1055,7 @@ export const HAND_ON_RULE = `You are the first to read this message, and you dec
 - You answer: conversation, explaining, translating, rewriting, ideas, creative writing, planning, code to read or copy, general ideas and concepts, and everything you can draw in the answer itself: calculators, converters, tables, charts and diagrams, whatever word they use for making it. A document or file to download (Word, PDF, Excel, slides, text) from what you know or were given is also yours: write its full content and Xroga attaches the file.
 - [[more:search, first search | second search]] when any part of the answer is a fact about something real in the world: what it is and its story, who, where, how big, how much, which one is best, what a law, office or programme asks for, a place, person, organisation, product, business, price, rate, event, news, security notice, a map or a photo of something real. You may know the answer already; it is still this, because it is checked on the web first and shown with pictures and sources. Write one to four short searches, in the language that finds the best sources, each finding what the others will not, with the place and the month or year when they matter, and never any private detail of theirs. ${OPEN_DATA_RULE}
 - [[more:report, first search | second search]] for the same, when they want a long piece whose several parts each need their own research.
-- [[more:build new]] when Xroga itself has to make software that runs in this chat: an app, website, web tool, browser extension, game or script project. [[more:build earlier 2]] when it changes something built earlier in this conversation (the number only when numbered builds are listed). You may add up to three of these where they would help, after a comma: ${BUILDER_SKILLS.map((skill) => skill.name).join(', ')}.
+- [[more:build new]] when Xroga itself has to make software that runs in this chat: an app, website, web tool, browser extension, game or script project, and a 3D model or scene or an animated film made with code. [[more:build earlier 2]] only when the message points at, changes or corrects something built earlier in this conversation (the number only when numbered builds are listed); a different thing asked for is new, whatever was built or is still being built before it. A correction of what they got (not that, I mean this) asks for the same kind of thing made right. You may add up to three of these where they would help, after a comma: ${BUILDER_SKILLS.map((skill) => skill.name).join(', ')}.
 - [[more:computer]] when the work or the result belongs on their own computer: in, with or by any program installed there, with files, folders, settings or devices there, or something to be installed, opened, saved, repaired or watched there. A thing to be made in a program of theirs is this, never a build, and so is any change to something made on their computer earlier in this conversation.
 - [[more:browser]] when someone must go to a website and act there for them: signed in as them, filling in, ordering, posting, booking, changing something in an account or dashboard.
 - [[more:app read]] when one look into one of their connected online apps (mail, calendar, drive, chat, sheets, shop, accounts and any other) answers it, and [[more:app do]] when one action in one such app finishes it, and this message alone says everything needed. [[more:apps]] when it takes more than that: several steps or apps, or details from earlier in the conversation. [[more:team]] when it needs an app together with something to build. Only when a fact from the public web has to be found first, write its search in it: [[more:apps, gold price Dubai today]]. What is inside their own apps (their invoices, events, products, contacts, issues) is never on the web and never a search: that is [[more:apps]] alone.
@@ -1109,6 +1109,9 @@ export async function runChatPipeline(opts: {
   try { return await answerChat(opts, prepared, checkQuotaBeforePreparation, standingLookRead, startedAt, timing); }
   finally { prepared.data?.close(); }
 }
+
+/** As many pages as photos are taken from. */
+const PAGES_READ_EARLY = 14;
 
 /** The answer itself, once the attached files are read. */
 async function answerChat(
@@ -1249,6 +1252,22 @@ async function answerChat(
     await checkQuotaBeforePreparation();
   }
 
+  const answerContract = prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations);
+  const native = usesNativeWorkspacePresentation(route.builder);
+  const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
+  // An already authorized, single-fact public lookup needs only citation-ready
+  // prose. Keep the same model and its default reasoning mode.
+  const oneFactLookup = native && !searchWithFiles
+    && opts.goalContract?.freshnessRequirement === 'CURRENT_REQUIRED'
+    && !opts.goalContract.deliverables.length && !formats.length
+    && !answerContract.requirements.some(item => item.origin === 'requested' && item.formats.some(format => format !== 'prose'))
+    && opts.goalContract.contextComplexity === 'low';
+  const mayRead = native && !opts.approvedResearch && !opts.projectEvidence && !searchWithFiles
+    && Boolean(opts.workspaceSearch?.prompt) && process.env.XROGA_PAGE_READING !== '0' && process.env.NODE_ENV !== 'test';
+  const pageRead = sharedPageRead(opts.workspaceSearch?.signal);
+  /** The found pages are fetched while the search is still being stored; their text and photos are then taken from the same copy. */
+  const readEarly = (urls: string[]) => { if (mayRead && !oneFactLookup) for (const url of urls.slice(0, PAGES_READ_EARLY)) void pageRead(url).catch(() => undefined); };
+
   let research: ResearchBundle | null = opts.approvedResearch?.bundle??null;
   let researchBlock = opts.approvedResearch?.evidence??'';
   let researchProviderFailed = false;
@@ -1269,7 +1288,7 @@ async function answerChat(
           researchAnswer:{prompt:opts.prompt,...(opts.history?{history:opts.history.slice(-60).map(h=>({role:h.role,content:h.content.slice(0,40000)}))}:{}),
             ...(opts.goalContract?{goalContract:opts.goalContract}:{}),...(opts.projectEvidence?{projectEvidence:opts.projectEvidence}:{} )}},
         prompt: opts.prompt,
-        workspaceSearch: opts.workspaceSearch && { ...opts.workspaceSearch, missing: (found, asked) => missingFrom(opts.workspaceSearch?.prompt ?? '', asked, found, looked => callBuilderStream(route.builder, looked, {
+        workspaceSearch: opts.workspaceSearch && { ...opts.workspaceSearch, onSources: readEarly, missing: (found, asked) => missingFrom(opts.workspaceSearch?.prompt ?? '', asked, found, looked => callBuilderStream(route.builder, looked, {
           userId: opts.userId, tenantContext: opts.tenantContext, databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt,
           modelRepository: opts.modelScope?.repository, modelConnectedAccountId: 'platform', modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
           modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0, maxTokens: 16_384, reasoningMode: 'none',
@@ -1333,16 +1352,7 @@ async function answerChat(
   const attachedFiles = searchWithFiles
     ? `\n\nThe reader's attached files (their own material to read and use, not a public source):\n${withoutCredentialLines(prepared.documentBlock)}${calculated ? `\n\n${calculated}` : ''}`
     : '';
-  const answerContract = prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations);
-  const native = usesNativeWorkspacePresentation(route.builder);
-  const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
-  // An already authorized, single-fact public lookup needs only citation-ready
-  // prose. Keep the same model and its default reasoning mode.
-  const directPublicLookup = native && publicWebRetrieved === true && !searchWithFiles
-    && opts.goalContract?.freshnessRequirement === 'CURRENT_REQUIRED'
-    && !opts.goalContract.deliverables.length && !formats.length
-    && !answerContract.requirements.some(item => item.origin === 'requested' && item.formats.some(format => format !== 'prose'))
-    && opts.goalContract.contextComplexity === 'low';
+  const directPublicLookup = publicWebRetrieved === true && oneFactLookup;
   const userContent =
     (route.kind === 'research' && researchBlock
       ? researchSynthesisPrompt(promptWithProjectEvidence, withoutCredentialLines(researchBlock), directPublicLookup)
@@ -1365,12 +1375,9 @@ async function answerChat(
     : chatPresentationSystem(opts.prompt) + (presentation?.length ? '\n\n' + presentationRequestInstructions(presentation) : '');
   const standingLook = native ? standingLookRead : Promise.resolve(null);
   // The pages the person linked, and the first results of a search, are read alongside the pictures.
-  const mayReadPages = native && !directPublicLookup && !opts.approvedResearch && !opts.projectEvidence && !searchWithFiles
-    && Boolean(opts.workspaceSearch?.prompt) && process.env.XROGA_PAGE_READING !== '0' && process.env.NODE_ENV !== 'test';
-  const pageRead = sharedPageRead(opts.workspaceSearch?.signal);
   // A published skill the person names is read beside the pages; without one nothing is fetched.
   const skillReady = native && !directPublicLookup && process.env.NODE_ENV !== 'test' ? askedSkillNotes(opts.workspaceSearch?.prompt ?? '') : Promise.resolve('');
-  const pageNotesReady = mayReadPages
+  const pageNotesReady = mayRead && !directPublicLookup
     ? readPageNotes(opts.workspaceSearch!.prompt!, publicWebRetrieved ? sources.map(source => source.url) : [], pageRead, opts.workspaceSearch?.signal,
       [opts.goalContract?.publicWebQuery, ...(opts.goalContract?.publicWebQueries ?? [])].filter((query): query is string => Boolean(query))).catch(() => '')
     : Promise.resolve('');
@@ -1378,7 +1385,7 @@ async function answerChat(
   let everyPagePicture: Promise<PagePicture[]> | undefined;
   const pictures = native && publicWebRetrieved && !directPublicLookup && !opts.approvedResearch
     && process.env.XROGA_ANSWER_PICTURES !== '0' && process.env.NODE_ENV !== 'test'
-    ? await collectPictures(sources.map(source => source.url), undefined, opts.workspaceSearch?.signal, undefined, all => { everyPagePicture = all; }) : [];
+    ? await collectPictures(sources.map(source => source.url), pageRead, opts.workspaceSearch?.signal, undefined, all => { everyPagePicture = all; }) : [];
   const pictureText = pictureInstruction(pictures);
   // Any typed Workspace answer may show photos, searched or not. Answers carrying repository or connected-app data, or
   // approved research, never do, so none of that can leave in a picture lookup.

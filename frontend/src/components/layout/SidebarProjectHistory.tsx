@@ -22,6 +22,7 @@ import {
 import { api } from '@/lib/api';
 import { createClient } from '@/lib/supabase/client';
 import { removeTerminalHistoryEntry } from '@/lib/terminalHistory';
+import { onSavedElsewhere } from '@/lib/storageSafe';
 import { AnimatedIcon } from '@/components/icons/animated/AnimatedIcon';
 import { FilterIcon } from '@/components/icons/animated/FilterIcon';
 import { GitForkIcon } from '@/components/icons/animated/GitForkIcon';
@@ -506,22 +507,14 @@ export function SidebarProjectHistory({ expanded }: { expanded: boolean }) {
     window.addEventListener(GITHUB_REPO_CONTEXT_EVENT, onRefresh);
     window.addEventListener(PROJECT_CONTEXT_CHANGED_EVENT, onRefresh);
     window.addEventListener(GITHUB_PROJECT_SAVED_EVENT, onRefresh);
-    // Another tab saves many times while it writes an answer; its last save within a moment is enough to show.
-    let news: number | undefined;
-    const onOtherTab = (event: StorageEvent) => {
-      if (event.key !== TERMINAL_HISTORY_KEY && event.key !== REPO_SESSIONS_KEY) return;
-      window.clearTimeout(news);
-      news = window.setTimeout(() => refreshLocal(true), 600);
-    };
-    window.addEventListener('storage', onOtherTab);
+    const offSaved = onSavedElsewhere(['xroga_terminal_history', 'xroga_repo_sessions_v1', 'xroga_workspace_session', 'xroga-repo-context'], () => refreshLocal(true));
     window.addEventListener('xroga-resume-workspace', onRefresh);
     const offCloud = onCloudTerminalsChanged(onRefresh);
     return () => {
       window.removeEventListener(GITHUB_REPO_CONTEXT_EVENT, onRefresh);
       window.removeEventListener(PROJECT_CONTEXT_CHANGED_EVENT, onRefresh);
       window.removeEventListener(GITHUB_PROJECT_SAVED_EVENT, onRefresh);
-      window.clearTimeout(news);
-      window.removeEventListener('storage', onOtherTab);
+      offSaved();
       window.removeEventListener('xroga-resume-workspace', onRefresh);
       offCloud();
       if (cloudRefreshTimer.current !== null) window.clearTimeout(cloudRefreshTimer.current);

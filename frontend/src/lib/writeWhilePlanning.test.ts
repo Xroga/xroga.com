@@ -266,3 +266,11 @@ test('a reply that asks for tools is known as soon as it begins', async () => {
   end!(); await early.settled;
   assert.equal(early.begins('[[make-files]]'), false);
 });
+
+test('the copied mark of an earlier build is never an answer: it means something is to be built', () => {
+  const mark = '```xroga-build\n773f0a79-0000-4000-8000-000000000000\n```';
+  assert.equal(wordsAreTheAnswer(mark), false);
+  assert.equal(wordsAreTheAnswer('```xro'), undefined);
+  assert.equal(wordsAreTheAnswer('```js\n1'), true);
+  assert.deepEqual(workerIn(mark), { kind: 'build', skills: [] });
+});

@@ -24,3 +24,19 @@ test('other reads still go to the server', () => {
   assert.deepEqual(rest!.read, ['src/app.ts']);
   assert.deepEqual(rest!.search, ['header']);
 });
+
+test('a second product in a chat is accepted by the server: the other builds are not sent, and unknown fields are no refusal', async () => {
+  const { modelSteps } = await import('./modelSteps');
+  const { builderStepSchema } = await import('../../../../backend/src/ai/browserBuilderStep');
+  const sent: Record<string, unknown>[] = [];
+  const steps = modelSteps(async (body) => { sent.push(body); return body.step === 'plan' ? { plan: ['one'] } : { files: { 'index.html': '<p>' } }; }, undefined, false, undefined, { material: 'said', others: [{ name: 'chat-build-1', files: { 'index.html': 'x' } }] });
+  await steps.plan!('a dragon game', 'none');
+  await steps.write('a dragon game', ['one'], 'none');
+  assert.equal(sent.length, 2);
+  for (const body of sent) {
+    assert.equal('others' in body, false);
+    assert.equal(body.material, 'said');
+    assert.equal(builderStepSchema.safeParse(body).success, true);
+    assert.equal(builderStepSchema.safeParse({ ...body, others: [], later: 1 }).success, true);
+  }
+});

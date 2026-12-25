@@ -1,5 +1,5 @@
 import { withoutDrafts } from '@/lib/chatRunControl';
-import { withMessagesFromElsewhere } from '@/lib/tabChat';
+import { withMissing } from '@/lib/chatMerge';
 import type { ChatMessage } from '@/context/TerminalChatContext';
 import { getSelectedRepoContext } from '@/lib/repoContext';
 import { projectContextKey } from '@/lib/projectContext';
@@ -274,7 +274,7 @@ export function saveTerminalHistorySession(opts: {
     : undefined;
 
   // What another tab wrote in this chat stays in it.
-  const messages = withMessagesFromElsewhere(opts.sessionId, opts.messages, existing?.messages);
+  const messages = withMissing(opts.sessionId, opts.messages, existing?.messages);
   const entry: TerminalHistoryEntry = {
     id: opts.sessionId,
     title: stableConversationTitle(existing?.title, undefined, titlePrompt),

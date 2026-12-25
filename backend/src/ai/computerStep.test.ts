@@ -857,3 +857,33 @@ test('every lead has a search of its own, and the browser is only for acting on 
     assert.doesNotMatch(system, /through the browser tool/);
   }
 });
+
+test('a step that was only done again is not shown again, is named once, and the task thinks harder until something changes', async () => {
+  const { computerStepMessages, computerStepEffort, withoutCopies, takeComputerStep, SAME_AS_ABOVE } = await import('./computerStep.js');
+  const search = (result = '{"output":"81: onGround: true, 92: takeoffGrace"}') => ({ tool: 'run' as const, args: { command: 'Select-String main.ts onGround' }, result });
+  const read = { tool: 'read' as const, args: { path: 'main.ts' }, result: 'the file' };
+  const step = (turns: Array<{ tool: 'run' | 'read' | 'edit' | 'write'; args: Record<string, unknown>; result: string }>) => ({ request: 'fix the game', computer: 'Windows 11', earlier: [], turns, attempt: '123e4567-e89b-42d3-a456-426614174000' }) as unknown as Parameters<typeof computerStepMessages>[0];
+  const looped = [read, search(), search(`{"output":"81: onGround: true, 92: takeoffGrace"}\n[The same call has given the same result several times. Do something different.]`), search(SAME_AS_ABOVE), search()];
+  const kept = withoutCopies(looped as never);
+  assert.equal(kept.turns.length, 2);
+  assert.match(kept.note, /done this 4 times in this task/);
+  assert.equal(computerStepMessages(step(looped)).filter(message => message.role === 'assistant').length, 2);
+  assert.equal(computerStepEffort(step(looped)), 'high');
+  // Live run: thinking helped for one step, then the old step came back. It goes on thinking until something is changed.
+  assert.equal(computerStepEffort(step([...looped, { ...read, args: { path: 'world.ts' } }])), 'high');
+  const edit = { tool: 'edit' as const, args: { path: 'main.ts', old: 'a', new: 'b' }, result: 'ok' };
+  assert.equal(computerStepEffort(step([...looped, edit, search()])), 'none');
+  assert.equal(withoutCopies([search(), edit, search()] as never).turns.length, 3, 'the same result after a change is news');
+  const write = { tool: 'write' as const, args: { path: 'dragon.py', text: 'import bpy' }, result: 'ok' };
+  assert.equal(withoutCopies([write, write, write] as never).turns.length, 1);
+  // Reading on through one packed file, piece by piece.
+  const piece = (at: number) => ({ tool: 'run' as const, args: { command: `$c.Substring(${at}, 6100)` }, result: `piece ${at} ${'x'.repeat(5_000)}` });
+  const pieces = [1, 2, 3, 4, 5].map(at => piece(at * 6_000));
+  assert.match(String(computerStepMessages(step(pieces)).at(-1)!.content), /search all of it in one command/);
+  assert.equal(computerStepEffort(step(pieces)), 'high');
+  assert.equal(computerStepMessages(step(pieces)).filter(message => message.role === 'assistant').length, 5, 'every piece differs, so every piece stays');
+  // A reply that repeated itself is asked for once more, with that said.
+  let asks = 0;
+  const got = await takeComputerStep([], async turn => { asks++; if (asks === 1) throw Object.assign(new Error('x'), { code: 'MODEL_REPEATS_ITSELF' }); assert.match(String(turn.at(-1)!.content), /repeat the same words/); return { text: '{"tool":"run","args":{"command":"dir"}}', finishReason: 'stop' }; });
+  assert.equal(got && 'tool' in got && got.tool, 'run');
+});

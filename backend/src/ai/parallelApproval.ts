@@ -75,11 +75,12 @@ export function requireParallelAdmission(value:ParallelAdmission|undefined,scope
  * private research, backed by a distinct READ/PUBLIC audit decision. */
 export async function executeWorkspacePublicSearch(
  scope:TenantModelScope, prompt:string, officialOnly:boolean, signal?:AbortSignal, plannerQuery?:string, moreQueries:readonly string[]=[],
- /** A search only for pages to take photos from is never used as answer evidence, so no evidence copy is kept. */
- keepEvidence=true,
+ /** A search only for pages to take photos from is never used as answer evidence, so no evidence copy is kept.
+  * 'handed' returns the write still running, as `stored`: the caller must wait for it before the results reach the model. */
+ keepEvidence:boolean|'handed'=true,
  /** What the results still lack, searched for once more before the evidence is kept. */
  lookAgain?:(found:readonly {url:string}[],asked:readonly string[])=>Promise<readonly string[]>,
-):Promise<{result:unknown;officialDomains:string[];officialLinkCoverage:boolean;primaryPageContentRequested:boolean;searches:number}|undefined>{
+):Promise<{result:unknown;officialDomains:string[];officialLinkCoverage:boolean;primaryPageContentRequested:boolean;searches:number;stored?:Promise<void>}|undefined>{
  const context=requireTenantContext(scope.context);requireResourceOwner(context,scope.userId);
  if(scope.projectId!==undefined||scope.repository!==undefined||scope.runAttempt||scope.authority
   ||scope.researchAnswer||scope.connectedAccountId!=='platform')throw denied();
@@ -181,9 +182,14 @@ export async function executeWorkspacePublicSearch(
   const evidence={ok:true,operation:'search',result,trust:'UNTRUSTED_DATA'};
   // Link private evidence to the request's READ audit after verified provider
   // settlement. A failed write never enters synthesis or replays retrieval.
-  if(keepEvidence){requireResearchResultStorage();await saveResearchResult(context,context.correlationId,JSON.stringify(evidence),digest(evidence));}
+  let stored:Promise<void>|undefined;
+  if(keepEvidence){
+    requireResearchResultStorage();
+    stored=saveResearchResult(context,context.correlationId,JSON.stringify(evidence),digest(evidence));
+    if(keepEvidence==='handed')stored.catch(()=>undefined);else await stored;
+  }
   await check();
-  return {result,officialDomains:request.officialDomains,officialLinkCoverage,primaryPageContentRequested:readPrimaryPage,searches:1+found.length+opened.length};
+  return {result,officialDomains:request.officialDomains,officialLinkCoverage,primaryPageContentRequested:readPrimaryPage,searches:1+found.length+opened.length,...(keepEvidence==='handed'?{stored}:{})};
 }
 
 /** Takes results from each search in turn, once per page, within the private evidence storage bound. */

@@ -76,7 +76,7 @@ test('a queued sidebar save cannot move a previous account’s conversation to t
  const writes: Array<{ user_id: string; id: string }> = [];
  const client = {
   auth: { getUser: async () => ({ data: { user: { id: activeUser } } }) },
-  from: () => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }), upsert: async (row: { user_id: string; id: string }) => { writes.push(row); return {}; } }),
+  from: () => ({ select: () => { const q = { eq: () => q, maybeSingle: async () => ({ data: null, error: null }) }; return q; }, upsert: async (row: { user_id: string; id: string }) => { writes.push(row); return {}; } }),
  };
  const exports: Record<string, (...args: unknown[]) => void> = {};
  const code = ts.transpileModule(read('./sidebarOrganization.ts'), {
@@ -89,7 +89,7 @@ test('a queued sidebar save cannot move a previous account’s conversation to t
    if (name === '@/lib/storageSafe') return { sidebarMessagesForStorage: (messages: unknown[]) => messages };
    if (name === '@/lib/sidebarProjectTask') return {};
    if (name === '@/lib/chatRunControl') return { hasUnfinishedAssistant: () => false, keepFinishedReplies: (messages: unknown[]) => messages };
-   if (name === './tabChat') return { withMessagesFromElsewhere: (_chat: string, messages: unknown[]) => messages };
+   if (name === '@/lib/chatMerge') return { noteHeld: () => {}, withMissing: (_chat: string, messages: unknown[]) => messages };
    if (name === './conversationTitle') return { stableConversationTitle: (title: string | null, _messages?: unknown[], prompt?: string) => title || prompt || 'Untitled conversation' };
    throw new Error('Unexpected fixture dependency: ' + name);
   },
@@ -105,4 +105,12 @@ test('a queued sidebar save cannot move a previous account’s conversation to t
  timers.shift()!();
  await new Promise<void>(resolve => setImmediate(resolve));
  assert.deepEqual(writes.map(({ user_id, id }) => [user_id, id]), [['account-b', 'conversation']]);
+});
+
+test('a cut-off reply is given back empty, so the page can go on with it, and never as words that look like an answer',()=>{
+ const source=read('./sidebarOrganization.ts');
+ const loader=source.slice(source.indexOf('export async function loadSidebarChatById'),source.indexOf('const lastWritten'));
+ assert.ok(loader.length>200);
+ assert.doesNotMatch(loader,/content:/);
+ assert.doesNotMatch(loader,/interrupted/i);
 });

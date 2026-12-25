@@ -14,8 +14,9 @@ function resolve(root: Json, value: unknown): Json {
   let node = obj(value);
   for (let hops = 0; node && typeof node.$ref === 'string' && hops < 8; hops++) {
     if (!node.$ref.startsWith('#/')) return {};
-    let at: unknown = root;
-    for (const part of node.$ref.slice(2).split('/')) at = obj(at)?.[part.replace(/~1/g, '/').replace(/~0/g, '~')];
+    let at: unknown = root, path = node.$ref.slice(2);
+    try { path = decodeURIComponent(path); } catch { /* written plainly */ }
+    for (const part of path.split('/')) at = Array.isArray(at) ? at[Number(part)] : obj(at)?.[part.replace(/~1/g, '/').replace(/~0/g, '~')];
     node = obj(at);
   }
   return node ?? {};

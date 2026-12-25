@@ -8,6 +8,7 @@ import { createTenantContext, type TenantContext } from '../../security/tenantCo
 import { executeAuthorizedAction } from '../../security/authority/enforce.js';
 import { preparedActionDigest } from '../../security/authority/digest.js';
 import { businessActionAuthorityScope } from './businessAction.js';
+import { checkArguments } from './toolArguments.js';
 import { heldFiles, receivedFile, schemaWithFiles, withFiles } from './appFiles.js';
 import { configureCredentialVaultProvider } from './credentialVaultRuntime.js';
 import { DevelopmentCryptoProvider } from './cryptoProvider.js';
@@ -152,4 +153,27 @@ test('the kinds of a thing are known also when the description does not list the
 test('a very large API keeps its last action', () => {
   const paths = Object.fromEntries(Array.from({ length: 1400 }, (_, index) => [`/thing${index}`, { get: { operationId: `readThing${index}` } }]));
   assert.equal(parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths })).operations.at(-1)!.path, '/thing1399');
+});
+
+test('no field, choice or action of a description is lost', () => {
+  const currencies = Array.from({ length: 135 }, (_, at) => `c${at}`), fields = Object.fromEntries(Array.from({ length: 100 }, (_, at) => [`field${at}`, { type: 'string' }]));
+  const id = { name: 'id', in: 'path', required: true, schema: { type: 'string' } };
+  const { operations } = parseCustomApiSpec(JSON.stringify({ openapi: '3.1.0', info: { title: 'Shop', version: '1' }, components: { parameters: { 'The Id': id }, pathItems: { Stock: { get: { operationId: 'readStock', responses: {} } } } }, paths: {
+    '/a/{id}': { get: { operationId: 'readA', parameters: [{ $ref: '#/components/parameters/The%20Id' }], responses: {} } },
+    '/b/{id}': { get: { operationId: 'readB', parameters: [{ $ref: '#/paths/~1c~1%7Bid%7D/get/parameters/0' }], responses: {} } },
+    '/c/{id}': { get: { operationId: 'readC', parameters: [id], responses: {} } },
+    '/stock': { $ref: '#/components/pathItems/Stock' },
+    '/pay': { post: { operationId: 'createNote', requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { ...fields, currency: { type: 'string', enum: currencies } } } } } }, responses: {} } } } }));
+  assert.deepEqual(operations.map(one => one.path).sort(), ['/a/{id}', '/b/{id}', '/c/{id}', '/pay', '/stock']);
+  const schema = customOperationSchema(operations.find(one => one.path === '/pay')!);
+  assert.deepEqual(checkArguments(schema, { requestBody: { field99: 'x', currency: 'c134' } }).problems, []);
+  assert.match(checkArguments(schema, { requestBody: { currency: 'nothing' } }).problems.join(), /must be one of/);
+});
+
+test('a description in YAML is read, also with anchors, and a crafted one cannot grow without bound', () => {
+  const yaml = (shared: string, use: string) => `openapi: "3.0.0"\ninfo: {title: "Tom & Jerry", version: "1"}\n${shared}paths:\n  /items:\n    get:\n      operationId: listItems\n      parameters:\n        - ${use}\n`;
+  const plain = parseCustomApiSpec(yaml('', '{name: since, in: query, schema: {type: string, example: 2026-12-25}}')).operations;
+  assert.deepEqual(parseCustomApiSpec(yaml('x-one: &one {name: since, in: query, schema: {type: string}}\n', '*one')).operations.map(one => one.parameters), plain.map(one => one.parameters));
+  const bomb = Array.from({ length: 9 }, (_, at) => `x-${at + 1}: &a${at + 1} [${Array.from({ length: 12 }, () => (at ? `*a${at}` : 'x')).join(', ')}]\n`).join('');
+  assert.throws(() => parseCustomApiSpec(yaml(bomb, '{name: q, in: query, schema: {enum: *a9}}')), /API description/);
 });

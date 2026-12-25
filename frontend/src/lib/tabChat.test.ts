@@ -1,18 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { openInAnotherTab, sawMessages, showsChat, withMessagesFromElsewhere } from './tabChat';
+import { openInAnotherTab, showsChat } from './tabChat';
 import { buildsInWords, withoutBuildMarks } from './chatHistory';
-
-const ids = (list: ReadonlyArray<{ id?: string }>) => list.map((one) => one.id).join(' ');
-const list = (text: string) => text.split(' ').map((id) => ({ id }));
-
-test('two tabs in one chat keep each other\'s messages, and what was taken out here stays out', () => {
-  sawMessages('jet', list('a b c d'));
-  assert.equal(ids(withMessagesFromElsewhere('jet', list('a b mine'), list('a b other reply'))), 'a b other reply mine');
-  assert.equal(ids(withMessagesFromElsewhere('jet', list('a b new'), list('a b c d'))), 'a b new');
-  assert.equal(ids(withMessagesFromElsewhere('never shown', list('a'), list('a b'))), 'a');
-  assert.equal(ids(withMessagesFromElsewhere('jet', list('a'), undefined)), 'a');
-});
 
 test('a tab knows when a chat is open in another tab, and lets go of the one it leaves', async () => {
   const held = new Map<string, number>();

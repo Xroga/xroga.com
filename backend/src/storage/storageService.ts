@@ -250,11 +250,15 @@ export class StorageService {
 
     if (head.size !== cur.declaredSize) await fail('QUARANTINED', 'SIZE_MISMATCH', { declared: cur.declaredSize, actual: head.size });
 
-    const head4k = await this.#store.readRange(cur.bucket, cur.objectKey, 0, 4096);
+    // Both read the stored bytes back and neither needs the other. The checks keep their order.
+    const [head4k, readBack] = await Promise.all([
+      this.#store.readRange(cur.bucket, cur.objectKey, 0, 4096),
+      this.#store.openRead(cur.bucket, cur.objectKey).then(hashStream),
+    ]);
     const verdict = checkContentMatchesDeclaration(cur.contentType, head4k, cur.objectClass !== 'upload');
     if (!verdict.ok) await fail('QUARANTINED', verdict.reason, {});
 
-    const { sha256, size } = await hashStream(await this.#store.openRead(cur.bucket, cur.objectKey));
+    const { sha256, size } = readBack;
     if (size !== cur.declaredSize) await fail('QUARANTINED', 'SIZE_MISMATCH', { declared: cur.declaredSize, actual: size });
     if (cur.sha256Declared && sha256 !== cur.sha256Declared) await fail('CORRUPT', 'CHECKSUM_MISMATCH', { declared: cur.sha256Declared, actual: sha256 });
 

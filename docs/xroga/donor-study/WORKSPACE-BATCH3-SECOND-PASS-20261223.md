@@ -392,7 +392,7 @@ the same file as in the live version. Both migrations passed 27 checks in a thro
 
 ## Ninth pass, 2026-12-25: function bodies, files, packages
 
-Committed, not live and not pushed. Written for Xroga; no code was copied.
+**Live since 2026-12-25 as dcc5ea5a, not pushed.** Written for Xroga; no code was copied.
 
 Built and wired:
 
@@ -400,6 +400,7 @@ Built and wired:
 - **Forms the way the API describes them.** Before, an object in a form went out as JSON, which an API like Stripe does not take. In Stripe's published description 310 of 606 actions describe their form this way. A checkout order
   with a product, a quantity and metadata was built from that description and read back; it was not sent. (59, and the request runtime of 57)
 - **A body described in parts (`allOf`) is one set of fields,** so a file among them is uploaded and a near name fits. Kinds of a thing are found also when the description does not list them. (59)
+- **Large APIs keep all their actions.** GitHub describes 1,307; Xroga stopped at 1,000 and lost 269 that are still current, releases among them. Now 1,269 are kept, the rest are marked as outdated by GitHub.
 - **Compressed answers and answers in another alphabet** are read instead of refused or garbled. (41, 43)
 
 How far function bodies were read. Bodies were read as code in these files, whole or a long part of them:
@@ -417,4 +418,32 @@ already; paging, waiting for a busy API, dead imports and change impact exist in
 Packages: Next.js 15.5.31, undici 6.29.2 and 7.30.5, zod 4.6.7. No critical advisory is left; the high ones that remain have no fix without a new major version (see `security/DEPENDENCY_REMEDIATION.md`).
 The mission check and the lock file check, which failed on older records, pass.
 
-Checks: @@CHECKS@@
+Checks: 9,007 tests, 8,972 passed, 31 skipped, 4 failed in the full run. Two of the four need a Chromium that this computer does not have; the table test passes in its own runner; the speed test of the computer helper passes when run alone.
+Server and website types, lint, mission check and advisory test pass. Signed-in runs and a real mailbox were not tried; they wait for the joint test.
+
+## Tenth pass, 2026-12-25 and 26 (local, not live, not pushed)
+
+The ninth pass was pushed as `e0db15b0d`.
+
+Read whole: repomix `gitRemoteParse.ts` and `gitHubArchive.ts`; repo-to-skill `gapfill.py` and `phases.py`; fastmcp `openapi/execute.ts`, `parser.ts` and `director.ts`. Read in part: codeindex `delta.ts`, `rules.ts`, `relations.ts`; repo-to-skill `validate/schema.py`; supabase-mcp `database-operation-tools.ts`. Not read: executor, mcp-use, inspector `SchemaForm` and `conformance`, codeindex resolve and bind, repomix `fileSearch` and `skillTechStack`, context7, skillet, github-mcp-server, open-agent-connector providers. The 20 repositories are therefore not fully read.
+
+Built:
+- GitHub addresses open as copied; own APIs keep every field, choice and referenced action; large YAML descriptions are read fast.
+- Two open Workspace tabs no longer answer each other's saves without end (this froze the page).
+- A question handed to the browser gives way when the first decision says search. Browser work shows its own steps in the answer.
+- Search: over 12 live answers the search step took 5.6 s (median) while the provider took 1.0 s. The result pages are now read while the private copy is stored, and once for both text and photos. The rule that unstored results never reach the model is unchanged.
+
+Open: the signed-in joint test of the released version, and a new speed measurement after release.
+
+## Eleventh pass, 2026-12-26: faults seen in the owner's recording
+
+| Seen | Cause | Change |
+|---|---|---|
+| "This builder step is not valid" | Files of the chat's other builds were sent to a schema that refused unknown fields, so every second build failed | They stay in the browser; unknown fields are dropped, never read, and a refusal names the field |
+| A dragon request showed the zoo film | The build mark stood bare in the history and the model copied it as its answer | Builds are told to the model in words; a copied mark counts as work to do, not as an answer |
+| "This answer stopped when you left the chat" | The note was written into the chat as the answer, which also kept the real one out | An answer cut off before any work is asked again by itself, twice at most and never in two tabs |
+| Messages gone, preview gone | Every tab wrote its own whole copy of the chat and of the saved builds | What a tab changed is put into what is saved; other tabs are told |
+| Every build looked alike | The Builder's standing text set one palette rule, layout, file set and motion, and gave web page rules to games | The request decides; games, films and 3D models have guidance of their own, with real pictures (Openverse) and free 3D assets (Poly Haven) |
+
+Not covered: builds are kept in the browser that made them, so another device still shows the note and not the files.
+Commons video search could not be checked from this network, so no free footage source is named to the Builder.

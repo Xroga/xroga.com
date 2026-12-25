@@ -39,6 +39,7 @@ export function buildCompletedChatHistory(
   messages: ChatHistoryMessage[],
   limit = 200,
   current?: string,
+  describeBuild?: (id: string) => string | undefined,
 ): CompletedChatHistoryTurn[] {
   const turns: CompletedChatHistoryTurn[] = [];
   let asked: string | null = null;
@@ -48,7 +49,7 @@ export function buildCompletedChatHistory(
   };
 
   for (const message of messages) {
-    const content = message.content?.trim() ?? '';
+    const content = buildsInWords([{ content: message.content?.trim() ?? '' }], describeBuild)[0]!.content;
     if (message.role === 'user') {
       if (!content) continue;
       unanswered();

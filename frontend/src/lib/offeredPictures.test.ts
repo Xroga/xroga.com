@@ -19,3 +19,18 @@ test('pictures the server listed for an answer are shown', () => {
   assert.equal(cards?.kind === 'cards' && cards.cards[0]!.picture, 'https://cdn.example.com/a.png');
   assert.equal(offeredOnly(answerBlock('stats', 'A: 1'))?.kind, 'stats');
 });
+
+test('answers drawn again save nothing, whichever is drawn first, so two open tabs never answer each other', () => {
+  let saves = 0;
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => null, setItem: () => { saves += 1; } } });
+  try {
+    const one = ['https://cdn.example.com/one-1.png', 'https://cdn.example.com/one-2.png'], two = ['https://cdn.example.com/two-1.png'];
+    rememberPictures(one); rememberPictures(two);
+    assert.equal(saves, 2);
+    for (let i = 0; i < 4; i += 1) { rememberPictures(one); rememberPictures(two); }
+    assert.equal(saves, 2);
+    rememberPictures([...two, 'https://cdn.example.com/new.png']);
+    assert.equal(saves, 3);
+  } finally { if (before) Object.defineProperty(globalThis, 'localStorage', before); else delete (globalThis as { localStorage?: unknown }).localStorage; }
+});

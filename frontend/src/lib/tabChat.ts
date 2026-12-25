@@ -30,28 +30,3 @@ export async function openInAnotherTab(id: string, locks: Locks | undefined = lo
   const mine = held?.id === id ? 1 : 0;
   try { return ((await locks.query()).held?.filter((lock) => lock.name === lockOf(id)).length ?? 0) > mine; } catch { return false; }
 }
-
-/** The messages this tab has shown of each chat. One it never showed was written elsewhere; one it showed and no longer has was taken out here. */
-const seen = new Map<string, Set<string>>();
-export function sawMessages(chat: string, messages: ReadonlyArray<{ id?: string }>): void {
-  const ids = seen.get(chat) ?? new Set<string>();
-  for (const message of messages) if (message.id) ids.add(message.id);
-  seen.set(chat, ids);
-}
-
-/** This tab's messages together with those that another tab or device wrote in the same chat, each after the message it followed. */
-export function withMessagesFromElsewhere<T extends { id?: string }>(chat: string, mine: readonly T[], stored: unknown): T[] {
-  if (!Array.isArray(stored) || !stored.length) return [...mine];
-  const known = seen.get(chat), here = new Set(mine.map((message) => message.id)), result = [...mine];
-  let after = -1;
-  for (const message of stored as T[]) {
-    if (!message?.id) continue;
-    if (here.has(message.id)) { after = result.findIndex((one) => one.id === message.id); continue; }
-    if (known?.has(message.id)) continue;
-    // Nothing of this chat was shown here yet: it cannot be told whether a message was taken out, so the tab's own list stands.
-    if (!known) continue;
-    result.splice(after + 1, 0, message);
-    after += 1;
-  }
-  return result;
-}

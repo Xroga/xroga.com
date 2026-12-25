@@ -27,7 +27,8 @@ test('the server can close the route', async () => {
 
 test('the caller cannot choose the effort, spend limit or identity', () => {
   for (const extra of [{ reasoningMode: 'high' }, { maxTokens: 5 }, { userId: 'other' }, { model: 'x' }])
-    assert.equal(builderStepSchema.safeParse({ step: 'plan', attempt, request: 'x', ...extra }).success, false);
+    // Left out rather than refused: a page from another release is still served, and nothing it adds is ever read.
+    assert.deepEqual(builderStepSchema.parse({ step: 'plan', attempt, request: 'x', ...extra }), { step: 'plan', attempt, request: 'x' });
   assert.equal(builderStepSchema.safeParse({ step: 'repair', attempt, request: 'x', files: {}, failures: [] }).success, false);
   assert.equal(builderStepLimits({ step: 'write', attempt, request: 'x', plan: [] }).reasoningMode, 'none');
   // The level is the request's own wording, raised only by the failures the client reports (two failed repairs -> high, four -> max).

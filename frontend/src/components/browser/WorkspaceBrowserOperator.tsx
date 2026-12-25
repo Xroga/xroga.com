@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client';
 import { transcribeVoiceAudio } from '@/lib/voiceApi';
 import { createExtensionHandoff } from '@/lib/computer/extensionHandoff';
 import { registerBrowserOperator } from '@/lib/computer/handoff';
+import { tellBrowserStep, watchForEnd } from '@/lib/browserSteps';
 
 type Port = {
   postMessage(message: unknown): void;
@@ -202,10 +203,12 @@ export function WorkspaceBrowserOperator({ extensionId, children }: { extensionI
       port = connected;
       pairedToken.current = token;
       let closed = false;
+      const watch = watchForEnd(run => apiFetch<RunResult>(`${API}/runs/${run}`, {}, pairedToken.current), run => handoff.onMessage({ type: 'finished', runId: run }));
       const clearConnection = () => {
         if (closed) return;
         closed = true;
         for (const request of requests.values()) request.abort();
+        watch.stop();
         handoff.onMessage({ type: 'disconnected' });
         if (disposed) return;
         portRef.current = null;
@@ -238,6 +241,8 @@ export function WorkspaceBrowserOperator({ extensionId, children }: { extensionI
       connected.onMessage.addListener(message => {
         if (disposed || closed || !message || typeof message !== 'object') return;
         handoff.onMessage(message);
+        watch.heard(message);
+        tellBrowserStep(message);
         if (message.type === 'pair-rejected' && message.status === 'account') {
           rejected = true;
           setConnecting(false);

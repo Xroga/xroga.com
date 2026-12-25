@@ -245,7 +245,7 @@ test('the server writes the table the browser reads: repository-free chats live 
   // The browser's own loader and saver, read from source, name the same table the server patches.
   const client = readFileSync(new URL('../../../frontend/src/lib/sidebarOrganization.ts', import.meta.url), 'utf8');
   assert.match(client, /loadSidebarChatById[\s\S]{0,400}\.from\('xroga_sidebar_chats'\)/);
-  assert.match(client, /saveSidebarChat[\s\S]{0,1200}\.from\('xroga_sidebar_chats'\)\.upsert/);
+  assert.match(client, /function saveSidebarChat[\s\S]{0,3000}?\.from\('xroga_sidebar_chats'\)\.upsert/);
   assert.equal(CHAT_STORE_TABLES.sidebar, 'xroga_sidebar_chats');
   const sidebar = [sidebarConversation([question, pending])];
   const terminal = [savedConversation([question, pending])];

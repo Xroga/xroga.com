@@ -24,6 +24,15 @@ export function leadIsFree(plan: SemanticRequestPlan): boolean {
 }
 
 /**
+ * Whether the lead has begun something that must not be left half done. A web job handed to the browser is not that yet: the
+ * lead can hand one over before the first call has decided, and a plain question about a price then spent minutes in the
+ * person's browser although the first call had said "search" (live, 2026-12-25). The decision that comes in still counts.
+ */
+export function leadHasActed(step: { kind?: string }): boolean {
+  return step.kind !== 'browser';
+}
+
+/**
  * One message that needs several specialists goes to the lead (RFC-003): something built and a connected app. Work in the
  * person's apps alone, however many steps, files or public facts it takes, is done by the server in one go: through the lead
  * every app job was planned, searched for and written up on its own, and two of them took 1 min 43 s (live, 2026-12-24).

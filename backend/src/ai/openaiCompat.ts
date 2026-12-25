@@ -1,3 +1,4 @@
+import { runawayGuard } from './runaway.js';
 import { partialReporter } from './progressChannel.js';
 import { currentStopSignal } from './stopSignal.js';
 import { traceMark } from './turnTrace.js';
@@ -620,6 +621,7 @@ export async function chatCompletionStream(
       try { opts.onProviderDelta?.(piece); } catch { /* Display only. */ }
     });
     const diagnostics = new CompletionDiagnostics();
+    const endless = runawayGuard();
     let finishReason: string | null = null;
     let usage: OpenAI.Chat.Completions.ChatCompletionChunk['usage'];
 
@@ -650,6 +652,7 @@ export async function chatCompletionStream(
         if(reply.text().length+delta.length>DEFAULT_BUILDER_BUDGET.maxOutputChars)throw Object.assign(Error('Provider exceeded the bounded output buffer'),{code:'BUILDER_OUTPUT_LIMIT'});
         if (!reply.text()) traceMark('model_first_text');
         reply.add(delta);
+        endless(reply.text());
       }
 
       if (choice?.finish_reason) { finishReason = choice.finish_reason; reply.stop(); }

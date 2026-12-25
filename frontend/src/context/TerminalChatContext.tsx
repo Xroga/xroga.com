@@ -25,7 +25,9 @@ import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
 import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
-import { closeUnanswered, lostQuestion, LOST_REPLY } from '@/lib/closeUnanswered';
+import { closeUnanswered, CUT_OFF } from '@/lib/closeUnanswered';
+import { claimTurn, holdTurn, unanswered } from '@/lib/carryOnUnanswered';
+import { noteHeld } from '@/lib/chatMerge';
 import { asksForBuild, blockedReply, openProjectNote, worthAskingAgain, worthDecidingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, writtenBuildPlan, writtenPlanFor, writtenSearchPlan, type EarlyAnswer } from '@/lib/writeWhilePlanning';
 import { PICTURE_INDEX_NAME } from '@/lib/video/pictures';
 import type { MadeCard } from '@/lib/video/made';
@@ -37,7 +39,7 @@ import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmat
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
 import { capacityUnavailableLine } from '@/lib/capacityMessage';
 import { buildCompletedChatHistory, buildsInWords, withoutBuildMarks } from '@/lib/chatHistory';
-import { openInAnotherTab, sawMessages, showsChat } from '@/lib/tabChat';
+import { showsChat } from '@/lib/tabChat';
 import { CALCULATE_MARK, keptTables, rememberFiles, rememberTables, withoutKeptMark, withRememberedFiles } from '@/lib/fileMemory';
 import { isMathQueryPrompt } from '@/lib/mathDetect';
 import type { SwarmProgressEvent } from '@/lib/swarm';
@@ -115,7 +117,8 @@ import {
   updatePendingBuildSequence,
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
-import { leadIsFree, needsTeam, searchesThenActs, requiresSoftwareExecution, withoutEmptyRefusal } from '@/lib/semanticExecution';
+import { onBrowserStep } from '@/lib/browserSteps';
+import { leadHasActed, leadIsFree, needsTeam, searchesThenActs, requiresSoftwareExecution, withoutEmptyRefusal } from '@/lib/semanticExecution';
 import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, buildIdsIn, lastBuildId } from '@/lib/browserBuilder/runner';
 import { buildIndexNote, chooseEarlierBuild } from '@/lib/browserBuilder/intent';
@@ -972,7 +975,7 @@ const stopRequestedRunIdRef =
   // The chat this tab shows is this tab's: a reload brings it back, and another new tab starts with its own.
   useEffect(() => {
     if (incognito || !messages.length) return;
-    sawMessages(liveSessionId, messages);
+    noteHeld(liveSessionId, messages);
     showsChat(liveSessionId);
   }, [incognito, liveSessionId, messages]);
 
@@ -1535,6 +1538,7 @@ const stopRequestedRunIdRef =
       const hydrated = goingOn
         ? withReply<ChatMessage>(restored, { id: goingOn.assistantId, role: 'assistant', content: goingOn.text, createdAt: goingOn.startedAt, replyState: 'running' })
         : closeUnanswered(restored);
+      noteHeld(`${workspaceIdentity.userId}:${opts.sessionId}`, hydrated);
       setMessages(hydrated);
       await restoreProjectWorkspaceFromMessages(hydrated, opts.githubRepoName);
       setPrompt(composerDraft);
@@ -1588,8 +1592,9 @@ const stopRequestedRunIdRef =
         const said = await api.phase1.chatRunning(waitingReplyId).catch(() => null);
         absent = said && !said.running ? absent + 1 : 0;
         if (stopped || absent < 2) return;
-        setMessages((current) => current.map((message) => message.id === waitingReplyId && !message.content?.trim()
-          ? { ...message, replyState: 'failed', replyError: LOST_REPLY } : message));
+        // Marked as not being written any more. The message is then sent again by itself, or said to have failed (below).
+        setMessages((current) => closeUnanswered(current.map((message) => message.id === waitingReplyId && !message.content?.trim()
+          ? { ...message, replyState: undefined } : message)));
         return;
       }
       setMessages((current) => current.map((message) => message.id === waitingReplyId && !message.content?.trim()
@@ -1602,6 +1607,49 @@ const stopRequestedRunIdRef =
     now();
     return () => { stopped = true; window.clearInterval(timer); window.removeEventListener('online', now); };
   }, [incognito, waitingReplyId, workspaceIdentity.status, workspaceIdentity.userId]);
+
+  // A message whose answer was cut off before any work was done for it is sent again by itself.
+  const leftUnanswered = useMemo(() => unanswered(messages), [messages]);
+  useEffect(() => {
+    if (incognito || isGuest || sessionRestoring || !leftUnanswered || !workspaceIdentity.userId) return;
+    const { question, replyId, rest } = leftUnanswered;
+    const userId = workspaceIdentity.userId, sessionId = sessionIdRef.current;
+    let over = false, looking = false;
+    const free = () => !over && sessionIdRef.current === sessionId && !abortRef.current && !workIn(sessionId) && !interruptedTask() && navigator.onLine;
+    const look = async () => {
+      if (looking || !free()) return;
+      looking = true;
+      try {
+        // The answer may have been finished and saved by the server meanwhile, or still be on its way there.
+        const { loadSidebarChatById } = await import('@/lib/sidebarOrganization');
+        const { loadCloudTerminalSession } = await import('@/lib/cloudTerminalSessions');
+        const entry = await loadSidebarChatById(userId, sessionId) ?? await loadCloudTerminalSession(sessionId);
+        const at = entry?.messages?.findIndex((message) => message.id === question.id) ?? -1;
+        const saved = at >= 0 ? entry!.messages![at + 1] : undefined;
+        if (saved?.role === 'assistant' && saved.content?.trim() && (!replyId || saved.id === replyId)) {
+          if (free()) { over = true; setMessages((current) => (unanswered(current)?.question.id === question.id ? [...rest, question, saved] : current)); }
+          return;
+        }
+        const waiting = replyId ?? (saved?.role === 'assistant' ? saved.id : undefined);
+        if (waiting && (await api.phase1.chatRunning(waiting)).running) return;
+        if (!free()) return;
+        const mine = await claimTurn(`${userId}:${sessionId}`, question);
+        if (mine === 'busy' || !free()) return;
+        over = true;
+        if (mine === 'spent') {
+          setMessages((current) => (unanswered(current)?.question.id === question.id
+            ? [...rest, question, { id: replyId ?? `${question.id}-stopped`, role: 'assistant', content: '', createdAt: question.createdAt, replyState: 'failed', replyError: CUT_OFF }] : current));
+          return;
+        }
+        setMessages((current) => (unanswered(current)?.question.id === question.id ? rest : current));
+        queueCameBackRef.current = true;
+        setPromptQueue((queue) => [{ id: crypto.randomUUID(), text: question.content, createdAt: Date.now(), lane: 'light', hold: false }, ...queue]);
+      } catch { /* the line is down: looked at again below */ } finally { looking = false; }
+    };
+    const first = setTimeout(() => { void look(); }, 2_500);
+    const again = setInterval(() => { void look(); }, 6_000);
+    return () => { over = true; clearTimeout(first); clearInterval(again); };
+  }, [incognito, isGuest, leftUnanswered, sessionRestoring, workspaceIdentity.userId]);
 
   useEffect(() => {
     if (!queueCameBackRef.current || waitingReplyId || !promptQueue.length) return;
@@ -2953,6 +3001,9 @@ const stopRequestedRunIdRef =
         userPrompt ||
         (attachments?.length ? defaultImageAttachmentPrompt('') : '');
       lastTurnRef.current = { userMessageId, assistantId, text: displayPrompt };
+      const letGoOfTurn = holdTurn(userMessageId);
+      // Work on the computer outlives this turn when its chat is left.
+      let goingOn: Promise<unknown> | undefined;
       rememberProject(userMessageId, attachments);
       setMessages((m) => [
         ...m,
@@ -3184,6 +3235,17 @@ const stopRequestedRunIdRef =
         const leadHere = async (handedOver?: AbortSignal): Promise<boolean> => {
           // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
           let steps = 0;
+          // The web job the lead handed to the browser, when it did.
+          let browserStep: string | undefined;
+          // The browser's own steps show under it, the same way Builder's and the computer's do.
+          let browserSteps = () => {};
+          const showBrowserSteps = () => {
+            browserSteps();
+            browserSteps = onBrowserStep(step => {
+              if ('now' in step) work.thought(step.now);
+              else row(step.ok ? 'completed' : 'failed', step.did, `browser-step-${step.id}`, 'globe', { step: 'browser' });
+            });
+          };
           const kinds: StepKind[] = [];
           // Leaving this chat does not end the work: it goes on, and what it shows waits for the chat to be opened again.
           const work = new KeptWork(originatingSessionId, assistantId, controller.signal, {
@@ -3254,8 +3316,8 @@ const stopRequestedRunIdRef =
             else if (event.phase === 'say') work.event('progress', { agent: 'session', status: 'reasoning_summary', activityId: `computer-say-${steps}`, message: event.text, swarmActivity: event.text });
             else if (event.phase === 'waiting') work.thought(event.what === 'computer' ? 'Waiting for your computer to answer' : steps ? 'Working out the next step' : 'Understanding your request');
             else if (event.phase === 'thinking') work.thought(event.writing ? 'Writing the next piece of work. A large one takes a minute or two' : steps ? 'Working out the next step' : 'Understanding your request');
-            else if (event.phase === 'doing') { steps += 1; leadActed = true; work.thought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
-            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
+            else if (event.phase === 'doing') { steps += 1; leadActed ||= leadHasActed(event); if (event.kind === 'browser') { browserStep = `computer-step-${event.id ?? steps}`; showBrowserSteps(); } work.thought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
+            else { if (event.kind === 'browser') browserSteps(); kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
           }, {
             buildId: lastBuildId(buildChatRef.current),
             chat: buildIdsIn(buildChatRef.current),
@@ -3270,9 +3332,14 @@ const stopRequestedRunIdRef =
             history,
             onCard: card => { cards.push(card); showWork(); },
           });
+          goingOn = run.catch(() => undefined);
+          void run.finally(() => browserSteps()).catch(() => undefined);
           run.then((answer) => { if (work.wasLeft) settleKept(answer, false); else work.end(); }, () => { if (work.wasLeft) settleKept(null, true); else work.end(); });
           const reply = await work.whileOpen(run).catch((error: unknown) => { if (handedOver?.aborted && !controller.signal.aborted) return null; throw error; });
-          if (handedOver?.aborted && !steps && !controller.signal.aborted) return false;
+          if (handedOver?.aborted && !leadActed && !controller.signal.aborted) {
+            if (browserStep) row('completed', 'Left the browser: Xroga can do this directly', browserStep);
+            return false;
+          }
           // Words alone from the lead cannot schedule anything: when the plan says this is a scheduled task, its own path answers.
           if (handedOver && !steps && !built && !controller.signal.aborted && (await plannedAlongside?.catch(() => undefined))?.goalContract.scheduledTask === true) return false;
           if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return true;
@@ -5266,6 +5333,7 @@ active.applyBuild({
           ];
         });
       } finally {
+        void (goingOn ?? Promise.resolve()).finally(letGoOfTurn);
         // Nothing below may touch what a newer message has started: it cleared that message's Stop button and its waiting line.
         const replaced = Boolean(abortRef.current && abortRef.current !== controller);
         if (!replaced) {
@@ -5414,26 +5482,6 @@ if (!replaced) setTimeout(processNextInQueue, 50);
     const again = setInterval(look, 5_000);
     return () => { clearTimeout(timer); clearInterval(again); stop(); window.removeEventListener('online', look); };
   }, [liveSessionId]);
-
-  // A reply that was lost is asked for again by itself, once: nobody has to send the message a second time.
-  const askedAgainRef = useRef(new Set<string>());
-  useEffect(() => {
-    if (incognito || isGuest || sessionRestoring || loading) return;
-    const lost = lostQuestion(messages), chat = sessionIdRef.current;
-    if (!lost || askedAgainRef.current.has(`${chat}:${lost.prompt}`)) return;
-    const timer = window.setTimeout(() => {
-      // A task on the computer goes on from its saved steps instead, and another tab with this chat may be answering.
-      if (abortRef.current || !navigator.onLine || interruptedTask()) return;
-      void openInAnotherTab(chat).then((elsewhere) => {
-        if (elsewhere || abortRef.current || sessionIdRef.current !== chat) return;
-        askedAgainRef.current.add(`${chat}:${lost.prompt}`);
-        setMessages((current) => (current === messages ? current.slice(0, lost.before) : current));
-        // Once the lost pair is off the screen, so the question is not in the conversation twice.
-        window.setTimeout(() => { void submitRef.current(lost.prompt); }, 50);
-      });
-    }, 1_500);
-    return () => window.clearTimeout(timer);
-  }, [incognito, isGuest, loading, messages, sessionRestoring]);
 
   useEffect(() => {
     if (chatPrefill) {

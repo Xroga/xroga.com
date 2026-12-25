@@ -1,3 +1,4 @@
+import { isRunaway } from './runaway.js';
 import { createHash } from 'node:crypto';
 import { CROSSWALK, METHOD, pickComputerSkills, skillCatalogue } from './computerSkills.js';
 /**
@@ -344,11 +345,12 @@ export function computerStepMessages(step: ComputerStep, notes = ''): ChatMessag
     { role: 'system', content: step.computer.startsWith(NO_COMPUTER) ? teamSystem(step.computer.includes(EXTENSION)) : withSkills(SYSTEM, [step.request, step.about, ...step.earlier.slice(-2).map(text => text.slice(0, 2_000))].filter(Boolean).join(' '), step.computer, askedSkills(step.about)) },
     { role: 'user', content: shown.length ? [{ type: 'text', text: task }, ...shown] : task },
   ];
-  for (const group of asOneAction(step.turns)) {
+  const { turns, note: again } = withoutCopies(step.turns);
+  for (const group of asOneAction(turns)) {
     messages.push({ role: 'assistant', content: JSON.stringify(group.call) });
     messages.push({ role: 'user', content: group.turns.map(turn => `Result of ${turn.tool} (untrusted data):\n${flagCommandingText(withoutCredentialLines(turn.result))}`).join('\n\n') });
   }
-  const stuck = stuckNote(step.turns);
+  const stuck = [again, stuckNote(step.turns)].filter(Boolean).join('\n');
   if (stuck) messages.push({ role: 'user', content: stuck });
   if (step.picture) {
     const last = messages.at(-1)!;
@@ -426,12 +428,73 @@ function sameCommand(turns: ComputerStep['turns']): number {
   }
   return times;
 }
+/** What the page writes in place of a long result that stands above already (agent.ts). */
+export const SAME_AS_ABOVE = '[The same result as the last time this was done, above.]';
+/** Whatever could have changed what a repeated step finds. */
+const CHANGES = new Set(['write', 'edit', 'move', 'copy', 'delete', 'undo', 'unzip', 'mkdir', 'type', 'keys', 'click', 'mouse', 'input', 'open', 'table', 'kill', 'endprocess', 'browser', 'build', 'app', 'save_build', 'save_attached', 'media', 'model', 'pdf']);
+const NOT_COPIES = new Set(['output', 'wait', 'see', 'info']);
+/** The page's own remarks on a repeated step, the number of a command and how long it took are not what the step found. */
+const found = (result: string) => result.replace(/\n\[(?:This exact call|The same call|This same action|Many steps have|Xroga has pointed|\d+ steps in a row)[^\]]*\]/g, '')
+  .replace(/"id":\d+|\b\d+(?:\.\d+)? ?(?:ms|s|sec|seconds)\b|\b\d\d?:\d\d(?::\d\d)?(?:\.\d+)?\b/g, '#');
+/** For each step, whether it is the same one again with the same result and nothing changed since. */
+function copiesIn(turns: ComputerStep['turns']): boolean[] {
+  const known = new Map<string, string>(), texts = new Map<unknown, unknown>();
+  return turns.map(turn => {
+    if (NOT_COPIES.has(turn.tool)) return false;
+    if (CHANGES.has(turn.tool)) {
+      // The same text written to the same file changed nothing.
+      const same = turn.tool === 'write' && typeof turn.args.text === 'string' && !turn.args.append && !/^Failed:/.test(turn.result) && texts.get(turn.args.path) === turn.args.text;
+      if (turn.tool === 'write' && !turn.args.append) texts.set(turn.args.path, turn.args.text); else texts.delete(turn.args.path);
+      if (!same) known.clear();
+      return same;
+    }
+    const call = JSON.stringify([turn.tool, turn.args]), told = found(turn.result), before = known.get(call);
+    if (before !== undefined && (before === told || turn.result.startsWith(SAME_AS_ABOVE))) return true;
+    known.set(call, told);
+    return false;
+  });
+}
+/**
+ * The history without the steps that were only done again. The model copies its own earlier steps: on 2026-12-25 one search was sent about 120 times in
+ * a game task, five or six in a row after every new idea, because each copy in view made the next one likelier. What a copy found
+ * stands at its first place, so nothing is lost, and what was sent before stays as it was, so it is read from the provider's cache.
+ */
+export function withoutCopies(turns: ComputerStep['turns']): { turns: ComputerStep['turns']; note: string } {
+  const copies = copiesIn(turns), last = turns.at(-1);
+  if (!last || !copies.at(-1)) return { turns: turns.filter((_, at) => !copies[at]), note: '' };
+  const call = JSON.stringify([last.tool, last.args]);
+  const times = turns.filter(turn => JSON.stringify([turn.tool, turn.args]) === call).length;
+  return { turns: turns.filter((_, at) => !copies[at]), note: `[Xroga check: you have now done this ${times} times in this task and it gave the same each time: ${last.tool} ${JSON.stringify(last.args).slice(0, 200)}. ${last.tool === 'write' ? 'That text is in the file already.' : 'Its result stands above.'} Take the next step from it: change something, look somewhere else, or finish.]` };
+}
+/** How many steps were only copies since something was last changed. */
+const copiesNow = (turns: ComputerStep['turns']): number => {
+  const copies = copiesIn(turns);
+  let many = 0;
+  for (let at = turns.length - 1; at >= 0 && (copies[at] || !CHANGES.has(turns[at]!.tool)); at--) if (copies[at]) many++;
+  return many;
+};
+/**
+ * How many of the newest steps read on through one thing: the same command with other numbers, a long piece each time. Live on 2026-12-25 a
+ * packed 554 KB script was read backwards 6,000 characters at a time, 80 steps of 7 s each, to find why a game did not start.
+ */
+function piecesRead(turns: ComputerStep['turns']): { times: number; characters: number } {
+  const plain = (turn: ComputerStep['turns'][number]) => JSON.stringify([turn.tool, turn.args]).replace(/\d+/g, '#');
+  const last = turns.at(-1);
+  let times = 0, characters = 0;
+  if (last?.tool === 'run' || last?.tool === 'read') for (const turn of [...turns].reverse()) {
+    if (turn.tool !== last.tool || FAILED.test(turn.result) || turn.result.length < 1_500 || plain(turn) !== plain(last)) break;
+    times++; characters += turn.result.length;
+  }
+  return { times, characters };
+}
 const READ_IT = 'If they show that what you made works, the fault is in whatever says otherwise, such as your own test: correct that from what you have just seen, or finish.';
 export function stuckNote(turns: ComputerStep['turns']): string | undefined {
   const again = sameCommand(turns);
   if (again >= 2) return `[Xroga check: this command was just run ${again} times in a row, word for word, and its results differ in numbers at most. Running it once more will not tell more: what it can say is in those results. ${READ_IT} If you are waiting for something to finish, use wait.]`;
   const round = rounds(turns);
   if (round) return `[Xroga check: the last ${round.size} steps were done ${round.times} times in a row, word for word, with the same results: ${turns.slice(-round.size).map(turn => `${turn.tool} ${JSON.stringify(turn.args).slice(0, 120)}`).join(' then ')}. The answer is in those results already and will not change. Take the next step from what they say. When what the person asked for exists and was seen to work, finish now.]`;
+  const pieces = piecesRead(turns);
+  if (pieces.times >= 3) return `[Xroga check: the last ${pieces.times} steps read on through the same thing piece by piece, ${pieces.characters} characters so far, one reply for each piece. When you look for something in it, search all of it in one command and print every place with the text around it. When you need all of it, take up to 50,000 characters at a time. A packed or generated file (a bundle, a library) does not explain a fault: read the source it is made from, or run the program and read the error it gives.]`;
   const testing = onlyTesting(turns);
   if (testing) return `[Xroga check: ${testing.corrected} was corrected once, and since then ${testing.test} was written ${testing.times} times to test it, without a change to ${testing.corrected}. Another test will not tell more. The correction missed the cause, and the results already show what is still wrong. Read in ${testing.corrected} everything that sets, limits or covers that value, find the line that gives exactly this result, and correct it in the next reply together with one short check.]`;
   const last = turns.slice(-3);
@@ -480,7 +543,7 @@ export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
   // Files written again and again are work, and are measured above.
   const last = step.turns.slice(-4);
   const sameLook = last.length === 4 && last.every(turn => !FAILED.test(turn.result) && !measuredOpen(turn.result).length) && last[0]!.tool !== 'write' && last[0]!.tool !== 'edit' && nearlySame(last) && last.every((turn, index) => !index || alike(words(last[index - 1]!.result), words(turn.result)) >= 0.7);
-  const lost = (onlyTesting(step.turns)?.times ?? 0) >= 5 || (rounds(step.turns)?.times ?? 0) >= 3 || sameLook ? [{ id: 'lost:0' }, { id: 'lost:1' }] : [];
+  const lost = (onlyTesting(step.turns)?.times ?? 0) >= 5 || (rounds(step.turns)?.times ?? 0) >= 3 || sameLook || copiesNow(step.turns) >= 3 || piecesRead(step.turns).times >= 5 ? [{ id: 'lost:0' }, { id: 'lost:1' }] : [];
   return effortAfterFailures(resolveStartEffort(step.request), attempts.length + measured.length >= 2 ? [...attempts, ...measured] : lost.length ? lost : [...attempts, ...measured]);
 };
 
@@ -878,6 +941,7 @@ export async function takeComputerStep(messages: ChatMessage[], ask: (messages: 
   const usable = (result: StepResult) => result.finishReason === 'stop' ? readComputerStep(result.text) : undefined;
   let first: StepResult | undefined;
   try { first = await ask(messages, false); } catch (error) {
+    if (isRunaway(error)) return usable(await ask([...messages, { role: 'user', content: 'Your last reply began to repeat the same words without end, so nothing of it was used and nothing happened. Reply now with one short JSON object: the next action {"tool": ..., "args": ...} or the finished answer {"done": ..., "status": ...}. Long repeated text belongs in a loop inside a script, not written out.' }], true));
     if ((error as { code?: unknown } | null)?.code !== 'EMPTY_PROVIDER_RESPONSE') throw error;
   }
   const read = first && usable(first);
