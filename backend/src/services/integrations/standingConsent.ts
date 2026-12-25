@@ -38,6 +38,13 @@ export function reachesOthers(value: unknown, depth = 0): boolean {
     || reachesOthers(item, depth + 1));
 }
 
+/** Whether a call is about money: a payments app, or a money word in the action's name. Money asks even under "Never ask" or a tool's own "allow". */
+export function touchesMoney(toolkit: string, toolSlug: string): boolean {
+  // The first word names the app, such as STRIPE_ or GMAIL_, not what is done; plain verb forms count too.
+  const action = toolSlug.toUpperCase().split(/[^A-Z]+/).filter(Boolean).slice(1).flatMap(verbForms);
+  return MONEY_APPS.test(toolkit) || action.some(word => MONEY.test(word));
+}
+
 export function runsWithoutAsking(
   plan: { toolkit: string; toolSlug: string; risk: string; arguments: Record<string, unknown>; forceConfirmation?: boolean; requiredScopes?: readonly string[] },
   appMode: PluginPermissionMode,
@@ -65,7 +72,7 @@ export function runsWithoutAsking(
   const words = plan.toolSlug.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
   // The first word names the app, such as GMAIL_ or SLACK_, not what is done.
   const action = words.slice(1).flatMap(verbForms);
-  if (mode === 'no_ask') return !MONEY_APPS.test(plan.toolkit) && !action.some(word => MONEY.test(word));
+  if (mode === 'no_ask') return !touchesMoney(plan.toolkit, plan.toolSlug);
   // A draft reaches no one until it is sent: its EMAIL/MESSAGE/REPLY words do not make it communication. Sending still asks,
   // and a draft whose arguments already name other people still asks (reachesOthers).
   const draftOnly = action.includes('DRAFT') && !action.some(word => /^(?:SEND|SENDS|POST|PUBLISH|SHARE|INVITE)$/.test(word));

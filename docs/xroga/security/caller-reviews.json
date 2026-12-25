@@ -30607,12 +30607,12 @@
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "sourceSha256": "06f8e4235aa20c470fef1ac58d65ed23c4f6e3e91b06916a0b69c422d9c984eb",
+      "sourceSha256": "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337",
       "callIds": [
-        "6ac12dc0093f61606460",
-        "72ce139d590d6405cc6d",
-        "9cc806c15cb15b72dedb",
-        "c5689f1c6e326c0b7581"
+        "4c081d4b447e38a62311",
+        "5a9c5d37b96d3e457c88",
+        "5be107d8b07b6953a6fe",
+        "a3c1c5d55015b3ea3a7b"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",

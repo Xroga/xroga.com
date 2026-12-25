@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "37432de1a53decc6b284f9a7ad1a10a84442239839f5a06965a7fbf9e33c7385",
+  "reviewRegistrySha256": "7bf8b277f1c8d09fbc773b727d8971d7c2aaf581574ab24265663314f0e011a1",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -4976,19 +4976,19 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6ac12dc0093f61606460"
+        "id": "4c081d4b447e38a62311"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "72ce139d590d6405cc6d"
+        "id": "5a9c5d37b96d3e457c88"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "9cc806c15cb15b72dedb"
+        "id": "5be107d8b07b6953a6fe"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c5689f1c6e326c0b7581"
+        "id": "a3c1c5d55015b3ea3a7b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9532,19 +9532,19 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "6ac12dc0093f61606460"
+        "id": "4c081d4b447e38a62311"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "72ce139d590d6405cc6d"
+        "id": "5a9c5d37b96d3e457c88"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "9cc806c15cb15b72dedb"
+        "id": "5be107d8b07b6953a6fe"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "c5689f1c6e326c0b7581"
+        "id": "a3c1c5d55015b3ea3a7b"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -20773,15 +20773,15 @@
       }
     },
     {
-      "id": "6ac12dc0093f61606460",
+      "id": "4c081d4b447e38a62311",
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 504,
+      "line": 513,
       "enclosing": "vetTurnImages",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "06f8e4235aa20c470fef1ac58d65ed23c4f6e3e91b06916a0b69c422d9c984eb",
+      "sourceSha256": "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337",
       "semanticReview": {
         "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
         "reason": "Decodes the already bounded document body into a local byte buffer. The scanner matches the built-in Buffer method name.",
@@ -20794,15 +20794,15 @@
       }
     },
     {
-      "id": "72ce139d590d6405cc6d",
+      "id": "5a9c5d37b96d3e457c88",
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 518,
+      "line": 527,
       "enclosing": "visionProbe",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "06f8e4235aa20c470fef1ac58d65ed23c4f6e3e91b06916a0b69c422d9c984eb",
+      "sourceSha256": "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337",
       "semanticReview": {
         "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
         "reason": "Decodes the already bounded document body into a local byte buffer. The scanner matches the built-in Buffer method name.",
@@ -20815,15 +20815,15 @@
       }
     },
     {
-      "id": "9cc806c15cb15b72dedb",
+      "id": "5be107d8b07b6953a6fe",
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 612,
+      "line": 625,
       "enclosing": "createLocalBrowserRouter",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "06f8e4235aa20c470fef1ac58d65ed23c4f6e3e91b06916a0b69c422d9c984eb",
+      "sourceSha256": "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337",
       "semanticReview": {
         "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
         "reason": "Decodes the already bounded document body into a local byte buffer. The scanner matches the built-in Buffer method name.",
@@ -20836,15 +20836,15 @@
       }
     },
     {
-      "id": "c5689f1c6e326c0b7581",
+      "id": "a3c1c5d55015b3ea3a7b",
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 753,
+      "line": 766,
       "enclosing": "createLocalBrowserRouter",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "06f8e4235aa20c470fef1ac58d65ed23c4f6e3e91b06916a0b69c422d9c984eb",
+      "sourceSha256": "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337",
       "semanticReview": {
         "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
         "reason": "Decodes the already bounded document body into a local byte buffer. The scanner matches the built-in Buffer method name.",
