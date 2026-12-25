@@ -59,7 +59,7 @@ test('a correction followed by nothing but new tests has missed: the agent think
   // The same search three times brings nothing new; waiting for a command that runs is no such thing.
   const look = turn('run', { command: 'Select-String -Path game.html -Pattern speed' });
   assert.equal(effort(fix, look, look, look), 'none');
-  assert.match(stuckNote([fix, look, look, look])!, /nearly the same action/);
+  assert.match(stuckNote([fix, look, look, look])!, /run 3 times in a row, word for word/);
   assert.equal(effort(fix, look, look, look, look), 'high');
   assert.equal(effort(fix, wait, wait, wait, wait), 'none');
   assert.equal(stuckNote([wait, wait, wait]), undefined);
@@ -802,4 +802,35 @@ test('the end of a call whose beginning was lost is never the answer, also with 
   // Answers that only talk about such things stay answers.
   for (const words of ['Your settings are now {"theme":{"name":"dark"}}', 'I set name="run" in the file and it works.', 'The page ends with:\n```html\n</html>\n```', 'Use `{"a":"b"}}` never: it has one bracket too many.'])
     assert.ok('done' in (readComputerStep(words) ?? {}), words);
+});
+
+test('one check run again word for word is named the second time, though a number in its result counts down', async () => {
+  const { stuckNote, computerStepEffort } = await import('./computerStep.js');
+  // Live on 2026-12-25: the game was right each time, the shield of its ship was counting down.
+  const check = (shield: string, rocks = 2) => ({ tool: 'run', args: { command: 'node dbg.mjs' }, result: `{"id":${shield.length},"running":false,"exitCode":0,"output":"after shot {\\"score\\":20,\\"rocks\\":${rocks},\\"alive\\":true,\\"invuln\\":${shield}}"}` });
+  assert.equal(stuckNote([check('0.98')]), undefined);
+  assert.match(stuckNote([check('0.98'), check('1.2357')])!, /run 2 times in a row, word for word.*your own test/);
+  assert.equal(stuckNote([check('0.98'), { ...check('1.23'), result: '{"exitCode":0,"output":"after shot: nothing was hit"}' }]), undefined, 'a result in other words tells something new');
+  assert.equal(stuckNote([check('0.98'), { tool: 'edit', args: { path: 'main.js', old: 'a', new: 'b' }, result: 'ok' }, check('0.97')]), undefined, 'run again after a change is work');
+  assert.equal(computerStepEffort({ request: 'make a game', turns: [check('0.98'), check('1.23')] } as never), 'none', 'the note costs nothing');
+  // Three that went well are not told that their way fails.
+  const near = [1, 2, 3].map(n => ({ tool: 'run', args: { command: `node look.mjs --part game --side left --count ${n}` }, result: `{"exitCode":0,"output":"part ${n} is ${'abc'[n - 1]}"}` }));
+  assert.match(stuckNote(near)!, /each went well/);
+  assert.doesNotMatch(stuckNote(near)!, /not working/);
+  assert.match(stuckNote(near.map(turn => ({ ...turn, result: 'Failed: no' })))!, /all failed.*not working/s);
+});
+
+test('words followed by the bare details of a call are that call, never a finished answer', async () => {
+  const { readComputerStep, whyUnusable } = await import('./computerStep.js');
+  // Live on 2026-12-25: this ended a game task with its correction shown as text.
+  const words = 'The game plays and all 21 checks pass, but the ship reads as a flat blue V. Fixing the model now.';
+  const edit = JSON.stringify({ path: 'C:\\g\\main.js', old: 'for (const s of [-1, 1]) {\n  a({ color: 1 });\n}', new: 'b({ "x": [2] });\n' });
+  assert.deepEqual(readComputerStep(`${words}${edit}}`), { ...readComputerStep(`{"say":${JSON.stringify(words)},"tool":"edit","args":${edit}}`) });
+  // What fits several tools is asked for again instead.
+  const move = `Moving it now.${JSON.stringify({ path: 'a.txt', to: 'b.txt' })}}`;
+  assert.equal(readComputerStep(move), undefined);
+  assert.equal(whyUnusable(move), 'headless');
+  // An answer that shows data, whole, is an answer.
+  for (const answer of ['Your settings file is now {"theme":"dark"}', 'Use this:\n```json\n{"path":"a","old":"b","new":"c"}\n```', 'Done. {"path":"a.txt","to":"b.txt"} is what I moved.'])
+    assert.deepEqual(readComputerStep(answer), { done: answer });
 });

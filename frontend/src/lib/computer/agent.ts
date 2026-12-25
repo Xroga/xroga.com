@@ -279,6 +279,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let picture: string | undefined;
   /** Taken before it since the model was last asked, when several parts each made one. */
   let others: string[] = [];
+  /** Pictures the model was shown and said nothing about. Nothing of them was left a step later, so the same screenshot was made and
+   *  looked at five times over (live run 2026-12-25): they stay in front of it until it says what they show or looks at a new one. */
+  let unsaid: string[] = [];
   /** The last look at each picture file. One look at a time, the model forgot the menu while it judged the race and looked at both
    *  again and again, with nothing changed between (live run 2026-12-24: seven rounds). */
   const album = new Map<string, { image: string; at: number }>();
@@ -489,14 +492,18 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   };
   /** The picture itself is gone after one step: what the model said of it stays. */
   const noteSeen = (say?: string) => {
-    const look = picture && say?.trim() ? turns.findLast(turn => turn.tool === 'see') : undefined;
+    const look = (picture || unsaid.length) && say?.trim() ? turns.findLast(turn => turn.tool === 'see') : undefined;
     if (look) look.result += `\n[What you said on seeing it: ${say!.replace(/\s+/g, ' ').trim().slice(0, 600)}]`;
+  };
+  const stillShown = (): Turn[] => {
+    const look = picture || !unsaid.length ? -1 : turns.findLastIndex(turn => turn.tool === 'see');
+    return look < 0 ? turns : turns.map((turn, index) => index === look ? { ...turn, result: `${turn.result}\n[This is the picture attached below. You have not said yet what it shows: put that in "say", with what follows from it. It need not be taken again.]` } : turn);
   };
   /** Writes one finished call into the history, with what its result means for the steps after it. */
   const record = async (call: Call, { name, args, answer }: Done, replayed = false, beside = false) => {
     // A picture travels beside the history, with the next step only.
     const { image, ...rest } = (answer.result ?? {}) as { image?: unknown };
-    if (typeof image === 'string') { if (picture) others = [...others, picture].slice(-MORE_PICTURES); picture = image; }
+    if (typeof image === 'string') { unsaid = []; if (picture) others = [...others, picture].slice(-MORE_PICTURES); picture = image; }
     const { as, into, keep } = call;
     let same = false;
     if (answer.ok && FILE_CHANGES.includes(name)) {
@@ -658,8 +665,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     const asked = now();
     // A whole scene or document takes a minute or more to write: the person is told that it is being written.
     const writing = queued || early ? undefined : setTimeout(() => deps.onProgress?.({ phase: 'thinking', writing: true }), 15_000);
-    const reply: Reply = queued ?? early ?? await askStep(deps, parts.length ? [...turns, { tool: 'info', args: {}, result: `Under way side by side, each reported to you by itself as it ends: ${underWay().join('; ')}. Do not start them again and do not ask for their output. Go on with anything that does not need them. When nothing is left to do until one ends, reply {"tool":"wait","args":{"parts":true}}.` }] : turns, signal, picture, undefined, { ...clock, total: asked - began }, others).finally(() => clearTimeout(writing));
-    if (!queued && !early) { deps.trace?.(asks ? 'agent.decision' : 'agent.first_decision', '', 'done', asked); clock.asks += 1; asks += 1; clock.model += now() - asked; noteSeen(reply.say); picture = undefined; others = []; }
+    const reply: Reply = queued ?? early ?? await askStep(deps, parts.length ? [...turns, { tool: 'info', args: {}, result: `Under way side by side, each reported to you by itself as it ends: ${underWay().join('; ')}. Do not start them again and do not ask for their output. Go on with anything that does not need them. When nothing is left to do until one ends, reply {"tool":"wait","args":{"parts":true}}.` }] : stillShown(), signal, picture ?? unsaid.at(-1), undefined, { ...clock, total: asked - began }, picture ? others : unsaid.slice(0, -1)).finally(() => clearTimeout(writing));
+    if (!queued && !early) { deps.trace?.(asks ? 'agent.decision' : 'agent.first_decision', '', 'done', asked); clock.asks += 1; asks += 1; clock.model += now() - asked; noteSeen(reply.say); unsaid = reply.say?.trim() ? [] : picture ? [...others, picture] : unsaid; picture = undefined; others = []; }
     signal.throwIfAborted();
     if (reply.tool === 'wait' && reply.args?.parts && !queued) {
       if (parts.length) await settle('next'); else turns.push({ tool: 'info', args: {}, result: 'Nothing is under way: every part has ended and its result is above. Go on, or answer.' });
