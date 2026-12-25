@@ -163,4 +163,11 @@ Migration `20261225090000_custom_api_sign_in.sql`: seven more values of `auth_st
   - An unclear end of a send is told as unclear, never tried again by itself.
 - Going back to code from before: these rows stay sealed. That code does not know the new styles, attaches no key to a request and gets an error; the person cannot use the row until the newer code is back.
 
-Not covered: attachments in mails that are sent, Microsoft mailboxes (Microsoft takes no passwords; Outlook is a connected app), file uploads in own APIs. No real account of any service was used in the checks.
+Files, added 2026-12-25 (ninth pass): a mail is sent or drafted with files attached in the chat, and the attachments of a mail are opened. An own API takes files in a form or as the whole body
+(up to 25 MB each, 50 MB in a request), and a file it answers with is handed over for download. The files are part of the approved plan by name and fingerprint; they are looked up before the permit is used, so a missing
+file means that nothing happened. A word in place of a file is refused. Text read from files passes the same secret filter as every tool result.
+
+Requests and answers, same day: a form writes its lists and objects the way the description says (`metadata[order]=7`, as Stripe wants), a body described in parts is one set of fields, compressed answers are unpacked within
+the size limit, and an answer in another alphabet is read by the name it gives. An API connected before this keeps the actions as they were saved; connecting it again brings the form styles.
+
+Not covered: Microsoft mailboxes (Microsoft takes no passwords; Outlook is a connected app). No real account of any service was used in the checks.

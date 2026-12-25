@@ -370,7 +370,7 @@ Checks on the released code: type checks and website lint clean; 854 server test
 
 ## Eighth pass, 2026-12-25: what the seventh had left
 
-**Live since 2026-12-25 10:03 UTC as 5408b296f, not pushed.** Commits d61d3d8b2, 57f09c042, afa5b4505, 3a6995090 and the ones after it, with the live ae3a9d4bd merged. The migration `20261225090000_custom_api_sign_in.sql` is applied. Written for Xroga; no code was copied.
+**Live since 2026-12-25 10:03 UTC as 5408b296f, pushed on its own branch.** Commits d61d3d8b2, 57f09c042, afa5b4505, 3a6995090 and the ones after it, with the live ae3a9d4bd merged. The migration `20261225090000_custom_api_sign_in.sql` is applied. Written for Xroga; no code was copied.
 
 Built and wired, from the server to the Plugins page (RFC-005):
 
@@ -389,3 +389,32 @@ Looked at and not taken: enterprise sign-in between companies (44), git packing 
 Checks, after the live ae3a9d4bd was merged: 856 server and 451 website test files ran; 8,949 tests passed and 3 failed: `qaBoundary` and `voicePcm` need a browser that is not installed, `tableResources` passes in its own
 runner. After the last change to the mailbox the tests of the mailbox, own APIs and own tools ran again and passed. Website types and lint are clean; the server's type check reports 10 errors, all in `computerStep.test.ts`, which is
 the same file as in the live version. Both migrations passed 27 checks in a throwaway Postgres engine. The form was filled in a headless browser with the server replaced. Not tried: a real mailbox, a real sign-in at any service, a signed-in account.
+
+## Ninth pass, 2026-12-25: function bodies, files, packages
+
+Committed, not live and not pushed. Written for Xroga; no code was copied.
+
+Built and wired:
+
+- **Files both ways** for a person's own APIs and mailbox (named as open in the eighth pass, RFC-005).
+- **Forms the way the API describes them.** Before, an object in a form went out as JSON, which an API like Stripe does not take. In Stripe's published description 310 of 606 actions describe their form this way. A checkout order
+  with a product, a quantity and metadata was built from that description and read back; it was not sent. (59, and the request runtime of 57)
+- **A body described in parts (`allOf`) is one set of fields,** so a file among them is uploaded and a near name fits. Kinds of a thing are found also when the description does not list them. (59)
+- **Compressed answers and answers in another alphabet** are read instead of refused or garbled. (41, 43)
+
+How far function bodies were read. Bodies were read as code in these files, whole or a long part of them:
+
+- repomix: comment removal, splitting of output, technology detection. codeindex: command rewriting, change impact, call binding (first part).
+- skillet: suggestions, notes, project file. repo-to-skill: the extraction pipeline (first part). context7: code tasks. supabase-mcp: debugging tools, issues.
+- fastmcp: the request builder and its schema code, code mode (part). executor: the request runtime and part of the description compiler. inspector: root unions (first part).
+- nango: paging, retries, request set-up (first part). mcp-use: the agent run loop (part) and tool search.
+
+These repositories hold far more code than that (executor alone over 400,000 lines). **Not every body was read, and the batch is not "fully extracted".** The files were chosen because they touch what Xroga does itself.
+
+Looked at and not taken: running model-written scripts on the server (fastmcp, mcp-use), against Xroga's rule that user code runs on the user's computer; a second agent loop (INV-02); a local embedding model for tool search, Xroga ranks actions
+already; paging, waiting for a busy API, dead imports and change impact exist in Xroga.
+
+Packages: Next.js 15.5.31, undici 6.29.2 and 7.30.5, zod 4.6.7. No critical advisory is left; the high ones that remain have no fix without a new major version (see `security/DEPENDENCY_REMEDIATION.md`).
+The mission check and the lock file check, which failed on older records, pass.
+
+Checks: @@CHECKS@@
