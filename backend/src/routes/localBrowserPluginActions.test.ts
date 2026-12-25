@@ -6,7 +6,7 @@ import { SignJWT } from 'jose';
 import { authMiddleware } from '../middleware/auth.js';
 import { MemoryLeaseStore } from '../workers/leaseStore.js';
 import { MemoryBrowserRunStore } from '../workers/browserRunStore.js';
-import { createLocalBrowserRouter } from './localBrowser.js';
+import { createLocalBrowserRouter, PLUGIN_TEXT_CHARS } from './localBrowser.js';
 
 const owner = '00000000-0000-4000-8000-000000000001';
 const other = '00000000-0000-4000-8000-000000000002';
@@ -124,6 +124,14 @@ test('changes through a connected app need discovery, an exact approval of their
     const lacking = await act('WORDPRESS_CREATE_DRAFT_POST', { content: 'x' });
     assert.equal(lacking.status, 422);
     assert.deepEqual((await lacking.json() as { missing: string[] }).missing, ['title']);
+    assert.equal(prepared.length, 0);
+
+    // The client or the agent cannot mark a change approved: an extra field is refused before anything is prepared (security re-review 2026-12-24).
+    const selfApproved = await send(`${base}/plugin-act`, 'POST', { slug: 'WORDPRESS_CREATE_DRAFT_POST', arguments: { title: 'Hello' }, request: 'Create the draft post', approved: true });
+    assert.equal(selfApproved.status, 400);
+    // Search phrases and requests are generous but bounded: one past the bound is refused, never silently cut.
+    assert.equal((await send(`${base}/plugin-act`, 'POST', { slug: 'WORDPRESS_CREATE_DRAFT_POST', arguments: { title: 'Hello' }, request: 'x'.repeat(PLUGIN_TEXT_CHARS + 1) })).status, 400);
+    assert.equal((await send(`${base}/plugin-action-search`, 'POST', { query: 'y'.repeat(PLUGIN_TEXT_CHARS + 1) })).status, 400);
     assert.equal(prepared.length, 0);
 
     // The offered tool is prepared with the agent's arguments, always for individual confirmation, and nothing runs yet.

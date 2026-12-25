@@ -43,6 +43,19 @@ export const REQUEST_LIMITS = { tools: 128, textChars: 200_000, descriptionChars
 // turn or time count. Money is bounded where it is spent: every model turn reserves and settles against the owner's canonical
 // entitlement ledger, and a refused reservation stops the run with its progress saved (BROWSER_ALLOWANCE_EXHAUSTED).
 const SEGMENT_TURNS = 96;
+/**
+ * A connected-app search phrase or action request. The owner asked for no character limits a person would meet (be4b18b0a), so this is far above
+ * any real phrase (it was 120 and 200), but still bounded: the search phrase leaves for the connected-app service.
+ */
+export const PLUGIN_TEXT_CHARS = 4_000;
+/** What an approval card shows of the agent's request: the platform's own bound for an action summary (businessAction, 240), so a long request cannot crowd out what is approved. */
+export const PLUGIN_SUMMARY_CHARS = 240;
+/** The summary on an approval card, in the same shape as before ("request (app)"): the agent-written request is cut to fit so the app name always shows. */
+export function pluginActionSummary(request: string, toolkit: string): string {
+  const room = Math.max(20, PLUGIN_SUMMARY_CHARS - toolkit.length - 3);
+  const text = request.replace(/\s+/g, ' ').trim();
+  return `${text.length > room ? `${text.slice(0, room - 1).trimEnd()}…` : text} (${toolkit})`;
+}
 const TURN_CEILING_MICROS = 3_000;
 /** The text of one model request, images apart: about 2,000,000 tokens of text, twice the model's window, under the 10 MB body parser: it is never what stops a task. */
 const MAX_TURN_REQUEST_BYTES = 8_000_000;
@@ -57,7 +70,9 @@ const EFFORTS: readonly BrowserEffort[] = ['none', 'high', 'max'];
 const TURN_POLICY: Record<BrowserEffort, { maxTokens: number; ceilingMicros: number; timeoutMs: number }> = {
   // The same output room the extension asks for. It was 2,048, so any longer action (a table, a document, a long batch) was cut off, its calls were dropped and the model
   // had to try again: slow turns, loops and failed tasks. A turn is charged what it wrote, not this ceiling.
-  none: { maxTokens: 48_000, ceilingMicros: 10_000, timeoutMs: 300_000 },
+  // The ceiling is a floor: browserTurnCeiling raises it to the request's own reservation (48,000 output tokens reserve about 7,000), so it is held at what
+  // it may cost, not padded. It was raised to 10,000 by a speed change (abd21e961) with no spending decision behind it; 3,000 is restored (security re-review 2026-12-24).
+  none: { maxTokens: 48_000, ceilingMicros: TURN_CEILING_MICROS, timeoutMs: 300_000 },
   // The model reads a million tokens at about three cents per million (cached input far less), so a turn is bounded by room to think and a cost ceiling that a
   // 200,000-token request fits under, not by a small window. A long task (many pages read, many items handled) must not stop for a limit the model does not have.
   high: { maxTokens: 64_000, ceilingMicros: 120_000, timeoutMs: 600_000 },
@@ -765,7 +780,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
 
   router.post('/runs/:runId/plugin-search', withLease(async (req, res, { runs }, row, lease) => {
     const actor = await assertPluginRun(req, row);
-    const { query } = z.object({ query: z.string().trim().min(1) }).strict().parse(req.body);
+    const { query } = z.object({ query: z.string().trim().min(1).max(PLUGIN_TEXT_CHARS) }).strict().parse(req.body);
     checkData(query);
     const state = runPlugins(row);
     if (state.discoveries.length >= MAX_PLUGIN_DISCOVERIES || state.discoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
@@ -807,7 +822,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
   // happens only after the user approves this exact action on its own card. Destructive and financial actions are not offered.
   router.post('/runs/:runId/plugin-action-search', withLease(async (req, res, { runs }, row, lease) => {
     const actor = await assertPluginRun(req, row);
-    const { query } = z.object({ query: z.string().trim().min(1) }).strict().parse(req.body);
+    const { query } = z.object({ query: z.string().trim().min(1).max(PLUGIN_TEXT_CHARS) }).strict().parse(req.body);
     checkData(query);
     const state = runPlugins(row);
     if (state.actionDiscoveries.length >= MAX_PLUGIN_DISCOVERIES || state.actionDiscoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
@@ -841,7 +856,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const data = z.object({
       slug: z.string().regex(/^[a-z0-9_-]{3,200}$/i),
       arguments: z.record(z.string(), z.unknown()),
-      request: z.string().trim().min(1),
+      request: z.string().trim().min(1).max(PLUGIN_TEXT_CHARS),
     }).strict().parse(req.body);
     checkData(data);
     if (Buffer.byteLength(JSON.stringify({ slug: data.slug, arguments: data.arguments })) > 12_000) throw new BrowserRequestError(400, 'BROWSER_PLUGIN_ARGUMENT_LIMIT');
@@ -865,7 +880,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     await save();
     const outcome = await actionPlugins().prepareAction({
       userId: actor.userId, tenantContext: actor, useCase: source.query, forceConfirmation: true, signal: AbortSignal.timeout(45_000),
-      fixedSelection: { toolSlug: data.slug, arguments: data.arguments, summary: `${data.request} (${tool.toolkit})` },
+      fixedSelection: { toolSlug: data.slug, arguments: data.arguments, summary: pluginActionSummary(data.request, tool.toolkit) },
     });
     if (outcome.status !== 'ready' || outcome.plan.toolSlug !== data.slug || outcome.plan.toolkit.toLowerCase() !== tool.toolkit.toLowerCase() ||
         outcome.plan.risk === 'destructive' || isFinancialAction(source.query, data.slug)) {

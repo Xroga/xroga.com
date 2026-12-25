@@ -30607,12 +30607,12 @@
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "sourceSha256": "c81d72cbee5de4d598c5ad6f834a5a05823204e7a0ce69f067309534a673d849",
+      "sourceSha256": "06f8e4235aa20c470fef1ac58d65ed23c4f6e3e91b06916a0b69c422d9c984eb",
       "callIds": [
-        "68d321e2908865a63b18",
-        "b6938e41e8501874a7bc",
-        "4eec4e22bc68b685573d",
-        "5c57f6e948a46b23152d"
+        "6ac12dc0093f61606460",
+        "72ce139d590d6405cc6d",
+        "9cc806c15cb15b72dedb",
+        "c5689f1c6e326c0b7581"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
@@ -30637,6 +30637,11 @@
         ],
         "reviewedFrom": "de59dd003",
         "review": "Read the 13 commits de59dd003..HEAD. The recorded calls are Buffer.from in vetTurnImages, visionProbe and the router. Security-relevant changes, accepted with observations in the findings file: a turn reuses a device/lease/run check that passed under 1.5 s ago (the 1 s timer still checks and aborts; a failed check is never reused); a stalled no-reasoning turn may send one second, separately reserved call; plugin query and request length caps are removed but the classifier still refuses what it cannot inspect; a chat-only finish needs a settled model turn of the run. Owner binding and approval cards unchanged.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "localBrowserLimits20261225": {
+        "previousSourceSha256": "c81d72cbee5de4d598c5ad6f834a5a05823204e7a0ce69f067309534a673d849",
+        "review": "Follow-up to docs/xroga/evidence/security-rereview-20261224/FINDINGS.md. The connected-app search phrases and action request are bounded at 4,000 characters (the extension sends at most 120 and 200, so the owner decision of 2026-12-22 that a person meets no limit holds); the approval card summary is cut to 240 characters and always names the app; the none-effort ceiling floor returns to 3,000 micros, and browserTurnCeiling still raises it to each request reservation, so no turn is refused. Persistence calls, the public-get call, lease, device and tenant checks are unchanged. Tests: localBrowserLimits, localBrowserEffort, localBrowserPluginActions.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
       }
     },

@@ -5866,7 +5866,7 @@
     {
       "id": "27bc04b09f554f8a04b0",
       "callSha256": "2d047443c3c5bafdd084a80cbfdec45cf557cd25b97153387e890adc9ec2a392",
-      "sourceFileSha256": "c81d72cbee5de4d598c5ad6f834a5a05823204e7a0ce69f067309534a673d849",
+      "sourceFileSha256": "06f8e4235aa20c470fef1ac58d65ed23c4f6e3e91b06916a0b69c422d9c984eb",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "PUBLIC_HTTPS_ONLY_CREDENTIAL_FREE_VIA_CENTRAL_BOUNDED_PUBLIC_GET_NOT_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "The route needs a live lease on the run, a device that is still authorised and a verified tenant context. Nothing of the user is attached to the request: the address must be public https (publicHttpsUrl), and the shared guard admits public addresses only with bounded bytes, time and redirects.",
@@ -5874,12 +5874,12 @@
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "router.post('/runs/:runId/public-get'",
-          "sha256": "c81d72cbee5de4d598c5ad6f834a5a05823204e7a0ce69f067309534a673d849"
+          "sha256": "06f8e4235aa20c470fef1ac58d65ed23c4f6e3e91b06916a0b69c422d9c984eb"
         },
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "publicHttpsUrl(url)",
-          "sha256": "c81d72cbee5de4d598c5ad6f834a5a05823204e7a0ce69f067309534a673d849"
+          "sha256": "06f8e4235aa20c470fef1ac58d65ed23c4f6e3e91b06916a0b69c422d9c984eb"
         },
         {
           "path": "backend/src/security/boundedPublicGet.ts",
@@ -5908,6 +5908,11 @@
         ],
         "review": "Read de59dd003..HEAD (87b082bf9 to be4b18b0a, 13 commits). The boundedPublicGet call and its limits are unchanged. Accepted with the observations in the findings file (revalidation reuse for 1.5 s, a second reserved model call on stall whose losing hold is reconciled, the none-effort ceiling raised to 10,000 micros, plugin query caps removed while checkData still fails closed, uncapped model-written approval summary).",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "localBrowserLimits20261225": {
+        "review": "Follow-up to docs/xroga/evidence/security-rereview-20261224/FINDINGS.md. The connected-app search phrases and action request are bounded at 4,000 characters (the extension sends at most 120 and 200, so the owner decision of 2026-12-22 that a person meets no limit holds); the approval card summary is cut to 240 characters and always names the app; the none-effort ceiling floor returns to 3,000 micros, and browserTurnCeiling still raises it to each request reservation, so no turn is refused. Persistence calls, the public-get call, lease, device and tenant checks are unchanged. Tests: localBrowserLimits, localBrowserEffort, localBrowserPluginActions.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
+        "previousSourceFileSha256": "c81d72cbee5de4d598c5ad6f834a5a05823204e7a0ce69f067309534a673d849"
       }
     },
     {

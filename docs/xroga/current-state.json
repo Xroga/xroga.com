@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/browser-backend-live-20261210",
-    "sha": "de59dd0036c6b07e821743f997d8014a358f4ebe",
-    "sourceTimestampUtc": "2026-12-10T15:59:33+05:00",
-    "auditStartedUtc": "2026-12-10T11:01:25.206Z",
+    "branch": "claude/localbrowser-limits-b043c2",
+    "sha": "572d30d833233de4f2c129b2ea60ae7c32c7ede9",
+    "sourceTimestampUtc": "2026-12-24T23:24:35+05:00",
+    "auditStartedUtc": "2026-12-25T09:32:47.333Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -11614,6 +11614,7 @@
         "backend/src/routes/billing.ts:7",
         "backend/src/routes/dashboard.ts:4",
         "backend/src/routes/localBrowser.ts:7",
+        "backend/src/routes/localBrowserEffort.test.ts:35",
         "backend/src/routes/nativeOpenUiEvaluation.ts:10",
         "backend/src/routes/phase1.ts:34",
         "backend/src/security/budgetOwner.local.integration.ts:7",
@@ -11668,6 +11669,7 @@
         "backend/src/ai/zurelayEscalation.test.ts",
         "backend/src/ai/zurelayPolicy.test.ts",
         "backend/src/operations/operationsProviderBudget.local.integration.ts",
+        "backend/src/routes/localBrowserEffort.test.ts",
         "backend/src/security/budgetOwner.local.integration.ts",
         "backend/src/security/confirmationMetadata.local.integration.ts",
         "backend/src/security/tenantIsolation.local.integration.ts",
@@ -25512,7 +25514,7 @@
       ],
       "callers": [
         "backend/src/existingSource/change/publicRepoChange.test.ts:3",
-        "backend/src/routes/localBrowser.ts:722"
+        "backend/src/routes/localBrowser.ts:737"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -36124,7 +36126,7 @@
       "id": "surface:ebe50bb7a8e41b472951",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "sha256": "c81d72cbee5de4d598c5ad6f834a5a05823204e7a0ce69f067309534a673d849",
+      "sha256": "06f8e4235aa20c470fef1ac58d65ed23c4f6e3e91b06916a0b69c422d9c984eb",
       "symbols": [
         "ActionMembers",
         "BrowserEffort",
@@ -36147,6 +36149,8 @@
         "MODEL",
         "OUTBOUND_TOKENS",
         "PER_TURN_JOB_COST_MICROS",
+        "PLUGIN_SUMMARY_CHARS",
+        "PLUGIN_TEXT_CHARS",
         "PNG_MAGIC",
         "PluginAdapter",
         "RENEW_BEFORE_MS",
@@ -36268,6 +36272,7 @@
         "pinnedWrites",
         "pitfalls",
         "plan",
+        "pluginActionSummary",
         "pluginState",
         "policy",
         "pool",
@@ -36288,6 +36293,7 @@
         "reservation",
         "result",
         "revalidate",
+        "room",
         "route",
         "router",
         "row",
@@ -40441,7 +40447,7 @@
       ],
       "callers": [
         "backend/src/ai/p0Regressions.test.ts:31",
-        "backend/src/routes/localBrowser.ts:722",
+        "backend/src/routes/localBrowser.ts:737",
         "backend/src/sandbox/containerCancellation.local.integration.ts:6",
         "backend/src/sandbox/containerDispatchAdmission.security.test.ts:3",
         "backend/src/sandbox/containerLifecycle.security.test.ts:6",
@@ -40718,7 +40724,7 @@
       ],
       "callers": [
         "backend/src/existingSource/change/production.ts:30",
-        "backend/src/routes/localBrowser.ts:722",
+        "backend/src/routes/localBrowser.ts:737",
         "backend/src/sandbox/repoRun.ts:17",
         "backend/src/sandbox/workerExecutionPort.test.ts:3"
       ],
@@ -155124,9 +155130,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:978de6350434970b783e",
+      "id": "registration:c7d0033ca847c152f62a",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 545,
+      "line": 560,
       "receiver": "router",
       "method": "use",
       "path": "/plugins",
@@ -155138,9 +155144,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:812923395684a44ac46c",
+      "id": "registration:4acd6bc42a850a0cffae",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 547,
+      "line": 562,
       "receiver": "router",
       "method": "use",
       "path": "/voice",
@@ -155152,9 +155158,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:1ad56a76608198af096e",
+      "id": "registration:4bee08ff54eda9cb2f6e",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 561,
+      "line": 576,
       "receiver": "router",
       "method": "post",
       "path": "/runs",
@@ -155166,9 +155172,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:a7ae68278c572cf383c8",
+      "id": "registration:2762700662bace03191e",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 588,
+      "line": 603,
       "receiver": "router",
       "method": "get",
       "path": "/session",
@@ -155180,9 +155186,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:c97e4b704e1655d4ec11",
+      "id": "registration:b5d1c807f9b6a27b2151",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 593,
+      "line": 608,
       "receiver": "router",
       "method": "post",
       "path": "/documents",
@@ -155194,9 +155200,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:600f54fd9daf68c9dbaf",
+      "id": "registration:b3ba6df9557289fa2672",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 615,
+      "line": 630,
       "receiver": "router",
       "method": "get",
       "path": "/runs/:runId",
@@ -155208,9 +155214,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:1550f267f57e80c5a7b6",
+      "id": "registration:a0d2dfd9ce44f1dfb184",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 624,
+      "line": 639,
       "receiver": "router",
       "method": "delete",
       "path": "/runs/:runId",
@@ -155222,9 +155228,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:395c9225b7ef7f8f2889",
+      "id": "registration:bc8ecca1c3dcce7a1749",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 655,
+      "line": 670,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/public-get",
@@ -155236,9 +155242,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:47835b083a0e738a62f2",
+      "id": "registration:7dcc0bd8ff14794eb53f",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 675,
+      "line": 690,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/repo-run",
@@ -155250,9 +155256,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:9bea6abf09f8637e23e9",
+      "id": "registration:1bd90056fb5cd6dd0def",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 710,
+      "line": 725,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/repo-change",
@@ -155264,9 +155270,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:783634f8394a83234645",
+      "id": "registration:7b9704bd09e22d6420fa",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 750,
+      "line": 765,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-connect",
@@ -155278,9 +155284,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:79c5146481c6c4b5d1e3",
+      "id": "registration:d1031648ed1bd5ea2649",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 766,
+      "line": 781,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-search",
@@ -155292,9 +155298,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:c5f73a3ebbc6ce9d0ff7",
+      "id": "registration:37e361a17e824c51dc92",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 808,
+      "line": 823,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-action-search",
@@ -155306,9 +155312,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:e6c816303f74a5f21716",
+      "id": "registration:45a82e422611f64f8eaf",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 839,
+      "line": 854,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-act",
@@ -155320,9 +155326,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:b848640614e22eadc377",
+      "id": "registration:ed4b70b407cf8da885b5",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 909,
+      "line": 924,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-act-review",
@@ -155334,9 +155340,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:21c835d04cd4d31822d8",
+      "id": "registration:4b7407d8cbfd17d020b3",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 929,
+      "line": 944,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-read",
@@ -155348,9 +155354,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:75f7ba6af3680e65848d",
+      "id": "registration:6f6dd8d677f380f8c9de",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 982,
+      "line": 997,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-review",
@@ -155362,9 +155368,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:10965b0d214103424f42",
+      "id": "registration:ad7de6025bcdb6242446",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1003,
+      "line": 1018,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/turn",
@@ -155376,9 +155382,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:7e769d870f2299b3cd21",
+      "id": "registration:d4c4dbba62f22eb9e798",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1161,
+      "line": 1176,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/extend",
@@ -155390,9 +155396,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:cbd5a448500b10529867",
+      "id": "registration:5d0b05aa3ad65a41e560",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1166,
+      "line": 1181,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/resume",
@@ -155404,9 +155410,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:d4c6a33af56c6adaed6e",
+      "id": "registration:153fb3a03bcdbee96bc1",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1173,
+      "line": 1188,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/finish",
@@ -160586,7 +160592,7 @@
       "path": "/api/browser/local/voice/transcribe-free",
       "mountChain": [
         "backend/src/index.ts:299",
-        "backend/src/routes/localBrowser.ts:547"
+        "backend/src/routes/localBrowser.ts:562"
       ],
       "authBoundary": [
         "createLocalBrowserAuth()"
@@ -160596,10 +160602,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:b42ca9350b6c0d01bb74",
-      "registrationId": "registration:1ad56a76608198af096e",
+      "id": "route:46293304a548ae9210a3",
+      "registrationId": "registration:4bee08ff54eda9cb2f6e",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 561,
+      "line": 576,
       "method": "POST",
       "path": "/api/browser/local/runs",
       "mountChain": [
@@ -160613,10 +160619,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:fe0c05d6a5a6465adc55",
-      "registrationId": "registration:a7ae68278c572cf383c8",
+      "id": "route:99e56f40212f894a7d3c",
+      "registrationId": "registration:2762700662bace03191e",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 588,
+      "line": 603,
       "method": "GET",
       "path": "/api/browser/local/session",
       "mountChain": [
@@ -160630,10 +160636,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:94b9100de5188758957d",
-      "registrationId": "registration:c97e4b704e1655d4ec11",
+      "id": "route:3aa77547033f16a3d96a",
+      "registrationId": "registration:b5d1c807f9b6a27b2151",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 593,
+      "line": 608,
       "method": "POST",
       "path": "/api/browser/local/documents",
       "mountChain": [
@@ -160647,10 +160653,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:21a7367edbe45f855b51",
-      "registrationId": "registration:600f54fd9daf68c9dbaf",
+      "id": "route:73244db00c431a7b2b55",
+      "registrationId": "registration:b3ba6df9557289fa2672",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 615,
+      "line": 630,
       "method": "GET",
       "path": "/api/browser/local/runs/:runId",
       "mountChain": [
@@ -160664,10 +160670,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:9ecf59df644f7dd1801a",
-      "registrationId": "registration:1550f267f57e80c5a7b6",
+      "id": "route:146e4f2b5325f06cf137",
+      "registrationId": "registration:a0d2dfd9ce44f1dfb184",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 624,
+      "line": 639,
       "method": "DELETE",
       "path": "/api/browser/local/runs/:runId",
       "mountChain": [
@@ -160681,10 +160687,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:a5c053bb621671f3cbd0",
-      "registrationId": "registration:395c9225b7ef7f8f2889",
+      "id": "route:697195686106710a51fd",
+      "registrationId": "registration:bc8ecca1c3dcce7a1749",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 655,
+      "line": 670,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/public-get",
       "mountChain": [
@@ -160698,10 +160704,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:41fb1bb18f37c0e13434",
-      "registrationId": "registration:47835b083a0e738a62f2",
+      "id": "route:2ff06f0dbf69ea94ab32",
+      "registrationId": "registration:7dcc0bd8ff14794eb53f",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 675,
+      "line": 690,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/repo-run",
       "mountChain": [
@@ -160715,10 +160721,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:df05fa236c614f5bbc18",
-      "registrationId": "registration:9bea6abf09f8637e23e9",
+      "id": "route:05a95aa5b9d27f0ba95f",
+      "registrationId": "registration:1bd90056fb5cd6dd0def",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 710,
+      "line": 725,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/repo-change",
       "mountChain": [
@@ -160732,10 +160738,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:b5f0b4d77ac856e61e2e",
-      "registrationId": "registration:783634f8394a83234645",
+      "id": "route:7cba69d31bec25f3856d",
+      "registrationId": "registration:7b9704bd09e22d6420fa",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 750,
+      "line": 765,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-connect",
       "mountChain": [
@@ -160749,10 +160755,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:86ed02ca76066da56a85",
-      "registrationId": "registration:79c5146481c6c4b5d1e3",
+      "id": "route:e14368054069b7777918",
+      "registrationId": "registration:d1031648ed1bd5ea2649",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 766,
+      "line": 781,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-search",
       "mountChain": [
@@ -160766,10 +160772,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:3bc550ec59589be5097a",
-      "registrationId": "registration:c5f73a3ebbc6ce9d0ff7",
+      "id": "route:462561fc6324c5fc357c",
+      "registrationId": "registration:37e361a17e824c51dc92",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 808,
+      "line": 823,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-action-search",
       "mountChain": [
@@ -160783,10 +160789,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:096161805de5da2aa4f8",
-      "registrationId": "registration:e6c816303f74a5f21716",
+      "id": "route:22ea3f9bcf2496e8f2f9",
+      "registrationId": "registration:45a82e422611f64f8eaf",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 839,
+      "line": 854,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-act",
       "mountChain": [
@@ -160800,10 +160806,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:c67638c6c069f2d72f57",
-      "registrationId": "registration:b848640614e22eadc377",
+      "id": "route:3ac38cead2bb81669720",
+      "registrationId": "registration:ed4b70b407cf8da885b5",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 909,
+      "line": 924,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-act-review",
       "mountChain": [
@@ -160817,10 +160823,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:bd34e9c0a609ba0d540f",
-      "registrationId": "registration:21c835d04cd4d31822d8",
+      "id": "route:11bac1e2fe2d315589ab",
+      "registrationId": "registration:4b7407d8cbfd17d020b3",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 929,
+      "line": 944,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-read",
       "mountChain": [
@@ -160834,10 +160840,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:fe7a2b022bc8f2cf9459",
-      "registrationId": "registration:75f7ba6af3680e65848d",
+      "id": "route:49c12acc8bebed0da300",
+      "registrationId": "registration:6f6dd8d677f380f8c9de",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 982,
+      "line": 997,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-review",
       "mountChain": [
@@ -160851,10 +160857,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:da40a0ca3468a0e69a42",
-      "registrationId": "registration:10965b0d214103424f42",
+      "id": "route:54ac4becd4a28563bc1c",
+      "registrationId": "registration:ad7de6025bcdb6242446",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1003,
+      "line": 1018,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/turn",
       "mountChain": [
@@ -160868,10 +160874,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:34a3a2cba26fefa96f6d",
-      "registrationId": "registration:7e769d870f2299b3cd21",
+      "id": "route:fe626c7b4ca497f205dd",
+      "registrationId": "registration:d4c4dbba62f22eb9e798",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1161,
+      "line": 1176,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/extend",
       "mountChain": [
@@ -160885,10 +160891,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:0cd23a8d1293049caca1",
-      "registrationId": "registration:cbd5a448500b10529867",
+      "id": "route:9f92621c87955b316404",
+      "registrationId": "registration:5d0b05aa3ad65a41e560",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1166,
+      "line": 1181,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/resume",
       "mountChain": [
@@ -160902,10 +160908,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:ed51e4ef567fd2c95e2f",
-      "registrationId": "registration:d4c6a33af56c6adaed6e",
+      "id": "route:4959103ceee343b66521",
+      "registrationId": "registration:153fb3a03bcdbee96bc1",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1173,
+      "line": 1188,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/finish",
       "mountChain": [
@@ -164115,9 +164121,9 @@
       "state": "IMPLEMENTED_BUT_UNVERIFIED"
     },
     {
-      "id": "schedule:8e7299ecf39eab5f9397",
+      "id": "schedule:4bd9fa20f3fb7dfe0d3f",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1084,
+      "line": 1099,
       "kind": "setInterval",
       "symbol": "createLocalBrowserRouter",
       "reachable": true,
@@ -166271,9 +166277,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5784283b879e2a22921f",
+      "id": "finding:fd5484a347a9b448b195",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 477,
+      "line": 492,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -179903,7 +179909,7 @@
     {
       "id": "test-suite:dcc6ab895c726df66976",
       "sourcePath": "backend/src/routes/localBrowserLimits.test.ts",
-      "declaredTests": 1,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
