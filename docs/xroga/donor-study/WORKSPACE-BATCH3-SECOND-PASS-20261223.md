@@ -447,3 +447,11 @@ Open: the signed-in joint test of the released version, and a new speed measurem
 
 Not covered: builds are kept in the browser that made them, so another device still shows the note and not the files.
 Commons video search could not be checked from this network, so no free footage source is named to the Builder.
+
+### After going live (2026-12-26)
+
+| Seen with a real prompt | Cause | Now |
+|---|---|---|
+| The zoo film was refused: “no footage of real animals” | The first decision was never told what the Builder can reach | It knows that real photographs, filmed footage, 3D models, sound and saving are there |
+| No free footage source was named | Commons itself does not resolve on some networks | The same library through Wikipedia’s address, checked for search, licence, cross-origin use and file delivery |
+| Chats were no longer saved and the page stood still | One computer task kept over a million characters three times in a 5 MB storage | The small storage gets a light copy; the local database keeps the chat whole and a light copy never replaces it |

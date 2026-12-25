@@ -20,7 +20,7 @@ const indexedDB = {
       request.result = {
         close: () => undefined,
         transaction: () => {
-          const tx: Record<string, unknown> = { objectStore: () => ({ put: (value: { id: string; messages: unknown[] }) => { chats.set(value.id, structuredClone(value)); later(() => (tx.oncomplete as () => void)()); } }) };
+          const tx: Record<string, unknown> = { objectStore: () => ({ get: (id: string) => { const read: Record<string, unknown> = {}; later(() => { read.result = chats.get(id); (read.onsuccess as () => void)(); }); return read; }, put: (value: { id: string; messages: unknown[] }) => { chats.set(value.id, structuredClone(value)); later(() => (tx.oncomplete as () => void)()); } }) };
           return tx;
         },
       };

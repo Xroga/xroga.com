@@ -2,7 +2,7 @@ import { withoutDrafts } from '@/lib/chatRunControl';
 import type { ChatMessage } from '@/context/TerminalChatContext';
 import { rehydrateMessagesWithMedia } from '@/lib/messageRehydration';
 import { sanitizeChatMessages } from '@/lib/sanitizeChatMessages';
-import { messagesForStorage, safeStorageSet } from '@/lib/storageSafe';
+import { lightCopy, madeWhole, messagesForStorage, safeStorageSet } from '@/lib/storageSafe';
 import {
   clearWorkspaceFromIndexedDB,
   loadWorkspaceFromIndexedDB,
@@ -145,6 +145,7 @@ export async function loadWorkspaceSessionHydrated(): Promise<WorkspaceSession |
 
     const merged = pickNewerSession(fromLocal, fromIndexed);
     if (!merged?.messages?.length) return merged;
+    if (merged === fromLocal) merged.messages = madeWhole(merged.messages, fromIndexed?.messages);
 
     merged.messages = sanitizeChatMessages(merged.messages);
     const { rehydratePersistedMessages } = await import('@/lib/rehydratePersistedMessages');
@@ -188,7 +189,7 @@ export function saveWorkspaceSession(session: Omit<WorkspaceSession, 'updatedAt'
   try {
     let json: string;
     try {
-      json = JSON.stringify(payload);
+      json = JSON.stringify({ ...payload, messages: lightCopy(payload.messages) });
     } catch {
       const slim: WorkspaceSession = {
         ...payload,

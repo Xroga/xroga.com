@@ -1,6 +1,6 @@
 import type { ChatMessage } from '@/context/TerminalChatContext';
 import { getSelectedRepoContext } from '@/lib/repoContext';
-import { messagesForStorage, safeStorageSet } from '@/lib/storageSafe';
+import { lightCopy, messagesForStorage, safeStorageSet } from '@/lib/storageSafe';
 import { allArchiveEntries, deleteArchiveEntry, putArchiveEntries } from '@/lib/chatArchiveStore';
 
 const KEY = 'xroga_chat_archive';
@@ -41,7 +41,7 @@ function save(entries: ChatArchiveEntry[]) {
   if (typeof window === 'undefined') return;
   const slim = entries.slice(0, 200).map((e) => ({
     ...e,
-    messages: messagesForStorage(e.messages),
+    messages: lightCopy(messagesForStorage(e.messages)),
   }));
   // The browser keeps about 5 MB for everything Xroga saves here, so this copy never takes more than its share. The newest
   // chats are kept; when a write is still refused, the oldest local copies go first until it fits.

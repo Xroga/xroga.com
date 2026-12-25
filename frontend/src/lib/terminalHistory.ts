@@ -4,7 +4,7 @@ import { getSelectedRepoContext } from '@/lib/repoContext';
 import { projectContextKey } from '@/lib/projectContext';
 import { getActiveSidebarProject } from '@/lib/sidebarProjectTask';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
-import { messagesForStorage, safeStorageSet } from '@/lib/storageSafe';
+import { lightCopy, messagesForStorage, safeStorageSet } from '@/lib/storageSafe';
 import { saveTerminalSessionToIndexedDB, deleteTerminalSessionFromIndexedDB } from '@/lib/terminalSessionStorage';
 import { isLegacyFabricatedLiveText } from '@/lib/landingOutcome';
 import { stableConversationTitle } from './conversationTitle';
@@ -171,7 +171,7 @@ export function saveTerminalHistory(entries: TerminalHistoryEntry[]): void {
   const waiting: TerminalHistoryEntry[] = [];
   const rows = entries.slice(0, 100).map((entry) => {
     const full = { ...entry, messages: messagesForStorage(entry.messages) };
-    const text = JSON.stringify(full);
+    const text = JSON.stringify({ ...full, messages: lightCopy(full.messages) });
     if (!full.messages.length) return text;
     if ((room -= text.length) >= 0) return text;
     if (whole.has(entry.id)) return JSON.stringify({ ...full, messages: [] });
@@ -197,7 +197,7 @@ async function moveOut(entries: TerminalHistoryEntry[]): Promise<void> {
 /** Whether saving this chat would change nothing. A save that changes nothing still woke every other open tab. */
 function unchanged(before: TerminalHistoryEntry | undefined, after: TerminalHistoryEntry): boolean {
   if (!before) return false;
-  const text = (entry: TerminalHistoryEntry) => JSON.stringify({ ...entry, updatedAt: '', messages: messagesForStorage(entry.messages) }, (_, value: unknown) =>
+  const text = (entry: TerminalHistoryEntry) => JSON.stringify({ ...entry, updatedAt: '', messages: lightCopy(messagesForStorage(entry.messages)) }, (_, value: unknown) =>
     value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value);
   return text(before) === text(after);
 }

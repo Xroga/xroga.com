@@ -62,7 +62,7 @@ Xroga makes real files on the person's device from the attached videos (V1), sou
 \`\`\`
 The finished, checked file appears under your sentence with a download button, so never say it is done, give no link and offer no commands or other programs. One edit object per file, up to 6. Use only what was asked for:
 ${MEDIA_EDIT_FIELDS}
-Regions are fractions of the frame, read from a picture you have seen; look closer first when unsure. If times or the subject are not stated, choose them from the evidence and say what you chose. Creating new footage, changing what someone says, or imitating a voice cannot be done here; say so plainly.`;
+Regions are fractions of the frame, read from a picture you have seen; look closer first when unsure. If times or the subject are not stated, choose them from the evidence and say what you chose. Changing what someone says or imitating a voice cannot be done here; say so plainly.`;
 
 /** True when the user's message carries the Workspace's own video index. */
 export function hasVideoIndex(attachments: ReadonlyArray<{ name?: unknown }> | undefined): boolean {
