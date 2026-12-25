@@ -1,6 +1,7 @@
 # Xroga scene check: measures a 3D scene or model in one Blender start, and changes nothing.
 #   blender -b scene.blend --python scenecheck.py -- [--only Chair,Leg] [--tol 0.001] [--frames 24] [--json out.json]
 #   blender -b --factory-startup --python scenecheck.py -- model.glb      (glb gltf obj stl fbx ply usd usda usdc usdz)
+#   blender -b scene.blend --python scenecheck.py -- --against model.glb     what the exported file lost of the scene: parts, faces, size, bones, motion
 # Inside a script that builds the scene, after the last object is made:
 #   import runpy; runpy.run_path(r'...\scenecheck.py')['check'](only=None)     gives a dict; ['open'] counts what is to be put right
 # Every line that starts with CHECK is a measurement. What was not measured is said, never passed over.
@@ -13,7 +14,7 @@ SHAPES = {'MESH', 'CURVE', 'SURFACE', 'FONT', 'META'}
 MOST_POLYGONS = 1500000
 # What is almost always a fault. The other lines are facts to read. A lamp may hang free on purpose: that is for the answer to say.
 OPEN = tuple('CHECK ' + kind for kind in ('LEANS', 'LOOSE', 'SHORT', 'surface', 'picture file not found', 'no camera', 'no light', 'jump', 'below the ground',
-                                          'comes apart', 'foot slides', 'bone changes', 'nothing moves', 'has keys', 'no visible shape'))
+                                          'comes apart', 'foot slides', 'bone changes', 'nothing moves', 'has keys', 'no visible shape', 'lost in the file'))
 
 
 class Part:
@@ -657,7 +658,7 @@ def check(only=None, tol=None, frames=24, out=None, name=None):
     return facts
 
 
-def load(path):
+def load(path, apart=True):
     kind = path.rsplit('.', 1)[-1].lower()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = 'METRIC'
@@ -673,11 +674,66 @@ def load(path):
 
     # Some files (STL most of all) hold everything as one mesh: its separate pieces are what can hang free.
     meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
-    if len(meshes) == 1 and len(meshes[0].data.polygons) <= MOST_POLYGONS:
+    if apart and len(meshes) == 1 and len(meshes[0].data.polygons) <= MOST_POLYGONS:
         bpy.ops.object.select_all(action='DESELECT')
         meshes[0].select_set(True)
         bpy.context.view_layer.objects.active = meshes[0]
         bpy.ops.mesh.separate(type='LOOSE')
+
+
+def outline():
+    """What an exported file has to hold of the open scene."""
+    bpy.context.view_layer.update()
+    parts, skipped = gather()
+    rate = bpy.context.scene.render.fps / bpy.context.scene.render.fps_base
+    shown = [o for o in bpy.context.scene.objects if o.type == 'MESH' and not o.hide_render]
+    return dict(faces={n: sum(len(f) - 2 for f in p.polys) for n, p in parts.items()}, skipped=skipped,
+                size=[max(p.hi[i] for p in parts.values()) - min(p.lo[i] for p in parts.values()) for i in range(3)] if parts else [0, 0, 0],
+                empty=[o.name for o in shown if o.name not in parts and o.name not in skipped and not o.data.polygons and not o.modifiers],
+                bones=sum(len(o.data.bones) for o in bpy.context.scene.objects if o.type == 'ARMATURE'),
+                shapes=sum(len(o.data.shape_keys.key_blocks) - 1 for o in shown if o.data.shape_keys),
+                seconds=max((a.frame_range[1] - a.frame_range[0] for a in bpy.data.actions), default=0) / rate)
+
+
+def against(path):
+    """Opens an exported file after the scene it came from and says what is no longer the same. The open scene is closed."""
+    lines, before = [], outline()
+
+    def say(text):
+        lines.append(text)
+        print(text, flush=True)
+    load(path, apart=False)
+    after, kind = outline(), path.rsplit('.', 1)[-1].lower()
+    if before['skipped'] or after['skipped']:
+        say(f"CHECK too many faces to compare all of it: {names(before['skipped'] or after['skipped'])}")
+    for name in before['empty']:
+        say(f'CHECK lost in the file: {name} has no faces, so no program shows it')
+    # These kinds hold one nameless surface.
+    if kind in ('stl', 'ply'):
+        was, now = sum(before['faces'].values()), sum(after['faces'].values())
+        if was != now:
+            say(f'CHECK lost in the file: {now} of {was} triangles')
+    else:
+        plain = lambda n: re.sub(r'[^0-9a-z]', '', n.lower())
+        there = {plain(n): f for n, f in after['faces'].items()}
+        for n, f in before['faces'].items():
+            if plain(n) not in there:
+                say(f'CHECK lost in the file: {n} is not in it')
+            elif there[plain(n)] != f:
+                say(f'CHECK lost in the file: {n} has {there[plain(n)]} triangles there and {f} in the scene' + (' (a modifier was not applied: export_apply=True)' if there[plain(n)] < f and kind in ('glb', 'gltf') else ''))
+    big = max(before['size']) or 1
+    if any(abs(a - b) > max(big * .002, 1e-5) for a, b in zip(before['size'], after['size'])):
+        say('CHECK lost in the file: the size is ' + ' x '.join(f'{v:.4f}' for v in after['size']) + ' there and ' + ' x '.join(f'{v:.4f}' for v in before['size']) + ' in the scene')
+    if kind in ('glb', 'gltf', 'fbx', 'usd', 'usda', 'usdc', 'usdz'):
+        if after['bones'] < before['bones']:
+            say(f"CHECK lost in the file: {before['bones'] - after['bones']} of {before['bones']} bones")
+        if after['shapes'] < before['shapes']:
+            say(f"CHECK lost in the file: {before['shapes'] - after['shapes']} of {before['shapes']} shape keys")
+        if abs(after['seconds'] - before['seconds']) > .05:
+            say(f"CHECK lost in the file: the motion lasts {after['seconds']:.2f} s there and {before['seconds']:.2f} s in the scene")
+    count = len([line for line in lines if line.startswith(OPEN)])
+    say(f"CHECK RESULT {os.path.basename(path)} against the scene: " + (f'{count} open' if count else f"the same {len(before['faces'])} parts, size and motion"))
+    return dict(open=count, lines=lines)
 
 
 if __name__ == '__main__':
@@ -686,6 +742,8 @@ if __name__ == '__main__':
     def option(name, default=None):
         return args[args.index(name) + 1] if name in args else default
     model = args[0] if args and not args[0].startswith('--') else None
+    if option('--against'):
+        sys.exit(1 if against(option('--against'))['open'] else 0)
     if model:
         load(model)
     which = option('--only')
