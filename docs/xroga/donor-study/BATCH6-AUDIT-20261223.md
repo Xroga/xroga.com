@@ -57,7 +57,7 @@ picks when the product needs it. **Nothing is "verified live"**: no signed-in se
 | 115 | langfuse `6e96cfb3` MIT outside `ee/` | Built: prompt versions with labels, stable sampling, agreement between judges, alarms that ring once, a record of each answer step inside step. Recording for Xroga itself was already met | connected |  |
 | 116 | posthog `91bf421c` MIT outside `ee/` | Built: stable split, exposure, sample ratio, relative effect with range, sample size, results safe to look at daily, comings and goings, ways through a product, error grouping, survey scores. Leases for Xroga’s workers were already met | connected | People’s screens are not recorded |
 | 117 | helicone `e50da43d` Apache-2.0 | Built: spending limits that reserve and settle, answer cache separate per person, next provider with rest after failures. Unknown price is not zero: already met | connected | `ai/black-hole/gateway.ts:235` returns 0 for an unknown price, in code nothing imports; not changed |
-| 118 | semgrep `1ddf6763` LGPL-2.1 | Not called. Built: slow search patterns; also `backend/src/ai/weakSpots.ts` follows a value from a request or address to where it acts, for JavaScript, TypeScript, Python, PHP, Go, Java, Kotlin, C# and Ruby, also through functions of other files; and settings files | connected | Rust, C, C++, Swift and others are not followed; far fewer rules than semgrep’s own collection |
+| 118 | semgrep `1ddf6763` LGPL-2.1 | Not called. Built: slow search patterns; also `backend/src/ai/weakSpots.ts` follows a value from a request or address to where it acts, for JavaScript, TypeScript, Python, PHP, Go, Java, Kotlin, C#, Ruby and Rust, also through functions of other files; `backend/src/ai/weakSpotsNative.ts` has rules for C, C++, Solidity and shell scripts; and settings files | connected | Swift, Scala, Dart, Lua and others are not followed; far fewer rules than semgrep’s own collection |
 | 119 | trivy `9d934e0d` Apache-2.0 | Built: known problems of direct packages in ten languages and of those behind them, invented packages, licence notes, open settings in Docker, compose, Kubernetes, Terraform and workflows | connected | Container images are not opened |
 | 120 | trufflehog `569617c8` AGPL | Never copied (AGPL). Built from the providers’ public formats, also when disguised (base64, joined pieces) | connected | A found key is not tried at its provider |
 | 121 | presidio `3efad132` MIT | Built: about 40 kinds proven by check digits, form or column name, also inside notes; names and streets in notes are told | connected | Names and streets in notes are found by the words around them, so many are missed; they are told and not covered |
@@ -71,7 +71,7 @@ picks when the product needs it. **Nothing is "verified live"**: no signed-in se
 | Stage and motion libraries | `browserBuilder/{helpers3d,helpersMotion,helpers}.ts` | `helpers3d.test.ts`, `helpersMotion.test.ts` |
 | Experiments, AI features | `browserBuilder/{helpersProduct,helpersAi}.ts` | `helpersProduct.test.ts`, `helpersAi.test.ts` |
 | FBX and Collada | `model3d/{fbx,dae,table,convert,aside}.ts` | `model3d/exchange.test.ts` |
-| Weak spots | `backend/src/ai/{weakSpots,weakSpotsServer,weakSpotsText}.ts` | `weakSpots.test.ts`, `weakSpotsServer.test.ts` |
+| Weak spots | `backend/src/ai/{weakSpots,weakSpotsServer,weakSpotsNative,weakSpotsText}.ts` | `weakSpots.test.ts`, `weakSpotsServer.test.ts`, `weakSpotsNative.test.ts` |
 | The same checks in server builds | `backend/src/ai/buildInspection.ts`, `ai/pipeline.ts`, `existingSource/change/{service,canonicalJob}.ts`, `routes/existingSource.ts`, `synthesis/{universalExecution,productionAdapters}.ts` | `buildInspection.test.ts`, `change.test.ts`, `universalExecution.test.ts` |
 | Keys | `backend/src/security/secretRules.ts`, `ai/{builderKeys,securityScan}.ts`, `security/egress/dataClassification.ts`, `routes/browserBuilder.ts`, `browserBuilder/guards.ts` | `secretRules.test.ts`, `builderKeys.test.ts`, `guards.test.ts` |
 | Packages | `backend/src/ai/{packagesAdded,packageVersions,packageAdvisories,packageGraph}.ts`, `routes/browserBuilder.ts`, `browserBuilder/{packages,runner}.ts` | `packageAdvisories.test.ts`, `packageVersions.test.ts`, `packages.test.ts` |
@@ -215,13 +215,13 @@ three.js 6,065) and every area named in it was given an outcome. The code of an 
 
 | Area | Outcome |
 |---|---|
-| Following a value from its source to where it acts, also across files | Built earlier for nine languages |
+| Following a value from its source to where it acts, also across files | Built for ten languages, Rust among them |
 | Constant values, helpers that clean, conditions | Built in part: a check anywhere in the file counts as safe, so some real faults are missed on purpose |
 | Search patterns that can hang a server | Built now, for JavaScript, TypeScript, Python, PHP |
 | Secrets by how random they look | Built earlier with trufflehog |
 | Package reachability, lock files | Packages checked; whether the faulty function is really called: worth building |
 | Automatic fixes | One repair by the model, checked again |
-| Rule language, editor service, 25 more languages (C, C++, Rust, Swift, Scala, Solidity, Bash, Dart, Lua ...) | Not built. Worth building next: Rust, C, Solidity |
+| Rule language, editor service, 25 more languages (C, C++, Rust, Swift, Scala, Solidity, Bash, Dart, Lua ...) | Rust, C, C++, Solidity and shell scripts built. The others, the rule language and the editor service: not built |
 
 ## The other fifteen repositories, item by item
 
@@ -298,14 +298,21 @@ pictures; marking queues for AI answers; UV unwrapping; bend and lattice in the 
   from before the change made every film too, also with the untidied model of 187,000 triangles.
 - **Memory was still far too high for a weak device and is cut.** Large pictures and films are now drawn in pieces no larger than Full HD, and a picture is written strip by strip.
   Highest graphics memory (Intel Iris Xe, before and after): 8K picture 2,258 and 205 MB, ordinary picture 370 and 194 MB, 4K film 1,453 and 1,112 MB, HD film 856 and 709 MB.
+  Since then the pieces of a 4K film are read back one by one: 443 to 450 MB of graphics memory. The page needs another 520 to 748 MB, mostly the browser's own video encoder, so a 2 GB phone may still fail; HD stays the default.
   An 8K picture takes longer for it, 3.5 s in place of 1.3 s. A 4K film still needs about 1.7 GB with the page itself, most of it for the browser's film writer: HD stays the default.
   Compared point by point, the ordinary picture is the same (0.001 % of the values differ by more than a tenth of the scale).
 - **A card out of sight, or removed, gives its graphics memory back** and draws the same picture when it is looked at again (six times in a row).
 - **Proof under the limits of the crash** (real chip, low-memory mode, 256 MB for scripts, processor halved, no outside time limit): five runs of five showed the card and saved an 8K picture and a 4K film;
   four films in a row by software drawing alone also passed.
+- **In the built website**, served with its production rules and under the same weak limits: the guest page showed the car inside a chat answer, and Picture and Video each saved a file in both the
+  ordinary and the largest size; the 4K film plays (3840 × 2160, 2 s). Only the text of the answer was a stand-in; no live model wrote it.
 - **A film continues after an interruption.** Finished two-second pieces stay on the device for three days. Two faults were found by trying and mended: the browser
   says a piece is stored before it is on the disk, and a slow device keeps more triangles of the same shape, which gave the film another name.
 - **Same shape everywhere.** After five seconds only the removal of needless flat triangles stops, never the shape itself.
+- **Weak places in C, C++, Rust, Solidity and shell scripts.** On eight careful public projects (OpenZeppelin, Uniswap v2 core, hiredis, jq, cJSON, axum, an axum example, nvm; 1,056 files) nothing is said,
+  after five false alarms in axum's own tests and two in OpenZeppelin were mended. On five groups of the public set of deliberately weak contracts (SmartBugs curated) 98 of 124 files are found: called again before the books are written 27 of 31,
+  answer of a call not looked at 44 of 52, numbers running over 13 of 15, guessed chance 6 of 8, open rights 8 of 18. The rules were tuned on this same set, so expect less on others. C, Rust and shell have no such count.
+  A hostile 120 KB contract first held the check for 30 s; the slow rule now reads each statement once, and a test guards it. Rules for packages of Swift, Julia, R and C++ and package notes in chat answers were not started.
 - **Languages.** Requests for a 3D object were recognised in 14 languages; Turkish "3B" was missed and is added. What a live model then answers was not tried.
 - **Project files.** Models go to Blender, Unity, Unreal and Godot as GLB or OBJ. A finished .blend file or a Unity project is not written.
 - **What a browser game cannot be:** the parts allow large, good-looking 3D games, but not the size of a studio's AAA title, whose art, voices and

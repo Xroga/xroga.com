@@ -5,6 +5,7 @@
  * unless it is sure: a value that is checked anywhere in the file is left alone.
  */
 import { languageOf, serverHelpers, serverWeakSpots, takesIn, type ServerHelper } from './weakSpotsServer.js';
+import { nativeFile, nativeWeakSpots } from './weakSpotsNative.js';
 import { argument, lineAt, literal, parts } from './weakSpotsText.js';
 
 export interface WeakSpot { line: number; key: string; text: string }
@@ -286,6 +287,7 @@ export function slowPatterns(body: string): WeakSpot[] {
 export function weakSpots(name: string, body: string, helpers: readonly Helper[] = [], server: readonly ServerHelper[] = []): WeakSpot[] {
   if (body.length > 400_000) return [];
   if (languageOf(name)) return serverWeakSpots(name, body, server);
+  if (nativeFile(name)) return nativeWeakSpots(name, body);
   if (/(?:^|\/)(?:[\w.-]+\.)?Dockerfile(?:\.[\w-]+)?$/i.test(name)) return dockerfile(body);
   if (/(?:^|\/)\.github\/workflows\/[^/]+\.ya?ml$/i.test(name)) return workflow(body);
   if (/\.ya?ml$/i.test(name)) return PLACES.flatMap(([re, key, text]) => { const at = body.search(re); return at < 0 ? [] : [{ line: lineAt(body, at + (/^\s*/.exec(body.slice(at))?.[0].length ?? 0)), key, text }]; });

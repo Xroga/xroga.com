@@ -9,7 +9,7 @@
   ],
   "state": "IN_PROGRESS",
   "risk": "high",
-  "scope": "Workspace Batch 6 (sources 102-121): read (GLB, STL, OBJ, PLY, 3MF, FBX, Collada), unpack, measure, lighten and check attached 3D models and carry them into apps; 3D, motion, experiment and AI-feature libraries for generated apps; one server list of secret keys, also disguised ones; hiding keys from the model during a build; known problems, licences and nested packages; weak spots in generated code in nine languages and in settings; the same checks with one safe repair in server builds; personal data covered in tables that ship in apps; and deeper builder guidance; closed 3D objects, films and test results made inside a chat answer by the same engine Builder apps and a command line tool use; game parts for generated apps (bodies, controls, sound, saving, levels, playing together, landscape, weather); guided tours and tap maps; slow search patterns in server code; films up to 4K written in kept pieces.",
+  "scope": "Workspace Batch 6 (sources 102-121): read (GLB, STL, OBJ, PLY, 3MF, FBX, Collada), unpack, measure, lighten and check attached 3D models and carry them into apps; 3D, motion, experiment and AI-feature libraries for generated apps; one server list of secret keys, also disguised ones; hiding keys from the model during a build; known problems, licences and nested packages; weak spots in generated code in fourteen languages and in settings; the same checks with one safe repair in server builds; personal data covered in tables that ship in apps; and deeper builder guidance; closed 3D objects, films and test results made inside a chat answer by the same engine Builder apps and a command line tool use; game parts for generated apps (bodies, controls, sound, saving, levels, playing together, landscape, weather); guided tours and tap maps; slow search patterns in server code; films up to 4K written in kept pieces.",
   "changedFiles": [
     "backend/src/ai/answerSkills.test.ts",
     "backend/src/ai/buildInspection.test.ts",
@@ -36,6 +36,8 @@
     "backend/src/ai/universal/productTruth.ts",
     "backend/src/ai/universal/semanticRequestPlanner.ts",
     "backend/src/ai/weakSpots.ts",
+    "backend/src/ai/weakSpotsNative.test.ts",
+    "backend/src/ai/weakSpotsNative.ts",
     "backend/src/ai/weakSpotsPattern.test.ts",
     "backend/src/ai/weakSpotsServer.test.ts",
     "backend/src/ai/weakSpotsServer.ts",
@@ -259,6 +261,12 @@
       "reference": "frontend/src/lib/game/physics.test.ts"
     },
     {
+      "command": "tsx --test src/ai/weakSpotsNative.test.ts",
+      "scope": "Weak places in C, C++, Solidity, shell scripts and Rust are told; careful code is left alone; a very long hostile file does not hold up the check.",
+      "negative": true,
+      "reference": "backend/src/ai/weakSpotsNative.test.ts"
+    },
+    {
       "command": "tsx --test src/ai/weakSpotsPattern.test.ts",
       "scope": "Patterns that can hang a server are told; ordinary ones and files that take no input are left alone.",
       "negative": true,
@@ -283,7 +291,7 @@
     "Not tried in a signed-in browser or with a live model.",
     "The Blender script was handed over and not run in Blender.",
     "Smoothness of 3D and motion on a real screen was not measured.",
-    "FBX, Blend, USD, STEP and the newer Meshopt v1 data are not read.",
+    "Blend, USD, STEP and the newer Meshopt v1 data are not read.",
     "Weak spots are followed two steps deep, for JavaScript, TypeScript, Python and PHP only.",
     "Names and postal addresses in free text are not found; personal data detection misses some.",
     "The outgoing data classification changed and needs an independent security review."
