@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { githubTool } from './github';
 
-const disk: Record<string, string> = { 'index.html': 'x'.repeat(130_000), 'src/main.js': 'const a = 1;', 'src/logo.png': 'PNG', '.env': 'A=1', 'node_modules/three/x.js': 'no', 'src/config.js': 'API_KEY = [hidden]', 'odd.dat': 'a\u0000b' };
+const disk: Record<string, string> = { 'index.html': 'x'.repeat(130_000), 'src/main.js': 'const a = 1;', 'src/logo.png': 'PNG', '.env': 'A=1', 'secrets.json': '{}', '.netrc': 'x', 'node_modules/three/x.js': 'no', 'src/config.js': 'API_KEY = [hidden]', 'odd.dat': 'a\u0000b' };
 function computer(root: string, slash: string) {
   const asked: string[] = [];
   const call = async (tool: string, args: Record<string, unknown>) => {
@@ -24,9 +24,9 @@ test('a folder is handed over whole, without packages, keys and binaries, and wh
     assert.deepEqual((sent.files as { path: string; content: string }[]).map(f => [f.path, f.content.length]).sort(), [['index.html', 130_000], ['src/main.js', 12]]);
     const result = answer.result as { done: boolean; leftOut: string[] };
     assert.equal(result.done, false);
-    assert.equal(result.leftOut.length, 4);
+    assert.equal(result.leftOut.length, 6);
     assert.match(card, /^\[Review and push 2 files to a\/My-Game\]\(\/dashboard\/actions\/confirm\/1\)$/);
-    assert.ok(!asked.some(a => /node_modules|\.env|png/.test(a)), 'keys, packages and pictures are not even read');
+    assert.ok(!asked.some(a => /node_modules|\.env|png|secrets|netrc/.test(a)), 'keys, packages and pictures are not even read');
   }
 });
 

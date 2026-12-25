@@ -16,8 +16,9 @@ export interface GithubDeps {
 /** The helper names whole paths; a folder opened in the browser names what is in it. */
 interface Entry { path?: string; folder?: boolean; bytes?: number | null; name?: string; type?: string; size?: number }
 
-const SKIP = /^(?:node_modules|\.git|\.hg|\.svn|__pycache__|\.venv|venv|\.next|\.nuxt|\.godot|\.cache|\.parcel-cache|\.turbo|target|shots|Library|Temp|Obj|\.DS_Store|Thumbs\.db|desktop\.ini)$/;
-const KEYS = /^(?:\.env(?!\.example$).*|.*\.(?:pem|key|p12|pfx|keystore|jks)|id_(?:rsa|ed25519|ecdsa).*|\.npmrc|credentials\.json)$/i;
+const SKIP = /^(?:node_modules|\.git|\.ssh|\.aws|\.hg|\.svn|__pycache__|\.venv|venv|\.next|\.nuxt|\.godot|\.cache|\.parcel-cache|\.turbo|target|shots|Library|Temp|Obj|\.DS_Store|Thumbs\.db|desktop\.ini)$/;
+/** The names the publishing refuses, so that one of them never stops the rest. */
+const KEYS = /^(?:\.env(?!\.(?:example|sample|template)$).*|.*\.(?:pem|key|p12|pfx|keystore|jks)|id_(?:rsa|dsa|ed25519|ecdsa).*|\.npmrc|\.pypirc|\.netrc|(?:(?:application_default_)?credentials|secrets)(?:\.(?:json|ya?ml|toml|ini))?)$/i;
 const BINARY = /\.(?:png|jpe?g|gif|webp|avif|ico|bmp|tiff?|psd|mp[34]|m4a|wav|ogg|flac|mov|mkv|avi|webm|zip|7z|rar|gz|exe|dll|so|dylib|bin|glb|fbx|blend\d?|hdr|exr|stl|woff2?|ttf|otf|pdf|docx?|xlsx?|pptx?|sqlite|db|wasm|pck|pyc)$/i;
 /** The private file store takes 20 MB; this leaves room for the way it is written down. */
 const MOST = 16_000_000;
