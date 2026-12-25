@@ -457,11 +457,13 @@ export class Controller {
     const state = this.#tabs.get(tabId);
     // Removed first: an attach still in progress sees its state gone and closes what it attached.
     this.#tabs.delete(tabId);
-    if (state?.attachment) {
-      await removeBlobHook(state.attachment.cdp);
-      await removePaintHook(state.attachment.cdp);
-      await removeWebMcpHook(state.attachment.cdp);
-      await state.attachment.close().catch(() => undefined);
+    // Held here: a tab that closes while its hooks are being removed clears `state.attachment`, and the release must still finish (it threw, and ended the whole run,
+    // 2026-12-26).
+    const attachment = state?.attachment;
+    if (attachment) {
+      // Together: on a tab that no longer answers each runs into its own time limit, and one after the other that was up to 12 s.
+      await Promise.all([removeBlobHook(attachment.cdp), removePaintHook(attachment.cdp), removeWebMcpHook(attachment.cdp)]);
+      await attachment.close().catch(() => undefined);
     }
     this.registry.tabDetached(tabId);
   }
@@ -765,7 +767,7 @@ export class Session {
       if (spec.capability !== 'core' && !this.capabilities.has(spec.capability)) {
         throw new LayerError('CAPABILITY_DISABLED', `Tool ${tool} needs the capability "${spec.capability}"`);
       }
-      const parsed = spec.args.safeParse(tool === 'canvas' ? repairCanvasArgs(rawArgs) : (rawArgs ?? {}));
+      const parsed = spec.args.safeParse(tool === 'canvas' ? repairCanvasArgs(rawArgs) : repairExpect(rawArgs ?? {}));
       if (!parsed.success) {
         const issues = parsed.error.issues
           .map(i => {
@@ -909,6 +911,18 @@ export function allowedKeysAt(schema: unknown, path: ReadonlyArray<PropertyKey>)
   } catch {
     return [];
   }
+}
+
+/** An expected result written the way a batch step writes a condition ({for:"text", value:"Saved"}) says the same as {text:"Saved"}: it is read, not refused. */
+export function repairExpect(raw: unknown): unknown {
+  const expect = (raw as { expect?: Record<string, unknown> } | null)?.expect;
+  if (!expect || typeof expect !== 'object' || typeof expect.for !== 'string') return raw;
+  const { for: kind, value, role, name, ...rest } = expect;
+  const named = { ...(role !== undefined ? { role } : {}), ...(name !== undefined ? { name } : {}) };
+  const said: Record<string, unknown> | undefined =
+    kind === 'text' ? { text: value } : kind === 'text_gone' ? { textGone: value } : kind === 'url' ? { url: value }
+    : kind === 'visible' ? { exists: named } : kind === 'hidden' ? { count: { ...named, equals: 0 } } : undefined;
+  return said ? { ...(raw as object), expect: { ...rest, ...said } } : raw;
 }
 
 /** A pointer place given in pixels where fractions were expected (a value above 1), or as bare x, y or from, is the same intent in the wrong field: it is moved to px and toPx here instead of costing a model turn. */

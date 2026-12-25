@@ -42,8 +42,10 @@ async function setFixtureWindow(contextWindow: number): Promise<void> {
   await sleep(300);
 }
 
+/** The run's own requests; the short questions the loop asks beside them carry no tools. */
 async function requests(): Promise<Recorded[]> {
-  return (await (await fetch(`${LLM}/requests`)).json()) as Recorded[];
+  const all = (await (await fetch(`${LLM}/requests`)).json()) as (Recorded & { tools?: unknown[] })[];
+  return all.some(r => r.tools?.length) ? all.filter(r => r.tools?.length) : all;
 }
 
 async function reset(): Promise<void> {
@@ -120,8 +122,8 @@ defineCheck({
     {
       const p = await openPanel('optional');
       try {
-        await scriptReplies([{ toolCalls: [{ name: 'read', input: {} }] }, { text: 'Finished at Low.' }]);
-        await panel(p.id, 'type-send', { text: 'Read the page' });
+        await scriptReplies([{ toolCalls: [{ name: 'read', input: {} }] }, { text: 'Finished at Low.', run: true }]);
+        await panel(p.id, 'type-send', { text: 'Read the page', run: true });
         await waitForText(p.id, 'Finished at Low.');
         await p.status();
         const sent = await requests();
@@ -155,8 +157,8 @@ defineCheck({
         const settings = (await chrome.storage.local.get('nb.settings'))['nb.settings'] ?? {};
         await chrome.storage.local.set({ 'nb.settings': { ...settings, reasoning: 'high' } });
         await sleep(300);
-        await scriptReplies([{ text: 'Held the draft.' }]);
-        await panel(p.id, 'type-send', { text: 'Which effort?' });
+        await scriptReplies([{ text: 'Held the draft.', run: true }]);
+        await panel(p.id, 'type-send', { text: 'Which effort?', run: true });
         await waitForText(p.id, 'Held the draft.');
         await p.status();
         report.draftHeld = (await requests())[0]?.reasoning_effort === 'low';
@@ -169,8 +171,8 @@ defineCheck({
     {
       const p = await openPanel();
       try {
-        await scriptReplies([{ text: 'Finished at None.' }]);
-        await panel(p.id, 'type-send', { text: 'Say hello' });
+        await scriptReplies([{ text: 'Finished at None.', run: true }]);
+        await panel(p.id, 'type-send', { text: 'Say hello', run: true });
         await waitForText(p.id, 'Finished at None.');
         await p.status();
         const sent = await requests();
@@ -186,9 +188,9 @@ defineCheck({
       try {
         await fetch(`${LLM}/script`, {
           method: 'POST',
-          body: JSON.stringify({ replies: [{ text: 'Finished without it.' }], rejectReasoning: true }),
+          body: JSON.stringify({ replies: [{ text: 'Finished without it.', run: true }], rejectReasoning: true }),
         });
-        await panel(p.id, 'type-send', { text: 'First run' });
+        await panel(p.id, 'type-send', { text: 'First run', run: true });
         await waitForText(p.id, 'Finished without it.');
         await p.status();
         const first = await requests();
@@ -205,8 +207,8 @@ defineCheck({
         const tested = providers[0].models[0].tested;
         report.nothingStored = tested?.reasons === true && tested.acceptsNone === true;
         await reset();
-        await scriptReplies([{ text: 'Second run.' }]);
-        await panel(p.id, 'type-send', { text: 'Second run' });
+        await scriptReplies([{ text: 'Second run.', run: true }]);
+        await panel(p.id, 'type-send', { text: 'Second run', run: true });
         await waitForText(p.id, 'Second run.');
         await p.status();
         report.sentAgainNextRun = (await requests())[0]?.reasoning_effort === 'low';
@@ -221,9 +223,9 @@ defineCheck({
       const p = await openPanel();
       try {
         const script = (text: string) =>
-          fetch(`${LLM}/script`, { method: 'POST', body: JSON.stringify({ replies: [{ text }], maxTokens: 2048 }) });
+          fetch(`${LLM}/script`, { method: 'POST', body: JSON.stringify({ replies: [{ text, run: true }], maxTokens: 2048 }) });
         await script('Took less.');
-        await panel(p.id, 'type-send', { text: 'First run' });
+        await panel(p.id, 'type-send', { text: 'First run', run: true });
         await waitForText(p.id, 'Took less.');
         await p.status();
         report.outputHalved = JSON.stringify((await requests()).map(r => r.max_tokens)) === '[8192,4096,2048]';
@@ -234,7 +236,7 @@ defineCheck({
         report.outputKept = providers[0].models[0].tested?.maxOutput === 2048;
         await reset();
         await script('Second run.');
-        await panel(p.id, 'type-send', { text: 'Second run' });
+        await panel(p.id, 'type-send', { text: 'Second run', run: true });
         await waitForText(p.id, 'Second run.');
         await p.status();
         report.outputNextRun = JSON.stringify((await requests()).map(r => r.max_tokens)) === '[2048]';
@@ -251,8 +253,8 @@ defineCheck({
       const p = await openPanel();
       try {
         await setFixtureWindow(65_536);
-        await scriptReplies([{ text: 'Measured.' }]);
-        await panel(p.id, 'type-send', { text: 'First run' });
+        await scriptReplies([{ text: 'Measured.', run: true }]);
+        await panel(p.id, 'type-send', { text: 'First run', run: true });
         await waitForText(p.id, 'Measured.');
         await p.status();
         const [first] = await requests();
@@ -266,7 +268,7 @@ defineCheck({
             body: JSON.stringify({ replies: [{ text }], contextLimit: limit }),
           });
         await script('Fitted the window.');
-        await panel(p.id, 'type-send', { text: 'Second run' });
+        await panel(p.id, 'type-send', { text: 'Second run', run: true });
         await waitForText(p.id, 'Fitted the window.');
         await p.status();
         const sent = (await requests()).map(r => r.max_tokens);
@@ -276,7 +278,7 @@ defineCheck({
         report.sizeKept = model.tested?.contextWindow === limit && model.overrides?.contextWindow === undefined;
         await reset();
         await script('Not refused.');
-        await panel(p.id, 'type-send', { text: 'Third run' });
+        await panel(p.id, 'type-send', { text: 'Third run', run: true });
         await waitForText(p.id, 'Not refused.');
         await p.status();
         report.sizeNextRun = (await requests()).length === 1;
@@ -289,8 +291,8 @@ defineCheck({
     {
       const p = await openPanel('optional');
       try {
-        await scriptReplies([{ text: '', finish: 'length', reasoningTokens: 400 }]);
-        await panel(p.id, 'type-send', { text: 'Think hard' });
+        await scriptReplies([{ text: '', finish: 'length', reasoningTokens: 400, run: true }]);
+        await panel(p.id, 'type-send', { text: 'Think hard', run: true });
         await waitForText(p.id, "The model's reply was cut before it said anything");
         report.allReasoningStatus = await p.status();
       } finally {

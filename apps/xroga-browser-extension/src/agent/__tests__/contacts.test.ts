@@ -81,3 +81,30 @@ describe('emailKind', () => {
     expect(emailKind('sales@mail.ivory.co.uk', 'ivory.co.uk')).toBe('business mailbox, on its own domain');
   });
 });
+
+describe('one dead site in a batch', () => {
+  const good = (host: string) => ({ url: `https://${host}/`, html: `<title>${host}</title><p>${'We make things for people. '.repeat(20)}</p><a href="mailto:info@${host}">mail</a>` });
+  it('does not hold the others: it is asked under both names together and tried in a tab once', async () => {
+    const log: string[] = [];
+    const base = layer(log);
+    const dead = { ...base, call: async (tool: string, args: Record<string, unknown>) => (tool === 'read' ? { ok: true, text: 'site=chromewebdata>>> ERR_CONNECTION_TIMED_OUT' } : base.call(tool as never, args)) } as unknown as LayerPort;
+    const asked: string[] = [];
+    const started = Date.now();
+    const r = await findContacts({ sites: ['one.com', 'two.com', 'dead.com'] }, {
+      layer: dead, signal: new AbortController().signal, receivesMail: async () => true,
+      fetchHtml: async address => {
+        asked.push(address);
+        const host = new URL(address).hostname;
+        if (!host.endsWith('dead.com')) return good(host);
+        await new Promise(done => setTimeout(done, 4_000));
+        return null;
+      },
+    });
+    expect(r.text).toContain('info@one.com');
+    expect(r.text).toContain('info@two.com');
+    expect(r.text).toContain('could not be reached');
+    expect(asked.filter(a => a.includes('dead.com'))).toHaveLength(2);
+    expect(log.filter(a => a.includes('dead.com'))).toHaveLength(1);
+    expect(Date.now() - started).toBeLessThan(8_500);
+  }, 15_000);
+});

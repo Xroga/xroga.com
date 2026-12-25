@@ -50,7 +50,8 @@ const LABELS: Record<string, MessageKey> = {
   find_contacts: 'act.webSearch',
   find_businesses: 'act.webSearch',
   hunt_leads: 'act.webSearch',
-  run_code: 'act.webSearch',
+  run_code: 'act.program',
+  check: 'act.checked',
   find_hiring: 'act.webSearch',
   leads: 'act.table',
   job_alerts: 'act.table',
@@ -97,6 +98,8 @@ const LIVE_TOOL_LABELS = new Map<string, MessageKey>([
   ['find_businesses', 'activity.webSearch'],
   ['hunt_leads', 'activity.webSearch'],
   ['find_hiring', 'activity.webSearch'],
+  ['run_code', 'activity.program'],
+  ['check', 'activity.checking'],
   ['delegate', 'activity.delegate'],
   ['http_get', 'activity.httpGet'],
   ['find_skill', 'activity.skill'],
@@ -237,7 +240,7 @@ export function groupLabel(rows: ToolRow[]): string {
 export function familyOfTool(tool: string | undefined): 'research' | 'browser' | 'command' | 'verify' | 'write' | 'data' | 'connected' | 'other' {
   switch (tool) {
     case 'snapshot': case 'find': case 'read': case 'screenshot': case 'wait': case 'scroll': case 'hover': case 'http_get': case 'find_skill': case 'read_skill':
-    case 'read_file': case 'read_pdf': case 'site_scan': case 'knowledge': case 'site_map': case 'find_opportunities': case 'find_contacts': case 'find_businesses': case 'hunt_leads': case 'find_hiring':
+    case 'read_file': case 'read_pdf': case 'site_scan': case 'knowledge': case 'site_map': case 'site_location': case 'find_opportunities': case 'find_contacts': case 'find_businesses': case 'hunt_leads': case 'find_hiring':
       return 'research';
     case 'click': case 'set': case 'type': case 'press': case 'navigate': case 'tabs': case 'fill_form': case 'drag': case 'canvas': case 'upload': case 'handle_dialog': case 'menu_path':
       return 'browser';

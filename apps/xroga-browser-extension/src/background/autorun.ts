@@ -3,6 +3,7 @@
 // Chrome is started as a plain process by fixtures/autorun.mjs; nothing connects to it over CDP.
 import type { CheckReport } from './messages';
 import { runCheck } from './checks/registry';
+import { startHeartbeat } from '../extension/heartbeat';
 
 interface AutorunJob {
   checks: Array<{ name: string; args?: Record<string, unknown> }>;
@@ -20,6 +21,10 @@ export async function startAutorun(): Promise<void> {
     console.warn('[autorun] no job', error);
     return;
   }
+  // As the product does during a run (run-manager.ts): a check that waits on a slow model reply made no extension call for 30 s, Chrome put the worker to
+  // sleep, and the check ended without a report (2026-12-25, live runs on a loaded PC).
+  let running = true;
+  startHeartbeat(() => running, () => void chrome.runtime.getPlatformInfo?.(() => undefined));
   const reports: CheckReport[] = [];
   for (const { name, args } of job.checks) {
     console.info('[autorun] running', name);
@@ -27,6 +32,7 @@ export async function startAutorun(): Promise<void> {
     reports.push(report);
     await post(base, 'progress', report);
   }
+  running = false;
   await post(base, 'report', { reports });
 }
 

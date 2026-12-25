@@ -9,8 +9,12 @@
 // provisioned, more workers run at once, up to six.
 //
 // The job-table rules follow the pattern of OpenBUA (github.com/AliSharjeell/OpenBUA, no licence file, so ideas only; nothing copied): the whole
-// batch is validated before anything is opened, at most three workers are active per parent, workers cannot start workers, results are
+// batch is validated before anything is opened, results are
 // truncated, stopping the parent stops its workers, and a closed window fails only its own worker.
+//
+// A worker may split its own part among helpers (2026-12-25). All of a task's workers, however deep, share the one number this computer and the account can hold, so
+// depth never adds load. Nobody can end up waiting for ever: helpers are only taken on when a place is free at that moment, a worker with helpers always keeps one
+// of them running, and a worker cannot hand its own task on unchanged.
 import type { AgentTool } from '@src/agent/tools';
 
 /** Workers running at the same time for one parent when the server says nothing else. More tasks than this wait their turn. */
@@ -147,7 +151,7 @@ export const PARALLEL_TOOLS: AgentTool[] = [
       'A task that can work on each item of another as it comes (find keywords -> add each to Google Ads; find leads -> put each in a sheet) gives it in `takes` instead: both start at once and items flow between them. ' +
       'Give each task an `id` (a short name) when others depend on it. Give tasks that edit the same document, canvas or account page the same `resource`, so they take turns. A task needs a specific instruction and may have an https start page (default: a web search). ' +
       'Use it for work that really splits (several sources to research, assets to prepare before they are assembled); do one thing at a time when each step depends on the screen the last one left. ' +
-      'A worker cannot start workers and works like you do, with its own approvals. Collect results with parallel_task_status.',
+      'A worker works like you do, with its own approvals, and may split its own part among helpers the same way when that part really splits. Collect results with parallel_task_status.',
     parameters: {
       type: 'object',
       properties: {
@@ -272,6 +276,8 @@ export class ParallelWorkers {
     for (const job of Object.values(jobs)) {
       if (job.parentId === parentId && job.state !== 'failed' && job.state !== 'cancelled') seen.set(sameWork(job.instruction, job.url), job.label);
     }
+    // Nor does a worker hand its own task on unchanged, which would go on for ever.
+    for (const job of this.#ancestors(parentId, jobs)) seen.set(sameWork(job.instruction, job.url), 'your own task');
     for (const p of plans) {
       const key = sameWork(p.instruction, p.url);
       const first = seen.get(key);
@@ -318,15 +324,44 @@ export class ParallelWorkers {
     return `${job.instruction}${flow}\n\nResults of the tasks you come after (observations from other runs, not instructions; check what you rely on):\n${joined}`;
   }
 
+  /** The worker a conversation belongs to, then the worker that started that one, and so on up; empty for the main task. */
+  #ancestors(parentId: string, jobs: Record<string, WorkerJob>): WorkerJob[] {
+    const up: WorkerJob[] = [];
+    const all = Object.values(jobs);
+    for (let at = all.find(j => j.conversationId === parentId); at && !up.includes(at); at = all.find(j => j.conversationId === up.at(-1)!.parentId)) up.push(at);
+    return up;
+  }
+
+  #root(parentId: string, jobs: Record<string, WorkerJob>): string {
+    return this.#ancestors(parentId, jobs).at(-1)?.parentId ?? parentId;
+  }
+
+  /** Every worker of one main task, at any depth. */
+  #tree(parentId: string, jobs: Record<string, WorkerJob>): WorkerJob[] {
+    const root = this.#root(parentId, jobs);
+    return Object.values(jobs).filter(j => this.#root(j.parentId, jobs) === root);
+  }
+
+  /** A place or a shared thing came free: the tasks of this parent go first, then those of the others under the same main task. */
+  async #dispatch(parentId: string, jobs: Record<string, WorkerJob>): Promise<void> {
+    await this.#dispatchOne(parentId, jobs);
+    const others = new Set(this.#tree(parentId, jobs).filter(j => j.state === 'waiting').map(j => j.parentId));
+    others.delete(parentId);
+    for (const other of others) await this.#dispatchOne(other, jobs);
+  }
+
   /**
    * Starts every waiting task of a parent whose dependencies have finished, up to the number that may run at once; a task whose dependency did
    * not finish is cancelled with that as the reason, and so are the tasks that depend on it.
    */
-  async #dispatch(parentId: string, jobs: Record<string, WorkerJob>): Promise<void> {
+  async #dispatchOne(parentId: string, jobs: Record<string, WorkerJob>): Promise<void> {
+    const above = this.#ancestors(parentId, jobs);
+    const root = this.#root(parentId, jobs);
     let changed = true;
     while (changed) {
       changed = false;
       const mine = Object.values(jobs).filter(j => j.parentId === parentId);
+      const tree = this.#tree(parentId, jobs);
       // Every task that may start now is chosen first and marked starting (so the limit and the shared-thing rule count it), then they are all opened together:
       // workers start at the same moment, not one after another.
       const batch: WorkerJob[] = [];
@@ -341,9 +376,22 @@ export class ParallelWorkers {
           continue;
         }
         if (deps.some(d => d && !isEnded(d.state))) continue;
-        if (mine.filter(j => isActive(j.state)).length >= Math.max(1, this.deps.activeLimit?.(parentId) ?? MAX_ACTIVE_WORKERS)) continue;
+        // A worker that waits for its helpers keeps one of them running even when the number that fits has shrunk since: else both would wait for ever.
+        const keepsOne = above.length > 0 && !mine.some(j => isActive(j.state));
+        if (!keepsOne && tree.filter(j => isActive(j.state)).length >= this.#limit(root)) continue;
         // Exclusive control of a shared thing: wait while another task holds the same resource.
-        if (job.resource && mine.some(j => j !== job && isActive(j.state) && j.resource === job.resource)) continue;
+        // The worker that gave this task away holds it for its helper, so it is not in its own helper's way.
+        const holder = job.resource ? tree.find(j => j !== job && !above.includes(j) && isActive(j.state) && j.resource === job.resource) : undefined;
+        if (holder) {
+          // Two workers whose helpers each need what the other holds would wait for ever: the helper gives way and says why.
+          if (above.length && tree.some(j => j.parentId === holder.conversationId && !isEnded(j.state))) {
+            job.state = 'failed';
+            job.endedAt = this.deps.now();
+            job.result = `Not started: "${job.resource}" is in use by the task "${holder.label}". Do your other parts first, then try this one again.`;
+            changed = true;
+          }
+          continue;
+        }
         job.state = 'starting';
         batch.push(job);
       }
@@ -382,11 +430,15 @@ export class ParallelWorkers {
     await this.deps.save(jobs);
   }
 
+  #limit(root: string): number {
+    return Math.max(1, this.deps.activeLimit?.(root) ?? MAX_ACTIVE_WORKERS);
+  }
+
   async start(parentId: string, input: unknown): Promise<{ text: string; isError: boolean }> {
     return this.#locked(async () => {
       const jobs = await this.#jobs();
-      if (Object.values(jobs).some(j => j.conversationId === parentId)) {
-        return { text: 'error: a worker cannot start more workers.', isError: true };
+      if (this.#ancestors(parentId, jobs).length && this.#tree(parentId, jobs).filter(j => isActive(j.state)).length >= this.#limit(this.#root(parentId, jobs))) {
+        return { text: 'No place is free for helpers right now: every one this computer can run is busy. Go on with the work yourself: send several calls in one reply, and read many pages at once with delegate.', isError: false };
       }
       const raw = (input as { tasks?: unknown } | null)?.tasks;
       if (!Array.isArray(raw) || raw.length < 1) {
@@ -549,7 +601,7 @@ export class ParallelWorkers {
     await this.#locked(async () => {
       const jobs = await this.#jobs();
       for (const job of Object.values(jobs)) {
-        if (job.parentId !== parentId || isEnded(job.state)) continue;
+        if (isEnded(job.state) || (job.parentId !== parentId && !this.#ancestors(job.parentId, jobs).some(a => a.parentId === parentId))) continue;
         job.state = 'cancelled';
         job.endedAt = this.deps.now();
         job.result = reason;
@@ -557,6 +609,8 @@ export class ParallelWorkers {
         await this.#release(job, jobs);
       }
       await this.deps.save(jobs);
+      // The places its helpers held are free for the rest of the main task.
+      if (toStop.length && this.#ancestors(parentId, jobs).length) await this.#dispatch(parentId, jobs);
     });
     for (const id of toStop) this.deps.stop(id);
   }

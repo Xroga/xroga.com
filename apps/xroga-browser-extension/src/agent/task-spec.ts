@@ -20,8 +20,34 @@ const NUMBER_WORDS: Record<string, string> = Object.fromEntries(
 );
 const NUMBER = '(\\d{1,3})(?:\\s*(?:-|–|to|se|or|ya)\\s*(\\d{1,3}))?';
 
+const DAY_NAMES = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const MONTH_NAMES = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** The day a request starts from when it names one: "since Monday", "after 20 December", "from Dec 20, 2026", "since 2026-12-20". A day without a year is the latest one that has passed. */
+function sinceDate(text: string, now: Date): Date | undefined {
+  const said = /\b(?:since|after|from|starting|seit|ab|depuis|desde|dal)\s+(?:the\s+|last\s+)?([^.;!?\n]{3,40})/gi;
+  for (const [, rest] of text.matchAll(said)) {
+    const t = rest!.toLowerCase();
+    const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
+    if (iso) return past(new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])), now);
+    const day = /^(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?\b/.exec(t);
+    if (day) {
+      const back = (now.getDay() - DAY_NAMES.indexOf(day[1]!) + 7) % 7 || 7;
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
+    }
+    const m = /^(?:(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b)(?:,?\s+(\d{4}))?/.exec(t);
+    if (!m) continue;
+    const month = MONTH_NAMES.indexOf((m[2] ?? m[3])!), date = Number(m[1] ?? m[4]);
+    const at = new Date(m[5] ? Number(m[5]) : now.getFullYear(), month, date);
+    if (!m[5] && at > now) at.setFullYear(at.getFullYear() - 1);
+    return past(at, now);
+  }
+  return undefined;
+}
+const past = (at: Date, now: Date): Date | undefined => (at <= now && !Number.isNaN(at.getTime()) ? at : undefined);
+
 /** The window the person named, in days (rounded up to whole days), or undefined when they named none. A range such as "5-6 days" takes its far end. */
-export function windowDays(text: string | undefined): number | undefined {
+export function windowDays(text: string | undefined, now: Date = new Date()): number | undefined {
   if (!text) return undefined;
   const t = text.toLowerCase().replace(/[a-z]+/g, w => NUMBER_WORDS[w] ?? w).replace(/\b(a|an|ek)\s+(week|month|day|hafte|hafta|mahina|din)\b/g, '1 $2');
   let best: number | undefined;
@@ -33,6 +59,8 @@ export function windowDays(text: string | undefined): number | undefined {
     best = best === undefined ? days : Math.min(best, days);
   }
   if (best !== undefined) return best;
+  const from = sinceDate(text, now);
+  if (from) return Math.max(1, Math.ceil((now.getTime() - from.getTime()) / 86_400_000));
   if (/\b(today|aaj|heute|aujourd'hui|hoy|oggi)\b/.test(t)) return 1;
   if (/\b(yesterday|kal|gestern|hier|ayer|ieri)\b/.test(t)) return 2;
   if (/\b(this|past|last) week\b|\bis hafte\b|\bdiese woche\b/.test(t)) return 7;

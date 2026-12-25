@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cosine, fuse, runKnowledge, searchByMeaning, type Hit, type KnowledgeMap } from '../knowledge-store';
+import { changeKnowledge, cosine, fuse, indexKnowledge, loadKnowledge, runKnowledge, searchByMeaning, type Hit, type KnowledgeMap } from '../knowledge-store';
 
 beforeEach(() => {
   vi.stubGlobal('chrome', { storage: { local: { get: async () => ({}), set: async () => undefined, remove: async () => undefined } } });
@@ -66,5 +66,24 @@ describe('meaning vectors', () => {
     expect(f[0]!.text).toBe('a');
     expect(f[0]!.via).toBe('both');
     expect(f[1]!.via).toBe('words');
+  });
+});
+
+describe('indexing after the answer', () => {
+  it('keeps a document at once and gives it its vectors later, without undoing a change made meanwhile', async () => {
+    const store: Record<string, unknown> = {};
+    vi.stubGlobal('chrome', { storage: { local: { get: async (k: string) => structuredClone({ [k]: store[k] }), set: async (v: object) => void Object.assign(store, structuredClone(v)), remove: async (k: string) => void delete store[k] } } });
+    const add = (text: string) => changeKnowledge(async map => { const value = await runKnowledge({ action: 'add', text }, { map }); return { value, changed: value.changed }; });
+    expect((await add('The blue door opens at nine.')).isError).toBe(false);
+    let ready!: () => void;
+    const model = new Promise<void>(r => (ready = r));
+    const indexed = indexKnowledge(async texts => { await model; return texts.map(() => 'v'); });
+    await add('A second note.');
+    ready();
+    await indexed;
+    const docs = (await loadKnowledge()).notes!;
+    expect(docs).toHaveLength(2);
+    expect(docs.every(d => d.vecs?.length === d.chunks.length)).toBe(true);
+    vi.unstubAllGlobals();
   });
 });

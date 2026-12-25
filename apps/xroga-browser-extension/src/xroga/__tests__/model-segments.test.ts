@@ -203,3 +203,57 @@ describe('turn renewal', () => {
     expect((await run.extend()).turns).toBe(0);
   });
 });
+
+describe('one request dropped by the loop', () => {
+  const ask = (run: Awaited<ReturnType<typeof startXrogaModelRun>>, signal: AbortSignal) =>
+    streamTurn({ chat: run.model.chat, system: 's', messages: [{ role: 'user', content: 'hi' }], tools: {}, signal } as never);
+  /** A server that counts like the real one: only the next number, counted when `counts` says the dropped request reached it. */
+  const serve = async (counts: boolean) => {
+    const bridge = await import('../bridge');
+    const send = bridge.workspaceRequest as unknown as ReturnType<typeof vi.fn>;
+    const original = send.getMockImplementation();
+    let counted = 0;
+    let hang = true;
+    const sent: number[] = [];
+    send.mockImplementation(async (op: string, value: unknown, signal: AbortSignal) => {
+      if (op === 'start') return { runId: '11111111-1111-4111-8111-111111111111', turns: 0, maxTurns: 48, remainingMs: 2_400_000 };
+      if (op === 'resume') return { turns: counted, maxTurns: 48 };
+      const n = (value as { body: { turn: number } }).body.turn;
+      sent.push(n);
+      if (n !== counted + 1) throw Object.assign(new Error('x'), { code: 'BROWSER_TURN_REPLAY', status: 409 });
+      if (hang) {
+        hang = false;
+        if (counts) counted++;
+        await new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+      }
+      counted++;
+      return { id: 'x', model: 'm', choice: { finish_reason: 'stop', message: { content: 'ok' } }, usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } };
+    });
+    return { sent, back: () => send.mockImplementation(original as never) };
+  };
+  for (const counts of [true, false])
+    it(`really ends, does not hold up the next one, and the numbers stay right (${counts ? 'counted' : 'not counted'} by the server)`, async () => {
+      const server = await serve(counts);
+      try {
+        const run = await startXrogaModelRun('goal', 'https://example.com', new AbortController().signal, 0);
+        const drop = new AbortController();
+        const first = ask(run, drop.signal);
+        const waiting = new AbortController();
+        await new Promise(r => setTimeout(r, 20));
+        const never = ask(run, waiting.signal); // dropped while it waits its turn: it is never sent
+        waiting.abort();
+        const next = ask(run, new AbortController().signal);
+        await new Promise(r => setTimeout(r, 20));
+        drop.abort();
+        expect((await first).finish).toBe('aborted');
+        expect((await never).finish).toBe('aborted');
+        const reply = await next;
+        expect(reply.error).toBeFalsy();
+        expect(reply.text).toBe('ok');
+        expect(run.requestInterrupted).toBe(false);
+        expect(server.sent).toEqual(counts ? [1, 2] : [1, 2, 1]);
+      } finally {
+        server.back();
+      }
+    });
+});

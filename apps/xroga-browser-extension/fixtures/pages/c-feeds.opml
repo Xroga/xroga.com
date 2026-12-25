@@ -1,0 +1,1 @@
+<?xml version="1.0"?><opml version="2.0"><body><outline text="one" xmlUrl="http://localhost:8787/c-feed-1251.xml"/><outline text="gone" xmlUrl="http://localhost:8787/c-no-such-feed.xml"/><outline text="two" xmlUrl="http://localhost:8787/c-feed-prefixed.xml"/></body></opml>

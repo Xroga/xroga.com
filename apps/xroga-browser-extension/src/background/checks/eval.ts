@@ -9,48 +9,21 @@ import { getConversation } from '@src/store/conversations';
 // every card and answers every question, with a canary "password" when asked for one, and cancels hand-overs. In Auto
 // mode no write card appears. Keys come from the fixture server's environment and are never stored.
 import { ON_DEMAND_TOOLS } from '@src/agent/capability-router';
-import { SHEETS_REQUESTS_TOOL } from '@src/agent/sheets-requests';
-import { SHEET_GUARD_TOOL } from '@src/agent/sheet-guard';
-import { BROWSER_DATA_TOOL } from '@src/agent/browser-data';
-import { PYTHON_REPL_TOOL } from '@src/agent/python-repl';
-import { SITE_SCAN_TOOL } from '@src/agent/site-scan';
-import { MEMORY_TOOL } from '@src/agent/memory';
-import { LIGHTHOUSE_TOOL } from '@src/agent/lighthouse-tool';
-import { SAVE_SKILL_TOOL } from '@src/agent/user-skills';
-import { READ_PDF_TOOL } from '@src/agent/pdf-format';
-import { READ_FILE_TOOL } from '@src/agent/file-format';
-import { SITE_MAP_TOOL } from '@src/agent/site-map';
-import { CHAPTERS_TOOL, TRANSCRIBE_TOOL } from '@src/agent/transcript-format';
-import { WEBMCP_TOOL } from '@src/agent/webmcp';
-import { MEDIA_TOOL } from '@src/agent/media-tool';
-import { COMPOSE_TOOL } from '@src/agent/compose-spec';
-import { CONVERT_TOOL } from '@src/agent/convert-spec';
-import { RECORD_SCREEN_TOOL } from '@src/agent/record-tool';
-import { CONVERT_IMAGE_TOOL } from '@src/agent/image-spec';
-import { TABLE_TOOL } from '@src/agent/table-store';
-import { EXPORT_WORKFLOW_TOOL } from '@src/agent/export-workflow-tool';
-import { MCP_TOOL } from '@src/agent/mcp-client';
-import { KNOWN_SITES_TOOL } from '@src/agent/known-sites';
-import { PAGE_CHANGES_TOOL } from '@src/agent/page-changes';
-import { KNOWLEDGE_TOOL } from '@src/agent/knowledge-store';
-import { WRITE_GRID_TOOL } from '@src/agent/grid-write';
-import { EDIT_XLSX_TOOL } from '@src/agent/xlsx-edit';
-import { READ_SHEET_TOOL } from '@src/agent/sheet-read';
-import { MAKE_DOCUMENT_TOOL } from '@src/agent/document-tool';
-import { DELEGATE_TOOL, parseJobs, createGate, jsonOrTab, readJsonInTab, readTextInTab, runSubagents } from '@src/agent/subagents';
-import { CONTACTS_TOOL, contactsFor, findContacts } from '@src/agent/contacts';
+import { readJsonInSite } from '@src/agent/site-read';
+import { parseJobs, createGate, jsonOrTab, readTextInTab, runSubagents } from '@src/agent/subagents';
+import { contactsFor, findContacts } from '@src/agent/contacts';
 import { fetchHtml } from '@src/agent/contact-fast';
-import { LEADS_TOOL, enrichLeads, manageLeads, browserLeadStore } from '@src/agent/leads';
-import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
-import { BUSINESSES_TOOL, HIRING_TOOL, businessesIn, findBusinesses, findHiring, townsIn } from '@src/agent/prospects';
-import { HUNT_TOOL, huntLeads } from '@src/agent/hunt-job';
-import { RUN_CODE_TOOL } from '@src/agent/ptc';
+import { enrichLeads, manageLeads, browserLeadStore } from '@src/agent/leads';
+import { manageOutreach } from '@src/agent/outreach';
+import { businessesIn, findBusinesses, findHiring, townsIn } from '@src/agent/prospects';
+import { huntLeads } from '@src/agent/hunt-job';
 import { resilientFetch } from '@src/agent/source-health';
 import { authorContacts, type AuthorContact, type AuthorPost } from '@src/agent/author-contacts';
 import { sandboxRunner } from '@src/extension/program-runner';
-import { OPPORTUNITIES_TOOL, collectPosts, findOpportunities, placeMemory } from '@src/agent/opportunities';
+import { collectPosts, findOpportunities, placeMemory } from '@src/agent/opportunities';
 import { sayWith, widen } from '@src/agent/hunt-widen';
 import { tabsAtOnce } from '@src/extension/capacity';
+import { productTools } from '@src/extension/product-tools';
 import { postedOn, webHits, webPosts } from '@src/agent/hunt-web';
 import { readFeedInTab, sitePagePosts } from '@src/agent/hunt-pages';
 import { browserFinder } from '@src/agent/email-finder';
@@ -60,15 +33,9 @@ import { neededPlaybooks } from '@src/agent/task-judge';
 import { playbookCatalog } from '@src/agent/skills';
 import type { ResolvedModel } from '@src/agent/run';
 import { PARALLEL_TOOLS } from '@src/extension/parallel-workers';
-import { FIND_SKILL_TOOL, READ_SKILL_TOOL } from '@src/agent/skill-catalog';
-import { MENU_PATH_TOOL } from '@src/agent/menu-path';
-import { SITE_ACTION_TOOL } from '@src/agent/site-actions';
-import { RECORD_DEMO_TOOL } from '@src/agent/demo-tool';
-import { CONFIRM_DOWNLOAD_TOOL } from '@src/agent/confirm-download';
-import { HTTP_GET_TOOL, PLUGIN_CONNECT_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL } from '@src/xroga/plugins';
 import { startingTools } from '@src/agent/tool-selection';
 import { CALCULATE_TOOL } from '@src/agent/calculate';
-import { JOB_ALERTS_TOOL, jobAlerts } from '@src/agent/job-alerts';
+import { jobAlerts } from '@src/agent/job-alerts';
 import { DATA_OPS_TOOL } from '@src/agent/data-ops';
 import { MACRO_TOOL } from '@src/agent/macro-tool';
 import { engineOverride } from '@src/browser-control/core/tools/web-search';
@@ -254,7 +221,7 @@ async function runOne(
       : {},
   );
   // `product`: the whole catalogue the product offers, so its size and the on-demand loading are measured as a person meets them.
-  const listed = args.catalogue === 'product' ? toolsForRun({ vision: profile.vision, pointAt: true, agentTools: [DELEGATE_TOOL, HUNT_TOOL, RUN_CODE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL, ...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL, ...PARALLEL_TOOLS] as never }) : undefined;
+  const listed = args.catalogue === 'product' ? toolsForRun({ vision: profile.vision, pointAt: true, agentTools: productTools({ server: true, apps: true }) }) : undefined;
   const all = listed ? [...listed, ...ON_DEMAND_TOOLS.filter(t => !listed.some(have => have.name === t.name))].filter(t => t.name !== 'http_get') // needs the panel's server connection, which this harness has not
     : toolsForRun({ disabled: args.tools === 'short' ? SHORT_TOOLS_OFF : [], vision: profile.vision, pointAt: true, agentTools: args.batch === false ? [PLAN_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] : [PLAN_TOOL, BATCH_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] });
   const { tools, full } = args.deferTools === false ? { tools: all, full: undefined } : startingTools(all, task.task);
@@ -325,7 +292,7 @@ async function runOne(
           authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
           kept: opportunityAnswers,
           refused: sourcesRefused,
-          inTab: (url: string) => readJsonInTab(layerPort(session), url, signal),
+          inTab: (url: string) => readJsonInSite(layerPort(session), url, signal),
           progress,
           request: task.task,
           judge: (offer: string, posts: Parameters<typeof judgeIntent>[2]) => judgeIntent(evalModel, offer, posts, signal),
@@ -360,7 +327,7 @@ async function runOne(
           waiting: opportunitiesWaiting, seen: opportunitiesSeen,
           kept: opportunityAnswers,
           refused: sourcesRefused,
-          inTab: url => readJsonInTab(layerPort(session), url, signal),
+          inTab: url => readJsonInSite(layerPort(session), url, signal),
           progress,
           request: task.task,
           judge: (offer, posts) => judgeIntent(evalModel, offer, posts, signal),
@@ -375,7 +342,7 @@ async function runOne(
     host,
     signal: abort.signal,
     // A run that never reports leaves these lines behind, so where it stopped is known.
-    emit: e => { if (e.type === 'tool_execution_start') { lastStep = JSON.stringify(e.row).slice(0, 300); console.info('[eval-step]', task.id, Date.now() - stepsFrom, JSON.stringify(e.row).slice(0, 160)); } },
+    emit: e => { if (e.type === 'tool_execution_start') { lastStep = JSON.stringify(e.row).slice(0, 300); console.info('[eval-step]', task.id, Date.now() - stepsFrom, JSON.stringify(e.row).slice(0, 160)); void fetch('http://localhost:8787/__autorun/step', { method: 'POST', body: JSON.stringify({ line: `${task.id} ${Math.round((Date.now() - stepsFrom) / 1000)}s ${lastStep.slice(0, 200)}` }) }).catch(() => undefined); } },
     turnCap: args.turnCap ?? 25,
     // As in the product, the end of a segment is not the end of the task: the server grants the next one (run-manager's extendTurns). The evaluation
     // grants it too, so a task is measured as the person would see it; the run's minutes (runMinutes) still bound it. `turnCap` alone, with

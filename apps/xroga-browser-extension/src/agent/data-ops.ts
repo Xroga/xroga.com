@@ -156,8 +156,8 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
     }
     if (s.op === 'dedupe') {
       const uniteBy = Array.isArray(s.by) ? s.by : [];
-      const by = keysOf(s.by);
-      if (!by.length) throw new Error(`${at}: by names the field or fields that identify a duplicate`);
+      // With no field named, a duplicate is a row whose every column is the same.
+      const by = keysOf(s.by).length ? keysOf(s.by) : [...new Set(rows.flatMap(r => Object.keys(r)))];
       const seen = new Map<string, number>();
       const dropped: string[] = [];
       const same = s.any ? entities(rows, by) : null;

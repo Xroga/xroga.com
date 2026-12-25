@@ -2,7 +2,7 @@
 // separate model call reads the task and the recent trace and suggests ONE different approach. It has no tools and cannot stop, cancel or change anything: it only
 // adds a short note between turns. It runs rarely (a cool-down), never repeats advice, costs only the recent trace, and if its call fails the run is not held up.
 // Healthy runs are never touched. Idea: browser-use's judge and the planner/executor split of other agents; the prompt and code are Xroga's own.
-import { streamTurn } from '@src/llm';
+import { sideTurn } from './side-turn';
 import type { ModelMessage } from '@src/llm';
 import { learnFrom, sideCallLimit, turnEffort } from './run';
 import type { ResolvedModel } from './run';
@@ -122,7 +122,7 @@ export class Coach {
     try {
       const trace = renderTrace(entries.slice(-TRACE_ENTRIES), TRACE_CHARS);
       const messages: ModelMessage[] = [{ role: 'user', content: [{ type: 'text', text: coachPrompt(task, trace, this.#given, why) }] }];
-      const reply = await streamTurn({
+      const reply = await sideTurn({
         chat: model.chat,
         system: COACH_SYSTEM,
         messages,

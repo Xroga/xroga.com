@@ -27,7 +27,10 @@ export class SearchGate<T> {
 
   /** A good answer to the same question from the same engine, if one was read lately. */
   cached(engine: string, query: string): Hits<T> | undefined {
-    const hit = this.#cache.get(`${engine} ${query.toLowerCase()}`);
+    const key = `${engine} ${query.toLowerCase()}`;
+    const hit = this.#cache.get(key);
+    // Asked again, it goes to the back of the line: the answer nobody has used for longest is the one dropped.
+    if (hit) { this.#cache.delete(key); this.#cache.set(key, hit); }
     return hit && this.now() - hit.at < CACHE_MS ? hit.value : undefined;
   }
 

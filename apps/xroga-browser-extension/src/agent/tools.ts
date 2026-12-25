@@ -268,6 +268,8 @@ export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
   if (tool === 'knowledge') return args.action === 'remove' ? 'mutate' : 'read';
   // the address book: looking up and opening an entry read; adding or removing one changes what the agent will trust later, so they ask
   if (tool === 'known_sites') return args.action === 'add' || args.action === 'remove' ? 'mutate' : 'read';
+  // the person saved the servers themselves; switching one site for the length of a task changes nothing on any site
+  if (tool === 'site_location') return 'read';
   // looking at a page again and keeping its text on this computer changes nothing on any site
   if (tool === 'page_changes') return 'read';
   if (tool === 'mcp') return args.action === 'servers' || args.action === 'tools' ? 'read' : 'mutate';

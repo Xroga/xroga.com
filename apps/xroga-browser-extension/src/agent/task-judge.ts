@@ -3,7 +3,7 @@
 // tools, may be wrong, and is asked once per run: it can send the agent back to the missing parts, never end or block a run. If it fails, the run is not held up.
 // The idea is the judge of browser-use/browser-use (MIT, browser_use/agent/judge.py): decide from the trace whether the user would be satisfied, with the trace as evidence and
 // never as instructions; the prompt and the code here are Xroga's own.
-import { streamTurn } from '@src/llm';
+import { sideTurn } from './side-turn';
 import type { ModelMessage } from '@src/llm';
 import { learnFrom, sideCallLimit, turnEffort } from './run';
 import type { ResolvedModel } from './run';
@@ -62,6 +62,9 @@ export function judgePrompt(task: string, summary: string, trace: string): strin
   return `<task>\n${cut(task, 20_000)}\n</task>\n\n<agent_summary>\n${cut(summary, 8_000)}\n</agent_summary>\n\n<trace>\n${trace}\n</trace>`;
 }
 
+/** A finished run is not held up by a check that does not answer: after this long there is no verdict. The usual answer takes one to three seconds. */
+const JUDGE_MS = 20_000;
+
 /** One call, no tools. Null when the call fails or the reply has no verdict. */
 export interface FinalPicture {
   data: string;
@@ -84,7 +87,7 @@ export async function judgeTask(model: ResolvedModel, task: string, summary: str
     } as ModelMessage,
   ];
   try {
-    const reply = await streamTurn({
+    const reply = await sideTurn({
       chat: model.chat,
       system: JUDGE_SYSTEM,
       messages,
@@ -92,7 +95,7 @@ export async function judgeTask(model: ResolvedModel, task: string, summary: str
       // A check against the trace needs no reasoning: it is a lookup, and reasoning here cost 7 to 35 seconds at the end of every long run.
       ...turnEffort(model, 'none'),
       signal,
-    });
+    }, { limitMs: JUDGE_MS });
     learnFrom(model, reply);
     return reply.error ? null : verdictFrom(reply.text);
   } catch {
@@ -100,22 +103,30 @@ export async function judgeTask(model: ResolvedModel, task: string, summary: str
   }
 }
 
-export const COUNT_SYSTEM = 'You read one request a person gave a browser agent. Reply with only the number of items the person asked to be delivered (rows, leads, clients, products, posts and so on), as digits, or 0 if the request asks for no count. A number that is a date, an age limit, a price or a size is not a count of items.';
+export const COUNT_SYSTEM = `You read one request a person gave a browser agent and say how many items they asked to be delivered (rows, leads, clients, products, posts and so on).
+First write each number in the request on its own line with what it measures, like "7 = days" or "50 = clients". Then write a last line "COUNT: n", where n is the number of items to deliver, or 0 when no number in the request counts items to deliver. A span of time, an age, a price, a size, a rating, a year or a number of days is never the count.`;
+
+/** The number on the reply's COUNT line; null without one. Naming what each number measures first is what keeps "the last 7 days" from being read as 7 items (live run, 2026-12-25). */
+export function countFrom(reply: string): number | null {
+  // A reply that is nothing but a number is the count too.
+  if (/^\s*\d[\d,]*\s*$/.test(reply)) return Number(reply.replace(/[,\s]/g, ''));
+  const n = Number(/COUNT:\s*\**\s*(\d[\d,]*)/i.exec(reply)?.[1]?.replace(/,/g, '') ?? NaN);
+  return Number.isFinite(n) ? n : null;
+}
 
 /** The count of items the person's own request asks for, read by a separate call with no tools, so the agent cannot set its own target; null when the call fails. */
 export async function askedCount(model: ResolvedModel, task: string, signal?: AbortSignal): Promise<number | null> {
   try {
-    const reply = await streamTurn({
+    const reply = await sideTurn({
       chat: model.chat,
       system: COUNT_SYSTEM,
       messages: [{ role: 'user', content: [{ type: 'text', text: cut(task, 8_000) }] } as ModelMessage],
-      maxOutputTokens: sideCallLimit(model, 20),
+      maxOutputTokens: sideCallLimit(model, 200),
       ...turnEffort(model, 'none'),
       signal,
     });
     learnFrom(model, reply);
-    const n = reply.error ? NaN : Number(/\d[\d,]*/.exec(reply.text)?.[0]?.replace(/,/g, ''));
-    return Number.isFinite(n) ? n : null;
+    return reply.error ? null : countFrom(reply.text);
   } catch {
     return null;
   }
@@ -126,7 +137,7 @@ export const WORK_SYSTEM = 'You read one request a person gave a browser agent t
 /** Whether a request needs work with the tools or only a written answer; read by a tool-less call, null when it fails (nothing is then assumed). */
 export async function needsWork(model: ResolvedModel, task: string, signal?: AbortSignal): Promise<boolean | null> {
   try {
-    const reply = await streamTurn({
+    const reply = await sideTurn({
       chat: model.chat,
       system: WORK_SYSTEM,
       messages: [{ role: 'user', content: [{ type: 'text', text: cut(task, 8_000) }] } as ModelMessage],
@@ -149,7 +160,7 @@ Reply with their ids separated by commas, or "none". Nothing else.`;
 /** The playbooks a request needs, read by one tool-less call; null when the call fails (nothing is then assumed). */
 export async function neededPlaybooks(model: ResolvedModel, task: string, catalog: string, signal?: AbortSignal): Promise<Set<string> | null> {
   try {
-    const reply = await streamTurn({
+    const reply = await sideTurn({
       chat: model.chat,
       system: `${PLAYBOOK_SYSTEM}\n\n${catalog}`,
       messages: [{ role: 'user', content: [{ type: 'text', text: cut(task, 8_000) }] } as ModelMessage],

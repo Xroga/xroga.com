@@ -53,7 +53,7 @@ async function edgeBlue(base64: string): Promise<number> {
 /** The last image the fake model received. */
 async function lastImageSent(): Promise<string | null> {
   const requests = JSON.stringify(await (await fetch(`${FIXTURES}/__llm/requests`)).json());
-  const all = [...requests.matchAll(/data:image\/png;base64,([A-Za-z0-9+/=]+)/g)];
+  const all = [...requests.matchAll(/data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/=]+)/g)];
   return all.at(-1)?.[1] ?? null;
 }
 
@@ -67,7 +67,7 @@ defineCheck({
     // A vision model, so the model's own screenshot is sent to it.
     await chrome.storage.local.set({
       'nb.providers': [
-        { ...FIXTURE_PROVIDER, models: [{ name: 'fixture-model', overrides: { contextWindow: 32768, vision: true } }] },
+        { ...FIXTURE_PROVIDER, models: [{ name: 'fixture-model', overrides: { contextWindow: 200_000, vision: true } }] },
       ],
     });
     const settings = (await chrome.storage.local.get('nb.settings'))['nb.settings'] ?? {};
@@ -90,7 +90,7 @@ defineCheck({
       await scriptReplies([
         { toolCalls: [{ name: 'read', input: {} }], delayMs: 2500 },
         { toolCalls: [{ name: 'screenshot', input: {} }] },
-        { text: 'Looked.', delayMs: 1500 },
+        { text: 'Looked.', run: true, delayMs: 1500 },
       ]);
       await panel(id, 'type-send', { text: 'Look at the page' });
       // The page is in a background tab here: nothing is drawn into a tab nobody can see (measured: it slowed input 4 to 5 times), and the
@@ -113,7 +113,9 @@ defineCheck({
       const sent = await lastImageSent();
       const inImage = sent ? await edgeBlue(sent) : null;
       report.screenshotWithout = inImage !== null && inImage < 15;
-      report.edges = { withBorder, inImage };
+      // When no picture came, what the model was sent instead says why.
+      const said = sent ? '' : JSON.stringify(await (await fetch(`${FIXTURES}/__llm/requests`)).json(), (k, v) => (k === 'tools' ? undefined : v)).slice(-900);
+      report.edges = { withBorder, inImage, said };
 
       // 2. A new document gets it; after Stop, Back to the earlier page shows none.
       await scriptReplies([

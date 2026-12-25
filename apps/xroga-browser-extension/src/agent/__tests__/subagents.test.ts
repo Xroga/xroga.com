@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addressOf, parseJobs, resultLinks, runSubagents, MAX_FOLLOW, MAX_JOBS, DELEGATE_TOOL } from '../subagents';
+import { addressOf, parseJobs, resultLinks, runSubagents, MAX_FOLLOW, MAX_JOBS, DELEGATE_TOOL, whyNotOpened } from '../subagents';
 import { kindOf } from '../tools';
-import { isResearchRequest, researchPlan } from '../routing';
 import { FakeLayer, ok } from '../testing/fake-layer';
 
 /** A layer whose pages are known by address, with tabs opened and closed like the real one. */
@@ -124,32 +123,6 @@ describe('delegate: reading', () => {
   });
 });
 
-describe('a research request', () => {
-  it.each([
-    'Compare the top 3 laptop reviews for 2026. Open three review sites at the same time and tell me which laptop each one recommends, with the links.',
-    'Research the best CRM tools for small agencies and summarize',
-    'Open 10 different sites about solar panels and tell me the first headline of each',
-    'What is the latest news about the EU AI Act?',
-  ])('starts with the web read first: %s', request => expect(isResearchRequest(request)).toBe(true));
-
-  it.each([
-    'Open https://example.com and tell me the heading',
-    'Click the Pay button on this page',
-    'Summarize this page',
-    'Use my connected Google Sheets app, not the browser. Find the sheet',
-    'Buy the best laptop under 1000 dollars',
-    'Log in to my bank and check the balance',
-  ])('does not: %s', request => expect(isResearchRequest(request)).toBe(false));
-
-  it('makes a search sentence and a page count from the words', () => {
-    expect(researchPlan('Compare the top 3 laptop reviews for 2026. Open three review sites at the same time and tell me which laptop each one recommends, with the links.'))
-      .toEqual({ query: 'the top 3 laptop reviews for 2026', follow: 3 });
-    expect(researchPlan('Open 10 different sites about solar panels and tell me the first headline of each').follow).toBe(10);
-    expect(researchPlan('Research the best CRM tools for small agencies').follow).toBe(4);
-    expect(researchPlan('Research the best CRM tools for small agencies').query).toBe('the best CRM tools for small agencies');
-  });
-});
-
 describe('delegate: many pages at once', () => {
   it('never has more than eight pages loading at the same time, and still reads all of them', async () => {
     const { createGate } = await import('../subagents');
@@ -221,5 +194,14 @@ describe('delegate: plain pages without a tab', () => {
     expect(r.text).toContain('Text of https://app.example');
     expect(r.text).toContain('Text of https://gone.example');
     expect(layer.calls.filter(c => c.tool === 'tabs' && c.args.action === 'open')).toHaveLength(2);
+  });
+});
+
+describe('a page that did not open', () => {
+  it('says why, and that a site which cannot be reached has no other page to try', () => {
+    const dead = whyNotOpened('error NAVIGATION_FAILED (nothing dispatched; safe to retry)\nThe page did not load: the connection timed out (net::ERR_CONNECTION_TIMED_OUT).', 'https://www.dead.example/contact');
+    expect(dead).toContain('the connection timed out');
+    expect(dead).toContain('www.dead.example itself cannot be reached');
+    expect(whyNotOpened('error POLICY_DENIED', 'https://a.example')).toBe('error POLICY_DENIED');
   });
 });

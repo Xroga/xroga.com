@@ -6,6 +6,8 @@
 // The idea of following author → profile → linked site with evidence at each step is the audit's chain (metascraper's author/publisher split, MIT;
 // cytoscape-style evidence paths, MIT); the readers are written here.
 
+import { registrableDomain } from './site-domain';
+
 export interface AuthorPost {
   source: string;
   author?: string;
@@ -219,7 +221,7 @@ export async function authorContact(post: AuthorPost, get: JsonGet, getHtml?: Ht
 /** The websites a profile links, read from its markdown: a network's own redirect is opened up, and a shortened link is taken from the address it shows. */
 export function bioLinks(markdown: string, host: string): string[] {
   const out: string[] = [];
-  const base = host.split('.').slice(-2).join('.');
+  const base = registrableDomain(host) ?? host;
   for (const m of markdown.matchAll(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)/g)) {
     let u: URL;
     try { u = new URL(m[2]!); } catch { continue; }

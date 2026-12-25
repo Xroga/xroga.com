@@ -204,7 +204,7 @@ export type AgentEvent =
 export type PanelEventBody =
   | AgentEvent
   /** `startedAt`: when the conversation's latest run began, for the activity block's elapsed time. */
-  | { type: 'run_status'; status: RunStatus; reason?: string; startedAt?: string }
+  | { type: 'run_status'; status: RunStatus; reason?: string; startedAt?: string; outcome?: 'success' | 'partial' | 'failed' }
   /** The conversation's record changed: title, mode. */
   | { type: 'conversation'; conversation: Conversation }
   /** The conversation's live model and effort changed. */
@@ -217,6 +217,8 @@ export type PanelEventBody =
       entries: DisplayEntry[];
       status: RunStatus;
       reason?: string;
+      /** How the latest run ended. */
+      outcome?: 'success' | 'partial' | 'failed';
       /** When the latest run began. */
       startedAt?: string;
       queue: QueuedMessage[];

@@ -100,3 +100,4 @@ import './session-get';
 import './knowledge-meaning';
 import './document-pictures';
 import './convolve-real';
+import './own-typing-row';

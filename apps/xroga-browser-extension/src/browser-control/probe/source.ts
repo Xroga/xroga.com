@@ -214,7 +214,7 @@ export interface PageFacts {
 export interface ProbeApi {
   version: number;
   state(el: Element): ProbeState;
-  textDigest(el: Element, max?: number): string;
+  textDigest(el: Element, max?: number, skip?: Element): string;
   nameSources(el: Element): string;
   mutations(): number;
   hitAccepts(target: Element, hit: Node): HitVerdict;
@@ -277,7 +277,7 @@ export interface ProbeApi {
   labelFor(input: Element): Element | null;
   labelPoint(input: Element): { fx: number; fy: number } | null;
   pageFacts(): PageFacts;
-  contextOf(container: Element, target: Element): { inside: boolean; text: string; shown: string };
+  contextOf(container: Element, target: Element): { inside: boolean; text: string; rest: string; shown: string };
   setNativeValue(el: Element, value: string): string;
   fileInputFacts(el: Element): FileInputFacts;
   fileChunk(el: Element, key: string, chunk: string): number;
@@ -1417,12 +1417,12 @@ export function probeMain(): void {
 
     /**
      * The record context check: is the target still inside the container, and what is the container's text: its digest,
-     * compared and never printed, and the text a message may quote (`shownText`).
+     * compared and never printed, the same without the target's own text (`rest`), and the text a message may quote (`shownText`).
      */
     contextOf(container: Element, target: Element) {
       let inside = false;
       for (let n: Node | null = target; n; n = composedParent(n)) if (n === container) inside = true;
-      return { inside, text: api.textDigest(container, 2000), shown: shownText(container, 80) };
+      return { inside, text: api.textDigest(container, 2000), rest: api.textDigest(container, 2000, target), shown: shownText(container, 80) };
     },
 
     /** The focused element of this document, through open and closed shadow roots it can reach. */
@@ -1602,13 +1602,13 @@ export function probeMain(): void {
      * The text digest: descendant text nodes in tree order, excluding shadow trees and frame content, whitespace
      * collapsed, first `max` characters (80 by default).
      */
-    textDigest(el: Element, max = 80) {
+    textDigest(el: Element, max = 80, skip?: Element) {
       let out = '';
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       // Whitespace is collapsed as text is added, and reading stops once more than `max` characters are held: the
       // same steps as the capture's digest (`digestOf` in layout.ts), so indentation cannot make the two differ.
       for (let n = walker.nextNode(); n && out.length <= max; n = walker.nextNode())
-        out = (out + (n.nodeValue ?? '')).replace(/\s+/g, ' ').trimStart();
+        if (!skip?.contains(n)) out = (out + (n.nodeValue ?? '')).replace(/\s+/g, ' ').trimStart();
       return out.trim().slice(0, max);
     },
 

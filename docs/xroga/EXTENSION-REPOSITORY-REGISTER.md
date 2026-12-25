@@ -4,11 +4,11 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 
 **How to read it**
 
-- *Taken as an idea* is the rule: code was written here. Two libraries run as themselves: Readability (in the bundle) and Transformers.js (loaded on first use). The base is Nanobrowser. AGPL sources gave ideas only.
+- *Taken as an idea* is the rule: code was written here. Three libraries run as themselves: Readability and tldts (in the bundle) and Transformers.js (loaded on first use). The base is Nanobrowser. AGPL sources gave ideas only.
 - *Read* names the files studied. **No repository was read line by line in full.**
-- *Reached by* is the tool the model calls. Every tool here is registered in `src/extension/run-manager.ts` and offered to the model on each run; the path is model → `loop.ts` → tool → the file named.
+- *Reached by* is the tool the model calls. Every tool here is listed in `src/extension/product-tools.ts`, which a test compares with the tools that exist, is run by `src/extension/run-manager.ts` and offered to the model on each run; the path is model → `loop.ts` → tool → the file named.
 - *Checked live* means a run against real sites with the real model. "Tests only" means automated tests, and no live proof.
-- No repository added a package to `package.json` for this work, so start-up size is unchanged by it. No speed gain is claimed per repository: none was measured on its own.
+- One package was added for this work: `tldts` (MIT, public suffix data MPL-2.0). No speed gain is claimed per repository: none was measured on its own.
 
 **What the live runs of 24 Dec 2026 showed**
 
@@ -36,9 +36,9 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 - **Read:** merge service, find-duplicates query runner
 - **Capability:** Duplicate detection by several identifying fields, apart from merging
 - **Runs in:** `src/agent/leads.ts` (`leadIndex`, `sameLead`), `src/agent/data-ops.ts` (`entities`)
-- **Reached by:** leads, data_ops
-- **Checked live:** tests only
-- **Missing:** No undo of a merge
+- **Reached by:** `leads` with `merge` and `unmerge`
+- **Checked live:** yes: 25 Dec 2026, `repo-features` check in real Chrome (merge and undo in a book of 10,000 leads)
+- **Missing:** —. An idea only: AGPL
 
 ## 3. [EspoCRM](https://github.com/espocrm/espocrm)
 
@@ -67,8 +67,8 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 - **Capability:** Each structured-data syntax is read alone, so one broken block does not hide the others
 - **Runs in:** `src/agent/contacts.ts`, `src/browser-control/core/page-data.ts`
 - **Reached by:** find_contacts, page data
-- **Checked live:** yes, runs: 24 Dec 2026, in the same hunt 7 buyers without an address in their post were read: 1 had an e-mail on their own website, 0 in their profile
-- **Missing:** RDFa is not read
+- **Checked live:** yes: 25 Dec 2026, `repo-features` check in real Chrome (RDFa and JSON-LD, on test pages)
+- **Missing:** —
 
 ## 6. [jsonld-streaming-parser](https://github.com/rubensworks/jsonld-streaming-parser.js)
 
@@ -77,7 +77,7 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 - **Capability:** `sameAs` links of a person or firm as identity evidence
 - **Runs in:** `src/browser-control/core/page-data.ts` (JSON-LD), `src/agent/author-contacts.ts`
 - **Reached by:** find_contacts, page data
-- **Checked live:** tests only
+- **Checked live:** yes: 25 Dec 2026, `repo-features` check in real Chrome (JSON-LD, on a test page)
 - **Missing:** No streaming parser: pages are read whole and are small, so it would add size and no speed
 
 ## 7. [tldts](https://github.com/remusao/tldts)
@@ -85,10 +85,10 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 - **Revision:** `2dba77d4f3e4c6bfd2cba221c824248e19f1ec60` · **Licence:** MIT; suffix data MPL-2.0
 - **Read:** `packages/tldts/index.ts`, `suffix-trie.ts`
 - **Capability:** Group hosts by the site that owns them
-- **Runs in:** `src/agent/contacts.ts` (registrable host), `src/browser-control/core/host-pacer.ts`
+- **Runs in:** `src/agent/site-domain.ts` (the `tldts` package 7.6.10 itself, with its public suffix list), used by `contacts.ts`, `author-contacts.ts`, `vendor-skills.ts`
 - **Reached by:** find_contacts
-- **Checked live:** tests only
-- **Missing:** Approximate: no full public suffix list, so rare suffixes and hosted subdomains can be grouped wrongly
+- **Checked live:** automated tests with real suffixes; it runs in every contact read
+- **Missing:** —
 
 ## 8. [Cytoscape.js](https://github.com/cytoscape/cytoscape.js)
 
@@ -117,8 +117,8 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 - **Capability:** A Retry-After holds back only the feed that sent it
 - **Runs in:** `src/agent/source-health.ts`
 - **Reached by:** hunt_leads (maps, profiles)
-- **Checked live:** tests only
-- **Missing:** The rest period is not kept across a browser restart
+- **Checked live:** yes: 25 Dec 2026, `repo-features` check in real Chrome (a rest a busy site asks for is written to storage; reading it back after a restart is proven by a test)
+- **Missing:** —
 
 ## 11. [feedparser](https://github.com/kurtmckee/feedparser)
 
@@ -127,8 +127,8 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 - **Capability:** A damaged feed still gives its good entries
 - **Runs in:** `src/agent/opportunities.ts` (`readFeed`, entry by entry)
 - **Reached by:** find_opportunities, hunt_leads
-- **Checked live:** tests only
-- **Missing:** Only UTF-8 feeds
+- **Checked live:** yes: 25 Dec 2026, `repo-features` check in real Chrome (RSS from habr.com, RDF from asahi.com, a windows-1251 test feed)
+- **Missing:** —
 
 ## 12. [Readability](https://github.com/mozilla/readability)
 
@@ -155,30 +155,30 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 - **Revision:** `a8bcf33828a1aa35de8f0334c7396a756f5737ce` · **Licence:** MIT
 - **Read:** `src/MiniSearch.ts`
 - **Capability:** Prefix, fuzzy and weighted search
-- **Runs in:** `src/store/conversation-search.ts`
-- **Reached by:** conversation search
-- **Checked live:** tests only
-- **Missing:** The lead book is filtered, not full-text searched
+- **Runs in:** `src/store/conversation-search.ts`, and the lead book through it (`leads.ts`, `matching`)
+- **Reached by:** conversation search, leads
+- **Checked live:** yes: 25 Dec 2026, `repo-features` check in real Chrome (one lead found in 10,004 by a misspelt word; a past conversation found the same way)
+- **Missing:** —
 
 ## 15. [Fuse.js](https://github.com/krisk/Fuse)
 
 - **Revision:** `c93ed10df0716a35260b762b3fd8346a3c0896c8` · **Licence:** Apache-2.0
 - **Read:** `src/core/computeScore.ts`
 - **Capability:** Fuzzy matches are candidates, never identity
-- **Runs in:** Nothing taken: `conversation-search.ts` and `data_ops` already cover it
-- **Reached by:** —
-- **Checked live:** —
-- **Missing:** No typo-tolerant company matching
+- **Runs in:** `src/agent/leads.ts` (`whySame`, `duplicateCandidates`): names one letter or a space apart are shown as candidates, never merged
+- **Reached by:** leads (duplicates)
+- **Checked live:** yes: 25 Dec 2026, `repo-features` check in real Chrome
+- **Missing:** —. The package itself is not used
 
 ## 16. [Chrono](https://github.com/wanasit/chrono)
 
 - **Revision:** `59d0b2b3004a26340ef75a27ac73c6c7b9bd8d87` · **Licence:** MIT
 - **Read:** `src/chrono.ts`
 - **Capability:** Relative dates count from the moment of the request
-- **Runs in:** `src/agent/task-spec.ts` (`windowDays`)
+- **Runs in:** `src/agent/task-spec.ts` (`windowDays`, `sinceDate`: "since Monday", "after 20 December", "since 2026-12-20")
 - **Reached by:** find_opportunities, hunt_leads
 - **Checked live:** yes, runs, low yield: 24 Dec 2026, founder's offer, search engines at rest, 3 min: about 1,670 posts judged, 8 buyers, 1 saved with a published e-mail, 6 saved as pending
-- **Missing:** Reads time windows, not every date phrase
+- **Missing:** Named start days are read in English and ISO form; other wordings are left to the model, which passes the days itself
 
 ## 17. [Nanobrowser](https://github.com/nanobrowser/nanobrowser)
 
@@ -225,10 +225,10 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 - **Revision:** `c293506814563ee55b5b2f5075370f271c7af87e` · **Licence:** Apache-2.0
 - **Read:** `src/classes/table/table.ts`
 - **Capability:** Work is saved as it is found, not at the end
-- **Runs in:** `src/agent/leads.ts` (each batch saved during the hunt); `idb` for conversations
+- **Runs in:** `src/local/lead-table.ts` (one record per lead; an old book is moved once), `src/agent/leads.ts`
 - **Reached by:** leads, hunt_leads
 - **Checked live:** yes, runs, low yield: 24 Dec 2026, founder's offer, search engines at rest, 3 min: about 1,670 posts judged, 8 buyers, 1 saved with a published e-mail, 6 saved as pending
-- **Missing:** The lead book is one record, written whole on each save
+- **Missing:** —
 
 ## 22. [Google Workspace samples](https://github.com/googleworkspace/browser-samples)
 
@@ -255,10 +255,10 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 - **Revision:** `98eb1a5f977892eaa388d1e63c1ce0c3c6ccbf5b` · **Licence:** MIT
 - **Read:** `virtual-core/src/index.ts`
 - **Capability:** Counts and exports come from all records, not from the rows drawn
-- **Runs in:** `src/agent/leads.ts` (`csv`, counts)
+- **Runs in:** `src/side-panel/Transcript.tsx` (finished messages outside the view are not laid out or painted, from 40 messages on), `src/agent/leads.ts` (`csv`, counts)
 - **Reached by:** leads
-- **Checked live:** tests only
-- **Missing:** The panel does not virtualise long lists
+- **Checked live:** automated tests only
+- **Missing:** Done with the browser's own `content-visibility`, not with the package
 
 ## 25. [p-memoize](https://github.com/sindresorhus/p-memoize)
 
@@ -288,7 +288,7 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 - **Runs in:** `src/browser-control/core/tools/search-gate.ts` (200 answers, 15 minutes)
 - **Reached by:** web_search
 - **Checked live:** earlier evals
-- **Missing:** Oldest entry leaves first, not least recently used
+- **Missing:** —
 
 ## 28. [rss-parser](https://github.com/rbren/rss-parser)
 
@@ -297,7 +297,7 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 - **Capability:** Author, post link, full text and dates from RSS and Atom
 - **Runs in:** `src/agent/opportunities.ts` (`readFeed`)
 - **Reached by:** find_opportunities, hunt_leads
-- **Checked live:** tests only
+- **Checked live:** yes: 25 Dec 2026, `repo-features` check in real Chrome (three real feeds and one found from its site)
 - **Missing:** Podcast and media fields are left out on purpose
 
 ## 29. [FeedSmith](https://github.com/macieklamberski/feedsmith)
@@ -307,8 +307,8 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 - **Capability:** Author e-mail in a feed; JSON Feed
 - **Runs in:** `src/agent/opportunities.ts` (`readFeed`, `jsonFeed`)
 - **Reached by:** find_opportunities, hunt_leads
-- **Checked live:** tests only
-- **Missing:** OPML lists and namespace aliases are not read
+- **Checked live:** yes: 25 Dec 2026, `repo-features` check in real Chrome (JSON Feed from jsonfeed.org; a feed list and a prefixed feed from test files)
+- **Missing:** —
 
 ## 30. [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 
@@ -323,12 +323,12 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 ## 31. [Crawlee](https://github.com/apify/crawlee)
 
 - **Revision:** `07d815304ad14d317a6f75fcf64129e531450583` · **Licence:** Apache-2.0
-- **Read:** `basic-crawler/src/internals/session-pool/session.ts`, `autoscaling/autoscaled-pool.ts` (parts), the request queue's rules
-- **Capability:** A page counts as handled only once it was really read, so an interrupted hunt goes on; a site that refuses is left while the others continue
-- **Runs in:** `src/agent/hunt-memory.ts`, `src/agent/hunt-pages.ts` (`closedTo`)
-- **Reached by:** hunt_leads
+- **Read:** `session.ts`, `autoscaled-pool.ts` (parts), `rendering-type-prediction.ts`, `proxy-configuration.ts`, `throttling-request-manager.ts` (parts), `utils/sitemap.ts` and `utils/social.ts` (parts); not every file
+- **Capability:** A page counts as handled only once it was really read, so an interrupted hunt goes on; a site that refuses is left while the others continue; a hunt learns which parts of a site need a real tab; sitemaps are found where robots.txt does not name them, plain lists included; mail links with several or broken addresses are read
+- **Runs in:** `hunt-memory.ts`, `hunt-pages.ts` (`closedTo`), `page-kind.ts`, `mail-links.ts`, `extension/site-map.ts`
+- **Reached by:** hunt_leads, find_contacts, delegate, site_map
 - **Checked live:** the page reading and leaving refused sites ran live on 25 Dec 2026; going on after an interruption is proven by tests only
-- **Missing:** Not a package here: it needs Node. Its browser-fingerprint and proxy rotation are left out on purpose, because they disguise automation
+- **Missing:** Not a package here: it needs Node. Its fingerprints and proxy rotation are left out on purpose, because they disguise automation
 
 ## 32. [Mozilla Readability](https://github.com/mozilla/readability)
 
@@ -344,31 +344,31 @@ Written 2026-12-24. One entry per repository of the client-finding kit and its r
 
 - **Revision:** `bcd8417ba1a1cc67f1e739e9e6a9f9701417c6ca` · **Licence:** MIT
 - **Read:** `Robots.js`
-- **Capability:** Reading robots.txt rules and site maps
-- **Runs in:** Already covered by the site scan and site map tools
-- **Reached by:** the site scan and site map tools
-- **Checked live:** earlier evals
-- **Missing:** Nothing taken: it repeats what exists
+- **Capability:** Rules for one named crawler, the line that decides, paths compared as RFC 9309 asks, and matching that stays fast on a rule full of stars
+- **Runs in:** `src/agent/site-map.ts` (`parseRobots`, `robotsRule`), written anew
+- **Reached by:** site_map (`crawler`, `paths`)
+- **Checked live:** unit tests
+- **Missing:** Nothing else in it is of use here
 
 ## 34. [NetBird](https://github.com/netbirdio/netbird)
 
 - **Revision:** `5aa4de77655d4901cb08bd182e85abf5b0902276` · **Licence:** BSD-3-Clause; `management/`, `signal/`, `relay/` and `combined/` are AGPL-3.0
-- **Read:** README and licence only
-- **Capability:** A private network between a company's own computers
-- **Runs in:** Not integrated
-- **Reached by:** nothing
-- **Checked live:** not applicable
-- **Missing:** A browser extension cannot run a network interface, and it does not help to find clients
+- **Read:** README, licence, and the start of `routemanager/client/client.go` (how a route is chosen)
+- **Capability:** Choosing among several servers of one country by measured delay, with a margin so the choice does not flap
+- **Runs in:** `src/agent/site-location.ts` (`pickExit`), idea only
+- **Reached by:** site_location
+- **Checked live:** unit tests
+- **Missing:** Its private network itself: an extension cannot run a network interface
 
 ## 35. [ZeroOmega](https://github.com/zero-peak/ZeroOmega)
 
 - **Revision:** `b288dbe0087c4e90a8393f0eec8e57ca69c90e36` · **Licence:** GPL-3.0
-- **Read:** README and licence only
-- **Capability:** Switching Chrome between proxies
-- **Runs in:** Not integrated
-- **Reached by:** nothing
-- **Checked live:** not applicable
-- **Missing:** GPL code cannot go into this product, and changing address to get past a site's block is not something Xroga does
+- **Read:** README and licence; its GPL code was not opened for this work
+- **Capability:** One site opened through a server in another country while the rest keep the ordinary connection
+- **Runs in:** `src/agent/site-location.ts`, `src/extension/locations.ts`, `src/options/LocationsCard.tsx`, written independently
+- **Reached by:** site_location, and by itself when a page says it is closed to this country
+- **Checked live:** `location-switch` in real Chrome against a test server that asks for a password, for the main task and for a parallel worker (25 Dec 2026); not yet against a real server in another country
+- **Missing:** Needs the person's own proxy or VPN server. Not used for bot checks, bans or rate limits
 
 ## 36. [p-queue](https://github.com/sindresorhus/p-queue)
 

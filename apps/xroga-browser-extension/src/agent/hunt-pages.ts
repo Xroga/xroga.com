@@ -49,7 +49,7 @@ export interface PageDeps {
 }
 
 /** A page that has not been read by then is left. */
-const PAGE_MS = 60_000;
+const PAGE_MS = 25_000;
 const PART_CHARS = 24_000;
 const PARTS = 3;
 const POST_CHARS = 1_500;

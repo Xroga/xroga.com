@@ -5,7 +5,7 @@ import type { PressArgs, SetArgs, TypeArgs } from '../../protocol/schemas';
 import type { ActionReceipt, Mechanism } from '../../protocol/results';
 import type { OptionResult, ProbeState, SelectedOption } from '../../probe';
 import type { ToolContext, ToolOutcome } from '../controller';
-import { axIdentity } from '../interaction/resolve';
+import { axIdentity, writingInRow } from '../interaction/resolve';
 import type { ResolvedTarget } from '../interaction/resolve';
 import { waitForActionable } from '../interaction/actionability';
 import { actionPoint, dispatchClick } from '../interaction/pointer';
@@ -759,7 +759,7 @@ export async function set(ctx: ToolContext, args: SetArgs): Promise<ToolOutcome>
         ctx,
         target,
         gated.target,
-        () => setText(ctx, gated.target, value, args, gated.gate),
+        () => writingInRow(ctx, gated.target, () => setText(ctx, gated.target, value, args, gated.gate)),
         gated.gate,
       );
     }
@@ -846,7 +846,8 @@ export async function type(ctx: ToolContext, args: TypeArgs): Promise<ToolOutcom
           'releasing Space',
         ));
     // One character at a time, each checked by the guard before it is sent.
-    const { evidence } = await withEvidence(ctx, target, args.expect, { masked }, () =>
+    const written = <T>(work: () => Promise<T>) => (target ? writingInRow(ctx, target, work) : work());
+    const { evidence } = await written(() => withEvidence(ctx, target, args.expect, { masked }, () =>
       withKeyGuard(ctx, arm, judgeRelease, async keys => {
         ctx.tab().actionSeq++;
         for (let i = 0; i < chars.length; i++) {
@@ -878,7 +879,7 @@ export async function type(ctx: ToolContext, args: TypeArgs): Promise<ToolOutcom
         }
         return { dialog: await keys.press('Enter') };
       }),
-    );
+    ));
     const receipt: ActionReceipt = {
       ...sensitivity(gate),
       action: 'type',

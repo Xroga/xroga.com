@@ -4,58 +4,41 @@ import { capabilityNote, ON_DEMAND_TOOLS } from '@src/agent/capability-router';
 import { pdfName, printTab } from './page-pdf';
 import { spendOf } from './spend';
 import { clearCutOff, markCutOff, takeOne, takeToResume } from './auto-resume';
-import { CALCULATE_TOOL } from '@src/agent/calculate';
-import { JOB_ALERTS_TOOL, jobAlerts } from '@src/agent/job-alerts';
-import { DATA_OPS_TOOL } from '@src/agent/data-ops';
-import { SHEETS_REQUESTS_TOOL } from '@src/agent/sheets-requests';
-import { SHEET_GUARD_TOOL } from '@src/agent/sheet-guard';
-import { MACRO_TOOL } from '@src/agent/macro-tool';
-import { BROWSER_DATA_TOOL } from '@src/agent/browser-data';
-import { PYTHON_REPL_TOOL, runPythonRepl } from '@src/agent/python-repl';
-import { SITE_SCAN_TOOL, runSiteScan } from '@src/agent/site-scan';
-import { CONTACTS_TOOL, contactPagesFrom, contactsFor, findContacts } from '@src/agent/contacts';
+import { jobAlerts } from '@src/agent/job-alerts';
+import { runPythonRepl } from '@src/agent/python-repl';
+import { runSiteScan } from '@src/agent/site-scan';
+import { contactPagesFrom, contactsFor, findContacts } from '@src/agent/contacts';
 import { fetchHtml, isPublicHost } from '@src/agent/contact-fast';
-import { LEADS_TOOL, csvSave, enrichLeads, manageLeads, browserLeadStore } from '@src/agent/leads';
-import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
-import { BUSINESSES_TOOL, HIRING_TOOL, businessesIn, findBusinesses, findHiring, townsIn } from '@src/agent/prospects';
-import { HUNT_TOOL, huntLeads } from '@src/agent/hunt-job';
-import { RUN_CODE_TOOL } from '@src/agent/ptc';
+import { clearLeadBook, csvSave, enrichLeads, manageLeads, browserLeadStore } from '@src/agent/leads';
+import { manageOutreach } from '@src/agent/outreach';
+import { businessesIn, findBusinesses, findHiring, townsIn } from '@src/agent/prospects';
+import { huntLeads } from '@src/agent/hunt-job';
 import { resilientFetch } from '@src/agent/source-health';
 import { authorContacts, type AuthorContact, type AuthorPost } from '@src/agent/author-contacts';
 import { sandboxRunner } from '@src/extension/program-runner';
-import { MEMORY_TOOL } from '@src/agent/memory';
-import { LIGHTHOUSE_TOOL } from '@src/agent/lighthouse-tool';
 import { runLighthouse } from './lighthouse';
 import { installTabTidy, trackAgentTab } from './tab-tidy';
 import { startHeartbeat } from './heartbeat';
 import { closeTabKeepingPanel, onLayerTabOpened } from '@src/browser-control/host/chrome-host';
 import { MEMORY_KEY, memoryForRun, runMemoryTool } from './memory-store';
-import { SAVE_SKILL_TOOL, USER_SKILLS_KEY } from '@src/agent/user-skills';
-import { READ_PDF_TOOL } from '@src/agent/pdf-format';
-import { READ_FILE_TOOL } from '@src/agent/file-format';
-import { SITE_MAP_TOOL } from '@src/agent/site-map';
-import { CHAPTERS_TOOL, TRANSCRIBE_TOOL } from '@src/agent/transcript-format';
-import { WEBMCP_TOOL } from '@src/agent/webmcp';
-import { MEDIA_TOOL } from '@src/agent/media-tool';
-import { COMPOSE_TOOL, composeFilename, describeSpec, normalizeSpec } from '@src/agent/compose-spec';
-import { CONVERT_TOOL, convertMime, describeConvert, normalizeConvert } from '@src/agent/convert-spec';
-import { RECORD_SCREEN_TOOL, describeRecording, recordFilename } from '@src/agent/record-tool';
-import { CONVERT_IMAGE_TOOL, describeImageRequest, imageMime, normalizeImage } from '@src/agent/image-spec';
-import { TABLE_TOOL, TableStore, tableAsSheet } from '@src/agent/table-store';
-import { EXPORT_WORKFLOW_TOOL } from '@src/agent/export-workflow-tool';
-import { MCP_TOOL } from '@src/agent/mcp-client';
-import { KNOWN_SITES_KEY, KNOWN_SITES_TOOL } from '@src/agent/known-sites';
-import { PAGE_CHANGES_KEY, PAGE_CHANGES_TOOL } from '@src/agent/page-changes';
-import { KNOWLEDGE_KEY, KNOWLEDGE_TOOL } from '@src/agent/knowledge-store';
+import { USER_SKILLS_KEY } from '@src/agent/user-skills';
+import { composeFilename, describeSpec, normalizeSpec } from '@src/agent/compose-spec';
+import { convertMime, describeConvert, normalizeConvert } from '@src/agent/convert-spec';
+import { describeRecording, recordFilename } from '@src/agent/record-tool';
+import { describeImageRequest, imageMime, normalizeImage } from '@src/agent/image-spec';
+import { TableStore, tableAsSheet } from '@src/agent/table-store';
+import { forgetKinds } from '@src/agent/page-kind';
+import { KNOWN_SITES_KEY } from '@src/agent/known-sites';
+import { EXITS_KEY, locationPort, releaseLocations, ROUTES_KEY } from './locations';
+import { PAGE_CHANGES_KEY } from '@src/agent/page-changes';
+import { KNOWLEDGE_KEY } from '@src/agent/knowledge-store';
 import { embedOnDevice } from './embed';
 import { officeMedia } from './office-media';
 import { removeAllTables, removeTables, tablePersistence } from './table-persist';
-import { WRITE_GRID_TOOL } from '@src/agent/grid-write';
 import { namedTabs } from './named-tabs';
-import { EDIT_XLSX_TOOL, editXlsx } from '@src/agent/xlsx-edit';
-import { READ_SHEET_TOOL, readSheet } from '@src/agent/sheet-read';
-import { DOCUMENT_MIME, MAKE_DOCUMENT_TOOL, bytesToBase64, describeDocument, makeDocumentBytes, normalizeDocument } from '@src/agent/document-tool';
-import { FREE_TIMES_TOOL } from '@src/agent/free-times';
+import { editXlsx } from '@src/agent/xlsx-edit';
+import { readSheet } from '@src/agent/sheet-read';
+import { DOCUMENT_MIME, bytesToBase64, describeDocument, makeDocumentBytes, normalizeDocument } from '@src/agent/document-tool';
 import { AgentLoop, REASONING_DROPPED, STOPPED_BY_USER, STOPPED_NOTE } from '@src/agent/loop';
 import type { LoopEnd } from '@src/agent/loop';
 import type { HostPort } from '@src/agent/ports';
@@ -63,8 +46,10 @@ import type { Session, UserStepDetails } from '@src/browser-control';
 import { agentSystemPrompt, canvasRules, LAZY_CANVAS_RULES } from '@src/agent/prompt';
 import { toolsForRun } from '@src/agent/tools';
 import { skillFetch } from '@src/xroga/skill-fetch';
-import { DELEGATE_TOOL, parseJobs, createGate, jsonOrTab, readJsonInTab, readTextInTab, runSubagents } from '@src/agent/subagents';
-import { OPPORTUNITIES_TOOL, collectPosts, findOpportunities, placeMemory, type OpportunityDeps } from '@src/agent/opportunities';
+import { withLocation } from '@src/agent/site-location';
+import { readAddress, readJsonInSite } from '@src/agent/site-read';
+import { parseJobs, createGate, jsonOrTab, readTextInTab, runSubagents } from '@src/agent/subagents';
+import { collectPosts, findOpportunities, placeMemory, type OpportunityDeps } from '@src/agent/opportunities';
 import { sayWith, widen } from '@src/agent/hunt-widen';
 import { postedOn, webHits, webPosts } from '@src/agent/hunt-web';
 import { readFeedInTab, sitePagePosts } from '@src/agent/hunt-pages';
@@ -76,18 +61,14 @@ import { neededPlaybooks } from '@src/agent/task-judge';
 import { playbookCatalog } from '@src/agent/skills';
 import { isStartOrResults } from '@src/browser-control/core/tools/web-search';
 import { AdaptiveCapacity, tabsAtOnce } from './capacity';
+import { productTools } from './product-tools';
 import { localContent } from '../local';
 import { JobTable } from '../local/job-table';
 import { requestPersistence } from '../local/content-store';
 import { projectFolder, writeInFolder } from '../local/project-folder';
 import { detectPlatform } from './platform';
 import { ParallelWorkers, PARALLEL_TOOLS, PIPELINE_TOOLS, workersFor, type WorkerJob } from './parallel-workers';
-import { BATCH_TOOL } from '@src/agent/batch-plan';
-import { FIND_SKILL_TOOL, READ_SKILL_TOOL, skillById } from '@src/agent/skill-catalog';
-import { MENU_PATH_TOOL } from '@src/agent/menu-path';
-import { SITE_ACTION_TOOL } from '@src/agent/site-actions';
-import { PLAN_TOOL } from '@src/agent/task-plan';
-import { RECORD_DEMO_TOOL } from '@src/agent/demo-tool';
+import { skillById } from '@src/agent/skill-catalog';
 import { startingTools } from '@src/agent/tool-selection';
 import { skillsFor, playbookIndex } from '@src/agent/skills';
 import { BATCH_RULE, WORKER_RULE } from '@src/agent/navigator';
@@ -149,7 +130,7 @@ import { PromptBroker } from './prompt-broker';
 import { notifyFinished, notifyNeeds } from './notify';
 import { thumbnail } from './thumbnail';
 import { isNumberedCopy, saveHeldUrl, saveText } from './downloads';
-import { CONFIRM_DOWNLOAD_TOOL, keepDownload, readQuery, waitForDownload, type DownloadLike } from '../agent/confirm-download';
+import { keepDownload, readQuery, waitForDownload, type DownloadLike } from '../agent/confirm-download';
 import { checkSave } from '@src/agent/save-file';
 import { conversationMarkdown, exportName } from '@src/agent/export';
 import { isBlockedSite, quote } from '@src/browser-control';
@@ -170,7 +151,7 @@ import { onWorkspaceDisconnect, postWorkspace, workspacePaired, workspaceRequest
 import { ACTIVITY_LIMIT, browserActivity } from '@src/xroga/activity';
 import { startXrogaModelRun } from '@src/xroga/model';
 import { EffortControl, startingEffort } from '@src/xroga/effort';
-import { fetchPublicRaw, HTTP_GET_TOOL, PLUGIN_CONNECT_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, runRepositoryTool, changeRepositoryTool, nativeAppCall, nativeAppTool, rankAppTools, runPluginConnect, runPluginTool, runPublicGet, PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, runPluginChain, type AppToolInfo } from '@src/xroga/plugins';
+import { shapeBody, fetchPublicRaw, HTTP_GET_TOOL, PLUGIN_CONNECT_TOOL, runRepositoryTool, changeRepositoryTool, nativeAppCall, nativeAppTool, rankAppTools, runPluginConnect, runPluginTool, readFromUs, runPublicGet, PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, runPluginChain, type AppToolInfo } from '@src/xroga/plugins';
 import { repairingPluginCaller, type PluginToolName } from '@src/xroga/plugin-repair';
 import { SEARCH_HOME, browserTarget, recordedSite } from '@src/xroga/navigation';
 import { XROGA_PRODUCT } from '@src/xroga/product';
@@ -206,7 +187,22 @@ async function downloadedSince(startedAt: string | number | undefined): Promise<
 /** The longest task accepted: the server takes the same (localBrowser.ts MAX_GOAL). */
 const MAX_TASK_CHARS = 200_000;
 
+/** Saving a finished run waits for its last model turn to end on the server (10 to 25 s, answered 409 until then): about 35 s of tries before it is put aside. */
+const FINISH_TRIES = 9;
+
 export class RunManager {
+  /** Tells every running task, and the person watching it, that a dangerous download was stopped. */
+  dangerousDownload(file: string): void {
+    for (const [conversationId, run] of this.#runs) {
+      void this.#notice(conversationId, `Xroga stopped a download that Chrome marks as dangerous: ${file}. It was not opened.`, 'warn').catch(() => undefined);
+      run.loop?.addNote(`A download Chrome marks as dangerous (${file}) was stopped. Do not start it again from this page; get what the task needs from another source and tell the person in your answer.`);
+    }
+  }
+
+  get working(): boolean {
+    return this.#runs.size > 0;
+  }
+
   readonly journal = new Journal();
   readonly permissions = new Permissions();
   readonly broker: PromptBroker;
@@ -1060,9 +1056,11 @@ export class RunManager {
       for (const c of await listConversations()) await this.#delete(c.id, false);
       await deleteEverything();
       await removeAllTables();
-      await chrome.storage.local.remove([KNOWLEDGE_KEY, KNOWN_SITES_KEY, PAGE_CHANGES_KEY]).catch(() => undefined);
+      await chrome.storage.local.remove([KNOWLEDGE_KEY, KNOWN_SITES_KEY, PAGE_CHANGES_KEY, EXITS_KEY, ROUTES_KEY]).catch(() => undefined);
+      await forgetKinds().catch(() => undefined);
       // Everything kept on this device for the person's tasks goes too: the worker job table and the stored results.
       await this.#jobTable.clear().catch(() => undefined);
+      await clearLeadBook().catch(() => undefined);
       await (await localContent()).clearAll().catch(() => undefined);
       await clearShortcuts();
       // The old conversations go first: with them still there and the upgrade record gone, a worker start in between
@@ -1128,6 +1126,7 @@ export class RunManager {
       entries: toDisplay(branch),
       status: run?.status ?? 'idle',
       reason: run?.reason,
+      ...(run?.outcome ? { outcome: run.outcome } : {}),
       ...(run ? { startedAt: run.startedAt } : {}),
       queue: this.#queues.get(conversationId) ?? [],
       prompts: this.broker.promptsOf(conversationId),
@@ -1916,7 +1915,7 @@ export class RunManager {
         : record,
     );
     const conversation = await updateConversation(record.conversationId, { status });
-    this.emit(record.conversationId, { type: 'run_status', status, reason, startedAt: record.startedAt });
+    this.emit(record.conversationId, { type: 'run_status', status, reason, startedAt: record.startedAt, outcome: record.outcome });
     await this.scope.status(record.conversationId, status, conversation?.title ?? '');
     void this.border.status(record.conversationId, status).catch(() => undefined);
   }
@@ -1950,14 +1949,14 @@ export class RunManager {
       // A Stop pressed while a model turn is still in flight is answered 409 until that turn ends: try again a few times
       // before parking the run (found in the owner's own Chrome, where the user had to press Resume before sending a follow-up).
       let value: { status?: string } | undefined;
-      for (let attempt = 0; attempt < 4; attempt++) {
+      for (let attempt = 0; attempt < FINISH_TRIES; attempt++) {
         try {
           value = (await workspaceRequest('finish', { runId, body })) as { status?: string } | undefined;
           if (value && ['completed', 'failed', 'cancelled'].includes(value.status ?? '')) break;
         } catch (error) {
-          if (attempt === 3) throw error;
+          if (attempt === FINISH_TRIES - 1) throw error;
         }
-        await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
+        await new Promise(resolve => setTimeout(resolve, Math.min(1500 * (attempt + 1), 5_000)));
       }
       if (!value || !['completed', 'failed', 'cancelled'].includes(value.status ?? ''))
         throw new Error('Run result not settled');
@@ -2188,9 +2187,7 @@ export class RunManager {
         const allTools = toolsForRun({
           pointAt,
           vision: model.profile.vision, localScreenshots: !!canonical,
-          agentTools: isWorker
-            ? [DELEGATE_TOOL, HUNT_TOOL, RUN_CODE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL] : []), ...PIPELINE_TOOLS]
-            : [DELEGATE_TOOL, HUNT_TOOL, RUN_CODE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL] : []), ...(canonical?.plugins ? [...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL] : []), ...PARALLEL_TOOLS],
+          agentTools: productTools({ worker: isWorker, server: !!canonical, apps: !!canonical?.plugins }),
         });
         const baseToolList = noSkills ? allTools.filter(t => !skillTool.has(t.name)) : allTools;
         // The picture tools (ocr, find_image, find_color, parse_screen) are in every run: any request may turn out to need them, and nothing should have to guess that first.
@@ -2214,6 +2211,11 @@ export class RunManager {
           effort.begin(start.level, start.why);
         }
         const playbooks = [playbookIndex(askedText), capabilityNote(askedText, fullToolList), hints.text, remembered].filter(Boolean).join('\n\n');
+        // A page closed to this country is read through Xroga's own server in the United States when the task runs signed in.
+        const location = { ...locationPort(conversationId), ...(canonical ? { away: (url: string, sig?: AbortSignal) => readFromUs(canonical!.runId, url, sig ?? controller.signal) } : {}) };
+        // One tab layer for the whole run: the loop, its workers, its hunts and its contact lookups. Searches and reads run in the person's own Chrome, where they can see them,
+        // and a page closed to this country is opened from a saved one whichever of them meets it (a layer of their own left the workers without it, 2026-12-25).
+        const tabLayer = withLocation(layerPort(session, this.border), location, site => loopRef?.askedForPerson(site) ?? false);
         // Every turn waits for every tool it is sent: the run starts with the core and what this request is known to need, and loads the rest by name.
         const { tools, full: fullTools } = startingTools(fullToolList, askedText, {
           guidance: playbooks,
@@ -2234,9 +2236,9 @@ export class RunManager {
         const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>(); const authorsRead = new Map<string, AuthorContact | null>();
         const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => {
           const open = (url: string) => !isBlockedSite(url, this.permissions.blockedSites());
-          const json = jsonOrTab(layerPort(session, this.border), signal, url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 15_000, attempts: 2 }));
+          const json = jsonOrTab(tabLayer, signal, url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 15_000, attempts: 2 }), url => readJsonInSite(tabLayer, url, signal));
           const tabs = createGate(tabsAtOnce());
-          return authorContacts(posts, async url => { if (!open(url)) throw new Error('blocked'); return json(url); }, 12, signal, authorsRead, async url => (open(url) ? ((await fetchHtml(url, signal))?.html ?? null) : null), async url => (open(url) ? tabs(() => readTextInTab(layerPort(session, this.border), url, signal, 'markdown')) : null));
+          return authorContacts(posts, async url => { if (!open(url)) throw new Error('blocked'); return json(url); }, 12, signal, authorsRead, async url => (open(url) ? ((await fetchHtml(url, signal))?.html ?? null) : null), async url => (open(url) ? tabs(() => readTextInTab(tabLayer, url, signal, 'markdown')) : null));
         };
         // What this run already fetched; a new run starts empty, so every client hunt brings fresh results.
         const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
@@ -2251,6 +2253,7 @@ export class RunManager {
           runId,
           startedAt: record.startedAt,
           tables: tablePersistence(conversationId),
+          location,
           embed: embedOnDevice,
           model,
           canvasRules: LAZY_CANVAS_RULES ? canvasRules(tools.map(t => t.name)) : undefined,
@@ -2272,10 +2275,7 @@ export class RunManager {
           fullTools,
           programRunner: sandboxRunner,
           mode: () => this.#modes.get(conversationId) ?? conversation.mode,
-          layer: canonical
-            // Searches run in the person's own Chrome (in their tab when it is a start page), not on the server: the work is visible where they are looking.
-            ? layerPort(session, this.border)
-            : layerPort(session, this.border),
+          layer: tabLayer,
           host: this.#host(conversationId, session),
           signal: controller.signal,
           emit: (event, entry) => {
@@ -2304,10 +2304,10 @@ export class RunManager {
             return (await browserLeadStore.get()).filter(l => Date.parse(l.updatedAt) >= since) as unknown as Array<Record<string, unknown>>;
           },
           agentTool: async (call, signal, progress) => {
-            if (call.toolName === 'start_parallel_tasks' && !isWorker) return this.#workers.start(conversationId, call.input);
+            if (call.toolName === 'start_parallel_tasks') return this.#workers.start(conversationId, call.input);
             if (call.toolName === 'hand_items' && isWorker) return this.#workers.handItems(conversationId, call.input);
             if (call.toolName === 'take_items' && isWorker) return this.#workers.takeItems(conversationId, (call.input as { waitSeconds?: unknown }).waitSeconds, signal);
-            if (call.toolName === 'parallel_task_status' && !isWorker) {
+            if (call.toolName === 'parallel_task_status') {
               return this.#workers.status(conversationId, (call.input as { waitSeconds?: unknown } | null)?.waitSeconds, signal);
             }
             if (call.toolName === 'delegate') {
@@ -2326,18 +2326,18 @@ export class RunManager {
                 }
                 return fetchHtml(url, sig);
               };
-              return runSubagents({ layer: layerPort(session, this.border), signal, direct, progress }, jobs, problems);
+              return runSubagents({ layer: tabLayer, signal, direct, progress }, jobs, problems);
             }
             // Addresses that came from posts, pages or the model: the public web only, never this computer or its network, nor a site the person blocked. A page
             // that sends the reader on to such an address is dropped too.
             const reachable = (url: string): boolean => allows({ allow: [], deny: [], publicHttps: true, blocked: this.permissions.blockedSites() }, url);
             const pageHtml: typeof fetchHtml = async (url, sig, get) => { const page = await fetchHtml(url, sig, get); return page && reachable(page.url) ? page : null; };
-            if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session, this.border), signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
+            if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: tabLayer, signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
             if (call.toolName === 'outreach') return manageOutreach(call.input);
             if (call.toolName === 'job_alerts') return jobAlerts(call.input);
-            const contactDeps = () => ({ layer: layerPort(session, this.border), signal, sitemapPages: (home: URL) => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
+            const contactDeps = () => ({ layer: tabLayer, signal, sitemapPages: (home: URL) => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
             // Who a buyer is and where they publish an address, when their post and profile show none (email-finder.ts).
-            const lookUp = (progress?: (line: string) => void) => browserFinder({ layer: layerPort(session, this.border), signal, say: async () => sayWith(await resolveModel(await livePair(conversationId)), signal), contacts: sites => contactsFor(sites, contactDeps()), html: pageHtml, allowed: reachable, ...(progress ? { progress } : {}) });
+            const lookUp = (progress?: (line: string) => void) => browserFinder({ layer: tabLayer, signal, say: async () => sayWith(await resolveModel(await livePair(conversationId)), signal), contacts: sites => contactsFor(sites, contactDeps()), html: pageHtml, allowed: reachable, ...(progress ? { progress } : {}) });
             if (call.toolName === 'leads' && (call.input as { action?: unknown } | null)?.action === 'enrich') {
               // Contacts for every saved lead at once, read on this device from each lead's own site.
               const deps = contactDeps();
@@ -2383,7 +2383,7 @@ export class RunManager {
                 waiting: opportunitiesWaiting, seen,
                 kept: opportunityAnswers,
                 refused: sourcesRefused,
-                inTab: url => readJsonInTab(layerPort(session, this.border), url, signal),
+                inTab: url => readJsonInSite(tabLayer, url, signal),
                 progress,
                 stats: sourceStats,
                 allowed: reachable,
@@ -2409,17 +2409,17 @@ export class RunManager {
                 posts: async ask => collectPosts(ask, await opportunityDeps(new Map())),
                 web: async (ask, seen, stats) => webPosts(ask, {
                   signal,
-                  search: webHits(layerPort(session, this.border), signal),
+                  search: webHits(tabLayer, signal),
                   html: pageHtml,
-                  tab: url => readTextInTab(layerPort(session, this.border), url, signal),
-                  list: url => readFeedInTab(layerPort(session, this.border), url, signal),
+                  tab: url => readTextInTab(tabLayer, url, signal),
+                  list: url => readFeedInTab(tabLayer, url, signal),
                   judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
                   allowed: reachable,
                   progress,
                 }, seen, stats),
                 pages: async (ask, seen, stats) => sitePagePosts(ask, {
                   signal,
-                  page: url => readFeedInTab(layerPort(session, this.border), url, signal),
+                  page: url => readFeedInTab(tabLayer, url, signal),
                   say: sayWith(await resolveModel(await livePair(conversationId)), signal),
                   judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
                   allowed: reachable,
@@ -2438,7 +2438,18 @@ export class RunManager {
             pluginRun = (name, body) => runPluginTool(name, canonical!.runId, body, signal, ask(name === 'plugin_act'), wrapApp);
             // A call refused only because this task's own search did not list the tool is repaired once without a model turn (see plugin-repair.ts).
             const callPlugin = pluginCaller;
-            if (call.toolName === 'http_get' && canonical) return runPublicGet(canonical.runId, call.input, signal, wrapApp);
+            if (call.toolName === 'http_get' && canonical) {
+              const policy = this.permissions.navigationPolicy();
+              return readAddress((call.input ?? {}) as { url?: string }, {
+                layer: tabLayer,
+                signal,
+                server: () => runPublicGet(canonical!.runId, call.input, signal, wrapApp),
+                allowed: url => {
+                  try { return new URL(url).protocol === 'https:' && isPublicHost(new URL(url).hostname) && allows(policy, url); } catch { return false; }
+                },
+                shape: shapeBody,
+              });
+            }
             if (call.toolName === 'run_repository' && canonical) return runRepositoryTool(canonical.runId, call.input, signal, wrapApp);
             if (call.toolName === 'memory' && canonical) return runMemoryTool(conversationId, call.input);
             if (call.toolName === 'lighthouse' && canonical) {
@@ -2599,6 +2610,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
         );
       } finally {
         clearTimeout(deadline);
+        void releaseLocations(run => run === conversationId).catch(() => undefined);
         this.broker.withdrawAll(conversationId);
         const connectionLost = this.#connectionLost.delete(conversationId);
         const pausedByUser = this.#pauseRequested.delete(conversationId) && end?.status !== 'done';
@@ -2671,8 +2683,8 @@ The name ${asked} was not offered in this task. Do not search again: call one of
               localStatus: record.status,
             };
             // A verified browser goal is done now. Saving the result to Workspace runs after it and only speaks up if it fails.
-            if (status === 'completed') await this.#setStatus(record, 'done', undefined);
-            else await this.#setStatus(record, 'interrupted', 'Syncing the saved result with Workspace.');
+            // Any other end is shown at once too: the person saw "syncing" with the work long over.
+            await this.#setStatus(record, status === 'completed' ? 'done' : record.status, status === 'completed' ? undefined : record.reason);
             // Release the debugger before waiting for the network to settle the outcome.
             await this.#closeSession(conversationId).catch(() => undefined);
             await this.#settleBrowserFinish(record);

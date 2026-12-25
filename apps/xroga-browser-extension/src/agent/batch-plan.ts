@@ -415,6 +415,11 @@ export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text:
       }
       if (step.when !== undefined && !isCondition(step.when)) throw new Error(`step ${label}: when needs a condition such as {for:"text", value:"Next"}`);
       if (step.unless !== undefined && !isCondition(step.unless)) throw new Error(`step ${label}: unless needs a condition such as {for:"text", value:"Next"}`);
+      // The tools' own way of writing it ({text:"Saved"}) is passed to the tool, which checks it.
+      if (step.expect && typeof step.expect === 'object' && !('for' in step.expect) && step.tool && step.args?.expect === undefined) {
+        step.args = { ...step.args, expect: step.expect };
+        delete step.expect;
+      }
       if (step.expect !== undefined && !isCondition(step.expect)) throw new Error(`step ${label}: expect needs a condition such as {for:"text", value:"Saved"}`);
       normaliseRepeat(step.repeat);
       if (step.foreach !== undefined) {

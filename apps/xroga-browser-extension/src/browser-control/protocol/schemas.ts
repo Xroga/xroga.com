@@ -295,6 +295,8 @@ export const DiagnosticsArgsSchema = z.strictObject({
   onlyProblems: z.boolean().optional().describe('Errors, and requests that failed or got 400+'),
   urlPattern: z.string().optional(),
   limit: z.number().int().min(1).max(100).optional(),
+  /** fetch: the whole list for a tool that reads rows (a hunt), not the short view a person's session data gets. Secret-looking fields stay hidden. */
+  reader: z.boolean().optional(),
 });
 
 export const NavigateArgsSchema = z.strictObject({

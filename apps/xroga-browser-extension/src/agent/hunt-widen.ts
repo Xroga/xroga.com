@@ -3,7 +3,7 @@
 // change of supplier, in the buyers' own languages) and with communities where those buyers talk. Nothing here is a list of sites or words: the model
 // names them for this business, and a public directory of forums (Discourse's own, free, no key) supplies ones it does not know. An address is only ever
 // a place to read; every post still goes through the buyer judge.
-import { streamTurn } from '@src/llm';
+import { sideTurn } from './side-turn';
 import type { ModelMessage } from '@src/llm';
 import { learnFrom, sideCallLimit, turnEffort } from './run';
 import type { ResolvedModel } from './run';
@@ -118,14 +118,14 @@ export async function widen(state: WidenState, say: (system: string, prompt: str
 /** The model side of `widen`, one short call without tools. */
 export function sayWith(model: ResolvedModel, signal: AbortSignal) {
   return async (system: string, prompt: string, tokens: number): Promise<string> => {
-    const reply = await streamTurn({
+    const reply = await sideTurn({
       chat: model.chat,
       system,
       messages: [{ role: 'user', content: [{ type: 'text', text: prompt }] } as ModelMessage],
       maxOutputTokens: sideCallLimit(model, tokens),
       ...turnEffort(model, 'none'),
       signal,
-    });
+    }, { besideMs: 12_000, limitMs: 60_000 });
     if (!signal.aborted) learnFrom(model, reply);
     return reply.error ? '' : reply.text;
   };

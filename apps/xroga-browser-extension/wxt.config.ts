@@ -59,7 +59,7 @@ export default defineConfig({
   // Unattended development builds (fixtures/autorun.mjs) go elsewhere, so dist/ stays a normal build.
   outDir: !autorun ? 'dist' : productPermissions ? '.output/autorun-product' : '.output/autorun',
   outDirTemplate: '',
-  filterEntrypoints: autorun ? undefined : ['background', 'sidepanel', 'options', 'offscreen', 'permission', 'lighthouse'],
+  filterEntrypoints: autorun ? undefined : ['background', 'sidepanel', 'options', 'offscreen', 'permission', 'lighthouse', 'ptc'],
   alias: {
     '@src': 'src',
   },
@@ -115,6 +115,16 @@ export default defineConfig({
     exclude: ['**/*.map'],
   },
   hooks: {
+    // Every page the code opens or frames must be in the build it runs in. The program sandbox (ptc.html) was missing from the product build only, so every
+    // test passed while run_code hung for 20 minutes on a person's computer (2026-12-25): a missing page now stops the build.
+    'build:done': async (_wxt, output) => {
+      const files = new Set([...output.publicAssets, ...output.steps.flatMap(step => step.chunks)].map(file => file.fileName));
+      const needed = autorun ? ['sidepanel.html', 'offscreen.html', 'ptc.html'] : ['sidepanel.html', 'options.html', 'offscreen.html', 'permission.html', 'lighthouse.html', 'ptc.html'];
+      const missing = needed.filter(file => !files.has(file));
+      if (missing.length) throw new Error(`The build has no ${missing.join(', ')}: a tool that opens it would never start.`);
+      const sandboxed = (output.manifest as { sandbox?: { pages?: string[] } }).sandbox?.pages ?? [];
+      if (!sandboxed.includes('ptc.html')) throw new Error('ptc.html is not listed as a sandbox page: run_code programs could not run.');
+    },
     'zip:extension:start': async () => {
       if (autorun) throw new Error('Developer fixture builds cannot be packaged for distribution.');
       await mkdir('dist-zip', { recursive: true });

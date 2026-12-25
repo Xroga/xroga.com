@@ -18,7 +18,7 @@ import { voiceLanguage, voiceSetup, workspaceVoiceSegments } from '@src/ui/voice
 import { transcribeAudio } from '@src/llm/transcribe';
 import { newId, putBlob } from '@src/store/conversations';
 import { INITIAL, isActive, reduce } from './state';
-import { Transcript } from './Transcript';
+import { Transcript, finishKind } from './Transcript';
 import { HistoryDrawer } from './History';
 import { Cards, containsCardNumber } from './Cards';
 import { NoticeCard } from './NoticeCard';
@@ -623,6 +623,7 @@ export function App() {
         <Transcript
           entries={state.entries}
           streaming={state.streaming}
+          finished={finishKind(state.status, state.outcome)}
           live={
             state.status === 'running' || state.status === 'awaiting_user'
               ? { startedAt: state.startedAt, waiting: state.status === 'awaiting_user' }

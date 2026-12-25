@@ -71,6 +71,8 @@ const chromeArgs = [
   // Chrome for Testing never touches the real macOS Keychain: it keeps its passwords and cookies' key in a mock one.
   '--use-mock-keychain',
   '--no-first-run',
+  // The closed-country fixture answers under a name of its own (Chrome never sends localhost to a proxy).
+  '--host-resolver-rules=MAP closed-shop.test 127.0.0.1',
   '--no-default-browser-check',
   '--disable-search-engine-choice-screen',
   '--enable-logging=stderr',
@@ -110,6 +112,8 @@ autorunEvents.on('progress', report => {
   console.log(`${report.ok ? 'PASS' : 'FAIL'} ${report.name} (${report.durationMs} ms)`);
   if (!report.ok) console.log(report.error);
 });
+
+if (flag('--verbose')) autorunEvents.on('step', s => console.log('  [step]', s.line));
 
 const result = await new Promise(resolveResult => {
   const timer = setTimeout(() => resolveResult({ timedOut: true, reports: [] }), timeoutMs);

@@ -10,6 +10,18 @@ interface Health {
   restUntil: number;
 }
 const hosts = new Map<string, Health>();
+
+// A rest a server asked for (Retry-After) holds after Chrome closes this worker or restarts: it is kept on this device, with nothing but the host's name and the time.
+const REST_KEY = 'xroga_source_rests_v1';
+let restored: Promise<void> | undefined;
+const restore = () => (restored ??= (async () => {
+  const kept = ((await chrome.storage.local.get(REST_KEY))[REST_KEY] ?? {}) as Record<string, Health>;
+  for (const [host, h] of Object.entries(kept)) if (h.restUntil > Date.now() && !hosts.has(host)) hosts.set(host, h);
+})().catch(() => undefined));
+const keep = () => {
+  const now = Date.now();
+  void (async () => chrome.storage.local.set({ [REST_KEY]: Object.fromEntries([...hosts].filter(([, h]) => h.restUntil > now)) }))().catch(() => undefined);
+};
 const hostOf = (url: string) => {
   try {
     return new URL(url).host;
@@ -30,11 +42,17 @@ function failed(url: string, retryAfterMs?: number): void {
   if (retryAfterMs !== undefined) h.restUntil = Date.now() + retryAfterMs;
   else if (h.failures >= 3) h.restUntil = Date.now() + Math.min(240_000, 15_000 * 2 ** (h.failures - 3));
   hosts.set(hostOf(url), h);
+  if (h.restUntil > Date.now()) keep();
 }
 
 function worked(url: string): void {
+  const rested = hosts.get(hostOf(url))?.restUntil;
   hosts.delete(hostOf(url));
+  if (rested) keep();
 }
+
+/** A rest this short is waited out even by a caller that does not wait for resting hosts. */
+const SHORT_REST_MS = 5_000;
 
 export class SourceError extends Error {
   constructor(
@@ -72,11 +90,12 @@ export async function resilientFetch(
   options: { attempts?: number; timeoutMs?: number; wait?: boolean; fetcher?: typeof fetch } = {},
 ): Promise<Response> {
   const attempts = options.attempts ?? 4;
+  await restore();
   let last: SourceError | undefined;
   for (let attempt = 0; attempt < attempts; attempt++) {
     const rest = (hosts.get(hostOf(url))?.restUntil ?? 0) - Date.now();
     if (rest > 0) {
-      if (!options.wait) throw new SourceError(`${hostOf(url)} is resting after repeated failures`, undefined, true);
+      if (!options.wait && rest > SHORT_REST_MS) throw new SourceError(`${hostOf(url)} is resting after repeated failures`, undefined, true);
       await pause(rest, init.signal);
     }
     try {
@@ -89,7 +108,8 @@ export async function resilientFetch(
       last = new SourceError(`HTTP ${response.status}`, response.status, RECOVERABLE.has(response.status));
       if (!last.recoverable) throw last;
       failed(url, wait);
-      await pause(wait ?? 800 * 2 ** attempt + Math.random() * 600, init.signal);
+      // Nothing is waited for after the last try; a rest the host named is waited out (or refused) at the top of the next one.
+      if (attempt < attempts - 1 && wait === undefined) await pause(800 * 2 ** attempt + Math.random() * 600, init.signal);
     } catch (error) {
       if (init.signal.aborted) throw error;
       if (error instanceof SourceError) {
@@ -100,7 +120,7 @@ export async function resilientFetch(
       // A dropped connection or a timeout: recoverable.
       last = new SourceError((error as Error).message || 'network error', undefined, true);
       failed(url);
-      await pause(800 * 2 ** attempt + Math.random() * 600, init.signal);
+      if (attempt < attempts - 1) await pause(800 * 2 ** attempt + Math.random() * 600, init.signal);
     }
   }
   throw last ?? new SourceError('no answer', undefined, true);

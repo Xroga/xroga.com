@@ -2,11 +2,12 @@
 // Each site opens in its own background tab of the person's browser, so pages built by scripts are read and no server is
 // asked; the home page is read first, then its contact and about pages. It only reads: nothing is clicked or sent.
 // Which pages hold contacts, and reading technology beside them, follow Houseofmvps/opentechalyzer (MIT); written here.
+import { registrableDomain } from './site-domain';
 import { tabsAtOnce } from '../extension/capacity';
 import { extractPeople, titleRank } from './people';
 import type { LayerPort } from './ports';
 import type { AgentTool } from './tools';
-import { createGate, readTextInTab } from './subagents';
+import { createHurry, createGate, readTextInTab } from './subagents';
 import { emailsIn } from './author-contacts';
 import { challengeNote, detectChallenge } from './challenge';
 import { isPublicHost, readHtml } from './contact-fast';
@@ -17,8 +18,12 @@ const SITE_CONCURRENCY = tabsAtOnce();
 const FAST_CONCURRENCY = 30;
 /** A page whose HTML holds fewer characters of text than this draws its contents by script. */
 const SCRIPT_BUILT_CHARS = 300;
-const PAGE_TIMEOUT_MS = 18_000;
+const PAGE_TIMEOUT_MS = 12_000;
 const MORE_PAGES = 2;
+/** A home page silent this long is also asked for under its other spelling. */
+const BESIDE_MS = 3_000;
+/** A site is left out of a batch only after this long, and only when most of the others are long ready. */
+const LEFT_OUT_MS = 15_000;
 const RENDER_WAIT_MS = 2_500;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 const NOT_MAIL = /\.(?:png|jpe?g|gif|svg|webp|avif|css|js)$/i;
@@ -174,6 +179,19 @@ function addFacts(into: Found, facts: PageFacts, page: string): void {
   for (const t of facts.tech) into.tech.add(t);
 }
 
+/** A site asked under both spellings of its name (with and without www): the second at once when the first gives nothing, or beside it when it stays silent. */
+async function eitherSpelling<T>(first: string, second: string, ask: (address: string) => Promise<T | null>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const silent = new Promise<'silent'>(resolve => { timer = setTimeout(() => resolve('silent'), BESIDE_MS); });
+  const one = ask(first).catch(() => null);
+  const early = await Promise.race([one, silent]);
+  clearTimeout(timer);
+  if (early && early !== 'silent') return early;
+  const two = ask(second).catch(() => null);
+  const either = await Promise.race([one.then(r => r ?? two), two.then(r => r ?? one)]);
+  return either;
+}
+
 /**
  * The site read without a tab: its home page and its contact and about pages fetched together, a second or two in all. Null when that cannot settle it (nothing came back,
  * a bot check, or a page drawn by script with no text in its HTML), and the caller reads the site in a tab as before.
@@ -182,8 +200,7 @@ async function readSiteFast(deps: ContactDeps, home: URL): Promise<SiteResult | 
   const fetchPage = deps.fetchHtml;
   if (!fetchPage || deps.signal.aborted || !isPublicHost(home.hostname) || (deps.allowed && !deps.allowed(home.href))) return null;
   const other = home.hostname.startsWith('www.') ? bare(home.hostname) : `www.${home.hostname}`;
-  let got = await fetchPage(home.href, deps.signal);
-  if (!got && !deps.signal.aborted) got = await fetchPage(`${home.protocol}//${other}${home.pathname}`, deps.signal);
+  const got = await eitherSpelling(home.href, `${home.protocol}//${other}${home.pathname}`, address => fetchPage(address, deps.signal));
   if (!got) return null;
   let landed: URL;
   try {
@@ -238,12 +255,12 @@ async function readSiteInTabs(deps: ContactDeps, home: URL): Promise<SiteResult>
     try {
       const opened = await deps.layer.call('tabs', { action: 'open', url: address }, stop);
       tabId = (opened.data as { opened?: number } | undefined)?.opened;
-      if (!opened.ok || tabId === undefined) return { links: [], failed: 'did not load' };
+      if (!opened.ok || tabId === undefined) return { links: [], failed: /TIMED_OUT|timed out/i.test(opened.text) ? 'out of time' : 'did not load' };
       const read = async (format: 'markdown' | 'data') => deps.layer.call('read', { tabId, format, maxChars: format === 'data' ? 6_000 : 30_000 }, stop);
       // The two reads of one page do not depend on each other.
       const [firstRead, data] = await Promise.all([read('markdown'), read('data')]);
       let page = firstRead;
-      if (!page.ok || /site=chromewebdata>>>/.test(page.text)) return { links: [], failed: 'did not load' };
+      if (!page.ok || /site=chromewebdata>>>/.test(page.text)) return { links: [], failed: /TIMED_OUT|timed out|too long to respond/i.test(page.text) ? 'out of time' : 'did not load' };
       let pageData = data;
       // A page built by scripts may not have drawn its address yet.
       if (!page.text.match(EMAIL)) {
@@ -273,7 +290,8 @@ async function readSiteInTabs(deps: ContactDeps, home: URL): Promise<SiteResult>
   };
 
   let landed = await readPage(home.href, true);
-  if (landed.failed && !deps.signal.aborted) landed = await readPage(`${home.protocol}//${other}${home.pathname}`, true);
+  // The other spelling of the address helps a site that refused this one; a site that never answered does not answer under it either.
+  if (landed.failed && landed.failed !== 'out of time' && !deps.signal.aborted) landed = await readPage(`${home.protocol}//${other}${home.pathname}`, true);
   if (landed.failed) result.problem = `could not be reached from this browser (${landed.failed}); trying again will not help`;
   // The contact and about pages are read together, not one after the other.
   let more = landed.links;
@@ -282,12 +300,7 @@ async function readSiteInTabs(deps: ContactDeps, home: URL): Promise<SiteResult>
   return result;
 }
 
-/** The registrable part of a host, roughly: the last two labels, or three for a two-letter country's second level (example.co.uk). */
-function siteKey(host: string): string {
-  const parts = bare(host).split('.');
-  const n = parts.length >= 3 && parts[parts.length - 1]!.length === 2 && parts[parts.length - 2]!.length <= 3 ? 3 : 2;
-  return parts.slice(-n).join('.');
-}
+const siteKey = (host: string): string => registrableDomain(host) ?? bare(host);
 
 /**
  * The organization's own website named by a post or listing page (a job ad, a tender, a project, a profile), from the page's structured data the way Extruct
@@ -346,9 +359,20 @@ export async function findContacts(input: unknown, deps: ContactDeps): Promise<{
   const wantGaps = (input as { gaps?: unknown } | null)?.gaps === true;
   const tabGate = createGate(SITE_CONCURRENCY);
   const fastGate = createGate(FAST_CONCURRENCY);
+  const hurry = createHurry(sites.size, 400, LEFT_OUT_MS);
   const before = await deps.layer.tabs().catch(() => null);
   const results = await Promise.all(
-    [...sites.values()].map(async url => (render ? null : await fastGate(() => readSiteFast(deps, url))) ?? (await tabGate(() => readSiteInTabs(deps, url)))),
+    [...sites.values()].map(url => {
+      const site = Symbol(url.href);
+      const begun = <T>(work: () => Promise<T>) => () => { hurry.begin(site); return work(); };
+      return hurry.within<SiteResult>(site, async late => {
+        const own = { ...deps, signal: AbortSignal.any([deps.signal, late]) };
+        const fast = render ? null : await fastGate(begun(() => readSiteFast(own, url)));
+        if (fast) return fast;
+        hurry.waits(site);
+        return tabGate(begun(() => readSiteInTabs(own, url)));
+      }, seconds => ({ site: bare(url.hostname), found: { emails: new Set(), phones: new Set(), social: new Set(), tech: new Set() }, read: [], problem: `had not answered after ${seconds} s, long after the other sites were read; report it as not reachable now` }));
+    }),
   );
   const back = before?.activeTabId;
   if (back !== null && back !== undefined) await deps.layer.call('tabs', { action: 'select', tabId: back }).catch(() => undefined);

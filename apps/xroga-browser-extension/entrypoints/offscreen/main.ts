@@ -610,7 +610,10 @@ function runProgram(id: string, code: string, tools: string[], reply: (r: unknow
   const frame = document.createElement('iframe');
   frame.src = chrome.runtime.getURL('ptc.html');
   frame.style.display = 'none';
+  // The page answers in well under a second. When it never does, the program did not start, and that is said at once instead of waiting for ever.
+  const started = setTimeout(() => finish({ output: '', error: 'the program could not start (its page did not answer), so nothing ran. Use the tools directly instead.' }), 5_000);
   const finish = (r: { output: string; error?: string }) => {
+    clearTimeout(started);
     if (!programs.delete(id)) return;
     window.removeEventListener('message', onMessage);
     frame.remove();
@@ -619,6 +622,7 @@ function runProgram(id: string, code: string, tools: string[], reply: (r: unknow
   const onMessage = async (event: MessageEvent) => {
     if (event.source !== frame.contentWindow) return;
     const data = event.data as { type?: string; seq?: number; name?: string; args?: unknown; output?: string; error?: string };
+    if (data.type === 'ready') clearTimeout(started);
     if (data.type === 'ready') frame.contentWindow!.postMessage({ type: 'run', code, tools }, '*');
     else if (data.type === 'call') {
       const answer = (await chrome.runtime.sendMessage({ target: 'ptc-host', id, name: data.name, args: data.args }).catch((e: unknown) => ({ ok: false, error: String(e) }))) as { ok: boolean; value?: unknown; error?: string } | undefined;

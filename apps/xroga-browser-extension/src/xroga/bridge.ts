@@ -535,6 +535,9 @@ export async function contentApi(runId: string, signal?: AbortSignal): Promise<i
   };
 }
 
+/** Longest wait for a search or a public read, which change nothing and can be done another way. */
+export const LOOKUP_LIMIT_MS = 45_000;
+
 export async function workspaceRequest(op: Operation, value: unknown, signal?: AbortSignal): Promise<unknown> {
   // The microphone works with the extension's own sign-in; no Workspace tab has to be open.
   if (op === 'voice' && directConfigured()) {
@@ -553,7 +556,10 @@ export async function workspaceRequest(op: Operation, value: unknown, signal?: A
       if (op !== 'start' && op !== 'document' && (!runId || !UUID.test(runId))) throw new Error('Invalid Xroga run.');
       if (op === 'start' || op === 'document' || !runId) return deviceRequest(device, path, 'POST', op === 'start' ? value : body, signal);
       // A search and a public read take no lease on the server, so several run at once.
-      if (op === 'web-search' || op === 'public-get') return deviceRequest(device, path, 'POST', body, signal);
+      // The server itself gives up on a public read after 20 s, so an answer still missing after 45 s was lost on the way: the read is reported as failed and the
+      // task goes on. Without this a lost answer held the whole task until the person pressed Stop.
+      if (op === 'web-search' || op === 'public-get')
+        return deviceRequest(device, path, 'POST', body, AbortSignal.any([AbortSignal.timeout(LOOKUP_LIMIT_MS), ...(signal ? [signal] : [])]));
       // A connected-app read is accepted by the server as its own durable operation and collected here, so it needs no run queue, may overlap
       // other reads of the run, and has no waiting limit of ours. A read that needs the person's approval, or a server without the route, uses the old path.
       if (op === 'plugin-read') {

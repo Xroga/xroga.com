@@ -2,6 +2,7 @@
 // pages come back in about a second this way, against ten to twenty seconds for a tab that has to draw the page, and most of them hold their address, phone and social links in
 // the HTML itself. The rules here are the in-page reader's (browser-control/core/page-data.ts and contact-decode.ts) written for a string instead of a document: the tests run
 // both on the same input so they cannot differ. A page that only draws its contacts by script, or that sends a challenge, is not settled here; the caller opens a tab for it.
+import { mailtoAddresses } from './mail-links';
 import { detectChallenge } from './challenge';
 import type { Challenge } from './challenge';
 
@@ -166,13 +167,7 @@ export function readHtml(html: string, page: URL): PageFacts {
     const target = decodeEntities(href?.[1] ?? href?.[2] ?? href?.[3] ?? '').trim();
     if (!target) continue;
     if (/^mailto:/i.test(target)) {
-      let v = '';
-      try {
-        v = decodeURIComponent(target.slice(7).split('?')[0]!).trim();
-      } catch {
-        v = target.slice(7).split('?')[0]!.trim();
-      }
-      if (v) em.set(v.toLowerCase(), true);
+      for (const v of mailtoAddresses(target)) em.set(v.toLowerCase(), true);
       continue;
     }
     if (/^tel:/i.test(target)) {

@@ -43,6 +43,9 @@ async function fetchText(url: string): Promise<{ status: number; text: string }>
   return { status: res.status, text: new TextDecoder('utf-8').decode(bytes) };
 }
 
+/** XML of a sitemap, or a plain list of addresses; a site that answers everything with its home page has none. */
+const isSitemap = (text: string) => /^\s*(?:<\?xml|<!--|<(?:\w+:)?(?:urlset|sitemapindex))/i.test(text.slice(0, 500)) || /^\s*https?:\/\/\S+\s*(?:\r?\n|$)/i.test(text.slice(0, 2_500));
+
 export async function readSiteMap(startUrl: string, options: { sitemap?: string; maxFiles?: number } = {}): Promise<SiteMapReport> {
   let origin: string;
   try {
@@ -58,13 +61,19 @@ export async function readSiteMap(startUrl: string, options: { sitemap?: string;
     // A site that answers a missing robots.txt with an HTML page has none.
     if (r.status === 200 && !/^\s*<(?:!doctype|html)/i.test(r.text)) {
       report.robotsFound = true;
-      report.robots = parseRobots(r.text);
+      report.robots = parseRobots(r.text, origin);
       report.sitemapsListed = report.robots.sitemaps;
     }
   } catch (error) {
     report.notes.push(`robots.txt could not be read (${error instanceof Error ? error.message.slice(0, 80) : 'error'}).`);
   }
-  const roots = report.sitemapsListed.length ? report.sitemapsListed.slice(0, 4) : [`${origin}/sitemap.xml`];
+  // Not named in robots.txt: the usual places, asked at once, first that answers wins (Crawlee's sitemap discovery, Apache-2.0; written here).
+  let roots = report.sitemapsListed.slice(0, 4);
+  if (!roots.length) {
+    const usual = ['sitemap.xml', 'sitemap_index.xml', 'sitemap-index.xml', 'wp-sitemap.xml', 'sitemap.xml.gz', 'sitemap.txt'].map(f => `${origin}/${f}`);
+    const got = await Promise.all(usual.map(u => fetchText(u).then(f => f.status === 200 && isSitemap(f.text), () => false)));
+    roots = [usual[Math.max(0, got.indexOf(true))]!];
+  }
   const maxFiles = Math.min(8, Math.max(1, options.maxFiles ?? 3));
   const queue = [...roots];
   const seen = new Set<string>();
@@ -76,7 +85,7 @@ export async function readSiteMap(startUrl: string, options: { sitemap?: string;
     let parsed;
     try {
       const f = await fetchText(url);
-      if (f.status !== 200 || !f.text.trim().startsWith('<')) {
+      if (f.status !== 200 || !isSitemap(f.text)) {
         report.notes.push(`${url} answered ${f.status || 'no sitemap'}.`);
         continue;
       }

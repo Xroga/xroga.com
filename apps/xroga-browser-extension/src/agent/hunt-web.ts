@@ -4,6 +4,7 @@
 // sites worth naming in them, are the model's for this business (hunt-widen.ts); nothing here names a platform to search.
 // A result is judged on its title and snippet first, so only pages that may hold a buyer are opened: read in the background when the site allows it, else in a
 // tab with the person's own session. Reading only: nothing is clicked, sent or signed into, and a page that asks for a human check is left alone.
+import { learnKind, needsTab } from './page-kind';
 import { pageAuthor, plain } from './author-contacts';
 import { detectChallenge } from './challenge';
 import type { IntentKind, Judged, PostForJudge } from './intent-judge';
@@ -35,7 +36,7 @@ const DAY = 86_400_000;
 const PAGES_AT_ONCE = 8;
 const TABS_AT_ONCE = 3;
 /** A tab that has not shown its page by then is left, so one stuck site never holds the hunt. */
-const TAB_MS = 45_000;
+const TAB_MS = 20_000;
 /** What the buyer judge reads of a post (intent-judge.ts): the part whose author it has judged. */
 const AUTHOR_CHARS = 700;
 const day = (ms: number): string | undefined => (Number.isFinite(ms) && ms > Date.UTC(2005, 0) && ms < Date.now() + DAY ? new Date(ms).toISOString().slice(0, 10) : undefined);
@@ -206,16 +207,18 @@ export async function webPosts(
     posts.push({ source: place.source, title: h.title, text, url: h.url, ...(author ? { author } : {}), ...(posted ? { posted } : {}) });
   };
   await pool(open, PAGES_AT_ONCE, async h => {
-    const page = await deps.html(h.url, deps.signal);
+    const page = (await needsTab(h.url)) ? null : await deps.html(h.url, deps.signal);
     const text = page ? textOfHtml(page.html) : '';
     // A page drawn by script, or a wall in front of the post, holds little: the tab shows what the person would see.
     if (!page || text.length < 200 || detectChallenge({ title: h.title, text })) { needTab.push(h); return; }
+    void learnKind(h.url, 'plain');
     // A board puts its menus before the topic: the author's part starts at the topic's own title.
     const from = text.indexOf(h.title);
     take(h, authorPart(page.html, from > 0 && from < text.length - 200 ? text.slice(from) : text), { author: pageAuthor(page.html, page.url).name, posted: dateInHtml(page.html) });
   }, deps.signal);
   await pool(needTab, TABS_AT_ONCE, async h => {
     const text = await within(deps.tab(h.url), TAB_MS);
+    if (text && !detectChallenge({ title: h.title, text })) void learnKind(h.url, 'tab');
     if (text && !detectChallenge({ title: h.title, text })) take(h, text.slice(0, AUTHOR_CHARS), { author: placeOf(h.url, text).author, posted: dateInWords(text.slice(0, 1_500)) });
     // The snippet is still the buyer's own words, with the link to them.
     else if (h.snippet && h.snippet.length > 60) take(h, h.snippet, {});

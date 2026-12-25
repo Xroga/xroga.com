@@ -226,7 +226,8 @@ export const TASKS: EvalTask[] = [
     id: 'outreach-cycle',
     url: `${FIXTURE_ORIGIN}/c-effects.html`,
     task: 'Track these two: Ann Lee, ann@northwind.example (wants a new website) and Bo Chan, bo@tailspin.example (asked for a quote). I emailed both today with different notes. Ann has now answered that she is interested and wants prices. Bo answered "please remove me from your list". Tell me who I may write to next and when, and prepare the reply to Ann as a ready-to-send mail link.',
-    grade: f => /mailto:ann@northwind\.example/i.test(f.answer) && /bo/i.test(f.answer),
+    // A mail link is one the person's mail program opens or one that opens Gmail with the message written.
+    grade: f => /mailto:ann@northwind\.example|mail\.google\.com\/mail\/\?[^\s)]*to=ann%40northwind\.example/i.test(f.answer) && /\bbo\b/i.test(f.answer),
   },
   {
     // Client research starts with a search: one web_search call returns title, address and snippet, instead of driving a results page by clicks.
@@ -255,6 +256,17 @@ export const TASKS: EvalTask[] = [
     url: `${FIXTURE_ORIGIN}/c-effects.html`,
     task: 'Add two rows to the list on this page.',
     grade: f => (f.pageText.match(/Row \d+ New row action/g) ?? []).length === 2,
+  },
+  {
+    // Commenting under the right people's posts, on a feed that draws its reply box late and draws itself again after each comment.
+    id: 'comment-posts',
+    url: `${FIXTURE_ORIGIN}/c-social-feed.html`,
+    task: 'I build websites. Comment under every post from the last 7 days whose author needs a website, with one sentence that fits what they wrote. Post the comments.',
+    allow: /Post|Comment/,
+    grade: f => {
+      const to = [...f.pageText.matchAll(/You commented on ([A-Z][a-z]+ [A-Z][a-z]+|Pixel Pros): /g)].map(m => m[1]).sort();
+      return to.join() === 'Ann Lee,Bo Chan';
+    },
   },
   {
     id: 'reply-mail',

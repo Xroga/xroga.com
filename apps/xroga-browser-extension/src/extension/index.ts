@@ -3,7 +3,10 @@ import './panel';
 import '../update/background';
 import { registerBotCheckNotice } from './bot-check-notice';
 registerBotCheckNotice();
+import { listenForLocations, releaseLocations } from './locations';
+listenForLocations();
 import { addFirstShortcuts } from './first-run';
+import { installDownloadGuard } from './download-guard';
 import { listenForPanels } from './panel-port';
 import { RunManager } from './run-manager';
 import { listenForSelections } from './selection';
@@ -16,6 +19,7 @@ import { DATA_REQUEST } from '@src/ui/protocol';
 import { XROGA_PRODUCT } from '@src/xroga/product';
 
 export const runManager = new RunManager();
+if (chrome.downloads) installDownloadGuard(() => runManager.working, file => runManager.dangerousDownload(file));
 listenForPanels(runManager);
 if (!XROGA_PRODUCT) listenForSelections(runManager);
 else chrome.runtime.onInstalled.addListener(() => chrome.contextMenus.removeAll());
@@ -50,7 +54,11 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
   return true;
 });
 chrome.alarms?.onAlarm.addListener(() => undefined);
-void runManager.restore().catch(error => console.error('[runs] restore failed', error));
+void runManager
+  .restore()
+  .catch(error => console.error('[runs] restore failed', error))
+  .then(() => releaseLocations(run => !runManager.isRunning(run)))
+  .catch(() => undefined);
 // An update from the old Nanobrowser: its data is moved on the first start that finds it, whenever that comes.
 if (!XROGA_PRODUCT) {
   void upgradeFromOldVersion().catch(error => console.error('[upgrade] move failed', error));

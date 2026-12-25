@@ -494,17 +494,43 @@ export function httpTrouble(status: number): string {
 /** The answers that will not change by asking again in the same task. */
 const REFUSED = /\((?:401|403|429|404|410)\)|blocked in Settings/;
 
+/** A feed's text in the alphabet it was written in: a byte-order mark, the server's charset, or the file's own declaration (older feeds are Windows-1251, Shift_JIS, ISO-8859-1). */
+export async function feedText(response: Response): Promise<string> {
+  if (typeof response.arrayBuffer !== 'function') return response.text();
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const head = new TextDecoder('latin1').decode(bytes.subarray(0, 300));
+  const mark = head.startsWith('\u00ff\u00fe') ? 'utf-16le' : head.startsWith('\u00fe\u00ff') ? 'utf-16be' : head.startsWith('\u00ef\u00bb\u00bf') ? 'utf-8' : undefined;
+  const named = mark ?? /charset=["']?([\w-]+)/i.exec(response.headers?.get('content-type') ?? '')?.[1] ?? /<\?xml[^>]*encoding=["']([\w-]+)["']/i.exec(head)?.[1] ?? 'utf-8';
+  try {
+    return new TextDecoder(named).decode(bytes);
+  } catch {
+    return new TextDecoder().decode(bytes); // a name no browser knows
+  }
+}
+
+/** Feeds may give the usual vocabularies a prefix of their own (<a:feed xmlns:a="…Atom">, <creator> under xmlns:x="…dc…"): the names are put back to the usual ones. */
+function plainNames(xml: string): string {
+  const head = xml.slice(0, 4000);
+  const root = /<([\w.-]+):(?:feed|RDF)[\s>]/i.exec(head)?.[1];
+  let out = xml;
+  for (const [, prefix, uri] of head.matchAll(/xmlns:([\w.-]+)=["']([^"']+)["']/gi)) {
+    const usual = /purl\.org\/dc\/elements/.test(uri!) ? 'dc:' : /purl\.org\/rss\/1\.0\/modules\/content/.test(uri!) ? 'content:' : (/w3\.org\/2005\/Atom/.test(uri!) && prefix === root) || /purl\.org\/rss\/1\.0\/?$/.test(uri!) ? '' : undefined;
+    if (usual !== undefined && usual !== `${prefix}:`) out = out.replace(new RegExp(`(</?)${prefix!.replace(/[.-]/g, '\\$&')}:`, 'g'), `$1${usual}`);
+  }
+  return out;
+}
+
 /** The newest posts of a feed, or of a site whose page names its feed (link rel alternate) or serves one at a usual address. */
-export async function readFeed(address: string, get: typeof fetch, deps: { signal: AbortSignal; allowed?: (url: string) => boolean }): Promise<Opportunity[]> {
+export async function readFeed(address: string, get: typeof fetch, deps: { signal: AbortSignal; allowed?: (url: string) => boolean }, nested = false): Promise<Opportunity[]> {
   const read = async (url: string) => {
     if (deps.allowed && !deps.allowed(url)) throw new Error('blocked in Settings');
     const r = await get(url, { credentials: 'omit', signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]) });
     if (deps.allowed && r.url && !deps.allowed(r.url)) throw new Error('blocked in Settings');
     if (!r.ok) throw new Error(httpTrouble(r.status));
-    return { url: r.url || url, text: await r.text() };
+    return { url: r.url || url, text: plainNames(await feedText(r)) };
   };
   let page = await read(address);
-  const isFeed = (text: string) => /<(rss|feed|rdf:RDF)[\s>]/i.test(text.slice(0, 2000)) || isJsonFeed(text);
+  const isFeed = (text: string) => /<(rss|feed|rdf:RDF|opml)[\s>]/i.test(text.slice(0, 2000)) || isJsonFeed(text);
   if (!isFeed(page.text)) {
     const named = [...page.text.matchAll(/<link\b[^>]*>/gi)].map(m => m[0]).find(l => /rel=["'][^"']*alternate/i.test(l) && /(rss|atom|feed)\+(xml|json)/i.test(l));
     const href = named && /href=["']([^"']+)["']/i.exec(named)?.[1];
@@ -521,6 +547,17 @@ export async function readFeed(address: string, get: typeof fetch, deps: { signa
   }
   const host = new URL(page.url).host;
   if (isJsonFeed(page.text)) return jsonFeed(page.text, host);
+  if (/<opml[\s>]/i.test(page.text.slice(0, 2000))) {
+    // A list of feeds: each is read, a few at a time, and one that fails does not lose the others. A list inside a list is not followed.
+    if (nested) return [];
+    const listed = [...new Set([...page.text.matchAll(/\bxmlUrl=["']([^"']+)["']/gi)].map(m => decodeXml(m[1]!)).filter(u => /^https?:\/\//.test(u)))];
+    const posts: Opportunity[] = [];
+    const next = listed.values();
+    await Promise.all(Array.from({ length: 8 }, async () => {
+      for (const url of next) posts.push(...(await readFeed(url, get, deps, true).catch(() => [])));
+    }));
+    return posts;
+  }
   const entries = [...page.text.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/gi)].map(m => m[0]);
   return entries.map(e => {
     const links = [...e.matchAll(/<link\b([^>]*?)\/?>/gi)].map(m => ({ href: /href=["']([^"']+)["']/i.exec(m[1]!)?.[1], rel: /rel=["']([^"']+)["']/i.exec(m[1]!)?.[1] ?? 'alternate' })).filter(l => l.href);
@@ -577,6 +614,14 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     if (going) return going;
     const read = (async () => {
       if (deps.allowed && !deps.allowed(url)) throw new Error('blocked in Settings');
+      // A site read with the person's own session is entered the way they enter it: its page opens in their browser and the list is read from inside it.
+      if (session && post === undefined && deps.inTab) {
+        const seen = await deps.inTab(url).catch(() => null);
+        if (seen !== null && seen !== undefined) {
+          deps.kept?.set(key, seen);
+          return seen;
+        }
+      }
       const once = () => get(url, {
         credentials: session ? 'include' : 'omit',
         signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]),

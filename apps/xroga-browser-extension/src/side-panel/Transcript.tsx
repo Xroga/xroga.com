@@ -4,6 +4,8 @@
 // the bottom, with a jump-to-latest arrow otherwise.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { CircleAlert, CircleCheck, CirclePause, CircleStop } from 'lucide-react';
+import type { RunStatus } from '@src/store/types';
 import type { AttachmentRef, DisplayEntry, ToolRow } from '@src/ui/protocol';
 import { runRows } from '@src/ui/protocol';
 import { AttachmentChips } from './Composer';
@@ -11,7 +13,7 @@ import { t, useLanguage } from '@src/ui/i18n';
 import type { MessageKey } from '@src/ui/i18n';
 import en from '@src/ui/locales/en.json';
 import { Markdown } from './Markdown';
-import { Activity, phaseOf } from './Activity';
+import { Activity, elapsed, phaseOf } from './Activity';
 import { PlanChecklist, latestPlan } from './PlanChecklist';
 import { messageTime, messageTimeFull } from './message-time';
 import { ArrowDownIcon, CheckIcon, CopyIcon, FileIcon, PencilIcon, RestartIcon } from '@src/ui/icons';
@@ -69,10 +71,53 @@ function group(entries: DisplayEntry[]): { items: Item[]; floor: number; opened?
   return { items, floor, opened };
 }
 
+/** In a long conversation the browser skips laying out and painting finished messages outside the view; they stay in the page, so find, copy and screen readers still reach them. */
+const LONG_LIST = 40;
+const OFFSCREEN = { contentVisibility: 'auto', containIntrinsicSize: 'auto 160px' } as const;
+
+export type FinishKind = 'completed' | 'partial' | 'failed' | 'stopped' | 'paused';
+
+const FINISH: Record<FinishKind, { label: MessageKey; icon: typeof CircleCheck; tone: string }> = {
+  completed: { label: 'finish.completed', icon: CircleCheck, tone: 'text-emerald-700 dark:text-emerald-400' },
+  partial: { label: 'finish.partial', icon: CircleCheck, tone: 'text-amber-700 dark:text-amber-300' },
+  failed: { label: 'finish.failed', icon: CircleAlert, tone: 'text-red-700 dark:text-red-300' },
+  stopped: { label: 'finish.stopped', icon: CircleStop, tone: 'text-nb-muted' },
+  paused: { label: 'finish.paused', icon: CirclePause, tone: 'text-amber-700 dark:text-amber-300' },
+};
+
+/** How the run of a conversation stands once it no longer works. */
+export function finishKind(status: RunStatus, outcome?: string): FinishKind | undefined {
+  if (status === 'done') return outcome === 'partial' ? 'partial' : outcome === 'failed' ? 'failed' : 'completed';
+  if (status === 'failed') return 'failed';
+  if (status === 'stopped') return 'stopped';
+  return status === 'interrupted' || status === 'capped' ? 'paused' : undefined;
+}
+
+/** How long the last request took, from the question to the last reply. */
+function took(items: Item[]): string | undefined {
+  const asked = items.findLast(i => i.kind === 'user');
+  const run = items.findLast(i => i.kind === 'run');
+  if (asked?.kind !== 'user' || run?.kind !== 'run') return undefined;
+  const ms = Date.parse(run.replies.at(-1)!.at) - Date.parse(asked.at);
+  return ms > 0 ? elapsed(ms) : undefined;
+}
+
+function FinishLine({ kind, time }: { kind: FinishKind; time?: string }) {
+  const { label, icon: Icon, tone } = FINISH[kind];
+  return (
+    <p className={`flex items-center gap-1.5 border-t border-nb-border pt-2 text-sm font-medium ${tone}`} data-role="finish" data-finish={kind}>
+      <Icon size={16} aria-hidden="true" className="shrink-0" />
+      <span>{t(label)}</span>
+      {time ? <span className="text-xs font-normal tabular-nums text-nb-muted">{time}</span> : null}
+    </p>
+  );
+}
+
 export function Transcript({
   entries,
   streaming,
   live,
+  finished,
   footer,
   actions,
 }: {
@@ -80,6 +125,8 @@ export function Transcript({
   streaming: { id: string; text: string } | null;
   /** Set while the run works: when it began, and whether it waits for the user's answer. */
   live?: { startedAt?: string; waiting: boolean };
+  /** Set once the run has stopped: how it ended, said in plain words under the answer. */
+  finished?: FinishKind;
   footer?: ReactNode;
   actions?: MessageActions;
 }) {
@@ -120,7 +167,7 @@ export function Transcript({
         }}>
         <ol className="flex flex-col gap-6" aria-label={t('panel.transcript')} data-role="transcript">
           {items.map((item, i) => (
-            <li key={item.id}>
+            <li key={item.id} style={items.length > LONG_LIST && i < settledBefore ? OFFSCREEN : undefined}>
               <ItemView
                 item={item}
                 now={now}
@@ -139,6 +186,11 @@ export function Transcript({
                 phase={phaseOf(startingRows, !!live?.waiting, !!pending?.text.trim(), !!pending)}
                 start={Math.max(floor, live?.startedAt ? Date.parse(live.startedAt) : 0) || Date.now()}
               />
+            </li>
+          ) : null}
+          {finished && !working && lastItem && lastItem.kind !== 'user' ? (
+            <li>
+              <FinishLine kind={finished} time={took(items)} />
             </li>
           ) : null}
           {pending?.text ? (
