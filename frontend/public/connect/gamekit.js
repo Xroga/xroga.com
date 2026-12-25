@@ -103,7 +103,7 @@ export function scatter(geometry, material, count, place, { seed = 1, shadow = t
   mesh.count = n; mesh.castShadow = shadow; mesh.receiveShadow = true; mesh.computeBoundingSphere(); return mesh;
 }
 /** Grass that bends in the wind on a ground from land(). keep(x, z) false leaves a place bare: roads, water, houses. */
-export function grass(ground, { count = 18000, area = 110, center = [0, 0], tall = 0.55, low = 0x26330f, high = 0x8f9a45, keep = () => true, seed = 1 } = {}) {
+export function grass(ground, { count = 30000, area = 95, center = [0, 0], tall = 0.55, low = 0x1d2b0c, high = 0x86993a, keep = () => true, seed = 1 } = {}) {
   const r = random(seed), pos = [], col = [], a = new THREE.Color(low), b = new THREE.Color(high), index = [];
   for (let k = 0; k < 7; k++) { const turn = r() * 6.28, far = r() * 0.22, x = Math.cos(turn * 3) * far, z = Math.sin(turn * 3) * far, up = tall * (0.55 + r() * 0.6), lean = 0.12 + r() * 0.3, w = 0.016 + r() * 0.012, base = pos.length / 3;
     for (const [h, side] of [[0, -1], [0, 1], [0.45, -0.8], [0.45, 0.8], [0.8, -0.45], [0.8, 0.45], [1, 0]]) { const out = lean * h * h; pos.push(x + Math.cos(turn) * out - Math.sin(turn) * w * side, up * h, z + Math.sin(turn) * out + Math.cos(turn) * w * side); const c = a.clone().lerp(b, h ** 1.4 * (0.75 + r() * 0.25)); col.push(c.r, c.g, c.b); }
@@ -185,20 +185,20 @@ function particles(scene, camera, max = 3000) {
  * const game = await createGame({ sky: 'day' | 'sunset' | 'space' | bytes or address of an .hdr, sun: [x, y, z], reach: metres the shadow covers, fog, update(dt), draw(), state() })
  * update runs 60 times a second whatever the screen does; draw runs once a frame. window.game.step(n) plays n steps at once for tests, window.game.state() is what they read.
  */
-export async function createGame({ sky = 'day', sun = [40, 60, 30], sunColor, sunPower, reach = 60, exposure = 1, fog = 0, glow = 0.35, contrast = 1.1, saturation = 1.08, vignette = 0.32, grain = 0.018, contact = true, fov = 60, update = () => {}, draw = () => {}, state = () => ({}) } = {}) {
+export async function createGame({ sky = 'day', sun = [-60, 40, -34], sunColor, sunPower, reach = 60, exposure = 1, fog = 0, glow = 0.35, contrast = 1.1, saturation = 1.08, vignette = 0.32, grain = 0.018, contact = true, fov = 60, update = () => {}, draw = () => {}, state = () => ({}) } = {}) {
   const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: /[?&]webgl\b/.test(location.search) });
   await renderer.init();
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure * (sky === 'day' ? 0.5 : sky === 'sunset' ? 0.55 : 1);
   document.body.style.cssText += ';margin:0;overflow:hidden;background:#000;touch-action:none'; document.body.prepend(renderer.domElement); renderer.domElement.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block';
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 0.1, 6000);
-  let stars = null; const night = sky === 'space', light = new THREE.DirectionalLight(sunColor ?? (sky === 'sunset' ? 0xffa060 : 0xfff1dd), sunPower ?? (sky === 'sunset' ? 7 : sky === 'day' ? 8 : 4)), from = new THREE.Vector3(...sun).normalize();
+  let stars = null; const night = sky === 'space', light = new THREE.DirectionalLight(sunColor ?? (sky === 'sunset' ? 0xffa060 : 0xffe6c4), sunPower ?? (sky === 'sunset' ? 7 : sky === 'day' ? 9 : 4)), from = new THREE.Vector3(...sun).normalize();
   light.castShadow = true; light.shadow.mapSize.set(2048, 2048); light.shadow.bias = -0.0004; light.shadow.normalBias = 0.04; Object.assign(light.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: reach * 6 }); scene.add(light, light.target);
   if (night) { const t = space(); scene.background = t; scene.environment = t; scene.environmentIntensity = 1.3; scene.add(stars = starfield()); }
   else if (sky === 'day' || sky === 'sunset') {
     const s = new SkyMesh(), low = sky === 'sunset' ? new THREE.Vector3(from.x, 0.09, from.z).normalize() : from; s.scale.setScalar(5000); s.rayleigh.value = low.y < 0.2 ? 2.6 : 1.6; s.mieCoefficient.value = low.y < 0.2 ? 0.012 : 0.004; s.mieDirectionalG.value = 0.8; s.sunPosition.value.copy(low); from.copy(low);
-    const alone = new THREE.Scene(); alone.add(s.clone()); const maker = new THREE.PMREMGenerator(renderer); scene.environment = maker.fromScene(alone, 0, 0.1, 6000).texture; scene.environmentIntensity = low.y < 0.2 ? 0.5 : 0.3; scene.add(s);
+    const alone = new THREE.Scene(); alone.add(s.clone()); const maker = new THREE.PMREMGenerator(renderer); scene.environment = maker.fromScene(alone, 0, 0.1, 6000).texture; scene.environmentIntensity = low.y < 0.2 ? 0.5 : 0.24; scene.add(s);
   } else { const l = new HDRLoader(), t = typeof sky === 'string' ? await l.loadAsync(sky) : (() => { const r = l.parse(sky.buffer ? sky.buffer.slice(sky.byteOffset, sky.byteOffset + sky.byteLength) : sky), x = new THREE.DataTexture(r.data, r.width, r.height, THREE.RGBAFormat, r.type); x.minFilter = x.magFilter = THREE.LinearFilter; x.flipY = true; x.needsUpdate = true; return x; })(); t.mapping = THREE.EquirectangularReflectionMapping; scene.background = t; scene.environment = t; }
-  if (fog) scene.fog = new THREE.FogExp2(sky === 'sunset' ? 0xc99a7c : night ? 0x05070f : 0x9db4c9, fog);
+  if (fog) scene.fog = new THREE.FogExp2(sky === 'sunset' ? 0xc99a7c : night ? 0x05070f : 0x86a6c8, fog);
 
   // What makes a picture out of it: contact shadows, glow, grading, edges.
   const pipe = new THREE.RenderPipeline(renderer), view = pass(scene, camera), flash = uniform(new THREE.Vector4(1, 1, 1, 0)), hurt = uniform(0); pipe.outputColorTransform = false;
