@@ -133,3 +133,9 @@ test("one tool's own setting: Needs approval and Blocked always stop it, whateve
   }
   assert.equal(runsWithoutAsking(plan('NOTION_UPDATE_PAGE', { title: 'x' }), 'full_access', undefined), true);
 });
+
+test('doing something again is still doing it: re-request, re-run and retry are not reads', async () => {
+  const { classifyComposioToolRisk } = await import('./composioClient.js');
+  for (const slug of ['GITHUB_REREQUEST_CHECK_SUITE', 'GITHUB_RERUN_WORKFLOW', 'GITHUB_RETRY_CHECK_RUN']) assert.notEqual(classifyComposioToolRisk(slug), 'read', slug);
+  assert.equal(classifyComposioToolRisk('GITHUB_GET_CHECK_SUITE'), 'read');
+});

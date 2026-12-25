@@ -30742,16 +30742,16 @@
     },
     {
       "path": "backend/src/services/integrations/customApi.ts",
-      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "callIds": [
-        "1e38c8653f63043e783b",
-        "230137950f4e55ac4be9",
-        "20ae107647a008554581",
-        "edb7e820aaccbbddf50a",
-        "295b8101b1cdb64fb7e8",
-        "fd1b6ffadd0893c01855",
-        "5764fef5ad18a66712de",
-        "344a1b76b8b9b3314b10"
+        "ca4278a341f8daeb344a",
+        "93e67e6cec0bad16386d",
+        "fa48ebefb85cde12a3c2",
+        "87a5fd74473e408ace6a",
+        "b491c62692c371ceb066",
+        "aa28cdecd566a9b23eda",
+        "5b3460745ee621ecf761",
+        "e9d4b57fbe5d789b8b59"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Buffer.from allocates local bytes for an outgoing request body, a Basic authorization header, the secret-scrubbing forms of a key, or a streamed response chunk. It carries no identity, database handle or storage authority.",
@@ -30760,17 +30760,17 @@
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "body = Buffer.from(form.toString());",
-          "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
         },
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`",
-          "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
         },
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);",
-          "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
         }
       ],
       "dbCallReview20261225": {
@@ -30781,10 +30781,10 @@
     },
     {
       "path": "backend/src/services/integrations/customApi.ts",
-      "sourceSha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f",
+      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
       "callIds": [
-        "392494885fbdb5f01dba",
-        "eb2e9e2d6747c59220e7"
+        "3f170d85bb2df75baeec",
+        "bdda9a71f32fea7156bd"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "supabaseCustomApiStore takes an issued TenantContext, re-checks it with requireTenantContext and builds the only custom_api_connections handle from getTenantSupabaseAdmin(actor). list, get, revoke and reserveCall all filter user_id = actor.userId; insert refuses a row whose userId differs and writes user_id from the actor, not from the row. Every caller in this file passes requireTenantContext(context), and the routes take that context from req.tenantContext set by authMiddleware.",
@@ -30793,17 +30793,17 @@
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "if (row.userId !== actor.userId) throw unavailable();",
-          "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
         },
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "db().select('*').eq('user_id', actor.userId).eq('id', id).maybeSingle()",
-          "sha256": "5584007b53b723ceb26427207cddc9ecb326d659db997140daf605de4820854f"
+          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
         },
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "only the owner sees their API, and money operations are never offered",
-          "sha256": "764a223ac6fcaf9c8668a1754e229a04c885e01a83286a5fc695a0431dff0efd"
+          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
         }
       ],
       "dbCallReview20261225": {

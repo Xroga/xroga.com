@@ -504,7 +504,7 @@ test('second review: with a description, a call can only raise its class, and Gr
   assert.equal(cls('LIST_NOTES', { filter: 'recent' }), 'read');
   // Values can only raise: a delete or send word in a value asks, a refund value is refused, a money word inside asks always.
   assert.equal(cls('UPDATE_NOTE', { id: 'delete', requestBody: {} }), 'asks');
-  assert.equal(cls('UPDATE_NOTE', { id: '1', requestBody: { status: 'refund' } }), 'money');
+  assert.equal(cls('UPDATE_NOTE', { id: '1', requestBody: { status: 'refund' } }), 'unsure', 'free body text asks rather than being refused');
   assert.equal(cls('UPDATE_NOTE', { id: '1', requestBody: { status: 'refunded' } }), 'unsure');
   assert.equal(cls('LIST_NOTES', { filter: 'delete' }), 'asks');
   const plan = (key: string, args: Record<string, unknown>) => ({ toolkit: 'customapi_1234567890', toolSlug: `CUSTOMAPI_1234567890_${key}`, risk: 'write' as const,
@@ -512,4 +512,91 @@ test('second review: with a description, a call can only raise its class, and Gr
   assert.equal(runsWithoutAsking(plan('RUN_QUERY', { requestBody: { query: 'mutation { createNote { id } }' } }), 'full_access'), false);
   assert.equal(runsWithoutAsking(plan('RUN_ACTION', { name: 'delete-user', requestBody: {} }), 'full_access'), false);
   assert.equal(runsWithoutAsking(plan('CREATE_NOTE', { requestBody: { title: 'Lamp' } }), 'full_access'), true);
+});
+
+test('follow-ups: a GET that disables or approves asks, and one oversized operation is left out instead of refusing the file', () => {
+  const get = parseCustomApiSpec(undefined).operations[0] as CustomApiOperation;
+  assert.equal(effectiveCustomOperation(get, { path: '/v1/users/1/disable' }).consent, 'asks');
+  assert.equal(effectiveCustomOperation(get, { path: '/v1/requests/7/approve' }).consent, 'asks');
+  assert.equal(effectiveCustomOperation(get, { path: '/v1/users/active' }).consent, 'read');
+  const schemas: Record<string, unknown> = { L0: { type: 'string', description: 'x'.repeat(200) } };
+  for (let level = 1; level <= 4; level += 1) {
+    schemas[`L${level}`] = { type: 'object', properties: Object.fromEntries(Array.from({ length: 60 }, (_v, i) => [`p${i}`, { $ref: `#/components/schemas/L${level - 1}` }])) };
+  }
+  const body = (ref: string) => ({ content: { 'application/json': { schema: { $ref: ref } } } });
+  const mixed = JSON.stringify({ openapi: '3.0.0', components: { schemas }, paths: {
+    '/huge': { post: { operationId: 'makeHuge', requestBody: body('#/components/schemas/L4') } },
+    '/notes': { post: { operationId: 'createNote', requestBody: body('#/components/schemas/L1') } },
+  } });
+  assert.deepEqual(parseCustomApiSpec(mixed).operations.map(op => op.key), ['CREATE_NOTE']);
+});
+
+test('third review: described withdrawals, deposits and joined money words never run unasked, and money-named fields ask', () => {
+  const body = { content: { 'application/json': { schema: { type: 'object' } } } };
+  const name = [{ name: 'name', in: 'path', required: true, schema: { type: 'string' } }];
+  const ops = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: {
+    '/withdrawals': { post: { operationId: 'makeWithdrawal', requestBody: body } },
+    '/deposits': { post: { operationId: 'makeDeposit', requestBody: body } },
+    '/createcharge': { post: { operationId: 'createcharge', requestBody: body } },
+    '/accounts/{name}/withdraw': { post: { operationId: 'accountOut', parameters: name, requestBody: body } },
+    '/accounts/{name}': { patch: { operationId: 'updateAccount', parameters: name, requestBody: body } },
+  } })).operations;
+  const op = (key: string) => ops.find(item => item.key === key)!;
+  assert.equal(op('MAKE_WITHDRAWAL').consent, 'money');
+  assert.equal(op('MAKE_DEPOSIT').consent, 'money');
+  assert.equal(op('CREATECHARGE').consent, 'unsure');
+  assert.equal(op('ACCOUNT_OUT').consent, 'money');
+  // A row saved before these words were known is classed again when called.
+  const saved = (key: string): CustomApiOperation => ({ ...op(key), consent: 'everyday', actionClass: 'CREATE' });
+  assert.equal(effectiveCustomOperation(saved('MAKE_WITHDRAWAL'), { requestBody: {} }).consent, 'money');
+  assert.equal(effectiveCustomOperation(saved('CREATECHARGE'), { requestBody: {} }).consent, 'unsure');
+  assert.equal(effectiveCustomOperation(saved('ACCOUNT_OUT'), { name: 'a', requestBody: {} }).consent, 'money');
+  const update = op('UPDATE_ACCOUNT');
+  assert.equal(update.consent, 'everyday');
+  for (const requestBody of [{ refund: true }, { refund_amount: 500 }, { charge_now: true }, { payNow: true }]) {
+    const consent = effectiveCustomOperation(update, { name: 'a', requestBody }).consent;
+    assert.equal(consent, 'unsure', JSON.stringify(requestBody));
+    const plan = { toolkit: 'customapi_1234567890', toolSlug: 'CUSTOMAPI_1234567890_UPDATE_ACCOUNT', risk: 'write' as const, arguments: { name: 'a', requestBody }, requiredScopes: [`customapi:${consent}`] };
+    assert.equal(runsWithoutAsking(plan, 'no_ask'), false);
+    assert.equal(runsWithoutAsking(plan, 'full_access'), false);
+  }
+  assert.equal(effectiveCustomOperation(update, { name: 'a', requestBody: { order: 2, email: 'x', title: 'y' } }).consent, 'everyday');
+  const get = parseCustomApiSpec(undefined).operations[0] as CustomApiOperation;
+  assert.equal(effectiveCustomOperation(get, { path: '/u/1/disable' }).consent, 'asks');
+});
+
+test('fourth review: money under other names is refused, and a change carrying an amount or currency asks every time', () => {
+  const body = { content: { 'application/json': { schema: { type: 'object' } } } };
+  const ops = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: {
+    '/wallet/top-up': { post: { operationId: 'walletTopUp', requestBody: body } },
+    '/wallet/funding': { post: { operationId: 'addFunding', requestBody: body } },
+    '/notes': { post: { operationId: 'createNote', requestBody: body } },
+    '/screenshots': { post: { operationId: 'captureScreenshot', requestBody: body } },
+    '/wallets': { get: { operationId: 'listWallets' } },
+  } })).operations;
+  const op = (key: string) => ops.find(item => item.key === key)!;
+  assert.equal(op('WALLET_TOP_UP').consent, 'money');
+  assert.equal(op('ADD_FUNDING').consent, 'money');
+  assert.equal(op('CAPTURE_SCREENSHOT').consent, 'everyday', 'an ordinary word is not money');
+  assert.equal(op('LIST_WALLETS').consent, 'read');
+  const note = op('CREATE_NOTE');
+  for (const requestBody of [{ amount: 500 }, { currency: 'USD', title: 'x' }, { item: { price: 3 } }]) {
+    assert.equal(effectiveCustomOperation(note, { requestBody }).consent, 'unsure', JSON.stringify(requestBody));
+  }
+  assert.equal(effectiveCustomOperation(note, { requestBody: { title: 'Lamp', order: 1 } }).consent, 'everyday');
+  assert.equal(effectiveCustomOperation(note, { requestBody: { text: 'please top up my wallet' } }).consent, 'unsure');
+  assert.equal(effectiveCustomOperation(note, { requestBody: { title: 'Pay rent' } }).consent, 'unsure', 'a note about money asks, it is not refused');
+  // The reviewer's probes: described POST /wallet/topup with an amount, and POST /fundings.
+  const more = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: {
+    '/wallet/topup': { post: { operationId: 'topup', requestBody: body } },
+    '/fundings': { post: { operationId: 'createFunding', requestBody: body } },
+    '/settle': { post: { operationId: 'settleUp', requestBody: body } },
+    '/notes/{id}': { patch: { operationId: 'editNote', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+      { name: 'total', in: 'query', schema: { type: 'string' } }] } },
+  } })).operations;
+  assert.deepEqual(more.map(item => [item.key, item.consent]), [['TOPUP', 'money'], ['CREATE_FUNDING', 'money'], ['SETTLE_UP', 'money'], ['EDIT_NOTE', 'everyday']]);
+  assert.equal(effectiveCustomOperation(more[3]!, { id: '1', total: '9' }).consent, 'unsure', 'a query field named total asks');
+  assert.equal(effectiveCustomOperation(more[3]!, { id: '1' }).consent, 'everyday');
+  const [, post] = parseCustomApiSpec(undefined).operations as [CustomApiOperation, CustomApiOperation];
+  assert.equal(effectiveCustomOperation(post, { path: '/v1/wallet/topup' }).consent, 'money');
 });

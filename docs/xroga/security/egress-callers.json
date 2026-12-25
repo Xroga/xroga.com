@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "c2b4bd845fb0b84a59c059ff6dabd04ba907f9bec3a32fcede704d0ac0f4c3a4",
+  "sourceTreeDigest": "61327742f23a5f889baa21d6f48cd03da6a3276adf55a76bbb281fefc01f4662",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -2838,7 +2838,7 @@
     {
       "id": "7b6e1f490ce974fc3971",
       "file": "backend/src/services/integrations/composioClient.ts",
-      "line": 1559,
+      "line": 1570,
       "entryPoint": "composioRequest",
       "transport": "fetch",
       "callee": "fetch",
@@ -2875,7 +2875,7 @@
     {
       "id": "8573c2991b77b670dedc",
       "file": "backend/src/services/integrations/customApi.ts",
-      "line": 464,
+      "line": 495,
       "entryPoint": "<module-or-callback>",
       "transport": "transport:request",
       "callee": "request",
@@ -2890,12 +2890,12 @@
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "redirects are followed on the same address only, so the key never reaches another site",
-          "sha256": "764a223ac6fcaf9c8668a1754e229a04c885e01a83286a5fc695a0431dff0efd"
+          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
         },
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "the key is attached only by the adapter, the chosen way, and echoes of it are hidden",
-          "sha256": "764a223ac6fcaf9c8668a1754e229a04c885e01a83286a5fc695a0431dff0efd"
+          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
         },
         {
           "path": "docs/xroga/evidence/custom-api/security-review-20261224.md",
@@ -2907,7 +2907,7 @@
     {
       "id": "876f159c0707d1500d34",
       "file": "backend/src/services/integrations/customApi.ts",
-      "line": 650,
+      "line": 681,
       "entryPoint": "registerCustomApi",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
