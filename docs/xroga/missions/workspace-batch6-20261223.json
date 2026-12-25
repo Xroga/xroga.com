@@ -111,6 +111,8 @@
     "frontend/src/lib/model3d/modelModule.ts",
     "frontend/src/lib/model3d/pieces.test.ts",
     "frontend/src/lib/model3d/pieces.ts",
+    "frontend/src/lib/model3d/png.test.ts",
+    "frontend/src/lib/model3d/png.ts",
     "frontend/src/lib/model3d/readWorker.ts",
     "frontend/src/lib/model3d/seen.ts",
     "frontend/src/lib/model3d/shape.d.ts",
@@ -267,6 +269,12 @@
       "scope": "Kept film pieces: same name for the same film, no storage, too large a file refused.",
       "negative": true,
       "reference": "frontend/src/lib/model3d/pieces.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/model3d/png.test.ts",
+      "scope": "A picture written in strips is whole and right; a stopped device is told; no piece is larger than Full HD.",
+      "negative": true,
+      "reference": "frontend/src/lib/model3d/png.test.ts"
     }
   ],
   "rollout": "The API and the website in either order. Owner approval is required before any push, merge or deploy.",

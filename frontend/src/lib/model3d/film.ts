@@ -4,7 +4,8 @@
  */
 import { filmName, piecesOf } from './pieces';
 import type { ShownModel } from './seen';
-import { FRONT, openView, type Camera, type ModelView } from './view';
+import { pngOf } from './png';
+import { FRONT, openView, type Camera, type ModelView, type Scene } from './view';
 
 export interface Shot { seconds: number; from: Camera; to: Camera; apart: [number, number]; words?: string; sub?: string }
 export interface FilmPlan { shots: Shot[]; background: string; seconds: number }
@@ -50,10 +51,37 @@ function stage(model: ShownModel, w: number, h: number): Promise<{ canvas: HTMLC
   });
 }
 
-export async function pictureOf(model: ShownModel, camera: Camera, { width = 2400, height = 1800, background, time = 0, apart = 0, hidden }: { width?: number; height?: number; background?: string; time?: number; apart?: number; hidden?: ReadonlySet<string> }): Promise<Blob> {
-  const { canvas, view } = await stage(model, width, height);
-  if (canvas.getContext('webgl2')!.drawingBufferWidth < width) { view.free(); throw new Error('This device cannot draw a picture that large. Choose a smaller size'); }
-  try { view.draw(camera, { background, time, apart, hidden }); return await new Promise<Blob>((done, fail) => canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error('The picture could not be saved'))), 'image/png')); } finally { view.free(); }
+/**
+ * How a large picture is cut, so that a phone with little memory draws it as well as a strong computer: no piece has more points than Full HD.
+ * Drawn at once, an 8K picture needs more than two gigabytes on the graphics chip.
+ */
+export function piecesFor(width: number, height: number): { across: number; down: number; w: number; h: number } {
+  const across = Math.ceil(width / 2048), w = Math.ceil(width / across), down = Math.ceil((w * height) / (1920 * 1080)); return { across, down, w, h: Math.ceil(height / down) };
+}
+
+export async function pictureOf(model: ShownModel, camera: Camera, { width = 2400, height = 1800, background = '#eceef1', time = 0, apart = 0, hidden }: { width?: number; height?: number; background?: string; time?: number; apart?: number; hidden?: ReadonlySet<string> }): Promise<Blob> {
+  const { across, w, h } = piecesFor(width, height), high = Math.min(h, 512), { view } = await stage(model, w, high), one = new Uint8Array(w * high * 4), all = new Uint8Array(width * high * 4), scene: Scene = { background, time, apart, hidden };
+  const strip = (top: number, rows: number) => {
+    for (let k = 0; k < across; k += 1) {
+      view.draw(camera, { ...scene, piece: { left: k * w, top, width, height, again: top > 0 || k > 0 } }); view.read(one);
+      if (view.lost()) throw new Error('This device stopped its 3D graphics. Close other tabs and try again');
+      const wide = Math.min(w, width - k * w) * 4; for (let y = 0; y < rows; y += 1) { const from = (high - 1 - y) * w * 4; all.set(one.subarray(from, from + wide), (y * width + k * w) * 4); }
+    }
+    return all;
+  };
+  try {
+    if (typeof CompressionStream !== 'undefined') return await pngOf(width, height, high, strip);
+    const sheet = canvasOf(width, height), c = sheet.getContext('2d', { alpha: false })!;
+    for (let top = 0; top < height; top += high) c.putImageData(new ImageData(new Uint8ClampedArray(strip(top, Math.min(high, height - top))), width, high), 0, top);
+    return await new Promise<Blob>((done, fail) => sheet.toBlob((blob) => (blob ? done(blob) : fail(new Error('The picture could not be saved'))), 'image/png'));
+  } finally { view.free(); }
+}
+
+/** One moment of the film, drawn piece by piece onto the sheet, with its words. */
+function drawMoment(c: CanvasRenderingContext2D, { canvas, view }: { canvas: HTMLCanvasElement; view: ModelView }, film: FilmPlan, time: number, width: number, height: number, hidden?: ReadonlySet<string>) {
+  const { across, down, w, h } = piecesFor(width, height), moment = momentOf(film, time);
+  for (let k = 0; k < across * down; k += 1) { const left = (k % across) * w, top = Math.floor(k / across) * h; view.draw(moment.camera, { time, apart: moment.apart, background: film.background, hidden, piece: { left, top, width, height, again: k > 0 } }); c.drawImage(canvas, left, top); }
+  writeWords(c, moment, width, height, film.background);
 }
 
 const CODECS = ['avc1.640034', 'avc1.640033', 'avc1.64002a', 'avc1.4d402a', 'avc1.42e02a'];
@@ -62,10 +90,9 @@ export async function filmFile(model: ShownModel, film: FilmPlan, { width = 1920
   let config: VideoEncoderConfig | undefined;
   for (const codec of CODECS) { const one: VideoEncoderConfig = { codec, width, height, framerate: fps, bitrate: Math.round(width * height * fps * 0.14), avc: { format: 'avc' } }; if ((await VideoEncoder.isConfigSupported(one).catch(() => undefined))?.supported) { config = one; break; } }
   if (!config) return recorded(model, film, { width, height, fps, hidden, signal, onShare });
-  const sheet = canvasOf(width, height), c = sheet.getContext('2d', { alpha: false })!, frames = Math.max(1, Math.round(film.seconds * fps)), each = fps * 2, many = Math.ceil(frames / each), kept = await piecesOf(filmName(model, plan, film, width, height, fps, [...(hidden ?? [])].sort(), config.codec));
-  let shown = await stage(model, width, height), lost = 0;
-  const lostNow = () => shown.canvas.getContext('webgl2')?.isContextLost() ?? true;
-  if (shown.canvas.getContext('webgl2')!.drawingBufferWidth < width) { shown.view.free(); throw new Error('This device cannot draw a film that large. Choose a smaller size'); }
+  // The whole picture lies in ordinary memory; the graphics chip holds one piece of it.
+  const cut = piecesFor(width, height), sheet = canvasOf(width, height), c = sheet.getContext('2d', { alpha: false, willReadFrequently: true })!, frames = Math.max(1, Math.round(film.seconds * fps)), each = fps * 2, many = Math.ceil(frames / each), kept = await piecesOf(filmName(model, plan, film, width, height, fps, [...(hidden ?? [])].sort(), config.codec));
+  let shown = await stage(model, cut.w, cut.h), lost = 0;
   let samples: Array<{ data: Uint8Array; key: boolean }> = [], head: Uint8Array | undefined, tone: VideoColorSpaceInit | undefined, failed: Error | undefined, known: Uint8Array | undefined;
   const encoder = new VideoEncoder({ output: (chunk, meta) => { const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); samples.push({ data, key: chunk.type === 'key' }); tone ??= meta?.decoderConfig?.colorSpace; const d = meta?.decoderConfig?.description; if (d && !head) head = ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength).slice() : new Uint8Array(d as ArrayBuffer).slice(); }, error: (error) => { failed = error; } });
   try {
@@ -76,14 +103,14 @@ export async function filmFile(model: ShownModel, film: FilmPlan, { width = 1920
       samples = [];
       for (let i = piece * each; i < Math.min(frames, (piece + 1) * each); i += 1) {
         signal?.throwIfAborted(); if (failed) throw failed;
-        const time = i / fps, moment = momentOf(film, time); shown.view.draw(moment.camera, { time, apart: moment.apart, background: film.background, hidden }); c.drawImage(shown.canvas, 0, 0); writeWords(c, moment, width, height, film.background);
+        drawMoment(c, shown, film, i / fps, width, height, hidden);
         const frame = new VideoFrame(sheet, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) }); encoder.encode(frame, { keyFrame: i % each === 0 }); frame.close(); onShare?.(i / frames);
         // The encoder is waited for only when it is behind, and the page gets its turn. Large frames are heavy, so fewer of them wait.
-        while (encoder.encodeQueueSize > (width * height > 4e6 ? 2 : 8) && !failed) await new Promise((next) => setTimeout(next, 2)); if (i % 6 === 5) await new Promise((next) => setTimeout(next));
+        while (encoder.encodeQueueSize > (width * height > 4e6 ? 1 : 3) && !failed) await new Promise((next) => setTimeout(next, 2)); if (i % 6 === 5) await new Promise((next) => setTimeout(next));
       }
       await encoder.flush(); if (failed) throw failed;
       // The graphics chip was taken away (memory, a sleeping phone): only this piece is drawn again.
-      if (lostNow()) { if ((lost += 1) > 5) throw new Error('This device keeps stopping its 3D graphics. What is ready is kept: close other tabs and press Video again'); shown.view.free(); await new Promise((next) => setTimeout(next, 500 * lost)); shown = await stage(model, width, height); piece -= 1; continue; }
+      if (shown.view.lost()) { if ((lost += 1) > 5) throw new Error('This device keeps stopping its 3D graphics. What is ready is kept: close other tabs and press Video again'); shown.view.free(); await new Promise((next) => setTimeout(next, 500 * lost)); shown = await stage(model, cut.w, cut.h); piece -= 1; continue; }
       if (!head || !samples.length) throw new Error('The film could not be written');
       // Pieces of another encoder do not fit together with these: begin again with this one.
       if (known && (known.length !== head.length || known.some((v, k) => v !== head![k]))) { await kept.clear(); known = undefined; return await filmFile(model, film, { plan, width, height, fps, hidden, signal, onShare }); }
@@ -101,14 +128,14 @@ export async function filmFile(model: ShownModel, film: FilmPlan, { width = 1920
 async function recorded(model: ShownModel, film: FilmPlan, { width, height, fps, hidden, signal, onShare }: { width: number; height: number; fps: number; hidden?: ReadonlySet<string>; signal?: AbortSignal; onShare?: (share: number) => void }): Promise<Blob> {
   const type = typeof MediaRecorder === 'undefined' ? undefined : ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((kind) => MediaRecorder.isTypeSupported(kind));
   if (!type) throw new Error('This browser cannot write films. A current Chrome, Edge, Firefox or Safari can');
-  const { canvas, view } = await stage(model, width, height), sheet = canvasOf(width, height), c = sheet.getContext('2d', { alpha: false })!, recorder = new MediaRecorder(sheet.captureStream(fps), { mimeType: type, videoBitsPerSecond: 12_000_000 }), pieces: Blob[] = [];
+  const cut = piecesFor(width, height), shown = await stage(model, cut.w, cut.h), sheet = canvasOf(width, height), c = sheet.getContext('2d', { alpha: false })!, recorder = new MediaRecorder(sheet.captureStream(fps), { mimeType: type, videoBitsPerSecond: 12_000_000 }), pieces: Blob[] = [];
   recorder.ondataavailable = (event) => { if (event.data.size) pieces.push(event.data); };
   const over = new Promise<void>((done) => { recorder.onstop = () => done(); });
   try {
     const start = performance.now(); recorder.start();
-    for (;;) { const time = (performance.now() - start) / 1000; if (time >= film.seconds || signal?.aborted) break; const moment = momentOf(film, time); view.draw(moment.camera, { time, apart: moment.apart, background: film.background, hidden }); c.drawImage(canvas, 0, 0); writeWords(c, moment, width, height, film.background); onShare?.(time / film.seconds); await new Promise((next) => requestAnimationFrame(next)); }
+    for (;;) { const time = (performance.now() - start) / 1000; if (time >= film.seconds || signal?.aborted) break; drawMoment(c, shown, film, time, width, height, hidden); onShare?.(time / film.seconds); await new Promise((next) => requestAnimationFrame(next)); }
     recorder.stop(); await over; signal?.throwIfAborted(); return new Blob(pieces, { type: type.split(';')[0] });
-  } finally { view.free(); }
+  } finally { shown.view.free(); }
 }
 
 /** One video track as an MP4 that starts playing before it is fully loaded: everything that stands before the pictures themselves. */

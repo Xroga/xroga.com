@@ -64,13 +64,14 @@ function Model({ code, model, plan }: { code: string; model: ShownModel; plan: R
     let opened = false;
     const fit = () => { const { width, height } = box.getBoundingClientRect(), sharp = Math.min(2, window.devicePixelRatio || 1); if (!width || !view.current) return; view.current.size(width * sharp, height * sharp); paint(); };
     const open = () => { if (opened) return; opened = true; view.current = openView(surface, model, ask); if (!view.current) setBlocked(true); else fit(); };
-    // Models far up in a long chat hold no graphics memory until they are looked at.
-    const near = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) { open(); near.disconnect(); } }, { rootMargin: '400px' });
+    // Models away from what is looked at hold no graphics memory: a long chat full of them stays light on a phone.
+    const shut = (keep: boolean) => { opened = false; view.current?.free(keep); view.current = undefined; };
+    const near = new IntersectionObserver((entries) => { if (entries.at(-1)?.isIntersecting) open(); else shut(true); }, { rootMargin: '400px' });
     near.observe(box);
     const grow = new ResizeObserver(fit); grow.observe(box);
     const back = (event: Event) => { event.preventDefault(); }, again = () => { opened = false; open(); };
     surface.addEventListener('webglcontextlost', back); surface.addEventListener('webglcontextrestored', again);
-    return () => { near.disconnect(); grow.disconnect(); cancelAnimationFrame(pending.current); pending.current = 0; surface.removeEventListener('webglcontextlost', back); surface.removeEventListener('webglcontextrestored', again); };
+    return () => { near.disconnect(); grow.disconnect(); cancelAnimationFrame(pending.current); pending.current = 0; surface.removeEventListener('webglcontextlost', back); surface.removeEventListener('webglcontextrestored', again); shut(surface.isConnected); };
   }, [model, ask, paint]);
   useEffect(() => () => work.current?.abort(), []);
   useEffect(() => { ask(); }, [ask, hidden, marked]);

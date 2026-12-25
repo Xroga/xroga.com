@@ -293,9 +293,16 @@ pictures; marking queues for AI answers; UV unwrapping; bend and lattice in the 
   89 s; no sideways scrolling, no crash. A real phone was **not** tried.
 - **A real graphics chip** (Intel Iris Xe of this PC, headless Chrome): a two-second film at 640 × 360 in about 1 s, four in a row; the landscape of 322,000 triangles drew
   without errors; the game was played by touch and seen by a second player. Smoothness could not be judged: a headless page was held at 30 pictures a second.
-- **Open fault:** the tab can crash. On the real chip, in low-memory mode with 256 MB for scripts, it crashed once right after the 3D card was shown (2026-12-25), so the
-  repaired film button has not been pressed successfully since its repair. And when Chrome draws by software alone, the second or third film made in the same page took the tab down, on every
-  repeated try. Small pages with the same encoder and graphics did not, so the cause is not known. The pieces already made are kept and the film goes on after opening the page again.
+- **The crash seen here on 2026-12-25 came from the trial, not from the card.** The time limit put round the trial script closed the browser while it was drawing, and that is
+  reported as a crashed tab. Tried on purpose with limits of 7, 9, 12 and 19 s, the tab "crashed" at about that second each time (once, at 14 s, nothing was reported); without an outside limit the code
+  from before the change made every film too, also with the untidied model of 187,000 triangles.
+- **Memory was still far too high for a weak device and is cut.** Large pictures and films are now drawn in pieces no larger than Full HD, and a picture is written strip by strip.
+  Highest graphics memory (Intel Iris Xe, before and after): 8K picture 2,258 and 205 MB, ordinary picture 370 and 194 MB, 4K film 1,453 and 1,112 MB, HD film 856 and 709 MB.
+  An 8K picture takes longer for it, 3.5 s in place of 1.3 s. A 4K film still needs about 1.7 GB with the page itself, most of it for the browser's film writer: HD stays the default.
+  Compared point by point, the ordinary picture is the same (0.001 % of the values differ by more than a tenth of the scale).
+- **A card out of sight, or removed, gives its graphics memory back** and draws the same picture when it is looked at again (six times in a row).
+- **Proof under the limits of the crash** (real chip, low-memory mode, 256 MB for scripts, processor halved, no outside time limit): five runs of five showed the card and saved an 8K picture and a 4K film;
+  four films in a row by software drawing alone also passed.
 - **A film continues after an interruption.** Finished two-second pieces stay on the device for three days. Two faults were found by trying and mended: the browser
   says a piece is stored before it is on the disk, and a slow device keeps more triangles of the same shape, which gave the film another name.
 - **Same shape everywhere.** After five seconds only the removal of needless flat triangles stops, never the shape itself.

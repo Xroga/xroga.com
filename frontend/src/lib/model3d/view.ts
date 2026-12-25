@@ -6,8 +6,8 @@ import type { ShownModel, ShownPart } from './seen';
 import { lengthOf, placeOf } from './shapeFiles';
 
 export interface Camera { /** Degrees round the model. */ turn: number; /** Degrees above the ground. */ height: number; /** 1 shows all of it. */ zoom: number; /** What it looks at, in shares of the model's size from its middle. */ aim: [number, number, number] }
-export interface Scene { time?: number; /** 0 together, 1 parts well apart. */ apart?: number; hidden?: ReadonlySet<string>; marked?: string; background?: string }
-export interface ModelView { size(width: number, height: number): void; draw(camera: Camera, scene?: Scene): void; /** The part at a place of the picture, 0 to 1 from the top left. */ partAt(x: number, y: number, camera: Camera, scene?: Scene): string | undefined; free(): void }
+export interface Scene { time?: number; /** 0 together, 1 parts well apart. */ apart?: number; hidden?: ReadonlySet<string>; marked?: string; background?: string; /** Only this piece of a larger picture, in its points; after the first piece the shadow is ready. */ piece?: { left: number; top: number; width: number; height: number; again?: boolean } }
+export interface ModelView { size(width: number, height: number): void; /** Whether the graphics chip was taken away. */ lost(): boolean; /** The points just drawn, the lowest row first. */ read(into: Uint8Array): void; draw(camera: Camera, scene?: Scene): void; /** The part at a place of the picture, 0 to 1 from the top left. */ partAt(x: number, y: number, camera: Camera, scene?: Scene): string | undefined; /** Gives the graphics memory back; with `keep` the same canvas can show a model again. */ free(keep?: boolean): void }
 export const FRONT: Camera = { turn: -32, height: 22, zoom: 1, aim: [0, 0, 0] };
 
 type M4 = Float32Array;
@@ -57,8 +57,8 @@ export function openView(canvas: HTMLCanvasElement | OffscreenCanvas, model: Sho
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return undefined;
   const depthOnly = gl.createProgram()!; gl.attachShader(depthOnly, shader(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(depthOnly, shader(gl.FRAGMENT_SHADER, '#version 300 es\nprecision mediump float; void main(){}')); gl.linkProgram(depthOnly);
   const spots = new Map<string, WebGLUniformLocation | null>(), at = (name: string, p = program) => { const key = `${p === program ? '' : 'd'}${name}`; if (!spots.has(key)) spots.set(key, gl.getUniformLocation(p, name)); return spots.get(key)!; };
-  let freed = false;
-  const buffer = (kind: number, data: ArrayBufferView) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data as unknown as ArrayBuffer, gl.STATIC_DRAW); };
+  let freed = false; const held: WebGLBuffer[] = [];
+  const buffer = (kind: number, data: ArrayBufferView) => { const b = gl.createBuffer()!; held.push(b); gl.bindBuffer(kind, b); gl.bufferData(kind, data as unknown as ArrayBuffer, gl.STATIC_DRAW); };
   const drawn = model.parts.map((part: ShownPart) => {
     const list = gl.createVertexArray(); gl.bindVertexArray(list);
     buffer(gl.ARRAY_BUFFER, part.positions); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
@@ -73,7 +73,8 @@ export function openView(canvas: HTMLCanvasElement | OffscreenCanvas, model: Sho
     return one;
   });
   const SHADE = 2048, shadeMap = gl.createTexture(), shadeFrame = gl.createFramebuffer();
-  gl.bindTexture(gl.TEXTURE_2D, shadeMap); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADE, SHADE);
+  // A canvas shown before still points at the second picture place, which the shadow must not take.
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shadeMap); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADE, SHADE);
   for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]] as const) gl.texParameteri(gl.TEXTURE_2D, name, value);
   gl.bindFramebuffer(gl.FRAMEBUFFER, shadeFrame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadeMap, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   const floor = gl.createVertexArray(); gl.bindVertexArray(floor); buffer(gl.ARRAY_BUFFER, Float32Array.of(-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
@@ -89,18 +90,25 @@ export function openView(canvas: HTMLCanvasElement | OffscreenCanvas, model: Sho
     const m = model.moves.length ? placeOf(model, part.id, time) : [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], out = [0, 1, 2].map((k) => ((part.lo[k]! + part.hi[k]!) / 2 - [0, 0, model.size[2] / 2][k]!) * apart * 1.1);
     return Float32Array.of(m[0]!, m[3]!, m[6]!, 0, m[1]!, m[4]!, m[7]!, 0, m[2]!, m[5]!, m[8]!, 0, m[9]! + out[0]!, m[10]! + out[1]!, m[11]! + out[2]!, 1);
   };
-  const eyeOf = (camera: Camera, apart: number) => {
-    const t = (camera.turn * Math.PI) / 180, h = (Math.min(89.5, Math.max(-20, camera.height)) * Math.PI) / 180, aspect = canvas.width / canvas.height || 1, radius = whole * (1 + apart * 1.1), way = [Math.sin(t) * Math.cos(h), -Math.cos(t) * Math.cos(h), Math.sin(h)], slope = Math.tan((30 * Math.PI) / 360), dist = (radius * 0.98) / Math.sin(Math.atan(slope * Math.min(1, aspect))) / Math.max(0.05, camera.zoom), aim = middle.map((v, k) => v + camera.aim[k]! * whole * 2);
+  const eyeOf = (camera: Camera, apart: number, piece?: Scene['piece']) => {
+    const t = (camera.turn * Math.PI) / 180, h = (Math.min(89.5, Math.max(-20, camera.height)) * Math.PI) / 180, aspect = (piece ? piece.width / piece.height : canvas.width / canvas.height) || 1, radius = whole * (1 + apart * 1.1), way = [Math.sin(t) * Math.cos(h), -Math.cos(t) * Math.cos(h), Math.sin(h)], slope = Math.tan((30 * Math.PI) / 360), dist = (radius * 0.98) / Math.sin(Math.atan(slope * Math.min(1, aspect))) / Math.max(0.05, camera.zoom), aim = middle.map((v, k) => v + camera.aim[k]! * whole * 2);
     const eye = aim.map((v, k) => v + way[k]! * dist), near = Math.max(dist * 0.01, dist - radius * 4), far = dist + radius * 8;
-    return { eye, dist, cam: mult(Float32Array.of(1 / (slope * aspect), 0, 0, 0, 0, 1 / slope, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0), lookFrom(eye, aim)) };
+    // A piece is the same view, enlarged until the piece fills the canvas.
+    const wide = piece ? canvas.width / piece.width : 1, tall = piece ? canvas.height / piece.height : 1, cut = piece ? Float32Array.of(1 / wide, 0, 0, 0, 0, 1 / tall, 0, 0, 0, 0, 1, 0, -((2 * piece.left) / piece.width + wide - 1) / wide, -(1 - (2 * piece.top) / piece.height - tall) / tall, 0, 1) : undefined;
+    const cam = mult(Float32Array.of(1 / (slope * aspect), 0, 0, 0, 0, 1 / slope, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0), lookFrom(eye, aim));
+    return { eye, dist, cam: cut ? mult(cut, cam) : cam };
   };
   const draw = (camera: Camera, scene: Scene = {}) => {
     if (freed || gl.isContextLost()) return;
-    const apart = scene.apart ?? 0, radius = whole * (1 + apart * 1.1), { eye, cam } = eyeOf(camera, apart), seen = drawn.filter(({ part }) => !scene.hidden?.has(part.id)).map((one) => ({ ...one, own: placeFor(one.part, scene) }));
+    const apart = scene.apart ?? 0, radius = whole * (1 + apart * 1.1), { eye, cam } = eyeOf(camera, apart, scene.piece), seen = drawn.filter(({ part }) => !scene.hidden?.has(part.id)).map((one) => ({ ...one, own: placeFor(one.part, scene) }));
     const far = radius * 1.15, sun = mult(Float32Array.of(1 / far, 0, 0, 0, 0, 1 / far, 0, 0, 0, 0, -1 / (radius * 3), 0, 0, 0, -1, 1), lookFrom(middle.map((v, k) => v + KEY[k]! * radius * 3), middle, [0, 1, 0]));
-    gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, shadeFrame); gl.viewport(0, 0, SHADE, SHADE); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(depthOnly); gl.uniformMatrix4fv(at('cam', depthOnly), false, sun); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    if (!scene.piece?.again) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadeFrame); gl.viewport(0, 0, SHADE, SHADE); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(depthOnly); gl.uniformMatrix4fv(at('cam', depthOnly), false, sun); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
     for (const one of seen) if (one.part.cover > 0.5) { gl.uniformMatrix4fv(at('own', depthOnly), false, one.own); gl.bindVertexArray(one.list); gl.drawElements(gl.TRIANGLES, one.part.index.length, gl.UNSIGNED_INT, 0); }
-    gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
     const back = scene.background ? [1, 3, 5].map((i) => parseInt(scene.background!.slice(i, i + 2), 16) / 255) : undefined; gl.clearColor(back?.[0] ?? 0, back?.[1] ?? 0, back?.[2] ?? 0, back ? 1 : 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(program); gl.uniformMatrix4fv(at('cam'), false, cam); gl.uniformMatrix4fv(at('sun'), false, sun); gl.uniform3fv(at('eye'), eye); gl.uniform3fv(at('key'), KEY); gl.uniform1f(at('texel'), 1 / SHADE); gl.uniform1f(at('radius'), radius); gl.uniform3f(at('ground'), middle[0]!, middle[1]!, ground); gl.uniform1i(at('shade'), 0); gl.uniform1i(at('skin'), 1);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shadeMap); gl.activeTexture(gl.TEXTURE1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -116,6 +124,8 @@ export function openView(canvas: HTMLCanvasElement | OffscreenCanvas, model: Sho
   return {
     size(width, height) { const w = Math.max(2, Math.round(width)), h = Math.max(2, Math.round(height)); if (canvas.width !== w) canvas.width = w; if (canvas.height !== h) canvas.height = h; },
     draw,
+    lost: () => gl.isContextLost(),
+    read(into) { gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, into); },
     partAt(x, y, camera, scene = {}) {
       const { eye, cam } = eyeOf(camera, scene.apart ?? 0), [a, b, c, d] = [0, 1, 2, 3].map((r) => [cam[r]!, cam[4 + r]!, cam[8 + r]!, cam[12 + r]!]), u = 2 * x - 1, v = 1 - 2 * y;
       // Along the line of sight both screen measures stay the same, so it lies in two planes.
@@ -134,6 +144,11 @@ export function openView(canvas: HTMLCanvasElement | OffscreenCanvas, model: Sho
       }
       return name;
     },
-    free() { freed = true; gl.getExtension('WEBGL_lose_context')?.loseContext(); },
+    free(keep) {
+      if (freed) return; freed = true;
+      for (const b of held) gl.deleteBuffer(b); for (const one of drawn) { gl.deleteVertexArray(one.list); if (one.skin) gl.deleteTexture(one.skin); }
+      gl.deleteVertexArray(floor); gl.deleteTexture(shadeMap); gl.deleteFramebuffer(shadeFrame); gl.deleteProgram(program); gl.deleteProgram(depthOnly);
+      if (!keep) { gl.getExtension('WEBGL_lose_context')?.loseContext(); canvas.width = canvas.height = 1; }
+    },
   };
 }
