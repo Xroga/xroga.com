@@ -1,4 +1,5 @@
 import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from '../ai/responsePresentation.js';
+import { z } from 'zod';
 import { Router } from 'express';
 import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
@@ -13,12 +14,14 @@ import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
+import { lookUpForComputer } from '../ai/computerLookUp.js';
+import { lookUpSkill, readSkill, SKILL_RULE } from '../ai/skillLibrary.js';
 import { GithubRefused, githubSchema, handToGithub } from '../ai/computerGithub.js';
 import { supabaseDeviceStore } from '../ai/computerDeviceStore.js';
 import { computerRoutes, historyRoutes, ownerRoutes } from './computerDevices.js';
 import { supabaseHistoryStore } from '../ai/computerHistory.js';
 import { getGlobalSupabaseAdmin, getTenantSupabaseAdmin } from '../security/serviceRoleGuard.js';
-import { getPrivateBucket } from '../storage/runtime.js';
+import { getComputerTransferStore } from '../storage/runtime.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
 // No step cap of its own: a step may write a whole large file, and the account pays only for what is used.
@@ -129,13 +132,30 @@ router.post('/transfer', authMiddleware, async (req: AuthRequest, res) => {
   try {
     // The owner comes from the verified server identity, never from the request.
     const context = requireTenantContext(req.tenantContext);
-    const drive = closed() ? null : getPrivateBucket();
-    if (!drive) return res.status(503).json({ error: 'Sending files over the internet is unavailable right now.' });
-    return res.json(await transfer(context.userId, body.data, drive.store, drive.bucket));
+    const files = closed() ? null : getComputerTransferStore();
+    if (!files) return res.status(503).json({ error: 'Sending files over the internet is unavailable right now.' });
+    return res.json(await transfer(context.userId, body.data, files.store, files.bucket));
   } catch (error) {
     if (error instanceof TransferRefused) return res.status(400).json({ error: error.message });
     return res.status(502).json({ error: 'The file store did not answer. Try it again.' });
   }
+});
+
+/** A published method for a kind of work. It is read from its public repository and only advises. */
+router.post('/skill', authMiddleware, async (req: AuthRequest, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (closed()) return res.status(404).json({ error: 'Computer connection is unavailable.' });
+  const { find, open, ask } = (req.body ?? {}) as { find?: unknown; open?: unknown; ask?: unknown };
+  if (ask !== undefined) {
+    const lines = z.array(z.string().trim().min(1).max(400)).min(1).max(12).safeParse(typeof ask === 'string' ? ask.split('\n').filter(line => line.trim()) : ask);
+    if (!lines.success) return res.status(400).json({ error: 'ask is a list of up to 12 lines such as "docs: three GLTFLoader" or "open: service stripe".' });
+    const text = await lookUpForComputer(lines.data);
+    return text ? res.json({ text }) : res.status(404).json({ error: 'Nothing was found for this. Do the work without it, or use the browser.' });
+  }
+  const asked = typeof open === 'string' && open.trim() ? open : typeof find === 'string' ? find : '';
+  if (!asked.trim() || asked.length > 400) return res.status(400).json({ error: 'skill needs find: a few words for the kind of work, open: the place of one, or ask: look-up lines.' });
+  const text = asked === open ? await readSkill(open.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/(?:tree|blob)\/[^/]+/, '')) : await lookUpSkill(asked);
+  return text ? res.json({ rule: SKILL_RULE, text }) : res.status(404).json({ error: 'This method could not be read. Do the work without it.' });
 });
 
 /** A project folder for GitHub. It is prepared for the person's review through the same publishing Builder uses, never pushed from here. */

@@ -1,3 +1,4 @@
+import { inspectBuild } from '../ai/buildInspection.js';
 import { browserVerificationAdapter } from './browserVerificationAdapter.js';
 /**
  * The real adapters behind the enabled universal path.
@@ -301,6 +302,8 @@ return input
     // application actually works in a browser; when a precondition is missing it reports
     // `not_checked` with the reason rather than letting the gap read as a pass.
     browserVerify: browserVerificationAdapter({ acceptanceCriteria: input.acceptanceCriteria }),
+
+    inspect: (files, base) => inspectBuild(files, base),
 
     ...(repair ? { repair } : {}),
 

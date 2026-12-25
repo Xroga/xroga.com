@@ -11,7 +11,7 @@ import { DevelopmentCryptoProvider } from './cryptoProvider.js';
 import { runsWithoutAsking } from './standingConsent.js';
 import { businessActionAuthorityScope } from './businessAction.js';
 import {
-  applyCustomApiAuth, baseWithSpecPath, buildCustomApiRequest, classifyCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
+  applyCustomApiAuth, baseWithSpecPath, buildCustomApiRequest, countCall, fittingCustomTools, operationForCall, classifyCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
   customApiPlannerNote, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, scrubSecret, sendCustomApiRequest, setCustomApiReceiptStoreForTests,
   setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
@@ -34,6 +34,7 @@ function memoryStore(context: TenantContext): CustomApiStore {
   const mine = () => table.filter(row => row.userId === context.userId);
   return {
     async list() { return mine().filter(row => !row.revokedAt); },
+    async names() { return mine().filter(row => !row.revokedAt).map(row => ({ name: row.name, mailbox: row.authStyle === 'mailbox' })); },
     async get(id) { return mine().find(row => row.id === id); },
     async insert(row) { assert.equal(row.userId, context.userId); table.push(structuredClone(row)); },
     async revoke(id) { const row = mine().find(item => item.id === id && !item.revokedAt); if (!row) return false; row.revokedAt = 'now'; row.keyCiphertext = null; return true; },
@@ -107,7 +108,7 @@ test('a GET only changes class with an acting verb, and words can never make an 
 
 test('without a spec there are four generic operations under the base URL', () => {
   const { operations } = parseCustomApiSpec(undefined);
-  assert.deepEqual(operations.map(op => [op.method, op.consent]), [['GET', 'read'], ['POST', 'everyday'], ['PATCH', 'everyday'], ['DELETE', 'asks']]);
+  assert.deepEqual(operations.map(op => [op.method, op.consent]), [['GET', 'read'], ['POST', 'asks'], ['PATCH', 'asks'], ['DELETE', 'asks']]);
   assert.throws(() => parseCustomApiSpec('not json'), /JSON/);
   assert.throws(() => parseCustomApiSpec('{"openapi":"3.0.0","paths":{}}'), /No usable operations/);
 });
@@ -888,4 +889,60 @@ test('the kinds of one thing bring their own fields', () => {
     { components: { schemas: { Pet: { type: 'object', properties: { kind: { type: 'string' } }, discriminator: { propertyName: 'kind', mapping: { cat: 'Cat', dog: '#/components/schemas/Dog' } } },
       Cat: { allOf: [{ $ref: '#/components/schemas/Pet' }, { type: 'object', properties: { lives: { type: 'integer' } } }] }, Dog: { type: 'object', properties: { tricks: { type: 'string' } } } } } });
   assert.match(JSON.stringify(op.body!.schema), /"lives"/); assert.match(JSON.stringify(op.body!.schema), /"tricks"/);
+});
+
+test('an API without a description asks before every change and never makes a payment, whatever the address hides', () => {
+  const by = Object.fromEntries(parseCustomApiSpec(undefined).operations.map(op => [op.key, op]));
+  const call = (key: string, args: Record<string, unknown>) => operationForCall(by[key]!, args);
+  assert.deepEqual(Object.values(by).map(op => op.consent), ['read', 'asks', 'asks', 'asks']);
+  for (const path of ['/refunds', '/v1/charges', '/%72efunds', '/customers/9/createPayment']) assert.equal(call('CREATE_REQUEST', { path }).consent, 'money', path);
+  assert.equal(call('CREATE_REQUEST', { path: '/rpc', requestBody: { method: 'refundCard' } }).consent, 'money');
+  assert.equal(call('CREATE_REQUEST', { path: '/notes' }).consent, 'asks');
+  assert.equal(call('CREATE_REQUEST', { path: '/messages' }).actionClass, 'SEND_COMMUNICATION');
+  assert.equal(call('GET_REQUEST', { path: '/tickets' }).consent, 'read');
+  assert.equal(call('GET_REQUEST', { path: '/tickets/7/delete' }).consent, 'asks');
+  assert.equal(call('GET_REQUEST', { path: '/do', query: { action: 'sendAll' } }).consent, 'asks');
+  assert.match(call('CREATE_REQUEST', { path: '/notes' }).summary, /Create something at \/notes/);
+});
+
+test('without a description, Full access still shows the card and a payment is refused before anything is stored', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  try {
+    const context = ctx(owner);
+    const api = await registerCustomApi(context, { name: 'Bare', baseUrl: 'https://api.example.com/v1', authStyle: 'bearer', apiKey: KEY });
+    const slug = `CUSTOMAPI_${api.id}_CREATE_REQUEST`;
+    const plan = await prepareCustomApiPlan({ context, slug, arguments: { path: '/notes', requestBody: { text: 'hi' } }, useCase: 'add a note' });
+    assert.equal(runsWithoutAsking(plan, 'full_access'), false);
+    assert.match(plan.summary, /\/notes/);
+    await assert.rejects(prepareCustomApiPlan({ context, slug, arguments: { path: '/refunds' }, useCase: 'refund it' }), /does not make payments/);
+  } finally { delete process.env.XROGA_CUSTOM_API; }
+});
+
+test('six calls counted at once all go through, and only a limit the person set stops one', async () => {
+  const row = { id: '1', dailyCallLimit: null, callsDay: null, callsCount: 0, revokedAt: null } as unknown as CustomApiRow;
+  const never = async () => { throw new Error('no database call without a limit'); };
+  assert.equal(await countCall(row, never, never), true);
+  let saved = { ...row, dailyCallLimit: 7 };
+  const once = () => countCall({ ...saved }, async () => ({ ...saved }), async (current, today, used) => {
+    await new Promise(resolve => setImmediate(resolve));
+    if (current.callsCount !== saved.callsCount) return false;
+    saved = { ...saved, callsDay: today, callsCount: used + 1 }; return true;
+  });
+  assert.deepEqual(await Promise.all(Array.from({ length: 6 }, once)), Array(6).fill(true));
+  assert.equal(saved.callsCount, 6);
+  assert.equal(await once(), true);
+  assert.equal(await once(), false);
+  saved = { ...saved, callsCount: 0, revokedAt: 'now' };
+  await assert.rejects(once(), /no longer allowed/);
+});
+
+test('a request for another app is never answered by an unrelated API of the person', () => {
+  const tool = (key: string, name: string) => ({ slug: `CUSTOMAPI_1234567890_${key}`, toolkit: 'customapi_1234567890', name, risk: 'read' as const, requiresConfirmation: true });
+  const orders = tool('LIST_ORDERS', 'Lamp Shop: List recent orders'), any = tool('GET_REQUEST', 'Lamp Shop: Read data from a path of this API');
+  const fits = (text: string, app?: string) => fittingCustomTools([orders, any], text, app).length;
+  assert.equal(fits('list my recent emails in Gmail', 'gmail'), 0);
+  assert.equal(fits('list my recent emails'), 0);
+  assert.equal(fits('which orders came in today'), 1);
+  assert.equal(fits('show the orders in Shopify', 'shopify'), 0);
+  assert.equal(fits('check Lamp Shop and put it in Gmail', 'gmail'), 2);
 });

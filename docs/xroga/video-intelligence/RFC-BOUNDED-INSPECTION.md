@@ -23,3 +23,18 @@ Sending every frame up front was rejected for cost and request size.
 ## Migration and rollback
 
 Additive. Removing the call returns to single answers; a leftover request block is removed from the text.
+
+## Addition, 23 December 2026: files made from attached media
+
+The same block may hold `edit` requests. The browser checks each one strictly and makes the file on the person's
+device (`frontend/src/lib/video/render.ts`). This adds no server route, queue or loop and stays inside the same three
+repeats. When every file was made and checked, the answer ends without another request. A file that could not be made
+goes back to the assistant with its reason, and is never described as made. The picture index
+(`xroga-picture-index.txt`) turns the same path on for a request to change a picture.
+
+## Addition, 23 December 2026: `watch`, and files made from nothing
+
+The block may also hold `watch`: the browser measures movement in a stretch of an attached video and returns the
+figures with the next repeat, and shows the person a heat picture and a table. It uses the same three repeats. When a
+person clearly asks for a new video, GIF, picture or music and attached nothing, an empty picture index turns the same
+path on; no other message carries it. No server route, queue or loop was added.

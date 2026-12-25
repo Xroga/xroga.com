@@ -1,117 +1,143 @@
-import { inflateRawSync } from 'node:zlib';
+/**
+ * The words of documents that are packed or marked up: web pages, Word, OpenDocument, EPUB books and RTF. Used by the
+ * server, and as an identical copy in the browser, where a large file is read before it is sent. MinerU reads the same
+ * kinds; the reading here is Xroga's own.
+ */
+const entities: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
+
+/** The readable words of a page, without its code, menus and footers. */
+export function readableText(html: string): string {
+  const clean = html.replace(/<!--[\s\S]*?-->|<(script|style|noscript|template|svg|iframe)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<(nav|aside|footer|header|form)\b[\s\S]*?<\/\1>/gi, ' ');
+  const main = [...clean.matchAll(/<(article|main)\b[^>]*>[\s\S]*?<\/\1>/gi)].map(found => found[0]).sort((a, b) => b.length - a.length)[0];
+  return (main && main.length > clean.length / 5 ? main : clean)
+    .replace(/<h([1-6])\b[^>]*>/gi, (_tag, level: string) => '\n' + '#'.repeat(Number(level)) + ' ').replace(/<li\b[^>]*>/gi, '\n- ').replace(/<\/t[dh]>\s*(?=<t[dh]\b)/gi, ' | ')
+    .replace(/<\/(?:p|div|li|h[1-6]|tr|section|ul|ol|table|blockquote)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ')
+    .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (all, name: string) => {
+      if (name[0] !== '#') return entities[name.toLowerCase()] ?? all;
+      const code = parseInt(name.slice(name[1]?.toLowerCase() === 'x' ? 2 : 1), name[1]?.toLowerCase() === 'x' ? 16 : 10);
+      return code > 31 && code < 0x110000 ? String.fromCodePoint(code) : ' ';
+    })
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/[^\S\n]+/g, ' ').replace(/ ?\n[\s]*/g, '\n').trim();
+}
+
+
+/** The words of a piece of Office or OpenDocument XML, on one line. */
+const plain = (xml: string) => xml.replace(/<w:(?:tab|br|cr)\b[^>]*\/>|<text:(?:tab|line-break)\b[^>]*\/>/g, ' ').replace(/<text:s\b[^>]*\/>/g, ' ').replace(/<w:(?:delText|instrText)\b[^>]*>[\s\S]*?<\/w:(?:delText|instrText)>/g, '')
+  .replace(/<[^>]+>/g, '').replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi, (all, decimal: string, hex: string, name: string) => {
+    if (name) return entities[name.toLowerCase()] ?? all;
+    const code = decimal ? Number(decimal) : parseInt(hex, 16);
+    return code > 31 && code < 0x110000 ? String.fromCodePoint(code) : ' ';
+  }).replace(/\s+/g, ' ').trim();
+
+/** What else a Word file holds beside its main part. */
+export interface WordParts { footnotes?: string; endnotes?: string; comments?: string }
 
 /**
- * Plain text from the Office and OpenDocument files a reader attaches: Word, PowerPoint, Excel, and the Open formats. A file is a
- * ZIP of XML parts. The reader uses the ZIP's own table of entries, and falls back to scanning from the start for files that have none.
- * Nothing here runs anything from the file.
+ * The text of a Word document: a line a paragraph, # before headings, - before list items, | between cells. A cell merged
+ * over several rows says its words in each of them, so a row can be read alone. Notes and comments keep their marks.
  */
-const MAX_PART_BYTES = 64 * 1024 * 1024;
-
-function inflate(buf: Buffer, method: number): Buffer | undefined {
-  if (method === 0) return buf;
-  if (method === 8) return inflateRawSync(buf, { maxOutputLength: MAX_PART_BYTES });
-  return undefined;
-}
-
-/** Every entry whose name matches, as text, in the order the ZIP lists them. */
-export function zipTextEntries(buf: Buffer, wanted: (name: string) => boolean): Array<{ name: string; text: string }> {
-  const found: Array<{ name: string; text: string }> = [];
-  const take = (name: string, data: Buffer, method: number) => {
-    try { const raw = inflate(data, method); if (raw) found.push({ name, text: raw.toString('utf8') }); } catch { /* a damaged part is skipped */ }
+export function wordText(xml: string, beside: WordParts = {}): string {
+  const lines: string[] = [];
+  let cells: string[] | undefined, above: string[] = [];
+  const marked = (body: string) => body.replace(/<w:footnoteReference\b[^>]*w:id="(\d+)"[^>]*\/>/g, (_all, id: string) => (beside.footnotes ? `<w:t>[^${id}]</w:t>` : ''))
+    .replace(/<w:endnoteReference\b[^>]*w:id="(\d+)"[^>]*\/>/g, (_all, id: string) => (beside.endnotes ? `<w:t>[^e${id}]</w:t>` : ''))
+    .replace(/<w:commentReference\b[^>]*w:id="(\d+)"[^>]*\/>/g, (_all, id: string) => (beside.comments ? `<w:t>[comment ${id}]</w:t>` : ''));
+  let spans = 1, merged = false;
+  const close = () => {
+    if (!cells?.length) return;
+    if (merged && !cells.at(-1)) cells[cells.length - 1] = above[cells.length - 1] ?? '';
+    for (let more = 1; more < spans; more++) cells.push('');
+    spans = 1; merged = false;
   };
-  // The table at the end names every entry with its true size, which the headers at the start may leave empty.
-  let end = -1;
-  for (let at = buf.length - 22; at >= Math.max(0, buf.length - 66_000); at -= 1) if (buf.readUInt32LE(at) === 0x06054b50) { end = at; break; }
-  if (end >= 0) {
-    const count = buf.readUInt16LE(end + 10);
-    let at = buf.readUInt32LE(end + 16);
-    for (let index = 0; index < count && at + 46 <= buf.length && buf.readUInt32LE(at) === 0x02014b50; index += 1) {
-      const method = buf.readUInt16LE(at + 10);
-      const size = buf.readUInt32LE(at + 20);
-      const nameLength = buf.readUInt16LE(at + 28), extraLength = buf.readUInt16LE(at + 30), commentLength = buf.readUInt16LE(at + 32);
-      const local = buf.readUInt32LE(at + 42);
-      const name = buf.subarray(at + 46, at + 46 + nameLength).toString('utf8');
-      at += 46 + nameLength + extraLength + commentLength;
-      if (!wanted(name) || local + 30 > buf.length) continue;
-      const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
-      take(name, buf.subarray(start, start + size), method);
-    }
-    if (found.length) return found;
+  for (const found of xml.matchAll(/<w:p(?:\s[^>]*)?>([\s\S]*?)<\/w:p>|<w:tr(?:\s[^>]*)?>|<w:tc(?:\s[^>]*)?>|<\/w:tr>|<\/w:tbl>|<w:gridSpan\b[^>]*w:val="(\d+)"[^>]*\/>|<w:vMerge\b([^>]*)\/>/g)) {
+    const [tag, body, span, vertical] = found;
+    if (tag.startsWith('<w:tr')) { cells = []; continue; }
+    if (tag.startsWith('<w:tc')) { close(); cells?.push(''); continue; }
+    if (span) { spans = Math.min(60, Number(span)); continue; }
+    if (tag.startsWith('<w:vMerge')) { merged = !/restart/.test(vertical ?? ''); continue; }
+    if (tag === '</w:tbl>') { above = []; continue; }
+    if (tag === '</w:tr>') { close(); if (cells?.some(Boolean)) lines.push(cells.join(' | ')); above = cells ?? []; cells = undefined; continue; }
+    const text = plain(marked(body ?? ''));
+    if (!text) continue;
+    if (cells?.length) { cells[cells.length - 1] = [cells.at(-1), text].filter(Boolean).join(' '); continue; }
+    const style = /<w:pStyle\s[^>]*w:val="([^"]+)"/.exec(body!)?.[1] ?? '';
+    const level = /^heading\s*([1-6])$/i.exec(style)?.[1] ?? (/^title$/i.test(style) ? '1' : undefined);
+    lines.push(level ? `${'#'.repeat(Number(level))} ${text}` : /<w:numPr\b/.test(body!) ? `- ${text}` : text);
   }
-  let offset = 0;
-  while (offset + 30 < buf.length && buf.readUInt32LE(offset) === 0x04034b50) {
-    const method = buf.readUInt16LE(offset + 8);
-    const size = buf.readUInt32LE(offset + 18);
-    const nameLength = buf.readUInt16LE(offset + 26), extraLength = buf.readUInt16LE(offset + 28);
-    const name = buf.subarray(offset + 30, offset + 30 + nameLength).toString('utf8');
-    const start = offset + 30 + nameLength + extraLength;
-    offset = start + size;
-    if (wanted(name)) take(name, buf.subarray(start, start + size), method);
-  }
-  return found;
-}
-
-const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-const decode = (text: string) => text.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_all, code: string) =>
-  code[0] === '#' ? String.fromCodePoint(code[1]!.toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10)) : entities[code.toLowerCase()] ?? '');
-
-/** Text runs of one XML part. Each paragraph ends a line and each table cell is separated, so structure survives. */
-function runs(xml: string, run: string, paragraph: string, cell?: string): string {
-  const marked = xml
-    .replace(new RegExp(`</${paragraph}>`, 'g'), '\n')
-    .replace(/<w:tab\s*\/>|<w:br\s*\/>|<text:tab\s*\/>|<text:line-break\s*\/>/g, ' ')
-    .replace(cell ? new RegExp(`</${cell}>`, 'g') : /$^/, ' | ');
-  const out = [...marked.matchAll(new RegExp(`<${run}(?:\\s[^>]*)?>([^<]*)</${run}>|(\\n)|( \\| )`, 'g'))].map(match => match[1] !== undefined ? decode(match[1]) : match[2] ?? match[3] ?? '');
-  return out.join('').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-}
-
-export function docxText(buf: Buffer): string {
-  const parts = zipTextEntries(buf, name => name === 'word/document.xml' || /^word\/(header|footer|footnotes|endnotes)\d*\.xml$/.test(name));
-  return parts.map(part => runs(part.text, 'w:t', 'w:p', 'w:tc')).filter(Boolean).join('\n\n');
-}
-
-export function pptxText(buf: Buffer): string {
-  const slides = zipTextEntries(buf, name => /^ppt\/(slides\/slide|notesSlides\/notesSlide)\d+\.xml$/.test(name));
-  const number = (name: string) => Number(/(\d+)\.xml$/.exec(name)?.[1] ?? 0);
-  const ordered = [...slides].sort((a, b) => number(a.name) - number(b.name) || a.name.localeCompare(b.name));
-  return ordered.map(part => {
-    const text = runs(part.text, 'a:t', 'a:p');
-    return text ? `${part.name.includes('notesSlide') ? 'Notes for slide' : 'Slide'} ${number(part.name)}:\n${text}` : '';
-  }).filter(Boolean).join('\n\n');
-}
-
-export function odfText(buf: Buffer): string {
-  const body = zipTextEntries(buf, name => name === 'content.xml')[0]?.text ?? '';
-  const flat = body.replace(/<text:s\s*\/>|<text:tab\s*\/>|<text:line-break\s*\/>/g, ' ').replace(/<\/table:table-cell>/g, ' | ')
-    .replace(/<\/(?:text:p|text:h|table:table-row)>/g, '\n').replace(/<[^>]+>/g, '');
-  return decode(flat).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-}
-
-/** Sheets as rows of text. Large sheets are cut at a generous size and the cut is said, never silent. */
-export async function xlsxText(buf: Buffer, maxCells = 400_000): Promise<string> {
-  const { default: ExcelJS } = await import('exceljs');
-  const book = new ExcelJS.Workbook();
-  await book.xlsx.load(buf as unknown as ArrayBuffer);
-  let cells = 0, cut = false;
-  const sheets: string[] = [];
-  book.eachSheet(sheet => {
-    const rows: string[] = [];
-    sheet.eachRow({ includeEmpty: false }, row => {
-      if (cells >= maxCells) { cut = true; return; }
-      const values = (row.values as unknown[]).slice(1).map(value => {
-        if (value === null || value === undefined) return '';
-        if (value instanceof Date) return value.toISOString().slice(0, 10);
-        if (typeof value === 'object') {
-          const item = value as { result?: unknown; text?: unknown; richText?: Array<{ text: string }> };
-          if (item.richText) return item.richText.map(part => part.text).join('');
-          return String(item.result ?? item.text ?? '');
-        }
-        return String(value);
-      });
-      cells += values.length;
-      rows.push(values.join('\t').replace(/\s+$/g, ''));
-    });
-    if (rows.length) sheets.push(`Sheet "${sheet.name}" (${sheet.rowCount} rows, ${sheet.columnCount} columns):\n${rows.join('\n')}`);
+  const notes = (part: string | undefined, tag: string, mark: (id: string) => string) => [...(part ?? '').matchAll(new RegExp(`<w:${tag}\\b([^>]*)>([\\s\\S]*?)</w:${tag}>`, 'g'))].flatMap(([, given, body]) => {
+    const id = /w:id="(\d+)"/.exec(given!)?.[1], who = /w:author="([^"]+)"/.exec(given!)?.[1], text = plain(body!);
+    // The first notes of every file are only the lines drawn between notes and text.
+    return id && text && !/w:type=/.test(given!) ? [`${mark(id)}${who ? ` ${plain(who)}:` : ''} ${text}`] : [];
   });
-  return sheets.join('\n\n') + (cut ? '\n\n[The sheet was cut here because it is very large; ask for a specific range or sheet.]' : '');
+  const foot = [...notes(beside.footnotes, 'footnote', (id) => `[^${id}]`), ...notes(beside.endnotes, 'endnote', (id) => `[^e${id}]`)];
+  const said = notes(beside.comments, 'comment', (id) => `[comment ${id}]`);
+  return [...lines, ...(foot.length ? ['## Notes', ...foot] : []), ...(said.length ? ['## Comments', ...said] : [])].join('\n');
+}
+
+/** An OpenDocument text, presentation or sheet (.odt, .odp, .ods), from its content.xml. */
+export function odfText(xml: string): string {
+  const lines: string[] = [];
+  let cells: string[] | undefined, slide = 0, depth = 0;
+  const body = xml.replace(/<text:tracked-changes>[\s\S]*?<\/text:tracked-changes>/g, '').replace(/<office:annotation\b[\s\S]*?<\/office:annotation>/g, '');
+  for (const found of body.matchAll(/<text:(h|p)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/text:\1>)|<draw:page\b[^>]*>|<table:table\s[^>]*>|<table:table-row\b[^>]*>|<\/table:table-row>|<table:(?:covered-)?table-cell\b([^>]*?)\/?>|<(\/?)text:list-item>/g)) {
+    const [tag, kind, given, inner, cell, closing] = found;
+    if (tag.startsWith('<draw:page')) { lines.push(`[Slide ${++slide}]`); continue; }
+    if (tag.startsWith('<table:table ')) { const name = /table:name="([^"]+)"/.exec(tag)?.[1]; if (name && !slide) lines.push(`[Table ${plain(name)}]`); continue; }
+    if (tag.startsWith('<table:table-row')) { cells = []; continue; }
+    if (tag === '</table:table-row>') { if (cells?.some(Boolean)) lines.push(cells.join(' | ').replace(/(?: \| )+$/, '')); cells = undefined; continue; }
+    if (cell !== undefined) { for (let times = Math.min(60, Number(/number-columns-repeated="(\d+)"/.exec(cell)?.[1] ?? 1)); times > 0; times--) cells?.push(''); continue; }
+    if (closing !== undefined) { depth = Math.max(0, depth + (closing ? -1 : 1)); continue; }
+    const text = plain(inner ?? '');
+    if (!text) continue;
+    if (cells?.length) { cells[cells.length - 1] = [cells.at(-1), text].filter(Boolean).join(' '); continue; }
+    lines.push(kind === 'h' ? `${'#'.repeat(Math.min(6, Number(/outline-level="(\d+)"/.exec(given ?? '')?.[1] ?? 1)))} ${text}` : depth ? `- ${text}` : text);
+  }
+  return lines.join('\n');
+}
+
+/** The parts of an EPUB that are read: its lists and its pages. */
+export const EPUB_PART = /^META-INF\/container\.xml$|\.opf$|\.x?html?$/i;
+/** A book in its own reading order, each chapter from its page. */
+export function epubText(parts: ReadonlyMap<string, string>): string {
+  const packed = /full-path="([^"]+)"/.exec(parts.get('META-INF/container.xml') ?? '')?.[1] ?? [...parts.keys()].find((name) => name.endsWith('.opf')) ?? '';
+  const list = parts.get(packed) ?? '', folder = packed.includes('/') ? packed.slice(0, packed.lastIndexOf('/') + 1) : '';
+  const files = new Map([...list.matchAll(/<(?:opf:)?item\b[^>]*>/g)].flatMap(([item]) => {
+    const id = /\bid="([^"]+)"/.exec(item)?.[1], href = /\bhref="([^"]+)"/.exec(item)?.[1];
+    if (!id || !href) return [];
+    let name = folder + plain(href);
+    try { name = decodeURIComponent(name); } catch { /* It is written as it is. */ }
+    return [[id, name] as const];
+  }));
+  const order = [...list.matchAll(/<(?:opf:)?itemref\b[^>]*\bidref="([^"]+)"/g)].flatMap(([, id]) => files.get(id!) ?? []);
+  const title = plain(/<dc:title\b[^>]*>([\s\S]*?)<\/dc:title>/.exec(list)?.[1] ?? ''), author = plain(/<dc:creator\b[^>]*>([\s\S]*?)<\/dc:creator>/.exec(list)?.[1] ?? '');
+  const pages = (order.length ? order : [...parts.keys()].filter((name) => /html?$/i.test(name)).sort()).map((name) => readableText(/<body\b[\s\S]*/i.exec(parts.get(name) ?? '')?.[0] ?? '')).filter(Boolean);
+  return [title && `# ${title}${author ? `\nBy ${author}` : ''}`, ...pages].filter(Boolean).join('\n\n');
+}
+
+const HIDDEN = /^(?:fonttbl|colortbl|stylesheet|listtable|listoverridetable|info|pict|object|themedata|colorschememapping|latentstyles|datastore|generator|xmlnstbl|rsidtbl|fldinst|header[lrf]?|footer[lrf]?)$/;
+const RTF_WORDS: Record<string, string> = { par: '\n', sect: '\n', page: '\n', line: '\n', row: '\n', tab: ' ', cell: ' | ', emdash: '—', endash: '–', bullet: '•', lquote: '‘', rquote: '’', ldblquote: '“', rdblquote: '”' };
+/** An RTF file, given one character a byte. */
+export function rtfText(rtf: string): string {
+  let decoder: { decode(bytes: Uint8Array): string };
+  try { decoder = new TextDecoder(`windows-${/\\ansicpg(\d+)/.exec(rtf)?.[1] ?? 1252}`); } catch { decoder = new TextDecoder('windows-1252'); }
+  let out = '', skip = 0, bytes: number[] = [];
+  const say = (text: string) => { if (bytes.length) { out += decoder.decode(new Uint8Array(bytes)); bytes = []; } out += text; };
+  const groups: Array<{ hidden: boolean; after: number }> = [{ hidden: false, after: 1 }];
+  for (const found of rtf.matchAll(/([{}])|\\([a-z]+)(-?\d+)? ?|\\'([0-9a-f]{2})|\\([^a-z])|([^\\{}\r\n]+)/gi)) {
+    const [, brace, word, number, hex, sign, text] = found, group = groups.at(-1)!;
+    if (brace === '{') { groups.push({ ...group }); continue; }
+    if (brace === '}') { if (groups.length > 1) groups.pop(); skip = 0; continue; }
+    if (sign === '*' || (word && HIDDEN.test(word))) { group.hidden = true; continue; }
+    if (word === 'uc') { group.after = Number(number ?? 1); continue; }
+    if (group.hidden) continue;
+    if (word === 'u' && number) { say(String.fromCharCode((Number(number) + 65536) % 65536)); skip = group.after; }
+    else if (word) { if (RTF_WORDS[word]) say(RTF_WORDS[word]!); }
+    else if (skip && (hex || text)) { if (hex) skip--; else { const left = text!.slice(skip); skip = Math.max(0, skip - text!.length); say(left); } }
+    else if (hex) bytes.push(parseInt(hex, 16));
+    else if (text) say(text);
+    else if (sign) say(sign === '~' ? ' ' : sign === '_' ? '-' : '\\{}'.includes(sign) ? sign : '');
+  }
+  say('');
+  return out.replace(/ \| *\n/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/ ?\n[\s]*/g, '\n').trim();
 }

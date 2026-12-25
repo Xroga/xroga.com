@@ -1,7 +1,9 @@
 import crypto from 'crypto';
 import { getSecret } from '../config/envSecrets.js';
-import {publishingProviderRequest as fetch,snapshotPublishingSource} from './publishingProviderRequest.js';
+import {publishingProviderRequest as fetch,PublishingUnavailable,snapshotPublishingSource} from './publishingProviderRequest.js';
 import {AuthorityError} from '../security/authority/enforce.js';
+import {containsCredentialSecretText} from '../security/egress/dataClassification.js';
+import {pollUntil} from './pollUntil.js';
 
 interface NetlifyDeploy {
   id: string;
@@ -9,6 +11,7 @@ interface NetlifyDeploy {
   ssl_url?: string;
   deploy_ssl_url?: string;
   state?: string;
+  error_message?: string | null;
   required?: string[];
 }
 
@@ -29,6 +32,30 @@ function netlifyPath(filePath: string): string {
   return filePath.startsWith('/') ? filePath : `/${filePath}`;
 }
 
+const RETRY_MS = 10_000;
+
+/**
+ * Sends a step again when Netlify did not answer or failed on its side. Every step here is safe to repeat: a site name
+ * is taken only once, and a deploy or an upload is named by the hashes of its files, so a repeat carries the same content.
+ */
+async function send(url: string, init: RequestInit): Promise<Response> {
+  let last: Response | undefined;
+  const attempt = async (): Promise<Response | undefined> => {
+    try {
+      last = await fetch(url, init);
+      return last.status >= 500 ? undefined : last;
+    } catch (error) {
+      if (!(error instanceof PublishingUnavailable)) throw error;
+      last = undefined;
+      return undefined;
+    }
+  };
+  // The first try is outside the time limit, so one that itself ran out of time is still repeated.
+  const answer = await attempt() ?? await pollUntil(attempt, RETRY_MS) ?? last;
+  if (!answer) throw new PublishingUnavailable('Netlify did not answer.');
+  return answer;
+}
+
 /** Deploy static files to Netlify (SHA1 digest + required file upload). */
 export async function deployToNetlify(
   siteName: string,
@@ -40,7 +67,7 @@ export async function deployToNetlify(
 
   const slug = siteName.slice(0, 60).replace(/[^a-z0-9-]/gi, '-').toLowerCase();
 
-  const siteRes = await fetch('https://api.netlify.com/api/v1/sites', {
+  const siteRes = await send('https://api.netlify.com/api/v1/sites', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -61,7 +88,7 @@ export async function deployToNetlify(
     defaultUrl = site.ssl_url ?? site.url ?? `https://${slug}.netlify.app`;
   } else {
     if(siteRes.status===401||siteRes.status===403)throw new AuthorityError('NETLIFY_PROVIDER_AUTHORIZATION_DENIED');
-    const listRes = await fetch(`https://api.netlify.com/api/v1/sites?filter=all&name=${slug}`, {
+    const listRes = await send(`https://api.netlify.com/api/v1/sites?filter=all&name=${slug}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!listRes.ok) throw new Error(`Netlify site lookup failed: ${listRes.status}`);
@@ -82,7 +109,7 @@ export async function deployToNetlify(
     hashToContent.set(hash, file.content);
   }
 
-  const deployRes = await fetch(`https://api.netlify.com/api/v1/sites/${siteId}/deploys`, {
+  const deployRes = await send(`https://api.netlify.com/api/v1/sites/${siteId}/deploys`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -99,10 +126,10 @@ export async function deployToNetlify(
   const deploy = (await deployRes.json()) as NetlifyDeploy;
 
   if (deploy.required?.length) {
-    for (const hash of deploy.required) {
+    const upload = async (hash: string) => {
       const content = hashToContent.get(hash);
-      if (!content) continue;
-      const uploadRes = await fetch(`https://api.netlify.com/api/v1/deploys/${deploy.id}/files/${hash}`, {
+      if (content === undefined) return;
+      const uploadRes = await send(`https://api.netlify.com/api/v1/deploys/${deploy.id}/files/${hash}`, {
         method: 'PUT',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -113,7 +140,8 @@ export async function deployToNetlify(
       if (!uploadRes.ok) {
         throw new Error(`Netlify file upload failed: ${uploadRes.status}`);
       }
-    }
+    };
+    for (let at = 0; at < deploy.required.length; at += 8) await Promise.all(deploy.required.slice(at, at + 8).map(upload));
   }
 
   const deployUrl =
@@ -136,20 +164,25 @@ export async function pollNetlifyDeploy(
   const token = getNetlifyToken();
   if (!token) return fallbackUrl;
 
-  const started = Date.now();
-  while (Date.now() - started < maxWaitMs) {
-    const res = await fetch(`https://api.netlify.com/api/v1/deploys/${deployId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      const dep = (await res.json()) as NetlifyDeploy;
-      if (dep.state === 'ready' || dep.state === 'published') {
-        const url = dep.ssl_url ?? dep.deploy_ssl_url ?? dep.url;
-        if (url) return url.startsWith('http') ? url : `https://${url}`;
-      }
-      if (dep.state === 'error') break;
+  const ready = await pollUntil(async () => {
+    let res: Response;
+    try {
+      res = await fetch(`https://api.netlify.com/api/v1/deploys/${deployId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch (error) {
+      if (error instanceof PublishingUnavailable) return undefined;
+      throw error;
     }
-    await new Promise((r) => setTimeout(r, 2500));
-  }
-  return fallbackUrl;
+    if (!res.ok) return undefined;
+    const dep = (await res.json().catch(() => null)) as NetlifyDeploy | null;
+    if (!dep) return undefined;
+    if (dep.state === 'error') {
+      const reason = (dep.error_message ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      throw new Error(`Netlify deploy failed${reason && !containsCredentialSecretText(reason) ? `: ${reason}` : '.'}`);
+    }
+    if (dep.state !== 'ready' && dep.state !== 'published') return undefined;
+    return dep.ssl_url ?? dep.deploy_ssl_url ?? dep.url;
+  }, maxWaitMs);
+  return ready ? (ready.startsWith('http') ? ready : `https://${ready}`) : fallbackUrl;
 }

@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
+import { pollTiming } from '../../lib/pollUntil.js';
 import { APPROVAL_TTL_MS } from '../operations.js';
 import { InMemoryPhase2Store } from '../phase2Store.js';
 import { BuilderService } from '../service.js';
 import { InMemoryBuilderStore } from '../store.js';
 import { BuilderError, type ExternalOperation } from '../types.js';
 import { FakeVercel } from './fakeVercel.testsupport.js';
+import { VercelPortError } from './port.js';
 import { HostingService, type HttpProbeResult, type PreviewPlan, type PromotionPlan, type RemoteVerification } from './service.js';
 
 const OWNER = '11111111-1111-4111-8111-111111111111';
@@ -182,6 +184,74 @@ describe('Vercel preview: execution', () => {
     await h.service.approve(OWNER, h.projectId, prepared.operation.id, prepared.operation.planDigest);
     await assert.rejects(h.service.executePreview(OWNER, h.projectId, prepared.operation.id), (error) => error instanceof BuilderError && /still building/.test(error.message));
     assert.equal(h.state.remoteCalls, 0);
+  });
+
+  it('asks again after a missed status answer, but stops at a refusal', async () => {
+    const real = h.vercel.getDeployment.bind(h.vercel);
+    let missed = 0;
+    h.vercel.getDeployment = async (...args) => { if (missed++ < 2) throw new VercelPortError('unavailable', 'unreachable'); return real(...args); };
+    assert.equal((await preview(h)).status, 'succeeded');
+    assert.equal(h.vercel.calls.filter((call) => call === 'createPreviewDeployment').length, 1);
+    const other = await harness();
+    other.vercel.getDeployment = async () => { throw new VercelPortError('forbidden', 'denied'); };
+    await assert.rejects(preview(other), (error) => error instanceof BuilderError && /denied/.test(error.message));
+  });
+
+  it('a lost preview reply is matched to the preview it made, and a retry never makes a second one', async (t) => {
+    let now = 0;
+    t.mock.method(pollTiming, 'now', () => now);
+    t.mock.method(pollTiming, 'sleep', async (ms: number) => { now += ms; });
+    const creates = (one: Harness) => one.vercel.calls.filter((call) => call === 'createPreviewDeployment').length;
+    h.vercel.failures = { deployment: 'lost_after_create' };
+    assert.equal((await preview(h)).status, 'succeeded');
+    assert.equal(h.vercel.deployments.size, 1);
+
+    // Made, but Vercel cannot be asked at all: the retry finds it.
+    const cut = await harness();
+    cut.vercel.failures = { deployment: 'lost_after_create' };
+    const find = cut.vercel.findPreviewDeployment.bind(cut.vercel);
+    cut.vercel.findPreviewDeployment = async () => { throw new VercelPortError('unavailable', 'unreachable'); };
+    await assert.rejects(preview(cut), (error) => error instanceof BuilderError && /did not confirm whether the preview was created/.test(error.message));
+    cut.vercel.findPreviewDeployment = find;
+    const [operation] = await cut.service.operations(OWNER, cut.projectId);
+    assert.equal(operation!.status, 'ambiguous');
+    await cut.service.approve(OWNER, cut.projectId, operation!.id, operation!.planDigest);
+    assert.equal((await cut.service.executePreview(OWNER, cut.projectId, operation!.id)).status, 'succeeded');
+    assert.equal(creates(cut), 1);
+
+    // Never made: the retry makes exactly one.
+    const none = await harness();
+    none.vercel.failures = { deployment: 'lost_before_create' };
+    await assert.rejects(preview(none), BuilderError);
+    none.vercel.failures = {};
+    const [again] = await none.service.operations(OWNER, none.projectId);
+    await none.service.approve(OWNER, none.projectId, again!.id, again!.planDigest);
+    assert.equal((await none.service.executePreview(OWNER, none.projectId, again!.id)).status, 'succeeded');
+    assert.equal(none.vercel.deployments.size, 1);
+  });
+
+  it('a build is waited for ten minutes at most, however slowly Vercel answers', async (t) => {
+    let now = 0;
+    t.mock.method(pollTiming, 'now', () => now);
+    h.vercel.failures = { deployment: 'never_ready' };
+    const read = h.vercel.getDeployment.bind(h.vercel);
+    let reads = 0;
+    h.vercel.getDeployment = async (...args) => { reads++; now += 4 * 60_000; return read(...args); };
+    await assert.rejects(preview(h), (error) => error instanceof BuilderError && /still building/.test(error.message));
+    assert.equal(reads, 3, 'ten minutes, not ten checks');
+  });
+
+  it('a retry continues a preview that was still building, and builds again after a failed one', async () => {
+    for (const [mode, expected] of [['never_ready', 1], ['error', 2]] as const) {
+      const fresh = await harness();
+      fresh.vercel.failures = { deployment: mode };
+      await assert.rejects(preview(fresh), BuilderError);
+      fresh.vercel.failures = {};
+      const [operation] = await fresh.service.operations(OWNER, fresh.projectId);
+      await fresh.service.approve(OWNER, fresh.projectId, operation!.id, operation!.planDigest);
+      assert.equal((await fresh.service.executePreview(OWNER, fresh.projectId, operation!.id)).status, 'succeeded', mode);
+      assert.equal(fresh.vercel.deployments.size, expected, mode);
+    }
   });
 
   it('refuses a "preview" that Vercel reports as production, or that lost its revision identity', async () => {
@@ -378,5 +448,54 @@ describe('Vercel production promotion', () => {
     await assert.rejects(h.service.executePromotion(OWNER, h.projectId, approved.id), (error) => error instanceof BuilderError && /expired/.test(error.message));
     assert.equal(h.vercel.promoted.length, 0);
     void (null as unknown as PreviewPlan);
+  });
+});
+
+describe('Going back to an earlier version', () => {
+  const publish = async (h: Harness, previewOperationId: string, operationKey: string) => {
+    const prepared = await h.service.preparePromotion(OWNER, h.projectId, { operationKey, previewOperationId });
+    await h.service.approvePromotion(OWNER, h.projectId, prepared.operation.id, { digest: prepared.operation.planDigest, confirmation: prepared.plan.confirmationPhrase });
+    return h.service.executePromotion(OWNER, h.projectId, prepared.operation.id);
+  };
+
+  it('a broken release names the last one that worked, which can be published again without touching the database', async () => {
+    const h = await harness();
+    const first = await preview(h);
+    await publish(h, first.id, 'prod-key-first1');
+    const second = await preview(h, { operationKey: 'prev-key-second' });
+    assert.notEqual(receiptOf(second).deployment.id, receiptOf(first).deployment.id);
+    h.state.probes['https://acme-tasks.vercel.app'] = { status: 500, bytes: 10, protectedBySso: false, errorMarker: null };
+    await assert.rejects(publish(h, second.id, 'prod-key-second'), (error) => error instanceof BuilderError && /last one verified live: publish it again to go back/.test(error.message));
+    const failed = (await h.phase2.listOperations(OWNER, h.projectId)).find((entry) => entry.operationKey === 'prod-key-second')!;
+    const lastWorking = (failed.receipt as { lastWorking: { previewOperationId: string; deploymentId: string } }).lastWorking;
+    assert.deepEqual([lastWorking.previewOperationId, lastWorking.deploymentId], [first.id, receiptOf(first).deployment.id]);
+
+    delete h.state.probes['https://acme-tasks.vercel.app'];
+    const built = h.vercel.calls.filter((call) => call === 'createPreviewDeployment').length;
+    const back = await publish(h, lastWorking.previewOperationId, 'prod-key-back01');
+    assert.equal(back.status, 'succeeded');
+    assert.equal(h.vercel.promoted.at(-1)!.deploymentId, receiptOf(first).deployment.id, 'the same files that were verified before');
+    assert.equal(h.vercel.calls.filter((call) => call === 'createPreviewDeployment').length, built, 'nothing is built again');
+    assert.ok((await h.phase2.listOperations(OWNER, h.projectId)).every((entry) => entry.provider === 'vercel'), 'no database operation is part of going back');
+  });
+
+  it('a broken release is still recorded when the last working one cannot be looked up', async (t) => {
+    const h = await harness();
+    const first = await preview(h);
+    await publish(h, first.id, 'prod-key-first3');
+    const second = await preview(h, { operationKey: 'prev-key-second3' });
+    h.state.probes['https://acme-tasks.vercel.app'] = { status: 500, bytes: 10, protectedBySso: false, errorMarker: null };
+    t.mock.method((h.service as unknown as { ops: { succeeded(): Promise<unknown> } }).ops, 'succeeded', async () => { throw new Error('database away'); });
+    await assert.rejects(publish(h, second.id, 'prod-key-second3'), (error) => error instanceof BuilderError && /not marked verified\.$/.test(error.message));
+    const failed = (await h.phase2.listOperations(OWNER, h.projectId)).find((entry) => entry.operationKey === 'prod-key-second3')!;
+    assert.equal(failed.status, 'failed');
+    assert.equal((failed.receipt as { lastWorking: unknown }).lastWorking, null);
+  });
+
+  it('a first release that breaks has nothing earlier to name', async () => {
+    const h = await harness();
+    const only = await preview(h);
+    h.state.probes['https://acme-tasks.vercel.app'] = { status: 500, bytes: 10, protectedBySso: false, errorMarker: null };
+    await assert.rejects(publish(h, only.id, 'prod-key-only01'), (error) => error instanceof BuilderError && !/publish it again/.test(error.message));
   });
 });

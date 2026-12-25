@@ -8,6 +8,7 @@ import { filesWithSecrets } from '@/lib/browserBuilder/guards';
 import { builds } from '@/lib/browserBuilder/runner';
 import { repositoryName, withSupabase } from '@/lib/browserBuilder/services';
 import { downloadProject } from '@/lib/projectZip';
+import { openedProject } from '@/lib/uploadedProject';
 import { withDockerfile } from '@/lib/browserBuilder/runPlan';
 import { whileHolding } from '@/lib/computer/fileLock';
 import { whileLeased } from '@/lib/work/leases';
@@ -37,6 +38,10 @@ export default function BuildDelivery({ id }: { id: string }) {
       () => setSaved({ note: 'Another of your devices is saving this project. Waiting for it to finish…', busy: true }), saveNow));
   const saveNow = async () => {
     const outgoing = session.repo ? Object.fromEntries(Object.entries(all).filter(([path, body]) => session.base?.[path] !== body)) : all;
+    // An attached project is saved with the files the model never needed to see.
+    const own = openedProject(session.upload?.id);
+    if (session.upload?.outline && !own) return setSaved({ note: 'Attach the ZIP again before saving: only part of the project is still open here.' });
+    if (own) for (const [path, body] of Object.entries(own.rest)) if (!session.removed?.includes(path)) outgoing[path] ??= body;
     const leaked = filesWithSecrets(outgoing);
     if (leaked.length) return setSaved({ note: `Not saved: a secret key is written in ${leaked.join(', ')}. Move it to your host’s settings, then save again.` });
     setSaved({ note: 'Saving…', busy: true });
@@ -49,13 +54,16 @@ export default function BuildDelivery({ id }: { id: string }) {
         const fresh = builds.view(id).session!;
         const all = withSupabase(fresh.files, {});
         const changed = Object.keys(all).filter((path) => fresh.base?.[path] !== all[path]);
-        const result = await api.github.pushBuild({ repoName: session.repo.name, branch: session.repo.branch, incremental: true, files: changed.map((path) => ({ path, content: all[path]! })) });
+        const deletePaths = (fresh.removed ?? []).filter((path) => all[path] === undefined);
+        // A save has to carry a file. When the change only takes files away, one that stays goes along exactly as it is there.
+        const same = !changed.length && deletePaths.length ? Object.keys(all).filter((path) => all[path]).sort((a, b) => all[a]!.length - all[b]!.length)[0] : undefined;
+        const result = await api.github.pushBuild({ repoName: session.repo.name, branch: session.repo.branch, incremental: true, files: (same ? [same] : changed).map((path) => ({ path, content: all[path]! })), ...(deletePaths.length ? { deletePaths } : {}) });
         setSaved(result.needsConfirmation ? { note: 'Review and approve the change', link: result.reviewUrl }
           : { note: 'Saved to GitHub', link: result.pullRequestUrl ?? result.githubRepoUrl });
       } else {
         const result = await apiFetch<{ needsConfirmation: boolean; reviewUrl?: string; repoName: string; repoUrl: string }>('/api/browser-builder/repository',
-          { method: 'POST', body: JSON.stringify({ name: repositoryName(session.request), files: Object.entries(all).map(([path, content]) => ({ path, content })) }) });
-        setSaved({ note: result.needsConfirmation ? 'Approve creating ' + result.repoName : 'Saved to ' + result.repoName,
+          { method: 'POST', body: JSON.stringify({ name: repositoryName(session.request), files: Object.entries(outgoing).map(([path, content]) => ({ path, content })) }) });
+        setSaved({ note: (result.needsConfirmation ? 'Approve creating ' + result.repoName : 'Saved to ' + result.repoName) + (own?.left ? '. Pictures and other files that are not source code are only in the ZIP.' : ''),
           link: result.needsConfirmation ? result.reviewUrl : result.repoUrl, repo: result.repoName });
       }
     } catch (error) { failed(error, 'The build could not be saved.'); }
@@ -114,8 +122,8 @@ export default function BuildDelivery({ id }: { id: string }) {
       {saved && !saved.busy ? <li className={styles.note}>{saved.link ? <a href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}</li> : null}
       <li className={styles.rowItem}>
         <Download className={styles.glyph} aria-hidden="true" />
-        <div><strong>ZIP</strong><span>{files.length} {files.length === 1 ? 'file' : 'files'}, ready to upload anywhere.</span></div>
-        <button type="button" className={styles.secondary} onClick={() => void downloadProject(session.request, Object.entries(withDockerfile(Object.fromEntries(files.map((file) => [file.path, file.content])))).map(([path, content]) => ({ path, content })))}>Download</button>
+        <div><strong>ZIP</strong><span>{openedProject(session.upload?.id) ? 'Your own ZIP with the changes in it.' : session.upload ? 'Only the files shown here. Attach your ZIP again for all of it.' : `${files.length} ${files.length === 1 ? 'file' : 'files'}, ready to upload anywhere.`}</span></div>
+        <button type="button" className={styles.secondary} onClick={() => void downloadProject(session.request, Object.entries((session.upload ? (own: Record<string, string>) => own : withDockerfile)(Object.fromEntries(files.map((file) => [file.path, file.content])))).map(([path, content]) => ({ path, content })), session.upload?.id, session.removed)}>Download</button>
       </li>
     </ul>
     <h4 className={styles.section}>Put it online <em>{plan.kind}</em></h4>

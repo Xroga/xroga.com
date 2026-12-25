@@ -56,6 +56,10 @@ The class is computed on the server, written into the plan's `requiredScopes` (s
 again from the stored spec at dispatch; a mismatch refuses the call. A body argument that names other people or opens
 access (`to`, `recipients`, `share_with`, `public: true`, an email address...) keeps asking, exactly as for apps.
 
+Without a spec, the class comes from each exact call (its address, and fields such as `action` or `method`): payments are refused
+and every change asks, because nothing says it is an everyday one. The person's own APIs answer in place of a connected app only
+when the request names them, or names no other app and shares a telling word with the operation.
+
 These are safety words, not intent triggers: they can only make an operation ask more, never run more freely. The
 model still chooses the operation from the spec.
 

@@ -19,6 +19,9 @@ const join = (from: string, to: string) => {
   return parts.join('/');
 };
 
+/** The files a path may stand for. */
+const forms = (base: string, extensions: string[]) => [base, ...extensions.map((e) => base + e), ...extensions.map((e) => `${base}/index${e}`)];
+
 /** A settings file with comments and a comma too many, as tsconfig files are written. Text inside quotes is left alone. */
 function looseJson(text: string): Record<string, unknown> | undefined {
   const plain = text.replace(/^\uFEFF/, '').replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_, quoted: string | undefined) => quoted ?? '')
@@ -36,6 +39,9 @@ const sources = (path: string) => [path, path.replace(/(^|\/)(?:dist|build|lib|o
 /** (The three places codeindex reads them from, MIT; written here.) */
 function projectNames(snapshot: Snapshot): Names {
   const names: Names = [];
+  // Two packages with one name leave it open which is meant, so neither is taken.
+  const called = new Map<string, number>();
+  for (const file of snapshot) if (/(^|\/)package\.json$/.test(file.path)) { const name = looseJson(file.content)?.name; if (typeof name === 'string') called.set(name, (called.get(name) ?? 0) + 1); }
   const add = (within: string, base: string, from: string, targets: string[]) => {
     const to = targets.map((one) => join(`${base ? `${base}/` : ''}x`, one));
     if (to.length) names.push({ within, from: from.replace(/\*.*$/, ''), exact: !from.includes('*'), to });
@@ -50,7 +56,7 @@ function projectNames(snapshot: Snapshot): Names {
       const about = looseJson(file.content);
       if (!about) continue;
       for (const [from, to] of Object.entries(record(about.imports))) add(at, at, from, texts(to).flatMap(sources));
-      if (typeof about.name !== 'string' || !about.name) continue;
+      if (typeof about.name !== 'string' || !about.name || called.get(about.name)! > 1) continue;
       const outside = record(about.exports), byPart = Object.keys(outside).some((key) => key.startsWith('.'));
       add('', at, about.name, [...texts(about.source), ...texts(byPart ? outside['.'] : about.exports), ...texts(about.types), ...texts(about.module), ...texts(about.main)].flatMap(sources).concat(['src/index', 'index', 'src/main']));
       for (const [part, to] of Object.entries(outside)) if (part.startsWith('./')) add('', at, `${about.name}/${part.slice(2)}`, texts(to).flatMap(sources));
@@ -71,7 +77,6 @@ function importsOf(file: { path: string; content: string }, paths: ReadonlySet<s
     }
     return found;
   };
-  const forms = (base: string, extensions: string[]) => [base, ...extensions.map((e) => base + e), ...extensions.map((e) => `${base}/index${e}`)];
   if (file.path.endsWith('.py')) {
     for (const match of file.content.matchAll(PY_IMPORT)) {
       if (match[3]?.includes(',')) { for (const one of match[3].split(',')) { const path = one.trim().split(/\s+/)[0]!.replace(/\./g, '/'); bySuffix([`${path}.py`, `${path}/__init__.py`]); } continue; }
@@ -111,6 +116,9 @@ function importsOf(file: { path: string; content: string }, paths: ReadonlySet<s
   found.delete(file.path);
   return [...found];
 }
+
+/** The files that use this one themselves. */
+export const importers = (snapshot: Snapshot, target: string): string[] => dependents(snapshot, [target], 1)[0]?.files ?? [];
 
 const OTHER = /\.(c|cc|cpp|cxx|h|hh|hpp|rs|rb|rake|php|dart|lua|sh|bash)$/i;
 /** The files other languages name in their code, each as the paths it may have (the forms codeindex reads, MIT; written here). */
@@ -170,8 +178,8 @@ function usesByName(snapshot: Snapshot): Array<[user: string, used: string]> {
   return uses;
 }
 
-/** For each target, the files that use it, then the files that use those. */
-export function dependents(snapshot: Snapshot, targets: readonly string[], depth = 2): Array<{ target: string; files: string[] }> {
+/** For each target, the files that use it, then the files that use those, and so on to the end; nearest first. */
+export function dependents(snapshot: Snapshot, targets: readonly string[], depth = Infinity): Array<{ target: string; files: string[] }> {
   const all = snapshot.map((file) => file.path);
   const paths = new Set(all);
   const users = new Map<string, string[]>(), names = projectNames(snapshot);
@@ -185,7 +193,7 @@ export function dependents(snapshot: Snapshot, targets: readonly string[], depth
   return targets.filter((target) => users.has(target)).map((target) => {
     const seen = new Set([target]);
     let edge = [target];
-    for (let step = 0; step < depth; step++) {
+    while (edge.length) {
       edge = edge.flatMap((path) => users.get(path) ?? []).filter((path) => !seen.has(path) && seen.add(path));
     }
     seen.delete(target);

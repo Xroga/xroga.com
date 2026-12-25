@@ -619,6 +619,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                   <ConversationTurnV2 role={msg.role} content={msg.content}
                     message={msg}
                     attachedFiles={msg.attachedFiles}
+                    madeFiles={msg.madeFiles}
                     onEdit={msg.role === 'user' ? () => {
                       setPrompt(msg.content);
                       requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message Xroga"]')?.focus());

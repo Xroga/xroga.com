@@ -73,7 +73,7 @@ test('an approved upload sends the held file once, a lost one sends nothing, and
   let answer = { type: 'application/json', body: Buffer.from('{"id":7}'), more: {} as Record<string, string> };
   setCustomApiStoreForTests((context: TenantContext) => {
     const mine = () => rows.filter(row => row.userId === context.userId);
-    return { list: async () => mine(), get: async id => mine().find(row => row.id === id), insert: async row => { rows.push(structuredClone(row)); }, revoke: async () => true, saveSignIn: async () => true, reserveCall: async () => (calls += 1, true) };
+    return { list: async () => mine(), names: async () => mine().map(row => ({ name: row.name })), get: async id => mine().find(row => row.id === id), insert: async row => { rows.push(structuredClone(row)); }, revoke: async () => true, saveSignIn: async () => true, reserveCall: async () => (calls += 1, true) };
   });
   setCustomApiTransportForTests({ resolve: async () => [{ address: '93.184.216.34', family: 4 }], open: async (url, _lookup, _signal, _method, _headers, body) => {
     seen.push({ url: url.href, body });

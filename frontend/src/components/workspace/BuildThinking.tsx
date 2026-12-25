@@ -97,6 +97,10 @@ export default function BuildThinking({ session, running }: { session: BuildSess
       // Opening the row shows what was written, as opening a command shows what it printed.
       evidence: { diff: change ? change.lines : asAdded(now_) } });
   }
+  for (const name of session.removed ?? []) if (session.base?.[name] !== undefined && session.files[name] === undefined) {
+    const lines = session.base[name]!.replace(/\n$/, '').split('\n').length;
+    stream.push({ type: 'step', id: 'gone:' + name, family: 'write', state: 'done', text: `Removed ${name}`, detail: `−${lines}`, change: { file: name, added: 0, removed: lines }, evidence: { diff: lineChanges(session.base[name]!, '').lines } });
+  }
   // A file shows as soon as the model starts on it, so there is always something true to read while it works.
   if (running) for (const name of session.writing ?? []) if (session.files[name] === undefined || session.status === 'repairing') {
     // What the model has written of the file so far can be opened while it is still being written.
@@ -109,9 +113,9 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   // What went wrong is said in everyday words; the raw message stays in the terminal for whoever wants it.
   // While the build is still working, what a check found is being fixed and is not shown: only a problem that is left is.
   if (!running) [...new Set(session.check?.failures.map(inPlainWords))].filter(Boolean).forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text }));
-  const doing = NOW_DOING[session.status as keyof typeof NOW_DOING];
+  const doing = session.after ? 'Waiting for the change before this one' : NOW_DOING[session.status as keyof typeof NOW_DOING];
   // One line for the phase now running, read from the session's own state. Planning has no event to report yet, so it says nothing.
-  const why = phaseWhy(session, running);
+  const why = running && session.after ? 'I start on this as soon as the change before it is finished, so that both are in the result.' : phaseWhy(session, running);
   if (why) say('now', why);
   if (running && doing) stream.push({ type: 'step', id: 'now', family: session.status === 'checking' ? 'verify' : session.status === 'planning' ? 'other' : 'write', state: 'live', text: doing });
 

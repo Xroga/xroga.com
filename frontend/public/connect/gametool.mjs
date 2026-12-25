@@ -57,9 +57,9 @@ function pack(gltf, file) {
 
 if (what === 'new') {
   const to = resolve(words[0] ?? '.'); mkdirSync(to, { recursive: true });
-  writeFileSync(join(to, 'gamekit.js'), await load(`${HOME}/gamekit.js`)); writeFileSync(join(to, 'gametool.mjs'), readFileSync(new URL(import.meta.url)));
+  writeFileSync(join(to, 'gamekit.js'), await load(`${HOME}/gamekit.js`)); writeFileSync(join(to, 'gamephysics.js'), await load(`${HOME}/gamephysics.js`)); writeFileSync(join(to, 'gametool.mjs'), readFileSync(new URL(import.meta.url)));
   if (!existsSync(join(to, 'main.js'))) writeFileSync(join(to, 'main.js'), START);
-  if (!existsSync(join(to, 'package.json'))) writeFileSync(join(to, 'package.json'), JSON.stringify({ name: 'game', private: true, type: 'module', scripts: { build: 'node gametool.mjs build' }, dependencies: { three: '0.188.0' }, devDependencies: { esbuild: '^0.25.0', 'playwright-core': '^1.50.0' } }, null, 2));
+  if (!existsSync(join(to, 'package.json'))) writeFileSync(join(to, 'package.json'), JSON.stringify({ name: 'game', private: true, type: 'module', scripts: { build: 'node gametool.mjs build' }, dependencies: { three: '0.188.0', '@dimforge/rapier3d-compat': '0.21.0' }, devDependencies: { esbuild: '^0.25.0', 'playwright-core': '^1.50.0' } }, null, 2));
   if (!existsSync(join(to, 'node_modules', 'three'))) execSync('npm install --no-audit --no-fund --prefer-offline --loglevel=error', { cwd: to, stdio: 'inherit' });
   console.log(`GAME READY ${to}: write main.js, then node gametool.mjs build, then node gametool.mjs play game.html`);
 } else if (what === 'find') {

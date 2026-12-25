@@ -1,4 +1,6 @@
 /** A project's files are packed into one download inside the reader's browser; nothing is sent anywhere. */
+import { changedArchive, openedProject } from './uploadedProject';
+
 export interface ZipFile { path: string; content: string }
 
 /** A path inside the archive: forward slashes, and never one that could land outside the folder it is opened in. */
@@ -15,11 +17,14 @@ export async function projectZip(files: readonly ZipFile[]): Promise<Uint8Array>
   return archive.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }
 
-export async function downloadProject(project: string, files: readonly ZipFile[]): Promise<void> {
-  const url = URL.createObjectURL(new Blob([await projectZip(files) as BlobPart], { type: 'application/zip' }));
+/** `upload` names the ZIP the project came in, which is then handed back with the changes in it. */
+export async function downloadProject(project: string, files: readonly ZipFile[], upload?: string, removed?: readonly string[]): Promise<void> {
+  const own = openedProject(upload);
+  const bytes = own ? await changedArchive(own, Object.fromEntries(files.map(file => [zipPath(file.path), file.content])), removed) : await projectZip(files);
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/zip' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = zipName(project);
+  link.download = own ? own.name : zipName(project);
   document.body.appendChild(link);
   link.click();
   link.remove();

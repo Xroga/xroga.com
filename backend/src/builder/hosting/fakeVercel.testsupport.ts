@@ -1,5 +1,5 @@
 import type { ProjectFile } from '../../ai/patches.js';
-import { VercelPortError, type VercelDeployment, type VercelEnvVar, type VercelPort, type VercelProject, type VercelReadyState, type VercelScope, type VercelViewer } from './port.js';
+import { OPERATION_MARK, VercelPortError, type VercelDeployment, type VercelEnvVar, type VercelPort, type VercelProject, type VercelReadyState, type VercelScope, type VercelViewer } from './port.js';
 
 /**
  * In-memory Vercel for tests. It models what matters for release safety: whether a project is
@@ -9,7 +9,7 @@ import { VercelPortError, type VercelDeployment, type VercelEnvVar, type VercelP
  */
 export interface FakeVercelFailures {
   createProject?: 'timeout_after_create' | 'timeout_before_create' | 'creates_git_linked';
-  deployment?: 'error' | 'never_ready' | 'target_production' | 'wrong_meta';
+  deployment?: 'error' | 'never_ready' | 'target_production' | 'wrong_meta' | 'lost_after_create' | 'lost_before_create';
   promote?: 'timeout';
 }
 
@@ -86,11 +86,20 @@ export class FakeVercel implements VercelPort {
     this.account(token);
     const project = this.projects.get(this.key(scope, input.projectName));
     if (!project) throw new VercelPortError('not_found', 'no such project');
+    if (this.failures.deployment === 'lost_before_create') throw new VercelPortError('unavailable', 'unreachable', true);
     const id = `dpl_${this.nextId++}abcdefgh`;
     const meta = this.failures.deployment === 'wrong_meta' ? {} : { ...input.meta };
     const deployment: StoredDeployment = { id, url: `${input.projectName}-${id.slice(4, 10)}.vercel.app`, readyState: 'QUEUED', target: this.failures.deployment === 'target_production' ? 'production' : null, projectId: project.id, meta, errorMessage: null, polls: 0, files: input.files };
     this.deployments.set(id, deployment);
+    if (this.failures.deployment === 'lost_after_create') throw new VercelPortError('unavailable', 'unreachable', true);
     return this.public(deployment);
+  }
+
+  async findPreviewDeployment(token: string, _scope: VercelScope, projectId: string, operationId: string): Promise<VercelDeployment | null> {
+    this.calls.push('findPreviewDeployment');
+    this.account(token);
+    const found = [...this.deployments.values()].reverse().find((one) => one.projectId === projectId && one.meta[OPERATION_MARK] === operationId && one.target !== 'production' && !['ERROR', 'CANCELED', 'DELETED'].includes(one.readyState));
+    return found ? this.public(found) : null;
   }
 
   private public(deployment: StoredDeployment): VercelDeployment {

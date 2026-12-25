@@ -9,6 +9,7 @@ test('real checkout route uses canonical owner claim, egress, one dispatch and d
  const old=Object.fromEntries(Object.keys(values).map(n=>[n,process.env[n]]));Object.assign(process.env,values);t.after(()=>{for(const[n,v]of Object.entries(old))if(v===undefined)delete process.env[n];else process.env[n]=v;});
  const owner=randomUUID(),context=createTenantContext({userId:owner,via:'local_jwt'}),native=globalThis.fetch;
  let row:any=null,mode='ok',actor='owner',effects=0,claims=0,audits:any[]=[],dbReads=0,providerReads=0;
+ let cycle:any=null,membership:any=null,membershipsDown=false;
  const providerPlan={id:values.WHOP_PLAN_ID,account_id:values.WHOP_COMPANY_ID,plan_type:'renewal',renewal_price:25,billing_period:30,trial_period_days:null,currency:'usd'};
  t.mock.method(globalThis,'fetch',async(input:Parameters<typeof fetch>[0],init?:RequestInit)=>{
   const url=new URL(String(input));const body=init?.body?JSON.parse(String(init.body)):null;
@@ -40,6 +41,9 @@ test('real checkout route uses canonical owner claim, egress, one dispatch and d
    if(init?.method==='PATCH'){Object.assign(row,body);return Response.json(row);}
    return Response.json(row);
   }
+  if(url.pathname.endsWith('/rpc/ensure_xroga_free_cycle')){assert.equal(body.p_user_id,owner);return Response.json(null);}
+  if(url.pathname==='/rest/v1/xroga_billing_cycles'){assert.equal(url.searchParams.get('user_id'),'eq.'+owner);return Response.json(cycle??{cycle_kind:'free',status:'active',starts_at:new Date(Date.now()-1000).toISOString(),ends_at:new Date(Date.now()+86400000).toISOString(),entitlement_micro_usd:0,pacing:'balanced_month',settled_micro_usd:0,reserved_micro_usd:0,accounting_safety_hold_micro_usd:0,accelerated_unlock_micro_usd:0});}
+  if(url.pathname==='/rest/v1/whop_memberships'){assert.equal(url.searchParams.get('user_id'),'eq.'+owner);return membershipsDown?Response.json({message:'synthetic outage'},{status:500}):Response.json(membership===null?[]:[membership].flat());}
   assert.equal(body.p_owner,owner);
   if(url.pathname.endsWith('/claim_business_action_confirmation')){
    claims++;if(row.status!=='pending'||body.p_digest!==row.plan_digest)return Response.json(null);
@@ -79,5 +83,32 @@ test('real checkout route uses canonical owner claim, egress, one dispatch and d
   if(mode==='ok'){assert.equal(response.status,200);assert.equal((result as any).purchaseUrl,'https://whop.com/checkout/plan_hlV1A10I5QfSP/?session=owned');assert.equal(row.status,'consumed');assert.equal(effects,1);}
   else{assert.notEqual(response.status,200);assert.doesNotMatch(JSON.stringify(result),/synthetic-held-checkout-key|PRIVATE_PROVIDER_CANARY/);assert.equal(effects,['provider403','provider503','redirect','oversized','nonce-substitution'].includes(mode)?1:0);}
   if(mode!=='foreign-confirmation'){const before=effects;assert.notEqual((await confirm()).status,200);assert.equal(effects,before,'used, denied or uncertain confirmation cannot retry provider dispatch');}
+ });
+ const day=86400000,paid=()=>({cycle_kind:'paid',status:'active',starts_at:new Date(Date.now()-day).toISOString(),ends_at:new Date(Date.now()+20*day).toISOString(),entitlement_micro_usd:16500000,pacing:'balanced_month',settled_micro_usd:0,reserved_micro_usd:0,accounting_safety_hold_micro_usd:0,accelerated_unlock_micro_usd:0});
+ const member=(status:string,extra:object={})=>({status,renewal_period_end:new Date(Date.now()+20*day).toISOString(),cancel_at_period_end:false,manage_url:'https://whop.com/manage/',...extra});
+ await t.test('a plan that will renew is never bought a second time',async()=>{
+  mode='ok';effects=0;process.env.WHOP_API_KEY=values.WHOP_API_KEY;cycle=paid();
+  for(const status of ['active','activated','trialing','past_due','payment_failed']){
+   membership=member(status);const reads=providerReads,response=await prepare(),body=await response.json() as any;
+   assert.equal(response.status,409,status);assert.equal(body.code,'already_subscribed');assert.match(body.error,/already have Xroga Pro/);assert.equal(providerReads,reads,'refused before the provider is asked');
+  }
+  // Paid in another tab after this one was prepared: the open approval no longer creates a link.
+  cycle=membership=null;assert.equal((await prepare()).status,200);cycle=paid();membership=member('active');
+  const late=await confirm();assert.equal(late.status,409);assert.equal((await late.json() as any).code,'already_subscribed');assert.equal(effects,0);
+ });
+ await t.test('every membership counts, and one that cannot be read never lets a second checkout through',async()=>{
+  mode='ok';effects=0;cycle=paid();
+  membership=[member('canceled'),member('active')];assert.equal((await prepare()).status,409,'an older plan that still renews');
+  cycle=membership=null;assert.equal((await prepare()).status,200);
+  cycle=paid();membership=member('active');membershipsDown=true;const reads=providerReads;
+  try{
+   const refused=await prepare();assert.equal(refused.status,503);assert.match((await refused.json() as any).error,/try again/);
+   assert.equal((await confirm()).status,503);assert.deepEqual([providerReads,effects],[reads,0]);
+  }finally{membershipsDown=false;}
+ });
+ await t.test('a plan that ended, is ending or was cancelled can be bought',async()=>{
+  for(const [c,m] of [[null,null],[null,member('active')],[paid(),member('active',{cancel_at_period_end:true})],[paid(),member('canceled')],[paid(),[member('canceled',{whop_membership_id:'mem_a'}),member('payment_failed',{whop_membership_id:'pay_a',renewal_period_end:null})]],[paid(),member('expired')],[paid(),member('active',{renewal_period_end:new Date(Date.now()-day).toISOString()})]]){
+   cycle=c;membership=m;assert.equal((await prepare()).status,200,JSON.stringify(m));
+  }
  });
 });

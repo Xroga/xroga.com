@@ -4,7 +4,17 @@
  * writer receives its opening and its relevant parts in their own order.
  */
 const CHUNK = 700;
-const tokens = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').match(/[\p{L}\p{N}]{2,}/gu) ?? [];
+/** Scripts written without spaces: two signs at a time stand for a word, as gpt-researcher's ranking does. */
+const JOINED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]+/gu;
+/** Words as they are compared: without accents, and one form for one thing and several. */
+export const tokens = (text: string): string[] => {
+  const plain = text.toLowerCase().normalize('NFKC'), found: string[] = [];
+  const spaced = plain.replace(JOINED, (run) => { const signs = [...run]; for (let at = 0; at < Math.max(1, signs.length - 1); at++) found.push(signs.slice(at, at + 2).join('')); return ' '; });
+  for (const word of spaced.normalize('NFKD').replace(/\p{M}+/gu, '').match(/[\p{L}\p{N}]{2,}/gu) ?? []) {
+    found.push(!/^[a-z]{5,}$/.test(word) || /(?:ss|us|is)$/.test(word) ? word : word.endsWith('ies') ? word.slice(0, -3) + 'y' : /(?:sses|xes|zes|ches|shes)$/.test(word) ? word.slice(0, -2) : word.endsWith('s') ? word.slice(0, -1) : word);
+  }
+  return found;
+};
 
 export function passages(text: string): string[] {
   const found: string[] = [];
@@ -21,8 +31,11 @@ export function passages(text: string): string[] {
   return found;
 }
 
-/** The opening of the page and its best passages for the question, within the budget, in page order. */
-export function relevantPassages(text: string, question: string, budget: number): string {
+/**
+ * The opening of the page and its best passages for the question, within the budget, in page order. With `places`, each
+ * jump says where it lands, and a question that shares no word with the text is answered from all of it, not its start.
+ */
+export function relevantPassages(text: string, question: string, budget: number, places?: (parts: readonly string[]) => string[]): string {
   if (text.length <= budget) return text;
   const parts = passages(text), words = parts.map(tokens);
   const average = words.reduce((sum, list) => sum + list.length, 0) / (words.length || 1);
@@ -39,11 +52,21 @@ export function relevantPassages(text: string, question: string, budget: number)
   const chosen = new Set<number>();
   let used = 0;
   // The opening says what the page is; with no matching words the page is read from its start.
-  for (const index of [0, ...ranked.filter(item => item.score > 0).map(item => item.index), ...parts.keys()]) {
-    if (chosen.has(index) || used + parts[index]!.length > budget) continue;
+  const found = ranked.filter(item => item.score > 0).map(item => item.index);
+  const where = places?.(parts);
+  const spread = Math.max(1, Math.ceil(text.length / Math.max(1, budget)));
+  const even = where && !found.length ? [...parts.keys()].filter(index => index % spread === 0) : [];
+  // The same words again, such as a line printed on every page, add nothing.
+  const said = new Set<string>();
+  for (const index of [0, ...found, ...even, ...parts.keys()]) {
+    const cost = parts[index]!.length + 2 + (where ? where[index]!.length + 8 : 0);
+    if (chosen.has(index) || used + (where ? cost : parts[index]!.length) > budget) continue;
+    const words_ = where && words[index]!.join(' ');
+    if (words_ && said.has(words_)) continue;
+    if (words_) said.add(words_);
     chosen.add(index);
-    used += parts[index]!.length + 2;
+    used += cost;
   }
   const ordered = [...chosen].sort((a, b) => a - b);
-  return ordered.map((index, at) => (at && index !== ordered[at - 1]! + 1 ? '[…]\n' : '') + parts[index]!).join('\n');
+  return ordered.map((index, at) => (at && index !== ordered[at - 1]! + 1 ? (where?.[index] ? `[… ${where[index]}]\n` : '[…]\n') : '') + parts[index]!).join('\n');
 }

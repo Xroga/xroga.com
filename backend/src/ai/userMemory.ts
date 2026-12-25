@@ -35,6 +35,15 @@ export function refuseSecret(text: string): string | undefined {
   return undefined;
 }
 
+/** One spelling for what reads the same: quotes, dashes, spacing, a last full stop and capitals make no other note. */
+const spelling = (text: string) => text.normalize('NFKC').replace(/[‘’‚‛]/g, "'").replace(/[“”„«»]/g, '"').replace(/[‐‑–—−]/g, '-').replace(/\s+/g, ' ').trim().replace(/[.。]$/, '').toLowerCase();
+
+/** The note that already says this, if there is one. */
+export const sameNote = <T extends Pick<MemoryItem, 'text'>>(items: readonly T[], text: string): T | undefined => {
+  const said = spelling(text);
+  return items.find((item) => spelling(item.text) === said);
+};
+
 const words = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []);
 
 /**

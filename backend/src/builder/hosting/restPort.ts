@@ -1,4 +1,4 @@
-import { VERCEL_PROJECT_NAME, VERCEL_TEAM_ID, VercelPortError, type VercelDeployment, type VercelEnvVar, type VercelPort, type VercelProject, type VercelReadyState, type VercelScope, type VercelViewer } from './port.js';
+import { OPERATION_MARK, VERCEL_PROJECT_NAME, VERCEL_TEAM_ID, VercelPortError, type VercelDeployment, type VercelEnvVar, type VercelPort, type VercelProject, type VercelReadyState, type VercelScope, type VercelViewer } from './port.js';
 import { builderAdmissionDenied, isBuilderSecurityDenial } from '../providerAuthority.js';
 
 /** (token, path, init) => Response against the Vercel REST API. Injected in tests. */
@@ -117,6 +117,20 @@ export function createRestVercelPort(transport: VercelTransport = vercelFetch): 
       const deployment = toDeployment(await json<Record<string, unknown>>(response));
       if (!deployment) throw new VercelPortError('unavailable', 'Vercel created a deployment but returned an unreadable response.', true);
       return deployment;
+    },
+
+    async findPreviewDeployment(token, scope, projectId, operationId): Promise<VercelDeployment | null> {
+      const response = await call(token, `/v6/deployments${teamQuery(scope, `projectId=${safeId(projectId)}&meta-${OPERATION_MARK}=${safeId(operationId)}`)}`, undefined);
+      if (!response.ok) throw failure(response, 'find deployment', false);
+      const listed = (await json<{ deployments?: unknown }>(response)).deployments;
+      if (!Array.isArray(listed)) throw new VercelPortError('unavailable', 'Vercel returned an unreadable deployment list.');
+      const newest = (listed as Array<Record<string, unknown>>).filter((raw) => raw && typeof raw === 'object').sort((a, b) => Number(b.created ?? 0) - Number(a.created ?? 0));
+      for (const raw of newest) {
+        const found = toDeployment({ ...raw, id: raw.uid, readyState: raw.readyState ?? raw.state });
+        // The mark is checked here too: a filter the provider ignored must not hand back another deployment.
+        if (found && found.meta[OPERATION_MARK] === operationId && found.target !== 'production' && !['ERROR', 'CANCELED', 'DELETED'].includes(found.readyState)) return found;
+      }
+      return null;
     },
 
     async getDeployment(token, scope, deploymentId): Promise<VercelDeployment> {

@@ -12,6 +12,7 @@ import { LocalProcessPort } from './__tests__/localProcessPort.js';
 import { ChangeService, type AgentRunner } from './service.js';
 import { InMemoryChangeStore } from './store.js';
 import type { ExecutionPort } from './testRunner.js';
+import { inspectBuild, type InspectBuild } from '../../ai/buildInspection.js';
 import { checkCommand } from './toolHost.js';
 import type { ExistingSourceToolHost } from './toolHost.js';
 import { applySearchReplace, unifiedDiff } from './unifiedDiff.js';
@@ -46,7 +47,7 @@ const agent = (step: Step): AgentRunner => async (input) => {
 };
 const noAgentChange: AgentRunner = agent(async () => undefined);
 
-function setup(files: FakeFile[], options: { runAgent?: AgentRunner; execution?: ExecutionPort; maxAttempts?: number } = {}) {
+function setup(files: FakeFile[], options: { runAgent?: AgentRunner; execution?: ExecutionPort; maxAttempts?: number; inspect?: InspectBuild } = {}) {
   const gh = new FakeGitHub();
   gh.addAccount('tok-alice', '501', 'alice'); gh.addAccount('tok-bob', '502', 'bob');
   const repo = gh.addRepo({ fullName: 'acme/cart', ownerId: '501', files, access: { '501': { pull: true, push: true } } });
@@ -55,7 +56,7 @@ function setup(files: FakeFile[], options: { runAgent?: AgentRunner; execution?:
   const intel = new ExistingSourceIntelligence({ source, store: new InMemoryCodeIndexStore(), coordinator: new IndexCoordinator() });
   const store = new InMemoryChangeStore();
   const port = new LocalProcessPort();
-  const changes = new ChangeService({ source, intel, store, execution: options.execution ?? port, runAgent: options.runAgent ?? noAgentChange, modelRouteFor: async () => ({}) as never, maxAttempts: options.maxAttempts, snapshotLimits: { maxFiles: 3000, maxBytes: 24 * 1024 * 1024, maxFileBytes: 512 * 1024, concurrency: 4 } });
+  const changes = new ChangeService({ source, intel, store, execution: options.execution ?? port, runAgent: options.runAgent ?? noAgentChange, modelRouteFor: async () => ({}) as never, maxAttempts: options.maxAttempts, inspect: options.inspect, snapshotLimits: { maxFiles: 3000, maxBytes: 24 * 1024 * 1024, maxFileBytes: 512 * 1024, concurrency: 4 } });
   return { gh, repo, source, intel, store, port, changes };
 }
 
@@ -425,5 +426,52 @@ describe('a used-up resource allowance', () => {
     assert.notEqual(done.status, 'verified');
     assert.match(done.statusReason, /allowance for this resource is used up/);
     assert.doesNotMatch(done.statusReason, /could not be completed/);
+  });
+});
+
+describe('security problems a passing change brings in', () => {
+  const WEAK = `${DISCOUNT_FIX}\nconst { exec } = require('node:child_process');\nmodule.exports.ping = (req) => {\n  exec(\`ping \${req.query.host}\`);\n};\n`;
+  const go = async (second: Step, maxAttempts = 3) => {
+    let turns = 0, told = '';
+    const t = setup(NODE_PROJECT, { maxAttempts, inspect: (files, base) => inspectBuild(files, base), runAgent: agent(async (host, input) => {
+      turns += 1;
+      if (turns === 1) { await host.writeFile(contract(input.contract), 'src/pricing.js', WEAK, 'modify'); return; }
+      told = input.initialEvidence?.checks.map((k) => k.summary ?? '').join('\n') ?? '';
+      await second(host, input);
+    }) });
+    const done = await t.changes.run(ALICE, (await t.changes.create(ALICE, (await linked(t)).id, 'Improve applyDiscount in src/pricing.js and add ping')).id);
+    return { done, turns, told, pricing: done.result.find((r) => r.path === 'src/pricing.js')?.content };
+  };
+
+  it('get one repair turn with the exact place, and the repaired change is kept', async () => {
+    const { done, turns, told, pricing } = await go(async (host, input) => { await host.writeFile(contract(input.contract), 'src/pricing.js', DISCOUNT_FIX, 'modify'); });
+    assert.equal(done.status, 'verified', done.statusReason);
+    assert.equal(turns, 2);
+    assert.match(told, /src\/pricing\.js \(line \d+\) runs a command/);
+    assert.equal(pricing, DISCOUNT_FIX);
+    assert.doesNotMatch(done.statusReason, /Still open/);
+  });
+
+  it('never turn a passing change into a failing one: a repair that breaks it is undone and the problem is told', async () => {
+    for (const broken of [
+      async (host: ExistingSourceToolHost, input: AgentSoftwareExecutorInput) => { await host.writeFile(contract(input.contract), 'src/pricing.js', 'throw new Error("broken");\n', 'modify'); },
+      async (host: ExistingSourceToolHost, input: AgentSoftwareExecutorInput) => { await host.writeFile(contract(input.contract), 'src/pricing.js', DISCOUNT_FIX, 'modify'); await host.writeFile(contract(input.contract), 'test/pricing.test.js', '// gone\n', 'modify'); },
+      async () => undefined,
+      async () => { throw new Error('the model went away'); },
+    ]) {
+      const { done, turns, pricing } = await go(broken);
+      assert.equal(done.status, 'verified', done.statusReason);
+      assert.equal(turns, 2);
+      assert.equal(pricing, WEAK);
+      assert.ok(!done.result.some((r) => r.path === 'test/pricing.test.js'));
+      assert.match(done.statusReason, /Still open: src\/pricing\.js/);
+      assert.equal(done.revisions.at(-1)!.tests?.status, 'passed');
+    }
+  });
+
+  it('are only told when no attempt is left', async () => {
+    const { done, turns } = await go(async () => undefined, 1);
+    assert.equal(turns, 1);
+    assert.match(done.statusReason, /Still open/);
   });
 });

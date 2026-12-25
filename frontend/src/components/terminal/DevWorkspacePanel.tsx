@@ -35,10 +35,10 @@ import {
 import { buildInlinePreviewDocument } from '@/lib/landingPreview';
 import { PREVIEW_FRAME_SANDBOX, needsEngineFrame, withMemoryStorage } from '@/lib/isolatedPreview';
 import { downloadProject } from '@/lib/projectZip';
+import { builds } from '@/lib/browserBuilder/runner';
 import { staticPreview } from '@/lib/localBuild';
 import { savedPicture, withSaver } from '@/lib/browserBuilder/picker';
 import { readPointer, withWatch } from '@/lib/browserBuilder/pointer';
-import { builds } from '@/lib/browserBuilder/runner';
 import { CopyIcon } from '@/components/icons/animated/CopyIcon';
 import { cn } from '@/lib/utils';
 import { useHydrated } from '@/hooks/useHydrated';
@@ -506,7 +506,7 @@ export function DevWorkspacePanel({
           {projectFiles.length ? (
             <button
               type="button"
-              onClick={() => void downloadProject(projectName || 'project', projectFiles)}
+              onClick={() => void downloadProject(projectName || 'project', projectFiles, buildId ? builds.view(buildId).session?.upload?.id : undefined, buildId ? builds.view(buildId).session?.removed : undefined)}
               className="p-1.5 rounded-md text-[var(--muted)] hover:text-[var(--foreground)]"
               aria-label="Download project as ZIP"
               title="Download project (ZIP)"

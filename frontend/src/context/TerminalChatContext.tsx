@@ -27,12 +27,17 @@ import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
 import { closeUnanswered } from '@/lib/closeUnanswered';
 import { asksForBuild, blockedReply, openProjectNote, worthAskingAgain, worthDecidingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, writtenBuildPlan, writtenPlanFor, writtenSearchPlan, type EarlyAnswer } from '@/lib/writeWhilePlanning';
+import { PICTURE_INDEX_NAME } from '@/lib/video/pictures';
+import type { MadeCard } from '@/lib/video/made';
+import { finishPapers, keptPaperAttachments, withPaperNote } from '@/lib/papers/chat';
+import { FILES_MARK } from '@/lib/video/pictures';
+import { beforePaperRequest, PAPER_INDEX_NAME, PAPER_MARK, paperIdsOf, withKeptPapers } from '@/lib/papers/kept';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
 import { capacityUnavailableLine } from '@/lib/capacityMessage';
 import { buildCompletedChatHistory } from '@/lib/chatHistory';
-import { rememberFiles, withRememberedFiles } from '@/lib/fileMemory';
+import { CALCULATE_MARK, keptTables, rememberFiles, rememberTables, withoutKeptMark, withRememberedFiles } from '@/lib/fileMemory';
 import { isMathQueryPrompt } from '@/lib/mathDetect';
 import type { SwarmProgressEvent } from '@/lib/swarm';
 import { useAppStore } from '@/store/useAppStore';
@@ -115,6 +120,7 @@ import { buildIndexNote, chooseEarlierBuild } from '@/lib/browserBuilder/intent'
 import { registerBuildNote, FINISHED_BUILD } from '@/lib/browserBuilder/buildNotes';
 import { buildSummary } from '@/lib/browserBuilder/summary';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
+import { attachedProject, isProject, projectSinceBuild, rememberProject } from '@/lib/uploadedProject';
 
 /** One line on an earlier build in this chat: what was asked for and which files it made. */
 const describeBuild = (id: string): string | undefined => {
@@ -509,6 +515,8 @@ export interface ChatMessage {
   buildNote?: { id: string; text: string };
   /** Names and kinds of the files sent with this message, shown above it. File contents are not kept. */
   attachedFiles?: AttachmentCard[];
+  /** Files made on this device for this answer. Their content stays in the browser tab. */
+  madeFiles?: MadeCard[];
   agent?: string;
   createdAt?: number;
   featureOutput?: unknown;
@@ -2649,7 +2657,7 @@ const stopRequestedRunIdRef =
       ]);
 
       const history = buildCompletedChatHistory(
-        withRememberedFiles(messages).map((m) => ({
+        withKeptPapers(withRememberedFiles(messages)).map((m) => ({
           role: m.role,
           content: m.content,
           stopped: m.stopped,
@@ -2857,6 +2865,7 @@ const stopRequestedRunIdRef =
         userPrompt ||
         (attachments?.length ? defaultImageAttachmentPrompt('') : '');
       lastTurnRef.current = { userMessageId, assistantId, text: displayPrompt };
+      rememberProject(userMessageId, attachments);
       setMessages((m) => [
         ...m,
         {
@@ -3042,7 +3051,7 @@ const stopRequestedRunIdRef =
 
         // Every message is sent with the conversation: "yes" or "ok" means nothing without it.
         const history = buildCompletedChatHistory(
-              withRememberedFiles(thread).map((m) => {
+              withKeptPapers(withRememberedFiles(thread)).map((m) => {
                 let content = m.content?.trim() ?? '';
                 if (!content && m.featureOutput && typeof m.featureOutput === 'object') {
                   const output = m.featureOutput as {
@@ -3169,6 +3178,7 @@ const stopRequestedRunIdRef =
             else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
           }, {
             buildId: lastBuildId(buildChatRef.current),
+            chat: buildIdsIn(buildChatRef.current),
             repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,
             given: givenWithBuild(history, attachments, describeBuild),
             ...(attachedHere || leadFiles.length ? { attached: { files: [...(attachedHere?.files ?? []), ...leadFiles], originals } } : {}),
@@ -3204,6 +3214,7 @@ const stopRequestedRunIdRef =
         // Every answer path is told what is really connected, and may hand a message to the lead that can use it.
         const devicesNow = incognito || resumeRunId ? '' : [computer.state().connected && 'computer', browserOperatorReady() && 'browser'].filter(Boolean).join(' ');
         document.documentElement.dataset.xrogaDevices = devicesNow;
+        document.documentElement.dataset.xrogaFiles = '1';
         let answerStore: 'sidebar' | 'terminal' = 'sidebar';
         // The saved conversation must exist on the server before the answer can be stored on it, so it is saved now,
         // with this question and the waiting reply, rather than at the next autosave.
@@ -3357,8 +3368,9 @@ const usePhase1Engine =
 // Nothing is sent to the earlier build engine.
 const runSwarmBuild: boolean = false;
 
+// A reply that has already asked for the file tools is kept whatever the plan adds: asking the same again only costs a wait.
 // The plan can arrive before the first words. They are waited for, since they may only say that more is needed.
-const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && semanticPlan.goalContract.parallelParts !== true && semanticPlan.goalContract.scheduledTask !== true && plannedAsPlainAnswer(semanticPlan) && await earlyAnswer!.words;
+const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && semanticPlan.goalContract.parallelParts !== true && semanticPlan.goalContract.scheduledTask !== true && (earlyAnswer!.begins(FILES_MARK) || (plannedAsPlainAnswer(semanticPlan) && await earlyAnswer!.words));
 // An action Xroga cannot run yet still gets the written help, such as the draft of a message.
 const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' && earlyAnswer && await earlyAnswer.words ? earlyAnswer : null;
 if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
@@ -3373,9 +3385,10 @@ const startBrowserBuild = () => {
   // A later request in the same chat changes the build before it rather than starting over.
   // A different product asked for in the same chat is its own build; only a change to the build before it continues that build.
   const continuesEarlier = chooseEarlierBuild(buildIdsIn(buildChatRef.current), semanticPlan.goalContract.buildTarget, semanticPlan.goalContract.buildRef);
-  void builds.start(buildId, displayPrompt, continuesEarlier,
+  // Several products in one chat with none named: all are given, and the step that reads them says which one it is about.
+  void builds.start(buildId, displayPrompt, continuesEarlier && semanticPlan.goalContract.buildRef === undefined ? buildIdsIn(buildChatRef.current) : continuesEarlier,
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
-    givenWithBuild(history, attachments, describeBuild, otherBuildsOfChat(buildIdsIn(buildChatRef.current), continuesEarlier)), builderSkillNames);
+    givenWithBuild(history, stickyTargetRepo?.includes('/') ? attachments : attachments?.filter(file => !isProject(file)), describeBuild, otherBuildsOfChat(buildIdsIn(buildChatRef.current), continuesEarlier)), attachedProject(attachments) ?? projectSinceBuild(messages), builderSkillNames);
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));
@@ -3453,7 +3466,9 @@ if (
     'blocked'
 ) {
           const refusal = blockedReply(semanticPlan.blockers);
-          const help = await helpDespiteBlock?.adopt({ signal: controller.signal }).catch(() => null);
+          // Nothing was being written yet (a file, a project or a web address was in the message): the part that words can do is written now.
+          const help = await (helpDespiteBlock ? helpDespiteBlock.adopt({ signal: controller.signal })
+            : explicitResume ? null : phase1ChatWithProgress({ message: displayPrompt, history, ...(attachments?.length ? { attachments } : {}), goalContract: { ...provisionalGoal(displayPrompt), requiredCapabilities: ['conversation.respond', ...(attachments?.length ? ['attachment.analyze'] : [])] } }, { signal: controller.signal }))?.catch(() => null);
           if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
           fullReply = help?.response?.trim() ? draftInsteadOfRefusal(help.response, semanticPlan.blockers) : refusal;
           setMessages((current) => current.map((message) =>
@@ -3484,23 +3499,27 @@ if (
               kind: needsCurrentSources || semanticPlan.goalContract.requiredCapabilities.includes('research.public-web')
                 ? 'source-backed' : 'standard',
             });
-            const looksAtVideo = Boolean(attachments?.some(file => file.name === VIDEO_INDEX_NAME));
+            let looksAtVideo = Boolean(attachments?.some(file => file.name === VIDEO_INDEX_NAME || file.name === PICTURE_INDEX_NAME));
+            let worksOnPapers = Boolean(attachments?.some(file => file.name === PAPER_INDEX_NAME));
             const handlers = { signal: controller.signal, onProgress: (frame: Record<string, unknown>) => pushTerminalEvent('progress', frame),
               // The answer appears while it is written; the checked reply below replaces it.
               onPartial: (text: string, written?: boolean) => {
                 // A video answer may first ask to look closer, so its drafts are notes, not the answer: only the
                 // finished reply is shown, and the thinking line reports the looking. Raw data is never shown.
                 if (runSwarmBuild || looksAtVideo || controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
-                const shown = text;
+                const shown = worksOnPapers ? beforePaperRequest(text) : text;
+                if (!shown) return;
                 if (shown.trimStart().startsWith('{')) return;
                 // The hand-over mark is for Xroga, not for the reader.
                 if (devicesNow && '[[use-device]]'.startsWith(shown.trim().slice(0, 14))) return;
+                if ([CALCULATE_MARK, PAPER_MARK, FILES_MARK].some(mark => mark.startsWith(shown.trim().slice(0, mark.length)))) return;
                 setMessages((current) => current.map((message) => (message.id === assistantId && !message.stopped ? { ...message, content: shown, draft: true } : message)));
                 // The whole answer is on screen: the waiting line goes now, not after photos and links.
                 if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
               } };
             let sentAttachments = attachments;
-            const sendAnswerRequest = () => (unsentAnswerRef.current = null, phase1ChatWithProgress({ message: displayPrompt, history, ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }), ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers));
+            let sentHistory = history;
+            const sendAnswerRequest = () => (unsentAnswerRef.current = null, phase1ChatWithProgress({ message: displayPrompt, history: sentHistory, ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }), ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers));
             // A lost connection does not end the reply: the server goes on with it, and asking again would do the work twice.
             const orWait = async (lost: unknown) => {
               if (!incognito && !controller.signal.aborted && connectionLost(lost)
@@ -3523,34 +3542,69 @@ if (
               answerWithParts(history.length ? `${displayPrompt}\n\nEarlier in this chat:\n${history.map((turn) => `${turn.role === 'user' ? 'Person' : 'Xroga'}: ${turn.content}`).join('\n')}` : displayPrompt,
                 (path, init) => apiFetch(path, init), { signal: controller.signal, onPartial: (text) => handlers.onPartial(text) }))
               .catch((partsError: unknown) => { if (controller.signal.aborted) throw partsError; return askOnce(); });
-            const firstResult = await (showEarlyAnswer && earlyAnswer
+            const drafted = await (showEarlyAnswer && earlyAnswer
               ? earlyAnswer.adopt(handlers).catch(async (earlyError: unknown) => {
                   await orWait(earlyError);
                   if (controller.signal.aborted) throw earlyError;
                   return askForAnswer();
                 })
               : askForAnswer())
-              .finally(() => { if (!looksAtVideo) setPendingReply((current) => current?.messageId === assistantId ? null : current); });
+              .finally(() => { if (!looksAtVideo && !worksOnPapers) setPendingReply((current) => current?.messageId === assistantId ? null : current); });
+            // A question about an earlier table needs its rows: they are sent again only now that a calculation asks for them.
+            const earlierTables = drafted.response?.includes(CALCULATE_MARK) && !controller.signal.aborted ? keptTables(messages) : [];
+            if (earlierTables.length) {
+              sentAttachments = [...(attachments ?? []), ...earlierTables];
+              sentHistory = withoutKeptMark(history);
+            }
+            // The same for an earlier PDF: the answer asks when the person wants it changed, and only then its list is sent.
+            const papersAsked = drafted.response?.includes(PAPER_MARK) && !worksOnPapers && !controller.signal.aborted ? await keptPaperAttachments(paperIdsOf(messages), messages.flatMap(message => [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])].flatMap(file => file.pictureId ? [file.pictureId] : []))) : [];
+            if (papersAsked.length) {
+              worksOnPapers = true;
+              sentAttachments = [...(attachments ?? []), ...papersAsked];
+              setPendingReply({ messageId: assistantId, kind: 'standard' });
+            }
+            // And for a video, picture or sound to be made or changed, however the request was worded.
+            const toolsAsked = drafted.response?.includes(FILES_MARK) && !looksAtVideo && !papersAsked.length && !controller.signal.aborted
+              ? await import('@/lib/video/workspace').then(({ fileTools }) => fileTools(attachments ?? [], messages.flatMap(message => [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])]), displayPrompt, controller.signal)) : [];
+            if (toolsAsked.length) {
+              looksAtVideo = true;
+              sentAttachments = [...toolsAsked, ...(attachments ?? [])].slice(0, 25);
+              setPendingReply({ messageId: assistantId, kind: 'standard' });
+            }
+            const firstResult = earlierTables.length || papersAsked.length || toolsAsked.length ? await askForAnswer() : drafted;
             // Only the reply's own picture field, never its text, decides which picture addresses may load.
             rememberPictures((firstResult as { pictureUrls?: unknown }).pictureUrls);
             // An answer about a video may ask to look closer; the same request goes again with those pictures.
-            const result = !looksAtVideo ? firstResult : await import('@/lib/video/workspace').then(({ lookCloser, combinedEvidence }) =>
+            const lookedAt = !looksAtVideo ? firstResult : await import('@/lib/video/workspace').then(({ lookCloser, combinedEvidence, makeFiles }) =>
               continueInspection(firstResult, {
                 signal: controller.signal,
                 look: requests => lookCloser(requests, controller.signal),
+                make: edits => makeFiles(edits, text => {
+                  if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text);
+                }, controller.signal),
                 ask: ({ note, attachments: closer }) => {
-                  sentAttachments = combinedEvidence(note, closer, attachments ?? []);
+                  sentAttachments = combinedEvidence(note, closer, [...toolsAsked, ...(attachments ?? [])]);
                   return askForAnswer();
                 },
                 onLooking: text => {
                   if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text);
                 },
               }))
-              .finally(() => setPendingReply((current) => current?.messageId === assistantId ? null : current));
+              .finally(() => { if (!worksOnPapers) setPendingReply((current) => current?.messageId === assistantId ? null : current); });
+            // Changed PDFs are made here from the person's own files; the assistant is asked again only when one could not be made.
+            const result = !worksOnPapers ? lookedAt : await finishPapers(lookedAt, {
+              signal: controller.signal,
+              ask: note => { sentAttachments = withPaperNote([...(attachments ?? []), ...papersAsked], note); return askForAnswer(); },
+              onProgress: text => { if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text); },
+            }).finally(() => setPendingReply((current) => current?.messageId === assistantId ? null : current));
             if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
-            rememberFiles(userMessageId, (result as { readFiles?: unknown }).readFiles);
+            const readNow = (result as { readFiles?: Array<{ name: string; url?: string }> }).readFiles;
+            // A linked table is remembered by its address, an attached one by its rows.
+            const linked = (Array.isArray(readNow) ? readNow : []).flatMap(file => (typeof file.url === 'string' && file.url.startsWith('https://') ? [{ url: file.url, name: file.name }] : []));
+            if (!earlierTables.length) { rememberTables(userMessageId, [...(attachments ?? []), ...linked]); rememberFiles(userMessageId, readNow); }
+            else rememberTables(userMessageId, attachments);
             finishThinking(result.webSources);
-            const rawReply = (result.response || '').trim();
+            const rawReply = (result.response || '').split(CALCULATE_MARK).join('').split(PAPER_MARK).join('').split(FILES_MARK).join('').trim();
             fullReply = rawReply;
             if (devicesNow && rawReply.includes('[[use-device]]')) {
               handedBack = true;
@@ -3578,6 +3632,7 @@ if (
                       replyError: undefined,
                       featureOutput: enhanced.output,
                       agent: 'Xroga AI Brain',
+                      ...((result as { madeFiles?: MadeCard[] }).madeFiles?.length ? { madeFiles: (result as { madeFiles?: MadeCard[] }).madeFiles } : {}),
                       // A follow-up that rewrites or translates keeps the numbered sources of the answer it repeats.
                       webSources: result.webSources?.length ? result.webSources : earlierSources(current, assistantId, enhanced.content),
                       pictureUrls: savedPictures([...((firstResult as { pictureUrls?: string[] }).pictureUrls ?? []), ...((result as { pictureUrls?: string[] }).pictureUrls ?? []).filter((url) => !(firstResult as { pictureUrls?: string[] }).pictureUrls?.includes(url))]),

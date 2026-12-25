@@ -9,7 +9,7 @@ import { projectZip } from '../projectZip';
 import { addArtifact, markDone, type Notes } from './checkpoint';
 
 export interface Builder {
-  start(id: string, request: string, earlier?: string, repo?: NonNullable<BuildSession['repo']>, given?: Given): Promise<void>;
+  start(id: string, request: string, earlier?: string | readonly string[], repo?: NonNullable<BuildSession['repo']>, given?: Given): Promise<void>;
   view(id: string): { session?: BuildSession; running: boolean; problem?: string };
   stop(id: string): void;
 }
@@ -17,6 +17,8 @@ export interface Builder {
 /** What the chat knows that a build needs: the build it changes, the chosen repository and what came with the request. */
 export interface BuildLink {
   buildId?: string;
+  /** Every build of this chat, oldest first, so a change reaches the product it is about. */
+  chat?: string[];
   /** The person's own message. It is what gets built; the lead's task only adds details to it. */
   asked?: string;
   repo?: NonNullable<BuildSession['repo']>;
@@ -41,14 +43,14 @@ export async function runBuildTool(args: Record<string, unknown>, link: BuildLin
     const given = asked && task !== asked
       ? { ...link.given, material: [`Details for this build, such as facts and data to use (not extra features):\n${task}`, link.given?.material].filter(Boolean).join('\n\n').slice(0, 40_000) }
       : link.given;
-    const running = builder.start(id, request, link.buildId, link.repo, given);
+    const running = builder.start(id, request, link.chat?.length ? link.chat : link.buildId, link.repo, given);
     await running;
   } finally {
     signal.removeEventListener('abort', stop);
   }
   signal.throwIfAborted();
   const { session, problem } = builder.view(id);
-  if (session && Object.keys(session.files).length) link.buildId = id;
+  if (session && Object.keys(session.files).length) { link.buildId = id; link.chat?.push(id); }
   if (!session || session.status !== 'done' || problem) {
     return { ok: false, error: problem ?? session?.question ?? 'The build did not finish.' };
   }

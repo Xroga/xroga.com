@@ -13,6 +13,7 @@ import integrationsRouter from '../src/routes/integrations.js';
 configureCredentialVaultProvider(new DevelopmentCryptoProvider('route-check', new Map([['route-check', Buffer.alloc(32, 7)]])));
 const table: CustomApiRow[] = [];
 setCustomApiStoreForTests((context: TenantContext): CustomApiStore => ({
+  async names() { return table.filter(row => row.userId === context.userId && !row.revokedAt).map(row => row.name); },
   async list() { return table.filter(row => row.userId === context.userId && !row.revokedAt); },
   async get(id) { return table.find(row => row.userId === context.userId && row.id === id); },
   async insert(row) { table.push(structuredClone(row)); },

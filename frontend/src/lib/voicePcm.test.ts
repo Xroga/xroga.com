@@ -26,7 +26,7 @@ test('real isolated Chromium decodes a recording and normalizes it without a pro
   const {chromium} = backendRequire('playwright');
   const ts = createRequire(resolve(process.cwd(), 'package.json'))('typescript');
   const javascript = ts.transpileModule(readFileSync(resolve(process.cwd(), 'frontend/src/lib/voicePcm.ts'), 'utf8'), {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS}}).outputText;
-  const browser = await chromium.launch({headless: true});
+  const browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined});
   try {
     const page = await browser.newPage();
     await page.route('**/*', (route: {abort: () => Promise<void>}) => route.abort());

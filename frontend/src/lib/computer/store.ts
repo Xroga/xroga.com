@@ -15,6 +15,9 @@ import { describeAttached, saveAttached, type Attached } from './attached';
 import { describePrograms, namedPrograms, programsIn, type Program } from './programs';
 import { describeFiles, rememberTurns, steadily } from './files';
 import { githubTool } from './github';
+import { mediaTool } from './media';
+import { modelTool } from './modelTool';
+import { pdfTool } from './pdf';
 import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
 import { builds } from '@/lib/browserBuilder/runner';
 import { runAppTool, type AppLink, type Apps } from './appWorker';
@@ -346,6 +349,13 @@ export const computer = {
           ? (inFolder
             ? { ok: false, error: 'Saving a build needs the full computer connection, not a shared folder. Use Download ZIP in the build.' }
             : saveBuiltFiles(link.buildId, args, approved, toolSignal, notes))
+          : name === 'skill'
+          ? apiFetch<Record<string, unknown>>('/api/computer/skill', { method: 'POST', signal: toolSignal, body: JSON.stringify({ find: args.find, open: args.open, ask: args.ask }) })
+            .then(result => ({ ok: true, result }), error => ({ ok: false, error: error instanceof Error ? error.message : 'The skill library could not be reached.' }))
+          : name === 'pdf' || name === 'media' || name === 'model'
+          ? (inFolder
+            ? { ok: false, error: 'This needs the full computer connection, not a shared folder.' }
+            : (name === 'pdf' ? pdfTool : name === 'model' ? modelTool : (given: typeof args, call: Parameters<typeof mediaTool>[1]) => mediaTool(given, call, toolSignal))(args, (tool, toolArgs) => helper('/tool', { tool, args: toolArgs, approved }, toolSignal)))
           : name === 'github'
           ? githubTool(args, {
             call: (tool, toolArgs) => inFolder ? folderTool(inFolder, state.mode, tool, toolArgs, approved, toolSignal) : helper('/tool', { tool, args: toolArgs, approved }, toolSignal),
@@ -362,7 +372,7 @@ export const computer = {
             }))
           : inFolder
           ? folderTool(inFolder, state.mode, name, args, approved, toolSignal)
-          : inParts(name, args, sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)).then(answer => ofThatFile(name, args, answer)),
+          : inParts(name, name === 'read' ? { ...args, base64: undefined } : args, sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)).then(answer => ofThatFile(name, args, answer)),
         approve: (name, args, approveSignal) => new Promise<boolean>(resolve => {
           const answer = (allowed: boolean) => { change({ pending: undefined }); resolve(allowed); };
           approveSignal.addEventListener('abort', () => answer(false), { once: true });

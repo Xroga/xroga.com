@@ -113,6 +113,25 @@ export function grass(ground, { count = 30000, area = 95, center = [0, 0], tall 
   m.positionNode = positionLocal.add(vec3(sin(time.mul(1.7).add(place.mul(0.37))).mul(bend).mul(0.28), 0, sin(time.mul(2.3).add(place.mul(0.53))).mul(bend).mul(0.16)));
   return scatter(g, m, count, (i, q) => { const x = center[0] + (q() - 0.5) * area, z = center[1] + (q() - 0.5) * area; return keep(x, z) ? { at: [x, ground.at(x, z) - 0.03, z], size: 0.7 + q() * 0.8 } : null; }, { seed, shadow: false });
 }
+/**
+ * Something loose that follows late and settles: hair, tail, ear, belly, cloak, antenna, jelly, a leaf, a bone of a skeleton. `tip` is the end that
+ * swings, in the part's own space. stiffness 20 is lazy, 90 springy, 400 tight; damping 2 wobbles long, 20 settles at once. droop pulls it down,
+ * stretch makes it longer and thinner. animated: an animation moves the part too, and the swing goes on top. In a chain begin with the part at the root.
+ */
+export function jiggle(part, { stiffness = 90, damping = 5, tip = [0, 1, 0], droop = 0, stretch = 0, limit = 1.2, animated = false } = {}) {
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), end = new THREE.Vector3(...tip), rest = part.quaternion.clone(), size = part.scale.clone(), at = V(), speed = V(), goal = V(), root = V(), a = V(), b = V(), m = new THREE.Matrix4(), up = Q(), turn = Q(), none = Q();
+  const along = new THREE.Vector3(Math.abs(end.x), Math.abs(end.y), Math.abs(end.z)).normalize(); let begun = false;
+  return { part, hit(force) { speed.add(a.set(...force)); }, update(dt) {
+    if (!part.parent) return; if (animated) rest.copy(part.quaternion);
+    part.parent.updateWorldMatrix(true, false); m.compose(part.position, rest, size).premultiply(part.parent.matrixWorld); root.setFromMatrixPosition(m); goal.copy(end).applyMatrix4(m); const long = goal.distanceTo(root) || 1e-6;
+    if (!begun || at.distanceTo(goal) > long * 12) { at.copy(goal); speed.set(0, 0, 0); begun = true; }
+    speed.addScaledVector(a.copy(goal).sub(at), Math.min(stiffness, 3000) * dt).multiplyScalar(Math.exp(-damping * dt)); speed.y -= droop * dt; at.addScaledVector(speed, dt);
+    part.parent.getWorldQuaternion(up).invert(); a.copy(goal).sub(root).applyQuaternion(up).normalize(); b.copy(at).sub(root); const now = b.length(); b.applyQuaternion(up).normalize(); turn.setFromUnitVectors(a, b);
+    const angle = 2 * Math.acos(Math.min(1, Math.abs(turn.w))); if (angle > limit) turn.slerpQuaternions(none.identity(), turn.clone(), limit / angle);
+    part.quaternion.copy(turn).multiply(rest);
+    if (stretch) { const k = 1 + THREE.MathUtils.clamp(now / long - 1, -0.5, 1) * stretch, thin = 1 / Math.sqrt(k); part.scale.set(size.x * (thin + (k - thin) * along.x), size.y * (thin + (k - thin) * along.y), size.z * (thin + (k - thin) * along.z)); }
+  } };
+}
 /** A model file (.glb) as address, or as bytes when it is packed into the page. */
 export async function model(source) {
   const loader = new GLTFLoader(), file = typeof source === 'string' ? await loader.loadAsync(source) : await loader.parseAsync(source.buffer ? source.buffer.slice(source.byteOffset, source.byteOffset + source.byteLength) : source, '');
@@ -215,11 +234,13 @@ export async function createGame({ sky = 'day', sun = [-60, 40, -34], sunColor, 
   let scale = Math.min(devicePixelRatio || 1, 1.5), top = scale, slow = 0, quick = 0;
   const fit = () => { renderer.setPixelRatio(scale); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; fit(); addEventListener('resize', fit);
   const input = controls(renderer.domElement), sound = sounds(), sparks = particles(scene, camera), goal = new THREE.Vector3(), aim = new THREE.Vector3(), seen = new THREE.Vector3(); let shake = 0, paused = false, before = 0, left = 0, fps = 60, frames = 0, chase = null, first = true;
-  const once = dt => { input.poll(); update(dt); sparks.update(dt); input.clear(); shake = Math.max(0, shake - dt * 1.6); flash.value.w = Math.max(0, flash.value.w - dt * 3); hurt.value = Math.max(0, hurt.value - dt * 1.2);
+  const loose = new Set(), once = dt => { input.poll(); update(dt); for (const one of loose) one.update(dt); sparks.update(dt); input.clear(); shake = Math.max(0, shake - dt * 1.6); flash.value.w = Math.max(0, flash.value.w - dt * 3); hurt.value = Math.max(0, hurt.value - dt * 1.2);
     if (chase) { const o = chase.offset, t = chase.target; goal.copy(o); if (chase.turn) goal.applyQuaternion(t.quaternion); goal.add(t.position); aim.copy(chase.ahead); if (chase.turn) aim.applyQuaternion(t.quaternion); aim.add(t.position); const k = first ? 1 : 1 - Math.exp(-dt * chase.speed); camera.position.lerp(goal, k); seen.lerp(aim, first ? 1 : 1 - Math.exp(-dt * chase.speed * 1.6)); camera.lookAt(seen); first = false; } };
   const kit = { THREE, scene, camera, renderer, light, input, sound, sparks,
     /** The camera stays behind something, softly. turn: false keeps it on the same side of the world. */
     follow(target, { offset = [0, 4, 10], ahead = [0, 1, -8], speed = 6, turn = true } = {}) { chase = { target, offset: new THREE.Vector3(...offset), ahead: new THREE.Vector3(...ahead), speed, turn }; first = true; }, free() { chase = null; },
+    /** Loose parts: see jiggle above. Moved after every update. */
+    jiggle(part, how) { const one = jiggle(part, how); loose.add(one); one.stop = () => loose.delete(one); return one; },
     shake(power = 0.5) { shake = Math.min(1, shake + power); }, flash(color = 0xffffff, power = 0.5) { const c = new THREE.Color(color); flash.value.set(c.r, c.g, c.b, power); }, hurt(power = 0.7) { hurt.value = power; },
     explode(at, size = 1) { sparks.burst(at, { count: 14, speed: 3 * size, size: 2.4 * size, grow: 0.7, life: 0.5, color: 0xfff0c0, to: 0xff5010, strength: 5 }); sparks.burst(at, { count: 46, speed: 16 * size, size: 0.34 * size, grow: 0, life: 1, color: 0xffc070, to: 0xff3000, strength: 8, drag: 1 }); sparks.burst(at, { count: 16, speed: 4 * size, size: 2 * size, grow: 1.2, life: 1.5, color: 0x59453a, to: 0x0c0b0b, strength: 0.6 }); },
     pause(on = !paused) { paused = on; return paused; }, get paused() { return paused; }, step(n = 1) { for (let i = 0; i < n; i++) once(1 / 60); }, state,

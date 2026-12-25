@@ -254,3 +254,15 @@ test('a first call that broke off is asked once more, a refusal is not', async (
   assert.equal(await early.worker, false);
   assert.equal(worthDecidingAgain(early.failure()), false);
 });
+
+test('a reply that asks for tools is known as soon as it begins', async () => {
+  let tell: ((text: string) => void) | undefined, end: (() => void) | undefined;
+  const run: RunAnswer = (_body, handlers) => new Promise(resolve => { tell = text => handlers.onPartial?.(text); end = () => resolve({ response: 'An ordinary answer.' } as never); });
+  const early = startEarlyAnswer({}, new AbortController().signal, run);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(early.begins('[[make-files]]'), false);
+  tell!('[[make-files]]');
+  assert.equal(early.begins('[[make-files]]'), true);
+  end!(); await early.settled;
+  assert.equal(early.begins('[[make-files]]'), false);
+});

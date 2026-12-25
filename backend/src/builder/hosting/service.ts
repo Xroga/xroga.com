@@ -5,7 +5,8 @@ import { assertNoPrivilegedEnv } from '../data/env.js';
 import { markerFor, OperationRunner, type OperationDeps } from '../operations.js';
 import { routesFromFiles } from '../readiness.js';
 import { BuilderError, type BuilderProject, type BuilderRevision, type ExternalOperation } from '../types.js';
-import { VERCEL_PROJECT_NAME, VercelPortError, type VercelDeployment, type VercelPort, type VercelProject, type VercelScope, type VercelViewer } from './port.js';
+import { pollTiming, pollUntil } from '../../lib/pollUntil.js';
+import { OPERATION_MARK, VERCEL_PROJECT_NAME, VercelPortError, type VercelDeployment, type VercelPort, type VercelProject, type VercelScope, type VercelViewer } from './port.js';
 
 /**
  * Customer-owned Vercel: an approved PREVIEW of the exact verified revision, remote browser tests
@@ -90,6 +91,9 @@ const COST_NOTE = 'Deployments run in your Vercel account and are billed (if at 
 const PROJECT_NAME_SLUG = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'xroga-app';
 const DEFAULT_POLL_MS = 3_000;
 const DEFAULT_MAX_POLLS = 200;
+/** The longest one build is waited for, however slowly Vercel answers. */
+const MAX_POLL_MS = 10 * 60_000;
+const FIND_LOST_MS = 10_000;
 
 const frameworkOf = (files: readonly ProjectFile[]): string | null => {
   const manifest = files.find((file) => file.path === 'package.json');
@@ -207,16 +211,45 @@ export class HostingService {
     return { latestPreview: previews[previews.length - 1] ?? null, latestProduction: productions[productions.length - 1] ?? null };
   }
 
-  private async poll(token: string, scope: VercelScope, deploymentId: string): Promise<{ deployment: VercelDeployment; timedOut: boolean }> {
+  private async poll(token: string, scope: VercelScope, created: VercelDeployment): Promise<{ deployment: VercelDeployment; timedOut: boolean }> {
     const sleep = this.deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
     const interval = this.deps.pollIntervalMs ?? DEFAULT_POLL_MS;
     const limit = this.deps.maxPolls ?? DEFAULT_MAX_POLLS;
-    let deployment = await this.deps.vercel.getDeployment(token, scope, deploymentId);
-    for (let attempt = 0; attempt < limit && !['READY', 'ERROR', 'CANCELED', 'DELETED'].includes(deployment.readyState); attempt++) {
-      await sleep(interval);
-      deployment = await this.deps.vercel.getDeployment(token, scope, deploymentId);
+    const until = pollTiming.now() + MAX_POLL_MS;
+    let deployment = created;
+    for (let attempt = 0; attempt === 0 || attempt <= limit && pollTiming.now() < until && !['READY', 'ERROR', 'CANCELED', 'DELETED'].includes(deployment.readyState); attempt++) {
+      // Checks start 250 ms apart and slow down, so a quick build is not reported seconds late.
+      if (attempt) await sleep(Math.min(250 * 2 ** (attempt - 1), interval));
+      try {
+        deployment = await this.deps.vercel.getDeployment(token, scope, deployment.id);
+      } catch (error) {
+        // One missed answer says nothing about the build. A refusal does, and still stops here.
+        if (!(error instanceof VercelPortError) || !['unavailable', 'rate_limited'].includes(error.code)) throw error;
+      }
     }
     return { deployment, timedOut: !['READY', 'ERROR', 'CANCELED', 'DELETED'].includes(deployment.readyState) };
+  }
+
+  /**
+   * Creates the preview once. When the reply is lost, the preview it made is looked for by its operation mark; when it
+   * cannot be found the operation ends "ambiguous", and the next attempt looks again before it creates anything.
+   */
+  private async createOnce(token: string, scope: VercelScope, vercelProjectId: string, operationId: string, input: Parameters<VercelPort['createPreviewDeployment']>[2]): Promise<VercelDeployment> {
+    try {
+      return await this.deps.vercel.createPreviewDeployment(token, scope, input);
+    } catch (error) {
+      if (!(error instanceof VercelPortError) || !error.ambiguous) throw error;
+      const found = await pollUntil(async () => {
+        try {
+          return await this.deps.vercel.findPreviewDeployment(token, scope, vercelProjectId, operationId) ?? undefined;
+        } catch (missed) {
+          if (!(missed instanceof VercelPortError) || !['unavailable', 'rate_limited'].includes(missed.code)) throw missed;
+          return undefined;
+        }
+      }, FIND_LOST_MS);
+      if (found) return found;
+      throw new VercelPortError('unavailable', 'Vercel did not confirm whether the preview was created. Retry: Xroga looks for it first and creates one only if there is none.', true);
+    }
   }
 
   async executePreview(userId: string, projectId: string, operationId: string): Promise<ExternalOperation> {
@@ -254,6 +287,7 @@ export class HostingService {
       if (revision.contentSha256 !== plan.revision.contentSha256) return await fail('failed', 'The revision no longer matches the approved plan. Nothing was changed.');
       const files = this.deps.filesFor(project, revision);
 
+      let createdNow = false;
       let vercelProject: VercelProject | null = await this.deps.vercel.getProject(token, scope, plan.project.name);
       if (plan.project.mode === 'create') {
         // A project that an earlier attempt of THIS app created (it carries a receipt with its id) is resumed, not refused.
@@ -263,6 +297,7 @@ export class HostingService {
         else {
         try {
           vercelProject = await this.deps.vercel.createProject(token, scope, { name: plan.project.name, framework: plan.framework });
+          createdNow = true;
         } catch (error) {
           if (error instanceof VercelPortError && error.ambiguous) {
             // We checked moments ago that it did not exist, so a project that exists now was created by this request.
@@ -282,10 +317,12 @@ export class HostingService {
         await this.deps.vercel.setEnv(token, scope, vercelProject.id, Object.entries(environment).map(([key, value]) => ({ key, value, target: ['preview'] as const, type: 'encrypted' as const })));
       }
 
-      const meta = { xrogaProject: projectId, xrogaRevision: revision.id, xrogaContentSha256: revision.contentSha256, ...(plan.githubCommitSha ? { githubCommitSha: plan.githubCommitSha } : {}) };
-      let deployment = await this.deps.vercel.createPreviewDeployment(token, scope, { projectName: plan.project.name, files, framework: plan.framework, meta });
+      const meta = { xrogaProject: projectId, xrogaRevision: revision.id, xrogaContentSha256: revision.contentSha256, [OPERATION_MARK]: operationId, ...(plan.githubCommitSha ? { githubCommitSha: plan.githubCommitSha } : {}) };
+      // An earlier attempt of this same approved operation may have made the preview already. A project made just now has none.
+      const earlier = createdNow ? null : await this.deps.vercel.findPreviewDeployment(token, scope, vercelProject.id, operationId);
+      let deployment = earlier ?? await this.createOnce(token, scope, vercelProject.id, operationId, { projectName: plan.project.name, files, framework: plan.framework, meta });
       partial = { ...partial, deployment: { id: deployment.id, url: `https://${deployment.url}` } };
-      const waited = await this.poll(token, scope, deployment.id);
+      const waited = await this.poll(token, scope, deployment);
       deployment = waited.deployment;
       if (waited.timedOut) return await fail('failed', 'The deployment was still building when Xroga stopped waiting. It was not verified. Check Vercel, then retry.', { ...partial, lastState: deployment.readyState });
       if (deployment.readyState !== 'READY') {
@@ -417,7 +454,15 @@ export class HostingService {
       }
       const failing = results.filter((result) => !result.ok);
       if (failing.length > 0) {
-        return await fail('failed', `Production was promoted but ${failing.length} page(s) did not respond correctly (${failing.map((entry) => `${entry.route}: ${entry.status ?? 'no response'}`).join(', ')}). It is not marked verified.`, { promoted: true, deploymentId: plan.deploymentId, productionUrl: plan.productionUrl, routes: results });
+        // The last version that was verified live on this same project. Publishing its preview again goes back to it.
+        // Only a suggestion: when it cannot be looked up, the failure is still recorded, without it.
+        const verifiedAt = (entry: ExternalOperation) => String((entry.receipt as { verifiedAt?: unknown } | null)?.verifiedAt ?? '');
+        const last = (await this.ops.succeeded(userId, projectId, 'vercel').catch(() => [])).filter((entry) => {
+          const earlier = entry.action === 'promote_production' ? entry.plan as PromotionPlan : null;
+          return earlier?.vercelProjectId === plan.vercelProjectId && earlier.deploymentId !== plan.deploymentId;
+        }).sort((a, b) => verifiedAt(a).localeCompare(verifiedAt(b))).pop()?.plan as PromotionPlan | undefined;
+        const lastWorking = last ? { previewOperationId: last.previewOperationId, deploymentId: last.deploymentId, revisionNumber: last.revision.number } : null;
+        return await fail('failed', `Production was promoted but ${failing.length} page(s) did not respond correctly (${failing.map((entry) => `${entry.route}: ${entry.status ?? 'no response'}`).join(', ')}). It is not marked verified.${lastWorking ? ` Version ${lastWorking.revisionNumber} was the last one verified live: publish it again to go back.` : ''}`, { promoted: true, deploymentId: plan.deploymentId, productionUrl: plan.productionUrl, routes: results, lastWorking });
       }
       return await this.ops.succeed(userId, projectId, operationId, {
         production: { url: plan.productionUrl, deploymentId: plan.deploymentId, projectId: plan.vercelProjectId, projectName: plan.projectName },

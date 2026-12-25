@@ -1,12 +1,34 @@
 import { getSecret } from '../config/envSecrets.js';
-import {publishingProviderRequest as fetch,snapshotPublishingSource} from './publishingProviderRequest.js';
+import { randomUUID } from 'node:crypto';
+import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
+import { pollTiming, pollUntil } from './pollUntil.js';
+import {publishingProviderRequest as fetch,PublishingUnavailable,RELEASE_MARK,snapshotPublishingSource} from './publishingProviderRequest.js';
 
 interface VercelDeployment {
   id: string;
   url: string;
   readyState: string;
   alias?: string[];
+  aliasAssigned?: number | boolean | null;
+  aliasError?: unknown;
+  errorMessage?: string | null;
 }
+
+/**
+ * A release that may exist or may still go live, but could not be confirmed. The caller must not publish again:
+ * that could put a second copy live.
+ */
+export class VercelReleaseUnresolved extends Error {
+  constructor(message: string, readonly deployUrl = '', readonly deploymentId?: string) {
+    super(message);
+    this.name = 'VercelReleaseUnresolved';
+  }
+}
+
+const https = (url: string) => (url.startsWith('http') ? url : `https://${url}`);
+const RECONCILE_MS = 10_000;
+/** A finished build whose public address does not yet point at it is given this long. */
+const ALIAS_WAIT_MS = 30_000;
 
 export interface VercelFile {
   file: string;
@@ -60,22 +82,6 @@ export async function ensureManagedVercelProjectPublic(projectName: string): Pro
   }
 }
 
-async function resolveTeamId(token: string, preferred?: string | null): Promise<string | undefined> {
-  if (preferred) return preferred;
-  // Do NOT fall back to process.env.VERCEL_TEAM_ID for user tokens —
-  // that is the Xroga platform team and breaks personal-account deploys.
-  try {
-    const res = await fetch('https://api.vercel.com/v2/user', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) return undefined;
-    // Personal tokens work without teamId; team tokens may still deploy without it.
-    return undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 function teamQuery(teamId?: string): string {
   return teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
 }
@@ -104,8 +110,11 @@ export async function deployStaticSiteWithToken(
   opts?: DeploySiteOptions,
 ): Promise<{ deployUrl: string; deploymentId: string }> {
   files=snapshotPublishingSource(files.map(file=>({path:file.file,content:file.data}))).map(file=>({file:file.path,data:file.content}));
-  const teamId = await resolveTeamId(token, opts?.teamId);
+  // Do NOT fall back to process.env.VERCEL_TEAM_ID for user tokens —
+  // that is the Xroga platform team and breaks personal-account deploys.
+  const teamId = opts?.teamId || undefined;
   const query = teamQuery(teamId);
+  const mark = randomUUID();
   const framework =
     opts?.framework === 'null' || opts?.framework === null || opts?.framework === undefined
       ? null
@@ -114,6 +123,7 @@ export async function deployStaticSiteWithToken(
   const body: Record<string, unknown> = {
     name: projectName,
     files,
+    meta: { [RELEASE_MARK]: mark },
     projectSettings: {
       framework,
       ...(framework === 'nextjs'
@@ -131,43 +141,31 @@ export async function deployStaticSiteWithToken(
     ...(opts?.target === 'preview' ? {} : { target: 'production' }),
   };
 
-  const response = await fetch(`https://api.vercel.com/v13/deployments${query}`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`https://api.vercel.com/v13/deployments${query}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    if (!(error instanceof PublishingUnavailable)) throw error;
+    const found = await findRelease(token, mark, teamId);
+    if (found) return found;
+    throw new Error('Vercel deploy failed: Vercel did not answer, and no release was created.');
+  }
+  // A gateway can fail after Vercel accepted the files.
+  if (response.status >= 500) {
+    const found = await findRelease(token, mark, teamId);
+    if (found) return found;
+  }
 
   if (!response.ok) {
     const errText = await response.text();
     // Next/Vite: do NOT silently fall back to static — that ships a fake "live" site.
-    // Static-only deploys may still retry without framework when the API rejects settings.
-    if (framework && framework !== 'nextjs' && framework !== 'vite' && /framework|build|package/i.test(errText)) {
-      const retry = await fetch(`https://api.vercel.com/v13/deployments${query}`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: projectName,
-          files,
-          projectSettings: { framework: null },
-          ...(opts?.target === 'preview' ? {} : { target: 'production' }),
-        }),
-      });
-      if (!retry.ok) {
-        const retryErr = await retry.text();
-        throw new Error(`Vercel deploy failed: ${retry.status} ${retryErr.slice(0, 200)}`);
-      }
-      const deployment = (await retry.json()) as VercelDeployment;
-      const deployUrl = deployment.url.startsWith('http')
-        ? deployment.url
-        : `https://${deployment.url}`;
-      return { deployUrl, deploymentId: deployment.id };
-    }
     if (framework === 'nextjs' || framework === 'vite') {
       throw new Error(
         `Vercel ${framework} deploy failed (no silent static fallback): ${response.status} ${errText.slice(0, 280)}`,
@@ -176,15 +174,42 @@ export async function deployStaticSiteWithToken(
     throw new Error(`Vercel deploy failed: ${response.status} ${errText.slice(0, 200)}`);
   }
 
-  const deployment = (await response.json()) as VercelDeployment;
-  const deployUrl = deployment.url.startsWith('http')
-    ? deployment.url
-    : `https://${deployment.url}`;
-
-  return { deployUrl, deploymentId: deployment.id };
+  const deployment = (await response.json().catch(() => null)) as VercelDeployment | null;
+  if (typeof deployment?.id === 'string' && typeof deployment.url === 'string') return { deployUrl: https(deployment.url), deploymentId: deployment.id };
+  // Accepted, but the reply cannot be read: the release exists somewhere and must not be made again.
+  const found = await findRelease(token, mark, teamId);
+  if (found) return found;
+  throw new VercelReleaseUnresolved('Vercel accepted the release but its reply could not be read. Check your Vercel project before publishing again.');
 }
 
-/** Poll until deployment is READY; returns stable preview URL */
+/** Finds the release a lost reply belonged to. Null: Vercel answered and has none. Throws when that cannot be told. */
+async function findRelease(token: string, mark: string, teamId?: string): Promise<{ deployUrl: string; deploymentId: string } | null> {
+  let answered = false;
+  const found = await pollUntil(async () => {
+    try {
+      const res = await fetch(`https://api.vercel.com/v6/deployments?meta-${RELEASE_MARK}=${mark}${teamId ? `&teamId=${encodeURIComponent(teamId)}` : ''}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const list = (res.ok ? await res.json().catch(() => null) : null) as { deployments?: Array<{ uid?: string; url?: string; meta?: Record<string, unknown> }> } | null;
+      answered = Array.isArray(list?.deployments);
+      if (!answered) return undefined;
+      // The mark is checked here too: a filter the provider ignored must not hand back someone's other release.
+      return list!.deployments!.find((one) => one.meta?.[RELEASE_MARK] === mark && one.uid && one.url);
+    } catch (error) {
+      if (!(error instanceof PublishingUnavailable)) throw error;
+      answered = false;
+      return undefined;
+    }
+  }, RECONCILE_MS);
+  if (found) return { deployUrl: https(found.url!), deploymentId: found.uid! };
+  if (!answered) throw new VercelReleaseUnresolved('Vercel did not confirm whether the release was created. Check your Vercel project before publishing again.');
+  return null;
+}
+
+/**
+ * Waits for the build to finish and returns its address. Throws with Vercel's own reason when the build failed or was
+ * cancelled, and `VercelReleaseUnresolved` when it is still building or can no longer be read.
+ */
 export async function pollDeploymentReady(
   deploymentId: string,
   fallbackUrl: string,
@@ -198,23 +223,44 @@ export async function pollDeploymentReady(
   if (!token) return fallbackUrl;
 
   const query = teamQuery(resolvedTeam);
-  const started = Date.now();
-
-  while (Date.now() - started < maxWaitMs) {
-    const res = await fetch(`https://api.vercel.com/v13/deployments/${deploymentId}${query}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      const dep = (await res.json()) as VercelDeployment;
-      if (dep.readyState === 'READY') {
-        const alias = dep.alias?.[0];
-        if (alias) return alias.startsWith('http') ? alias : `https://${alias}`;
-        return dep.url.startsWith('http') ? dep.url : `https://${dep.url}`;
-      }
-      if (dep.readyState === 'ERROR' || dep.readyState === 'CANCELED') break;
+  let built: VercelDeployment | undefined;
+  const check = async (): Promise<string | undefined> => {
+    let res: Response;
+    try {
+      res = await fetch(`https://api.vercel.com/v13/deployments/${deploymentId}${query}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch (error) {
+      // One missed answer says nothing about the build, so it is asked again.
+      if (error instanceof PublishingUnavailable) return undefined;
+      throw error;
     }
-    await new Promise((r) => setTimeout(r, 3000));
-  }
+    if (res.status === 401 || res.status === 403) {
+      throw new VercelReleaseUnresolved(`The release was created, but Vercel refused to show its status (${res.status}).`, fallbackUrl, deploymentId);
+    }
+    if (!res.ok) return undefined;
+    const dep = (await res.json().catch(() => null)) as VercelDeployment | null;
+    if (!dep || typeof dep.url !== 'string') return undefined;
+    if (['ERROR', 'CANCELED', 'DELETED'].includes(dep.readyState)) {
+      const reason = typeof dep.errorMessage === 'string' ? dep.errorMessage.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+      const what = dep.readyState === 'ERROR' ? 'the build failed' : dep.readyState === 'CANCELED' ? 'the build was cancelled' : 'the release was deleted';
+      throw new Error(`Vercel deploy failed: ${what}${reason && !containsCredentialSecretText(reason) ? `: ${reason}` : '.'}`);
+    }
+    if (dep.readyState !== 'READY') return undefined;
+    built = dep;
+    const alias = dep.alias?.[0];
+    if (!alias || dep.aliasError) return https(dep.url);
+    // Until the address points at this release it still serves the one before.
+    return dep.aliasAssigned === null || dep.aliasAssigned === false ? undefined : https(alias);
+  };
 
-  return fallbackUrl;
+  const started = pollTiming.now();
+  const url = await pollUntil(async () => {
+    const ready = await check();
+    if (ready) return ready;
+    return built ? '' : undefined;
+  }, maxWaitMs);
+  if (url) return url;
+  if (built) return (await pollUntil(check, Math.min(ALIAS_WAIT_MS, Math.max(0, maxWaitMs - (pollTiming.now() - started))))) ?? https(built.url);
+  throw new VercelReleaseUnresolved('Vercel is still building this release, so it has not been checked yet.', fallbackUrl, deploymentId);
 }

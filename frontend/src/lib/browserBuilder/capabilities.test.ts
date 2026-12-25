@@ -136,7 +136,7 @@ test('the same look-up again gets a reminder, a third time asks the person', asy
     write: async (_r, _p, _e, _s, _b, more) => { notes.push(more?.notes); return { need: { read: [], search: [], web: [notes.length % 2 ? 'stripe docs' : ' Stripe docs'] } }; },
     look: async () => { looks++; return { files: {}, notes: 'docs' }; } });
   assert.equal(looks, 1, 'looked up once');
-  assert.match(notes[2]!, /already shown above/);
+  assert.match(notes[2]!, /already shown here/);
   assert.equal(stopped.status, 'needs_reader');
   void same;
 });

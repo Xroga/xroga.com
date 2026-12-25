@@ -77,9 +77,10 @@ querystring:{parse:function(t){return Object.fromEntries(new URLSearchParams(t))
 timers:{setTimeout:function(f,ms){return setTimeout(f,ms)},setInterval:function(f,ms){return setInterval(f,ms)},setImmediate:function(f){return setTimeout(f,0)}},"timers/promises":{setTimeout:function(ms,v){return new Promise(function(r){setTimeout(function(){r(v)},ms)})}}};
 var proc={env:{NODE_ENV:"development"},argv:["node"],platform:"linux",version:"v22.0.0",versions:{node:"22.0.0"},cwd:function(){return"/"},on:function(){return proc},once:function(){return proc},exit:function(){},uptime:function(){return 1},memoryUsage:function(){return{rss:0,heapUsed:0,heapTotal:0}},nextTick:function(f){var a=[].slice.call(arguments,1);Promise.resolve().then(function(){f.apply(null,a)})},hrtime:{bigint:function(){return BigInt(Math.round(performance.now()*1e6))}},stdout:{write:function(){return true}},stderr:{write:function(){return true}}};
 var setNow=function(f){return setTimeout(f,0)};
+var placeOf=typeof __where==="function"?__where:function(){return""},markOf=typeof __mark==="function"?__mark:function(){return""};
 function load(name){if(cache[name])return cache[name].exports;var module=cache[name]={exports:{}};if(/\\.json$/.test(name)){module.exports=JSON.parse(disk[name]);return module.exports}
 var dir="/"+name.split("/").slice(0,-1).join("/");
-new Function("require","module","exports","__dirname","__filename","process","setImmediate",compiled(name))(function(spec){var bare=spec.replace(/^node:/,"");if(bare in provided)return provided[bare];if(bare in outside)return outside[bare];
+new Function("require","module","exports","__dirname","__filename","process","setImmediate",compiled(name)+markOf(name))(function(spec){var bare=spec.replace(/^node:/,"");if(bare in provided)return provided[bare];if(bare in outside)return outside[bare];
 var base=clean(dir+"/"+spec),next=["",".js",".ts",".json","/index.js","/index.ts"].map(function(e){return base+e}).filter(function(n){return n in disk})[0];
 if(!next&&/\\.js$/.test(base))next=base.replace(/js$/,"ts");if(!(next in disk))throw new Error(name+" imports "+spec+", which was never written.");return load(next)},module,module.exports,dir,"/"+name,proc,setNow);
 var made=module.exports&&module.exports.default;if(made&&typeof made.fetch==="function"){workerApp=made;workerModule=module.exports}return module.exports}
@@ -90,7 +91,7 @@ return{put:async function(k,v,o){m.set(k,{bytes:new Uint8Array(await new Respons
 delete:async function(k){[].concat(k).forEach(function(one){m.delete(one)})},list:async function(o){return{objects:[...m.keys()].filter(function(k){return k.indexOf(o&&o.prefix||"")===0}).sort().map(object),truncated:false}}}}
 // Pairs like a Durable Object's name and class, or a queue's binding and name, from wrangler.toml or .jsonc.
 function bindings(text,section,first,second){var out=[];if(text.indexOf(section)<0)return out;var parts=text.split(/\\[\\[|\\{/);parts.forEach(function(part){var a=new RegExp("(?:^|[\\\\s\\"',])"+first+"[\\"']?\\\\s*[:=]\\\\s*[\\"']([\\\\w-]+)[\\"']","m").exec(part),b=new RegExp(second+"[\\"']?\\\\s*[:=]\\\\s*[\\"']([\\\\w-]+)[\\"']").exec(part);if(a&&b)out.push([a[1],b[1]])});return out}
-var context={waitUntil:function(p){Promise.resolve(p).catch(function(e){note("Background work failed: "+(e.message||e))})},passThroughOnException:function(){}};
+var context={waitUntil:function(p){Promise.resolve(p).catch(function(e){note("Background work failed: "+(e.message||e)+placeOf(e))})},passThroughOnException:function(){}};
 function objectStorage(){var m=new Map();var s={get:async function(k){if(Array.isArray(k))return new Map(k.filter(function(x){return m.has(x)}).map(function(x){return[x,structuredClone(m.get(x))]}));return m.has(k)?structuredClone(m.get(k)):undefined},
 put:async function(k,v){if(typeof k==="object")Object.keys(k).forEach(function(x){m.set(x,structuredClone(k[x]))});else m.set(k,structuredClone(v))},delete:async function(k){return m.delete(k)},deleteAll:async function(){m.clear()},
 list:async function(o){return new Map([...m].filter(function(e){return e[0].indexOf(o&&o.prefix||"")===0}).sort())},transaction:async function(f){return f(s)},setAlarm:async function(at){s.alarm=at},getAlarm:async function(){return s.alarm||null}};return s}
@@ -99,7 +100,7 @@ var one=made[key];if(!one){var Class=workerModule&&workerModule[className];if(!C
 if(p==="fetch")return function(u,i){return one.fetch(u instanceof Request?u:new Request(new URL(u,"http://app.local"),i))};return typeof one[p]==="function"?function(){return Promise.resolve(one[p].apply(one,arguments))}:one[p]}})}
 return{idFromName:function(n){return n},idFromString:function(n){return n},newUniqueId:function(){return uuid()},get:get,getByName:get}}
 function queue(name,env){var send=async function(body){setTimeout(function(){if(!workerApp.queue)return note("The queue "+name+" has no queue() handler to receive messages");var message={id:uuid(),body:body,timestamp:new Date(),attempts:1,ack:function(){},retry:function(){}};
-Promise.resolve().then(function(){return workerApp.queue({queue:name,messages:[message],ackAll:function(){},retryAll:function(){}},env,context)}).catch(function(e){note("The queue handler failed: "+(e.message||e))})},0)};
+Promise.resolve().then(function(){return workerApp.queue({queue:name,messages:[message],ackAll:function(){},retryAll:function(){}},env,context)}).catch(function(e){note("The queue handler failed: "+(e.message||e)+placeOf(e))})},0)};
 return{send:send,sendBatch:async function(list){for(var one of list)await send(one.body)}}}
 // The other Worker bindings (workers-sdk), standing in during the preview.
 function single(text,section){var m=new RegExp("(?:^|[^A-Za-z0-9_])"+section+"(?![A-Za-z0-9_])[^A-Za-z0-9_]{1,10}binding[^A-Za-z0-9_]{1,6}([A-Za-z0-9_]+)").exec(text);return m&&m[1]}
@@ -107,7 +108,7 @@ function workflow(className,env){var runs={};var make=function(id){return{id:id,
 return{create:async function(o){var id=o&&o.id||uuid(),run={status:"running",events:{},waiting:{}};runs[id]=run;
 var step={do:async function(name,config,fn){if(typeof config==="function"){fn=config;config={}}var tries=config&&config.retries&&config.retries.limit||0;for(var i=0;;i++){try{return await fn()}catch(e){if(i>=Math.min(tries,3))throw e}}},sleep:async function(){},sleepUntil:async function(){},
 waitForEvent:function(name,opts){var type=opts&&opts.type||name;return new Promise(function(yes){var done=function(p){yes({type:type,payload:p,timestamp:new Date()})};if(type in run.events)done(run.events[type]);else run.waiting[type]=done})}};
-setTimeout(function(){var Class=workerModule&&workerModule[className];Promise.resolve().then(function(){if(!Class)throw new Error("The Workflow class "+className+" is not exported");return new Class(context,env).run({payload:o&&o.params,instanceId:id,timestamp:new Date()},step)}).then(function(out){run.status="complete";run.output=out},function(e){run.status="errored";run.error=String(e.message||e);note("The workflow "+className+" failed: "+run.error)})},0);return make(id)},
+setTimeout(function(){var Class=workerModule&&workerModule[className];Promise.resolve().then(function(){if(!Class)throw new Error("The Workflow class "+className+" is not exported");return new Class(context,env).run({payload:o&&o.params,instanceId:id,timestamp:new Date()},step)}).then(function(out){run.status="complete";run.output=out},function(e){run.status="errored";run.error=String(e.message||e);note("The workflow "+className+" failed: "+run.error+placeOf(e))})},0);return make(id)},
 get:async function(id){if(!runs[id])throw new Error("instance.not_found");return make(id)}}}
 function vectors(){var m=new Map();var like=function(a,b){var d=0,x=0,y=0;for(var i=0;i<a.length;i++){d+=a[i]*b[i];x+=a[i]*a[i];y+=b[i]*b[i]}return d/(Math.sqrt(x*y)||1)};var put=async function(list){list.forEach(function(v){m.set(v.id,v)});return{count:list.length}};
 return{insert:put,upsert:put,getByIds:async function(ids){return ids.map(function(i){return m.get(i)}).filter(Boolean)},deleteByIds:async function(ids){ids.forEach(function(i){m.delete(i)});return{count:ids.length}},
@@ -139,7 +140,7 @@ function nodeStyle(req,res,text,sent,resolve){var on={};req.on=function(n,f){on[
 req[Symbol.asyncIterator]=async function*(){if(text)yield text};
 var out="";res.statusCode=200;res.writeHead=function(c,a,b){sent.status=res.statusCode=c;var h=typeof a==="object"?a:b;for(var k in h||{})res.set(k,h[k]);return res};
 res.write=function(c){out+=String(c);return true};res.end=function(c){if(res.finished)return res;if(c!==undefined)out+=String(c);res.finished=true;if(sent.status===200)sent.status=res.statusCode;sent.body=out;resolve(sent);return res};
-try{var r=nodeApp(req,res);if(r&&r.then)r.then(null,fail)}catch(e){fail(e)}function fail(e){note("The server failed on "+req.method+" "+req.path+": "+(e.message||e));sent.status=500;res.statusCode=500;res.end(String(e.message||e))}}
+try{var r=nodeApp(req,res);if(r&&r.then)r.then(null,fail)}catch(e){fail(e)}function fail(e){note("The server failed on "+req.method+" "+req.path+": "+(e.message||e)+placeOf(e));sent.status=500;res.statusCode=500;res.end(String(e.message||e))}}
 function inside(u){var m=/^https?:\\/\\/([^\\/?#:]+):(\\d+)/.exec(u);return Boolean(m&&m[1].indexOf(".")<0&&ports[m[2]])}
 function serve(method,url,body,headers){return new Promise(function(resolve){var at=new URL(url,"http://app.local"),sent={status:200,headers:{},body:""},fire=function(){res.emit("finish");res.emit("close")};
 var req={method:method,url:at.pathname+at.search,originalUrl:at.pathname+at.search,path:at.pathname,params:{},query:Object.fromEntries(at.searchParams),headers:headers||{},cookies:{},get:function(n){return this.headers[String(n).toLowerCase()]}};
@@ -167,20 +168,23 @@ res.download=function(p,n){return this.attachment(n||path.basename(p)).sendFile(
 res.format=function(o){var k=Object.keys(o).filter(function(k){return k!=="default"&&req.accepts(k)})[0]||(o.default?"default":Object.keys(o)[0]);o[k](req,res,function(){});return this};
 res.get=res.getHeader=function(k){return sent.headers[String(k).toLowerCase()]};res.removeHeader=function(k){delete sent.headers[String(k).toLowerCase()]};
 res.append=function(k,v){var old=this.get(k);return this.set(k,old===undefined?v:old+", "+v)};
-if(workerApp&&!nodeApp){var fail=function(e){note("The server failed on "+method+" "+req.path+": "+(e.message||e));res.status(500).send(String(e.message||e))};
+if(workerApp&&!nodeApp){var fail=function(e){note("The server failed on "+method+" "+req.path+": "+(e.message||e)+placeOf(e));res.status(500).send(String(e.message||e))};
 try{var bare=method==="GET"||method==="HEAD";
 if(req.path==="/__scheduled"&&workerApp.scheduled){Promise.resolve(workerApp.scheduled({cron:req.query.cron||"",scheduledTime:Date.now()},envHeld||(envHeld=workerEnv()),context)).then(function(){res.send("Scheduled job ran")}).catch(fail);return}
 var first=method==="GET"&&assetAt(req.path);if(first){res.type(first).send(disk[first]);return}Promise.resolve(workerApp.fetch(new Request("http://app.local"+req.url,{method:method,headers:headers||{},body:bare?undefined:text}),envHeld||(envHeld=workerEnv()),context)).then(async function(out){
 if(out.status===404&&method==="GET"){var set=disk["wrangler.toml"]||disk["wrangler.jsonc"]||disk["wrangler.json"]||"",miss=/single-page-application/.test(set)?assetAt("/"):/404-page/.test(set)&&assetAt("/404.html");if(miss)return res.status(/single/.test(set)?200:404).type(miss).send(disk[miss])}out.headers.forEach(function(v,k){sent.headers[k]=v});res.status(out.status).send(await out.text())}).catch(fail)}catch(e){fail(e)}return}
 if(nodeApp){nodeStyle(req,res,text,sent,resolve);return}
 var served=ports[at.port]||(ports[3000]||app);if(!served.stack.length)served=app;
-run(served.stack,req,res,function(error){if(error){note("The server failed on "+method+" "+req.path+": "+(error.message||error));res.status(500).json({error:String(error.message||error)})}else res.status(404).send("Cannot "+method+" "+req.path)})})}
+run(served.stack,req,res,function(error){if(error){note("The server failed on "+method+" "+req.path+": "+(error.message||error)+placeOf(error));res.status(500).json({error:String(error.message||error)})}else res.status(404).send("Cannot "+method+" "+req.path)})})}
 `;
 
 /** The same job for a Flask or FastAPI app: requests are handed to it inside the page, as its test client does. */
 export const PYTHON_SERVE = `
-import sys, json, importlib, asyncio
+import sys, json, importlib, asyncio, traceback
 _app = None
+_failed = []
+def _heard(sender, exception, **extra):
+    _failed.append(''.join(traceback.format_exception(type(exception), exception, exception.__traceback__)))
 def _find(module_name):
     global _app
     if 'flask' in sys.modules:
@@ -206,8 +210,11 @@ async def _serve(method, url, body, headers):
     if type(_app).__name__ == 'Flask':
         if not getattr(_app, '_client', None):
             _app._client = _app.test_client()
+            # Flask answers 500 and keeps the reason to itself, so it is asked for.
+            sys.modules['flask'].got_request_exception.connect(_heard, _app)
+        _failed.clear()
         got = _app._client.open(url, method=method, data=body.encode(), headers=headers)
-        return json.dumps({'status': got.status_code, 'headers': {k.lower(): v for k, v in got.headers.items()}, 'body': got.get_data(as_text=True)})
+        return json.dumps({'status': got.status_code, 'headers': {k.lower(): v for k, v in got.headers.items()}, 'body': got.get_data(as_text=True), 'failed': _failed[-1] if _failed else ''})
     path, _, query = url.partition('?')
     scope = {'type': 'http', 'asgi': {'version': '3.0'}, 'http_version': '1.1', 'method': method, 'scheme': 'http', 'path': path, 'raw_path': path.encode(),
              'query_string': query.encode(), 'root_path': '', 'headers': [(k.lower().encode(), str(v).encode()) for k, v in headers.items()], 'client': ('local', 1), 'server': ('app.local', 80)}

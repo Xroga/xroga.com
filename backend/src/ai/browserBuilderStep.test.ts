@@ -48,6 +48,8 @@ test('chosen skills, earlier requests and looked-up notes reach the model; unkno
   assert.match(asked, /docs here/);
   // After a look-up, more look-ups stay open for what is still missing.
   assert.match(asked, /If something you still need is not shown above[\s\S]*language is need/);
+  const share = builderStepSchema.parse({ step: 'write', attempt, request: 'x', plan: [], notes: 'docs here', part: { files: ['a.js'], others: ['b.js'], agreement: 'x', first: false } });
+  assert.doesNotMatch(builderStepMessages(share)[1]!.content as string, /language is need/);
   assert.equal(skillGuidance(['nope']), '');
   assert.equal(builderStepLimits(builderStepSchema.parse({ step: 'review', attempt, request: 'x', files: {} })).reasoningMode, 'none');
 });
@@ -177,4 +179,24 @@ test('a write with no planned skills sees every skill and may read any of them, 
   assert.deepEqual(readBuilderStep('write', '```need\nskill: online-store\nskill: three-d\n```'), { need: { read: [], search: [], web: [], skill: ['online-store', 'three-d'] } });
   const planned = builderStepSchema.parse({ step: 'write', attempt, request: 'make it', plan: [], skills: [BUILDER_SKILLS[0]!.name] });
   assert.doesNotMatch(builderStepMessages(planned)[1]!.content as string, /"skill: <name>"/);
+});
+
+test('a change may answer that the request is for another project, and only a writing step may', () => {
+  const block = (body: string) => '```project\n' + body + '\n```';
+  assert.deepEqual(readBuilderStep('write', block('new')), { project: 'new' });
+  assert.deepEqual(readBuilderStep('write', block('2')), { project: 2 });
+  assert.deepEqual(readBuilderStep('write', 'It is the game.\n' + block('use 1')), { project: 1, use: true });
+  assert.deepEqual(readBuilderStep('write', block('new') + '\n```js path=a.js\n1\n```'), { files: { 'a.js': '1' } }, 'files that were written are kept');
+  assert.equal(readBuilderStep('repair', block('new')), undefined);
+});
+
+test('the builder can ask what the connected database holds', () => {
+  assert.deepEqual(readBuilderStep('write', '```need\ndatabase: tables\n```'), { need: { read: [], search: [], web: [], database: ['tables'] } });
+});
+
+test('which project is asked only for a change that may be about another one', () => {
+  const ask = (more: object) => builderStepMessages(builderStepSchema.parse({ step: 'write', attempt, request: 'x', plan: [], ...more }))[1]!.content as string;
+  assert.match(ask({ files: { 'a.html': '1' }, projects: ['A game (files: game.js)'] }), /1\. A game \(files: game\.js\)/);
+  assert.match(ask({ files: { 'a.html': '1' }, projects: [] }), /language is project/);
+  for (const more of [{ files: { 'a.html': '1' } }, { projects: [] }, { files: { 'a.html': '1' }, projects: [], repository: true }]) assert.doesNotMatch(ask(more), /language is project/);
 });

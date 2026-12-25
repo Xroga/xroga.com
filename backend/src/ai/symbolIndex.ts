@@ -3,7 +3,9 @@
  * text itself (no language server is started, so it runs for any language and costs no time to warm up), and it is
  * Xroga's own code; the idea of asking for symbols instead of grep lines comes from agents such as Serena.
  */
-export interface SymbolHit { path: string; line: number; text: string }
+import { around, partsOf } from './symbolParts.js';
+
+export interface SymbolHit { path: string; line: number; text: string; /** The definition it stands in, or the lines it spans. */ within?: string }
 export interface SymbolReport { name: string; definitions: SymbolHit[]; references: Array<{ path: string; count: number; first: SymbolHit }> }
 
 type Snapshot = ReadonlyArray<{ path: string; content: string }>;
@@ -53,7 +55,16 @@ export function findSymbol(snapshot: Snapshot, rawName: string, limit = 8): Symb
     if (count && first) references.push({ path: file.path, count, first });
   }
   references.sort((a, b) => b.count - a.count || a.path.localeCompare(b.path));
+  const at = (path: string) => partsOf(snapshot.find((file) => file.path === path)!.content);
+  for (const hit of definitions.slice(0, limit)) { const part = around(at(hit.path), hit.line)?.part; if (part?.line === hit.line && part.end > part.line) hit.within = `lines ${part.line}-${part.end}`; }
+  for (const { first } of references.slice(0, limit)) first.within = around(at(first.path), first.line)?.name;
   return { name: bare, definitions: definitions.slice(0, limit), references: references.slice(0, limit) };
+}
+
+/** Classes and types that extend or implement the name: a change to it reaches them. */
+function builtOn(snapshot: Snapshot, name: string): string[] {
+  const shape = new RegExp(`\\b(?:class|interface|struct|record|trait|object)\\s+([A-Za-z_$][\\w$]*)[^\\n{]*(?:extends|implements|:|\\(|with|,)[^\\n{]*(?<![\\w$])${escape(name)}(?![\\w$])|\\bimpl(?:<[^>]*>)?\\s+${escape(name)}\\s+for\\s+(\\w+)`, 'g');
+  return snapshot.filter((file) => !SKIP.test(file.path) && file.content.includes(name)).flatMap((file) => Array.from(file.content.matchAll(shape), (hit) => `${hit[1] ?? hit[2]} in ${file.path}:${file.content.slice(0, hit.index).split('\n').length}`)).slice(0, 12);
 }
 
 /** A short map of the asked-for names, for the model to read before it opens any file. */
@@ -63,8 +74,9 @@ export function symbolNotes(snapshot: Snapshot, names: readonly string[], cap = 
     const report = findSymbol(snapshot, asked);
     if (!report.definitions.length && !report.references.length) continue;
     out.push(`${report.name}\n` + [
-      ...report.definitions.map((hit) => `  defined at ${hit.path}:${hit.line}  ${hit.text}`),
-      ...report.references.map((use) => `  used in ${use.path} (${use.count}x, first at line ${use.first.line})  ${use.first.text}`),
+      ...report.definitions.map((hit) => `  defined at ${hit.path}:${hit.line}${hit.within ? ` (${hit.within})` : ''}  ${hit.text}`),
+      ...report.references.map((use) => `  used in ${use.path} (${use.count}x, first at line ${use.first.line}${use.first.within ? ` in ${use.first.within}` : ''})  ${use.first.text}`),
+      ...builtOn(snapshot, report.name).map((line) => `  extended or implemented by ${line}`),
     ].join('\n'));
   }
   return out.length ? ('Where these names are defined and used in the repository:\n' + out.join('\n\n')).slice(0, cap) : '';

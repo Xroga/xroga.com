@@ -77,6 +77,8 @@ export async function executeWorkspacePublicSearch(
  scope:TenantModelScope, prompt:string, officialOnly:boolean, signal?:AbortSignal, plannerQuery?:string, moreQueries:readonly string[]=[],
  /** A search only for pages to take photos from is never used as answer evidence, so no evidence copy is kept. */
  keepEvidence=true,
+ /** What the results still lack, searched for once more before the evidence is kept. */
+ lookAgain?:(found:readonly {url:string}[],asked:readonly string[])=>Promise<readonly string[]>,
 ):Promise<{result:unknown;officialDomains:string[];officialLinkCoverage:boolean;primaryPageContentRequested:boolean;searches:number}|undefined>{
  const context=requireTenantContext(scope.context);requireResourceOwner(context,scope.userId);
  if(scope.projectId!==undefined||scope.repository!==undefined||scope.runAttempt||scope.authority
@@ -137,8 +139,20 @@ export async function executeWorkspacePublicSearch(
  // A completed charge that cannot be reconciled stops the answer, whichever search it was.
  for(const outcome of [first!,...others])if(outcome.status==='rejected'&&outcome.reason instanceof PostCompletionAccountingError)throw outcome.reason;
  if(first!.status==='rejected')throw first!.reason;
- const found=others.flatMap(outcome=>outcome.status==='fulfilled'?[outcome.value]:[]);
+ const found:Awaited<ReturnType<typeof dispatch>>[]=others.flatMap(outcome=>outcome.status==='fulfilled'?[outcome.value]:[]);
  const result=first!.value;
+  if(lookAgain&&!readPrimaryPage){
+    const asked=[request.query,...extras],seen={results:[...result.results]};
+    mergeSearchResults(seen,found);
+    // Every further query passes the same public-query checks, admission, egress decision and budget as the first.
+    const missing=[...new Set((await lookAgain(seen.results,asked).catch(()=>[])).flatMap(item=>{const next=workspacePublicSearchQuery(prompt,officialOnly,item);return next&&!next.originalSourceQuestion&&!asked.includes(next.query)?[next.query]:[];}))].slice(0,4);
+    await check();
+    const again=await Promise.allSettled(missing.map(query=>dispatch(query,false)));
+    for(const outcome of again){
+      if(outcome.status==='fulfilled')found.push(outcome.value);
+      else if(outcome.reason instanceof PostCompletionAccountingError)throw outcome.reason;
+    }
+  }
   const work = readPrimaryPage ? requestedPublication(prompt) : undefined;
   if (work) {
     const publication = await followOfficialPublication(work, result.results, async url => {

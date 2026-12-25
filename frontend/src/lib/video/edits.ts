@@ -1,0 +1,307 @@
+/**
+ * What an answer may ask to have made from the attached videos and recordings, read strictly, and the exact timeline
+ * it works out to. Pure functions: nothing is decoded or written here. An edit that cannot be read or does not fit its
+ * source is refused with the reason, so the answer never claims a file that was not made.
+ */
+import { parseTime } from './analysis';
+import type { Cue, Placed } from './cues';
+import type { MusicStyle } from './effects';
+import type { Corners, Style } from './pixels';
+import type { Region } from './requests';
+
+export type MadeFormat = 'mp4' | 'webm' | 'mov' | 'gif' | 'm4a' | 'wav' | 'ogg' | 'srt' | 'vtt' | 'txt' | 'csv' | 'jpg' | 'png' | 'webp';
+export const isFilm = (format: MadeFormat) => format === 'mp4' || format === 'webm' || format === 'mov';
+export const isWords = (format: MadeFormat) => format === 'srt' || format === 'vtt' || format === 'txt' || format === 'csv';
+export const isStill = (format: MadeFormat) => format === 'jpg' || format === 'png' || format === 'webp';
+/** A picture has no length of its own; a part of it lasts as long as it is shown. */
+export const isPicture = (id: string) => id.startsWith('P');
+/** Stands for a part that is only words on a colour. */
+export const CARD = 'CARD';
+export interface Card { text: string; sub?: string; background: string; color: string }
+export type Move = 'in' | 'out' | 'left' | 'right' | 'up' | 'down';
+export interface EditPart { video: string; start?: number; end?: number; speed: number; region?: Region; card?: Card; reverse?: boolean; hold?: number; move?: Move }
+export type Place = 'top' | 'middle' | 'bottom';
+export interface EditText { text: string; start?: number; end?: number; place: Place; color?: string; box?: string; size: number }
+export interface EditHide { video: string; at: number; region: Region; start?: number; end?: number; follow: boolean; style: 'blur' | 'box' }
+export interface EditFocus { video: string; at: number; region: Region }
+/** Colours and sharpness. 1 leaves brightness, contrast and saturation as they are, 0 the others. */
+export interface Look { brightness: number; contrast: number; saturation: number; warmth: number; sharpen: number; calm: number; blur: number; vignette: number; filter?: 'grey' | 'sepia' | 'negative' | 'faded'; auto: boolean }
+/** Another video or picture shown at the same time, in a place of the finished picture. */
+export interface EditWith { video: string; place: Region; start: number; behind: boolean; volume: number; fit: 'crop' | 'pad' }
+export interface EditBleep { video: string; start: number; end: number; beep: boolean }
+export interface EditOverlay { picture: string; region: Region; opacity: number; start?: number; end?: number }
+export interface EditRequest {
+  tool: 'edit'; name: string; format: MadeFormat; parts: EditPart[];
+  /** Width to height, or exact pixels. */
+  shape?: number; size?: [number, number]; fit: 'crop' | 'pad';
+  mute: boolean; fade: number; tighten: boolean;
+  captions: boolean; lines?: Cue[];
+  texts: EditText[]; hide: EditHide[];
+  music?: { video?: string; style?: MusicStyle; volume: number; duck: boolean };
+  /** The crop follows this subject. */
+  focus: EditFocus[];
+  overlays: EditOverlay[];
+  /** Half tones up or down, without changing the pace. */
+  pitch: number;
+  /** Quiet speech is brought to a normal loudness. */
+  level: boolean;
+  /** Everything but the subject is taken away; what shows instead is a colour, a picture or nothing. */
+  cutout?: { region?: Region }; background?: string;
+  outline: boolean;
+  /** A quarter, half or three-quarter turn, and mirroring. */
+  turn: 0 | 90 | 180 | 270; flip?: 'horizontal' | 'vertical';
+  look?: Look;
+  /** A colour of the picture that becomes see-through. */
+  key?: { colour: [number, number, number]; width: number };
+  transition?: { style: 'fade' | 'black' | 'slide' | 'wipe' | 'zoom'; seconds: number };
+  steady: boolean;
+  withs: EditWith[]; place?: Region;
+  /** The word being said is coloured. */
+  words: boolean; captionPlace: Place;
+  /** Moving bars for a sound recording shown as a video. */
+  wave: boolean;
+  /** Moving things are boxed, numbered and counted on the picture. */
+  mark?: { line?: [number, number, number, number]; region?: Region };
+  /** Pictures only. */
+  flatten?: 'colour' | 'ink' | 'only'; corners?: Corners; erase: Array<{ video: string; region: Region }>; panorama: boolean; mask: boolean;
+  style?: Style;
+  /** One file from each part instead of one from all. */
+  each: boolean;
+  clean: boolean; keep?: 'voice' | 'music'; effect?: 'robot' | 'echo' | 'phone'; bass: number; treble: number;
+  bleeps: EditBleep[];
+}
+
+const FORMATS: readonly MadeFormat[] = ['mp4', 'webm', 'mov', 'gif', 'm4a', 'wav', 'ogg', 'srt', 'vtt', 'txt', 'csv', 'jpg', 'png', 'webp'];
+const number = (value: unknown, low: number, high: number) => typeof value === 'number' && value >= low && value <= high ? value : undefined;
+const oneOf = <T extends string>(value: unknown, all: readonly T[]): T | undefined => all.find(one => one === value);
+const colourOf = (value: unknown) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim().toLowerCase() : undefined;
+export const channels = (hex: string): [number, number, number] => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16)) as [number, number, number];
+const list = (value: unknown): Record<string, unknown>[] => (Array.isArray(value) ? value : value === undefined ? [] : [value]).filter(item => item && typeof item === 'object') as Record<string, unknown>[];
+
+export interface Reading { region(value: unknown): Region | undefined; video(value: unknown): string | undefined }
+
+/** The edit, or the reason it cannot be read. */
+export function readEdit(item: Record<string, unknown>, read: Reading): EditRequest | string {
+  const parts: EditPart[] = [];
+  const raw = item.parts === undefined && item.video !== undefined ? [item] : list(item.parts);
+  for (const part of raw) {
+    if (typeof part.card === 'string') {
+      if (!part.card.trim()) return 'a card has no words';
+      parts.push({ video: CARD, speed: 1, start: 0, end: Math.max(0.3, Math.min(600, parseTime(part.seconds) ?? 3)), card: { text: part.card.trim().slice(0, 300), background: colourOf(part.background) ?? '#101828', color: colourOf(part.color) ?? '#ffffff', ...(typeof part.sub === 'string' && part.sub.trim() ? { sub: part.sub.trim().slice(0, 300) } : {}) } });
+      continue;
+    }
+    const video = read.video(part.video);
+    if (!video) return 'every part needs the id of an attached video, such as V1, or picture, such as P1, or a card with words';
+    const hold = part.hold === undefined ? undefined : number(part.hold, 0.1, 60);
+    if (part.hold !== undefined && (!hold || isPicture(video) || part.start === undefined)) return 'a held moment needs a video, start and hold in seconds up to 60';
+    const start = part.start === undefined ? undefined : parseTime(part.start), lasts = isPicture(video) ? parseTime(part.seconds) ?? 3 : undefined;
+    const end = lasts !== undefined ? Math.max(0.1, Math.min(600, lasts)) : part.end === undefined ? undefined : parseTime(part.end);
+    if ((part.start !== undefined && start === undefined) || (part.end !== undefined && end === undefined)) return `the times of a part of ${video} could not be read; use seconds or m:ss`;
+    if (end !== undefined && end <= (start ?? 0)) return `a part of ${video} ends before it starts`;
+    const speed = part.speed === undefined ? 1 : number(part.speed, 0.25, 8);
+    if (!speed) return 'speed must be between 0.25 and 8';
+    const region = part.region === undefined ? undefined : read.region(part.region);
+    if (part.region !== undefined && !region) return 'region must be [x, y, width, height] as fractions of the frame';
+    parts.push({ video, speed, ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }), ...(region ? { region } : {}), ...(part.reverse === true && !isPicture(video) ? { reverse: true } : {}), ...(hold ? { hold } : {}),
+      ...(oneOf(part.move, ['in', 'out', 'left', 'right', 'up', 'down'] as const) ? { move: part.move as Move } : {}) });
+  }
+  if (!parts.length) return 'it names no part of a video or picture';
+  // A name such as loop.gif says what is wanted as clearly as format does.
+  const ending = /\.(\w{3,4})$/.exec(typeof item.name === 'string' ? item.name.trim().toLowerCase() : '')?.[1], byName = FORMATS.find(one => one === (ending === 'jpeg' ? 'jpg' : ending));
+  const asked = typeof item.format === 'string' ? item.format.toLowerCase().replace(/^\./, '') : byName ?? (raw.length === 1 && isPicture(parts[0]!.video) ? 'png' : 'mp4');
+  const format = FORMATS.find(one => one === (asked === 'jpeg' ? 'jpg' : asked));
+  if (!format) return `${asked} files cannot be made here; mp4, webm, mov, gif, m4a, wav, ogg, srt, vtt, txt, csv, jpg, png and webp can`;
+  let shape: number | undefined, size: [number, number] | undefined;
+  if (item.shape !== undefined) {
+    const match = /^(\d{1,2}(?:\.\d+)?)\s*[:x/]\s*(\d{1,2}(?:\.\d+)?)$/.exec(String(item.shape));
+    shape = match ? Number(match[1]) / Number(match[2]) : undefined;
+    if (!shape || shape < 0.2 || shape > 5) return 'shape must be a ratio such as 9:16';
+  }
+  if (item.size !== undefined) {
+    const both = Array.isArray(item.size) ? item.size.map(value => number(value, 16, 3840)) : [];
+    if (both.length !== 2 || !both[0] || !both[1]) return 'size must be [width, height] in pixels, up to 3840';
+    size = [both[0], both[1]];
+  }
+  const range = (one: Record<string, unknown>) => {
+    const start = one.start === undefined ? undefined : parseTime(one.start), end = one.end === undefined ? undefined : parseTime(one.end);
+    return { ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }) };
+  };
+  const texts: EditText[] = [];
+  for (const one of list(item.text ?? item.texts)) {
+    if (typeof one.text !== 'string' || !one.text.trim()) return 'a text on the picture is empty';
+    texts.push({ text: one.text.trim().slice(0, 400), place: one.place === 'top' || one.place === 'middle' ? one.place : 'bottom', size: number(one.size, 0.4, 4) ?? 1, ...(colourOf(one.color) ? { color: colourOf(one.color)! } : {}), ...(colourOf(one.box) ? { box: colourOf(one.box)! } : {}), ...range(one) });
+  }
+  const hide: EditHide[] = [];
+  for (const one of list(item.hide)) {
+    const region = read.region(one.region), at = parseTime(one.at ?? one.start ?? 0), video = read.video(one.video) ?? (parts.length === 1 ? parts[0]!.video : undefined);
+    if (!region || at === undefined || !video) return 'something to hide needs video, at and region';
+    hide.push({ video, at, region, follow: one.follow !== false, style: one.style === 'box' ? 'box' : 'blur', ...range(one) });
+  }
+  const focus: EditFocus[] = [];
+  for (const one of list(item.focus)) {
+    const area = read.region(one.region), at = parseTime(one.at ?? 0), video = read.video(one.video) ?? (parts.length === 1 ? parts[0]!.video : undefined);
+    if (!area || at === undefined || !video) return 'focus needs video, at and the region of the subject';
+    focus.push({ video, at, region: area });
+  }
+  const overlays: EditOverlay[] = [];
+  for (const one of list(item.overlay ?? item.overlays)) {
+    const picture = read.video(one.picture), area = read.region(one.region ?? [0.8, 0.04, 0.16, 0.16]);
+    if (!picture || !isPicture(picture) || !area) return 'an overlay needs the id of an attached picture, such as P1, and region';
+    overlays.push({ picture, region: area, opacity: number(one.opacity, 0.05, 1) ?? 1, ...range(one) });
+  }
+  const cut = item.cutout === true ? {} : item.cutout && typeof item.cutout === 'object' ? { ...(read.region((item.cutout as Record<string, unknown>).region) ? { region: read.region((item.cutout as Record<string, unknown>).region)! } : {}) } : undefined;
+  if (cut && !isStill(format)) return 'a background is taken away from pictures only, not from moving video';
+  if (cut && !isPicture(parts[0]!.video) && parts[0]!.start === undefined) return 'to cut a subject out of a video, give the moment as start';
+  const behind = typeof item.background === 'string' ? item.background.trim() : undefined;
+  if (behind && behind !== 'transparent' && behind !== 'blur' && !/^#[0-9a-f]{6}$/i.test(behind) && !(read.video(behind) && isPicture(read.video(behind)!))) return 'background must be transparent, blur, a colour such as #ffffff, or a picture such as P2';
+  let lines: Cue[] | undefined;
+  if (item.lines !== undefined) {
+    lines = [];
+    for (const one of list(item.lines)) {
+      const start = parseTime(one.start), end = parseTime(one.end);
+      if (start === undefined || end === undefined || end <= start || typeof one.text !== 'string') return 'every caption line needs start, end and text';
+      lines.push({ start, end, text: one.text.trim().slice(0, 400) });
+    }
+    if (!lines.length) return 'the caption lines are empty';
+    if (new Set(parts.map(part => part.video)).size > 1) return 'your own caption lines need parts of a single video';
+  }
+  const track = item.music && typeof item.music === 'object' ? item.music as Record<string, unknown> : undefined, song = track && read.video(track.video), tune = track && oneOf(track.style, ['calm', 'bright', 'tense', 'beat'] as const);
+  if (item.music !== undefined && !song && !tune) return 'music needs the id of an attached recording, or style calm, bright, tense or beat';
+  const looks = item.look && typeof item.look === 'object' ? item.look as Record<string, unknown> : undefined;
+  const look: Look | undefined = looks && { brightness: number(looks.brightness, 0.2, 3) ?? 1, contrast: number(looks.contrast, 0.2, 3) ?? 1, saturation: number(looks.saturation, 0, 3) ?? 1, warmth: number(looks.warmth, -1, 1) ?? 0, sharpen: number(looks.sharpen, 0, 1) ?? 0, calm: number(looks.denoise ?? looks.calm, 0, 1) ?? 0, blur: number(looks.blur, 0, 1) ?? 0, vignette: number(looks.vignette, 0, 1) ?? 0, auto: looks.auto === true, ...(oneOf(looks.filter, ['grey', 'sepia', 'negative', 'faded'] as const) ? { filter: looks.filter as Look['filter'] } : {}) };
+  const keyed = item.key && typeof item.key === 'object' ? item.key as Record<string, unknown> : undefined, keyColour = keyed && colourOf(keyed.color ?? keyed.colour);
+  if (item.key !== undefined && !keyColour) return 'key needs the colour to take out, such as {"color":"#00b140"}';
+  const changes = item.transition === undefined ? undefined : typeof item.transition === 'string' ? { style: item.transition } : item.transition as Record<string, unknown>, change = changes && oneOf(changes.style, ['fade', 'black', 'slide', 'wipe', 'zoom'] as const);
+  if (changes && !change) return 'transition must be fade, black, slide, wipe or zoom';
+  const withs: EditWith[] = [];
+  for (const one of list(item.with)) {
+    const video = read.video(one.video), place = read.region(one.place);
+    if (!video || !place) return 'with needs the id of a video or picture and its place [x, y, width, height] in the finished picture';
+    withs.push({ video, place, start: parseTime(one.start) ?? 0, behind: one.behind === true, volume: number(one.volume, 0, 2) ?? 0, fit: one.fit === 'pad' ? 'pad' : 'crop' });
+  }
+  if (withs.length > 8) return 'at most 8 other videos or pictures are shown at the same time';
+  const place = item.place === undefined ? undefined : read.region(item.place);
+  if (item.place !== undefined && !place) return 'place must be [x, y, width, height] as fractions of the finished picture';
+  const turn = item.turn === undefined ? 0 : ([90, 180, 270] as const).find(one => one === (Number(item.turn) + 360) % 360);
+  if (turn === undefined) return 'turn must be 90, 180 or 270 degrees clockwise';
+  const four = Array.isArray(item.corners) && item.corners.length === 4 && item.corners.every(one => Array.isArray(one) && one.length === 2 && one.every(value => number(value, 0, 1) !== undefined)) ? item.corners as Corners : undefined;
+  const flat = item.flatten === true ? 'colour' as const : oneOf(item.flatten, ['colour', 'ink', 'only'] as const), erase: EditRequest['erase'] = [];
+  if ((item.corners !== undefined && !four) || (item.flatten && !flat)) return 'flatten must be true, "ink" or "only", with corners as four [x, y] points clockwise from the top left';
+  for (const one of list(item.erase)) {
+    const region = read.region(one.region), video = read.video(one.video ?? one.picture) ?? parts.find(part => part.video !== CARD)?.video;
+    if (!region || !video) return 'something to take out needs its region';
+    erase.push({ video, region });
+  }
+  const still = (id: string | undefined) => Boolean(id && isPicture(id));
+  if ((flat || item.panorama === true || erase.length) && !isStill(format) && !(erase.length ? erase.map(one => one.video) : parts.map(part => part.video)).every(still)) return 'flattening, joining and taking things out are done on pictures; in a moving video, hide covers and follows instead';
+  if (item.panorama === true && (parts.length < 2 || !parts.every(part => still(part.video)) || !isStill(format))) return 'a panorama needs two or more overlapping pictures, in order, as a jpg or png';
+  const bleeps: EditBleep[] = [];
+  for (const one of list(item.bleep)) {
+    const start = parseTime(one.start), end = parseTime(one.end), video = read.video(one.video) ?? parts.find(part => part.video !== CARD)?.video;
+    if (start === undefined || end === undefined || end <= start || !video) return 'a bleep needs start and end in source times';
+    bleeps.push({ video, start, end, beep: one.style !== 'silent' });
+  }
+  const marked = item.mark && typeof item.mark === 'object' ? item.mark as Record<string, unknown> : item.mark === true ? {} : undefined, line_ = marked && Array.isArray(marked.line) && marked.line.length === 4 && marked.line.every(value => number(value, 0, 1) !== undefined) ? marked.line as [number, number, number, number] : undefined, zone = marked && read.region(marked.region);
+  const name = typeof item.name === 'string' ? item.name.normalize('NFKC').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[^\p{L}\p{M}\p{N} _-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+  return {
+    tool: 'edit', name: `${name || (isStill(format) ? 'picture' : 'video')}.${format}`, format, parts, fit: item.fit === 'pad' ? 'pad' : 'crop',
+    ...(shape ? { shape } : {}), ...(size ? { size } : {}), mute: item.mute === true, fade: number(item.fade, 0, 5) ?? 0,
+    tighten: item.tighten === true, captions: item.captions === true || item.captions === 'words' || Boolean(lines) || isWords(format), words: item.captions === 'words', captionPlace: item.captionPlace === 'top' || item.captionPlace === 'middle' ? item.captionPlace : 'bottom', ...(lines ? { lines } : {}),
+    texts, hide, ...(song || tune ? { music: { ...(song ? { video: song } : { style: tune! }), volume: number(track!.volume, 0, 2) ?? (song ? 0.2 : 0.35), duck: track!.duck !== false } } : {}),
+    focus, overlays, pitch: number(item.pitch, -12, 12) ?? 0, level: item.level === true, outline: item.outline === true,
+    turn, ...(oneOf(item.flip, ['horizontal', 'vertical'] as const) ? { flip: item.flip as 'horizontal' | 'vertical' } : {}), ...(look ? { look } : {}), ...(keyColour ? { key: { colour: channels(keyColour), width: number(keyed!.width, 0.1, 1.5) ?? 0.5 } } : {}),
+    ...(change ? { transition: { style: change, seconds: number(changes!.seconds, 0.1, 3) ?? 0.6 } } : {}), steady: item.steady === true, withs, ...(place ? { place } : {}), wave: item.wave === true, ...(marked ? { mark: { ...(line_ ? { line: line_ } : {}), ...(zone ? { region: zone } : {}) } } : {}),
+    ...(flat || four ? { flatten: flat ?? 'colour' } : {}), ...(four ? { corners: four } : {}), erase, panorama: item.panorama === true, mask: item.cutout !== undefined && typeof item.cutout === 'object' && (item.cutout as Record<string, unknown>).mask === true, ...(oneOf(item.style, ['sketch', 'cartoon', 'painting', 'edges', 'normal'] as const) ? { style: item.style as Style } : {}),
+    each: item.each === true, clean: item.clean === true, ...(oneOf(item.keep, ['voice', 'music'] as const) ? { keep: item.keep as 'voice' | 'music' } : {}), ...(oneOf(item.effect, ['robot', 'echo', 'phone'] as const) ? { effect: item.effect as 'robot' | 'echo' | 'phone' } : {}), bass: number(item.bass, -12, 12) ?? 0, treble: number(item.treble, -12, 12) ?? 0, bleeps,
+    ...(cut ? { cutout: cut } : {}), ...(behind ? { background: behind.startsWith('#') ? behind.toLowerCase() : behind === 'transparent' || behind === 'blur' ? behind : read.video(behind)! } : {}),
+  };
+}
+
+export interface SourceFacts { duration: number; width: number; height: number; fps: number; hasSound: boolean }
+/** Stretches of a recording with nothing to hear. */
+export interface Span { start: number; end: number }
+export interface PlannedPart extends Placed { region: Region; frames: number; first: boolean; card?: Card; reverse?: boolean; hold?: number; move?: Move }
+export interface EditPlan { parts: PlannedPart[]; width: number; height: number; fps: number; frames: number; duration: number; removed: number }
+
+/** The parts of a range that remain once its quiet stretches are taken out. */
+function without(start: number, end: number, quiet: readonly Span[]): Span[] {
+  const kept: Span[] = [];
+  let from = start;
+  for (const span of quiet) {
+    if (span.end <= from || span.start >= end) continue;
+    if (span.start - from > 0.05) kept.push({ start: from, end: span.start });
+    from = Math.max(from, span.end);
+  }
+  if (end - from > 0.05) kept.push({ start: from, end });
+  return kept;
+}
+
+const COMMON_RATES = [24, 25, 30, 50, 60];
+function rateOf(sources: readonly SourceFacts[]): number {
+  const fastest = Math.max(0, ...sources.map(source => source.fps));
+  // Screen recordings write a picture only when something moves, so their average says little.
+  if (!Number.isFinite(fastest) || fastest < 20) return 30;
+  return COMMON_RATES.find(rate => Math.abs(rate - fastest) / rate < 0.03) ?? Math.min(60, Math.round(fastest));
+}
+const even = (value: number) => Math.max(2, 2 * Math.round(value / 2));
+
+/**
+ * Exact timeline of an edit. Each boundary is rounded once, from the running total, to a whole picture, so many short
+ * parts add up to the right length and sound and picture stay together.
+ */
+export function planEdit(edit: EditRequest, factsOf: (video: string) => SourceFacts | undefined, quietOf: (video: string) => readonly Span[] = () => []): EditPlan {
+  const sources: SourceFacts[] = [], cut: Array<Omit<PlannedPart, 'at' | 'frames'>> = [];
+  let removed = 0;
+  for (const part of edit.parts) {
+    const more = { ...(part.card ? { card: part.card } : {}), ...(part.reverse ? { reverse: true } : {}), ...(part.hold ? { hold: part.hold } : {}), ...(part.move ? { move: part.move } : {}) };
+    if (part.card) { cut.push({ start: 0, end: part.end!, video: CARD, speed: 1, region: [0, 0, 1, 1], first: true, ...more }); continue; }
+    const facts = factsOf(part.video);
+    if (!facts) throw new Error(`${part.video} is not available in this conversation.`);
+    const start = part.start ?? 0, end = Math.min(part.end ?? facts.duration, facts.duration);
+    if (start >= facts.duration - 0.02) throw new Error(`${part.video} is only ${facts.duration.toFixed(1)} seconds long, so nothing starts at ${start.toFixed(1)} seconds.`);
+    if (part.hold) { sources.push(facts); cut.push({ start, end: start + part.hold, video: part.video, speed: 1, region: part.region ?? [0, 0, 1, 1], first: true, ...more }); continue; }
+    const kept = edit.tighten ? without(start, end, quietOf(part.video)) : [{ start, end }];
+    removed += end - start - kept.reduce((sum, span) => sum + span.end - span.start, 0);
+    sources.push(facts);
+    kept.forEach((span, i) => cut.push({ ...span, video: part.video, speed: part.speed, region: part.region ?? [0, 0, 1, 1], first: !i, ...more }));
+  }
+  if (!cut.length) throw new Error('Nothing is left after the quiet parts are taken out.');
+  const fps = edit.format === 'gif' ? 12 : rateOf(sources), parts: PlannedPart[] = [];
+  let exact = 0, frame = 0;
+  for (const span of cut) {
+    exact += (span.end - span.start) / span.speed;
+    const next = Math.max(frame + 1, Math.round(exact * fps));
+    parts.push({ ...span, at: frame / fps, frames: next - frame });
+    frame = next;
+  }
+  // The first part that has a picture decides the size; sound recordings have none.
+  const seen = edit.parts.filter(part => !part.card).map(part => ({ part, facts: factsOf(part.video)! })).find(item => item.facts.width > 0);
+  let width = 0, height = 0;
+  const drawn = !seen && (edit.wave || edit.parts.some(part => part.card) || edit.withs.length > 0);
+  if (seen || drawn) {
+    if (seen) {
+      const [, , w, h] = seen.part.region ?? [0, 0, 1, 1];
+      width = seen.facts.width * w; height = seen.facts.height * h;
+      if (edit.turn % 180) [width, height] = [height, width];
+    } else [width, height] = !edit.shape ? [1920, 1080] : edit.shape >= 1 ? [1080 * edit.shape, 1080] : [1080, 1080 / edit.shape];
+    if (edit.size) [width, height] = edit.size;
+    else if (edit.shape) {
+      // Cropping keeps the largest area of the shape; padding keeps the whole picture. Neither invents pixels.
+      const wider = width / height > edit.shape;
+      if (wider === (edit.fit === 'crop')) width = height * edit.shape; else height = width / edit.shape;
+    }
+    const longest = edit.format === 'gif' ? 480 : 3840, scale = Math.min(1, longest / Math.max(width, height));
+    width = even(width * scale); height = even(height * scale);
+  }
+  return { parts, width, height, fps, frames: frame, duration: frame / fps, removed };
+}
+
+/** Where a region of the source lands in the finished picture, in pixels. */
+export function landed(region: Region, part: Region, source: { width: number; height: number }, plan: { width: number; height: number }, fit: 'crop' | 'pad'): { x: number; y: number; width: number; height: number } {
+  const w = part[2] * source.width, h = part[3] * source.height;
+  const scale = fit === 'crop' ? Math.max(plan.width / w, plan.height / h) : Math.min(plan.width / w, plan.height / h);
+  return {
+    x: (region[0] - part[0]) * source.width * scale + (plan.width - w * scale) / 2, y: (region[1] - part[1]) * source.height * scale + (plan.height - h * scale) / 2,
+    width: region[2] * source.width * scale, height: region[3] * source.height * scale,
+  };
+}

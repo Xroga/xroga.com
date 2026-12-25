@@ -1,6 +1,7 @@
 import { beginChatRun, cancelChatRun, chatRunIds, chatRunIsActive, replyFromBody, storeReplyIfClientGone as storeReply, type ChatReply } from './chatReplyPersistence.js';
 import { getSupabaseAdmin as getChatReplyDb } from '../config/supabase.js';
 import { readerInstruction, readerPlaceRule } from '../ai/readerContext.js';
+import { makeFilesPlanning } from '../ai/videoInspectionSkill.js';
 import { customApiPlannerNote } from '../services/integrations/customApi.js';
 import { ownMcpPlannerNote } from '../services/integrations/ownMcpTools.js';
 import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
@@ -40,6 +41,9 @@ import {
 } from '../ai/providerBudget.js';
 
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
+import { currentStopSignal, endOfInterest } from '../ai/stopSignal.js';
+import { turnId } from '../ai/turnRelay.js';
+import { createTurnTrace, finishedTrace } from '../ai/turnTrace.js';
 import {
   enforceScheduledTask,
   planExplicitProjectBuild,
@@ -560,7 +564,7 @@ router.post(
         );
       }
 
-      const planStarted = Date.now();
+      const trace = createTurnTrace(turnId(req.get('x-xroga-turn')));
       // A client that has stopped waiting (it asks again after a stall) must not leave this call running and paid for.
       const gone = new AbortController();
       const onGone = () => { if (!res.writableEnded) gone.abort(); };
@@ -572,8 +576,9 @@ router.post(
         loadMemoryBlock(tenant, 'chat', message),
         Promise.all([customApiPlannerNote(tenant), ownMcpPlannerNote(tenant)].map((note) => note.catch(() => ''))).then((notes) => notes.filter(Boolean).join('\n')),
       ]);
+      trace.mark('handler');
       const plan =
-        await planSemanticRequest(
+        await trace.run(() => planSemanticRequest(
           {
             userId,
             signal: gone.signal,
@@ -586,6 +591,7 @@ router.post(
             placeRule: readerPlaceRule(req.body?.reader),
             // true and false are both statements by the app; anything else means it did not say.
             computerConnected: typeof req.body?.computerConnected === 'boolean' ? req.body.computerConnected : undefined,
+            makesFiles: makeFilesPlanning(req.body?.reader, Array.isArray(req.body?.attachments) ? req.body.attachments : undefined),
 
             history:
               boundedSemanticHistory(
@@ -638,10 +644,10 @@ router.post(
                     .projectState
                 : undefined,
           },
-        );
+        ));
 
       // Numbers only: how long a reader waits before the answer can be shown.
-      console.info('[plan-timing]', JSON.stringify({ ms: Date.now() - planStarted }));
+      console.info('[plan-timing]', JSON.stringify(finishedTrace(trace)));
 
       return res.json(
         enforceScheduledTask(plan),
@@ -1636,16 +1642,11 @@ router.post(
       // A request without those ids keeps the old rule: it stops when the client goes away.
       const run = chatRunIds(req.body);
       detached = run ? beginChatRun(userId, run.assistantMessageId) : null;
-      const automaticSearch = new AbortController();
-      const onClientClose = () => automaticSearch.abort();
-      if (!detached) {
-        if (res.destroyed) onClientClose();
-        else res.once('close', onClientClose);
-      }
-      const searchSignal = detached ? detached.signal : automaticSearch.signal;
+      const interest = endOfInterest(res), stop = currentStopSignal();
+      const searchSignal = !detached ? interest.signal : stop ? AbortSignal.any([detached.signal, stop]) : detached.signal;
       const cancelled = () => Boolean(detached?.signal.aborted);
       const storeAfterDisconnect = (reply: ChatReply) => storeReplyIfClientGone(req, res, reply, cancelled());
-      let readFiles: Array<{ name: string; text: string }> = [];
+      let readFiles: Array<{ name: string; text: string; url?: string }> = [];
       const result =
         await runChatPipeline(
           {
@@ -1663,7 +1664,7 @@ router.post(
 
             reader: req.body?.reader,
 
-            savedNotes: await loadMemoryBlock(requireTenantContext(req.tenantContext), 'chat', promptForChat),
+            savedNotes: loadMemoryBlock(requireTenantContext(req.tenantContext), 'chat', promptForChat),
 
             mayHandOn: req.body?.mayHandOn === true,
 
@@ -1681,7 +1682,7 @@ router.post(
               signal: searchSignal,
             },
           },
-        ).finally(() => { res.off('close', onClientClose); detached?.finish(); });
+        ).finally(() => { interest.done(); detached?.finish(); });
 
       if (detached?.signal.aborted) return res.status(499).json({ error: 'Stopped', code: 'CANCELLED' });
 

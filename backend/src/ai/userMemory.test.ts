@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { memoryBlock, memoryItemSchema, refuseSecret, selectNotes, type MemoryItem } from './userMemory.js';
+import { memoryBlock, memoryItemSchema, refuseSecret, sameNote, selectNotes, type MemoryItem } from './userMemory.js';
 
 const note = (text: string, over: Partial<MemoryItem> = {}): MemoryItem => ({ id: text, text, kind: 'preference', importance: 2, scope: 'all', updated_at: '2026-12-01T00:00:00Z', ...over });
 
@@ -32,4 +32,11 @@ test('an item is validated and defaults are filled in', () => {
   assert.deepEqual(memoryItemSchema.parse({ text: ' hello ' }), { text: 'hello', kind: 'preference', importance: 2, scope: 'all' });
   assert.throws(() => memoryItemSchema.parse({ text: '' }));
   assert.throws(() => memoryItemSchema.parse({ text: 'x', user_id: 'someone-else' }));
+});
+
+test('a note that reads the same is not kept twice, one that says something else is', () => {
+  const kept = [note('Don’t use em dashes – ever.'), note('Port 3000')];
+  assert.equal(sameNote(kept, "don't use em dashes - ever")?.id, kept[0]!.id);
+  assert.equal(sameNote(kept, 'Port 3001'), undefined);
+  assert.equal(sameNote(kept, 'Use em dashes - ever'), undefined);
 });

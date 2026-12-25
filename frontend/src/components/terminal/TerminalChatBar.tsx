@@ -1,13 +1,15 @@
 'use client';
 
 import { builds } from '@/lib/browserBuilder/runner';
-import { isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
+import { isAudioFile, isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
 import { pastedTextFile } from '@/lib/pastedText';
-import { followUpVideoAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
+import { canRecordScreen, recordScreen, type Recording } from '@/lib/video/recordScreen';
+import { followUpVideoAttachments, newMediaAttachments, pictureAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
 import ComputerCard from './ComputerCard';
 import ModeMenu, { ComputerButton } from './ModeMenu';
 import { computer } from '@/lib/computer/store';
 import { VideoShelf } from './VideoShelf';
+import { paperAttachments } from '@/lib/papers/chat';
 import { isLocalChromeRequest, useWorkspaceBrowserOperator, WorkspaceBrowserProgress } from '@/components/browser/WorkspaceBrowserOperator';
 
 import { useSyncExternalStore, useEffect, useRef, useState, useCallback } from 'react';
@@ -323,16 +325,22 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     let attachments: ChatAttachment[] | undefined;
     const uploadable = files.filter(isChatAttachment);
     // Videos added now, or the earlier videos this follow-up is about.
-    const earlierVideos = [...new Set(messages.flatMap(message => message.attachedFiles?.flatMap(file => file.videoId ? [file.videoId] : []) ?? []))];
+    const earlierFiles = messages.flatMap(message => [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])]);
+    const earlierVideos = [...new Set(earlierFiles.flatMap(file => file.videoId ? [file.videoId] : []))];
+    const earlierPictures = [...new Set(earlierFiles.flatMap(file => file.pictureId ? [file.pictureId] : []))];
+    const earlierPapers = [...new Set(earlierFiles.flatMap(file => file.paperId ? [file.paperId] : []))];
     const newVideos = videoIds.flatMap(id => videoSession.find(id) ?? []);
-    if (uploadable.length > 0 || newVideos.length > 0 || earlierVideos.length > 0) {
+    if (uploadable.length > 0 || newVideos.length > 0 || earlierVideos.length > 0 || earlierPictures.length > 0 || earlierPapers.length > 0) {
       setUploading(true);
       try {
-        const own = uploadable.length ? await readyToSend(uploadable) : [];
+        const own = uploadable.length ? await readyToSend(uploadable, text) : [];
         const video = newVideos.length
-          ? await videoAttachments(newVideos, own.length, text)
+          ? await videoAttachments(newVideos, own.length + (uploadable.some(file => file.type.startsWith('image/')) ? 1 : 0), text)
           : await followUpVideoAttachments(earlierVideos, text);
-        const all = [...video, ...own].slice(0, MAX_CHAT_ATTACHMENTS);
+        const pictures = own.length >= MAX_CHAT_ATTACHMENTS ? [] : await pictureAttachments(uploadable, own, earlierPictures, text, video.length > 0);
+        // PDFs to work on: pictures beside them are pages, stamps and signatures, and not something to edit.
+        const papers = await paperAttachments(uploadable, own, earlierPapers, earlierPictures, text);
+        const all = [...video, ...papers, ...(papers.length ? [] : pictures), ...own].slice(0, MAX_CHAT_ATTACHMENTS);
         if (all.reduce((size, attachment) => size + attachment.url.length, 0) > 21_000_000) {
           throw new Error('These files are too large to send together. Send fewer or smaller files.');
         }
@@ -347,12 +355,14 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
       }
       setUploading(false);
     }
+    // A video, picture or sound asked for out of nothing is made from words, colours and composed music. A guest is simply answered: an index counts as an upload, which needs an account.
+    if (!isGuest && !attachments?.length) { const list = newMediaAttachments(text); if (list.length) attachments = list; }
 
     const hasAttach = Boolean(attachments?.length);
     const promptText =
       text ||
       (hasAttach
-        ? newVideos.length ? 'Study the attached video and describe what happens, with times.'
+        ? newVideos.length ? newVideos.every(entry => isAudioFile(entry.file)) ? 'Summarise what is said in the attached recording, with times.' : 'Study the attached video and describe what happens, with times.'
           : (await import('@/lib/parseImageContent')).defaultAttachmentPrompt('', uploadable)
         : undefined);
 
@@ -411,16 +421,16 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   }
 
   /** Baseline prompt before the current mic session — speech replaces after baseline. */
-  const addFiles = useCallback((list: FileList | null) => {
+  const addFiles = useCallback((list: FileList | readonly File[] | null) => {
     if (!list?.length) return;
     if (isGuest) {
       requestAuthGate('upload');
       return;
     }
     const incoming = Array.from(list).filter(isChatAttachment);
-    const videos = [...list].filter(isVideoFile);
+    const videos = [...list].filter(file => isVideoFile(file) || isAudioFile(file));
     if (!incoming.length && !videos.length) {
-      toast.error('Supported: images, videos, PDF, TXT, MD, CSV, JSON, DOCX');
+      toast.error('Supported: images, videos, sound recordings, PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), CSV, JSON, text, source code and ZIP');
       return;
     }
     triggerComposerSignal(1800);
@@ -433,6 +443,24 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
         .catch(() => toast.error('These videos could not be opened.'));
     }
   }, [videoIds.length, isGuest, requestAuthGate, triggerComposerSignal]);
+
+  const [recording, setRecording] = useState<Recording>();
+  const [canRecord, setCanRecord] = useState(false);
+  useEffect(() => { setCanRecord(canRecordScreen()); }, []);
+  useEffect(() => () => { void recording?.stop().catch(() => {}); }, [recording]);
+  const addFilesRef = useRef(addFiles);
+  addFilesRef.current = addFiles;
+  const startRecording = useCallback(async () => {
+    if (isGuest) { requestAuthGate('upload'); return; }
+    try {
+      const started = await recordScreen(true);
+      setRecording(started);
+      void started.ended.then(file => { setRecording(undefined); if (file) addFilesRef.current([file]); else toast.error('The screen recording could not be saved.'); });
+    } catch (error) {
+      // Closing the browser's own choice of screen is not a fault.
+      if (!(error instanceof DOMException && error.name === 'NotAllowedError')) toast.error(error instanceof Error ? error.message : 'The screen could not be recorded.');
+    }
+  }, [isGuest, requestAuthGate]);
 
   const requestFilePicker = useCallback(() => {
     if (isGuest) {
@@ -680,6 +708,10 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
           />
           )}
 
+          {recording ? <div role="status" className="flex items-center gap-2 px-3 pt-2 text-xs">
+            <span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" /> Recording your screen
+            <button type="button" className="rounded-md border px-2 py-1 font-medium" onClick={() => void recording.stop().catch(() => {})}>Stop and attach</button>
+          </div> : null}
           <form ref={formRef} onSubmit={handleSubmit} className="px-2 sm:px-2.5 py-0.5 sm:py-1 xv-chatbar-input-form">
             <ChatBarInputRow
               arrowSend={!incognito}
@@ -694,6 +726,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
                       className="shrink-0"
                       disabled={loading}
                       onAddFiles={requestFilePicker}
+                      onRecordScreen={canRecord && !recording ? () => void startRecording() : undefined}
                     /* Same dialog the removed pill opened, same event dispatched — the
                        trigger moved into the menu, the behaviour did not change. */
                     onOpenIntegrations={() => {
@@ -825,7 +858,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
             <input
               ref={fileRef}
               type="file"
-              accept="image/*,video/*,.mp4,.mov,.webm,.pdf,.txt,.md,.csv,.json,.docx,.xlsx,.pptx,.odt,.ods,.odp,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.oasis.opendocument.text,application/vnd.oasis.opendocument.spreadsheet,application/vnd.oasis.opendocument.presentation"
+              accept="image/*,video/*,audio/*,.mp4,.mov,.webm,.pdf,.txt,.md,.csv,.tsv,.json,.jsonl,.docx,.xlsx,.pptx,.odt,.odp,.ods,.epub,.rtf,.zip,.glb,.gltf,.stl,.obj,.ply,.3mf,.fbx,.blend,.usdz,.step,.stp,.dae,.log,.ts,.tsx,.js,.jsx,.mjs,.cjs,.vue,.svelte,.html,.css,.scss,.py,.ipynb,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.cc,.cpp,.h,.hpp,.cs,.dart,.lua,.r,.scala,.sql,.sh,.ps1,.yaml,.yml,.toml,.ini,.xml,.graphql,.proto,.tf,.sol,application/zip,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               multiple
               className="hidden"
               onChange={(e) => addFiles(e.target.files)}
