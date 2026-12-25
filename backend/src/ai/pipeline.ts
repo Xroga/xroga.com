@@ -27,7 +27,7 @@ import { publicCompletionState } from './completionDiagnostics.js';
 import { NATIVE_UI_FORMAT } from './nativeOpenUi.js';
 import { makeFilesRule, mediaSkillFor } from './videoInspectionSkill.js';
 import { serviceNotes } from './serviceCatalog.js';
-import { askedSkillNotes } from './skillLibrary.js';
+import { askedSkillNotes, savedSkill } from './skillLibrary.js';
 import { asksForPapers, keptPaperRule, paperSkillFor, referenceRule } from './paperSkill.js';
 import { nativeDocumentDelivery, nativeDocumentPrompt, nativeDocumentRequiresAttachment, nativeDocumentRequiresPriorAnswer, plannedNativeDocument, requestedNativeDocumentFormat, type NativeDocumentFormat } from './nativeDocumentDownload.js';
 import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
@@ -1334,8 +1334,8 @@ async function answerChat(
   const mayReadPages = native && !directPublicLookup && !opts.approvedResearch && !opts.projectEvidence && !searchWithFiles
     && Boolean(opts.workspaceSearch?.prompt) && process.env.XROGA_PAGE_READING !== '0' && process.env.NODE_ENV !== 'test';
   const pageRead = sharedPageRead(opts.workspaceSearch?.signal);
-  // A published skill the person names is read beside the pages; without one nothing is fetched.
-  const skillReady = native && !directPublicLookup && process.env.NODE_ENV !== 'test' ? askedSkillNotes(opts.workspaceSearch?.prompt ?? '') : Promise.resolve('');
+  // A published skill the person names, or keeps in Memory for such work, is read beside the pages; without one nothing is fetched.
+  const skillReady = native && !directPublicLookup && process.env.NODE_ENV !== 'test' ? Promise.resolve(opts.savedNotes).then((notes) => askedSkillNotes(savedSkill(opts.workspaceSearch?.prompt ?? '', notes ?? ''))).catch(() => '') : Promise.resolve('');
   const pageNotesReady = mayReadPages
     ? readPageNotes(opts.workspaceSearch!.prompt!, publicWebRetrieved ? sources.map(source => source.url) : [], pageRead, opts.workspaceSearch?.signal,
       [opts.goalContract?.publicWebQuery, ...(opts.goalContract?.publicWebQueries ?? [])].filter((query): query is string => Boolean(query))).catch(() => '')

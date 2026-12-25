@@ -86,8 +86,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 66);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 66);
+  assert.equal(COMPUTER_SKILLS.length, 69);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 69);
 });
 
 test('the right playbooks are chosen from plain requests, and plain tasks get none', () => {
@@ -331,4 +331,11 @@ test('a request to make a Windows USB brings the USB playbook first', () => {
     'meri usb ke andar windows download kar do, bootable ho',
     'my second laptop windows is broken, make a flash drive to reinstall it',
   ]) assert.equal(pickComputerSkills(request)[0]?.id, 'windows-usb', request);
+});
+
+test('heavy work on the computer finds its method by the words of the task', () => {
+  const first = (request: string) => pickComputerSkills(request).map(skill => skill.id);
+  assert.ok(first('generate a realistic video of zoo animals with my graphics card').includes('local-image-video'));
+  assert.ok(first('make 2000 scanned invoices searchable and extract the tables').includes('many-documents'));
+  assert.ok(first('replace this pattern in every place of my codebase').includes('code-rewrite'));
 });

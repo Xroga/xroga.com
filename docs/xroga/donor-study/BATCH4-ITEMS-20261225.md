@@ -7,7 +7,8 @@ The items come from each repository's own lists of features, folders and skills.
 | # | Item | Outcome |
 |---|---|---|
 | 61 ast-grep | Search by shape; rewrite; inside, has, not, where; indentation and commas after a rewrite | B `structuralRewrite.ts` |
-| | Lint rules with a severity; editor plug-in; command line | N: made for a developer's own editor. The Builder's own checks do this work |
+| | Lint rules with a severity, a message, a fix, places and exceptions | B `projectRules.ts`: rule files in ast-grep's form are read from the project; what a build writes is held to them, an error is repaired, a warning is told. `kind`, `regex`, `constraints`, `utils` and `transform` are named as not checked |
+| | Editor plug-in; command line | N: a developer's own editor. The computer agent runs the command line by the method `code-rewrite` |
 | | 20+ languages by tree-sitter | N in part: each needs its parser. Languages Xroga has a reader for are covered, others are refused by name |
 | | Ready skills | None in the repository |
 | 62 Serena | Rename, find uses, edit by function, read by function, safe delete | B `acrossRepository.ts`, `symbolParts.ts`, `removedNames.ts` |
@@ -79,7 +80,7 @@ The items come from each repository's own lists of features, folders and skills.
 | | 90+ providers | B through 71 where the service is there |
 | | 13 skills | N: 11 about its own code; SQL reporting is met by `charts-and-reports` |
 | 78 ComfyUI | Only what changed is made again, choice between branches, saved recipe in the picture, loops, tiles | B `media` |
-| | About 170 node files for picture, video, sound and 3D models | N here: need a graphics card with 6–24 GB. O: Batch 5 and 6 make and edit without them; the computer agent can drive it, see the handover |
+| | About 170 node files for picture, video, sound and 3D models | N here: need a graphics card with 6–24 GB. O: Batch 5 and 6 make and edit without them; the computer agent drives it by the method `local-image-video` |
 | | GPL | No code was copied |
 | 79 Cog | One ending per job, webhooks, cancel, input checks, result files | B `media`: `createJobs` |
 | | Packing a model in a container | N: Xroga runs no model containers |
@@ -93,7 +94,8 @@ The items come from each repository's own lists of features, folders and skills.
 Chat and Builder can now work by a published skill. `backend/src/data/skills.json` lists 915 from 16 public repositories by name, purpose, place
 and licence (no text copied). The Builder searches it ("open: skill …"); in chat a person names one, or gives a GitHub address with the word
 "skill". It is read live, guides the method, and cannot change what needs a yes, spending, or whose data is used.
-Not done: installing scripts that come with a skill, and saving a favourite skill to an account.
+A favourite skill is a saved note in Memory ("use the skill … for landing pages") and comes along when the request is about what the note names.
+Not done: installing scripts that come with a skill.
 
 ## Fifty requests nobody listed
 
@@ -125,4 +127,5 @@ simulation; no real phone was used. Service lookup: 137 ms once, then about 3 ms
 
 ## Not built yet
 
-Methods for the computer agent to drive ComfyUI, MinerU and ast-grep (proposed in the handover, not in the code), and a project's own code rules with a severity (61).
+Nothing from the lists above. The computer agent's methods `local-image-video` (ComfyUI), `many-documents` (MinerU, GROBID, OCRmyPDF) and
+`code-rewrite` (ast-grep) are written from the projects' documentation read on 2026-12-26. None of these programs was installed or run here.
