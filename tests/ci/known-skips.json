@@ -411,6 +411,86 @@
       "reason": "The test plants a POSIX shell script and runs it with sh and chmod; Windows has neither. It runs on the Linux CI host and was verified on the sandbox worker.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
       "review_date": "2027-01-16"
+    },
+    {
+      "id": "be36b1401364d7a327ba99e192a019d1fdbc2ba2803dd048d34f4014fc8298ba",
+      "path": "frontend/src/lib/computer/autostart.test.ts",
+      "title": "Windows helper: writing where programs start by themselves needs Allow",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/autostart.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "6d1be1e9cf576aa9231f4ff549e32cb667cfdffbf44d6b0646679a42f11fd47c",
+      "path": "frontend/src/lib/computer/drivers.test.ts",
+      "title": "older catalog drivers and install results are named",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/drivers.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "dc060b00004db957fbfb239e9eb0028580c670f3652f7ebed25caa8216d1b70d",
+      "path": "frontend/src/lib/computer/elevation.test.ts",
+      "title": "on a Mac an administrator command goes to the system password window and is always approved first",
+      "condition": "!python",
+      "owner": "Xroga engineering",
+      "reason": "The test reads the Mac and Linux helper with Python and is skipped only where Python is not installed.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/elevation.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "a80d95f7bf4a926a47616eb02e2769c175065c5d2be22421f68ff97e2b1fd993",
+      "path": "frontend/src/lib/computer/map.test.ts",
+      "title": "the Windows helper maps a project and finds it by name",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/map.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "2ccc95b79b5647b0b1aa39a75964b371448522f566fa0933eb0827f8fc141182",
+      "path": "frontend/src/lib/computer/transfer.test.ts",
+      "title": "a real file goes up and comes down again with the real commands, and the address stays out of the result",
+      "condition": "'no curl here'",
+      "owner": "Xroga engineering",
+      "reason": "The test moves a file with curl and is skipped only on a Mac or Linux machine without curl.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/transfer.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "6ab86a2f9039dac19d99056f074d10c5de31d213d6841c24756d6f618176d9dd",
+      "path": "frontend/src/lib/computer/update.test.ts",
+      "title": "the real Windows helper switches to a newer version inside the same connection",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/update.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "b733274eb19a0c8cb9ec523cbf1f160aac9b2949700c78dd2c60c1e12d825561",
+      "path": "frontend/src/lib/computer/usbwatch.test.ts",
+      "title": "a copy is stopped the moment the drive vanishes and finishes normally while it is there",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/usbwatch.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "6ae3fc17945efa0531a4b0083de10df2da3bdff5770c5b44e537fc0527632197",
+      "path": "scripts/computer/windows-runtime.test.mjs",
+      "title": "the Windows connection works, asks when it must and refuses what it must",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "node --test scripts/computer/windows-runtime.test.mjs",
+      "review_date": "2027-01-16"
     }
   ]
 }
