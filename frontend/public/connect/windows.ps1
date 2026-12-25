@@ -1002,19 +1002,38 @@ function Start-Share([string]$file, [string]$name, [int]$minutes) {
   return @($addresses | ForEach-Object { "http://$($_):$port/$token/$([Uri]::EscapeDataString($name))" })
 }
 
+# A folder as one zip for another device. What holds passwords or keys stays here, by its own name or behind a link, and is named.
+function New-ShareZip([string]$root, [string]$zip) {
+  Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+  $left = New-Object System.Collections.ArrayList; $folders = New-Object System.Collections.Generic.Stack[string]
+  $base = $root.TrimEnd('\') + '\'; $folders.Push($root)
+  $made = [IO.Compression.ZipFile]::Open($zip, 'Create')
+  try {
+    while ($folders.Count) {
+      foreach ($item in (Get-ChildItem -LiteralPath $folders.Pop() -Force)) {
+        $inside = $item.FullName.Substring($base.Length)
+        $linked = [bool]($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and [bool]$item.LinkType
+        if ($item.FullName -match $secretPaths -or ($linked -and (Get-RealPath $item.FullName) -match $secretPaths)) { $null = $left.Add($inside); continue }
+        if ($item.PSIsContainer) { if (-not $linked) { $null = $made.CreateEntry($inside.Replace('\', '/') + '/'); $folders.Push($item.FullName) }; continue }
+        $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($made, $item.FullName, $inside.Replace('\', '/'))
+      }
+    }
+  } finally { $made.Dispose() }
+  return @($left)
+}
+
 function Invoke-Share($a) {
   if ($a.off) { foreach ($s in @($state.shares)) { if ($s) { $s.stop = $true } }; $state.shares = @(); return @{ shares = 0 } }
-  $path = Resolve-Safe $a.path
+  $path = Resolve-Safe $a.path; $left = @()
   if (Test-Path -LiteralPath $path -PathType Container) {
     $zip = Join-Path $work ((Split-Path $path -Leaf) + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 6) + '.zip')
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [IO.Compression.ZipFile]::CreateFromDirectory($path, $zip)
+    $left = @(New-ShareZip $path $zip)
     $path = $zip
   } elseif (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw 'No such file or folder.' }
   $minutes = if ($a.minutes) { [Math]::Max(1, [Math]::Min(1440, [int]$a.minutes)) } else { 30 }
   $urls = @(Start-Share $path (Split-Path $path -Leaf) $minutes)
   if (-not $urls.Count) { throw 'This computer is not on a network.' }
-  return @{ urls = $urls; bytes = (Get-Item -LiteralPath $path).Length; minutes = $minutes; note = 'The other computer or phone must be on the same network and opens the address in its browser. If Windows asks about the firewall, the person presses Allow.' }
+  return @{ leftOut = $left; urls = $urls; bytes = (Get-Item -LiteralPath $path).Length; minutes = $minutes; note = 'The other computer or phone must be on the same network and opens the address in its browser. If Windows asks about the firewall, the person presses Allow.' }
 }
 
 # Where the windows are, saved under a name and put back later.
