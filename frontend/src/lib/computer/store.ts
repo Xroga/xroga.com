@@ -101,7 +101,7 @@ async function helper(path: '/tool' | '/mode' | '/disconnect' | '/update', body:
     headers: { authorization: `Bearer ${pairingKey()}`, 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (response.status === 401) throw Object.assign(new Error('This computer was connected with another key. Close the Xroga window on this computer, then connect again.'), { final: true });
+  if (response.status === 401) throw Object.assign(new Error('This browser is not paired with the computer that is connected. Choose "Connect my computer" here and open the file it gives once: the connection that is open stays, and both browsers can use it.'), { final: true });
   return response.json() as Promise<ToolAnswer>;
 }
 

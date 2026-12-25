@@ -25,7 +25,7 @@ import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
 import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
-import { closeUnanswered } from '@/lib/closeUnanswered';
+import { closeUnanswered, lostQuestion, LOST_REPLY } from '@/lib/closeUnanswered';
 import { asksForBuild, blockedReply, openProjectNote, worthAskingAgain, worthDecidingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, writtenBuildPlan, writtenPlanFor, writtenSearchPlan, type EarlyAnswer } from '@/lib/writeWhilePlanning';
 import { PICTURE_INDEX_NAME } from '@/lib/video/pictures';
 import type { MadeCard } from '@/lib/video/made';
@@ -36,7 +36,8 @@ import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderCha
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
 import { capacityUnavailableLine } from '@/lib/capacityMessage';
-import { buildCompletedChatHistory } from '@/lib/chatHistory';
+import { buildCompletedChatHistory, buildsInWords, withoutBuildMarks } from '@/lib/chatHistory';
+import { openInAnotherTab, sawMessages, showsChat } from '@/lib/tabChat';
 import { CALCULATE_MARK, keptTables, rememberFiles, rememberTables, withoutKeptMark, withRememberedFiles } from '@/lib/fileMemory';
 import { isMathQueryPrompt } from '@/lib/mathDetect';
 import type { SwarmProgressEvent } from '@/lib/swarm';
@@ -968,6 +969,13 @@ const stopRequestedRunIdRef =
   );
   const [liveSessionId, setLiveSessionId] = useState(sessionIdRef.current);
 
+  // The chat this tab shows is this tab's: a reload brings it back, and another new tab starts with its own.
+  useEffect(() => {
+    if (incognito || !messages.length) return;
+    sawMessages(liveSessionId, messages);
+    showsChat(liveSessionId);
+  }, [incognito, liveSessionId, messages]);
+
   // The hand-over notes belong to one chat. A new chat starts with none, so it never answers "already done" for work from another chat.
   useEffect(() => { setCheckpointOwner(workspaceIdentity.userId ? `${workspaceIdentity.userId}:${liveSessionId}` : ''); setFilesOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId, liveSessionId]);
   const setSessionId = useCallback((id: string) => {
@@ -1581,7 +1589,7 @@ const stopRequestedRunIdRef =
         absent = said && !said.running ? absent + 1 : 0;
         if (stopped || absent < 2) return;
         setMessages((current) => current.map((message) => message.id === waitingReplyId && !message.content?.trim()
-          ? { ...message, replyState: 'failed', replyError: 'the connection to it ended. Send the message again to get it.' } : message));
+          ? { ...message, replyState: 'failed', replyError: LOST_REPLY } : message));
         return;
       }
       setMessages((current) => current.map((message) => message.id === waitingReplyId && !message.content?.trim()
@@ -2736,7 +2744,7 @@ const stopRequestedRunIdRef =
         { id: assistantId, role: 'assistant', content: '', createdAt: Date.now(), agent: 'Xroga AI Brain' },
       ]);
 
-      const history = buildCompletedChatHistory(
+      const history = buildsInWords(buildCompletedChatHistory(
         withKeptPapers(withRememberedFiles(messages)).map((m) => ({
           role: m.role,
           content: m.content,
@@ -2745,7 +2753,7 @@ const stopRequestedRunIdRef =
         })),
         200,
         displayPrompt,
-      );
+      ), describeBuild);
 
       try {
         const activeContext = useProjectWorkspaceStore.getState().activeProjectContext;
@@ -3130,7 +3138,7 @@ const stopRequestedRunIdRef =
         }
 
         // Every message is sent with the conversation: "yes" or "ok" means nothing without it.
-        const history = buildCompletedChatHistory(
+        const history = buildsInWords(buildCompletedChatHistory(
               withKeptPapers(withRememberedFiles(thread)).map((m) => {
                 let content = m.content?.trim() ?? '';
                 if (!content && m.featureOutput && typeof m.featureOutput === 'object') {
@@ -3148,7 +3156,7 @@ const stopRequestedRunIdRef =
               }),
               200,
               displayPrompt,
-            );
+            ), describeBuild);
         const repoContext = freshProductIntent ? null : repoContextEarly;
         const stickyTargetRepo = repoContext?.repo;
         const stickyTargetBranch = repoContext?.branch ?? 'main';
@@ -3666,7 +3674,7 @@ if (
             if (!earlierTables.length) { rememberTables(userMessageId, [...(attachments ?? []), ...linked]); rememberFiles(userMessageId, readNow); }
             else rememberTables(userMessageId, attachments);
             finishThinking(result.webSources);
-            const rawReply = (result.response || '').split(CALCULATE_MARK).join('').split(PAPER_MARK).join('').split(FILES_MARK).join('').trim();
+            const rawReply = withoutBuildMarks(result.response || '').split(CALCULATE_MARK).join('').split(PAPER_MARK).join('').split(FILES_MARK).join('').trim();
             fullReply = rawReply;
             if (devicesNow && rawReply.includes('[[use-device]]')) {
               handedBack = true;
@@ -5406,6 +5414,26 @@ if (!replaced) setTimeout(processNextInQueue, 50);
     const again = setInterval(look, 5_000);
     return () => { clearTimeout(timer); clearInterval(again); stop(); window.removeEventListener('online', look); };
   }, [liveSessionId]);
+
+  // A reply that was lost is asked for again by itself, once: nobody has to send the message a second time.
+  const askedAgainRef = useRef(new Set<string>());
+  useEffect(() => {
+    if (incognito || isGuest || sessionRestoring || loading) return;
+    const lost = lostQuestion(messages), chat = sessionIdRef.current;
+    if (!lost || askedAgainRef.current.has(`${chat}:${lost.prompt}`)) return;
+    const timer = window.setTimeout(() => {
+      // A task on the computer goes on from its saved steps instead, and another tab with this chat may be answering.
+      if (abortRef.current || !navigator.onLine || interruptedTask()) return;
+      void openInAnotherTab(chat).then((elsewhere) => {
+        if (elsewhere || abortRef.current || sessionIdRef.current !== chat) return;
+        askedAgainRef.current.add(`${chat}:${lost.prompt}`);
+        setMessages((current) => (current === messages ? current.slice(0, lost.before) : current));
+        // Once the lost pair is off the screen, so the question is not in the conversation twice.
+        window.setTimeout(() => { void submitRef.current(lost.prompt); }, 50);
+      });
+    }, 1_500);
+    return () => window.clearTimeout(timer);
+  }, [incognito, isGuest, loading, messages, sessionRestoring]);
 
   useEffect(() => {
     if (chatPrefill) {

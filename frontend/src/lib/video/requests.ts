@@ -14,6 +14,8 @@ export type VideoRequest =
   | { tool: 'zoom'; video: string; at: number; region: Region }
   | { tool: 'compare'; a: { video: string; at: number }; b: { video: string; at: number } }
   | { tool: 'transcript'; video: string; query?: string; lines?: boolean }
+  /** Real filmed clips from an open library, one for each search. */
+  | { tool: 'footage'; find: string[]; tall?: true }
   /** Counts and follows what moves in front of a camera that stands still. */
   | { tool: 'watch'; video: string; start?: number; end?: number; line?: [number, number, number, number]; region?: Region };
 
@@ -31,6 +33,10 @@ function region(value: unknown): Region | undefined {
 function one(value: unknown): VideoRequest | undefined {
   if (!value || typeof value !== 'object') return;
   const item = value as Record<string, unknown>, video = videoId(item.video);
+  if (item.tool === 'footage') {
+    const find = (Array.isArray(item.find) ? item.find : [item.find]).flatMap(words => typeof words === 'string' && words.trim() ? [words.trim().slice(0, 120)] : []);
+    return find.length ? { tool: 'footage', find: [...new Set(find)].slice(0, videoLimits.clipsPerRequest), ...(item.tall === true ? { tall: true as const } : {}) } : undefined;
+  }
   if (item.tool === 'compare') {
     const side = (raw: unknown) => {
       const part = (raw ?? {}) as Record<string, unknown>, id = videoId(part.video), at = parseTime(part.at);

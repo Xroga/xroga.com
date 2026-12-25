@@ -105,6 +105,9 @@ try {
   await one.evaluate(() => { void window.chat.submit('Write six files in C:\\work'); });
   await waitSteps(2);
   const two = await open();
+  const chatOf = (page) => page.evaluate(() => ({ words: window.chat.messages.filter((message) => message.role === 'user').map((message) => message.content).join(' | '), id: sessionStorage.getItem('xroga-tab-chat') }));
+  const fresh = await chatOf(two);
+  check('a new tab starts with its own chat, not the one open in the first tab', fresh.words === '', fresh);
   // Both tabs at rest but for the running task; every save of one is news for the other.
   await two.evaluate(() => { window.counting = true; });
   await one.evaluate(() => { window.counting = true; });
@@ -120,6 +123,20 @@ try {
   check('and stays quick', longest < 400, { longest });
   check('the task in the first tab ended meanwhile', await finished(one), await last(one));
   await two.close();
+
+  // Two tabs with a chat each: a reload brings back each tab's own, whichever wrote last.
+  const three = await open();
+  steps = 0;
+  await three.evaluate(() => { void window.chat.submit('Write six other files in C:\\else'); });
+  check('the second tab does its own task', await finished(three), await last(three));
+  const [mine, other] = [await chatOf(one), await chatOf(three)];
+  check('the chats of two tabs are not mixed', /C:\\work/.test(mine.words) && !/else/.test(mine.words) && /else/.test(other.words) && !/work/.test(other.words) && mine.id !== other.id, { mine, other });
+  await one.waitForTimeout(800);
+  await one.reload();
+  await one.waitForFunction(() => window.chat && !window.chat.sessionRestoring && window.chat.messages.length);
+  const again = await chatOf(one);
+  check('after a reload a tab has its own chat again', again.words === mine.words, { mine, again });
+  await three.close();
 
   steps = 0;
   await one.evaluate(() => { void window.chat.submit('Write six files in C:\\work again'); });

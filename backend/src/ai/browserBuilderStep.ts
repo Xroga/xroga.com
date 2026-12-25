@@ -18,18 +18,20 @@ import { buildVisionUserContent, type ChatMessage } from './openaiCompat.js';
 import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from './responsePresentation.js';
 import { settleEffort, type ReasoningEffort } from './reasoningPolicy.js';
 
-const path = z.string().min(1).max(200);
-const files = z.record(path, z.string().max(400_000)).refine(value => Object.keys(value).length <= 300);
+// How much may arrive is bounded once, by the size of the whole request (index.ts). A second bound on one file or on the number
+// of files refused finished work: a game with its 3D library in one script is larger than any hand-written file.
+const path = z.string().min(1).max(1_000);
+const files = z.record(path, z.string());
 const request = z.string().trim().min(1).max(100_000);
 const attempt = z.string().uuid();
 const outline = z.string().optional();
 
 /** The requests that led here, oldest first. */
 const history = z.array(z.string()).optional();
-const skills = z.array(z.string().max(60)).max(16).optional();
+const skills = z.array(z.string().max(200)).optional();
 const plan = z.array(z.string());
 /** One share of a large build, written at the same time as the others. */
-const part = z.object({ files: z.array(path).min(1).max(40), others: z.array(path).max(120), agreement: z.string(), first: z.boolean() }).strict();
+const part = z.object({ files: z.array(path).min(1), others: z.array(path), agreement: z.string(), first: z.boolean() }).strict();
 /** What the person gave with the request: files they attached (as data, never an address to fetch) and the chat before it. */
 const given = {
   attachments: z.array(z.object({ url: z.string().startsWith('data:').max(8_000_000), name: z.string().max(200).optional(), mimeType: z.string().max(100).optional() }).strict()).max(25).optional(),
@@ -39,11 +41,12 @@ const given = {
 const picture = z.string().regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/).max(900_000).optional();
 const extra = { repository: z.boolean().optional(), outline, history, skills, notes: z.string().optional() };
 
+// A field this version does not know is left out, never a reason to refuse the build: the page may be newer than the server.
 export const builderStepSchema = z.discriminatedUnion('step', [
-  z.object({ step: z.literal('plan'), attempt, request, history, ...given }).strict(),
-  z.object({ step: z.literal('write'), attempt, request, plan, files: files.optional(), projects: z.array(z.string().max(600)).max(30).optional(), written: z.array(path).max(100).optional(), part: part.optional(), shell: z.boolean().optional(), ...extra, ...given }).strict(),
-  z.object({ step: z.literal('repair'), attempt, request, files, failures: z.array(z.string()).min(1), effort: z.enum(['none', 'high', 'max']).optional(), ...extra }).strict(),
-  z.object({ step: z.literal('review'), attempt, request, files, history, picture, ...given }).strict(),
+  z.object({ step: z.literal('plan'), attempt, request, history, ...given }),
+  z.object({ step: z.literal('write'), attempt, request, plan, files: files.optional(), projects: z.array(z.string()).optional(), written: z.array(path).optional(), part: part.optional(), shell: z.boolean().optional(), ...extra, ...given }),
+  z.object({ step: z.literal('repair'), attempt, request, files, failures: z.array(z.string()).min(1), effort: z.enum(['none', 'high', 'max']).optional(), ...extra }),
+  z.object({ step: z.literal('review'), attempt, request, files, history, picture, ...given }),
 ]);
 export type BuilderStep = z.infer<typeof builderStepSchema>;
 
@@ -79,8 +82,12 @@ const TESTS = 'When the app has behaviour that can be tried (adding, calculating
 const whichProject = (others: readonly string[]) => 'The files below are one project of this chat. Nearly every request is about it, including a new page, feature, section or look for it: then just make the change. Only when the person plainly asks for a separate, different product (such as a game after a shop website), reply with only one fenced block whose language is project, holding the word new, and write nothing else.'
   + (others.length ? ` This chat also holds these other projects:\n${others.map((item, index) => `${index + 1}. ${item}`).join('\n')}\nWhen the request is about one of those instead, reply with only that block, holding its number. When the person asks to put one of them into the files below, hold the word use and its number, such as "use 1", and you will be shown its files. Never change or copy another project otherwise.` : '') + '\n\n';
 
+/** A bundled or minified file: very long, with lines no person writes. Its text says nothing to the model and would fill the request. */
+const built = (body: string) => { const text = withoutEmbedded(body); return text.length > 60_000 && text.length / text.split('\n').length > 400; };
 const listing = (value: Record<string, string>) => {
-  const shown = Object.entries(value).map(([name, body]) => `### ${name}\n\`\`\`\n${withoutEmbedded(body)}\n\`\`\``).join('\n\n');
+  const shown = Object.entries(value).map(([name, body]) => (built(body)
+    ? `### ${name}\n(Built output of ${body.length} characters in ${body.split('\n').length} lines. It is made from the other files by the project's build, so change those, never this one.)`
+    : `### ${name}\n\`\`\`\n${withoutEmbedded(body)}\n\`\`\``)).join('\n\n');
   return shown.includes(';base64,[embedded-') ? `${EMBEDDED_ASK}\n\n${shown}` : shown;
 };
 

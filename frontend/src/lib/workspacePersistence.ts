@@ -13,8 +13,20 @@ import { getSelectedRepoContext } from '@/lib/repoContext';
 import { projectContextKey } from '@/lib/projectContext';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { persistGuestWorkspaceSnapshotIfGuest } from '@/lib/guestWorkspace';
+import { forgetOwnChat, openInAnotherTab, ownChat } from '@/lib/tabChat';
 
 const KEY = 'xroga_workspace_session';
+
+/** The session this tab should open: its own chat after a reload, never one that another tab is showing. */
+async function forThisTab(last: WorkspaceSession | null): Promise<WorkspaceSession | null> {
+  const own = ownChat();
+  if (own && last?.sessionId !== own) {
+    const { loadTerminalHistory } = await import('@/lib/terminalHistory');
+    const kept = loadTerminalHistory().find((entry) => entry.id === own);
+    if (kept?.messages?.length) return { prompt: '', messages: kept.messages, sessionId: own, githubRepoName: kept.githubRepoName, githubBranch: kept.githubBranch, projectRoot: kept.projectRoot, projectContextKey: kept.projectContextKey, updatedAt: kept.updatedAt };
+  }
+  return last?.sessionId && await openInAnotherTab(last.sessionId) ? null : last;
+}
 
 function slimLandingForStorage(messages: ChatMessage[]): ChatMessage[] {
   return messages.map((m) => {
@@ -143,7 +155,7 @@ export async function loadWorkspaceSessionHydrated(): Promise<WorkspaceSession |
       loadWorkspaceFromIndexedDB(),
     ]);
 
-    const merged = pickNewerSession(fromLocal, fromIndexed);
+    const merged = await forThisTab(pickNewerSession(fromLocal, fromIndexed));
     if (!merged?.messages?.length) return merged;
 
     merged.messages = sanitizeChatMessages(merged.messages);
@@ -226,6 +238,7 @@ export function clearWorkspaceSession() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(KEY);
   sessionStorage.removeItem(KEY);
+  forgetOwnChat();
   void clearWorkspaceFromIndexedDB();
 }
 

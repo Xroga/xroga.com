@@ -119,12 +119,25 @@ export function combinedEvidence(note: string, newest: ChatAttachment[], origina
   return chosen;
 }
 
+/** Whose clips were brought into this tab, for the credit that goes with a finished film. */
+const credits = new Map<string, string>(), brought = new Set<string>();
+
 /** Carries out the closer looks an answer asked for. One that fails is reported; the others continue. */
 export async function lookCloser(requests: readonly VideoRequest[], signal?: AbortSignal): Promise<{ attachments: ChatAttachment[]; notes: string[]; files: MadeCard[] }> {
   const notes: string[] = [], pictures: File[] = [], heard: string[] = [], files: MadeCard[] = [];
   for (const request of requests) {
     try {
-      if (request.tool === 'watch') {
+      if (request.tool === 'footage') {
+        const { fetchFootage } = await import('./footage'), { clips, missed } = await fetchFootage(request.find, brought, signal, undefined, request.tall);
+        const entries = await videoSession.add(clips.map(one => one.file));
+        entries.forEach((entry, i) => { credits.set(entry.id, clips[i]!.clip.credit); notes.push(`${entry.id} is real footage found for "${clips[i]!.words}": ${clips[i]!.clip.credit}.`); });
+        if (missed.length) notes.push(`No open footage was found for: ${missed.join(', ')}. Try other or simpler words, in English.`);
+        for (const entry of await settled(entries.map(one => one.id), signal)) {
+          if (!entry.index) { notes.push(`${entry.id} could not be opened: ${entry.error ?? 'unknown reason'}. Do not use it.`); continue; }
+          notes.push(describeVideo(entry));
+          pictures.push(...await overviewSheets(entry.id, entry.index, 1));
+        }
+      } else if (request.tool === 'watch') {
         const { watchFile } = await import('./render'), { facts, picture, table } = await watchFile(request.video, videoSession.find(request.video)?.file, request, signal);
         const blob = await new Promise<Blob | null>(resolve => { picture.toBlob(resolve, 'image/jpeg', 0.85); });
         if (blob) { const file = new File([blob], `movement in ${request.video}.jpg`, { type: 'image/jpeg' }); pictures.push(file); files.push(keepMade({ file, width: picture.width, height: picture.height, notes: [] }, undefined, keepPicture(file))); }
@@ -178,6 +191,8 @@ export async function makeFiles(edits: readonly EditRequest[], onProgress?: (tex
         quietOf: async id => { const entry = videoSession.find(id); return entry ? quietSpans(await monoAudio(entry.file), SPEECH_RATE) : []; },
         onProgress(part) { const percent = Math.floor(part * 20) * 5; if (percent > shown) { shown = percent; onProgress?.(`Making ${edit.name}… ${percent}%`); } },
       });
+      const used = [...new Set([...edit.parts.map(part => part.video), ...edit.withs.map(one => one.video)])].flatMap(id => credits.get(id) ?? []);
+      if (used.length) made.notes.push(`Real footage used: ${used.join('; ')}.`);
       const media = /^(video|audio)\//.test(made.file.type);
       files.push(keepMade(made, media ? videoSession.keep(made.file) : undefined, made.file.type.startsWith('image/') && made.file.type !== 'image/gif' ? keepPicture(made.file) : undefined));
     } catch (error) {

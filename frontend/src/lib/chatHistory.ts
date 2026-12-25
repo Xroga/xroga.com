@@ -12,6 +12,14 @@ export interface CompletedChatHistoryTurn {
   content: string;
 }
 
+/** The mark that puts a build into a chat. Only the page writes it. */
+const BUILD_MARK = /```xroga-build\s*([^\s`]*)\s*```/g;
+/** A reply the model wrote never carries that mark: copied from an earlier turn, it showed an old build as the answer to a new request. */
+export const withoutBuildMarks = (text: string): string => text.replace(BUILD_MARK, '').replace(/\n{3,}/g, '\n\n').trim();
+/** The same turns for the model, with each build said in words instead of its mark. */
+export const buildsInWords = <T extends { content: string }>(turns: readonly T[], built?: (id: string) => string | undefined): T[] =>
+  turns.map((turn) => (turn.content.includes('```xroga-build') ? { ...turn, content: turn.content.replace(BUILD_MARK, (_all, id: string) => `(${built?.(id) ?? 'Xroga built software here for that request; it is shown in the chat'})`).trim() } : turn));
+
 const UNANSWERED = '[Xroga note: this message was not answered yet; the person wrote the next one first.]';
 
 /** Where a stopped reply ended and what it had done, so that "continue" goes on from there and does nothing twice. */

@@ -5,6 +5,7 @@ import { hasUnfinishedAssistant, keepFinishedReplies } from '@/lib/chatRunContro
 import type { TerminalHistoryEntry } from '@/lib/terminalHistory';
 import { getActiveSidebarProject, type ActiveSidebarProject } from '@/lib/sidebarProjectTask';
 import { stableConversationTitle } from './conversationTitle';
+import { withMessagesFromElsewhere } from './tabChat';
 
 export type SidebarKind = 'conversation' | 'project';
 export type SidebarMeta = {
@@ -50,15 +51,22 @@ export async function loadSidebarChatById(userId:string,id:string):Promise<Termi
    : message),
  kind:data.kind||'chat',status:data.status||'active',messageCount:data.message_count||0,createdAt:data.created_at,updatedAt:data.updated_at} as TerminalHistoryEntry;
 }
+/** When this tab last wrote each chat. */
+const savedAt=new Map<string,number>();
 export async function saveSidebarChat(userId:string,entry:TerminalHistoryEntry):Promise<void>{
  if(entry.githubRepoName?.includes('/')||!entry.messages?.length) return;
  let outgoing=entry.messages;
+ const written=Date.parse(entry.updatedAt)||0;
  // The server may have finished a reply while this browser was away. This browser's copy of it is an empty placeholder, and
  // an empty placeholder is dropped from storage below, so it has to be swapped for the stored finished reply (matched by
  // message id) BEFORE that happens, or the save would erase the very reply the server wrote.
- if(hasUnfinishedAssistant(outgoing)){
+ // Another tab or device may have written in this chat since this one last saved it: those messages stay too. One small question tells.
+ const unfinished=hasUnfinishedAssistant(outgoing);
+ const last=unfinished?null:await owned(userId).from('xroga_sidebar_chats').select('updated_at').eq('user_id',userId).eq('id',entry.id).maybeSingle();
+ const elsewhere=Boolean(last?.data?.updated_at)&&Date.parse(last!.data!.updated_at)!==savedAt.get(entry.id);
+ if(unfinished||elsewhere){
   const stored=await owned(userId).from('xroga_sidebar_chats').select('messages').eq('user_id',userId).eq('id',entry.id).maybeSingle();
-  if(!stored.error) outgoing=keepFinishedReplies(outgoing,stored.data?.messages);
+  if(!stored.error) outgoing=withMessagesFromElsewhere(entry.id,keepFinishedReplies(outgoing,stored.data?.messages),stored.data?.messages);
  }
  const messages=sidebarMessagesForStorage(outgoing).slice(-300);
  if(!messages.length) return;
@@ -69,6 +77,7 @@ export async function saveSidebarChat(userId:string,entry:TerminalHistoryEntry):
   created_at:entry.createdAt,updated_at:entry.updatedAt,
  },{onConflict:'user_id,id'});
  if(error) throw error;
+ savedAt.set(entry.id,written);
 }
 export async function changeSidebarMeta(userId:string,itemType:SidebarKind,itemId:string,changes:Partial<Omit<SidebarMeta,'user_id'|'item_type'|'item_id'>>):Promise<void>{
  // Enforce identifier ownership for project rows before storing any metadata.

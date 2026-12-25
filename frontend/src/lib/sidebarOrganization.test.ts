@@ -76,7 +76,7 @@ test('a queued sidebar save cannot move a previous account’s conversation to t
  const writes: Array<{ user_id: string; id: string }> = [];
  const client = {
   auth: { getUser: async () => ({ data: { user: { id: activeUser } } }) },
-  from: () => ({ upsert: async (row: { user_id: string; id: string }) => { writes.push(row); return {}; } }),
+  from: () => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }), upsert: async (row: { user_id: string; id: string }) => { writes.push(row); return {}; } }),
  };
  const exports: Record<string, (...args: unknown[]) => void> = {};
  const code = ts.transpileModule(read('./sidebarOrganization.ts'), {
@@ -89,6 +89,7 @@ test('a queued sidebar save cannot move a previous account’s conversation to t
    if (name === '@/lib/storageSafe') return { sidebarMessagesForStorage: (messages: unknown[]) => messages };
    if (name === '@/lib/sidebarProjectTask') return {};
    if (name === '@/lib/chatRunControl') return { hasUnfinishedAssistant: () => false, keepFinishedReplies: (messages: unknown[]) => messages };
+   if (name === './tabChat') return { withMessagesFromElsewhere: (_chat: string, messages: unknown[]) => messages };
    if (name === './conversationTitle') return { stableConversationTitle: (title: string | null, _messages?: unknown[], prompt?: string) => title || prompt || 'Untitled conversation' };
    throw new Error('Unexpected fixture dependency: ' + name);
   },
