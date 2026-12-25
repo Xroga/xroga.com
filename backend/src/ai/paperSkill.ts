@@ -30,6 +30,17 @@ export const KEPT_PAPER_MARK = '[[pdf-kept]]';
 export const keptPaperRule = (history: ReadonlyArray<{ content: string }> | undefined, attachments?: ReadonlyArray<{ name?: unknown }>): string => (!listed(attachments) && history?.some((message) => message.content.includes(KEPT_PAPER_MARK))
   ? `PDFs named after ${KEPT_PAPER_MARK} in this conversation can still be worked on here: joined, split, turned, stamped, signed, filled in, blacked out, shrunk or turned into Excel, Word or pictures. When the person now wants a changed or new file from them, reply with exactly [[pdf-files]] and nothing else, and Xroga gives you the tools. A question about what they say is answered as usual. Never mention these marks.` : '');
 
+/** The page looks references up in the public registers (frontend/src/lib/papers/references.ts) and sends what it found as this file. */
+export const REFERENCE_INDEX_NAME = 'xroga-reference-index.txt';
+const NAMES_WORKS = /\b10\.\d{4,9}\/\S|\barxiv\b|(?:\b(?:1[89]|20)\d{2}[a-z]?\b[\s\S]{1,600}?){3}/i;
+/** Told only where works may be cited: a document, or text with a DOI or several years. The model decides, in any language. */
+export const referenceRule = (request: string, history: ReadonlyArray<{ content: string }> | undefined, attachments?: ReadonlyArray<{ name?: unknown; mimeType?: unknown }>): string => {
+  if (attachments?.some((item) => item?.name === REFERENCE_INDEX_NAME)) return '';
+  const documents = attachments?.some((item) => !/^(?:image|video|audio)\//.test(String(item?.mimeType ?? '')) && !/^xroga-.*-index\.txt$/.test(String(item?.name ?? '')));
+  if (!documents && ![request, ...(history ?? []).slice(-4).map((message) => message.content)].some((text) => NAMES_WORKS.test(text.slice(0, 60_000)))) return '';
+  return `Xroga can look scholarly references up in the public registers Crossref and DataCite: whether they exist, whether authors, year and DOI are right, and whether a work was retracted. Only when the person asks for their references or citations to be checked, verified, completed with DOIs or searched for retractions, reply with [[check-references]] on the first line, then one JSON object per line and nothing else: {"key":"12","title":"exact title","author":"first author's family name","year":2019,"doi":"only if it is given"}. Copy the entries as they stand, up to 60, without correcting or adding any; Xroga returns what was found. Never claim to have checked a reference without this, and never mention this mark.`;
+};
+
 export const paperSkillFor = (attachments: ReadonlyArray<{ name?: unknown }> | undefined): string => (listed(attachments) ? PAPER_SKILL : '');
 /** The file comes from the person's own pages, so no document is written from this answer. */
 export const asksForPapers = (answer: string): boolean => /^[ \t]*(?:`{3,}|~{3,})[ \t]*xroga-paper/m.test(answer);

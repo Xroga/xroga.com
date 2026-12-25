@@ -92,6 +92,7 @@
     "docs/xroga/donor-study/BATCH4-ITEMS-20261225.md",
     "docs/xroga/handover/BATCH4-COMPUTER-AGENT.md",
     "docs/xroga/missions/workspace-batch4-20261223.json",
+    "frontend/next.config.mjs",
     "frontend/src/components/settings/MemorySettingsPanel.tsx",
     "frontend/src/components/terminal/DevWorkspacePanel.tsx",
     "frontend/src/components/terminal/MadeFiles.tsx",
@@ -160,6 +161,8 @@
     "frontend/src/lib/papers/kept.ts",
     "frontend/src/lib/papers/make.ts",
     "frontend/src/lib/papers/papers.test.ts",
+    "frontend/src/lib/papers/references.test.ts",
+    "frontend/src/lib/papers/references.ts",
     "frontend/src/lib/papers/requests.ts",
     "frontend/src/lib/pdfLayout.ts",
     "frontend/src/lib/previewCheck.ts",
@@ -407,6 +410,12 @@
       "scope": "The pdf tool of the computer agent with real PowerShell commands and files on Windows; no real model.",
       "negative": true,
       "reference": "frontend/src/lib/computer/papers.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/papers/references.test.ts",
+      "scope": "References are matched against played register answers; three were also looked up live once by hand. The model that reads the entries out was not run.",
+      "negative": true,
+      "reference": "frontend/src/lib/papers/references.test.ts"
     }
   ],
   "rollout": "The API first, then the website: the website calls /across and /step/stop, sends a step id and larger lookups, which an earlier API refuses or ignores. Owner approval is required before any push, merge or deploy.",
@@ -426,7 +435,8 @@
     "A connected app gets the words and figures of an attached file, not the file itself; pictures are not read for it.",
     "The pdf tool was not run on macOS or Linux, on another computer over the internet, or with a real model.",
     "The playbooks proposed for the computer agent were not tried on a computer.",
-    "The live line already sends attached files themselves to connected apps (appFiles.ts). When the branches are joined, that version replaces the attached-file part of this one."
+    "The live line already sends attached files themselves to connected apps (appFiles.ts). When the branches are joined, that version replaces the attached-file part of this one.",
+    "The reference check allows the page to call api.crossref.org and api.datacite.org; it was not tried in a browser or with the live model."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
