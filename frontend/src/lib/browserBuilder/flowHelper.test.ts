@@ -80,7 +80,7 @@ test('a restart carries on from the database, never repeating a payment that was
   let hang = true;
   const past: { happened?: unknown } = {};
   const steps = { a: { run: async () => { ran.push('a'); return 1; } }, b: { after: ['a'], run: async () => { ran.push('b'); if (hang) await new Promise(() => {}); return 2; } }, pay: { after: ['a'], once: true, check: async () => past.happened, run: async () => { ran.push('pay'); if (hang) await new Promise(() => {}); return 3; } } };
-  const worker = () => make(steps, { store: flow.sqlFlowStore(db), leaseMs: 60 });
+  const worker = () => make(steps, { store: flow.sqlFlowStore(db), leaseMs: 5_000 });
   const first = worker();
   void first.start('f', {}, { id: 'x' });
   await until(() => ran.length === 3);

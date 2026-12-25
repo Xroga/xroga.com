@@ -98,6 +98,11 @@ server and in the page. **The model's own choice was given to the test, not made
 | Changing a text or recipe the person pasted could be refused | "Change" without a project counted as a missing project | It is done in the answer |
 | A refusal with a file attached was one fixed sentence | No draft existed | The part words can do is written, with what was not done |
 
+`node scripts/xroga/check-chat-browser.mjs` runs the real chat code in Chromium with sign-in and the server's replies written by the check (no model). A
+Spanish request without a known word gets a real animated picture (1.7 s; 5.7 s as a cheap phone with `SMALL=1`), "yes" is sent with the question it
+answers, and a refused action still gets its written part. It found that a reply asking for the file tools was thrown away and asked again when the
+plan added a detail; that second call is gone.
+
 Still refused: a file together with a connected app ("Email the figures in this sheet to Maria"), `routes/phase1.ts:842`. That boundary belongs to
 the connected-apps work and is written down for it. Not possible from chat: "every morning tell me…" makes an app that does it while it is open;
 a standing job belongs to `businessAutomations`.

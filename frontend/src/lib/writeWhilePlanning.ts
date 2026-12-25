@@ -103,6 +103,8 @@ export type EarlyAnswer = {
   adopt: (handlers: AnswerHandlers) => Promise<Phase1ChatResult>;
   /** Stop listening. Nothing from this request is shown. */
   discard: () => void;
+  /** True once the reply has begun with this mark, by which the assistant asks for something before it can answer. */
+  begins: (mark: string) => boolean;
   /** Resolves when the request is over, however it ended. */
   settled: Promise<void>;
 };
@@ -142,7 +144,8 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
       else progress.push(frame);
     },
   }));
-  const settled = answer.then(() => undefined, () => undefined);
+  let reply: string | undefined;
+  const settled = answer.then((done) => { reply = done.response; }, () => undefined);
   return {
     adopt: (handlers) => {
       adopted = true;
@@ -152,6 +155,7 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
       return answer;
     },
     discard: stop,
+    begins: (mark) => (reply ?? latest ?? '').trimStart().startsWith(mark),
     settled,
   };
 }
