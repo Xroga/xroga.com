@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { alignLayers, arrange, createDesign, findLayer, resize, snap, toCss, tokensCss, tokenValue, toSvg, type Layer } from './engines/design';
-import { createOffline, describeFile, joinChanges, makeRoom, moveInPieces, type Change, type Fields } from './engines/offline';
+import { createOffline, createSharedText, describeFile, joinChanges, makeRoom, moveInPieces, type Change, type Fields } from './engines/offline';
+import { addPoint, flattenPath, joinLayers, joinShapes, layerPath, movePoint, readPath, toPrototype, writePath } from './engines/shapes';
 import { HELPERS, withHelpers } from './helpers';
 import { WORK_LIBRARIES } from './workLibraries';
 
@@ -119,4 +120,55 @@ test('design: shared values, themes, and safe pictures and CSS', () => {
   const design = { layers: [{ ...box('card', 5, 5, 100, 50, { fill: '{color.brand}', radius: 8, name: 'My Card' }), kind: 'board' as const, flow: { gap: 4 }, children: [{ id: 't', kind: 'text' as const, x: 0, y: 0, w: 50, h: 20, text: '<script>خوش</script>', fill: '#000' }, { id: 'i', kind: 'image' as const, x: 0, y: 0, w: 5, h: 5, src: 'javascript:alert(1)' }] }], tokens: { 'color.base': '#00f', 'color.brand': '{color.base}', space: 8, 'space.big': '{space} * 2' }, themes: { dark: { 'color.base': '#99f' } }, components: {} };
   assert.equal(tokenValue(design, '{space.big}'), 16); assert.throws(() => tokenValue({ tokens: { a: '{b}', b: '{a}' } }, '{a}'), /cannot stand for itself/); assert.throws(() => tokenValue(design, '{nope}'), /no “nope”/);
   const svg = toSvg(design, 'card'); assert.match(svg, /fill="#00f"/); assert.doesNotMatch(svg, /<script|javascript:/); assert.match(svg, /خوش/); assert.match(toCss(design, 'card'), /\.my-card \{[\s\S]*display: flex[\s\S]*background: var\(--color-brand\)/); assert.match(tokensCss(design), /data-theme="dark"[\s\S]*--color-brand: #99f/);
+});
+
+const dice = (seed: number) => () => { seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648; return seed / 2_147_483_648; };
+const area = (d: string) => Math.abs(flattenPath(readPath(d), 0.01).reduce((sum, ring) => sum + ring.reduce((all, [x, y], index) => { const [a, b] = ring[(index + 1) % ring.length]!; return all + (x * b - a * y) / 2; }, 0), 0));
+
+test('a board in columns and rows is measured as CSS measures it, and written as CSS', () => {
+  const cell = (id: string, more: Partial<Layer> = {}): Layer => ({ id, kind: 'box', x: 0, y: 0, w: 10, h: 20, ...more }), board = arrange({ id: 'b', kind: 'board', x: 0, y: 0, w: 320, h: 200, grid: { columns: [100, '1fr', '2fr'], rows: [40, 'auto'], gap: 10 }, children: [cell('head', { cell: { column: 1, row: 1, across: 3 } }), cell('one'), cell('two', { h: 50 }), cell('three')] });
+  assert.deepEqual(board.children!.map(({ id, x, y, w, h }) => [id, x, y, w, h]), [['head', 0, 0, 320, 40], ['one', 0, 50, 100, 50], ['two', 110, 50, 66.667, 50], ['three', 186.667, 50, 133.333, 50]]);
+  const design = { layers: [{ id: 'b', kind: 'board' as const, x: 0, y: 0, w: 300, h: 100, grid: { columns: ['1fr', 80], areas: ['main side'] }, children: [cell('s', { cell: { area: 'side' } })] }] }, css = toCss(design, 'b');
+  assert.match(css, /display: grid/); assert.match(css, /grid-template-columns: 1fr 80px/); assert.match(css, /grid-template-areas: "main side"/); assert.match(toCss(design, 's'), /grid-area: side/); assert.equal(arrange(design.layers[0]!).children![0]!.x, 220);
+});
+
+test('paths are read, changed and written without losing their shape', () => {
+  assert.equal(writePath(readPath('m10 10h20v20h-20z')), 'M10 10L30 10L30 30L10 30Z');
+  assert.ok(Math.abs(area(layerPath({ id: 'e', kind: 'ellipse', x: 0, y: 0, w: 100, h: 50 })) - Math.PI * 50 * 25) < 5);
+  assert.ok(Math.abs(area('M0 0Q50 100 100 0Z') - 100 * 100 / 3) < 5); assert.equal(readPath('M0 0a5 5 0 0110 0')[0]!.points.at(-1)!.x, 10);
+  const curve = readPath('M0 0C0 50 100 50 100 0Z'), more = addPoint(curve, 0, 0); assert.equal(more[0]!.points.length, 3); assert.deepEqual(more[0]!.points[1], { x: 50, y: 37.5, in: [25, 37.5], out: [75, 37.5] }); assert.ok(Math.abs(area(writePath(more)) - 3000) < 1.5);
+  const moved = movePoint(more, 0, 1, { x: 50, y: 60 }, 'out', true); assert.ok(moved[0]!.points[1]!.in);
+  assert.throws(() => readPath('M0 0L5'), /not complete/); assert.throws(() => readPath('M0 0X5 5'), /not/);
+});
+
+test('shapes join: what two have together and what they share is what both hold, also when edges lie on each other', () => {
+  const square = 'M0 0H10V10H0Z', beside = 'M10 0H20V10H10Z', inner = 'M2 2H8V8H2Z';
+  assert.equal(area(joinShapes(square, beside, 'union')), 200); assert.equal(readPath(joinShapes(square, beside, 'union'))[0]!.points.length, 4); assert.equal(joinShapes(square, beside, 'intersect'), '');
+  assert.equal(area(joinShapes(square, inner, 'subtract')), 64); assert.equal(joinShapes(square, square, 'subtract'), ''); assert.equal(area(joinShapes(square, square, 'union')), 100);
+  const next = dice(7);
+  for (let round = 0; round < 60; round += 1) {
+    const shape = () => { const cx = 40 + next() * 30, cy = 40 + next() * 30, count = 3 + Math.floor(next() * 9); return `M${Array.from({ length: count }, (_, index) => { const turn = index / count * 2 * Math.PI, far = 10 + next() * 35; return `${(cx + Math.cos(turn) * far).toFixed(3)} ${(cy + Math.sin(turn) * far).toFixed(3)}`; }).join('L')}Z`; }, a = shape(), b = shape(), of = (how: Parameters<typeof joinShapes>[2]) => area(joinShapes(a, b, how));
+    assert.ok(Math.abs(of('union') + of('intersect') - area(a) - area(b)) < 0.2, `${round}: ${a} ${b}`); assert.ok(Math.abs(of('subtract') + of('intersect') - area(a)) < 0.2, String(round)); assert.ok(Math.abs(of('exclude') + of('intersect') - of('union')) < 0.2, String(round));
+  }
+  const joined = joinLayers([{ id: 'a', kind: 'box', x: 10, y: 10, w: 20, h: 20, fill: 'red' }, { id: 'b', kind: 'ellipse', x: 20, y: 10, w: 20, h: 20 }], 'union', 'new'); assert.deepEqual([joined.x, joined.y, Math.round(joined.w), joined.h, joined.fill], [10, 10, 30, 20, 'red']);
+  assert.throws(() => joinLayers([{ id: 'a', kind: 'box', x: 0, y: 0, w: 1, h: 1, turn: 5 }, { id: 'b', kind: 'box', x: 0, y: 0, w: 1, h: 1 }], 'union', 'n'), /turned/);
+});
+
+test('a prototype is one page, reports links that lead nowhere and cannot be broken by its texts', () => {
+  const board = (id: string, children: Layer[]): Layer => ({ id, name: id, kind: 'board', x: 0, y: 0, w: 300, h: 500, children }), design = { layers: [board('home', [{ id: 'go', kind: 'text', x: 10, y: 10, w: 80, h: 30, text: '</script><b>Weiter' }]), board('next', []), board('lost', [])] };
+  const { page, problems } = toPrototype(design, [{ from: 'go', to: 'next' }, { from: 'next', do: 'back' }, { from: 'go', to: 'nowhere' }, { from: 'x', to: 'next' }, { from: 'go', do: 'address', to: 'javascript:alert(1)' }]);
+  assert.equal(problems.length, 4); assert.ok(problems.some((one) => one.includes('“lost”'))); assert.equal(page.match(/<\/script>/g)!.length, 1); assert.doesNotMatch(page, /javascript:|<b>/); assert.match(page, /aria-label="&#60;/);
+  assert.throws(() => toPrototype({ layers: [] }, []), /needs a board/);
+});
+
+test('a text several people write ends the same for all, in any order, and loses nothing', () => {
+  const next = dice(21), words = ['سلام ', 'नमस्ते ', '你好', 'hello ', '👋🏽', 'x'];
+  for (let round = 0; round < 25; round += 1) {
+    const people = ['a', 'b', 'c'].map((name) => createSharedText(name)), sent: Array<ReturnType<(typeof people)[0]['ops']>[number]> = [];
+    for (let step = 0; step < 30; step += 1) { const one = people[Math.floor(next() * 3)]!, letters = [...one.text()], at = Math.floor(next() * (letters.length + 1)); letters.splice(at, next() < 0.4 ? Math.floor(next() * 4) : 0, ...(next() < 0.8 ? [...words[Math.floor(next() * words.length)]!] : [])); sent.push(...one.set(letters.join(''))); assert.equal(one.text(), letters.join('')); if (next() < 0.3) people[Math.floor(next() * 3)]!.apply([...sent].sort(() => next() - 0.5).slice(0, 5)); }
+    for (const one of people) one.apply([...sent].sort(() => next() - 0.5)); assert.equal(people[1]!.text(), people[0]!.text(), String(round)); assert.equal(people[2]!.text(), people[0]!.text(), String(round)); assert.equal(createSharedText('d', people[0]!.ops().reverse()).text(), people[0]!.text());
+  }
+  const one = createSharedText('one'), two = createSharedText('two'); two.apply(one.set('Hello world')); const mark = one.markAt(5); one.apply(two.set('Oh, Hello world')); assert.equal(one.placeOf(mark), 9);
+  const first = one.set('Oh, Hello big world'), second = two.set('Oh, Hello world!'); one.apply(second); two.apply(first); assert.equal(one.text(), 'Oh, Hello big world!'); assert.equal(two.text(), one.text());
+  const long = createSharedText('long'), began = Date.now(); long.set('word '.repeat(20_000)); long.set('word '.repeat(10_000) + 'new ' + 'word '.repeat(10_000)); assert.ok(Date.now() - began < 3_000);
 });

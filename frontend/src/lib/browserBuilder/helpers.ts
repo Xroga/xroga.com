@@ -11,7 +11,7 @@
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
  *  xroga-product  fair experiments, switches, error groups and survey scores
- *  xroga-books, -stock, -booking, -plan, -crm, -orders, -learn, -checks, -offline, -design  the work engines, packed by
+ *  xroga-books, -stock, -booking, -plan, -crm, -team, -formula, -orders, -learn, -checks, -offline, -design  the work engines, packed by
  *              scripts/xroga/pack-libraries.mjs from backend/src/ai/work and ./engines, so chat and built apps count alike
  *  xroga-ai    tests, attacks, spending limits, caching and fallback for AI features
  */

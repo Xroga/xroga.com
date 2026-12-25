@@ -106,3 +106,38 @@ export function suggestChecks(rows: readonly TableRow[]): Check[] {
   }
   return out;
 }
+
+/** The chance that chi-square is at least this large by luck alone. */
+function chiTail(value: number, freedom: number): number {
+  if (value <= 0) return 1;
+  const a = freedom / 2, x = value / 2, logGamma = (z: number): number => { const parts = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5]; let sum = 1.000000000190015; parts.forEach((one, index) => { sum += one / (z + index + 1); }); return -(z + 5.5) + (z + 0.5) * Math.log(z + 5.5) + Math.log(2.5066282746310005 * sum / z); }, front = Math.exp(-x + a * Math.log(x) - logGamma(a));
+  if (x < a + 1) { let term = 1 / a, sum = term; for (let n = 1; n < 1_000 && term > sum * 1e-14; n += 1) { term *= x / (a + n); sum += term; } return Math.min(Math.max(1 - sum * front, 0), 1); }
+  let b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+  for (let n = 1; n < 1_000; n += 1) { const an = -n * (n - a); b += 2; d = 1 / (an * d + b || 1e-300); c = b + an / c || 1e-300; const step = d * c; h *= step; if (Math.abs(step - 1) < 1e-14) break; }
+  return Math.min(Math.max(front * h, 0), 1);
+}
+/** Compares a new table with an older one, column by column: new or missing columns, more gaps, other kinds of values, and whether the values are spread differently. */
+export function compareTables(before: readonly TableRow[], after: readonly TableRow[], columns?: readonly string[]) {
+  const names = (rows: readonly TableRow[]) => [...new Set(rows.slice(0, 1_000).flatMap((row) => Object.keys(row)))], was = names(before), now = names(after), empty = (value: unknown) => value === null || value === undefined || value === '', round = (value: number) => Number(value.toPrecision(4));
+  const both = (columns ?? was).filter((name) => was.includes(name) && now.includes(name)).map((column) => {
+    const read = (rows: readonly TableRow[]) => rows.map((row) => row[column]).filter((value) => !empty(value)), a = read(before), b = read(after), gaps = (rows: readonly TableRow[], full: unknown[]) => (rows.length ? (rows.length - full.length) / rows.length * 100 : 0), base = { column, gapsBefore: round(gaps(before, a)), gapsNow: round(gaps(after, b)) }, isNumber = (value: unknown) => typeof value === 'number' || (typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value.trim()));
+    const more = base.gapsNow - base.gapsBefore > 5 ? [`more gaps: ${base.gapsBefore} to ${base.gapsNow} percent`] : [];
+    if (a.length < 20 || b.length < 20) return { ...base, moved: more.length ? true : null, why: [...more, 'too few values to compare how they are spread'] };
+    if (a.every(isNumber) && b.every(isNumber)) {
+      const x = a.map(Number).sort((p, q) => p - q), y = b.map(Number).sort((p, q) => p - q); let i = 0, j = 0, gap = 0;
+      while (i < x.length && j < y.length) { const at = Math.min(x[i]!, y[j]!); while (i < x.length && x[i] === at) i += 1; while (j < y.length && y[j] === at) j += 1; gap = Math.max(gap, Math.abs(i / x.length - j / y.length)); }
+      const size = Math.sqrt(x.length * y.length / (x.length + y.length)), t = (size + 0.12 + 0.11 / size) * gap; let luck = 0; for (let k = 1; k <= 100; k += 1) luck += 2 * (-1) ** (k - 1) * Math.exp(-2 * k * k * t * t); luck = t < 0.2 ? 1 : Math.min(Math.max(luck, 0), 1);
+      // With very many rows the smallest shift is “significant”, so it must also be large enough to matter.
+      const moved = luck < 0.01 && gap >= 0.1; return { ...base, test: 'Kolmogorov–Smirnov', gap: round(gap), byLuck: round(luck), middleBefore: round(quantile(x, 0.5)), middleNow: round(quantile(y, 0.5)), moved: moved || more.length > 0, why: [...more, ...(moved ? ['the numbers are spread differently'] : [])] };
+    }
+    const count = (list: unknown[]) => { const out = new Map<string, number>(); for (const one of list) out.set(String(one), (out.get(String(one)) ?? 0) + 1); return out; }, x = count(a), y = count(b), kinds = new Set([...x.keys(), ...y.keys()]);
+    if (kinds.size > Math.min(a.length, b.length) / 5 || kinds.size < 2) { const fresh = [...y.keys()].filter((one) => !x.has(one)); return { ...base, moved: more.length ? true : kinds.size < 2 ? false : null, why: [...more, ...(kinds.size < 2 ? [] : ['almost every value differs, so only gaps were compared'])], ...(kinds.size < 2 && fresh.length ? { newValues: fresh.slice(0, 5) } : {}) }; }
+    let chi = 0, other: [number, number] = [0, 0], cells = 0; const total = a.length + b.length, add = (p: number, q: number) => { for (const [seen, size] of [[p, a.length], [q, b.length]] as const) { const expected = (p + q) * size / total; chi += (seen - expected) ** 2 / expected; } cells += 1; };
+    // Values that are too rare for the test are counted together.
+    for (const kind of kinds) { const p = x.get(kind) ?? 0, q = y.get(kind) ?? 0; if ((p + q) * Math.min(a.length, b.length) / total < 5) other = [other[0] + p, other[1] + q]; else add(p, q); }
+    if (other[0] + other[1]) add(...other);
+    const luck = cells > 1 ? chiTail(chi, cells - 1) : 1, strength = Math.sqrt(chi / total), fresh = [...y.keys()].filter((one) => !x.has(one)), moved = luck < 0.01 && strength >= 0.1;
+    return { ...base, test: 'chi-square', gap: round(strength), byLuck: round(luck), moved: moved || more.length > 0, why: [...more, ...(moved ? ['the values come in other shares'] : [])], ...(fresh.length ? { newValues: fresh.slice(0, 5) } : {}) };
+  });
+  return { rowsBefore: before.length, rowsNow: after.length, added: now.filter((name) => !was.includes(name)), removed: was.filter((name) => !now.includes(name)), columns: both, moved: both.filter((one) => one.moved).map((one) => one.column) };
+}

@@ -1,4 +1,5 @@
 /** Reads the work blocks of a reply, runs them in a helper thread with a time and memory limit, and writes what came back. */
+import { readStatement } from './moneyFiles.js';
 import { tmpdir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import type { DataSession } from '../dataFiles.js';
@@ -60,11 +61,18 @@ async function inThread(jobs: ReadonlyArray<{ tool: string; args: Record<string,
   }
 }
 
+/** A file the person attached, by its name. */
+function attached(name: string, files: WorkAccess['files']): string {
+  const found = files?.find((one) => one.name.toLowerCase() === name.trim().toLowerCase()) ?? (files?.length === 1 ? files[0] : undefined);
+  if (!found) throw new Error(files?.length ? `There is no attached file “${name}”. There are: ${files.map((one) => one.name).join(', ')}.` : 'No file is attached. Ask for it.');
+  return found.text;
+}
 /** Puts the rows a query finds where a block asks for them, all of them up to MOST_ROWS. */
-async function fill(value: unknown, session: DataSession | undefined, notes: string[], depth = 0): Promise<unknown> {
+async function fill(value: unknown, session: DataSession | undefined, notes: string[], files: WorkAccess['files'], depth = 0): Promise<unknown> {
   if (!value || typeof value !== 'object' || depth > 6) return value;
-  if (Array.isArray(value)) return value.length > 500 ? value : Promise.all(value.map((one) => fill(one, session, notes, depth + 1)));
+  if (Array.isArray(value)) return value.length > 500 ? value : Promise.all(value.map((one) => fill(one, session, notes, files, depth + 1)));
   const one = value as Record<string, unknown>;
+  if (typeof one.file === 'string' && Object.keys(one).length === 1 && depth > 0) { const read = readStatement(attached(one.file, files)); if (read.problems.length) notes.push(`About ${one.file}: ${read.problems.slice(0, 5).join(' ')}`); return read.lines; }
   if (typeof one.sql === 'string' && Object.keys(one).length === 1) {
     if (!session?.tables.length) throw new Error('No table is loaded, so write the list itself.');
     const sql = one.sql.trim().replace(/;\s*$/, ''), rows: Array<Record<string, unknown>> = [];
@@ -76,7 +84,7 @@ async function fill(value: unknown, session: DataSession | undefined, notes: str
     }
     return rows;
   }
-  return Object.fromEntries(await Promise.all(Object.entries(one).map(async ([name, inside]) => [name, await fill(inside, session, notes, depth + 1)] as const)));
+  return Object.fromEntries(await Promise.all(Object.entries(one).map(async ([name, inside]) => [name, await fill(inside, session, notes, files, depth + 1)] as const)));
 }
 
 const hostsIn = (text: string) => new Set(Array.from(text.matchAll(/(?:https?:\/\/)?((?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,})/giu), (match) => { try { return new URL(`https://${match[1]}`).hostname.replace(/^www\./, ''); } catch { return ''; } }).filter(Boolean));
@@ -94,12 +102,14 @@ async function readSite(address: unknown, person: string, read: PageFetch, signa
   return { html: page.bytes.toString('utf8').slice(0, 3_000_000), url: page.finalUrl, bytes: page.bytes.length, robots, llms, sitemap: Boolean(map) || /^\s*sitemap\s*:/im.test(robots ?? '') };
 }
 
-export interface WorkAccess { person: string; read: PageFetch; session?: DataSession; signal?: AbortSignal }
+export interface WorkAccess { person: string; read: PageFetch; session?: DataSession; files?: ReadonlyArray<{ name: string; text: string }>; signal?: AbortSignal }
 export async function runWork(jobs: readonly WorkJob[], access: WorkAccess): Promise<string> {
   const steps = jobs.map((job) => startProgressStep(job.title)), notes: string[][] = jobs.map(() => []);
   const ready = await Promise.all(jobs.map(async (job, index) => {
     if (job.problem) return { error: job.problem };
-    try { return { tool: job.tool, args: job.tool === 'audit_page' ? { page: await readSite(job.args.url, access.person, access.read, access.signal) } : await fill(job.args, access.session, notes[index]!) as Record<string, unknown> }; }
+    // A statement's text is taken from the file itself, so the model never copies it out.
+    if (job.tool === 'read_statement' && typeof job.args.file === 'string' && !/[\n<]/.test(job.args.file)) try { job = { ...job, args: { ...job.args, file: attached(job.args.file, access.files) } }; } catch (error) { return { error: (error as Error).message }; }
+    try { return { tool: job.tool, args: job.tool === 'audit_page' ? { page: await readSite(job.args.url, access.person, access.read, access.signal) } : await fill(job.args, access.session, notes[index]!, access.files) as Record<string, unknown> }; }
     catch (error) { access.signal?.throwIfAborted(); return { error: (error as Error).message }; }
   }));
   const wanted = ready.flatMap((one, index) => ('tool' in one ? [{ index, tool: one.tool!, args: one.args! }] : []));

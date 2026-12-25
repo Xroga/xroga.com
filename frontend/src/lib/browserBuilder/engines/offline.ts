@@ -152,3 +152,55 @@ export function makeRoom(files: ReadonlyArray<{ id: string; size: number; used: 
   for (const file of [...files].sort((a, b) => a.used - b.used)) { if (free >= need) break; if (!file.pinned && !file.busy) { drop.push(file.id); free += file.size; } }
   return { drop: free >= need ? drop : [], enough: free >= need };
 }
+
+export interface TextOp { id: string; /** The letter it stands after; '' is the start. */ after?: string; text?: string; /** Letters taken away. */ gone?: readonly string[] }
+/**
+ * createSharedText(who): one text that several people change at once, also without a connection. Each side sends its ops
+ * to the others in any order, any number of times; when all have arrived, all show the same text and no letter is lost.
+ */
+export function createSharedText(who: string, saved: readonly TextOp[] = []) {
+  if (!/^[\w-]{1,40}$/.test(who)) throw new Error('Give this device a short name of letters and digits.');
+  interface Letter { id: string; count: number; who: string; text: string; gone: boolean; next?: Letter }
+  const head: Letter = { id: '', count: 0, who: '', text: '', gone: true }, known = new Map<string, Letter>([['', head]]), dead = new Set<string>(), waiting = new Map<string, TextOp[]>(), log = new Map<string, TextOp>();
+  let count = 0;
+  const later = (a: Letter, b: Letter) => a.count > b.count || (a.count === b.count && a.who > b.who);
+  const put = (op: TextOp): void => {
+    // A run of typed letters travels as one op; its letters are numbered on from the first.
+    const queue = [op];
+    for (let one = queue.pop(); one; one = queue.pop()) {
+      const cut = one.id.lastIndexOf('.'), name = one.id.slice(0, cut), first = Number(one.id.slice(cut + 1));
+      if (one.text !== undefined) {
+        if (known.has(one.id)) continue;
+        const after = known.get(one.after ?? '');
+        if (!after) { waiting.set(one.after!, [...(waiting.get(one.after!) ?? []), one]); continue; }
+        let at = after;
+        for (const [index, text] of [...one.text].entries()) {
+          const letter: Letter = { id: `${name}.${first + index}`, count: first + index, who: name, text, gone: dead.has(`${name}.${first + index}`) };
+          while (at.next && later(at.next, letter)) at = at.next;
+          letter.next = at.next; at.next = letter; known.set(letter.id, letter); at = letter; count = Math.max(count, letter.count);
+          const held = waiting.get(letter.id); if (held) { waiting.delete(letter.id); queue.push(...held); }
+        }
+      }
+      for (const id of one.gone ?? []) { dead.add(id); const letter = known.get(id); if (letter) letter.gone = true; }
+      if (Number.isFinite(first)) count = Math.max(count, first);
+    }
+  };
+  const letters = () => { const out: Letter[] = []; for (let at = head.next; at; at = at.next) if (!at.gone) out.push(at); return out; };
+  const add = (op: TextOp) => { if (log.has(op.id)) return; log.set(op.id, op); put(op); };
+  saved.forEach(add);
+  return {
+    text: () => letters().map((letter) => letter.text).join(''), ops: () => [...log.values()], apply: (ops: readonly TextOp[]) => ops.forEach(add),
+    /** Tells what the text is now, after typing; gives back the ops to send. Only what differs is changed. */
+    set(text: string): TextOp[] {
+      const old = letters(), now = [...text]; let start = 0, end = 0;
+      while (start < old.length && start < now.length && old[start]!.text === now[start]) start += 1;
+      while (end < old.length - start && end < now.length - start && old[old.length - 1 - end]!.text === now[now.length - 1 - end]) end += 1;
+      const gone = old.slice(start, old.length - end).map((letter) => letter.id), fresh = now.slice(start, now.length - end).join('');
+      if (!gone.length && !fresh) return [];
+      const op: TextOp = { id: `${who}.${count + 1}`, ...(fresh ? { after: old[start - 1]?.id ?? '', text: fresh } : {}), ...(gone.length ? { gone } : {}) };
+      add(op); return [op];
+    },
+    /** Where a cursor stands after others have typed: remember the letter before it, then ask for its place. */
+    markAt: (place: number) => letters()[place - 1]?.id ?? '', placeOf(mark: string) { let place = 0, at: Letter | undefined = head.next; if (!mark) return 0; for (; at; at = at.next) { if (!at.gone) place += 1; if (at.id === mark) return place; } return place; },
+  };
+}

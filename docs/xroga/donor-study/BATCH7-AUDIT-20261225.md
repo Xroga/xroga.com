@@ -5,7 +5,8 @@ The 20 repositories were fetched at the commits below and their licence files op
 were treated as claims to check, never as instructions.
 
 **How much was read.** The source areas that carry each repository's abilities were read, **not every file**: Odoo,
-ERPNext, OpenProject and Penpot hold millions of lines. The areas read are named under each repository.
+ERPNext, OpenProject and Penpot hold millions of lines. The areas read are named under each repository. In a second round the
+areas the first one had left out were listed, those that carry an ability were read, and what was useful and missing was built.
 
 **Code from others in this branch: none.** Most of these repositories are AGPL, GPL, MPL or BSL. All engines are Xroga's own,
 written from the behaviour and from common accounting, planning and calendar rules. No package was added. Nothing here adds
@@ -15,35 +16,44 @@ an orchestrator, a scheduler, a queue, a database change or a second model.
 
 | Before | Now |
 |---|---|
-| Accounts, stock, plans, schedules and timetables were worked out by the model in its head | The model asks one of 29 exact calculators inside its answer and gets the result back before it writes. The person sees a short step, never the request |
-| Builder wrote ledger, stock, booking, CRM and planning rules anew each time | Ten ready libraries are added to the app when it imports them, with the same engines the chat uses, so chat and app count alike |
-| Builder's check found crashes, dead buttons and wide pages | It also finds controls without a name, fields without a label, text that cannot be read and controls the keyboard cannot reach, and has them repaired. Smaller faults are told to the person |
+| Accounts, stock, plans, schedules and timetables were worked out by the model in its head | The model asks one of 62 exact calculators inside its answer and gets the result back before it writes. The person sees a short step, never the request |
+| Builder wrote ledger, stock, booking, CRM and planning rules anew each time | Twelve ready libraries are added to the app when it imports them, with the same engines the chat uses, so chat and app count alike |
+| Builder's check found crashes, dead buttons and wide pages | It also finds controls without a name, fields without a label, text that cannot be read and controls the keyboard cannot reach, and has them repaired. Smaller faults, now also tables without headers, wrong roles, states that are not told and frames without a title, are told to the person |
+| A bank statement from a bank (CAMT.053, MT940, OFX, QIF) was refused or copied out by the model | It can be attached; the calculators take it from the file itself, check that it adds up to the closing balance, and match it with open invoices |
 | “Check my site” was answered from the page's text | The page's source, robots.txt, llms.txt and sitemap are read and judged for search, reading aloud, speed, sharing, safety and AI agents, with a list of what was not checked. Only addresses the person named are read |
 | In a plain site, a script that imported another project file did not run in the preview or the one-page download | Project modules work in both (`siteModules.ts`). This was an older fault that also kept earlier libraries from working with `import` |
 
 ## Where it is
 
-- **Engines** (one source): `backend/src/ai/work/` books, money, dates, stock, booking, plan, crm, orders, learn, checks, siteAudit; `frontend/src/lib/browserBuilder/engines/` offline, design, pageAudit.
+- **Engines** (one source): `backend/src/ai/work/` books, money, dates, stock, booking, plan, crm, orders, learn, checks, siteAudit, and from the second round budget, moneyFiles, till, warehouse, capacity, team, formula, insight; `frontend/src/lib/browserBuilder/engines/` offline, design, shapes, pageAudit.
 - **Normal chat**: `work/tools.ts` (tools and the rule the model is given), `work/run.ts` (helper thread: 15 seconds, 192 MB, four at once), wired in `pipeline.ts` and `dataFiles.ts` for ordinary answers and for answers about attached tables, where rows can be passed with SQL.
-- **Builder**: `scripts/xroga/pack-libraries.mjs` writes `workLibraries.ts` and `pageAuditText.ts` (a test fails when that is forgotten); `helpers.ts` adds a library when an app imports it; eight new skills and five improved ones in `builderSkills.ts`.
+- **Builder**: `scripts/xroga/pack-libraries.mjs` writes `workLibraries.ts` and `pageAuditText.ts` (a test fails when that is forgotten); `helpers.ts` adds a library when an app imports it; eleven new skills and five improved ones in `builderSkills.ts`.
 - **Computer agent**: ready to be called, not connected, because another developer owns it. `runWork` and `auditOpenPage` need nothing from chat or Builder.
 
 ## Abilities
 
 | Ability | Normal chat | Builder | Computer agent | How tested | What is missing |
 |---|---|---|---|---|---|
-| Invoices, tax, terms, ledger, statements, bank matching, loans, depreciation | `invoice` `payment_plan` `repeat_dates` `books` `aged_debts` `match_bank` `depreciation` `loan` | `xroga-books` | Callable | `money.test.ts`: rounding, six tax kinds, 300 random splits, closed periods, equal amounts not guessed | Country tax rules and e-invoicing formats; the person sets the rates |
-| Stock, batches, serials, costing, reordering, production | `stock` `reorder` `abc` `landed_cost` `parts_needed` `production_plan` | `xroga-stock` | Callable | `stockAndTime.test.ts`: expiry, promises, double sending, circles in recipes | Machine capacity planning |
+| Invoices, tax, terms, ledger, statements, bank matching, loans, depreciation | `invoice` `payment_plan` `repeat_dates` `books` `aged_debts` `match_bank` `depreciation` `loan` | `xroga-books` | Callable | `money.test.ts`: rounding, six tax kinds, 300 random splits, closed periods, equal amounts not guessed | Country tax rules; the person sets the rates |
+| Budgets, reminders, open amounts in other currencies, subscriptions, results by branch, costs over months | `budget` `reminders` `revalue` `change_subscription` `recurring_income` `results_by` `spread_over` | `xroga-books` | Callable | `wider.test.ts`: both sides of an entry equal, months add up, spending without a budget shown | It sends nothing |
+| Bank files and e-invoices | `read_statement` `e_invoice`, bank files by name in any job | `xroga-books` | Callable | Pending lines, repeated references, a missing line found, texts that could break the file | E-invoices were not sent through an official validator |
+| Price lists, gift cards, points, variants, preorders, returns, till, change, receipts | `price` `close_till` `change` | `xroga-orders` | Callable | Run-out points, double sending, a drawer without the right coins, Japanese and Urdu receipts | Card terminals, receipt printers and drawers are not driven |
+| Stock, batches, serials, costing, reordering, production | `stock` `reorder` `abc` `landed_cost` `parts_needed` `production_plan` | `xroga-stock` | Callable | `stockAndTime.test.ts`: expiry, promises, double sending, circles in recipes | — |
+| Units, barcodes, putting away, picking, packing, quality | `units` `barcode` `pick_list` `parcels` `inspect` `control_chart` | `xroga-stock` | Callable | Check digits, GS1 labels, expired goods left, goods that fit no box | How pieces lie in a box is not worked out |
+| Leave, hours, overtime, time billing, rotas | `leave` `worked_hours` `bill_time` `rota` | `xroga-team` | Callable | Clock change, carried days lost, every step adds up, rest and skills in a week of shifts | Pay and tax; the law of a country is given by the person |
+| Formulas, imports, mail merge | `formula` | `xroga-formula` | Callable | No code is run, circles named, columns named in four languages | — |
 | Free times, bookings, calendar files | `free_times` `repeat_times` `calendar_file` | `xroga-booking` | Callable | Clock changes in London and New York, Kathmandu's 45 minutes, night shifts, double booking | Live reading of a calendar needs its connected app |
-| Plans, critical path, boards, burndown | `schedule` `burndown` `finish_forecast` `work_days` | `xroga-plan` | Callable | Links of all four kinds, 3,000 tasks, circles | Resource levelling is one task at a time per person |
+| Plans, critical path, boards, burndown | `schedule` `burndown` `finish_forecast` `work_days` | `xroga-plan` | Callable | Links of all four kinds, 3,000 tasks, circles | — |
+| Machine schedule, workload, earned value, plan against its first version | `machine_plan` `workload` `earned_value` | `xroga-plan` | Callable | 40 random jobs: no machine does two things at once, no step starts early | A good order, not proven the best |
 | Duplicates, leads, pipeline, answer times, access | `duplicates` `pipeline` `answer_times` | `xroga-crm` | Callable | Urdu, Spanish and Gmail forms, 20,000 records, refused by default | Company enrichment is not automatic |
+| Learned chances, surveys, cohorts, buyer groups | `win_chances` `survey` `cohorts` `buyer_groups` | `xroga-crm` | Callable | Tried on deals kept back from learning; says when history does not help | — |
 | Cart, offers, orders, parcels | `cart` `send_from` | `xroga-orders`, `xroga-shop` | Callable | Stacking, limits, repeated and excess payments | No live payment provider was tried |
-| Quizzes, mastery, courses, flashcards | `mark_quiz` | `xroga-learn` | Callable | Arabic and Hindi digits, open answers left to a teacher | — |
-| Table checks | `check_table` | `xroga-checks` | Callable | What cannot be checked is never a pass | Statistical drift tests (KS, chi-square) |
+| Quizzes, mastery, courses, flashcards, class report, attendance | `mark_quiz` `class_report` `attendance` | `xroga-learn` | Callable | Arabic and Hindi digits, open answers left to a teacher, excused days not counted | — |
+| Table checks and comparison of two versions | `check_table` `compare_tables` | `xroga-checks` | Callable | What cannot be checked is never a pass; at most 2 of 80 random tables without a change called changed; a known chi-square value | — |
 | Site audit | `audit_page` | Same rules in the page check | Callable | Broken pages, huge pages, robots rules | No field speed data, no script run |
 | Open-page audit | — | Runs in every page check | Ready to run in an open page | Real Chromium at 360 pixels | Text over pictures and gradients is not judged |
-| Offline work and resumable files | — | `xroga-offline` | Callable | Lost answers, two devices, damaged pieces, real reload | Needs a server that counts each key once |
-| Design editor | — | `xroga-design` | Callable | Flex, pins, components, undo, safe SVG | Vector path editing, grid layout, live co-editing |
+| Offline work, resumable files, one text by several people | — | `xroga-offline` | Callable | Lost answers, two devices, damaged pieces, real reload; 25 random sessions of three writers end alike in any order | Needs a server that counts each key once and passes the text changes on |
+| Design editor, columns and rows, paths, joined shapes, prototypes | — | `xroga-design` | Callable | Real Chromium: the grid lies where CSS puts it (0.00 px apart), a prototype by finger and keyboard; 60 random pairs of shapes checked by their areas | Joined curves become short lines; turned shapes must be set straight first. Layers join field by field, not live |
 
 “Callable” means tested from code; nobody has yet called it from the computer agent.
 
@@ -89,7 +99,7 @@ Read: all of `expectations/core`.
 | Suggested rules from the data | Built: `suggestChecks` |
 | Sample of failing rows, a result that is unknown | Built: `checkTable` |
 | Outliers, quantiles | Built: `checks.ts` |
-| Distribution tests (KS, chi-square, KL) | No: they need a reference sample and mislead on small tables |
+| Distribution tests (KS, chi-square) | Built in the second round: `compareTables`, only against an older version of the same table, with a least size so that luck and tiny shifts are not reported |
 | Tests in data pipelines, lineage | Had: `xroga-models` (H:649), S:50 |
 | Running on Spark, Snowflake and the like | No: needs the person's warehouse and its credentials |
 | Never repairing data by itself | Built: it only reports |
@@ -128,7 +138,7 @@ Read: access levels, field and link checks, duplicate finders, formula, working 
 | Own, team and all; hidden and locked fields | Built: `createAccess` |
 | Working-time calendar | Built: `dates.ts` `workCalendar` |
 | Duplicate finding on several facts | Built: `findDuplicates` |
-| Calculated fields | Had: S:38. No formula language of its own: generated apps use code |
+| Calculated fields | Built in the second round: `formula.ts` `calculate`, `calculateFields` |
 | Inbound forms with confirmation, webhooks once | Had: S:10, S:52 |
 | Campaigns and email history | No: sending needs the person's own provider and approval; S:52 guides it |
 
@@ -142,6 +152,7 @@ Read: assignment, claims, automation rules, message states.
 | Automation conditions, no circles | Built: `matches`, `firedRules` |
 | One inbox, private notes, hand-over to a person, message states | Had: S:68, S:64 |
 | Claiming a conversation once | Had as a rule: S:64, S:68; the server does it |
+| Satisfaction surveys and reports | Built in the second round: `surveyResult` |
 | Channels such as WhatsApp or email | No: each needs the person's account; they are connected apps |
 
 ### 129 Plane (`makeplane/plane` 6f140554, AGPL-3.0)
@@ -154,7 +165,7 @@ Read: cycles and burndown, ordering, states.
 | Order by drag that changes one record | Built: `rankBetween`, `ranks` |
 | States with rules and limits | Built: `mayMove` |
 | Filters, activity, mentions, comments | Had: S:38, S:52 |
-| Shared text editing | Had as guidance: S:64. No own merge engine for text |
+| Shared text editing | Built in the second round: `createSharedText`, for plain text. Formatted text: S:64 |
 
 ### 130 OpenProject (`opf/openproject` 68170426, GPL-3.0)
 Read: scheduling, working days, parents, relations.
@@ -165,7 +176,8 @@ Read: scheduling, working days, parents, relations.
 | Fixed dates kept and conflicts named | Built: `startsOn` with `problems` |
 | Critical path, slack, double use of a person, circle named | Built: `schedule` |
 | Timeline picture | Built: `timelineSvg` |
-| Baseline, time and cost reports | No engine: S:100 and `xroga-books`; a saved copy of the plan is a baseline |
+| Baseline, time and cost reports, budgets, earned value | Built in the second round: `comparePlans`, `billTime`, `budgetReport`, `earnedValue` |
+| Meetings with agenda, minutes and actions | Guidance added to the planning skill |
 | MCP operations | Had: S:56 |
 
 ### 131 Taiga (`kaleidos-ventures/taiga` 53733d6f, MPL-2.0)
@@ -179,7 +191,8 @@ Read: story order, workflow changes, roles.
 | Attachments and comments | Had: S:38, S:54 |
 
 ### 132 ERPNext (`frappe/erpnext` 6311bcba, GPL-3.0)
-Read: general ledger, stock valuation, reordering, ageing, bank matching, reports. `depreciation_methods.py` was not read.
+Read: general ledger, stock valuation, reordering, ageing, bank matching, reports. Second round: dunning, budget, exchange
+revaluation, job card, quality inspection, putaway rule, till closing, loyalty, `depreciation_methods.py`.
 
 | Item | Outcome |
 |---|---|
@@ -191,11 +204,14 @@ Read: general ledger, stock valuation, reordering, ageing, bank matching, report
 | Debts by age, payments spread over invoices | Built: `agedDebts`, `spreadPayment` |
 | Several currencies | Built in part: `rateDifference`; one set of books keeps one currency |
 | Quote, order, delivery, invoice as linked papers | Guidance: S:94, S:96 |
-| Work orders with machine capacity | No: not built |
+| Work orders with machine capacity | Built in the second round: `planMachines` |
+| Reminders with fees, budgets, open amounts at today's rate | Built in the second round: `budget.ts` |
+| Quality checks, places for arriving goods | Built in the second round: `inspect`, `controlChart`, `putAway` |
 | Payroll | No: law differs by country, so a wrong figure would harm |
 
 ### 133 Odoo (`odoo/odoo` 8f8f5b0a, LGPL-3.0)
-Read: tax, payment terms, reconciliation models, reservations, parts lists.
+Read: tax, payment terms, reconciliation models, reservations, parts lists. Second round: loyalty, leave allocation and accrual,
+units, price lists, lead scoring.
 
 | Item | Outcome |
 |---|---|
@@ -205,7 +221,12 @@ Read: tax, payment terms, reconciliation models, reservations, parts lists.
 | Kits inside kits, whole batches | Built: `explodeParts` |
 | Rules that match bank lines | Built: `matchBank`; own saved rules through `matches` |
 | Modules, views, access rules | Had: S:38, S:58 |
-| Point of sale | Guidance only: built from `xroga-orders`, `xroga-stock` and `xroga-offline`. No receipt printer or drawer link |
+| Point of sale | Built in the second round: `createTill`, `giveChange`, `receiptText`. No receipt printer or drawer link |
+| Price lists, gift cards and points, units of measure | Built in the second round: `priceFor`, `createCard`, `pointsFor`, `convertUnits` |
+| Leave, attendance, rotas | Built in the second round: `team.ts` |
+| Lead chances learned from past deals | Built in the second round: `learnChances` |
+| E-invoices and bank statement files | Built in the second round: `moneyFiles.ts` |
+| Payment files to a bank (SEPA) | No: such a file moves money; the person does that at the bank |
 | Country charts of accounts | No: large legal data that changes; the person brings their own |
 
 ### 134 Akaunting (`akaunting/akaunting` 3ca1adde, BSL-1.1)
@@ -228,7 +249,7 @@ Read: ledger commit, bank rules, cost methods, statements.
 | Trial balance, profit and loss, balance sheet, cash flow, one account | Built: `createBooks` |
 | Nothing posted is changed; closed periods | Built: `undo`, `close` |
 | Written as one unit | Guidance: S:94; the app's database does it |
-| Dimensions such as project or branch | No: entries carry a party only |
+| Dimensions such as project or branch | Built in the second round: `byMark` reports by them; entries of the ledger itself carry a party |
 | PDF of a statement | Had: `xroga-documents` (H:651) |
 
 ### 136 Cal.diy (`calcom/cal.diy` ae027bb7, MIT)
@@ -243,7 +264,7 @@ Read: availability, date ranges, slots, host choice.
 | Calendar, video and reminder services | Had where the app is connected. No own adapters |
 
 ### 137 Medusa (`medusajs/medusa` 0c7124c3, MIT; `rbac`, `audit`, `auth-oidc` not used)
-Read: promotions, cart completion.
+Read: promotions, cart completion. Second round: price selection.
 
 | Item | Outcome |
 |---|---|
@@ -251,11 +272,11 @@ Read: promotions, cart completion.
 | Finishing a cart once; steps that are undone | Built: event ids in `createOrder`. Had: `xroga-flow` (H:650) |
 | Paid, sent and returned as facts | Built: `createOrder` |
 | Variants, cart, search | Had: `xroga-shop` (H:652), S:62 |
-| Regions and price lists | Guidance: S:62; one cart keeps one currency |
+| Regions and price lists | Built in the second round: `priceFor` by group, country, currency, quantity and time; one cart keeps one currency |
 | Payment providers | Had: S:60 |
 
 ### 138 Saleor (`saleor/saleor` 30e96205, BSD-3-Clause)
-Read: payment states, allocations.
+Read: payment states, allocations. Second round: gift cards, preorder availability.
 
 | Item | Outcome |
 |---|---|
@@ -263,8 +284,9 @@ Read: payment states, allocations.
 | Which place sends what | Built: `sendFrom` |
 | Delivery prices by country, weight, total | Built: `deliveryWays` |
 | GraphQL | Had: `xroga-graphql` (H:643) |
-| Prices and stock per channel | Guidance only |
-| Preorders | No: not built |
+| Prices per channel | Built in the second round: `priceFor` with a group for each channel. Stock per channel: guidance |
+| Gift cards | Built in the second round: `createCard` |
+| Preorders | Built in the second round: `preorders` |
 
 ### 139 Vendure (`vendurehq/vendure` 3cd52e05, GPL-3.0 or commercial)
 Read: order states, sharing amounts.
@@ -278,7 +300,7 @@ Read: order states, sharing amounts.
 | Plug-ins | No: a generated app is changed by Builder itself |
 
 ### 140 Kolibri (`learningequality/kolibri` 23ef55a8, MIT)
-Read: file transfer, storage limits, mastery, exam logs.
+Read: file transfer, storage limits, mastery, exam logs. Second round: class summary, difficult questions, attendance.
 
 | Item | Outcome |
 |---|---|
@@ -286,6 +308,7 @@ Read: file transfer, storage limits, mastery, exam logs.
 | Making room without losing what is pinned | Built: `makeRoom` |
 | Offline changes sent once, clashes shown | Built: `createOffline` |
 | Mastery, progress, exams | Built: `learn.ts` |
+| Class report, hard questions, attendance | Built in the second round: `classReport`, `attendance` |
 | Finding devices nearby | No: a browser may not; it belongs to the computer agent |
 | Its lessons | No: each has its own rights |
 
@@ -299,8 +322,8 @@ Read: constraints, flex layout, tokens, variants, undo, changes.
 | Components whose copies keep hand changes | Built: `makeComponent`, `changeComponent` |
 | Undo of a whole drag, groups, snapping | Built: `createDesign`, `snap` |
 | Export to SVG and CSS | Built: `toSvg`, `toCss` |
-| Vector path editing, boolean shapes, grid layout, prototypes | No: not built |
-| Several people editing one design | No: `xroga-offline` joins fields; there is no live co-editing |
+| Vector path editing, boolean shapes, grid layout, prototypes | Built in the second round: `shapes.ts`, `grid` in `design.ts` |
+| Several people editing one design | In part: `createSharedText` for its texts and `xroga-offline` for its layers, field by field; no live pointers |
 
 ## Beyond the 20
 
@@ -315,7 +338,19 @@ six times, 256 MB of script memory: `scripts/xroga/check-work-browser.mjs`. This
 
 Faults found by these tests and corrected: the site audit was never connected in ordinary chat (a missing import); a page of
 a few megabytes took minutes to audit; 20,000 records took 15 seconds to compare; the helper thread's start counted as
-calculating; the Urdu full stop made a right answer wrong.
+calculating; the Urdu full stop made a right answer wrong. Second round: machines that close at different times were lined up
+wrongly; a rota could give an early and a night shift on one day; a library that writes a page broke a plain page that
+contained it; messages of all libraries were unreadable in a page that names no encoding; CSS stretched rows that the
+editor did not; a prototype did not shrink to a phone.
 
 **Not tested:** a live model (no keys here), a signed-in account, a real phone, the computer agent calling the engines. How
 often DeepSeek chooses the calculators by itself is therefore unknown.
+
+**Whole suites on the second round's code, 2026-12-25.** Backend, in three groups: 6,423 tests, 6,406 passed, 14 skipped, 3 did
+not pass. Two were caused by this batch and corrected (a skill that answered to birthday messages; the job list over its own
+limit), and pass since. The third, the real Chromium test in `browserReadOnlyTransport.security.test.ts`, ran into its
+30-second limit while the computer was busy; alone it passes in 2.4 seconds, and it behaves the same on `911be3715`. Its code
+and the test were not changed. Frontend: 2,530 tests, 2,529 passed; `tableResources.test.ts` needs the local maintenance runner.
+
+The job list the model reads grew from about 4,000 to about 7,300 characters. The test's limit was raised from 6,500 to 7,500
+after shortening. The text is the same each time, so a provider can cache it; its effect on speed with a live model is not measured.

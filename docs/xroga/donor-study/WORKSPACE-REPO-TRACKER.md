@@ -127,24 +127,24 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 13 | microsoft/presidio | Batch 6, 2026-12-23: Built: personal data, about 40 kinds. See BATCH6-AUDIT-20261223.md. |
 | 13 | dsh-verify/dsh-verify | Batch 7, 2026-12-25: 404; read 263311487-ux/dsh-verify instead. Built: page audit. See BATCH7-AUDIT-20261225.md. |
 | 13 | GoogleChrome/lighthouse | Batch 7, 2026-12-25: Built: page and site audit. See BATCH7-AUDIT-20261225.md. |
-| 13 | great-expectations/great_expectations | Batch 7, 2026-12-25: Read as fivetran/great_expectations. Built: table checks. See BATCH7-AUDIT-20261225.md. |
-| 13 | twentyhq/twenty | Batch 7, 2026-12-25: Built: duplicates, access. No code used. See BATCH7-AUDIT-20261225.md. |
+| 13 | great-expectations/great_expectations | Batch 7, 2026-12-25: Read as fivetran/great_expectations. Built: table checks, comparison of versions. See BATCH7-AUDIT-20261225.md. |
+| 13 | twentyhq/twenty | Batch 7, 2026-12-25: Built: duplicates, access, formula fields. No code used. See BATCH7-AUDIT-20261225.md. |
 | 13 | frappe/crm | Batch 7, 2026-12-25: Built: leads, answer times, forecast. See BATCH7-AUDIT-20261225.md. |
-| 13 | espocrm/espocrm | Batch 7, 2026-12-25: Built: access levels, open hours. See BATCH7-AUDIT-20261225.md. |
-| 13 | chatwoot/chatwoot | Batch 7, 2026-12-25: Built: sharing work, rules. See BATCH7-AUDIT-20261225.md. |
-| 13 | makeplane/plane | Batch 7, 2026-12-25: Built: board order, burndown. See BATCH7-AUDIT-20261225.md. |
-| 13 | opf/openproject | Batch 7, 2026-12-25: Built: scheduling. See BATCH7-AUDIT-20261225.md. |
+| 13 | espocrm/espocrm | Batch 7, 2026-12-25: Built: access levels, open hours, formulas. See BATCH7-AUDIT-20261225.md. |
+| 13 | chatwoot/chatwoot | Batch 7, 2026-12-25: Built: sharing work, rules, surveys. See BATCH7-AUDIT-20261225.md. |
+| 13 | makeplane/plane | Batch 7, 2026-12-25: Built: board order, burndown, shared text. See BATCH7-AUDIT-20261225.md. |
+| 13 | opf/openproject | Batch 7, 2026-12-25: Built: scheduling, time and cost, earned value. See BATCH7-AUDIT-20261225.md. |
 | 14 | taigaio/taiga | Batch 7, 2026-12-25: Read as kaleidos-ventures/taiga. Built: board order, steps. See BATCH7-AUDIT-20261225.md. |
-| 14 | frappe/erpnext | Batch 7, 2026-12-25: Built: stock, production, books. See BATCH7-AUDIT-20261225.md. |
-| 14 | odoo/odoo | Batch 7, 2026-12-25: Built: tax, terms, matching. See BATCH7-AUDIT-20261225.md. |
+| 14 | frappe/erpnext | Batch 7, 2026-12-25: Built: stock, production, books, machines, quality, budgets. See BATCH7-AUDIT-20261225.md. |
+| 14 | odoo/odoo | Batch 7, 2026-12-25: Built: tax, terms, matching, till, leave, price lists, bank files. See BATCH7-AUDIT-20261225.md. |
 | 14 | akaunting/akaunting | Batch 7, 2026-12-25: BSL: ideas only. Built: invoices, repeats. See BATCH7-AUDIT-20261225.md. |
-| 14 | bigcapitalhq/bigcapital | Batch 7, 2026-12-25: Built: ledger and statements. See BATCH7-AUDIT-20261225.md. |
+| 14 | bigcapitalhq/bigcapital | Batch 7, 2026-12-25: Built: ledger, statements, results by branch. See BATCH7-AUDIT-20261225.md. |
 | 14 | calcom/cal.com | Batch 7, 2026-12-25: Read as calcom/cal.diy. Built: free times and bookings. See BATCH7-AUDIT-20261225.md. |
-| 14 | medusajs/medusa | Batch 7, 2026-12-25: Built: offers, orders. See BATCH7-AUDIT-20261225.md. |
-| 14 | saleor/saleor | Batch 7, 2026-12-25: Built: payment states, parcels. See BATCH7-AUDIT-20261225.md. |
+| 14 | medusajs/medusa | Batch 7, 2026-12-25: Built: offers, orders, price lists. See BATCH7-AUDIT-20261225.md. |
+| 14 | saleor/saleor | Batch 7, 2026-12-25: Built: payment states, parcels, gift cards, preorders. See BATCH7-AUDIT-20261225.md. |
 | 14 | vendure-ecommerce/vendure | Batch 7, 2026-12-25: Read as vendurehq/vendure. Built: order steps, shared discounts. See BATCH7-AUDIT-20261225.md. |
-| 14 | learningequality/kolibri | Batch 7, 2026-12-25: Built: offline changes, resumable files, mastery. See BATCH7-AUDIT-20261225.md. |
-| 15 | penpot/penpot | Batch 7, 2026-12-25: Built: design engine. See BATCH7-AUDIT-20261225.md. |
+| 14 | learningequality/kolibri | Batch 7, 2026-12-25: Built: offline changes, resumable files, mastery, class reports. See BATCH7-AUDIT-20261225.md. |
+| 15 | penpot/penpot | Batch 7, 2026-12-25: Built: design engine, grid, paths, joined shapes, prototypes. See BATCH7-AUDIT-20261225.md. |
 | 15 | excalidraw/excalidraw | Not read yet. |
 | 15 | appflowy-io/appflowy | Not read yet. |
 | 15 | vercel/next.js | Not read yet. |

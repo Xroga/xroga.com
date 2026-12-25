@@ -5,12 +5,14 @@
  */
 export type Pin = 'start' | 'end' | 'both' | 'center' | 'scale';
 export interface Flow { direction?: 'row' | 'column'; gap?: number; padding?: number | readonly [number, number, number, number]; justify?: 'start' | 'center' | 'end' | 'between' | 'around'; align?: 'start' | 'center' | 'end' | 'stretch'; wrap?: boolean }
+/** Columns and rows: a number is pixels, '2fr' a share of what is left, 'auto' as large as what is in it. `areas` names cells as CSS does. */
+export interface Grid { columns: ReadonlyArray<number | string>; rows?: ReadonlyArray<number | string>; gap?: number | readonly [number, number]; padding?: number | readonly [number, number, number, number]; areas?: readonly string[] }
 export interface Layer {
   id: string; kind: 'board' | 'group' | 'box' | 'ellipse' | 'text' | 'image' | 'path'; name?: string; x: number; y: number; w: number; h: number;
   turn?: number; fill?: string; line?: string; lineWidth?: number; radius?: number; opacity?: number; hidden?: boolean; locked?: boolean;
   text?: string; size?: number; weight?: number; font?: string; leading?: number; textAlign?: 'left' | 'center' | 'right'; src?: string; d?: string;
   /** How it follows its board when that changes size. */ pinX?: Pin; pinY?: Pin;
-  /** Arranges the layers inside. */ flow?: Flow; growX?: boolean; growY?: boolean; hugX?: boolean; hugY?: boolean;
+  /** Arranges the layers inside. */ flow?: Flow; /** Or in columns and rows; `cell` says where a layer lies, by place or by the name of an area. */ grid?: Grid; cell?: { column?: number; row?: number; across?: number; down?: number; area?: string }; growX?: boolean; growY?: boolean; hugX?: boolean; hugY?: boolean;
   /** Copy of a component: which one, and the layer of it that this stands for. */ of?: string; part?: string; children?: Layer[];
 }
 export interface Design { layers: Layer[]; tokens: Record<string, string | number>; themes?: Record<string, Record<string, string | number>>; theme?: string; components: Record<string, Layer> }
@@ -53,13 +55,38 @@ export function resize(layer: Layer, w: number, h: number): Layer {
     }
   };
   const next = { ...layer, w: round(Math.max(w, 1)), h: round(Math.max(h, 1)) };
-  if (layer.children && !layer.flow) next.children = layer.children.map((child) => { const [x, cw] = fit(child.pinX, child.x, child.w, layer.w, next.w), [y, ch] = fit(child.pinY, child.y, child.h, layer.h, next.h); return { ...resize(child, cw, ch), x: round(x), y: round(y) }; });
+  if (layer.children && !layer.flow && !layer.grid) next.children = layer.children.map((child) => { const [x, cw] = fit(child.pinX, child.x, child.w, layer.w, next.w), [y, ch] = fit(child.pinY, child.y, child.h, layer.h, next.h); return { ...resize(child, cw, ch), x: round(x), y: round(y) }; });
   return next;
 }
 const pads = (flow: Flow): readonly [number, number, number, number] => (Array.isArray(flow.padding) ? flow.padding as unknown as [number, number, number, number] : Array(4).fill(flow.padding ?? 0) as unknown as [number, number, number, number]);
+const areaCells = (grid: Grid): Map<string, { column: number; row: number; across: number; down: number }> => {
+  const out = new Map<string, { column: number; row: number; across: number; down: number }>();
+  (grid.areas ?? []).forEach((line, row) => line.trim().split(/\s+/).forEach((name, column) => { if (/^\.+$/.test(name)) return; const found = out.get(name); if (!found) out.set(name, { column: column + 1, row: row + 1, across: 1, down: 1 }); else { found.across = Math.max(found.across, column + 2 - found.column); found.down = Math.max(found.down, row + 2 - found.row); } }));
+  return out;
+};
+function arrangeGrid(layer: Layer): Layer {
+  const grid = layer.grid!, [top, right, bottom, left] = pads(grid as Flow), [gapY, gapX] = Array.isArray(grid.gap) ? grid.gap as unknown as [number, number] : [Number(grid.gap ?? 0), Number(grid.gap ?? 0)], named = areaCells(grid), shown = layer.children!.filter((child) => !child.hidden), count = grid.columns.length;
+  if (!count) throw new Error('A grid needs at least one column.');
+  const taken = new Set<string>(), places = new Map<string, { column: number; row: number; across: number; down: number }>(), free = (column: number, row: number, across: number, down: number) => { for (let r = row; r < row + down; r += 1) for (let c = column; c < column + across; c += 1) if (c > count || taken.has(`${c},${r}`)) return false; return true; };
+  const take = (child: Layer, column: number, row: number, across: number, down: number) => { for (let r = row; r < row + down; r += 1) for (let c = column; c < column + across; c += 1) taken.add(`${c},${r}`); places.set(child.id, { column, row, across, down }); };
+  const want = (child: Layer) => (child.cell?.area ? named.get(child.cell.area) : undefined) ?? child.cell ?? {}, across = (child: Layer) => Math.min(want(child).across ?? 1, count);
+  // Those with a place of their own first; the others fill the cells that are left, row by row.
+  for (const child of shown) { const at = want(child); if (at.column && at.row) take(child, Math.min(at.column, count), at.row, Math.min(across(child), count - Math.min(at.column, count) + 1), at.down ?? 1); }
+  for (const child of shown) if (!places.has(child.id)) { const at = want(child), down = at.down ?? 1; for (let cell = 0; ; cell += 1) { const column = cell % count + 1, row = Math.floor(cell / count) + 1; if ((at.column && at.column !== column) || (at.row && at.row !== row && cell < 10_000) || !free(column, row, across(child), down)) continue; take(child, column, row, across(child), down); break; } }
+  const rowCount = Math.max(grid.rows?.length ?? 0, ...[...places.values()].map((at) => at.row + at.down - 1), 1), rows = Array.from({ length: rowCount }, (_, index) => grid.rows?.[index] ?? 'auto');
+  const sizes = (tracks: ReadonlyArray<number | string>, whole: number, gap: number, side: 'w' | 'h', from: 'column' | 'row', span: 'across' | 'down', hug: boolean) => {
+    const fit = tracks.map((track, index) => (typeof track === 'number' ? track : shown.reduce((most, child) => { const at = places.get(child.id)!; return at[from] === index + 1 && at[span] === 1 ? Math.max(most, child[side]) : most; }, 0))), share = tracks.map((track) => (typeof track === 'string' ? Number(/^([\d.]+)fr$/.exec(track)?.[1] ?? 0) : 0)), all = share.reduce((a, b) => a + b, 0);
+    if (!all || hug) return fit;
+    const left = Math.max(whole - gap * (tracks.length - 1) - fit.reduce((sum, one, index) => sum + (share[index] ? 0 : one), 0), 0); return fit.map((one, index) => (share[index] ? left * share[index]! / all : one));
+  };
+  const wide = sizes(grid.columns, layer.w - left - right, gapX, 'w', 'column', 'across', Boolean(layer.hugX)), tall = sizes(rows, layer.h - top - bottom, gapY, 'h', 'row', 'down', Boolean(layer.hugY)), edge = (list: number[], gap: number, upTo: number) => list.slice(0, upTo).reduce((sum, one) => sum + one + gap, 0);
+  const children = layer.children!.map((child) => { const at = places.get(child.id); if (!at) return child; const w = edge(wide, gapX, at.column - 1 + at.across) - edge(wide, gapX, at.column - 1) - gapX, h = edge(tall, gapY, at.row - 1 + at.down) - edge(tall, gapY, at.row - 1) - gapY, sized = w !== child.w || h !== child.h ? arrange(resize(child, w, h)) : child; return { ...sized, x: round(left + edge(wide, gapX, at.column - 1)), y: round(top + edge(tall, gapY, at.row - 1)) }; });
+  return { ...layer, children, ...(layer.hugX ? { w: round(edge(wide, gapX, wide.length) - gapX + left + right) } : {}), ...(layer.hugY ? { h: round(edge(tall, gapY, tall.length) - gapY + top + bottom) } : {}) };
+}
 /** Sets out every row and column, from the inside to the outside and back, as the browser would. */
 export function arrange(layer: Layer): Layer {
   let next: Layer = { ...layer, ...(layer.children ? { children: layer.children.map(arrange) } : {}) };
+  if (next.grid && next.children) return arrangeGrid(next);
   const flow = next.flow;
   if (!flow || !next.children) return next;
   const row = (flow.direction ?? 'row') === 'row', [top, right, bottom, left] = pads(flow), gap = flow.gap ?? 0, shown = next.children.filter((child) => !child.hidden);
@@ -197,11 +224,14 @@ export function toCss(design: Design, id: string): string {
   const found = findLayer(design.layers, id);
   if (!found) throw new Error(`There is no layer “${id}”.`);
   const { layer, parent } = found, rules: string[] = [], share = (value: string | number, unit = '') => { const name = typeof value === 'string' ? /^\{([^{}]+)\}$/.exec(value)?.[1] : undefined; if (name) return `var(--${cssName(name)})`; const read = tokenValue(design, value); return typeof read === 'number' ? `${read}${unit}` : String(read).replace(/[;{}]/g, ''); }, flow = layer.flow, side = { start: 'flex-start', center: 'center', end: 'flex-end', between: 'space-between', around: 'space-around', stretch: 'stretch' };
-  if (parent && !parent.flow) rules.push('position: absolute', `left: ${layer.x}px`, `top: ${layer.y}px`);
+  if (parent?.grid) { const at = layer.cell; if (at?.area) rules.push(`grid-area: ${cssName(at.area)}`); else if (at) rules.push(...(at.column || at.across ? [`grid-column: ${at.column ?? 'auto'} / span ${at.across ?? 1}`] : []), ...(at.row || at.down ? [`grid-row: ${at.row ?? 'auto'} / span ${at.down ?? 1}`] : [])); }
+  else if (parent && !parent.flow) rules.push('position: absolute', `left: ${layer.x}px`, `top: ${layer.y}px`);
   if (parent?.flow && ((parent.flow.direction ?? 'row') === 'row' ? layer.growX : layer.growY)) rules.push('flex: 1'); else if (!layer.hugX) rules.push(`width: ${layer.w}px`);
   if (!layer.hugY && layer.kind !== 'text') rules.push(`height: ${layer.h}px`);
+  if (flow || layer.grid) rules.push('box-sizing: border-box');
   if (flow) rules.push('display: flex', `flex-direction: ${flow.direction ?? 'row'}`, `gap: ${flow.gap ?? 0}px`, `padding: ${pads(flow).map((pad) => `${pad}px`).join(' ')}`, `justify-content: ${side[flow.justify ?? 'start']}`, `align-items: ${side[flow.align ?? 'start']}`, ...(flow.wrap ? ['flex-wrap: wrap'] : []));
   else if (layer.children?.length && !parent) rules.push('position: relative');
+  if (layer.grid) { const track = (one: number | string) => (typeof one === 'number' ? `${one}px` : /^(?:[\d.]+fr|auto)$/.test(one) ? one : 'auto'), gap = layer.grid.gap; rules.push('display: grid', 'place-content: start', `grid-template-columns: ${layer.grid.columns.map(track).join(' ')}`, ...(layer.grid.rows?.length ? [`grid-template-rows: ${layer.grid.rows.map(track).join(' ')}`] : []), ...(layer.grid.areas?.length ? [`grid-template-areas: ${layer.grid.areas.map((line) => `"${line.trim().split(/\s+/).map((name) => (/^\.+$/.test(name) ? '.' : cssName(name))).join(' ')}"`).join(' ')}`] : []), `gap: ${Array.isArray(gap) ? gap.map((one: number) => `${one}px`).join(' ') : `${Number(gap ?? 0)}px`}`, `padding: ${pads(layer.grid as Flow).map((pad) => `${pad}px`).join(' ')}`); }
   if (layer.fill) rules.push(`${layer.kind === 'text' ? 'color' : 'background'}: ${share(layer.fill)}`);
   if (layer.line) rules.push(`border: ${share(layer.lineWidth ?? 1, 'px')} solid ${share(layer.line)}`);
   if (layer.kind === 'ellipse') rules.push('border-radius: 50%'); else if (layer.radius) rules.push(`border-radius: ${share(layer.radius, 'px')}`);

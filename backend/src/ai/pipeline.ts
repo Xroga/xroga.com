@@ -1070,7 +1070,7 @@ async function answerChat(
     .filter(Boolean).map(rule => '\n\n' + rule).join('');
   // Jobs a model gets wrong in its head (accounts, stock, plans, bookings, checks) are calculated when the answer asks for them.
   const work = opts.workspaceSearch?.prompt && !opts.approvedResearch && !opts.projectEvidence
-    ? { person: [opts.workspaceSearch.prompt, ...(opts.history ?? []).filter(message => message.role === 'user').map(message => message.content)].join('\n'), read: fetchPage, signal: opts.workspaceSearch.signal } : undefined;
+    ? { person: [opts.workspaceSearch.prompt, ...(opts.history ?? []).filter(message => message.role === 'user').map(message => message.content)].join('\n'), read: fetchPage, files: prepared.documents, signal: opts.workspaceSearch.signal } : undefined;
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'
     ? plannedNativeDocument(opts.prompt, opts.goalContract?.answerObligations) : undefined;
