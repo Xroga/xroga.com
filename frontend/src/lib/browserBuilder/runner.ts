@@ -17,6 +17,7 @@ import { storedStepIds, type StepIds } from './modelSteps';
 import { newBuildSession, runBuild, type Across, type BuildSession, type BuilderDeps, type Given, type Need } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
 import { lookInProject, lookupNotes, openedProject, wholeProject, type UploadedProject } from '../uploadedProject';
+import { mediaSkills } from './assets';
 import { changeOf, chatProjects, describeProject, likelyProject, lockRule } from './projects';
 
 /** Every build named in a chat, oldest first. */
@@ -35,7 +36,7 @@ export interface BuildView { session?: BuildSession; running: boolean; problem?:
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
-type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase; packages?: AskPackages; uses?: (removed: RemovedName[], repo: BuildSession['repo'], now: Record<string, string>, signal?: AbortSignal, upload?: string) => Promise<StillUsed[]> };
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch' | 'assets'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase; packages?: AskPackages; uses?: (removed: RemovedName[], repo: BuildSession['repo'], now: Record<string, string>, signal?: AbortSignal, upload?: string) => Promise<StillUsed[]> };
 /** Files that still use a name a change took away. */
 export interface StillUsed { path: string; name: string; files: string[] }
 
@@ -52,6 +53,9 @@ export async function readNamed(names: string[], look: (names: string[]) => Prom
   }
   return files;
 }
+
+/** The guidance on media, for a request that wants some in the app. */
+const forMedia = (request: string, base?: Record<string, string>, given?: Given): Pick<BuildSession, 'skills'> => { const skills = mediaSkills(request, base, given?.material ?? ''); return skills.length ? { skills } : {}; };
 
 export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given, ids?: StepIds) => Promise<Deps>, readRepository?: (repo: Repo, also?: string[]) => Promise<{ files: Record<string, string>; outline?: string }>) {
   const views = new Map<string, BuildView>();
@@ -132,7 +136,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
         const from = await ended(start.after, controller.signal);
         if (from) {
           const { after: _, ...rest } = start;
-          const next: BuildSession = { ...rest, ...changed(from, start.project ?? start.id, start.request) };
+          const change: Partial<BuildSession> = changed(from, start.project ?? start.id, start.request);
+          const next: BuildSession = { ...rest, ...forMedia(start.request, change.base, given.get(start.id)), ...change };
           latest = start = next.repo && next.base ? { ...next, repo: { ...next.repo, outline: from.repo?.outline } } : next;
           show(start, true);
         }
@@ -223,7 +228,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
         const about = [note, with_?.material].filter(Boolean).join('\n\n') || undefined;
         picked = note = undefined;
         given.set(id, { ...with_, material: about });
-        return run({ ...newBuildSession(id, request, upload.files), project: id, upload: { id: upload.id, name: upload.name, outline: upload.outline || undefined } });
+        return run({ ...newBuildSession(id, request, upload.files), ...forMedia(request, upload.files, with_), project: id, upload: { id: upload.id, name: upload.name, outline: upload.outline || undefined } });
       }
       const ids = typeof earlier === 'string' ? [earlier] : earlier ?? [];
       const projects = chatProjects(ids.map((one) => view(one).session));
@@ -271,7 +276,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       }
       // A second request while the first is still being built starts from what that one ends with, not from half of it.
       const after = same ? atWork(ids, root!) : undefined;
-      const session: BuildSession = { ...newBuildSession(id, request), project: id, ...(after ? { project: root!, after } : same ? changed(from, root!, request) : {}) };
+      const change: Partial<BuildSession> = same && !after ? changed(from, root!, request) : {};
+      const session: BuildSession = { ...newBuildSession(id, request), ...forMedia(request, change.base, with_), project: id, ...(after ? { project: root!, after } : change) };
       // Files carried over keep the map of the files that were never read.
       return run(repo ? { ...session, repo: same && session.base ? { ...repo, outline: from.repo?.outline } : repo } : session);
     },
@@ -395,6 +401,11 @@ export const builds = createRunner(
         const uses = (await apiFetch<{ uses?: StillUsed[] }>('/api/browser-builder/across', { method: 'POST', body: JSON.stringify({ renames: [], rewrites: [], removed, shown: [], held, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal })).uses ?? [];
         if (!uses.length && whole?.left.length) throw new Error(`these files were too many to check at once: ${whole.left.slice(0, 20).join(', ')}`);
         return uses;
+      },
+      // The media engine is large, so it is loaded only for a build that uses media.
+      assets: async (files, signal, onMaking) => {
+        const { assetPlaces, withAssets } = await import('./assets');
+        return assetPlaces(files).size ? withAssets(files, async (...args) => (await import('./assetMaker')).makeAssets(...args), signal, onMaking) : { files, failures: [] };
       },
       check: checkInBrowser,
       packages: (packages, signal) => apiFetch('/api/browser-builder/packages', { method: 'POST', body: JSON.stringify({ packages }), signal }),

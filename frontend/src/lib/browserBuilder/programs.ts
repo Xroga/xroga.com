@@ -82,11 +82,11 @@ const PRESS = 'window.__press=async function(note){if(window.__covered)__covered
   + 'var __click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.hasAttribute("download"))window.__saved=1;return __click.apply(this,arguments)};';
 
 /** The page as it looks on this screen, drawn by the page itself: the document is copied into a picture and drawn on a canvas. */
-const SHOT = 'window.__shot=function(){return new Promise(function(resolve){try{var w=Math.min(document.documentElement.clientWidth||390,800),h=Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
+const SHOT = 'window.__shot=function(){return new Promise(function(resolve){try{var w=window.__wide||Math.min(document.documentElement.clientWidth||390,800),h=window.__wide?Math.round(w*0.625):Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
   + 'var css="";[].forEach.call(document.styleSheets,function(s){try{[].forEach.call(s.cssRules,function(r){css+=r.cssText+" "})}catch(e){}});'
   + 'var clone=document.documentElement.cloneNode(true);[].forEach.call(clone.querySelectorAll("script,iframe,link"),function(e){e.remove()});'
   + 'var svg=\'<svg xmlns="http://www.w3.org/2000/svg" width="\'+w+\'" height="\'+h+\'"><foreignObject width="100%" height="100%"><style>\'+css.replace(/</g,"&lt;")+\'</style>\'+new XMLSerializer().serializeToString(clone)+\'</foreignObject></svg>\';'
-  + 'var img=new Image();var late=setTimeout(function(){resolve("")},4000);img.onload=function(){clearTimeout(late);var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0);try{resolve(c.toDataURL("image/jpeg",0.7))}catch(e){resolve("")}};'
+  + 'var img=new Image();var late=setTimeout(function(){resolve("")},4000);img.onload=function(){clearTimeout(late);var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0);try{resolve(c.toDataURL("image/jpeg",window.__wide?0.9:0.7))}catch(e){resolve("")}};'
   + 'img.onerror=function(){clearTimeout(late);resolve("")};img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)}catch(e){resolve("")}})};';
 
 /** A plain page with its checks, which reports what failed to the page that opened it. */

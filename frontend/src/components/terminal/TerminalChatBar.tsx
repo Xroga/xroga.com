@@ -4,12 +4,13 @@ import { builds } from '@/lib/browserBuilder/runner';
 import { isAudioFile, isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
 import { pastedTextFile } from '@/lib/pastedText';
 import { canRecordScreen, recordScreen, type Recording } from '@/lib/video/recordScreen';
-import { followUpVideoAttachments, newMediaAttachments, pictureAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
+import { codeAttachments, followUpVideoAttachments, pictureAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
 import ComputerCard from './ComputerCard';
 import ModeMenu, { ComputerButton } from './ModeMenu';
 import { computer } from '@/lib/computer/store';
 import { VideoShelf } from './VideoShelf';
 import { paperAttachments } from '@/lib/papers/chat';
+import { ModelDownloadDialog } from './ModelDownloadDialog';
 import { isLocalChromeRequest, useWorkspaceBrowserOperator, WorkspaceBrowserProgress } from '@/components/browser/WorkspaceBrowserOperator';
 
 import { useSyncExternalStore, useEffect, useRef, useState, useCallback } from 'react';
@@ -329,17 +330,18 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     const earlierPictures = [...new Set(earlierFiles.flatMap(file => file.pictureId ? [file.pictureId] : []))];
     const earlierPapers = [...new Set(earlierFiles.flatMap(file => file.paperId ? [file.paperId] : []))];
     const newVideos = videoIds.flatMap(id => videoSession.find(id) ?? []);
-    if (uploadable.length > 0 || newVideos.length > 0 || earlierVideos.length > 0 || earlierPictures.length > 0 || earlierPapers.length > 0) {
+    if (uploadable.length > 0 || newVideos.length > 0 || earlierVideos.length > 0 || earlierPapers.length > 0) {
       setUploading(true);
       try {
         const own = uploadable.length ? await readyToSend(uploadable, text) : [];
         const video = newVideos.length
           ? await videoAttachments(newVideos, own.length + (uploadable.some(file => file.type.startsWith('image/')) ? 1 : 0), text)
           : await followUpVideoAttachments(earlierVideos, text);
-        const pictures = own.length >= MAX_CHAT_ATTACHMENTS ? [] : await pictureAttachments(uploadable, own, earlierPictures, text, video.length > 0);
+        const pictures = own.length >= MAX_CHAT_ATTACHMENTS ? [] : await pictureAttachments(uploadable, own, [], text, video.length > 0);
         // PDFs to work on: pictures beside them are pages, stamps and signatures, and not something to edit.
         const papers = await paperAttachments(uploadable, own, earlierPapers, earlierPictures, text);
-        const all = [...video, ...papers, ...(papers.length ? [] : pictures), ...own].slice(0, MAX_CHAT_ATTACHMENTS);
+        const codes = await codeAttachments(uploadable, text);
+        const all = [...codes, ...video, ...papers, ...(papers.length ? [] : pictures), ...own].slice(0, MAX_CHAT_ATTACHMENTS);
         if (all.reduce((size, attachment) => size + attachment.url.length, 0) > 21_000_000) {
           throw new Error('These files are too large to send together. Send fewer or smaller files.');
         }
@@ -354,8 +356,6 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
       }
       setUploading(false);
     }
-    // A video, picture or sound asked for out of nothing is made from words, colours and composed music. A guest is simply answered: an index counts as an upload, which needs an account.
-    if (!isGuest && !attachments?.length) { const list = newMediaAttachments(text); if (list.length) attachments = list; }
 
     const hasAttach = Boolean(attachments?.length);
     const promptText =
@@ -597,6 +597,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   return (
     <>
       <WorkingElsewhere />
+      <ModelDownloadDialog />
       <ProjectsQuickPopover open={projectsQuickOpen} onClose={() => setProjectsQuickOpen(false)} anchorRef={projectsButtonRef} />
       <IntegrationsModal open={integrationsOpen} onClose={() => setIntegrationsOpen(false)} anchorRef={pluginsButtonRef}
         onSelect={(plugin) => {
@@ -856,7 +857,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
             <input
               ref={fileRef}
               type="file"
-              accept="image/*,video/*,audio/*,.mp4,.mov,.webm,.pdf,.txt,.md,.csv,.tsv,.json,.jsonl,.docx,.xlsx,.pptx,.odt,.odp,.ods,.epub,.rtf,.zip,.glb,.gltf,.stl,.obj,.ply,.3mf,.fbx,.blend,.usdz,.step,.stp,.dae,.log,.ts,.tsx,.js,.jsx,.mjs,.cjs,.vue,.svelte,.html,.css,.scss,.py,.ipynb,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.cc,.cpp,.h,.hpp,.cs,.dart,.lua,.r,.scala,.sql,.sh,.ps1,.yaml,.yml,.toml,.ini,.xml,.graphql,.proto,.tf,.sol,application/zip,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept="image/*,video/*,audio/*,.mp4,.mov,.webm,.pdf,.txt,.md,.csv,.tsv,.json,.jsonl,.docx,.xlsx,.pptx,.odt,.odp,.ods,.epub,.rtf,.zip,.cube,.srt,.vtt,.ass,.ssa,.glb,.gltf,.stl,.obj,.ply,.3mf,.fbx,.blend,.usdz,.step,.stp,.dae,.log,.ts,.tsx,.js,.jsx,.mjs,.cjs,.vue,.svelte,.html,.css,.scss,.py,.ipynb,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.cc,.cpp,.h,.hpp,.cs,.dart,.lua,.r,.scala,.sql,.sh,.ps1,.yaml,.yml,.toml,.ini,.xml,.graphql,.proto,.tf,.sol,application/zip,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               multiple
               className="hidden"
               onChange={(e) => addFiles(e.target.files)}

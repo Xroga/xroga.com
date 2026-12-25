@@ -8,6 +8,7 @@
  *  xroga-flow  work in steps that survives a restart, asks a person and never pays twice (flowHelper.ts)
  *  xroga-media pictures, sound and video made in steps, again only where something changed (mediaHelper.ts)
  *  xroga-documents  joins, changes, fills, signs, blacks out and reads PDFs (paperHelper.ts, from papers/engine.js)
+ *  xroga-code  QR codes drawn by the app itself, and reading them (codeHelper.ts)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
  *  xroga-product  fair experiments, switches, error groups and survey scores
@@ -15,11 +16,13 @@
  */
 import { SEARCH, SEARCH_NAMES } from './searchHelper';
 import { WIDGET, WIDGET_NAMES } from './widgetHelper';
+import { CODE, CODE_NAMES } from './codeHelper';
 import { FLOW, FLOW_NAMES } from './flowHelper';
 import { FLOW_PLANS, FLOW_PLAN_NAMES } from './flowPlans';
 import type { BuildFiles } from './loop';
 import { MEDIA, MEDIA_NAMES } from './mediaHelper';
 import { PAPERS, PAPER_NAMES, PAPER_NEEDS } from './paperHelper';
+import { SHOP_DESK, SHOP_DESK_NAMES } from './shopDesk';
 import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
 import { XROGA_AI } from './helpersAi';
@@ -651,6 +654,8 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-shop3d': { body: SHOP3D, names: SHOP3D_NAMES, global: 'xrogaShop3d' },
   'xroga-widget': { body: WIDGET, names: WIDGET_NAMES, global: 'xrogaWidget' },
   'xroga-search': { body: SEARCH, names: SEARCH_NAMES, global: 'xrogaSearch' },
+  'xroga-orders': { body: SHOP_DESK, names: SHOP_DESK_NAMES, global: 'xrogaOrders' },
+  'xroga-code': { body: CODE, names: CODE_NAMES, global: 'xrogaCode' },
   'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
 };
 

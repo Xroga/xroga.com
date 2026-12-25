@@ -88,3 +88,12 @@ test('a complete project context is preserved', () => {
   );
   assert.deepEqual(value.projectContext, { repo: 'owner/name', branch: 'main', projectRoot: '/' });
 });
+
+test('the planner says when a finished picture, sound or video is wanted, and nothing is read from the words', () => {
+  const plan = (media: unknown, message = 'arbitrary request') => goalContractSchema.parse(normalizePlannerDecisionCandidate({
+    semanticIntent: 'answer', requiredCapabilities: ['conversation.respond'], freshnessRequirement: 'none', ...(media === undefined ? {} : { media }),
+  }, { message, history: [], attachments: [], projectContext: null }));
+  for (const wish of ['make', 'change', 'build']) assert.equal(plan(wish).media, wish);
+  assert.equal(plan(true).media, 'make');
+  for (const none of [undefined, null, '', 'none', false]) assert.equal(plan(none, 'make a video').media, undefined);
+});

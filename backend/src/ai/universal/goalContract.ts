@@ -211,6 +211,8 @@ export const goalContractSchema =
     /** The planner's split of a request with several connected-app steps, each step quoted from the person's own words. Checked against
      * the message before use (plannedWorkflowSteps); never authority. */
     appSteps: z.array(z.object({ kind: z.enum(['read', 'action']), request: z.string().trim().min(1).max(1500), usesPrevious: z.boolean().optional() })).max(25).nullish(),
+    /** The person wants a finished picture, sound or video: a new one, a change to one of this chat, or one about what was built here. */
+    media: z.enum(['make', 'change', 'build']).optional(),
 
     previewRequirement:
   z
@@ -328,6 +330,7 @@ const GOAL_KEYS =
     'publicWebQueries',
     'appSearch',
     'appSteps',
+    'media',
     'previewRequirement',
     'publicationRequirement',
     'deploymentRequirement',
@@ -795,6 +798,8 @@ export function normalizePlannerDecisionCandidate(
     ...(publicWebQueries.length ? { publicWebQueries } : {}),
     ...(appSearchFrom(decision.appSearch) ? { appSearch: appSearchFrom(decision.appSearch) } : {}),
     ...(Array.isArray(decision.appSteps) && decision.appSteps.length > 1 ? { appSteps: decision.appSteps } : {}),
+    // Any other true value still means that a file is wanted; only how to begin is unknown.
+    ...(decision.media && decision.media !== 'none' ? { media: decision.media === 'change' || decision.media === 'build' ? decision.media : 'make' } : {}),
 
     previewRequirement:
       explicitPreviewRequirement ===

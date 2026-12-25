@@ -145,13 +145,13 @@ export function patience(view: Window, page: Document, ms: number, gaveUp: () =>
 const PROGRAM_MS = 90_000;
 
 /** Runs a document that reports for itself, in a sealed frame: a program in the run frame, or a page's own checks. */
-async function runSealed(files: BuildFiles, document: string, nonce: string, runFrame: boolean, signal: AbortSignal | undefined, page: Document, tried = triedFor(files)): Promise<CheckResult> {
+async function runSealed(files: BuildFiles, document: string, nonce: string, runFrame: boolean, signal: AbortSignal | undefined, page: Document, tried = triedFor(files), wide = 0): Promise<CheckResult> {
   const frame = page.createElement('iframe');
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('aria-hidden', 'true');
   frame.tabIndex = -1;
   const view = page.defaultView!;
-  const hide = showTest(frame, 390, 780, view);
+  const hide = showTest(frame, wide || 390, wide ? Math.round(wide * 0.625) : 780, view);
   const notRun: CheckResult = { failures: [], checked: [], unchecked: ['The runtime could not be loaded, so it was not run. Check the connection and try again.'] };
   let clock: ReturnType<typeof patience> | undefined;
   let heard: (event: MessageEvent) => void = () => {};
@@ -162,7 +162,7 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
         if (event.source !== frame.contentWindow || event.data?.xrogaProgram !== nonce) return;
         if (event.data.beat) return void clock?.heard();
         const problems = Array.isArray(event.data.problems) ? event.data.problems.filter((item: unknown): item is string => typeof item === 'string').slice(0, 12) : [];
-        const shot = typeof event.data.shot === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(event.data.shot) && event.data.shot.length < 900_000 ? event.data.shot : undefined;
+        const shot = typeof event.data.shot === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(event.data.shot) && event.data.shot.length < (wide ? 4_000_000 : 900_000) ? event.data.shot : undefined;
         resolve(!event.data.engine ? notRun : { failures: problems, ...tried, ...(shot ? { picture: shot } : {}) });
       };
       stop = () => reject(new Error('Cancelled'));
@@ -260,6 +260,16 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
     picture ??= tried.picture;
   }
   return { ...opened, ...(picture ? { picture } : {}), failures: [...opened.failures, ...failures], checked: [...opened.checked, 'Checked the layout at phone width', ...(tests ? ['Ran the checks written for it'] : [])] };
+}
+
+/** How a finished build looks on a computer screen, for a video or poster about it. A page drawn by WebGL or video shows without that part. */
+export async function pictureOfBuild(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<string | undefined> {
+  const kind = projectKind(files), wide = 1280, nonce = Math.random().toString(36).slice(2), home = kind === 'site' ? sitePage(files) : undefined;
+  const document = home ? checksDocument(withMemoryStorage(home), '', nonce) : kind === 'react' ? programDocument({ ...files, [CHECKS_FILE]: ' ' }, nonce) : undefined;
+  if (!document) return;
+  // The page is only looked at here: nothing on it is pressed, and its own checks are not run.
+  const looked = document.replace(/<head[^>]*>/i, (tag) => `${tag}<script>window.__wide=${wide};Object.defineProperty(window,'__press',{get:function(){},set:function(){}})</script>`);
+  return (await runSealed(files, looked, nonce, kind === 'react', signal, page, undefined, wide)).picture;
 }
 
 /** How many pages of one site are opened and tried. */
