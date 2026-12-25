@@ -292,7 +292,9 @@ async function sourceAbout(get: typeof fetch, line: string, registry = 'npm'): P
 }
 
 export async function readPackageDocs(wanted: readonly string[], get: typeof fetch = fetch): Promise<string> {
-  const read = async (line: string) => {
+  const read = async (given: string) => {
+    // An address copied from the browser says more than the project: .git, a branch, ?tab=.
+    const line = given.replace(/((?:https?:\/\/)?(?:www\.)?github\.com\/)([\w.-]+\/[\w.-]+?)(?:\.git)?(?:[/?#]\S*)?(?=\s|$)/i, 'github.com/$2');
     const moving = /^upgrade[ :]+(?:npm[ :]+)?(\S+\s.+)$/i.exec(line);
     const elsewhere = /^(upgrade|source)[ :]+(?:(pypi|pip|python|crates?|cargo|github|go)[ :]+)?(?:https?:\/\/)?(?:github\.com\/)?(\S+\s.+)$/i.exec(line);
     // "owner/repository" is a public GitHub project of any language; a scoped npm name begins with @.

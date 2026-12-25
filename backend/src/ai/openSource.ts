@@ -17,24 +17,36 @@ async function ask(get: typeof fetch, address: string): Promise<Response | undef
   } catch { return undefined; }
 }
 
-/** A repository named outright, with or without a file in it; a GitHub address counts too. */
-function named(line: string): { repo: string; file?: string } | undefined {
-  const words = line.trim().replace(/^https?:\/\/(?:www\.)?github\.com\//i, '').replace(/\.git$/i, '').replace(/\/$/, '');
+interface Named { repo: string; file?: string; at?: string[]; talk?: string }
+const GITHUB = /^(?:(?:https?:\/\/)?(?:www\.)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])/i, RAW = /^(?:https?:\/\/)?raw\.githubusercontent\.com\//i;
+/**
+ * A repository named outright, with or without a file in it; a GitHub address counts too, as it is copied from the browser: with ?tab= or
+ * #part behind it, and with a branch, tag or commit in it. The version and the path after it are kept together in `at`, because a branch
+ * may have a slash in its name. (The cases are repomix's, MIT; written here.)
+ */
+function named(line: string): Named | undefined {
+  const said = line.trim(), raw = RAW.test(said), address = raw || GITHUB.test(said);
+  const words = (address ? said.replace(raw ? RAW : GITHUB, '').replace(/[?#].*$/, '') : said).replace(/\/+$/, '');
   if (/\s/.test(words)) return undefined;
-  const [owner, name, ...rest] = words.split('/');
-  const repo = `${owner}/${name}`;
-  const file = rest.filter((part) => part !== 'blob' && part !== 'tree' && part !== 'main' && part !== 'master').join('/');
-  return NAME.test(repo) && !file.split('/').includes('..') ? { repo, ...(file ? { file } : {}) } : undefined;
+  const [owner, name = '', ...rest] = words.split('/').map((part) => { try { return address ? decodeURIComponent(part) : part; } catch { return part; } });
+  const repo = `${owner}/${name.replace(/\.git$/i, '')}`;
+  if (!NAME.test(repo) || rest.some((part) => part === '..' || part === '.' || part === '' || /[\\\0]/.test(part))) return undefined;
+  const at = raw ? rest : /^(?:tree|blob|raw|blame|edit|commits?)$/.test(rest[0] ?? '') && (address || rest.length > 1) ? rest.slice(1) : undefined;
+  if (at) return { repo, ...(at.length ? { at: at[0] === 'refs' && /^(?:heads|tags)$/.test(at[1] ?? '') ? at.slice(2) : at } : {}) };
+  if (address && /^(?:issues|pull)$/.test(rest[0] ?? '') && /^\d+$/.test(rest[1] ?? '')) return { repo, talk: rest[1]! };
+  // Any other page of GitHub (releases, wiki, actions) is not a file of the project.
+  return { repo, ...(rest.length && !(address && /^(?:issues|pulls?|releases|tags|branches|wiki|actions|discussions|projects|security|pulse|graphs|settings|compare)$/.test(rest[0]!)) ? { file: rest.join('/') } : {}) };
 }
+const urlPath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
 
 /** Pictures, fonts and other data written into a text file say nothing to a reader and fill the room for the rest (repomix's idea, MIT, written here). */
 export const withoutBlobs = (text: string): string => text
   .replace(/data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]{100,}/g, 'data:(left out)')
   .replace(/(?<![A-Za-z0-9+/=])(?=[A-Za-z0-9+/]*\d)(?=[A-Za-z0-9+/]*[A-Z])(?=[A-Za-z0-9+/]*[a-z])[A-Za-z0-9+/]{300,}={0,2}/g, '(data left out)');
 
-async function read(get: typeof fetch, repo: string, file: string | undefined, size: number): Promise<string> {
+async function read(get: typeof fetch, repo: string, file: string | undefined, size: number, version = 'HEAD'): Promise<string> {
   for (const path of file ? [file] : GUIDES) {
-    const response = await ask(get, `https://raw.githubusercontent.com/${repo}/HEAD/${path.split('/').map(encodeURIComponent).join('/')}`);
+    const response = await ask(get, `https://raw.githubusercontent.com/${repo}/${urlPath(version)}/${urlPath(path)}`);
     if (response) return `${repo}/${path}:\n${withoutBlobs(await response.text()).slice(0, size)}`;
   }
   return '';
@@ -63,11 +75,11 @@ export function repoMap(paths: readonly string[], limit = 200): string {
 }
 
 /** Every file of a repository. GitHub answers a caller without an account only sixty times an hour, so when it will not, jsDelivr's list of the same repository is read. */
-async function treeOf(get: typeof fetch, repo: string): Promise<string[] | undefined> {
-  const tree = await ask(get, `https://api.github.com/repos/${repo}/git/trees/HEAD?recursive=1`);
+async function treeOf(get: typeof fetch, repo: string, version = 'HEAD'): Promise<string[] | undefined> {
+  const tree = await ask(get, `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(version)}?recursive=1`);
   if (tree) return ((await tree.json()) as { tree?: Array<{ path: string; type: string }> }).tree?.filter((item) => item.type === 'blob').map((item) => item.path);
-  for (const branch of ['main', 'master']) {
-    const listed = await ask(get, `https://data.jsdelivr.com/v1/packages/gh/${repo}@${branch}?structure=flat`);
+  for (const branch of version === 'HEAD' ? ['main', 'master'] : [version]) {
+    const listed = await ask(get, `https://data.jsdelivr.com/v1/packages/gh/${repo}@${encodeURIComponent(branch)}?structure=flat`);
     if (listed) return ((await listed.json()) as { files?: Array<{ name: string }> }).files?.map((file) => file.name.replace(/^\//, ''));
   }
   return undefined;
@@ -192,6 +204,28 @@ async function listed(get: typeof fetch, kind: keyof typeof DIRECTORIES, about: 
   return [...more, text].filter(Boolean).join('\n\n') || (kind === 'connector' ? '' : `Nothing in the directories matched “${about}”. Try one broader word, or "web:".`);
 }
 
+/** A file or folder of one branch, tag or commit. GitHub itself tells where the version ends when the file is asked for; a folder's version is the shortest start that has files. */
+async function versioned(get: typeof fetch, at: string[], repo: string): Promise<{ version: string; file?: string; text: string; all?: string[] } | undefined> {
+  const file = at.length > 1 ? await ask(get, `https://raw.githubusercontent.com/${repo}/${at.map(encodeURIComponent).join('/')}`) : undefined;
+  if (file) return { version: at[0]!, file: at.slice(1).join('/'), text: `${repo}/${at.join('/')}:\n${withoutBlobs(await file.text()).slice(0, 14_000)}` };
+  for (let size = 1; size <= Math.min(at.length, 3); size++) {
+    const version = at.slice(0, size).join('/'), all = await treeOf(get, repo, version);
+    if (all) return { version, ...(at.length > size ? { file: at.slice(size).join('/') } : {}), text: at.length > size ? '' : await read(get, repo, undefined, 14_000, version), all };
+  }
+  // main and master are often only assumed; the project's own first branch has another name then.
+  if (!/^(?:main|master)$/.test(at[0]!)) return undefined;
+  const path = at.slice(1).join('/') || undefined;
+  return { version: 'HEAD', ...(path ? { file: path } : {}), text: await read(get, repo, path, 14_000) };
+}
+
+/** What an issue or a pull request says, with its first answers. */
+async function talkOf(get: typeof fetch, repo: string, number: string): Promise<string> {
+  const [about, answers] = await Promise.all([ask(get, `https://api.github.com/repos/${repo}/issues/${number}`), ask(get, `https://api.github.com/repos/${repo}/issues/${number}/comments?per_page=20`)]);
+  if (!about) return `${repo}, number ${number}, could not be read.`;
+  const said = (await about.json()) as { title?: string; state?: string; body?: string | null }, more = answers ? (await answers.json()) as Array<{ user?: { login?: string }; body?: string }> : [];
+  return `${repo}, number ${number} (${said.state ?? 'state not known'}): ${said.title ?? ''}\n${withoutBlobs(said.body ?? '').slice(0, 7_000)}${more.map((item) => `\n\nAnswer by ${item.user?.login ?? 'someone'}:\n${withoutBlobs(item.body ?? '').slice(0, 1_500)}`).join('')}`.slice(0, 14_000);
+}
+
 async function one(get: typeof fetch, line: string): Promise<string> {
   const skill = /^skills?\s*:?\s+(.+)$/i.exec(line.trim());
   if (skill) return skills(get, skill[1]!);
@@ -201,18 +235,22 @@ async function one(get: typeof fetch, line: string): Promise<string> {
   const pairs = several.flatMap((word) => named(word)?.repo ?? []);
   if (pairs.length > 1) return compared(get, [...new Set(pairs)].slice(0, 6), several.filter((word) => !named(word)).join(' '));
   const exact = named(line);
+  if (exact?.talk) return talkOf(get, exact.repo, exact.talk);
   if (exact) {
-    const [text, about] = await Promise.all([read(get, exact.repo, exact.file, 14_000), ask(get, `https://api.github.com/repos/${exact.repo}`)]);
+    const [placed, about] = await Promise.all([exact.at ? versioned(get, exact.at, exact.repo) : read(get, exact.repo, exact.file, 14_000).then((text) => ({ version: 'HEAD', file: exact.file, text, all: undefined })), ask(get, `https://api.github.com/repos/${exact.repo}`)]);
+    if (!placed) return `${exact.repo}/${exact.at!.join('/')} could not be read. The branch, tag or path may be gone; "open: ${exact.repo}" shows what is there now.`;
+    const { version, text } = placed;
+    exact.file = placed.file;
     const licence = about ? ((await about.json()) as Found).license?.spdx_id : undefined;
     // The list of files is also what a folder's name opens: there is no file to read at a folder.
     const folder = exact.file && !text ? exact.file : undefined;
-    const all = exact.file && !folder ? undefined : await treeOf(get, exact.repo);
+    const all = placed.all ?? (exact.file && !folder ? undefined : await treeOf(get, exact.repo, version));
     const paths = folder ? all?.filter((path) => path.startsWith(`${folder}/`)).map((path) => path.slice(folder.length + 1)) : all;
     if (!text && !paths?.length) return `${exact.file ? `${exact.repo}/${exact.file}` : `The repository ${exact.repo}`} could not be read.`;
-    const root = folder ? `${exact.repo}/${folder}` : exact.repo;
+    const home = version === 'HEAD' ? exact.repo : `${exact.repo}/blob/${version}`, root = folder ? `${home}/${folder}` : home;
     const telling = exact.file ? [] : (all ?? []).filter((path) => /^(package\.json|pyproject\.toml|requirements\.txt|go\.mod|Cargo\.toml|composer\.json|Gemfile|pom\.xml|build\.gradle(\.kts)?|Makefile|Dockerfile|(docker-)?compose\.ya?ml|\.env\.(example|sample|template)|\.env\.local\.example)$/.test(path)).slice(0, 8);
-    const profile = repoProfile(Object.fromEntries(await Promise.all(telling.map(async (path) => { const body = await ask(get, `https://raw.githubusercontent.com/${exact.repo}/HEAD/${path}`); return [path, body ? await body.text() : ''] as const; }))));
-    return [`Repository ${exact.repo}, licence ${licence ?? 'not known'}.`, profile, text, paths?.length ? `${folder ? `The folder ${folder}` : 'Its files'} (ask for one with "open: ${root}/<path>"):\n${repoMap(paths)}` : ''].filter(Boolean).join('\n\n');
+    const profile = repoProfile(Object.fromEntries(await Promise.all(telling.map(async (path) => { const body = await ask(get, `https://raw.githubusercontent.com/${exact.repo}/${urlPath(version)}/${urlPath(path)}`); return [path, body ? await body.text() : ''] as const; }))));
+    return [`Repository ${exact.repo}${version === 'HEAD' ? '' : `, version ${version}`}, licence ${licence ?? 'not known'}.`, profile, text, paths?.length ? `${folder ? `The folder ${folder}` : 'Its files'} (ask for one with "open: ${root}/<path>"):\n${repoMap(paths)}` : ''].filter(Boolean).join('\n\n');
   }
   // Keywords matched on what a repository says it is, the best fit first. Fewer words are tried when nothing matches all of them.
   let words = line.slice(0, 200).split(/\s+/).filter(Boolean).slice(0, 6), found: Found[] = [];

@@ -75,3 +75,33 @@ test('named repositories are put side by side, and one that cannot be read is sa
   assert.match(said, /b\/two \| 9000[\s\S]*fast \/ small[\s\S]*a\/one \| 10[\s\S]*method only/);
   assert.match(said, /could not be read.*c\/gone/);
 });
+
+test('a GitHub address is read as it is copied from the browser', async () => {
+  const seen: string[] = [];
+  const files: Record<string, string> = { 'main/src/main/java/App.java': 'class App', 'feature/new-cart/src/cart.ts': 'cart', 'v2/docs/My%20File.md': 'spaced', 'HEAD/README.md': 'Read me', 'v2/README.md': 'Second version' };
+  const github = (async (address: string) => {
+    seen.push(address);
+    const raw = address.split('https://raw.githubusercontent.com/a/tool/')[1];
+    if (raw !== undefined) return raw in files ? new Response(files[raw]) : new Response('', { status: 404 });
+    if (address === 'https://api.github.com/repos/a/tool') return Response.json({ license: { spdx_id: 'MIT' } });
+    if (/\/git\/trees\/(HEAD|v2|feature%2Fnew-cart)\?recursive=1$/.test(address)) return Response.json({ tree: [{ path: 'src/run.ts', type: 'blob' }] });
+    if (address.endsWith('/issues/12')) return Response.json({ title: 'It breaks', state: 'open', body: 'On start' });
+    if (address.endsWith('/issues/12/comments?per_page=20')) return Response.json([{ user: { login: 'b' }, body: 'Update it' }]);
+    return new Response('', { status: 404 });
+  }) as unknown as typeof fetch;
+  const open = (line: string) => readOpenSource([line], github);
+  assert.match(await open('https://github.com/a/tool/blob/main/src/main/java/App.java'), /class App/);
+  for (const same of ['https://github.com/a/tool?tab=readme-ov-file#install', 'github.com/a/tool', 'git@github.com:a/tool.git', 'https://github.com/a/tool.git', 'https://github.com/a/tool/', 'https://github.com/a/tool/releases'])
+    assert.match(await open(same), /Read me[\s\S]*src\/run\.ts/, same);
+  assert.match(await open('https://github.com/a/tool/blob/feature/new-cart/src/cart.ts#L10'), /cart/);
+  assert.match(await open('https://raw.githubusercontent.com/a/tool/v2/docs/My%20File.md'), /spaced/);
+  const folder = await open('https://github.com/a/tool/tree/feature/new-cart/src');
+  assert.match(folder, /version feature\/new-cart[\s\S]*The folder src \(ask for one with "open: a\/tool\/blob\/feature\/new-cart\/src\/<path>"\)[\s\S]*run\.ts/);
+  assert.match(await open('https://github.com/a/tool/tree/v2'), /Second version/);
+  assert.match(await open('https://github.com/a/tool/issues/12'), /It breaks[\s\S]*On start[\s\S]*Answer by b:\nUpdate it/);
+  assert.match(await open('https://github.com/a/tool/blob/gone/x.ts'), /could not be read\. The branch, tag or path may be gone/);
+  // A path may not climb out of the project, encoded or not.
+  seen.length = 0;
+  await open('https://github.com/a/tool/blob/main/%2e%2e/%2e%2e/x');
+  assert.ok(seen.every((address) => address.startsWith('https://api.github.com/search/')));
+});

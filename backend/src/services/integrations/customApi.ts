@@ -173,22 +173,29 @@ function joined(schema: Json): Json {
   if (left.length === allOf.length) return schema;
   return { ...whole, type: 'object', properties: Object.fromEntries(properties), ...(required.size ? { required: [...required] } : {}), ...(left.length ? { allOf: left } : {}) };
 }
+/** What a local reference (#/...) points to. Its names may be written encoded (The%20Id), and a number is a place in a list. */
+function pointed(spec: Json, ref: string): unknown {
+  let target: unknown = spec, path = ref.slice(2);
+  try { path = decodeURIComponent(path); } catch { /* it is written plainly, with a percent sign of its own */ }
+  for (const part of path.split('/')) target = isRecord(target) ? target[part.replace(/~1/g, '/').replace(/~0/g, '~')] : Array.isArray(target) && /^\d+$/.test(part) ? target[Number(part)] : undefined;
+  return target;
+}
+/** Every value of a list of choices (all currencies, all countries) and every field of an object counts: one that is left out here is later refused as unknown. */
+const MOST_NAMES = 1000;
 /** Replaces local $refs (#/components/schemas/X, #/definitions/X) up to ten levels deep, and drops anything else that points away. */
-function resolveSchema(schema: unknown, spec: Json, depth = 0, seen: Set<string> = new Set()): unknown {
+function resolveSchema(schema: unknown, spec: Json, depth = 0, seen: Set<string> = new Set(), most = 60): unknown {
   if (depth > 10) return {};
-  if (Array.isArray(schema)) return schema.slice(0, 40).map(item => resolveSchema(item, spec, depth + 1, seen));
+  if (Array.isArray(schema)) return schema.slice(0, schema.every(item => !item || typeof item !== 'object') ? MOST_NAMES : 40).map(item => resolveSchema(item, spec, depth + 1, seen));
   if (!isRecord(schema)) return schema;
   const ref = schema.$ref;
   if (typeof ref === 'string') {
     if (!ref.startsWith('#/') || seen.has(ref)) return {};
-    let target: unknown = spec;
-    for (const part of ref.slice(2).split('/')) target = isRecord(target) ? target[part.replace(/~1/g, '/').replace(/~0/g, '~')] : undefined;
-    return resolveSchema(target, spec, depth + 1, new Set([...seen, ref]));
+    return resolveSchema(pointed(spec, ref), spec, depth + 1, new Set([...seen, ref]));
   }
   const out: Json = {};
-  for (const [key, value] of Object.entries(schema).slice(0, 60)) {
+  for (const [key, value] of Object.entries(schema).slice(0, most)) {
     if (/^x-/.test(key) || key === 'example' || key === 'examples' || key === 'externalDocs') continue;
-    out[key] = typeof value === 'string' ? value.slice(0, 300) : resolveSchema(value, spec, depth + 1, seen);
+    out[key] = typeof value === 'string' ? value.slice(0, 300) : resolveSchema(value, spec, depth + 1, seen, key === 'properties' ? MOST_NAMES : 60);
   }
   // The kinds of one thing are often named only here, and without them their own fields would stay unknown.
   const self = [...seen].at(-1), all = spec.swagger === '2.0' ? spec.definitions : isRecord(spec.components) ? spec.components.schemas : undefined;
@@ -338,7 +345,9 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
   }
   const operations: CustomApiOperation[] = [];
   const used = new Set<string>();
-  for (const [path, item] of Object.entries(spec.paths)) {
+  for (const [path, said] of Object.entries(spec.paths)) {
+    // A path may be described elsewhere in the same file.
+    const item = isRecord(said) && typeof said.$ref === 'string' && said.$ref.startsWith('#/') ? { ...(isRecord(pointed(spec, said.$ref)) ? pointed(spec, said.$ref) as Json : {}), ...said } : said;
     if (!isRecord(item) || !path.startsWith('/') || path.length > 300 || /[#\\]|\.\.|\?.*[?{]/.test(path)) continue;
     const shared = Array.isArray(item.parameters) ? item.parameters : [];
     for (const method of METHODS) {
