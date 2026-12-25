@@ -28,8 +28,8 @@ File names without a folder are in `frontend/src/lib/video/`. "Shop part", "3D s
 | Object blurring, also of all faces, people or cars without pointing at them | **Built** (`found.ts`); photo and video tried in Chrome |
 | Workout monitoring | **Built**: squats, press-ups and the like (`reps.ts`); rules tested, no film of a real exercise tried |
 | Object cropping | **Built** as crop, subject cut-out and following crop |
-| Queue and parking counts | **Built** in part: how many are inside one area and when. Several areas in one run: **Open** |
-| Speed and distance | **Not used**: metres cannot be known from an ordinary film without a measured reference. Doing it with a reference given by the person: **Open** |
+| Queue and parking counts | **Built**: up to 24 named areas and 24 lines in one run, with who came in, how long, the most at once and how much of the time it was in use. Only what moves is seen, so cars parked the whole time are not counted |
+| Speed and distance | **Not used**: metres cannot be known from an ordinary film without a measured reference. With a length the person gives (`scale`): **Built**, as an estimate for things as far away as that length |
 | Security alarm by email, live camera pages, similarity search in a photo collection | **Open**; sending also needs the person's approval each time |
 | Classification, oriented boxes, segment-all, training, export, benchmarks, edge devices | **Not used**: they serve people who train models |
 
@@ -39,7 +39,7 @@ File names without a folder are in `frontend/src/lib/video/`. "Shop part", "3D s
 | Background removal; edge refinement; colour cleaned from the edge; mask only; new background; camera turn respected | **Built** (`cutout.ts`, `stills.ts`), with ISNet-type and SAM-type models on the device for hard pictures |
 | Removing what a point or box marks (`sam`) | **Built** (`pick`) |
 | Folder at a time | **Built**: one change to many pictures |
-| Video frames through a pipe | **Built** for a plain coloured background (key). Hair-fine cut-out in video: **Open**, seconds per frame on ordinary devices |
+| Video frames through a pipe | **Built** for a plain coloured background (key). Hair-fine cut-out in video: **Built** (`matting.ts`), about 3 seconds per picture on an ordinary laptop, and the time left is shown |
 | Clothes separated by kind; paid services (BRIA, withoutBG, Atlas) | **Not used**: unclear or paid commercial licences; paid services need keys and spending |
 | Server, Docker | **Not used**: Xroga works in the person's browser |
 
@@ -50,7 +50,7 @@ File names without a folder are in `frontend/src/lib/video/`. "Shop part", "3D s
 | photo: inpainting, denoising, exposure fusion | **Built** (`pixels.ts`, new `stack.ts`: exposures, sharpness, noise, passers-by). Recovering a true HDR file: **Not used**, no output format here shows it |
 | stitching, video (flow, background, tracking), video stabilisation | **Built** (`pixels.ts`, `track.ts`, `watch.ts`, `steady.ts`) |
 | calib: lens bending | **Built** with one adjustable amount. Exact calibration with a chessboard, stereo, point clouds: **Not used**, needs special photos and has no result a person asked for here |
-| objdetect: QR and barcodes | **Built**; ArUco markers: **Open**. Recognising who a face belongs to: **Not used** on purpose, identity stays private |
+| objdetect: QR and barcodes | **Built**; ArUco markers: **Open**, needed for robots and measuring rigs and by nothing in the Workspace yet. Recognising who a face belongs to: **Not used** on purpose, identity stays private |
 | dnn, highgui, videoio, flann, core | **Not used**: programming tools without a result of their own |
 
 ### 85 FFmpeg (LGPL-2.1+; some filters GPL)
@@ -61,13 +61,13 @@ File names without a folder are in `frontend/src/lib/video/`. "Shop part", "3D s
 | xfade | **Built**: 17 changes between shots |
 | Colour: eq, hue, curves-like looks, grey, sepia, negate, vignette, blur, sharpen, noise as film grain, colorhold, posterize, pixelate, rgb shift, tilt-shift, midway equalising, lagfun trail, minterpolate | **Built** (`extras.ts`, `render.ts`). In-between pictures are blended, not newly invented |
 | v360 to a flat view, lens correction, cropdetect, thumbnail choice, tile sheet, drawtext, delogo, chroma key, deshake | **Built** |
-| subtitles and ass | **Built**: srt, vtt, burned in with colours and word timing; full ASS scripts: **Open** |
+| subtitles and ass | **Built**: srt, vtt, burned in with colours and word timing; attached srt, vtt and ass files are read whole; the drawing and moving effects of ASS scripts: **Open**, Xroga's own caption styles are used instead |
 | Sound: volume, fades, bass, treble, compressor, gate, de-esser, click repair, echo, rooms, chorus, flanger, tremolo, vibrato, pan, widen, mono, one side, low and high cut, loudness (EBU R128) with true limits, noise reduction, silence removal, crossfade, ducking | **Built** (`sounds.ts`, `effects.ts`, `sound.ts`) |
 | showwaves, showspectrum and circles | **Built** |
 | Made sources: tones, noise, silence | **Built** wider: 33 sounds and written music with 15 instruments and drums |
 | Outputs | **Built**: mp4, mov, webm, gif, animated png, mp3, m4a, flac, wav, ogg, jpg, png, webp, pictures as zip, sheets, tags with cover, file under a wished size, split by time, lossless cut |
 | ffprobe | **Built** (`info`: format, sizes, rates, tags, loudness) |
-| LUT files (.cube), deinterlacing, animated webp | **Open** |
+| LUT files (.cube), deinterlacing, animated webp | **Built**: `look.lut`, `deinterlace`, format `awebp` |
 | Rare input formats (avi with old codecs, wmv, flv, dvd) | **Not used**: the browser has no decoder; loading FFmpeg itself would mean 30 MB, licence duties and slow work. The answer says so |
 | Live streaming out, capture cards, hardware variants, VMAF/PSNR tools, encryption, Dolby and DTS | **Not used**: no browser access, engineers' tools, or patented formats |
 
@@ -121,14 +121,14 @@ File names without a folder are in `frontend/src/lib/video/`. "Shop part", "3D s
 | # | Item | Outcome |
 |---|---|---|
 | 92 FERROVA (all rights reserved, ideas only) | Rail with inertia and swinging clothes, inspecting and turning, colours, scroll shots of the camera, keyboard | **Built** in the 3D shop part (`createRail`, `makeGarment`, `createCameraMoves`) |
-| | Nine kinds of garment and nine fabrics | **Built** in part: seven kinds; fabric textures from `design/textures.ts` by picture. Coat, biker jacket with zips: **Open** |
+| | Nine kinds of garment and nine fabrics | **Built**: fourteen kinds, with coat, denim jacket, biker jacket with zips, shirt, polo, sweater and shorts; fabric textures from `design/textures.ts` by picture |
 | | Loading counter, cursor label, toast, list beside the 3D view, fallback without WebGL | **Here** as rules in skills `three-d`, `animated-sites` |
 | 93 NexusClothes (MIT in README) | Catalogue, filters, cart, languages, steps of checkout, animated hero | **Built** (shop part) and skills |
 | | Sign-in and payment that only pretend | **Not used**; such code is named to the person (`pretending.ts`) |
 | 94 ATELIER (MIT in README) | Cart, save for later, coupons, free delivery, tax after discount, wishlist, search with recent terms, related products, filters in the address | **Built** (shop part) |
 | | Countdown | **Built** honestly: to a real end; its daily restart is **not used** |
 | | Order steps, history, tracking needed before shipping, no way back after delivery | **Built** (orders part) |
-| | Stock kept aside and given back, purchase receipts, history of moves, warning when low | **Built** (orders part); several warehouses: **Open** |
+| | Stock kept aside and given back, purchase receipts, history of moves, warning when low | **Built** (orders part); several warehouses: **Built** (`place`, `moveStock`) |
 | | Returns, revenue, best sellers, new and returning buyers, unpaid, export | **Built** (orders part). Returned money is worked out, never sent by itself |
 | | Roles, drafts and archive, support tickets with deadlines, campaigns, page editor, audit log, webhooks | **Here** as skills `teams-and-api-access`, `support-desk`, `referrals-and-discounts`, `saas` rules; written per app |
 | | Data: 20 collection names, 14 business rules, test list, order of tables | Rules **built** into the parts and their tests; sample products **not used**, made-up goods never stand in a real shop |
@@ -146,4 +146,6 @@ File names without a folder are in `frontend/src/lib/video/`. "Shop part", "3D s
 ## What stays open, by use
 1. Film scenes from words, live cameras, meeting bot: need paid services or a server. The owner decides.
 2. Voice copying: needs a consent process and a strong graphics card.
-3. Hair-fine cut-out in moving video, LUT files, several counting areas, more garment kinds: possible in Xroga, not done.
+3. Alarms by email and live camera pages: need a server that watches, and sending needs approval each time. The owner decides.
+4. Similarity search in a photo collection beyond colours: needs one more model on the device and a place to keep its results. Not started.
+5. ArUco markers and moving effects of ASS scripts: little use here so far.

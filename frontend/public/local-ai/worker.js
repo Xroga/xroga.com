@@ -219,6 +219,8 @@ async function picture({ prompt, width, height, seed = 1, steps = 2, image, stre
     const encoder = await session('redraw', 'vae_encoder'), name = encoder.inputNames[0], start = await numbers(Object.values(await encoder.run({ [name]: tensor(encoder, name, planes(sized(image, [0, 0, image.width, image.height], w * 32, h * 32), w * 32, h * 32, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]), [1, 3, h * 32, w * 32]) }))[0]);
     const t = Math.max(0.2, Math.min(1.5, strength * 1.5708)); times = [t, ...(steps > 1 ? [t * 0.6] : []), 0];
     for (let i = 0; i < size; i += 1) latent[i] = Math.cos(t) * start[i] * SCALE * SIGMA + Math.sin(t) * latent[i];
+    // Its share of the memory is needed by the next model.
+    await let_go([...ready.keys()].filter(one => !one.startsWith('redraw/')));
   }
   const model = await session('picture', 'transformer/');
   // A model that cannot be told which rows are empty gets only the rows with words; empty ones would drown them.
@@ -303,6 +305,7 @@ async function matte({ image }) {
   part(0, 1);
   const results = await model.run({ [name]: tensor(model, name, planes(sized(image, [0, 0, image.width, image.height], S, S), S, S, [0.5, 0.5, 0.5]), [1, 3, S, S]) }), out = await numbers(results[model.outputNames[0]]), low = out.reduce((a, b) => Math.min(a, b), 9), high = out.reduce((a, b) => Math.max(a, b), -9), sure = low >= 0 && high <= 1;
   const map = Float32Array.from(out.subarray(0, S * S), value => (sure ? value : 1 / (1 + Math.exp(-value))) * 255);
+  if (image.width === S && image.height === S) return Uint8ClampedArray.from(map);
   return Uint8ClampedArray.from(sized({ width: S, height: S, data: map }, [0, 0, S, S], image.width, image.height, 1));
 }
 const raw = image => { const n = image.width * image.height, data = new Uint8ClampedArray(n * 3); for (let i = 0; i < n; i += 1) { data[i * 3] = image.data[i * 4]; data[i * 3 + 1] = image.data[i * 4 + 1]; data[i * 3 + 2] = image.data[i * 4 + 2]; } return new kit.RawImage(data, image.width, image.height, 3); };

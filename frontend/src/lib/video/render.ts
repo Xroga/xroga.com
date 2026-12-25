@@ -8,20 +8,22 @@ import { change, drawCard, drawSound, drawWave, filterOf, fitted, heatPicture, l
 import { fewWords, projectCues, toCsv, toSrt, toText, toVtt, type Cue } from './cues';
 import { canvasOf, contactSheet, drawing, throwIfStopped } from './decoder';
 import { outlineOf } from './cutout';
-import { CARD, channels, isFilm, isLoop, isMade, isPicture, isStill, isWords, landed, planEdit, type EditPlan, type EditRequest, type SourceFacts, type Span } from './edits';
+import { CARD, channels, isClear, isFilm, isLoop, isMade, isPicture, isStill, isWords, landed, planEdit, type EditPlan, type EditRequest, type SourceFacts, type Span } from './edits';
 import { appeal, growFor, lookedUp, moodOf, plainPoints, redrawn, straightened, touchedUp, viewInto, withoutBars, type Lookup, type Match } from './extras';
 import { areasAt, coverable, find, type Found } from './found';
 import { createGif, paletteOf } from './gif';
 import type { Region } from './requests';
 import { cleaner, composed, ducker, echo, filter, isStereo, middleOnly, noiseOf, robot } from './effects';
-import { detailed, keyed, levelsOf, styled, type Rgba } from './pixels';
+import { oneMoment, detailed, keyed, levelsOf, styled, type Rgba } from './pixels';
 import { soften, Tempo } from './sound';
 import { loudnessMeter, madeSound, played, soundChanges, type Maker } from './sounds';
 import { calmAt, createShake, type Shake } from './steady';
 import { prepare } from './stills';
 import { freeRoom, madeOnDisk, partedAt, stretches, weak, type DiskFile } from './store';
 import { createTracker, greyOf, lostSpans, placeAt, type Grey, type Sighting } from './track';
-import { createWatch, emptyScene, watchFacts, watchTable, type Watch, type WatchAsk } from './watch';
+import type { Cutter } from './matting';
+import { keptText, parseCube } from './texts';
+import { createWatch, emptyScene, lineCount, tintsOf, watchFacts, watchTable, type Watch, type WatchAsk } from './watch';
 
 export interface MadeFile { file: File; seconds?: number; width?: number; height?: number; thumbnail?: string; notes: string[] }
 export interface RenderHelp {
@@ -245,25 +247,25 @@ async function* shots(sink: CanvasSink, times: readonly number[], backwards = fa
   }
 }
 /** Small grey pictures of a stretch of a video, for measuring movement. */
-async function* greys(source: Source, width: number, times: readonly number[], signal?: AbortSignal): AsyncGenerator<{ time: number; picture: Grey }> {
+async function* greys(source: Source, width: number, times: readonly number[], signal?: AbortSignal, colour = false): AsyncGenerator<{ time: number; picture: Grey; colours: Float32Array[] }> {
   const height = Math.max(8, Math.round(width * source.facts.height / source.facts.width)), sink = new CanvasSink(source.video!, { width, height, fit: 'fill', poolSize: 1 });
   let i = 0;
   for await (const shot of sink.canvasesAtTimestamps(times)) {
     throwIfStopped(signal);
-    if (shot) yield { time: times[i]!, picture: greyOf((shot.canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, width, height).data, width, height) };
+    if (shot) { const { data } = (shot.canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, width, height); yield { time: times[i]!, picture: greyOf(data, width, height), colours: colour ? tintsOf(data) : [] }; }
     i += 1;
   }
 }
 const evenly = (from: number, to: number, step: number) => Array.from({ length: Math.max(1, Math.ceil((to - from) / step - 1e-6)) }, (_unused, i) => from + i * step);
 
 async function watched(source: Source, from: number, to: number, ask: WatchAsk, signal?: AbortSignal, onProgress?: (part: number) => void): Promise<Watch> {
-  const scene: Grey[] = [], width = Math.min(256, source.facts.width);
-  for await (const { picture } of greys(source, width, evenly(from, to, Math.max(0.1, (to - from) / 31)), signal)) scene.push(picture);
+  const scene: Grey[] = [], tints: Grey[][] = [[], []], width = Math.min(256, source.facts.width);
+  for await (const { picture, colours } of greys(source, width, evenly(from, to, Math.max(0.1, (to - from) / 31)), signal, true)) { scene.push(picture); colours.forEach((one, c) => tints[c]!.push({ ...picture, data: one })); }
   if (!scene.length) throw new Error('its pictures could not be read');
-  const watch = createWatch(emptyScene(scene), scene[0]!.width, scene[0]!.height, ask), times = evenly(from, to, 1 / Math.min(12, Math.max(6, source.facts.fps || 12)));
+  const watch = createWatch(emptyScene(scene), scene[0]!.width, scene[0]!.height, ask, tints.map(emptyScene)), times = evenly(from, to, 1 / Math.min(12, Math.max(6, source.facts.fps || 12)));
   let seen = 0;
-  for await (const { time, picture } of greys(source, width, times, signal)) { watch.see(picture, time); seen += 1; if (seen % 40 === 0) onProgress?.(seen / times.length); }
-  return watch.end();
+  for await (const { time, picture, colours } of greys(source, width, times, signal, true)) { watch.see(picture, time, colours); seen += 1; if (seen % 40 === 0) onProgress?.(seen / times.length); }
+  return { ...watch.end(), seconds: to - from };
 }
 
 /** Counts what moves in one video, with a picture of where and a table of every one. */
@@ -277,14 +279,19 @@ export async function watchFile(id: string, file: File | undefined, ask: WatchAs
     if (!shot) throw new Error(`${id} has no picture there.`);
     const picture = heatPicture(shot.canvas as HTMLCanvasElement, watch.heat, watch.width, watch.height);
     guides(drawing(picture), ask, area => [area[0] * picture.width, area[1] * picture.height, area[2] * picture.width, area[3] * picture.height]);
-    return { facts: watchFacts(watch, ask).map((line, i) => i ? line : `${id} from ${clock(from)} to ${clock(to)}: ${line}`), picture, table: watchTable(watch) };
+    return { facts: watchFacts(watch, ask).map((line, i) => i ? line : `${id} from ${clock(from)} to ${clock(to)}: ${line}`), picture, table: watchTable(watch, ask) };
   } finally { source.input?.dispose(); }
 }
 /** The counting line and the watched area. */
-function guides(context: CanvasRenderingContext2D, ask: WatchAsk, at: (area: Region) => readonly number[]) {
+function guides(context: CanvasRenderingContext2D, ask: WatchAsk, at: (area: Region) => readonly number[], counts?: ReadonlyMap<string, number>) {
   context.save(); context.strokeStyle = '#ffd60a'; context.lineWidth = Math.max(2, context.canvas.width / 400); context.setLineDash([context.lineWidth * 4, context.lineWidth * 3]);
   if (ask.line) { const [x1, y1, x2, y2] = ask.line, [ax, ay] = at([x1, y1, 0, 0]), [bx, by] = at([x2, y2, 0, 0]); context.beginPath(); context.moveTo(ax!, ay!); context.lineTo(bx!, by!); context.stroke(); }
   if (ask.region) { const [x, y, w, h] = at(ask.region); context.strokeRect(x!, y!, w!, h!); }
+  const size = Math.max(12, Math.round(context.canvas.width / 52)), colours = ['#ff9f0a', '#64d2ff', '#bf5af2', '#30d158', '#ff6482', '#ffd60a'];
+  context.font = `600 ${size}px system-ui, sans-serif`; context.textBaseline = 'top';
+  const named = (name: string, x: number, y: number, colour: string) => { const said = counts?.get(name) === undefined ? name : `${name}: ${counts.get(name)}`, wide = context.measureText(said).width + size * 0.8; context.fillStyle = colour; context.fillRect(Math.max(0, Math.min(context.canvas.width - wide, x)), Math.max(0, y), wide, size * 1.4); context.fillStyle = '#000'; context.fillText(said, Math.max(0, Math.min(context.canvas.width - wide, x)) + size * 0.4, Math.max(0, y) + size * 0.2); };
+  (ask.areas ?? []).forEach(({ name, region }, i) => { const [x, y, w, h] = at(region), colour = context.strokeStyle = colours[i % colours.length]!; context.strokeRect(x!, y!, w!, h!); named(name, x!, y!, colour); });
+  (ask.lines ?? []).forEach(({ name, line: [x1, y1, x2, y2] }, i) => { const [ax, ay] = at([x1, y1, 0, 0]), [bx, by] = at([x2, y2, 0, 0]), colour = context.strokeStyle = colours[(i + 3) % colours.length]!; context.beginPath(); context.moveTo(ax!, ay!); context.lineTo(bx!, by!); context.stroke(); named(name, (ax! + bx!) / 2, (ay! + by!) / 2, colour); });
   context.restore();
 }
 
@@ -406,7 +413,13 @@ async function checked(blob: Blob, plan: EditPlan, wants: { picture: boolean; so
   } finally { input.dispose(); }
 }
 
+function wordsFile({ format, name }: EditRequest, cues: Cue[]): File {
+  const [write, type] = ({ srt: [toSrt, 'application/x-subrip'], vtt: [toVtt, 'text/vtt'], txt: [toText, 'text/plain'], csv: [toCsv, 'text/csv'] } as const)[format as 'srt'];
+  return new File([write(cues)], name, { type });
+}
+
 export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<MadeFile> {
+  if (isWords(asked.format) && asked.lines && asked.parts.every(part => part.card)) return { file: wordsFile(asked, asked.lines), notes: [] };
   // Looking at the sources settles some of what was asked for, so the work goes on with a copy.
   const edit: EditRequest = { ...asked, parts: asked.parts.map(part => ({ ...part })) }, room_ = help.room && edit.under ? Math.min(help.room, edit.under) : help.room ?? edit.under;
   const { signal, onProgress } = help, sources = new Map<string, Any>(), notes: string[] = [];
@@ -427,7 +440,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
       }
       if (edit.copy) notes.push(`It could not be taken over as it is into ${edit.format}, so it was written anew.`);
     }
-    if (edit.panorama || edit.stack || edit.erase.length || edit.flatten || edit.cutout) {
+    if (edit.panorama || edit.stack || edit.erase.length || edit.flatten || (edit.cutout && isStill(edit.format))) {
       onProgress?.(0);
       await prepare(edit, {
         notes, signal,
@@ -455,7 +468,8 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
       if (bits < need) { const by = Math.sqrt(bits / need), before = [plan.width, plan.height]; plan.width = Math.max(64, 2 * Math.round(plan.width * by / 2)); plan.height = Math.max(64, 2 * Math.round(plan.height * by / 2)); notes.push(`Made ${plan.width} x ${plan.height} instead of ${before.join(' x ')}, so that it stays clear within ${size(edit.under)}.`); }
     }
     if (edit.tighten) notes.push(plan.removed > 0.05 ? `${plan.removed.toFixed(1)} seconds of pauses were taken out.` : 'No long pauses were found, so none were taken out.');
-    const finished = (file: File, more: Partial<MadeFile> = {}): MadeFile => ({ file, notes, ...more });
+    let lastCut = () => {};
+    const finished = (file: File, more: Partial<MadeFile> = {}): MadeFile => { lastCut(); return { file, notes, ...more }; };
 
     const cues: Cue[] = [];
     let unread: string | undefined;
@@ -470,8 +484,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
       if (!cues.length) throw new Error(unread ? `The speech could not be read for captions: ${unread}` : 'No speech was heard in this part, so there is nothing to write as captions.');
     }
     if (isWords(edit.format)) {
-      const [write, type] = ({ srt: [toSrt, 'application/x-subrip'], vtt: [toVtt, 'text/vtt'], txt: [toText, 'text/plain'], csv: [toCsv, 'text/csv'] } as const)[edit.format as 'srt'];
-      return finished(new File([write(cues)], edit.name, { type }), { seconds: plan.duration });
+      return finished(wordsFile(edit, cues), { seconds: plan.duration });
     }
     if (edit.words) notes.push('The coloured word follows the length of each line, so it can be slightly early or late.');
 
@@ -491,12 +504,13 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
     }
     if (sound && !edit.mute && plan.parts.some(part => sources.get(part.video)!.facts.hasSound && (part.speed > 8 || part.speed < 0.2))) notes.push('At that speed the sound cannot be understood, so it was left out there.');
     const canvas = canvasOf(plan.width || 2, plan.height || 2), context = drawing(canvas, isLoop(edit.format)), small = canvasOf(8, 8);
+    const filmCut = pictures && Boolean(edit.cutout) && !isStill(edit.format);
     // Only an edit that changes the picture itself needs a second canvas; a plain cut is drawn straight onto the first.
-    const layered = pictures && Boolean(edit.turn || edit.flip || edit.look || edit.key || edit.steady || edit.place || edit.transition || edit.style || edit.withs.length || edit.background === 'blur' || plan.parts.some(part => part.move) || edit.straighten || edit.lens || edit.view || edit.trail || edit.smooth || edit.more.hue || edit.more.pixelate || edit.more.tilt !== undefined || !plainPoints(edit.more));
+    const layered = pictures && Boolean(edit.turn || edit.flip || edit.look || edit.key || edit.steady || edit.place || edit.transition || edit.style || edit.withs.length || edit.background === 'blur' || plan.parts.some(part => part.move) || edit.straighten || edit.lens || edit.view || edit.trail || edit.smooth || edit.more.hue || edit.more.pixelate || edit.more.tilt !== undefined || filmCut || !plainPoints(edit.more));
     const [px, py, pw, ph] = edit.place ?? [0, 0, 1, 1], room = { width: Math.max(2, Math.round(pw * plan.width)), height: Math.max(2, Math.round(ph * plan.height)) };
     const stage = edit.turn % 180 ? { width: room.height, height: room.width } : room, look = edit.look && { ...edit.look };
     const haze = drawing(edit.background === 'blur' ? canvasOf(128 * Math.min(1, plan.width / plan.height), 128 * Math.min(1, plan.height / plan.width)) : small);
-    const points = !plainPoints(edit.more), touched = Boolean(edit.key || edit.style || look?.sharpen || look?.calm || points || edit.lens || edit.view), layer = layered ? drawing(canvasOf(stage.width, stage.height), touched) : context;
+    const points = !plainPoints(edit.more), touched = Boolean(edit.key || edit.style || look?.sharpen || look?.calm || points || edit.lens || edit.view), layer = layered ? drawing(canvasOf(stage.width, stage.height), touched || filmCut) : context;
     if (look && !('filter' in context)) throw new Error('This browser cannot change colours. Chrome, Edge or Firefox can.');
     const hidden = pictures ? await followed(edit.hide, plan, sources, signal) : { paths: [], notes: [] };
     // Following a subject only means something when part of the picture is cut away.
@@ -517,7 +531,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
       if (!most) throw new Error(`no ${one.what} were found in ${one.video}, so nothing was covered and no file is offered`);
       notes.push(`${one.what[0]!.toUpperCase()}${one.what.slice(1)} were looked for ${source.picture ? 'once' : 'four times a second'} and covered, up to ${most} at once. Small, turned or hidden ones can be missed: watch the whole result before sharing it.`);
     }
-    const heardOnce: Heard = new Map(), shakes = new Map<string, Shake[]>(), marks = new Map<string, Watch>();
+    const heardOnce: Heard = new Map(), shakes = new Map<string, Shake[]>(), marks = new Map<string, Watch>(), tallies = new Map<string, Map<string, ReturnType<typeof lineCount>>>();
     if (pictures && (edit.steady || edit.mark)) for (const id of new Set(plan.parts.filter(part => !part.hold).map(part => part.video))) {
       const source = sources.get(id)!, used = plan.parts.filter(part => part.video === id && !part.hold);
       if (!source.video) continue;
@@ -545,7 +559,13 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
     }
     const drawnAs = edit.wave && edit.wave !== 'bars' && audible && isFilm(edit.format) ? edit.wave : undefined, waves = drawnAs && await shapes(soundOf(edit, plan, sources, heardOnce, signal), plan, drawnAs);
     const loud = edit.wave === 'bars' && audible && isFilm(edit.format) ? await loudness(soundOf(edit, plan, sources, heardOnce, signal), plan) : undefined;
-    const seeThrough = (edit.format === 'png' || edit.format === 'webp') && (edit.background === 'transparent' || (!edit.background && (Boolean(edit.cutout) || Boolean(edit.key) || edit.parts.every(part => isPicture(part.video)))));
+    const seeThrough = (edit.format === 'png' || edit.format === 'webp' || (isClear(edit.format) && !edit.parts.every(part => part.card))) && (edit.background === 'transparent' || (!edit.background && (Boolean(edit.cutout) || Boolean(edit.key) || (isStill(edit.format) && edit.parts.every(part => isPicture(part.video))))));
+    const table = edit.more.lut && parseCube(keptText(edit.more.lut.name)?.text ?? '');
+    let cutter: Cutter | undefined;
+    if (filmCut) {
+      const { createCutter } = await import('./matting'), own = cutter = createCutter({ mask: edit.mask, ...(signal ? { signal } : {}), onProgress: (part, text) => { onProgress?.(part ?? 0, text); } });
+      lastCut = () => { if (own.most() < 0.004) throw new Error('no clear subject was found to cut out, so no file is offered'); };
+    }
     const ground = () => {
       context.clearRect(0, 0, plan.width, plan.height);
       if (seeThrough) return;
@@ -566,7 +586,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
         tiny.drawImage(layer.canvas, 0, 0, one.width, one.height);
         const image = tiny.getImageData(0, 0, one.width, one.height);
         if (edit.key) keyed(image, edit.key.colour, edit.key.width);
-        styled(image, edit.style); if (points) touchedUp(image, edit.more, turn, match); tiny.putImageData(image, 0, 0);
+        styled(image, edit.style); if (points) touchedUp(image, edit.more, turn, match, table); tiny.putImageData(image, 0, 0);
         layer.clearRect(0, 0, stage.width, stage.height); layer.drawImage(one, 0, 0, stage.width, stage.height);
         return;
       }
@@ -574,13 +594,13 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
       if (edit.key) keyed(image, edit.key.colour, edit.key.width);
       if (look?.sharpen || look?.calm) detailed(image, look.sharpen, look.calm);
       if (edit.style) styled(image, edit.style);
-      if (points) touchedUp(image, edit.more, turn, match);
+      if (points) touchedUp(image, edit.more, turn, match, table);
       layer.putImageData(image, 0, 0);
     };
     /** Draws the pictures from one number up to another, in order. Stretches can be drawn on their own. */
     const drawAll = async (each: (frame: number) => Promise<void> | void, first = 0, stop = plan.frames) => {
       const trail = edit.trail ? drawing(canvasOf(plan.width, plan.height)) : undefined;
-      let frame = 0, before: HTMLCanvasElement | undefined;
+      let frame = 0, before: HTMLCanvasElement | undefined, cutPart: number | undefined, stillCut: { of: number; picture: HTMLCanvasElement } | undefined;
       const spare = edit.transition ? canvasOf(plan.width, plan.height) : small;
       // Other videos run along with the finished file, each read once from its start.
       const others = edit.withs.map(one => {
@@ -618,7 +638,10 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
             });
             if (!watch) return;
             const at = (area: Region) => { const spot = landed(area, windowAt(time), source.facts, stage, fit); return [spot.x, spot.y, spot.width, spot.height] as const; }, size = Math.max(12, Math.round(stage.width / 48));
-            guides(layer, edit.mark!, at);
+            // How many are inside each area now, and have crossed each line so far.
+            const { areas, lines } = edit.mark!, sums = tallies.get(part.video) ?? new Map((lines ?? []).map(one => [one.name, lineCount(watch.movers, one.line)] as const)); tallies.set(part.video, sums);
+            const boxes = areas?.length ? watch.movers.filter(mover => time >= mover.from && time <= mover.to).map(mover => placeAt(mover.path.map(step => ({ time: step.time, region: step.box, found: true })), time)) : [];
+            guides(layer, edit.mark!, at, new Map([...(areas ?? []).map(({ name, region: [ax, ay, aw, ah] }) => [name, boxes.filter(box => { if (!box) return false; const cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2; return cx >= ax && cy >= ay && cx <= ax + aw && cy <= ay + ah; }).length] as const), ...(lines ?? []).map(({ name }) => [name, sums.get(name)!.filter(one => one.time <= time).length] as const)]));
             layer.save(); layer.font = `600 ${size}px system-ui, sans-serif`; layer.textBaseline = 'top'; layer.lineWidth = Math.max(2, stage.width / 480);
             for (const mover of watch.movers) {
               if (time < mover.from || time > mover.to) continue;
@@ -656,7 +679,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
             const nth = frame - opened;
             if (part.card) drawCard(context, plan, part.card, edit.transition && index ? 9 : nth / plan.fps, edit.transition && next ? 9 : (part.frames - nth) / plan.fps);
             else if (picture) {
-              const loose = Boolean(path?.length || source.picture);
+              const loose = Boolean(path?.length || source.picture || (edit.deinterlace && !edit.view));
               if (edit.background === 'blur') {
                 // The same picture, large and soft, fills what the whole picture leaves free.
                 const aspect = w * W / (h * H), wide = Math.min(1, aspect * stage.height / stage.width), tall = Math.min(1, stage.width / aspect / stage.height);
@@ -669,6 +692,8 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
               if (source.picture && edit.view) layer.putImageData(new ImageData(lookedUp((() => { const own = canvasOf(W, H), all = drawing(own, true); all.drawImage(picture, 0, 0); return all.getImageData(0, 0, W, H); })(), viewInto(source.facts, stage, edit.view), true), stage.width, stage.height), 0, 0);
               else if (loose) fitted(layer, picture, windowAt(time), stage, fit); else layer.drawImage(picture, 0, 0);
               covered(time);
+              // A picture that stands still is cut out once.
+              if (cutter) { if (stillCut?.of === index) { layer.clearRect(0, 0, stage.width, stage.height); layer.drawImage(stillCut.picture, 0, 0); } else { await cutter.cut(layer, cutPart !== index); cutPart = index; if ((source.picture || part.hold) && !edit.hide.length && !watch) stillCut = { of: index, picture: copyOf(layer.canvas) }; } }
               if (layered) {
                 if (touched) touch(frame);
                 if (edit.more.pixelate || edit.more.tilt !== undefined) redrawn(layer, edit.more, stage);
@@ -707,26 +732,28 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
             continue;
           }
           const whole = w > 0.999 && h > 0.999;
-          const sink = new CanvasSink(source.video, path?.length ? { width: W, height: H, fit: 'fill', poolSize: 2 } : edit.view ? { width: W, height: H, fit: 'fill', poolSize: 2 } : { width: stage.width, height: stage.height, fit: edit.fit === 'pad' ? 'contain' : 'cover', poolSize: 2, alpha: edit.fit === 'pad' && Boolean(edit.background),
-            ...(whole ? {} : { crop: { left: Math.round(x * W), top: Math.round(y * H), width: Math.max(1, Math.round(w * W)), height: Math.max(1, Math.round(h * H)) } }) });
+          const sink = new CanvasSink(source.video, path?.length || edit.deinterlace ? { width: W, height: H, fit: 'fill', poolSize: 2 } : edit.view ? { width: W, height: H, fit: 'fill', poolSize: 2 } : { width: stage.width, height: stage.height, fit: edit.fit === 'pad' ? 'contain' : 'cover', poolSize: 2, alpha: edit.fit === 'pad' && Boolean(edit.background),
+            ...(whole || path?.length || (edit.deinterlace && !edit.view) ? {} : { crop: { left: Math.round(x * W), top: Math.round(y * H), width: Math.max(1, Math.round(w * W)), height: Math.max(1, Math.round(h * H)) } }) });
+          const lined = edit.deinterlace ? drawing(canvasOf(W, H), true) : undefined, untied = (picture: HTMLCanvasElement) => { if (!lined) return picture; lined.drawImage(picture, 0, 0); const image = lined.getImageData(0, 0, W, H); oneMoment(image); lined.putImageData(image, 0, 0); return lined.canvas; };
           const opening = await source.video.getFirstTimestamp();
           if (part.hold) {
             const shot = await sink.getCanvas(Math.max(part.start, opening));
             if (!shot) throw new Error(`${part.video} has no picture at ${clock(part.start)}.`);
-            for (const time of times) await step(time, shot.canvas as HTMLCanvasElement);
+            const held = untied(shot.canvas as HTMLCanvasElement);
+            for (const time of times) await step(time, held);
             continue;
           }
           let i = 0, last: Shot;
           const inside = edit.view ? viewInto({ width: W, height: H }, stage, edit.view) : undefined, view = inside && drawing(canvasOf(W, H), true), flat = inside && drawing(canvasOf(stage.width, stage.height));
           const seenAs = (picture: HTMLCanvasElement): HTMLCanvasElement => { if (!inside) return picture; view!.drawImage(picture, 0, 0); flat!.putImageData(new ImageData(lookedUp(view!.getImageData(0, 0, W, H), inside, true), stage.width, stage.height), 0, 0); return flat!.canvas; };
           // Slowed, a picture between two of the source is a mixture of both.
-          const rate = source.facts.fps || 30, mixing = edit.smooth && part.speed * rate < plan.fps * 0.98, later = mixing ? shots(new CanvasSink(source.video, { width: stage.width, height: stage.height, fit: edit.fit === 'pad' ? 'contain' : 'cover', poolSize: 2, ...(whole ? {} : { crop: { left: Math.round(x * W), top: Math.round(y * H), width: Math.max(1, Math.round(w * W)), height: Math.max(1, Math.round(h * H)) } }) }), times.map(time => Math.min(part.end - 0.0005, Math.max(time, opening) + 1 / rate)), part.reverse) : undefined, mixed = later && !path?.length && !edit.view ? drawing(canvasOf(stage.width, stage.height)) : undefined;
+          const rate = source.facts.fps || 30, mixing = edit.smooth && part.speed * rate < plan.fps * 0.98, later = mixing && !edit.deinterlace ? shots(new CanvasSink(source.video, { width: stage.width, height: stage.height, fit: edit.fit === 'pad' ? 'contain' : 'cover', poolSize: 2, ...(whole ? {} : { crop: { left: Math.round(x * W), top: Math.round(y * H), width: Math.max(1, Math.round(w * W)), height: Math.max(1, Math.round(h * H)) } }) }), times.map(time => Math.min(part.end - 0.0005, Math.max(time, opening) + 1 / rate)), part.reverse) : undefined, mixed = later && !path?.length && !edit.view && !edit.deinterlace ? drawing(canvasOf(stage.width, stage.height)) : undefined;
           for await (const shot of shots(sink, times.map(time => Math.max(time, opening)), part.reverse)) {
             if (!shot && !last) throw new Error(`${part.video} has no picture at ${clock(times[i]!)}.`);
             // Where a recording has a hole, its last picture stays, as a player would show it.
             let now = (shot ?? last)!;
             if (later && mixed) { const after = await later.next(), share = ((times[i]! - opening) * rate + 1e-3) % 1; if (!after.done && after.value && share > 0.02) { mixed.globalAlpha = 1; mixed.drawImage(now, 0, 0); mixed.globalAlpha = share; mixed.drawImage(after.value, 0, 0); now = mixed.canvas; } }
-            await step(times[i]!, seenAs(now));
+            await step(times[i]!, seenAs(untied(now)));
             // The reader keeps two pictures, so this one stays whole until after the next.
             if (shot) last = shot;
             i += 1;
@@ -767,9 +794,17 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
       return finished(new File([blob], edit.name, { type }), { width: plan.width, height: plan.height, thumbnail: thumbnailOf(canvas) });
     }
     if (isLoop(edit.format)) {
-      if (plan.duration > 60) throw new Error(`A ${edit.format === 'gif' ? 'GIF' : 'moving PNG'} of ${Math.round(plan.duration)} seconds would be far larger than the video. Choose up to 60 seconds, or an mp4.`);
+      if (plan.duration > 60) throw new Error(`A ${edit.format === 'gif' ? 'GIF' : edit.format === 'apng' ? 'moving PNG' : 'moving WebP'} of ${Math.round(plan.duration)} seconds would be far larger than the video. Choose up to 60 seconds, or an mp4.`);
       const kept: Uint8ClampedArray[] = [], every = Math.max(1, Math.floor(plan.frames / 24));
       const take = () => context.getImageData(0, 0, plan.width, plan.height).data;
+      if (edit.format === 'awebp') {
+        const { awebpWriter } = await import('./awebp'), moving_ = awebpWriter(plan.width, plan.height, plan.fps);
+        await drawAll(async () => { const one = await new Promise<Blob | null>(resolve => { canvas.toBlob(resolve, 'image/webp', 0.9); }); if (!one) throw new Error('This browser could not write a WebP picture. Ask for apng or gif.'); moving_.add(new Uint8Array(await one.arrayBuffer())); });
+        const file = new File([moving_.end()], edit.name.replace(/\.awebp$/, '.webp'), { type: 'image/webp' }), seen = await createImageBitmap(file).catch(() => undefined);
+        if (seen?.width !== plan.width) throw new Error('The moving WebP was written but could not be opened again, so it is not offered.');
+        seen.close();
+        return finished(file, { seconds: plan.duration, width: plan.width, height: plan.height, thumbnail: thumbnailOf(canvas) });
+      }
       if (edit.format === 'apng') {
         const { apngWriter } = await import('@/lib/design/png'), png = apngWriter(plan.width, plan.height, plan.frames, plan.fps);
         await drawAll(() => png.add(take()));
@@ -825,7 +860,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
     let codec: Awaited<ReturnType<typeof getFirstEncodableVideoCodec>> = null, bitrate = 0;
     if (moving) {
       bitrate = Math.round(Math.max(room_ ? 60_000 : 1_000_000, Math.min(Math.max(24_000_000, plan.width * plan.height * 3), plan.width * plan.height * plan.fps * 0.11, fits - (sound ? soundRate : 0))));
-      codec = await getFirstEncodableVideoCodec(open ? ['vp9', 'av1', 'vp8'] : ['avc', 'hevc', 'vp9', 'av1'], { width: plan.width, height: plan.height, bitrate });
+      codec = await getFirstEncodableVideoCodec(open ? seeThrough ? ['vp9', 'vp8'] : ['vp9', 'av1', 'vp8'] : ['avc', 'hevc', 'vp9', 'av1'], { width: plan.width, height: plan.height, bitrate });
       if (!codec) throw new Error(`this browser cannot write a ${plan.width} x ${plan.height} video. Chrome or Edge on a computer usually can${Math.max(plan.width, plan.height) > 3840 ? ', and 3840 x 2160 works on far more devices' : ''}`);
       if (codec !== 'avc' && !open) notes.push('This browser wrote the pictures in a newer format, which some older players cannot show.');
     }
@@ -839,7 +874,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
     }
     const format = (target: DiskFile | undefined) => { const fastStart = target ? 'reserve' as const : 'in-memory' as const; return wav ? new WavOutputFormat() : edit.format === 'webm' ? new WebMOutputFormat() : edit.format === 'ogg' ? new OggOutputFormat() : edit.format === 'mov' ? new MovOutputFormat({ fastStart }) : new Mp4OutputFormat({ fastStart }); };
     const type = wav ? 'audio/wav' : edit.format === 'webm' ? 'video/webm' : edit.format === 'ogg' ? 'audio/ogg' : edit.format === 'mov' ? 'video/quicktime' : moving ? 'video/mp4' : 'audio/mp4';
-    const filming = { codec: codec!, bitrate, keyFrameInterval: 2 }, sounds = async (voice: AudioBufferSource) => {
+    const filming = { codec: codec!, bitrate, keyFrameInterval: 2, ...(seeThrough && moving ? { alpha: 'keep' as const } : {}) }, sounds = async (voice: AudioBufferSource) => {
       let heard = 0;
       for await (const samples of heardAll()) {
         const buffer = new AudioBuffer({ length: samples[0]!.length, numberOfChannels: 2, sampleRate: RATE });
@@ -862,7 +897,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
       throwIfStopped(signal);
     };
 
-    const cuts = heavy && !edit.trail && free > bytes * 2.2 ? partedAt(plan.parts, Math.round(Math.max(plan.fps * 4, Math.min(plan.fps * 20, 6.2e8 / (plan.width * plan.height)))), edit.transition ? Math.round(edit.transition.seconds * plan.fps) : 0) : [];
+    const cuts = heavy && !edit.trail && !seeThrough && free > bytes * 2.2 ? partedAt(plan.parts, Math.round(Math.max(plan.fps * 4, Math.min(plan.fps * 20, 6.2e8 / (plan.width * plan.height)))), edit.transition ? Math.round(edit.transition.seconds * plan.fps) : 0) : [];
     const kept_ = cuts.length > 2 ? await stretches(JSON.stringify([1, { ...edit, name: '' }, [...sources.keys()].map(id => { const file = isMade(id) || id === CARD ? undefined : help.fileOf(id); return [id, file?.name, file?.size, file?.lastModified]; }), plan.width, plan.height, plan.fps, plan.frames, filming, cues])) : undefined;
     let pieces: File[] = [];
     if (kept_) {
@@ -995,7 +1030,7 @@ export function onlyCopied(edit: EditRequest): boolean {
   if (!isFilm(edit.format) && edit.format !== 'm4a' && edit.format !== 'ogg') return false;
   if (!edit.copy && (part.start !== undefined || part.end !== undefined)) return false;
   return !(edit.shape || edit.size || edit.fade || edit.tighten || edit.captions || edit.texts.length || edit.hide.length || edit.music || edit.focus.length || edit.overlays.length || edit.pitch || edit.level || edit.turn || edit.flip || edit.look || edit.key || edit.steady || edit.withs.length || edit.place || edit.wave || edit.mark || edit.style || edit.clean || edit.keep || edit.effect || edit.bass || edit.treble || edit.bleeps.length || edit.sounds.length
-    || edit.straighten || edit.lens || edit.view || edit.borders || edit.trail || edit.smooth || edit.progress || edit.counter || edit.fps || edit.longest || edit.under || edit.split || edit.background || !plainPoints(more) || more.pixelate || more.hue || more.tilt !== undefined || Object.entries(voice).some(([, value]) => Boolean(value)));
+    || edit.straighten || edit.lens || edit.view || edit.borders || edit.trail || edit.smooth || edit.progress || edit.counter || edit.fps || edit.longest || edit.under || edit.split || edit.background || edit.deinterlace || edit.cutout || !plainPoints(more) || more.pixelate || more.hue || more.tilt !== undefined || Object.entries(voice).some(([, value]) => Boolean(value)));
 }
 
 /** One edit for every so many seconds of the finished file, each a piece of its own. */

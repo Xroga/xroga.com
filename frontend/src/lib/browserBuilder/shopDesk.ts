@@ -28,14 +28,20 @@ function moveOrder(order, to, move, steps) {
 function stockMovesOf(order, to, at) {
   var kind = { placed: 'hold', shipped: 'sale', cancelled: 'release', returned: 'return' }[to];
   if (!kind) return [];
-  return order.lines.map(function (l) { return { key: order.id + ':' + to + ':' + l.id, item: l.id, kind: kind, quantity: l.quantity, order: order.id, at: at || Date.now() }; });
+  return order.lines.map(function (l) { var move = { key: order.id + ':' + to + ':' + l.id, item: l.id, kind: kind, quantity: l.quantity, order: order.id, at: at || Date.now() }, place = l.place || order.place; if (place) move.place = place; return move; });
 }
 
-/** Stock worked out from its moves. The same move twice (a repeated message) counts once. kinds: receive, hold, release, sale, return, adjust (may be below zero). */
-function stockOf(moves, item) {
+/** Goods taken from one warehouse to another: two moves that belong together. Each move of stock can carry place, the warehouse it happened in. */
+function moveStock(id, item, quantity, from, to, at) {
+  if (!(quantity > 0) || Math.floor(quantity) !== quantity || from === to) throw new Error('Choose how many and two different places.');
+  return [{ key: id + ':out', item: item, kind: 'adjust', quantity: -quantity, place: from, at: at || Date.now() }, { key: id + ':in', item: item, kind: 'adjust', quantity: quantity, place: to, at: at || Date.now() }];
+}
+
+/** Stock worked out from its moves, in all places or, with place, in one warehouse. The same move twice (a repeated message) counts once. kinds: receive, hold, release, sale, return, adjust (may be below zero). */
+function stockOf(moves, item, place) {
   var seen = {}, here = 0, held = 0;
   moves.forEach(function (m) {
-    if (m.item !== item || (m.key && seen[m.key])) return;
+    if (m.item !== item || (place !== undefined && m.place !== place) || (m.key && seen[m.key])) return;
     if (m.key) seen[m.key] = true;
     if (m.kind === 'receive' || m.kind === 'return' || m.kind === 'adjust') here += m.quantity;
     else if (m.kind === 'hold') held += m.quantity;
@@ -125,4 +131,4 @@ function timeUntil(end, now) {
   return left > 0 ? { days: Math.floor(left / 86400), hours: Math.floor(left / 3600) % 24, minutes: Math.floor(left / 60) % 60, seconds: left % 60 } : null;
 }
 `;
-export const SHOP_DESK_NAMES = ['ORDER_STEPS', 'nextSteps', 'moveOrder', 'stockMovesOf', 'stockOf', 'runningLow', 'refundFor', 'dayOf', 'salesFigures', 'toCsv', 'timeUntil'] as const;
+export const SHOP_DESK_NAMES = ['ORDER_STEPS', 'nextSteps', 'moveOrder', 'stockMovesOf', 'moveStock', 'stockOf', 'runningLow', 'refundFor', 'dayOf', 'salesFigures', 'toCsv', 'timeUntil'] as const;

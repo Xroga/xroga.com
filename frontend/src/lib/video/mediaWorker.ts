@@ -6,6 +6,7 @@
 import type { MadeCard } from './made';
 import { keepPicture } from './pictures';
 import { readVideoRequests } from './requests';
+import { isMediaText, takenIn } from './texts';
 
 export type MediaAnswer = { ok: true; result: Record<string, unknown> } | { ok: false; error: string };
 export interface MediaLink {
@@ -31,10 +32,11 @@ async function ownEngine(): Promise<MediaEngine> {
     async add(files) {
       const out: Array<{ id: string; name: string }> = [];
       for (const file of files) {
-        if (file.type.startsWith('image/')) out.push({ id: keepPicture(file), name: file.name });
+        if (isMediaText(file)) { await takenIn(file); out.push({ id: file.name, name: file.name }); }
+        else if (file.type.startsWith('image/')) out.push({ id: keepPicture(file), name: file.name });
         else out.push(...(await videoSession.add([file])).map((one) => ({ id: one.id, name: file.name })));
       }
-      await settled(out.map((one) => one.id).filter((id) => id.startsWith('V')));
+      await settled(out.map((one) => one.id).filter((id) => /^V\d+$/.test(id)));
       return out;
     },
     look: (requests, signal) => lookCloser(requests, signal), make: makeFiles, fileOf: madeFile,

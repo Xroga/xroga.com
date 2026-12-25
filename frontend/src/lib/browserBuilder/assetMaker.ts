@@ -27,8 +27,8 @@ async function pictureFor(file: File): Promise<MadeAsset> {
   throw new Error('it could not be made small enough for the app');
 }
 
-/** A PNG that moves says so in the piece right after its size. */
-const moves = async (file: File) => file.type === 'image/gif' || (file.type === 'image/png' && await file.slice(37, 41).text() === 'acTL');
+/** A PNG or WebP that moves says so in the piece right after its size; drawn again it would stand still. */
+export const moves = async (file: File) => file.type === 'image/gif' || (file.type === 'image/webp' && await file.slice(30, 34).text() === 'ANIM') || (file.type === 'image/png' && await file.slice(37, 41).text() === 'acTL');
 
 export async function makeAssets(wishes: AssetWish[], signal?: AbortSignal, onMaking?: (name: string) => void): Promise<Map<string, MadeAsset | string>> {
   const out = new Map<string, MadeAsset | string>(), room = PIECE * MOST_PIECES / 4 * 3;

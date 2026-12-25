@@ -271,11 +271,30 @@ Black bars were looked for in moments that are not used. `captionWords` was read
 
 - A signed-in chat with the live model: all requests above were written by hand in the form the model is told to use.
 - Real phones and real 2 to 4 GB computers (memory was simulated), Safari, Firefox and other graphics chips.
-- Redrawing a photo in another style: not seen finishing since its last repair.
+- Redrawing a photo on a weaker computer than the test laptop.
 - Several voices in one spoken file: unit tests only.
 
 ### Tests on 25 December 2026
 
-- Type checks of website and API: no errors. Website tests: 2,469 of 2,470 pass; the one that fails, `tableResources.test.ts`, failed before this batch.
-- API tests: run in 11 groups. The first five finished, 3,049 pass and none fails; the other six had not finished when this was written.
-- Redrawing a photo: the 3.5 GB model was loaded again, but no picture had come out after about 15 minutes on a fully busy laptop.
+- Type checks of website and API: no errors. Website tests: 2,484 of 2,485 pass; the one that fails, `tableResources.test.ts`, failed before this batch.
+- API tests, run in 11 groups one after another: 6,241 pass, none fails, 7 are skipped. The five first groups ran before the sixth pass; the tests of the
+  changed instructions were run again after it.
+- Redrawing a photo finishes; see the sixth pass.
+
+## Sixth pass, 25 December 2026: what was left open
+
+| Ability | What it does | Seen working |
+|---|---|---|
+| Cut-out in moving video | The main subject in every picture, down to single hairs; on a colour, a picture, blurred, or see-through (webm, apng, awebp) | Yes, on an invented woman with loose, backlit curls |
+| Colour tables | An attached `.cube` file, 1D or 3D, stronger or weaker | Yes |
+| Several places counted at once | Named areas and lines, live numbers on the picture, a table, speeds from a known length | Yes, on a drawn road with three cars: 3 of 3 counted, 24.0 km/h on average, which is the true value |
+| Garments | Seven more kinds with collars, buttons, zips, pockets, belts | Yes, looked at |
+| Subtitle files | srt, vtt and ass used by name, or turned into each other | Burned in: yes. Converted: unit tests |
+| Moving WebP, comb lines of old recordings, several warehouses | | WebP: yes. Comb lines: ran on an ordinary film, effect by unit tests. Warehouses: unit tests |
+
+Found and put right: the photo redraw kept its 300 MB reader in memory while the 1.2 GB model opened; it now lets go first and
+finishes (7 minutes on a laptop that was also running tests; a new picture took under 3). Counting looked only at brightness and missed a red car on grey road; it now
+sees colour. Builder would have stopped a moving WebP. A small model for portraits (MODNet, Apache-2.0) was tried for video and left patches of background,
+so it was taken out again; the subject model that was already here (ISNet, MIT) is used.
+
+Not verified: a real film of a moving person (the test film was a moving view of one picture), a real old television recording, real traffic.

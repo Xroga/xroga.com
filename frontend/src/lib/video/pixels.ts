@@ -12,6 +12,19 @@ const blank = (width: number, height: number): Rgba => ({ width, height, data: n
 const lumaOf = ({ width, height, data }: Rgba) => { const out = new Float32Array(width * height); for (let i = 0; i < out.length; i += 1) out[i] = 0.299 * data[i * 4]! + 0.587 * data[i * 4 + 1]! + 0.114 * data[i * 4 + 2]!; return out; };
 
 /** An even average over a square around every point, at the same cost for any size. */
+/** Old television pictures hold two moments, one in the even and one in the odd lines. Where they differ, the odd lines are filled in from their neighbours; calm places keep every line. */
+export function oneMoment(image: Rgba): void {
+  const { data, width, height } = image, row = width * 4;
+  for (let y = 1; y < height - 1; y += 2) for (let x = 0; x < width; x += 1) {
+    const i = y * row + x * 4;
+    // A comb: this line is brighter, or darker, than both the lines beside it, which are alike.
+    let comb = 0;
+    for (let c = 0; c < 3; c += 1) { const up = data[i - row + c]!, down = data[i + row + c]!, now = data[i + c]!, a = now - up, b = now - down; if (a * b > 0) comb = Math.max(comb, Math.min(Math.abs(a), Math.abs(b)) - Math.abs(up - down) * 0.5); }
+    if (comb <= 8) continue;
+    const share = Math.min(1, (comb - 8) / 12);
+    for (let c = 0; c < 3; c += 1) data[i + c] = data[i + c]! * (1 - share) + (data[i - row + c]! + data[i + row + c]!) / 2 * share;
+  }
+}
 export function smoothed(values: Float32Array, width: number, height: number, reach: number): Float32Array {
   const across = new Float32Array(values.length), out = new Float32Array(values.length);
   const line = (from: Float32Array, to: Float32Array, start: number, step: number, count: number) => {

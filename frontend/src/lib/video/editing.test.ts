@@ -32,7 +32,7 @@ test('an edit is read strictly and a bad one is refused with its reason', () => 
   assert.match(refused({ parts: [{ video: 'V1', start: 9, end: 3 }] }), /ends before/);
   assert.match(refused({ parts: [{ video: 'V1', speed: 200 }] }), /speed/);
   assert.match(refused({ parts: [{ video: 'V1' }], format: 'exe' }), /cannot be made/);
-  assert.match(refused({ parts: [{ video: 'V1' }], cutout: true }), /pictures only/);
+  assert.match(refused({ parts: [{ video: 'V1' }], cutout: true, background: 'transparent' }), /cannot be see-through/);
   assert.match(refused({ parts: [{ video: 'P1' }], background: 'url(x)' }), /background/);
   assert.match(refused({ parts: [{ video: 'V1' }], overlay: [{ picture: 'V2' }] }), /overlay/);
   assert.equal(read({ parts: [{ video: 'P1' }], cutout: true }).format, 'png');

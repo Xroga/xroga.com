@@ -7,6 +7,7 @@ import { readDesignRequest, type DesignRequest } from '@/lib/design/design';
 import { parseTime } from './analysis';
 import { readEdit, type EditRequest } from './edits';
 import { videoLimits } from './limits';
+import { readPlaces, type WatchAsk } from './watch';
 
 export type Region = [x: number, y: number, width: number, height: number];
 export type VideoRequest =
@@ -20,7 +21,7 @@ export type VideoRequest =
   /** Counts and follows what moves in front of a camera that stands still. */
   /** What kind of file it is, and how loud. */
   | { tool: 'info'; video: string }
-  | { tool: 'watch'; video: string; start?: number; end?: number; line?: [number, number, number, number]; region?: Region };
+  | { tool: 'watch'; video: string; start?: number; end?: number; line?: [number, number, number, number]; region?: Region; areas?: WatchAsk['areas']; lines?: WatchAsk['lines']; scale?: WatchAsk['scale'] };
 
 export const SEE = ['objects', 'codes', 'pose', 'depth', 'speakers', 'reps'] as const;
 export type SeeKind = typeof SEE[number];
@@ -94,9 +95,9 @@ function one(value: unknown): VideoRequest | undefined {
     return at !== undefined && area ? { tool: 'zoom', video, at, region: area } : undefined;
   }
   if (item.tool === 'watch') {
-    const start = parseTime(item.start), end = parseTime(item.end), area = region(item.region), line = Array.isArray(item.line) && item.line.length === 4 && item.line.every(value => typeof value === 'number' && value >= 0 && value <= 1) ? item.line as [number, number, number, number] : undefined;
-    if (start !== undefined && end !== undefined && end <= start) return;
-    return { tool: 'watch', video, ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }), ...(line ? { line } : {}), ...(area ? { region: area } : {}) };
+    const start = parseTime(item.start), end = parseTime(item.end), places = readPlaces(item, region);
+    if (typeof places === 'string' || (start !== undefined && end !== undefined && end <= start)) return;
+    return { tool: 'watch', video, ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }), ...places };
   }
   if (item.tool === 'transcript') {
     const query = typeof item.query === 'string' ? item.query.slice(0, 200).trim() : '';

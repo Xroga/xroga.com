@@ -54,6 +54,8 @@ of faces, joined photos, counted repetitions and films up to 8K. Nothing new has
 
 - Large films are written to the browser's own disk and may take minutes. Pass `onProgress` on to the person: it carries the time left.
   A stopped film carries on when the same request is sent again, so do not start the agent's step over with changed settings.
+- Colour tables (`.cube`) and subtitle files (srt, vtt, ass) in `files` are answered with their own name as id: use it as
+  `look.lut` or `lines`.
 - One request may return several files (`split`, `each`) or a zip. `made` lists all of them.
 
 ## Tested

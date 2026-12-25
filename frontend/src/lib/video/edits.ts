@@ -3,6 +3,8 @@
  * it works out to. Pure functions: nothing is decoded or written here. An edit that cannot be read or does not fit its
  * source is refused with the reason, so the answer never claims a file that was not made.
  */
+import { keptText, parseCube, parseCues } from './texts';
+import { readPlaces, type WatchAsk } from './watch';
 import { STACKS, type Stack } from './stack';
 import { parseTime } from './analysis';
 import type { Cue, Placed } from './cues';
@@ -12,11 +14,13 @@ import type { Extras, View } from './extras';
 import type { Region } from './requests';
 import { ONCE, readScore, ROOMS, SOUNDS, type Score, type SoundKind, type SoundLook } from './sounds';
 
-export type MadeFormat = 'mp4' | 'webm' | 'mov' | 'gif' | 'apng' | 'm4a' | 'mp3' | 'wav' | 'flac' | 'ogg' | 'srt' | 'vtt' | 'txt' | 'csv' | 'jpg' | 'png' | 'webp';
+export type MadeFormat = 'mp4' | 'webm' | 'mov' | 'gif' | 'apng' | 'awebp' | 'm4a' | 'mp3' | 'wav' | 'flac' | 'ogg' | 'srt' | 'vtt' | 'txt' | 'csv' | 'jpg' | 'png' | 'webp';
 export const isFilm = (format: MadeFormat) => format === 'mp4' || format === 'webm' || format === 'mov';
 export const isWords = (format: MadeFormat) => format === 'srt' || format === 'vtt' || format === 'txt' || format === 'csv';
 /** Pictures that move, written picture by picture. */
-export const isLoop = (format: MadeFormat) => format === 'gif' || format === 'apng';
+export const isLoop = (format: MadeFormat) => format === 'gif' || format === 'apng' || format === 'awebp';
+/** Moving files whose pictures can let the page behind show. */
+export const isClear = (format: MadeFormat) => format === 'webm' || format === 'apng' || format === 'awebp';
 export const isStill = (format: MadeFormat) => format === 'jpg' || format === 'png' || format === 'webp';
 /** A picture has no length of its own; a part of it lasts as long as it is shown. */
 export const isPicture = (id: string) => id.startsWith('P');
@@ -67,14 +71,14 @@ export interface EditRequest {
   /** A colour of the picture that becomes see-through. */
   key?: { colour: [number, number, number]; width: number };
   transition?: { style: Transition; seconds: number };
-  steady: boolean;
+  steady: boolean; /** Old television pictures, whose lines hold two moments. */ deinterlace: boolean;
   withs: EditWith[]; place?: Region;
   /** The word being said is coloured. */
   words: boolean; captionPlace: Place;
   /** Moving bars for a sound recording shown as a video. */
   wave: false | typeof WAVES[number];
   /** Moving things are boxed, numbered and counted on the picture. */
-  mark?: { line?: [number, number, number, number]; region?: Region };
+  mark?: Omit<WatchAsk, 'least'>;
   /** Pictures only. */
   flatten?: 'colour' | 'ink' | 'only'; corners?: Corners; erase: Array<{ video: string; region: Region }>; panorama: boolean; /** Several photos of one scene as one better one. */ stack?: Stack; mask: boolean;
   style?: Style;
@@ -93,7 +97,7 @@ export interface EditRequest {
   /** The pictures and sound are taken over as they are, without writing them anew. */ copy: boolean;
 }
 
-const FORMATS: readonly MadeFormat[] = ['mp4', 'webm', 'mov', 'gif', 'apng', 'm4a', 'mp3', 'wav', 'flac', 'ogg', 'srt', 'vtt', 'txt', 'csv', 'jpg', 'png', 'webp'];
+const FORMATS: readonly MadeFormat[] = ['mp4', 'webm', 'mov', 'gif', 'apng', 'awebp', 'm4a', 'mp3', 'wav', 'flac', 'ogg', 'srt', 'vtt', 'txt', 'csv', 'jpg', 'png', 'webp'];
 const number = (value: unknown, low: number, high: number) => typeof value === 'number' && value >= low && value <= high ? value : undefined;
 const oneOf = <T extends string>(value: unknown, all: readonly T[]): T | undefined => all.find(one => one === value);
 const colourOf = (value: unknown) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim().toLowerCase() : undefined;
@@ -143,13 +147,16 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
     const once = part.boomerang === true && !isPicture(video) && !hold ? [piece, { ...piece, reverse: true }] : [piece];
     for (let i = 0; i < Math.round(number(part.loop, 1, 100) ?? 1); i += 1) parts.push(...once.map(one => ({ ...one })));
   }
+  // A subtitle file alone can be written in another format.
+  const alone = !parts.length && typeof item.lines === 'string' ? keptText(item.lines) : undefined, last = alone && parseCues(alone.text).at(-1)?.end;
+  if (last) parts.push({ video: CARD, speed: 1, start: 0, end: last, card: { text: '-', background: '#000000', color: '#ffffff' } });
   if (parts.length > 400) return 'an edit can have up to 400 parts';
   if (!parts.length) return 'it names no part of a video or picture';
   // The kind asked for, else the one the name ends in. One picture alone stays a picture, unless it is to last or to sound.
   const ending = typeof item.name === 'string' ? /\.(\w{3,4})$/.exec(item.name)?.[1]?.toLowerCase() : undefined, moves = Boolean(item.music) || Number((raw[0] as { seconds?: unknown } | undefined)?.seconds) > 0, onlySound = parts.every(part => isMade(part.video)) && !item.wave;
   const asked = typeof item.format === 'string' ? item.format.toLowerCase().replace(/^\./, '') : ending && (ending === 'jpeg' || FORMATS.some(one => one === ending)) ? ending : onlySound ? 'm4a' : (raw.length === 1 && isPicture(parts[0]!.video) && !moves) ? 'png' : parts[0]!.best || item.sheet || item.every ? 'jpg' : 'mp4';
   const format = FORMATS.find(one => one === (asked === 'jpeg' ? 'jpg' : asked));
-  if (!format) return `${asked} files cannot be made here; mp4, webm, mov, gif, apng, m4a, mp3, wav, flac, ogg, srt, vtt, txt, csv, jpg, png and webp can`;
+  if (!format) return `${asked} files cannot be made here; mp4, webm, mov, gif, apng, awebp, m4a, mp3, wav, flac, ogg, srt, vtt, txt, csv, jpg, png and webp can`;
   let shape: number | undefined, size: [number, number] | undefined;
   if (item.shape !== undefined) {
     const match = /^(\d{1,2}(?:\.\d+)?)\s*[:x/]\s*(\d{1,2}(?:\.\d+)?)$/.exec(String(item.shape));
@@ -194,15 +201,21 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
     if (!picture || !isPicture(picture) || !area) return 'an overlay needs the id of an attached picture, such as P1, and region';
     overlays.push({ picture, region: area, opacity: number(one.opacity, 0.05, 1) ?? 1, ...range(one) });
   }
-  const cut = item.cutout === true ? {} : item.cutout && typeof item.cutout === 'object' ? { ...(read.region((item.cutout as Record<string, unknown>).region) ? { region: read.region((item.cutout as Record<string, unknown>).region)! } : {}) } : undefined;
-  if (cut && !isStill(format)) return 'a background is taken away from pictures only, not from moving video';
-  if (cut && !isPicture(parts[0]!.video) && parts[0]!.start === undefined) return 'to cut a subject out of a video, give the moment as start';
+  const cut = item.cutout === true ? {} : item.cutout && typeof item.cutout === 'object' ? { ...(read.region((item.cutout as Record<string, unknown>).region) ? { region: read.region((item.cutout as Record<string, unknown>).region)! } : {}) } : undefined, moving = !isStill(format);
+  if (cut && (isWords(format) || !(isFilm(format) || isLoop(format)) && moving)) return 'a background is taken away from pictures and videos, not from sound or words';
+  if (cut?.region && moving) return 'in a moving video the subject is found by itself, in every picture; leave region out';
+  if (cut && !moving && !isPicture(parts[0]!.video) && parts[0]!.start === undefined) return 'to cut a subject out of a video, give the moment as start';
   const behind = typeof item.background === 'string' ? item.background.trim() : undefined;
   if (behind && behind !== 'transparent' && behind !== 'blur' && !/^#[0-9a-f]{6}$/i.test(behind) && !(read.video(behind) && isPicture(read.video(behind)!))) return 'background must be transparent, blur, a colour such as #ffffff, or a picture such as P2';
+  if (behind === 'transparent' && moving && !isClear(format)) return `${format} files cannot be see-through; webm, apng and awebp can, or give a background colour or picture`;
   let lines: Cue[] | undefined;
   if (item.lines !== undefined) {
     lines = [];
-    for (const one of list(item.lines)) {
+    if (typeof item.lines === 'string') {
+      const file = keptText(item.lines);
+      if (!file || /\.cube$/i.test(item.lines)) return `the subtitle file ${item.lines.slice(0, 80)} is not attached in this conversation`;
+      lines.push(...parseCues(file.text));
+    } else for (const one of list(item.lines)) {
       const start = parseTime(one.start), end = parseTime(one.end);
       if (start === undefined || end === undefined || end <= start || typeof one.text !== 'string') return 'every caption line needs start, end and text';
       lines.push({ start, end, text: one.text.trim().slice(0, 400) });
@@ -257,10 +270,19 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
     if (start === undefined || end === undefined || end <= start || !video) return 'a bleep needs start and end in source times';
     bleeps.push({ video, start, end, beep: one.style !== 'silent' });
   }
-  const marked = item.mark && typeof item.mark === 'object' ? item.mark as Record<string, unknown> : item.mark === true ? {} : undefined, line_ = marked && Array.isArray(marked.line) && marked.line.length === 4 && marked.line.every(value => number(value, 0, 1) !== undefined) ? marked.line as [number, number, number, number] : undefined, zone = marked && read.region(marked.region);
+  const marked = item.mark && typeof item.mark === 'object' ? item.mark as Record<string, unknown> : item.mark === true ? {} : undefined;
+  const places = marked && readPlaces(marked, read.region);
+  if (typeof places === 'string') return places;
+  let lut: Extras['lut'];
+  if (looks?.lut !== undefined) {
+    const table = keptText(String(looks.lut));
+    if (!table || !/\.cube$/i.test(String(looks.lut))) return `the colour table ${String(looks.lut).slice(0, 80)} is not attached in this conversation; a .cube file is needed`;
+    try { parseCube(table.text); } catch (error) { return `the colour table ${String(looks.lut).slice(0, 80)} cannot be used: ${error instanceof Error ? error.message : 'it could not be read'}`; }
+    lut = { name: String(looks.lut), amount: number(looks.lutAmount, 0, 1) ?? 1, print: table.print };
+  }
   const all = { ...looks, ...item } as Record<string, unknown>, only = colourOf(looks?.only), like = read.video(looks?.like);
   if (looks?.like !== undefined && !(like && isPicture(like))) return 'like needs the id of the picture whose colours are wanted, such as P1';
-  const more: Extras = { grain: number(all.grain, 0, 1) ?? 0, glitch: number(all.glitch, 0, 1) ?? 0, pixelate: number(all.pixelate, 0, 1) ?? 0, posterize: number(all.posterize, 0, 1) ?? 0, hue: number(all.hue, -360, 360) ?? 0, ...(only ? { only: channels(only) } : {}), ...(like ? { like } : {}), ...(all.miniature === true ? { tilt: 0.55 } : number(all.miniature, 0, 1) === undefined ? {} : { tilt: number(all.miniature, 0, 1)! }) };
+  const more: Extras = { grain: number(all.grain, 0, 1) ?? 0, glitch: number(all.glitch, 0, 1) ?? 0, pixelate: number(all.pixelate, 0, 1) ?? 0, posterize: number(all.posterize, 0, 1) ?? 0, hue: number(all.hue, -360, 360) ?? 0, ...(lut ? { lut } : {}), ...(only ? { only: channels(only) } : {}), ...(like ? { like } : {}), ...(all.miniature === true ? { tilt: 0.55 } : number(all.miniature, 0, 1) === undefined ? {} : { tilt: number(all.miniature, 0, 1)! }) };
   const heard = item.sound && typeof item.sound === 'object' ? item.sound as Record<string, unknown> : {}, yes = (key: string) => heard[key] === true;
   const voice: SoundLook = { compress: yes('compress'), gate: yes('gate'), ess: yes('ess'), clicks: yes('clicks'), mono: yes('mono'), around: yes('around'), chorus: yes('chorus'), flanger: yes('flanger'), tremolo: yes('tremolo'), vibrato: yes('vibrato'), pan: number(heard.pan, -1, 1) ?? 0, wide: number(heard.wide, 0, 1) ?? 0,
     ...(oneOf(heard.room, ROOMS) ? { room: heard.room as typeof ROOMS[number] } : {}), ...(oneOf(heard.side, ['left', 'right'] as const) ? { side: heard.side as 'left' } : {}), ...(number(heard.loudness, -40, -5) ? { loudness: heard.loudness as number } : {}), ...(number(heard.lowest, 10, 12_000) ? { lowest: heard.lowest as number } : {}), ...(number(heard.highest, 100, 20_000) ? { highest: heard.highest as number } : {}) };
@@ -272,7 +294,7 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
   const told = item.tags && typeof item.tags === 'object' ? item.tags as Record<string, unknown> : undefined, tags: NonNullable<EditRequest['tags']> = {};
   for (const key of ['title', 'artist', 'album', 'comment'] as const) if (typeof told?.[key] === 'string') tags[key] = (told[key] as string).trim().slice(0, 300);
   if (told?.cover !== undefined) { const cover = read.video(told.cover); if (!cover || !isPicture(cover)) return 'a cover needs the id of a picture, such as P1'; tags.cover = cover; }
-  const name = typeof item.name === 'string' ? item.name.normalize('NFKC').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[^\p{L}\p{M}\p{N} _-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+  const name = typeof item.name === 'string' ? item.name.normalize('NFKC').replace(/\.(awebp|[a-z0-9]{2,4})$/i, '').replace(/[^\p{L}\p{M}\p{N} _-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) : '';
   return {
     tool: 'edit', name: `${name || (isStill(format) ? 'picture' : 'video')}.${format}`, format, parts, fit: item.fit === 'pad' ? 'pad' : 'crop',
     ...(shape ? { shape } : {}), ...(size ? { size } : {}), mute: item.mute === true, fade: number(item.fade, 0, 5) ?? 0,
@@ -280,7 +302,7 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
     texts, hide, ...(song || tune ? { music: { ...(song ? { video: song } : { style: tune! }), volume: number(track!.volume, 0, 2) ?? (song ? 0.2 : 0.35), duck: track!.duck !== false } } : {}),
     focus, overlays, pitch: number(item.pitch, -12, 12) ?? 0, level: item.level === true, outline: item.outline === true,
     turn, ...(oneOf(item.flip, ['horizontal', 'vertical'] as const) ? { flip: item.flip as 'horizontal' | 'vertical' } : {}), ...(look ? { look } : {}), ...(keyColour ? { key: { colour: channels(keyColour), width: number(keyed!.width, 0.1, 1.5) ?? 0.5 } } : {}),
-    ...(change ? { transition: { style: change, seconds: number(changes!.seconds, 0.1, 3) ?? 0.6 } } : {}), steady: item.steady === true, withs, ...(place ? { place } : {}), wave: item.wave === true ? 'bars' : oneOf(item.wave, WAVES) ?? false, ...(marked ? { mark: { ...(line_ ? { line: line_ } : {}), ...(zone ? { region: zone } : {}) } } : {}),
+    ...(change ? { transition: { style: change, seconds: number(changes!.seconds, 0.1, 3) ?? 0.6 } } : {}), steady: item.steady === true, deinterlace: item.deinterlace === true, withs, ...(place ? { place } : {}), wave: item.wave === true ? 'bars' : oneOf(item.wave, WAVES) ?? false, ...(marked ? { mark: places! } : {}),
     ...(flat || four ? { flatten: flat ?? 'colour' } : {}), ...(four ? { corners: four } : {}), erase, panorama: item.panorama === true, ...(item.stack === undefined ? {} : { stack: item.stack as Stack }), mask: item.cutout !== undefined && typeof item.cutout === 'object' && (item.cutout as Record<string, unknown>).mask === true, ...(oneOf(item.style, ['sketch', 'cartoon', 'painting', 'edges', 'normal'] as const) ? { style: item.style as Style } : {}),
     each: item.each === true, clean: item.clean === true, ...(oneOf(item.keep, ['voice', 'music'] as const) ? { keep: item.keep as 'voice' | 'music' } : {}), ...(oneOf(item.effect, ['robot', 'echo', 'phone'] as const) ? { effect: item.effect as 'robot' | 'echo' | 'phone' } : {}), bass: number(item.bass, -12, 12) ?? 0, treble: number(item.treble, -12, 12) ?? 0, bleeps,
     made, sounds, voice, more, straighten: number(item.straighten, -45, 45) ?? 0, lens: number(item.lens, -1, 1) ?? 0, ...(view ? { view: { yaw: number(view.yaw, -360, 360) ?? 0, pitch: number(view.pitch, -90, 90) ?? 0, zoom: number(view.zoom, 0.4, 6) ?? 1 } } : {}), borders: item.borders === true,

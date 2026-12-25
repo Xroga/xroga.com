@@ -58,3 +58,10 @@ test('the part is written into the build that asks for it, for page and server',
   assert.match(files['src/xroga-orders.js']!, /export \{ ORDER_STEPS/);
   assert.match(files['xroga-orders.js']!, /module\.exports = \{ ORDER_STEPS/);
 });
+
+test('goods move between warehouses, and each place has its own stock', () => {
+  const moves = [{ key: 'a', item: 'mug', kind: 'receive', quantity: 10, place: 'Delhi' }, ...desk.moveStock('t1', 'mug', 4, 'Delhi', 'Pune', 5), ...desk.stockMovesOf({ id: 'o1', place: 'Pune', lines: [{ id: 'mug', quantity: 1 }] }, 'placed', 6)];
+  assert.deepEqual([desk.stockOf(moves, 'mug', 'Delhi').free, desk.stockOf(moves, 'mug', 'Pune').free, desk.stockOf(moves, 'mug').here], [6, 3, 10]);
+  assert.equal(desk.stockOf([...moves, ...moves], 'mug', 'Pune').here, 4);
+  assert.throws(() => desk.moveStock('t2', 'mug', 1, 'Pune', 'Pune'));
+});
