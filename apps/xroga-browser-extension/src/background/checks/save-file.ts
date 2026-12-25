@@ -94,7 +94,7 @@ defineCheck({
     });
     try {
       // Ask mode: the card shows the file, and Save saves it.
-      await scriptReplies([save('nb-check-prices.csv'), { text: 'Saved the prices.' }]);
+      await scriptReplies([save('nb-check-prices.csv'), { text: 'Saved the prices.', run: true }]);
       await panel(id, 'type-send', { text: 'Save the prices as CSV' });
       let card = '';
       for (let i = 0; i < 40 && !card.includes('Save this file?'); i++) {
@@ -106,7 +106,7 @@ defineCheck({
       const ask = await waitForText(id, 'Saved the prices.');
       // Auto mode: no card; the same name again gets a number.
       await panel(id, 'select', { label: 'Mode', value: 'auto' }).catch(() => undefined);
-      await scriptReplies([save('nb-check-prices.csv'), { text: 'Saved again.' }]);
+      await scriptReplies([save('nb-check-prices.csv'), { text: 'Saved again.', run: true }]);
       await panel(id, 'type-send', { text: 'Save them again' });
       const auto = await waitForText(id, 'Saved again.');
       const modeButton = (await panel(id, 'read')).buttons ?? [];
@@ -126,7 +126,7 @@ defineCheck({
         image,
       };
       const failed = Object.entries(report).filter(([, v]) => v === false);
-      if (failed.length) throw new Error(JSON.stringify({ ...report, image: undefined, card: card.slice(0, 500) }));
+      if (failed.length) throw new Error(JSON.stringify({ ...report, image: undefined, after: auto.transcript.slice(-700) }));
       return report;
     } finally {
       chrome.downloads.onCreated.removeListener(listener);

@@ -291,7 +291,9 @@ defineCheck({
     {
       const p = await openPanel('optional');
       try {
-        await scriptReplies([{ text: '', finish: 'length', reasoningTokens: 400, run: true }]);
+        // Asked again three times on its own; only the fourth in a row ends the run (reasoning.test.ts).
+        const cut = { text: '', finish: 'length', reasoningTokens: 400, run: true };
+        await scriptReplies([cut, cut, cut, cut]);
         await panel(p.id, 'type-send', { text: 'Think hard', run: true });
         await waitForText(p.id, "The model's reply was cut before it said anything");
         report.allReasoningStatus = await p.status();

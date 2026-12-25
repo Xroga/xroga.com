@@ -442,6 +442,16 @@ export function meetsCanvas(tool: string, input: Record<string, unknown>, text: 
 /** How long find_skill waits for skill catalogs on the web once the skills on this device are found. */
 const WEB_SKILLS_MS = 1_500;
 
+/** A call's input as an object, also when it arrived as JSON text; null when it is neither. */
+const readInput = (input: unknown): Record<string, unknown> | null => {
+  try {
+    const value: unknown = typeof input === 'string' ? JSON.parse(input || '{}') : (input ?? {});
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+};
+
 /** The last look at a finished answer may not hold the finish up: past this it is skipped, and the answer stands as the run left it. */
 const JUDGE_WAIT_MS = 15_000;
 const NEEDS_WORK_WAIT_MS = 8_000;
@@ -927,9 +937,18 @@ ${ledger}` : ''),
 
   /** Before a call runs: the allowlist, again at dispatch. Returns an outcome to refuse the call. */
   async beforeToolCall(call: ToolCallRequest): Promise<CallOutcome | null> {
-    const kind = kindOf(call.toolName, (call.input ?? {}) as Record<string, unknown>);
-    // A tool that is ready but not yet loaded was asked for by name: it is loaded now.
+    // A tool that is ready but not yet loaded was asked for by name: it is loaded now, and this very call runs. The model library marks such a call as an
+    // unavailable tool; refusing it cost a turn and read as if the tool did not exist (2026-12-26).
+    const had = this.#toolNames.has(call.toolName);
     this.#load([call.toolName]);
+    if (call.invalid && !had && this.#toolNames.has(call.toolName) && /unavailable tool/i.test(call.invalid)) {
+      const input = readInput(call.input);
+      if (input) {
+        call.input = input;
+        call.invalid = undefined;
+      }
+    }
+    const kind = kindOf(call.toolName, (call.input ?? {}) as Record<string, unknown>);
     if (call.invalid) {
       const known = this.#toolNames.has(call.toolName);
       const notInRun = !known && allTools().some(t => t.name === call.toolName);

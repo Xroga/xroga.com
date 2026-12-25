@@ -334,6 +334,16 @@ describe('the loop', () => {
     expect(loop.options.tools.map(t => t.name)).toEqual(expect.arrayContaining(['emulate', 'diagnostics']));
   });
 
+  it('runs a call the model library marked unavailable once the tool is loaded', async () => {
+    const layer = new FakeLayer();
+    const full = toolsForRun({ vision: false });
+    const marked = { ...call('diagnostics', { kind: 'console' }, 'd'), invalid: "Model tried to call unavailable tool 'diagnostics'. Available tools: read." };
+    const { c, loop } = await setup([{ toolCalls: [marked] }, done()], layer, { tools: full.filter(t => t.name !== 'diagnostics'), fullTools: full });
+    await loop.run();
+    expect(layer.calls.map(x => x.tool)).toContain('diagnostics');
+    expect((await results(c.id)).d).not.toMatch(/could not be read|not available/);
+  });
+
   it('refuses a switched-off tool and an unknown one at dispatch', async () => {
     const { c, loop, layer } = await setup([
       { toolCalls: [call('hover', { target: { ref: 'a1' } }, 'a')] },
