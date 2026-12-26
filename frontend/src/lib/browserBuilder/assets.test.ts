@@ -100,13 +100,13 @@ test('the build puts media in before it is checked, and a fault goes to the repa
   let bad = true;
   const { make } = maker(() => { if (bad) { bad = false; return 'the size is wrong'; } return image(); });
   const done = await runBuild({ ...newBuildSession('a', 'a site with a photo'), skills: [MEDIA_SKILL] }, {
-    plan: async () => ({ plan: ['Write it'], skills: ['other'] }), write: async () => page,
+    plan: async () => ({ plan: ['Write it'] }), write: async () => page,
     repair: async (_request, _files, failures) => { told.push(...failures); return { [ASSET_LIST]: page[ASSET_LIST].replace('"w":1', '"w":3') }; },
     assets: (files, signal, onMaking) => withAssets(files, make, signal, onMaking),
     check: async (files) => { checked.push(Object.keys(files)); return { failures: [], checked: ['Opened'], unchecked: [] }; }, save: async () => {},
   });
   assert.equal(done.status, 'done');
-  assert.deepEqual(done.skills, [MEDIA_SKILL, 'other']);
+  assert.deepEqual(done.skills, [MEDIA_SKILL]);
   assert.match(told.join(), /the size is wrong/);
   assert.ok(checked.at(-1)!.includes('xroga-asset-hero.js') && done.files['xroga-asset-hero.js']);
 });

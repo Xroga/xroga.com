@@ -80,12 +80,9 @@
     "backend/src/routes/browserBuilder.ts",
     "backend/src/routes/browserBuilderRepository.test.ts",
     "backend/src/routes/github.ts",
-    "backend/src/routes/phase1.attachedApps.test.ts",
     "backend/src/routes/phase1.ts",
     "backend/src/routes/phase1BusinessPreflight.ts",
     "backend/src/routes/userMemory.ts",
-    "backend/src/services/integrations/attachedFileEvidence.test.ts",
-    "backend/src/services/integrations/attachedFileEvidence.ts",
     "backend/src/services/integrations/businessAction.ts",
     "backend/src/services/integrations/businessWorkflowRuns.ts",
     "backend/src/services/integrations/githubDeploy.ts",
@@ -147,14 +144,9 @@
     "frontend/src/lib/chatUploads.ts",
     "frontend/src/lib/computer/agent.ts",
     "frontend/src/lib/computer/narration.ts",
-    "frontend/src/lib/computer/paperCall.ts",
-    "frontend/src/lib/computer/papers.test.ts",
-    "frontend/src/lib/computer/papers.ts",
     "frontend/src/lib/computer/proof.ts",
     "frontend/src/lib/computer/saveBuild.ts",
     "frontend/src/lib/computer/store.ts",
-    "frontend/src/lib/connectFiles.test.ts",
-    "frontend/src/lib/connectFiles.ts",
     "frontend/src/lib/documents.test.ts",
     "frontend/src/lib/documents.ts",
     "frontend/src/lib/formatAiMarkdown.tsx",
@@ -402,18 +394,6 @@
       "scope": "Only a message with the list of PDFs carries the instructions.",
       "negative": true,
       "reference": "backend/src/ai/paperSkill.test.ts"
-    },
-    {
-      "command": "tsx --test src/routes/phase1.attachedApps.test.ts src/services/integrations/attachedFileEvidence.test.ts",
-      "scope": "An attached sheet reaches a connected-app request as bounded evidence through the real chat route, and the change waits for review; app, model and database replies are played.",
-      "negative": true,
-      "reference": "backend/src/routes/phase1.attachedApps.test.ts"
-    },
-    {
-      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/computer/papers.test.ts",
-      "scope": "The pdf tool of the computer agent with real PowerShell commands and files on Windows; no real model.",
-      "negative": true,
-      "reference": "frontend/src/lib/computer/papers.test.ts"
     },
     {
       "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/papers/references.test.ts",
