@@ -6,6 +6,7 @@
  */
 import { dice } from './play.js';
 import { crashDamage } from './damage.js';
+import { mirrorRoad } from './mirror.js';
 import { lens } from './world.js';
 import { realCar, havenModel, scannedSurface, CAR_CREDIT } from './real.js';
 import { frontages, shopPictures } from './frontages.js';
@@ -157,49 +158,6 @@ function skyPicture(THREE, hour, seed) {
   return { picture: t, night, dusk, air: tones[2] };
 }
 
-function mirrorRoad(THREE, renderer, scene, camera, { half, wet, mask, air, hide }) {
-  const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType }), under = new THREE.PerspectiveCamera(), size = new THREE.Vector2(), ahead = new THREE.Vector3(), through = new THREE.Matrix4();
-  mask.repeat.set(1, 1);
-  const material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false,
-    uniforms: { grain: { value: null }, grainy: { value: 0 }, map: { value: target.texture }, mask: { value: mask }, through: { value: through }, wet: { value: wet }, air: { value: air.color }, far: { value: air.far }, texel: { value: new THREE.Vector2() } },
-    vertexShader: 'uniform mat4 through; varying vec4 seen; varying vec3 world; void main(){ vec4 w = modelMatrix * vec4(position, 1.); world = w.xyz; seen = through * w; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D map, mask, grain; uniform float wet, far, grainy; uniform vec3 air; uniform vec2 texel; varying vec4 seen; varying vec3 world;
-void main(){
-  float dry = texture2D(mask, world.xz / 48.).g, pool = 1. - smoothstep(.04, .4, dry);
-  float ripple = sin(world.x * 7.3 + world.z * 3.1) * sin(world.z * 9.7 - world.x * 2.3);
-  vec2 at = seen.xy / seen.w + vec2(ripple * .0015, ripple * .004) * (1. - pool);
-  at += (texture2D(grain, world.xz / 4.).rg - .5) * .03 * grainy * (1. - pool);
-  float soft = mix(11., 1.5, pool);
-  vec3 c = vec3(0.); for (int i = -3; i <= 3; i++) c += texture2D(map, at + vec2(0., float(i) * texel.y * soft)).rgb; c /= 7.;
-  vec3 eye = normalize(cameraPosition - world); float glance = pow(1. - clamp(eye.y, 0., 1.), 3.);
-  float away = distance(world, cameraPosition);
-  gl_FragColor = vec4(mix(c, air, smoothstep(far * .2, far, away)), clamp(wet * (.004 + .06 * glance + .42 * pool), 0., .5));
-}`,
-  });
-  const geometry = new THREE.PlaneGeometry(half * 2, half * 2).rotateX(-Math.PI / 2), mesh = new THREE.Mesh(geometry, material);
-  mesh.position.y = 0.035; mesh.renderOrder = -1;
-  return {
-    mesh,
-    off(value) { mesh.visible = !value; },
-    rough(map) { material.uniforms.grain.value = map; material.uniforms.grainy.value = 1; },
-    render() {
-      renderer.getDrawingBufferSize(size);
-      const w = Math.max(2, size.x >> 1), h = Math.max(2, size.y >> 1);
-      if (target.width !== w || target.height !== h) { target.setSize(w, h); material.uniforms.texel.value.set(1 / w, 1 / h); }
-      camera.updateMatrixWorld(); camera.getWorldDirection(ahead);
-      under.position.set(camera.position.x, -camera.position.y, camera.position.z); under.up.set(0, -1, 0);
-      under.lookAt(camera.position.x + ahead.x, -camera.position.y - ahead.y, camera.position.z + ahead.z);
-      under.projectionMatrix.copy(camera.projectionMatrix); under.updateMatrixWorld();
-      through.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(under.projectionMatrix).multiply(under.matrixWorldInverse);
-      const shown = [mesh, ...hide.filter(Boolean)]; shown.forEach((o) => { o.visible = false; });
-      const before = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
-      renderer.setRenderTarget(target); renderer.render(scene, under); renderer.setRenderTarget(null);
-      renderer.shadowMap.autoUpdate = before; shown.forEach((o) => { o.visible = true; });
-    },
-    dispose() { target.dispose(); geometry.dispose(); material.dispose(); mask.dispose(); },
-  };
-}
 
 /**
  * blocks: how many blocks each way. hour: 12 day, 18 dusk, 22 night. rain: true wets the road. traffic, people: how many.

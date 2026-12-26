@@ -9,6 +9,7 @@ import { makeVehicle } from './cars.js';
 import { carSimulation } from './vehicle.js';
 import { lens } from './world.js';
 import { crashDamage } from './damage.js';
+import { wetGround } from './mirror.js';
 import { realCar, CAR_CREDIT } from './real.js';
 
 const roll = (seed) => { let s = (Math.abs(Math.floor(seed)) * 6151 + 29) % 2147483647 || 1; return () => (s = (s * 48271) % 2147483647) / 2147483647; };
@@ -196,6 +197,9 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
     walls.push({ x0: x - wx, x1: x + wx, z0: z - wz, z1: z + wz, high: 1.2 });
   }
   let garage = null, gone = false, seconds = 0, rush = 0;
+  // In rain the road mirrors the trees, the sky and the tail lights where water stands.
+  const mirror = rain ? wetGround(THREE, { renderer, scene, camera, geometry: band(THREE, points, edge, -edge, 0.042, 12), height: 0.035, hide: [wilds.group, boulders.group], share: 3, far: 220, seed }) : null;
+  if (mirror) owned.add(mirror.mesh);
   /* 0 everything; 1 shadows every third picture and no smoothing; 2 a smaller picture; 3 less far away; 4 smaller still. */
   const ratio = renderer.getPixelRatio();
   let level = 0, near = 1, spent = 0, drawn = 0, from = 0, stamp = performance.now();
@@ -205,6 +209,7 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
     view.set({ samples: level < 1 ? 4 : 0 });
     renderer.setPixelRatio(ratio * (level >= 4 ? 0.6 : level >= 2 ? 0.75 : 1));
     near = level >= 3 ? 0.65 : 1;
+    mirror?.off(level >= 3);
   };
   const pace = () => {
     const now = performance.now(), took = now - stamp; stamp = now;
@@ -295,10 +300,10 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
       // Trees in squares far behind the haze are not drawn.
       for (const [grown, reach] of [[birches, 150], [woods, 190]]) for (const mesh of grown.group.children) if (mesh.boundingSphere) mesh.visible = mesh.boundingSphere.center.distanceTo(camera.position) < reach * near + mesh.boundingSphere.radius;
     },
-    render() { pace(); view.set({ rush: rush * 0.9 }); view.render(scene, camera, seconds); },
+    render() { pace(); if (level < 3) mirror?.render(); view.set({ rush: rush * 0.9 }); view.render(scene, camera, seconds); },
     dispose() {
       gone = true; renderer.shadowMap.autoUpdate = true; renderer.setPixelRatio(ratio);
-      simulations.forEach((one) => one.dispose()); wrecks.forEach((one) => one.dispose());
+      mirror?.dispose(); simulations.forEach((one) => one.dispose()); wrecks.forEach((one) => one.dispose());
       for (const grown of [birches, woods, wilds, boulders]) grown.dispose();
       for (const thing of things) thing.dispose();
       view.dispose(); light.dispose(); scene.remove(owned);
