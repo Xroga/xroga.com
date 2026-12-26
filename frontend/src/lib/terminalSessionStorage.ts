@@ -1,5 +1,5 @@
 import type { TerminalHistoryEntry } from '@/lib/terminalHistory';
-import { messagesForStorage } from '@/lib/storageSafe';
+import { messagesForStorage, putWhole } from '@/lib/storageSafe';
 
 const DB_NAME = 'xroga_terminal_sessions_v1';
 const STORE = 'sessions';
@@ -35,7 +35,7 @@ export async function saveTerminalSessionToIndexedDB(entry: TerminalHistoryEntry
       const tx = db.transaction(STORE, 'readwrite');
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error('IndexedDB write failed'));
-      tx.objectStore(STORE).put(payload);
+      putWhole(tx.objectStore(STORE), payload, payload.id);
     });
     db.close();
     return true;

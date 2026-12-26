@@ -1,4 +1,5 @@
 import type { ChatArchiveEntry } from './chatArchive';
+import { putWhole } from './storageSafe';
 
 /**
  * The full local copy of every saved chat, kept in the reader's own browser database. localStorage holds only a small
@@ -33,7 +34,7 @@ export async function putArchiveEntries(entries: ChatArchiveEntry[]): Promise<bo
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error('IndexedDB write failed'));
       tx.onabort = () => reject(tx.error ?? new Error('IndexedDB write aborted'));
-      for (const entry of entries) tx.objectStore(STORE).put(entry);
+      for (const entry of entries) putWhole(tx.objectStore(STORE), entry, entry.id);
     });
     db.close();
     return true;
