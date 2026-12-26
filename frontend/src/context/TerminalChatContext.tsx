@@ -29,7 +29,7 @@ import { closeUnanswered, CUT_OFF } from '@/lib/closeUnanswered';
 import { claimTurn, holdTurn, unanswered } from '@/lib/carryOnUnanswered';
 import { noteHeld } from '@/lib/chatMerge';
 import { asksForBuild, blockedReply, openProjectNote, worthAskingAgain, worthDecidingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, writtenBuildPlan, writtenPlanFor, writtenSearchPlan, type EarlyAnswer } from '@/lib/writeWhilePlanning';
-import { PICTURE_INDEX_NAME, wantsNewMedia } from '@/lib/video/pictures';
+import { PICTURE_INDEX_NAME } from '@/lib/video/pictures';
 import { MAX_CHAT_ATTACHMENTS } from '@/lib/chatUploads';
 import type { MadeCard } from '@/lib/video/made';
 import { finishPapers, keptPaperAttachments, withPaperNote } from '@/lib/papers/chat';
@@ -3382,11 +3382,9 @@ const stopRequestedRunIdRef =
         // The first call is told which project is open and decides itself whether the message is about it.
         const openNotes = [buildNote, canonicalProjectContext ? openProjectNote(canonicalProjectContext) : undefined, incognito || resumeRunId ? undefined : computerWorkNote(thread)].filter((note): note is string => Boolean(note));
         const modelHistory = openNotes.length ? [...history, { role: 'assistant' as const, content: openNotes.join('\n\n') }] : history;
-        // A wish for a new picture, film or sound is made by its own tools, so no answer is written ahead of them.
-        const mediaGuess = wantsNewMedia(displayPrompt);
         const mayDecide = canWriteWhilePlanning({
           prompt: displayPrompt,
-          isBuildWork: mediaGuess || startingHeavyBuild || startingHeavyJob || Boolean(resumeRunId),
+          isBuildWork: startingHeavyBuild || startingHeavyJob || Boolean(resumeRunId),
         });
         const firstCall = () => startEarlyAnswer({ message: displayPrompt, history: modelHistory, ...(attachments?.length ? { attachments } : {}), goalContract: provisionalGoal(displayPrompt), ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }) }, controller.signal, phase1ChatWithProgress);
         let earlyAnswer = mayDecide ? firstCall() : null;
@@ -3399,7 +3397,7 @@ const stopRequestedRunIdRef =
         // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
         // it back costs the reader no wait. A task that is carried out leaves that answer unread.
         const connected = !incognito && !resumeRunId && (browserOperatorReady() || await computer.ready());
-        const buildInChat = !incognito && !mediaGuess && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
+        const buildInChat = !incognito && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
         const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,
           modelHistory,
@@ -3455,7 +3453,7 @@ plannedAlongside?.then(plan => { if (leadIsFree(plan) && !leadActed) handOver.ab
           if (planningUnavailable(planError) && !controller.signal.aborted) {
             // Planned once more, since only the plan can tell something to build from something to answer: a written answer
             // in its place would print an app's code at someone who asked for the app. It is shown when planning fails twice.
-            return planWith(controller.signal).catch((again: unknown) => { if (earlyAnswer && planningUnavailable(again) && !controller.signal.aborted) return writtenAnswerPlan(displayPrompt, mediaGuess ? 'make' : undefined); throw again; });
+            return planWith(controller.signal).catch((again: unknown) => { if (earlyAnswer && planningUnavailable(again) && !controller.signal.aborted) return writtenAnswerPlan(displayPrompt); throw again; });
           }
           const allowanceHeld = planError instanceof ApiError && (planError.status === 402 || planError.status === 429);
           if (!earlyAnswer || !allowanceHeld || controller.signal.aborted) {
