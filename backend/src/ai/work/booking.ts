@@ -12,7 +12,10 @@ export interface Person {
   /** { mon: [['09:00', '12:00'], ['13:00', '17:00']] }; a day left out is closed. An end before its start is after midnight. */
   hours?: Hours;
   /** Other hours for one date; an empty list closes it. */
-  dates?: Hours; busy?: readonly Busy[]; weight?: number; before?: number; after?: number; mostPerDay?: number;
+  dates?: Hours; busy?: readonly Busy[]; weight?: number;
+  /** Where they are on some days: the same hours, by the clock there. */ travel?: ReadonlyArray<{ from: string; to: string; zone: string }>;
+  /** Days off, both included, and who stands in. */ away?: ReadonlyArray<{ from: string; to: string; standIn?: string }>;
+  before?: number; after?: number; mostPerDay?: number;
 }
 export interface TimesAsk { from: string; to: string; minutes: number; every?: number; before?: number; after?: number; notice?: number; now?: string | number; showIn?: string; most?: number }
 export interface FreeTime { start: string; end: string; day: string; time: string; people?: string[] }
@@ -23,10 +26,11 @@ function openSpans(person: Person, from: string, to: string): Span[] {
   const out: Span[] = [];
   // A day earlier, for hours that run past midnight and for people in a zone that is ahead.
   for (let at = dayNumber(from) - 1; at <= dayNumber(to) + 1; at += 1) {
-    const day = dayText(at);
+    const day = dayText(at), there = person.travel?.find((one) => day >= one.from && day <= one.to)?.zone ?? zone;
+    if (person.away?.some((one) => day >= one.from && day <= one.to)) continue;
     for (const [start, end] of person.dates?.[day] ?? week.get(weekday(day)) ?? []) {
       const a = clockMinutes(start), b = clockMinutes(end);
-      out.push([zonedMoment(day, a, zone), b > a ? zonedMoment(day, b, zone) : zonedMoment(addDays(day, 1), b, zone)]);
+      out.push([zonedMoment(day, a, there), b > a ? zonedMoment(day, b, there) : zonedMoment(addDays(day, 1), b, there)]);
     }
   }
   out.sort((a, b) => a[0] - b[0]);
@@ -52,6 +56,14 @@ function startSpans(person: Person, ask: TimesAsk): Span[] {
     spans = spans.flatMap(([a, b]): Span[] => (b < a0 || a >= b0 ? [[a, b]] : [...(a < a0 ? [[a, a0 - 1] as Span] : []), ...(b >= b0 ? [[b0, b] as Span] : [])]));
   }
   return spans;
+}
+/** What to tell a guest who asks for someone on a day: whether they are away, until when, and who stands in; a stand-in who is away too passes it on. */
+export function awayOn(people: readonly Person[], id: string, day: string): { away: boolean; back?: string; standIn?: string } {
+  const off = (who: string, at: string) => people.find((one) => one.id === who)?.away?.find((one) => at >= one.from && at <= one.to), first = off(id, day);
+  if (!first) return { away: false };
+  let back = addDays(first.to, 1); for (let next = off(id, back); next; next = off(id, back)) back = addDays(next.to, 1);
+  const seen = new Set([id]); let standIn = first.standIn; while (standIn && !seen.has(standIn) && off(standIn, day)) { seen.add(standIn); standIn = off(standIn, day)!.standIn; }
+  return { away: true, back, ...(standIn && !seen.has(standIn) ? { standIn } : {}) };
 }
 const both = (one: readonly Span[], two: readonly Span[]): Span[] => one.flatMap(([a, b]) => two.map(([c, d]): Span => [Math.max(a, c), Math.min(b, d)]).filter(([x, y]) => y >= x));
 

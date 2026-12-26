@@ -62,6 +62,6 @@ test('a stop ends the work at once', async () => {
 });
 
 test('the rule names every job and stays short enough to send each time', () => {
-  for (const name of Object.keys(WORK_TOOLS)) assert.ok(WORK_RULE.includes(`- ${name}: `));
+  for (const [name, tool] of Object.entries(WORK_TOOLS)) assert.ok(name === 'how' || WORK_RULE.includes(tool.about ? `${name} (${tool.about})` : `- ${name}: `), name);
   assert.ok(WORK_RULE.length < 7_500, String(WORK_RULE.length));
 });

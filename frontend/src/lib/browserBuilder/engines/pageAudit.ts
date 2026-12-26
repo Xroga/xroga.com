@@ -76,5 +76,22 @@ export function auditOpenPage(page: Document = document): PageAudit {
   if (frames.length) notes.push(`${some(frames)} ${frames.length === 1 ? 'is a frame' : 'are frames'} without a title`);
   const loud = Array.from(page.querySelectorAll('video,audio')).filter((at) => (at as HTMLMediaElement).autoplay && !(at as HTMLMediaElement).muted);
   if (loud.length) notes.push(`${some(loud)} plays sound without being asked`);
+  // Names that point somewhere must point at one thing.
+  const count = new Map<string, number>(); for (const at of Array.from(page.querySelectorAll('[id]')).slice(0, 4_000)) count.set(at.id, (count.get(at.id) ?? 0) + 1);
+  const pointing = shown.filter((at) => ['aria-labelledby', 'aria-describedby', 'aria-controls', 'for'].some((name) => (at.getAttribute(name) ?? '').split(/\s+/).some((id) => id && (count.get(id) ?? 0) > 1))), lost = shown.filter((at) => ['aria-labelledby', 'aria-describedby', ...(at.tagName === 'LABEL' ? ['for'] : [])].some((name) => { const ids = (at.getAttribute(name) ?? '').split(/\s+/).filter(Boolean); return ids.length > 0 && ids.every((id) => !count.has(id)); }));
+  if (pointing.length) notes.push(`${some(pointing)} ${pointing.length === 1 ? 'points' : 'point'} at an id that is on the page more than once, so the wrong label may be read`);
+  if (lost.length) notes.push(`${some(lost)} ${lost.length === 1 ? 'points' : 'point'} at an id that is not on the page, so its label is lost`);
+  // People who speak to their device say the words they see.
+  const spoken = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), other = controls.filter((at) => { if (isField(at) || !words(at.getAttribute('aria-label'))) return false; const see = spoken(words(at.innerText)); return see.length > 1 && !spoken(named(at)).includes(see); });
+  if (other.length) notes.push(`${some(other)} ${other.length === 1 ? 'is' : 'are'} called something other than what is written on ${other.length === 1 ? 'it' : 'them'}, so it cannot be used by voice`);
+  const strayItems = shown.filter((at) => at.tagName === 'LI' && !at.getAttribute('role') && !(at.parentElement && /^(?:UL|OL|MENU)$/.test(at.parentElement.tagName))), emptyHeads = heads.filter((at) => !named(at));
+  if (strayItems.length) notes.push(`${some(strayItems)} ${strayItems.length === 1 ? 'lies' : 'lie'} outside a list (ul or ol)`);
+  if (emptyHeads.length) notes.push(`${some(emptyHeads)} ${emptyHeads.length === 1 ? 'is a heading' : 'are headings'} without words`);
+  if (all.length > 40 && !page.querySelector('main,[role=main]')) notes.push('nothing says where the main part is (main), so a screen reader cannot jump to it');
+  // Fields a browser can fill in for the person, and fields that must take a pasted password.
+  const own = shown.filter((at): at is HTMLInputElement => at.tagName === 'INPUT' && !(at as HTMLInputElement).disabled), asks = own.filter((at) => /^(?:email|tel|password)$/.test(at.type) && !at.autocomplete);
+  if (asks.length) notes.push(`${some(asks)} ${asks.length === 1 ? 'does' : 'do'} not say what ${asks.length === 1 ? 'it asks' : 'they ask'} for (autocomplete), so the browser cannot fill ${asks.length === 1 ? 'it' : 'them'} in`);
+  const refuses = own.filter((at) => /^(?:password|email|tel)$/.test(at.type) && at.onpaste !== null && /return\s+false|preventDefault/.test(String(at.onpaste)));
+  if (refuses.length) serious.push(`${some(refuses)} ${refuses.length === 1 ? 'refuses' : 'refuse'} pasted text, which keeps people from using a password manager. Allow it.`);
   return { serious, notes, looked: all.length };
 }

@@ -6,6 +6,7 @@ const DAY_MS = 86_400_000;
 const two = (value: number) => String(value).padStart(2, '0');
 
 export function dayNumber(day: string): number {
+  if (day === undefined || day === null) throw new Error('A date is missing. Write it as 2027-03-28.');
   const found = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(String(day));
   const at = found ? Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])) : NaN;
   if (!found || new Date(at).toISOString().slice(0, 10) !== `${found[1]}-${found[2]}-${found[3]}`) throw new Error(`“${String(day)}” is not a date. Write it as 2027-03-28.`);

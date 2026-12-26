@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { alignLayers, arrange, createDesign, findLayer, resize, snap, toCss, tokensCss, tokenValue, toSvg, type Layer } from './engines/design';
+import { alignLayers, arrange, createDesign, findLayer, resize, readTokens, snap, toCss, tokensCss, tokenValue, toSvg, writeTokens, type Layer } from './engines/design';
 import { createOffline, createSharedText, describeFile, joinChanges, makeRoom, moveInPieces, type Change, type Fields } from './engines/offline';
 import { addPoint, flattenPath, joinLayers, joinShapes, layerPath, movePoint, readPath, toPrototype, writePath } from './engines/shapes';
 import { HELPERS, withHelpers } from './helpers';
@@ -32,7 +32,7 @@ test('the skills name only what the libraries have', () => {
     assert.ok(known.length / names.length >= 0.6, `${name}: skills name only ${known.join(', ')}`);
   }
   const all = new Set(Object.values(HELPERS).flatMap((helper) => helper.names));
-  for (const [, body] of skills.matchAll(/name: '(?:accounting-and-invoices|inventory-and-production|booking-and-appointments|project-planning|crm-and-sales|courses-and-quizzes|offline-first|design-editors)'[^\n]*\n\s*body: '([^\n]*)'/g))
+  for (const [, body] of skills.matchAll(/name: '(?:accounting-and-invoices|inventory-and-production|booking-and-appointments|project-planning|crm-and-sales|courses-and-quizzes|offline-first|design-editors|shop-counter|forms-and-surveys|data-checks|events-and-agendas|maintenance-and-vehicles|goals-and-rewards)'[^\n]*\n\s*body: '([^\n]*)'/g))
     for (const [, called] of body!.matchAll(/(?<![.\w])([a-z]+[A-Z]\w*)\(/g)) assert.ok(all.has(called!) || ['changeComponent', 'makeComponent', 'moveInto'].includes(called!), `${called} does not exist`);
 });
 
@@ -172,4 +172,24 @@ test('a text several people write ends the same for all, in any order, and loses
   const one = createSharedText('one'), two = createSharedText('two'); two.apply(one.set('Hello world')); const mark = one.markAt(5); one.apply(two.set('Oh, Hello world')); assert.equal(one.placeOf(mark), 9);
   const first = one.set('Oh, Hello big world'), second = two.set('Oh, Hello world!'); one.apply(second); two.apply(first); assert.equal(one.text(), 'Oh, Hello big world!'); assert.equal(two.text(), one.text());
   const long = createSharedText('long'), began = Date.now(); long.set('word '.repeat(20_000)); long.set('word '.repeat(10_000) + 'new ' + 'word '.repeat(10_000)); assert.ok(Date.now() - began < 3_000);
+});
+
+test('shadows, blends, corners, masks and cropped pictures come out as SVG and as CSS', () => {
+  const layers: Layer[] = [{ id: 'g', kind: 'group', x: 0, y: 0, w: 100, h: 100, mask: true, children: [{ id: 'm', kind: 'ellipse', x: 0, y: 0, w: 100, h: 100, fill: '#000' }, { id: 'p', kind: 'image', x: 0, y: 0, w: 100, h: 100, src: 'https://x.example/a.png', crop: { x: 0.25, y: 0, w: 0.5, h: 1 } }] },
+    { id: 'card', kind: 'box', x: 10, y: 10, w: 80, h: 40, corners: [10, 0, 200, 5], blend: { turn: 90, stops: [{ at: 0, color: '{brand}' }, { at: 1, color: '"><script>' }] }, shadows: [{ y: 4, blur: 8, color: '#0004' }, { inside: true, blur: 2 }], glass: 10 }], design = { layers, tokens: { brand: '#0af' }, components: {} };
+  const svg = toSvg(design), css = toCss(design, 'card');
+  for (const part of [/<mask id="c\d+"/, /mask="url\(#c\d+\)"/, /<linearGradient[^>]*x1="0" y1="20" x2="80" y2="20"/, /stop-color="#0af"/, /<filter /, /flood-color="#0004"/, /operator="in"/, /x="-50" y="0" width="200" height="100"/]) assert.match(svg, part);
+  assert.doesNotMatch(svg, /<script>/); assert.doesNotMatch(svg, /NaN|undefined/); for (const [, id] of svg.matchAll(/url\(#(\w+)\)/g)) assert.ok(svg.includes(`id="${id}"`), id); assert.equal(new Set(Array.from(svg.matchAll(/ id="(\w+)"/g), (one) => one[1])).size, svg.match(/ id="/g)!.length);
+  assert.match(css, /background: linear-gradient\(90deg, var\(--brand\) 0%/); assert.match(css, /box-shadow: 0px 4px 8px 0px #0004, inset 0px 0px 2px 0px rgba\(0,0,0,0\.25\)/); assert.match(css, /border-radius: 10px 0px 200px 5px/); assert.match(css, /backdrop-filter: blur\(5px\)/);
+});
+test('a design token file of another tool is read, and one written here reads back the same', () => {
+  const read = readTokens(JSON.stringify({ light: { color: { $type: 'color', brand: { $value: '#0af' }, ink: { $value: { colorSpace: 'srgb', components: [0, 0, 0], alpha: 0.5 } } }, space: { s: { $value: { value: 8, unit: 'px' }, $type: 'dimension' }, l: { $value: '{space.s} * 2', $type: 'dimension' } }, title: { $type: 'typography', $value: { fontSize: '20px', fontFamily: ['Inter', 'sans-serif'] } } }, dark: { color: { brand: { value: '#08c', type: 'color' } } }, $metadata: { tokenSetOrder: ['light', 'dark'] } }));
+  assert.deepEqual(read.tokens, { 'color.brand': '#0af', 'color.ink': '#00000080', 'space.s': 8, 'space.l': '{space.s} * 2', 'title.fontSize': 20, 'title.fontFamily': 'Inter, sans-serif' }); assert.deepEqual(read.themes, { dark: { 'color.brand': '#08c' } });
+  assert.equal(tokenValue({ tokens: read.tokens }, '{space.l}'), 16); const again = readTokens(writeTokens(read)); assert.deepEqual([again.tokens, again.themes], [read.tokens, read.themes]);
+  assert.throws(() => readTokens('nope'), /not valid JSON/); assert.equal(({} as Record<string, unknown>).polluted, undefined); readTokens('{"__proto__":{"polluted":{"$value":"x"}}}'); assert.equal(({} as Record<string, unknown>).polluted, undefined);
+});
+test('packed: a form with rules runs in an app without anything else', () => {
+  const forms = load('xroga-forms') as unknown as { formState(form: unknown, answers: unknown): { ready: boolean; answers: unknown; problems: Array<{ is: string }> } };
+  const form = { fields: [{ id: 'pet', kind: 'yes or no' }, { id: 'name', required: true, show: { field: 'pet', test: 'is', value: 'true' } }, { id: 'konto', kind: 'iban' }] };
+  assert.deepEqual(forms.formState(form, { pet: false, name: 'x' }).answers, { pet: false }); assert.deepEqual(forms.formState(form, { pet: true, konto: 'DE00' }).problems.map((one) => one.is), ['required', 'kind']);
 });

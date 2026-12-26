@@ -194,7 +194,7 @@ export function shareWork<T extends { id: string; agent?: string; team?: string;
   return { given, left };
 }
 
-type Test = 'is' | 'not' | 'has' | 'without' | 'above' | 'below' | 'empty' | 'filled' | 'one of' | 'begins' | 'changed to';
+type Test = 'is' | 'not' | 'has' | 'without' | 'above' | 'below' | 'empty' | 'filled' | 'one of' | 'begins' | 'ends' | 'at least' | 'at most' | 'changed to';
 export type Conditions = { all: readonly Conditions[] } | { any: readonly Conditions[] } | { not: Conditions } | { field: string; test: Test; value?: unknown };
 /** Whether a record fits a rule. Text ignores capitals and accents; an unknown test is an error and never quietly true. */
 export function matches(record: Row, rule: Conditions, before?: Row): boolean {
@@ -210,7 +210,10 @@ export function matches(record: Row, rule: Conditions, before?: Row): boolean {
     case 'has': return Array.isArray(value) ? list.includes(wanted) : list[0]!.includes(wanted);
     case 'without': return Array.isArray(value) ? !list.includes(wanted) : !list[0]!.includes(wanted);
     case 'begins': return list[0]!.startsWith(wanted);
+    case 'ends': return list[0]!.endsWith(wanted);
     case 'above': return compare() > 0;
+    case 'at least': return compare() >= 0;
+    case 'at most': return compare() <= 0;
     case 'below': return compare() < 0;
     case 'empty': return list.every((one) => !one);
     case 'filled': return list.some(Boolean);

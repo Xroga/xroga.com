@@ -14,7 +14,7 @@ export function readWork(text: string): WorkJob[] {
   return Array.from(text.matchAll(/^[ \t]*```work[ \t]*\r?\n([\s\S]*?)^[ \t]*```[ \t]*$/gm), (match): WorkJob[] => {
     try {
       const read = JSON.parse(match[1]!) as unknown;
-      return (Array.isArray(read) ? read : [read]).map((one: Record<string, unknown>) => { const { tool, title, ...args } = one; return { tool: String(tool ?? ''), title: String(title ?? '').trim().slice(0, 120) || String(tool ?? 'Calculating').replace(/_/g, ' '), args }; });
+      return (Array.isArray(read) ? read : [read]).map((one: Record<string, unknown>) => { const { tool, title, ...args } = one; return { tool: String(tool ?? ''), title: String(title ?? '').trim().slice(0, 120) || String(tool === 'how' ? 'Calculating' : tool ?? 'Calculating').replace(/_/g, ' '), args }; });
     } catch (error) { return [{ tool: '', title: 'Calculating', args: {}, problem: `The block is not valid JSON: ${(error as Error).message}` }]; }
   }).flat().slice(0, MOST_JOBS);
 }
@@ -108,7 +108,7 @@ export async function runWork(jobs: readonly WorkJob[], access: WorkAccess): Pro
   const ready = await Promise.all(jobs.map(async (job, index) => {
     if (job.problem) return { error: job.problem };
     // A statement's text is taken from the file itself, so the model never copies it out.
-    if (job.tool === 'read_statement' && typeof job.args.file === 'string' && !/[\n<]/.test(job.args.file)) try { job = { ...job, args: { ...job.args, file: attached(job.args.file, access.files) } }; } catch (error) { return { error: (error as Error).message }; }
+    if (/^read_(?:statement|quiz)$/.test(job.tool) && typeof job.args.file === 'string' && !/[\n<]/.test(job.args.file)) try { job = { ...job, args: { ...job.args, file: attached(job.args.file, access.files) } }; } catch (error) { return { error: (error as Error).message }; }
     try { return { tool: job.tool, args: job.tool === 'audit_page' ? { page: await readSite(job.args.url, access.person, access.read, access.signal) } : await fill(job.args, access.session, notes[index]!, access.files) as Record<string, unknown> }; }
     catch (error) { access.signal?.throwIfAborted(); return { error: (error as Error).message }; }
   }));

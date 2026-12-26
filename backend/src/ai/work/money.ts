@@ -14,6 +14,7 @@ export function currencyDigits(currency = 'USD'): number {
 /** Half goes away from zero, and 1.005 counts as written and not as the computer stores it. */
 export const roundWhole = (value: number): number => { const near = Number(Math.abs(value).toPrecision(15)); return Math.round(near) * (value < 0 ? -1 : 1) || 0; };
 export function toMinor(amount: number | string, currency?: string): number {
+  if (amount === undefined || amount === null) throw new Error('An amount is missing.');
   const text = typeof amount === 'number' ? amount : String(amount).trim().replace(/[\s,_]/g, '');
   const value = Number(text);
   if (text === '' || !Number.isFinite(value)) throw new Error(`“${amount}” is not an amount.`);

@@ -9,7 +9,7 @@
   ],
   "state": "IN_PROGRESS",
   "risk": "high",
-  "scope": "Workspace Batch 7 (sources 122-141): exact calculators the chat model can call for books, stock, bookings, plans, sales, orders, learning, table checks, site audits, budgets, bank files, tills, warehouses, machines, leave and hours, formulas and learned chances; the same engines plus offline and design libraries for generated apps; an accessibility audit in the Builder check; project modules in plain sites; eleven new builder skills.",
+  "scope": "Workspace Batch 7 (sources 122-141): exact calculators the chat model can call for books, stock, bookings, plans, sales, orders, learning, table checks, site audits, budgets, bank files, tills, warehouses, machines, leave and hours, formulas, learned chances, known kinds of values, forms with rules, ratios and group accounts, suppliers, upkeep, events, shared bills and goals; the same engines plus offline and design libraries for generated apps; an accessibility audit in the Builder check; project modules in plain sites; eleven new builder skills.",
   "changedFiles": [
     "backend/src/ai/attachments.ts",
     "backend/src/ai/builderSkills.ts",
@@ -20,13 +20,18 @@
     "backend/src/ai/work/booking.ts",
     "backend/src/ai/work/books.ts",
     "backend/src/ai/work/budget.ts",
+    "backend/src/ai/work/buying.ts",
     "backend/src/ai/work/capacity.ts",
     "backend/src/ai/work/chat.test.ts",
     "backend/src/ai/work/checks.ts",
     "backend/src/ai/work/crm.ts",
     "backend/src/ai/work/dates.ts",
+    "backend/src/ai/work/events.ts",
+    "backend/src/ai/work/figures.ts",
+    "backend/src/ai/work/forms.ts",
     "backend/src/ai/work/formula.ts",
     "backend/src/ai/work/insight.ts",
+    "backend/src/ai/work/kinds.ts",
     "backend/src/ai/work/learn.ts",
     "backend/src/ai/work/money.test.ts",
     "backend/src/ai/work/money.ts",
@@ -34,6 +39,8 @@
     "backend/src/ai/work/orders.ts",
     "backend/src/ai/work/people.test.ts",
     "backend/src/ai/work/plan.ts",
+    "backend/src/ai/work/rewards.ts",
+    "backend/src/ai/work/round3.test.ts",
     "backend/src/ai/work/run.ts",
     "backend/src/ai/work/siteAudit.ts",
     "backend/src/ai/work/stock.ts",
@@ -41,6 +48,7 @@
     "backend/src/ai/work/team.ts",
     "backend/src/ai/work/till.ts",
     "backend/src/ai/work/tools.ts",
+    "backend/src/ai/work/upkeep.ts",
     "backend/src/ai/work/warehouse.ts",
     "backend/src/ai/work/wider.test.ts",
     "backend/src/ai/work/worker.ts",
@@ -110,7 +118,7 @@
     },
     "cost": {
       "changed": true,
-      "description": "An answer that calculates takes at least one more model round, each admitted, reserved and settled like the first, at most eight rounds. Every ordinary answer carries a fixed rule of 7,500 characters (about 1,900 tokens; 63 jobs) at a place that can be cached."
+      "description": "An answer that calculates takes at least one more model round, each admitted, reserved and settled like the first, at most eight rounds. Every ordinary answer carries a fixed rule of 7,500 characters (about 1,900 tokens; 87 jobs, the rarer ones by name only) at a place that can be cached."
     },
     "billing": {
       "changed": false,
@@ -149,6 +157,12 @@
       "reference": "backend/src/ai/work/wider.test.ts"
     },
     {
+      "command": "tsx --test src/ai/work/round3.test.ts",
+      "scope": "Third round: check digits, forms with rules, group accounts, offers against every split, upkeep, events, bills, goals, baskets, quiz files; wrong and hostile input.",
+      "negative": true,
+      "reference": "backend/src/ai/work/round3.test.ts"
+    },
+    {
       "command": "tsx --test src/ai/tenantModelDispatch.test.ts",
       "scope": "An ordinary chat answer calculates through the real pipeline; each round is settled once and the request is never shown.",
       "negative": true,
@@ -162,7 +176,7 @@
     },
     {
       "command": "node scripts/xroga/check-work-browser.mjs",
-      "scope": "Real Chromium at 360 pixels, processor slowed six times, 256 MB of script memory: the audit, all twelve libraries, the grid against real CSS, a prototype by finger and keyboard, shared typing, offline data after a reload.",
+      "scope": "Real Chromium at 360 pixels, processor slowed six times, 256 MB of script memory: the audit, all thirteen libraries, a form with rules, a payment code, pictures against CSS, the grid against real CSS, a prototype by finger and keyboard, shared typing, offline data after a reload.",
       "negative": true,
       "reference": "scripts/xroga/check-work-browser.mjs"
     }
@@ -176,7 +190,9 @@
     "Country tax and payroll rates (payslips follow rules the person enters), SEPA payment files, card terminals and live co-editing of a design were not built, each with its reason in the audit.",
     "Speed of a site is judged from its source only; nothing is measured.",
     "Donor repositories were read by area, not every file.",
-    "E-invoices were not checked by an official Peppol validator."
+    "E-invoices were not checked by an official Peppol validator.",
+    "Payment codes were not scanned with a live bank app.",
+    "The whole test suites were not run on the third round; the combined branch runs them."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
