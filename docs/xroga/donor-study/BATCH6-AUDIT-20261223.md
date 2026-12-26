@@ -475,3 +475,16 @@ Nothing is self-hosted: if Poly Haven is unreachable the drawn surfaces and sky 
   Measured in headless Chrome (rear drive, dry): 0-100 km/h 5.7 s, top 217 km/h, 100-0 in about 40 m, handbrake
   slides about 12 m/s sideways, stops at a wall, follows hills. `cityWorld({ physics: true })` uses it.
 - VDrift (GPL) and Project Chrono (native C++) were not used.
+
+## Eighteenth round (2026-12-26): where a model loses its look, and frame rate
+Measured with CarConcept in headless Chrome, photographed alone and then under the night city.
+- Import was nearly faithful (brightness 0.93, highlights 1.01). The loss was light and effects: night sky alone gave
+  brightness 0.33, highlights 0.34, detail 0.28 of the studio picture.
+- Fixed: cars now reflect the street (the old `envMapIntensity` line did nothing under `scene.environment`); film grain
+  was added before the colour curve and turned dark areas to snow (every game using `lens`); model textures were not
+  filtered for glancing angles; car glass hid the interior.
+- `game/fidelity.js` (ours; the idea of comparing renderers is from glTF-Render-Fidelity, no code taken).
+- Fixed: a traffic car passing through the player could throw it through the road.
+- Frame rate on Intel Iris Xe at 720p was 12 fps: film and wet mirror about 31 ms, shadows 16 ms, people 6 ms,
+  the remaining city about 30 ms. `cityWorld` now lowers quality in steps.
+- Not done: the other repositories in the 25-entry list were not read or integrated in this round; no live model run.

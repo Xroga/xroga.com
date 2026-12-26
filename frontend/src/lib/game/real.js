@@ -3,6 +3,8 @@
  * surfaces. The car is "Car Concept" by Eric Chadwick, Darmstadt Graphics Group (CC BY 4.0, from the Khronos glTF
  * sample assets): a game that shows it has to show that credit. Poly Haven's models and textures are public domain.
  */
+import { keepQuality } from './fidelity.js';
+
 const CONCEPT_CAR = 'https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Assets@main/Models/CarConcept/glTF-Binary/CarConcept.glb';
 const HAVEN = 'https://dl.polyhaven.org/file/ph-assets';
 const CAR_CREDIT = 'Car: “Car Concept” by Eric Chadwick / Darmstadt Graphics Group, CC BY 4.0';
@@ -34,6 +36,7 @@ async function havenModel(THREE, GLTFLoader, name) {
     .replace(`/Models/gltf/1k/${name}/${name}.bin`, `/Models/gltf/${shapes}/${name}/${name}.bin`));
   const { scene } = await new GLTFLoader(manager).loadAsync(`${HAVEN}/Models/gltf/1k/${name}/${name}_1k.gltf`);
   scene.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  keepQuality(THREE, { capabilities: { getMaxAnisotropy: () => 8 } }, scene);
   const box = new THREE.Box3().setFromObject(scene), holder = new THREE.Group();
   scene.position.y -= box.min.y; holder.add(scene);
   return holder;
@@ -49,13 +52,15 @@ async function realCar(THREE, GLTFLoader, { url = CONCEPT_CAR } = {}) {
   const { scene } = await new GLTFLoader().loadAsync(url);
   const box = new THREE.Box3().setFromObject(scene), middle = box.getCenter(new THREE.Vector3());
   scene.position.set(-middle.x, -box.min.y, -middle.z);
-  const glass = new THREE.MeshStandardMaterial({ color: '#0c1218', roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.55 });
+  const glass = new THREE.MeshStandardMaterial({ color: '#1b2a33', roughness: 0.03, metalness: 0.7, transparent: true, opacity: 0.36, depthWrite: false });
   scene.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = o.material.name !== 'Glass'; o.receiveShadow = false;
     // Glass that bends light costs a second picture of the whole scene; tinted glass does not.
     if (o.material.transmission > 0) { const clear = glass.clone(); clear.name = o.material.name; o.material = clear; }
   });
+  // Sharp at glancing angles, as the model was made to be seen.
+  keepQuality(THREE, { capabilities: { getMaxAnisotropy: () => 8 } }, scene);
   return {
     credit: CAR_CREDIT,
     make(colour) {

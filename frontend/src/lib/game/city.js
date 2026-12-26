@@ -10,6 +10,7 @@ import { realCar, havenModel, scannedSurface, CAR_CREDIT } from './real.js';
 import { frontages } from './frontages.js';
 import { realCrowd } from './crowd3d.js';
 import { carSimulation } from './vehicle.js';
+import { sceneReflections } from './fidelity.js';
 
 const LOTS = 46, ROAD = 16, PAVE = 4, CELL = LOTS + ROAD;
 const STYLES = [
@@ -239,6 +240,7 @@ void main(){
   mesh.position.y = 0.035; mesh.renderOrder = -1;
   return {
     mesh,
+    off(value) { mesh.visible = !value; },
     rough(map) { material.uniforms.grain.value = map; material.uniforms.grainy.value = 1; },
     render() {
       renderer.getDrawingBufferSize(size);
@@ -261,7 +263,7 @@ void main(){
 /**
  * blocks: how many blocks each way. hour: 12 day, 18 dusk, 22 night. rain: true wets the road. traffic, people: how many.
  */
-function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour = 21, rain = false, traffic = 24, people = 60, film = {}, models, actors, physics } = {}) {
+function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour = 21, rain = false, traffic = 24, people = 60, film = {}, models, actors, physics, quality = 'auto' } = {}) {
   const random = dice(seed).next, pick = (list) => list[Math.floor(random() * list.length)];
   const half = (blocks * CELL + ROAD) / 2, lane = (i) => -half + ROAD / 2 + i * CELL;
   const heaven = skyPicture(THREE, hour, seed), night = heaven.night, lit = night ? 1 : heaven.dusk ? 0.55 : 0, wet = rain ? 1 : night ? 0.45 : 0;
@@ -539,10 +541,42 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
 
   let gone = false, garage = null;
   const missing = [], credits = ['Poly Haven (CC0) textures and models'];
+  /* Cars reflect the street they are in, not the painted sky: photographed round the player, again when they have moved on. */
+  let mirrored = null, arrived = false;
+  const taken = new THREE.Vector3(), shiny = new Set();
+  const reflective = (car) => car.traverse((o) => { if (!o.material) return; shiny.add(o.material); o.material.envMapIntensity = night ? 2.4 : 1.2; if (mirrored) { if (!o.material.envMap) o.material.needsUpdate = true; o.material.envMap = mirrored.texture; } });
+  const reflect = () => {
+    const player = driven[0];
+    if (!player || (mirrored && taken.distanceToSquared(player.position) < CELL * CELL)) return;
+    taken.copy(player.position);
+    const made = sceneReflections(THREE, renderer, scene, { at: [player.position.x, 1.3, player.position.z], size: 128, far: 300, hide: [...driven, ...(drops3 ? [drops3] : [])], use: false });
+    const old = mirrored; mirrored = made; driven.forEach(reflective);
+    for (const m of shiny) { if (!m.envMap) m.needsUpdate = true; m.envMap = made.texture; }
+    old?.dispose();
+  };
+  /* What a slower machine gives up, one step at a time, dearest first that shows least. */
+  let level = typeof quality === 'number' ? Math.max(0, Math.min(4, quality)) : 0, frames = 0, spent = 0, last = 0;
+  const ratio = renderer.getPixelRatio();
+  const lower = (to) => {
+    level = to;
+    renderer.shadowMap.autoUpdate = level < 1;
+    mirror?.off(level >= 2);
+    if (level >= 4) renderer.setPixelRatio(Math.min(ratio, 0.8));
+  };
+  const pace = () => {
+    const now = performance.now(), took = now - last; last = now;
+    if (level >= 1 && frames % 3 === 0) renderer.shadowMap.needsUpdate = true;
+    frames += 1;
+    // Judged over two seconds or so of ordinary pictures; a pause or a hidden tab is not the machine being slow.
+    if (quality !== 'auto' || level >= 4 || took > 400 || (models && !arrived)) { spent = 0; pace.from = frames; return; }
+    spent += took;
+    if (spent > 2500) { if (spent / (frames - (pace.from || 0)) > 36) lower(level + 1); spent = 0; }
+    if (!spent) pace.from = frames;
+  };
   const dress = (c, colour) => {
     const real = garage.make(colour);
     for (const child of c.children) if (!child.userData.keep) child.visible = false;
-    real.traverse((o) => { if (o.material) o.material.envMapIntensity = night ? 2.6 : 1.2; });
+    reflective(real);
     c.add(real);
     if (night && driven.includes(c)) for (const [x, y, z, colour, power] of [[0, 3.2, -4, '#cdd8ff', 30], [2.6, 2.2, 2, '#ffd9a8', 14]]) { const l = new THREE.PointLight(colour, power, 12, 2); l.position.set(x, y, z); l.userData.keep = true; c.add(l); }
     return real;
@@ -550,7 +584,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   /* The detailed car is heavy: the player's always wears it, and the three nearest others do. */
   const nearest = () => {
     if (!garage || !cars.length) return;
-    const close = [...cars].sort((a, b) => a.thing.position.distanceToSquared(camera.position) - b.thing.position.distanceToSquared(camera.position)).slice(0, 3);
+    const close = [...cars].sort((a, b) => a.thing.position.distanceToSquared(camera.position) - b.thing.position.distanceToSquared(camera.position)).slice(0, level >= 3 ? 0 : 3);
     for (const c of cars) {
       const want = close.includes(c);
       if (want && !c.real) c.real = dress(c.thing, paints[cars.indexOf(c) % paints.length]);
@@ -581,7 +615,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
       garage = found; credits.unshift(CAR_CREDIT);
       for (const d of driven) if (!d.userData.real) d.userData.real = dress(d, d.userData.colour);
     });
-    return Promise.all([ground, paved, bricks, wheels, ...furniture].map(attempt)).then(() => missing);
+    return Promise.all([ground, paved, bricks, wheels, ...furniture].map(attempt)).then(() => { arrived = true; return missing; });
   };
 
   /**
@@ -649,6 +683,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   };
 
   const folk = actors && people ? realCrowd(THREE, actors, actors).then((found) => { if (gone) return; company = found; owned.add(found.group); credits.push(found.credit); return found.rest; }).catch((error) => { missing.push(String(error?.message || error)); }) : null;
+  if (level) lower(level);
   const ready = Promise.all([models ? arrive() : null, folk]).then(() => missing);
   const look = new THREE.Vector3(), wanted = new THREE.Vector3();
   let settled = false;
@@ -682,9 +717,12 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
       sun.target.position.set(Math.round(camera.position.x / 4) * 4, 0, Math.round(camera.position.z / 4) * 4);
       sun.position.copy(sun.target.position).addScaledVector(sunFrom, 180);
     },
-    render() { mirror?.render(); picture.render(scene, camera, seconds); },
+    /* 0 everything; 1 shadows every third picture; 2 no wet mirror; 3 only your car detailed; 4 a smaller picture. */
+    get quality() { return level; },
+    set quality(to) { lower(Math.max(0, Math.min(4, to))); },
+    render() { pace(); if (arrived && garage) reflect(); if (level < 2) mirror?.render(); picture.render(scene, camera, seconds); },
     dispose() {
-      gone = true; scene.remove(owned); simulations.forEach((one) => one.dispose()); picture.dispose(); mirror?.dispose(); around.dispose(); heaven.picture.dispose();
+      gone = true; renderer.shadowMap.autoUpdate = true; renderer.setPixelRatio(ratio); scene.remove(owned); simulations.forEach((one) => one.dispose()); picture.dispose(); mirrored?.dispose(); mirror?.dispose(); around.dispose(); heaven.picture.dispose();
       owned.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } });
     },
   };

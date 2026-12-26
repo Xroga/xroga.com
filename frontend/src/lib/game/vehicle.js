@@ -111,7 +111,7 @@ async function carSimulation({ x = 0, z = 0, heading = 0, mass = 1450, torque = 
   let loose = 1;
   const rest = under * -1 + (shortest + longest) / 2 - 0.02 + radius;
   const traffic = [];
-  let safe = [x, z, heading], wanted = 1, steering = 0, owed = 0, gone = false;
+  let coming = null, safe = [x, z, heading], wanted = 1, steering = 0, owed = 0, gone = false;
   const car = {
     position: [x, startY - rest, z], rotation: [0, Math.sin(heading / 2), 0, Math.cos(heading / 2)],
     heading, speed: 0, steer: 0, rpm: 0, gear: 0, drift: 0, grounded: 4, hit: 0,
@@ -136,6 +136,8 @@ async function carSimulation({ x = 0, z = 0, heading = 0, mass = 1450, torque = 
       bodies.ActivateBody(chassis.GetID());
       owed = Math.min(0.1, owed + Math.max(0, dt));
       car.hit = 0;
+      const steps = Math.floor(owed * 120 + 1e-6);
+      if (steps && coming) { car.carry(coming, steps / 120); coming = null; }
       const before = chassis.GetLinearVelocity(), was = [before.GetX(), before.GetZ()];
       let stepped = 0;
       while (owed >= 1 / 120) { const v = chassis.GetLinearVelocity(), fast = Math.hypot(v.GetX(), v.GetZ()); if (fast > 0.1) bodies.AddForce(chassis.GetID(), new Jolt.Vec3(-v.GetX() * (0.42 * fast + 9), 0, -v.GetZ() * (0.42 * fast + 9)), Jolt.EActivation_Activate); world.Step(1 / 120, 1); owed -= 1 / 120; stepped += 1; }
@@ -144,8 +146,9 @@ async function carSimulation({ x = 0, z = 0, heading = 0, mass = 1450, torque = 
       // The car's own forward (+z) and left (+x) in the world.
       const ahead = [2 * (qx * qz + qw * qy), 1 - 2 * (qx * qx + qy * qy)], left = [1 - 2 * (qy * qy + qz * qz), 2 * (qx * qz - qw * qy)];
       const up = [2 * (qx * qy - qw * qz), 1 - 2 * (qx * qx + qz * qz), 2 * (qy * qz + qw * qx)];
-      if (!Number.isFinite(at.GetX() + at.GetZ() + qw)) { car.reset(...safe); return car; }
-      safe = [car.position[0], car.position[2], car.heading];
+      // Never hand a game a broken car: one that is nowhere, under the road or flung into the sky goes back.
+      const high = at.GetY() - (ground ? ground(at.GetX(), at.GetZ()) : 0);
+      if (!Number.isFinite(at.GetX() + at.GetZ() + qw) || !(high > -0.6 && high < 40) || Math.hypot(now.GetX(), now.GetZ()) > 130) { car.reset(...safe); return car; }
       car.position = [at.GetX() - up[0] * rest, at.GetY() - up[1] * rest, at.GetZ() - up[2] * rest];
       car.rotation = [qx, qy, qz, qw];
       car.heading = Math.atan2(ahead[0], ahead[1]);
@@ -158,22 +161,29 @@ async function carSimulation({ x = 0, z = 0, heading = 0, mass = 1450, torque = 
       // A change of speed no engine or brake could make means it struck something.
       const change = Math.hypot(now.GetX() - was[0], now.GetZ() - was[1]);
       if (stepped && change > 1.5 + stepped * 0.2) car.hit = change * 3;
+      if (car.grounded === 4 && up[1] > 0.85 && !car.hit) safe = [car.position[0], car.position[2], car.heading];
       if (up[1] < 0.2) car.reset();
       return car;
     },
-    others(list) {
+    others(list) { coming = list; },
+    carry(list, time) {
+      const me = chassis.GetPosition(), mx = me.GetX(), mz = me.GetZ();
       list.forEach((other, i) => {
-        const at = new Jolt.RVec3(other.x, 0.8, other.z), turn = quaternion(other.heading);
+        const turn = quaternion(other.heading);
         let one = traffic[i];
         if (!one) {
-          const solid = bodies.CreateBody(new Jolt.BodyCreationSettings(block(1.9, 1.4, 4.4), at, turn, Jolt.EMotionType_Kinematic, MOVING));
+          const solid = bodies.CreateBody(new Jolt.BodyCreationSettings(block(1.9, 1.4, 4.4), new Jolt.RVec3(other.x, -50, other.z), turn, Jolt.EMotionType_Kinematic, MOVING));
           bodies.AddBody(solid.GetID(), Jolt.EActivation_Activate);
-          one = traffic[i] = { body: solid, x: other.x, z: other.z };
+          one = traffic[i] = { body: solid, x: other.x, z: other.z, away: true };
         }
-        // One that jumped is placed there: moving it there in one step would give it an impossible speed.
-        if (Math.hypot(other.x - one.x, other.z - one.z) > 1.5) { bodies.SetPositionAndRotation(one.body.GetID(), at, turn, Jolt.EActivation_Activate); bodies.SetLinearAndAngularVelocity(one.body.GetID(), new Jolt.Vec3(0, 0, 0), new Jolt.Vec3(0, 0, 0)); }
-        else bodies.MoveKinematic(one.body.GetID(), at, turn, 1 / 60);
+        const jumped = Math.hypot(other.x - one.x, other.z - one.z) > 1.5;
         one.x = other.x; one.z = other.z;
+        if (!jumped && !one.away) { bodies.MoveKinematic(one.body.GetID(), new Jolt.RVec3(other.x, 0.8, other.z), turn, time); return; }
+        // Placed, not driven there. One that would appear inside this car waits under the ground until they are apart:
+        // a body that cannot be pushed, put inside the car, can only throw it through the road.
+        one.away = Math.hypot(other.x - mx, other.z - mz) < 5;
+        bodies.SetPositionAndRotation(one.body.GetID(), new Jolt.RVec3(other.x, one.away ? -50 : 0.8, other.z), turn, Jolt.EActivation_Activate);
+        bodies.SetLinearAndAngularVelocity(one.body.GetID(), new Jolt.Vec3(0, 0, 0), new Jolt.Vec3(0, 0, 0));
       });
     },
     reset(px = car.position[0], pz = car.position[2], turn = car.heading) {

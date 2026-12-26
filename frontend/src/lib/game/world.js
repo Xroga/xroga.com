@@ -248,9 +248,10 @@ void main(){
   float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, colour); c = clamp((c - .5) * contrast + .5, 0., 1.);
   c *= mix(vec3(1. - warm, 1., 1. + warm * 1.4), vec3(1. + warm, 1., 1. - warm), smoothstep(.1, .8, l));
   c *= 1. - edge * smoothstep(.35, .9, distance(at, vec2(.5)));
-  c += (fract(sin(dot(at + fract(time), vec2(12.9898, 78.233))) * 43758.5453) - .5) * grain;
   gl_FragColor = vec4(c, 1.);
   #include <colorspace_fragment>
+  // Grain goes on after the screen's colour curve: added before it, it turns dark areas into snow.
+  gl_FragColor.rgb += (fract(sin(dot(at + fract(time), vec2(12.9898, 78.233))) * 43758.5453) - .5) * grain;
 }`, { map: { value: null }, g0: { value: null }, g1: { value: null }, g2: { value: null }, g3: { value: null }, g4: { value: null }, glow: { value: glow }, exposure: { value: exposure }, colour: { value: colour }, contrast: { value: contrast }, warm: { value: warm }, edge: { value: edge }, grain: { value: grain }, time: { value: 0 } });
   const stage = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bright);
   stage.add(sheet);
