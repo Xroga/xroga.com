@@ -45,7 +45,7 @@ export function courseProgress(lessons: readonly Lesson[], done: Readonly<Record
   return { lessons: rows, done: weight ? Number((tops.reduce((sum, one) => sum + one.done * one.weight, 0) / weight).toFixed(4)) : 0, next: (single.find((row) => row.state === 'started') ?? single.find((row) => row.state === 'open' && !byId.get(row.id)!.optional))?.id ?? null };
 }
 
-export type Question = { id: string; points?: number; topic?: string } & ({ kind: 'one' | 'many'; right: readonly string[] } | { kind: 'number'; right: number; within?: number } | { kind: 'text'; right: readonly string[] } | { kind: 'order'; right: readonly string[] } | { kind: 'open' });
+export type Question = { id: string; points?: number; topic?: string } & ({ kind: 'one' | 'many'; right: readonly string[] } | { kind: 'number'; right: number; within?: number } | { kind: 'text'; right: readonly string[] } | { kind: 'order'; right: readonly string[] } | { kind: 'pairs'; right: Readonly<Record<string, string>> } | { kind: 'open' });
 const plain = (value: unknown) => String(value ?? '').normalize('NFKC').toLowerCase().replace(/[.!?。؟،۔।,;:]+$/u, '').replace(/\s+/g, ' ').trim();
 /** Reads a number as people write it: 3.5, 3,5, ٣٫٥ or 1/2. */
 export function readNumber(value: unknown): number {
@@ -64,6 +64,7 @@ export function markQuiz(questions: readonly Question[], answers: Readonly<Recor
     else if (question.kind === 'number') share = Math.abs(readNumber(answer) - question.right) <= (question.within ?? 0) + 1e-9 ? 1 : 0;
     else if (question.kind === 'text') share = question.right.some((right) => plain(right) === plain(answer)) ? 1 : 0;
     else if (question.kind === 'one') share = question.right.includes(String(Array.isArray(answer) ? answer[0] : answer)) && !(Array.isArray(answer) && answer.length > 1) ? 1 : 0;
+    else if (question.kind === 'pairs') { const all = Object.entries(question.right), given = (answer && typeof answer === 'object' ? answer : {}) as Record<string, unknown>; share = all.length ? all.filter(([left, right]) => plain(given[left]) === plain(right)).length / all.length : 0; }
     else { const given = [...new Set((Array.isArray(answer) ? answer : [answer]).map(String))]; share = question.kind === 'order' ? (given.length === question.right.length ? given.filter((one, index) => one === question.right[index]).length / question.right.length : 0) : Math.max(0, (given.filter((one) => question.right.includes(one)).length - given.filter((one) => !question.right.includes(one)).length) / question.right.length); }
     return { id: question.id, topic: question.topic, points, got: share === null ? null : Number((share * points).toFixed(4)) };
   });
@@ -106,4 +107,63 @@ export function classReport(marks: readonly Mark[], learners: readonly string[],
 export function attendance(records: ReadonlyArray<{ person: string; day: string; is: 'here' | 'late' | 'away' | 'excused' }>, warnBelow = 85, inRow = 3) {
   const people = [...new Set(records.map((one) => one.person))].map((person) => { const mine = records.filter((one) => one.person === person).sort((a, b) => a.day.localeCompare(b.day)), counted = mine.filter((one) => one.is !== 'excused'), here = counted.filter((one) => one.is !== 'away').length; let run = 0; for (let at = counted.length - 1; at >= 0 && counted[at]!.is === 'away'; at -= 1) run += 1; const percent = counted.length ? Math.round(here / counted.length * 100) : null; return { person, percent, here, late: counted.filter((one) => one.is === 'late').length, away: counted.length - here, excused: mine.length - counted.length, ...(run >= inRow ? { missingNow: run } : {}), ask: run >= inRow || (percent !== null && counted.length >= 5 && percent < warnBelow) }; });
   return { people, ask: people.filter((one) => one.ask).map((one) => one.person) };
+}
+
+export type ReadQuestion = Question & { text: string; title?: string; choices?: Array<{ id: string; text: string; answer?: string }>; pairs?: Array<{ left: string; right: string }>; note?: string };
+const CODES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const shownText = (xml: string) => xml.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^<>]*>/g, ' ').replace(/&(#x?[\da-f]+|[a-z]+);/gi, (all, code: string) => (code[0] === '#' ? String.fromCodePoint(Math.min((/^#x/i.test(code) ? parseInt(code.slice(2), 16) : Number(code.slice(1))) || 32, 0x10ffff)) : CODES[code.toLowerCase()] ?? all)).replace(/\s+/g, ' ').trim();
+/**
+ * Reads the questions of a quiz file from another program: GIFT (Moodle), Aiken, or QTI 2 and 3 as one item or a file of
+ * items. What it cannot read is named, and no question is changed quietly.
+ */
+export function readQuiz(file: string): { questions: ReadQuestion[]; problems: string[] } {
+  const source = file.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').slice(0, 5_000_000), questions: ReadQuestion[] = [], problems: string[] = [];
+  const letter = (index: number) => (index < 26 ? String.fromCharCode(97 + index) : `c${index + 1}`);
+  if (/<(?:\w+:)?(?:qti-)?assessment-?item[\s>]/i.test(source)) {
+    const attribute = (tag: string, name: string) => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i').exec(tag)?.slice(1).find((one) => one !== undefined);
+    for (const [index, piece] of source.split(/(?=<(?:\w+:)?(?:qti-)?assessment-?item[\s>])/i).filter((one) => /^<(?:\w+:)?(?:qti-)?assessment-?item[\s>]/i.test(one)).entries()) {
+      // Version 3 writes the same names with a dash and qti- before them.
+      const item = piece.replace(/(<\/?)(?:\w+:)?qti-([\w-]+)/gi, (_, open: string, name: string) => open + name.replace(/-(\w)/g, (_all, one: string) => one.toUpperCase())), head = /^<[^>]*>/.exec(item)?.[0] ?? '', id = attribute(head, 'identifier') ?? `q${index + 1}`, title = attribute(head, 'title');
+      const declared = /<(?:\w+:)?responseDeclaration\b[^>]*>[\s\S]*?<\/(?:\w+:)?responseDeclaration>/i.exec(item)?.[0] ?? '', many = item.match(/<(?:\w+:)?responseDeclaration\b/gi)?.length ?? 0, right = Array.from((/<(?:\w+:)?correctResponse\b[\s\S]*?<\/(?:\w+:)?correctResponse>/i.exec(declared)?.[0] ?? '').matchAll(/<(?:\w+:)?value\b[^>]*>([\s\S]*?)<\/(?:\w+:)?value>/gi), (one) => shownText(one[1]!)), body = /<(?:\w+:)?itemBody\b[^>]*>([\s\S]*?)<\/(?:\w+:)?itemBody>/i.exec(item)?.[1] ?? '', kind = /<(?:\w+:)?(\w+Interaction)\b[^>]*>/i.exec(body);
+      const say = shownText(body.replace(/<(?:\w+:)?(?:simpleChoice|inlineChoice)\b[\s\S]*?<\/(?:\w+:)?(?:simpleChoice|inlineChoice)>/gi, ' ').replace(/<(?:\w+:)?textEntryInteraction\b[^>]*\/?>/gi, ' ____ ')) || title || id, base = { id, text: say, ...(title ? { title } : {}) }, choices = Array.from(body.matchAll(/<(?:\w+:)?(?:simpleChoice|inlineChoice)\b([^>]*)>([\s\S]*?)<\/(?:\w+:)?(?:simpleChoice|inlineChoice)>/gi), (one) => ({ id: attribute(` ${one[1]!}`, 'identifier') ?? '', text: shownText(one[2]!) }));
+      if (many > 1) { problems.push(`“${id}” asks several things at once and was left out.`); continue; }
+      if (!kind || !/^(?:choice|inlineChoice|order|textEntry|extendedText)Interaction$/i.test(kind[1]!)) { problems.push(`“${id}” is a kind of question that cannot be read here${kind ? ` (${kind[1]})` : ''}.`); continue; }
+      const type = kind[1]!.toLowerCase();
+      if (type === 'extendedtextinteraction') { questions.push({ ...base, kind: 'open' }); continue; }
+      if (!right.length) { problems.push(`“${id}” does not say what is right; a person marks it.`); questions.push({ ...base, kind: 'open', ...(choices.length ? { choices } : {}) }); continue; }
+      if (type === 'textentryinteraction') { const base_ = attribute(declared, 'baseType') ?? attribute(declared, 'base-type'), number = /^(?:float|integer)$/i.test(base_ ?? '') ? Number(right[0]) : NaN; questions.push(Number.isFinite(number) ? { ...base, kind: 'number', right: number } : { ...base, kind: 'text', right }); continue; }
+      const lost = right.find((one) => !choices.some((choice) => choice.id === one)); if (lost) { problems.push(`“${id}” names “${lost}” as right, which is not one of its answers.`); continue; }
+      questions.push({ ...base, choices, kind: type === 'orderinteraction' ? 'order' : /multiple/i.test(attribute(declared, 'cardinality') ?? '') ? 'many' : 'one', right });
+    }
+    return { questions, problems };
+  }
+  if (/^ANSWER:\s*[A-Z]\s*$/m.test(source) && !/(?<!\\)\{/.test(source)) {
+    for (const [index, block] of source.split(/^ANSWER:\s*([A-Z])\s*$/m).entries()) if (index % 2) { const lines = source.split(/^ANSWER:\s*[A-Z]\s*$/m)[(index - 1) / 2]!.trim().split('\n').filter((line) => line.trim()), choices = lines.flatMap((line) => { const found = /^\s*([A-Z])[.)]\s*(.+)$/.exec(line); return found ? [{ id: found[1]!, text: found[2]!.trim() }] : []; }), text = lines.filter((line) => !/^\s*[A-Z][.)]\s/.test(line)).join(' ').trim(); if (choices.some((one) => one.id === block) && text) questions.push({ id: `q${(index + 1) / 2}`, text, kind: 'one', choices, right: [block] }); else problems.push(`Question ${(index + 1) / 2} has no answer ${block}.`); }
+    return { questions, problems };
+  }
+  // GIFT: a sign after a backslash is only a sign, so it is hidden while the text is taken apart.
+  const hide = (text: string) => text.replace(/\\([\\~=#{}:n])/g, (_, one: string) => String.fromCharCode(0xe000 + one.charCodeAt(0))), show = (text: string) => shownText(text.replace(/[\ue000-\ue07f]/g, (one) => { const sign = String.fromCharCode(one.charCodeAt(0) - 0xe000); return sign === 'n' ? ' ' : sign === '<' ? '&lt;' : sign; }).replace(/^\s*\[(?:html|moodle|plain|markdown)\]/i, ''));
+  let count = 0;
+  for (const block of hide(source).split('\n').filter((line) => !/^\s*(?:\/\/|\$CATEGORY:)/.test(line)).join('\n').split(/\n\s*\n/)) {
+    if (!block.trim()) continue;
+    count += 1;
+    const named = /^\s*::([\s\S]*?)::/.exec(block), rest = named ? block.slice(named[0].length) : block, open = rest.indexOf('{'), close = rest.indexOf('}', open), title = named ? show(named[1]!) : undefined, id = title || `q${count}`;
+    if (open < 0 || close < 0) { if (named || open >= 0) problems.push(`“${id}” has no answers in { }.`); else count -= 1; continue; }
+    const after = rest.slice(close + 1).trim(), base = { id: questions.some((one) => one.id === id) ? `${id} (${count})` : id, ...(title ? { title } : {}), text: show(`${rest.slice(0, open)}${after ? ` ____ ${after}` : ''}`) }, inside = rest.slice(open + 1, close).trim(), feedback = inside.split('####'), body = feedback[0]!.trim(), note = feedback[1] ? { note: show(feedback[1]) } : {};
+    if (!body) { questions.push({ ...base, ...note, kind: 'open' }); continue; }
+    const truth = /^(T|TRUE|F|FALSE)(?:#|$)/i.exec(body); if (truth) { questions.push({ ...base, ...note, kind: 'one', choices: [{ id: 'true', text: 'True' }, { id: 'false', text: 'False' }], right: [/^t/i.test(truth[1]!) ? 'true' : 'false'] }); continue; }
+    if (body.startsWith('#')) {
+      const first = /^#\s*=?(?:%\d+%)?\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*(?:(:|\.\.)\s*(-?(?:\d+(?:\.\d+)?|\.\d+)))?/.exec(body.replace(/\ue03a/g, ':')); if (!first) { problems.push(`The number of “${id}” cannot be read.`); continue; }
+      const a = Number(first[1]), b = Number(first[3] ?? 0); questions.push({ ...base, ...note, kind: 'number', ...(first[2] === '..' ? { right: (a + b) / 2, within: Math.abs(b - a) / 2 } : { right: a, within: Math.abs(b) }) }); if ((body.match(/=/g)?.length ?? 0) > 1) problems.push(`Only the first right number of “${id}” was kept.`); continue;
+    }
+    const answers = Array.from(body.matchAll(/([=~])\s*(?:%(-?[\d.]+)%)?([^=~]*)/g), (one) => { const [text = '', hint] = one[3]!.split('#'); return { right: one[1] === '=' || Number(one[2] ?? 0) > 0, share: one[2] === undefined ? undefined : Number(one[2]), raw: text, text: show(text), hint: hint ? show(hint) : undefined }; }).filter((one) => one.text);
+    if (!answers.length) { problems.push(`The answers of “${id}” cannot be read.`); continue; }
+    if (answers.every((one) => one.raw.includes('->'))) { const pairs = answers.map((one) => { const [left = '', right = ''] = one.raw.split('->'); return { left: show(left), right: show(right) }; }); questions.push({ ...base, ...note, kind: 'pairs', right: Object.fromEntries(pairs.map((pair) => [pair.left, pair.right])), pairs }); continue; }
+    if (!body.replace(/=[^~]*/g, '').includes('~') && answers.every((one) => one.right)) { questions.push({ ...base, ...note, kind: 'text', right: answers.map((one) => one.text) }); continue; }
+    const right = answers.flatMap((one, index) => (one.right ? [letter(index)] : [])); if (!right.length) { problems.push(`“${id}” has no right answer.`); continue; }
+    if (answers.some((one) => one.share !== undefined && one.share > 0 && one.share < 100 && Math.abs(one.share * right.length - 100) > 1)) problems.push(`The answers of “${id}” are not worth the same in the file; here each right one counts alike.`);
+    questions.push({ ...base, ...note, kind: right.length > 1 ? 'many' : 'one', choices: answers.map((one, index) => ({ id: letter(index), text: one.text, ...(one.hint ? { answer: one.hint } : {}) })), right });
+  }
+  if (!questions.length && !problems.length) problems.push('No question was found. It can read GIFT, Aiken and QTI 2 or 3.');
+  return { questions, problems };
 }

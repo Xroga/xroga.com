@@ -10,8 +10,8 @@ const at = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 const WORK = 'backend/src/ai/work/', OWN = 'frontend/src/lib/browserBuilder/engines/';
 /** Each library, its sources, and the names of one source that are for its own use. */
 const LIBRARIES = {
-  books: [WORK + 'books.ts', WORK + 'money.ts', WORK + 'budget.ts', WORK + 'moneyFiles.ts'], stock: [WORK + 'stock.ts', WORK + 'warehouse.ts'], booking: [WORK + 'booking.ts'], plan: [WORK + 'plan.ts', WORK + 'capacity.ts'], crm: [WORK + 'crm.ts', WORK + 'insight.ts'], team: [WORK + 'team.ts'], formula: [WORK + 'formula.ts'],
-  orders: [WORK + 'orders.ts', WORK + 'till.ts'], learn: [WORK + 'learn.ts'], checks: [WORK + 'checks.ts'], offline: [OWN + 'offline.ts'], design: [OWN + 'design.ts', OWN + 'shapes.ts'],
+  books: [WORK + 'books.ts', WORK + 'money.ts', WORK + 'budget.ts', WORK + 'moneyFiles.ts', WORK + 'figures.ts'], stock: [WORK + 'stock.ts', WORK + 'warehouse.ts', WORK + 'buying.ts', WORK + 'upkeep.ts'], booking: [WORK + 'booking.ts', WORK + 'events.ts'], plan: [WORK + 'plan.ts', WORK + 'capacity.ts'], crm: [WORK + 'crm.ts', WORK + 'insight.ts'], team: [WORK + 'team.ts'], formula: [WORK + 'formula.ts'],
+  orders: [WORK + 'orders.ts', WORK + 'till.ts'], learn: [WORK + 'learn.ts', WORK + 'rewards.ts'], checks: [WORK + 'checks.ts', WORK + 'kinds.ts'], forms: [WORK + 'forms.ts'], offline: [OWN + 'offline.ts'], design: [OWN + 'design.ts', OWN + 'shapes.ts'],
 };
 async function bundle(sources, names, small = false) {
   const { outputFiles: [out] } = await build({ stdin: { contents: sources.map((source) => `export * from ${JSON.stringify(at(source))};`).join('\n'), resolveDir: at('.'), loader: 'ts' }, bundle: true, write: false, format: 'esm', target: 'es2022', charset: 'utf8', logLevel: 'silent', minifySyntax: true, minifyWhitespace: small, legalComments: 'none' });

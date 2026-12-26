@@ -130,3 +130,43 @@ export function deliveryWays(cart: { country: string; weight?: number; total: nu
   const weight = cart.weight ?? 0, country = cart.country.toUpperCase();
   return rates.filter((rate) => (!rate.countries || rate.countries.includes(country)) && !rate.not?.includes(country) && (rate.mostKg === undefined || weight <= rate.mostKg)).map((rate) => ({ id: rate.id, name: rate.name ?? rate.id, price: rate.freeFrom !== undefined && cart.total >= rate.freeFrom ? 0 : fromMinor(toMinor(rate.price + (rate.perKg ?? 0) * weight, currency), currency), ...(rate.days ? { days: rate.days } : {}) })).sort((a, b) => a.price - b.price);
 }
+
+const sameChoice = (line: { product: string; choice?: unknown }) => JSON.stringify([line.product, line.choice ?? null]);
+export interface HeldLine { product: string; quantity: number; price?: number; /** Colour, size or an engraving: only lines with the same choice are one line. */ choice?: Readonly<Record<string, unknown>> }
+/**
+ * The basket filled before signing in and the one saved in the account, as one. 'newest' takes the number wanted just now,
+ * 'sum' adds both, 'larger' keeps the larger. Do it once at sign-in and empty the guest basket in the same step.
+ */
+export function joinBaskets(saved: readonly HeldLine[], guest: readonly HeldLine[], how: 'newest' | 'sum' | 'larger' = 'newest', most = 999): HeldLine[] {
+  const out = new Map<string, HeldLine>();
+  for (const line of saved) { const key = sameChoice(line), held = out.get(key); out.set(key, held ? { ...held, quantity: held.quantity + line.quantity } : { ...line }); }
+  const now = new Map<string, HeldLine>(); for (const line of guest) { const key = sameChoice(line), held = now.get(key); now.set(key, held ? { ...held, quantity: held.quantity + line.quantity } : { ...line }); }
+  for (const [key, line] of now) { const held = out.get(key); out.set(key, held ? { ...held, ...line, quantity: how === 'sum' ? held.quantity + line.quantity : how === 'larger' ? Math.max(held.quantity, line.quantity) : line.quantity } : line); }
+  return [...out.values()].map((line) => ({ ...line, quantity: Math.min(line.quantity, most) })).filter((line) => line.quantity > 0);
+}
+/** What changed since a basket was filled: other prices, too little left, no longer sold. Ask it when the basket is opened and again before paying, and let the buyer agree to a higher price. */
+export function checkBasket(lines: readonly HeldLine[], now: Readonly<Record<string, { price: number; left?: number; gone?: boolean; most?: number }>>) {
+  const changes: Array<{ product: string; is: 'gone' | 'sold out' | 'fewer' | 'dearer' | 'cheaper'; before?: number; now?: number }> = [], used = new Map<string, number>();
+  const kept = lines.flatMap((line): HeldLine[] => {
+    const at = Object.hasOwn(now, line.product) ? now[line.product]! : undefined; if (!at || at.gone) { changes.push({ product: line.product, is: 'gone' }); return []; }
+    // Two lines of one product, red and blue, share what is left.
+    const room = Math.min(at.left ?? Infinity, at.most ?? Infinity) - (used.get(line.product) ?? 0), quantity = Math.min(line.quantity, Math.max(room, 0)); used.set(line.product, (used.get(line.product) ?? 0) + quantity);
+    if (quantity < line.quantity) changes.push(quantity ? { product: line.product, is: 'fewer', before: line.quantity, now: quantity } : { product: line.product, is: 'sold out' });
+    if (quantity && line.price !== undefined && line.price !== at.price) changes.push({ product: line.product, is: at.price > line.price ? 'dearer' : 'cheaper', before: line.price, now: at.price });
+    return quantity ? [{ ...line, quantity, price: at.price }] : [];
+  });
+  return { lines: kept, changes, mustAsk: changes.some((one) => one.is !== 'cheaper') };
+}
+/** One order of a marketplace as one order for each seller: goods, a discount on the whole, delivery and the marketplace's part, adding up to what was paid. */
+export function splitBySeller(order: { lines: ReadonlyArray<{ id: string; seller: string; total: number }>; discount?: number; /** Who gives the discount. */ discountBy?: 'sellers' | 'market'; delivery?: Readonly<Record<string, number>>; currency?: string }, fees: { percent: number; fixed?: number; onDelivery?: boolean; sellers?: Readonly<Record<string, { percent?: number; fixed?: number }>> }) {
+  const currency = order.currency ?? 'USD', sellers = [...new Set(order.lines.map((line) => line.seller))], goods = sellers.map((seller) => order.lines.filter((line) => line.seller === seller).reduce((sum, line) => sum + toMinor(line.total, currency), 0)), all = goods.reduce((a, b) => a + b, 0), discount = toMinor(order.discount ?? 0, currency);
+  if (discount < 0 || discount > all) throw new Error('The discount cannot be larger than the goods.');
+  const stray = Object.keys(order.delivery ?? {}).find((one) => !sellers.includes(one)); if (stray) throw new Error(`“${stray}” sells nothing in this order.`);
+  const off = shareOut(discount, goods);
+  const orders = sellers.map((seller, index) => {
+    const delivery = toMinor(order.delivery?.[seller] ?? 0, currency), sold = goods[index]! - off[index]!, own = fees.sellers?.[seller], base = (order.discountBy === 'market' ? goods[index]! : sold) + (fees.onDelivery ? delivery : 0), earns = (order.discountBy === 'market' ? goods[index]! : sold) + delivery, fee = Math.min(roundWhole(base * (own?.percent ?? fees.percent) / 100) + toMinor(own?.fixed ?? fees.fixed ?? 0, currency), earns);
+    return { seller, lines: order.lines.filter((line) => line.seller === seller).map((line) => line.id), goods: fromMinor(goods[index]!, currency), discount: fromMinor(off[index]!, currency), delivery: fromMinor(delivery, currency), buyerPays: fromMinor(sold + delivery, currency), fee: fromMinor(fee, currency), sellerGets: fromMinor(earns - fee, currency), minor: { pays: sold + delivery, gets: earns - fee } };
+  });
+  const paid = orders.reduce((sum, one) => sum + one.minor.pays, 0), gets = orders.reduce((sum, one) => sum + one.minor.gets, 0);
+  return { orders: orders.map(({ minor: _, ...one }) => one), paid: fromMinor(paid, currency), marketKeeps: fromMinor(paid - gets, currency) };
+}

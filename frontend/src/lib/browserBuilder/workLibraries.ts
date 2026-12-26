@@ -1,8 +1,9 @@
 /** Written by scripts/xroga/pack-libraries.mjs from the engines. Do not edit it here. */
 export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: readonly string[]; global: string }>> = {
-  'xroga-books': { global: 'xrogaBooks', names: ["agedDebts","billingDates","budgetReport","byMark","changeSubscription","createBooks","creditCheck","currencyDigits","depreciation","eInvoice","fromMinor","ibanIsRight","invoiceTotals","loanPlan","matchBank","nextNumber","paymentPlan","rateDifference","readStatement","recurringIncome","reminders","revalue","roundWhole","shareOut","spreadOver","spreadPayment","toMinor"], body:
+  'xroga-books': { global: 'xrogaBooks', names: ["accountStatement","agedDebts","amountInWords","billingDates","budgetReport","byMark","changeSubscription","commission","consolidate","createBooks","creditCheck","currencyDigits","depreciation","eInvoice","fromMinor","ibanIsRight","invoiceTotals","loanPlan","matchBank","nextNumber","paymentCode","paymentPlan","rateDifference","ratios","readStatement","recurringIncome","reminders","revalue","roundWhole","shareOut","spreadOver","spreadPayment","taxSummary","toMinor"], body:
     "var two = (value) => String(value).padStart(2, \"0\");\n" +
     "function dayNumber(day2) {\n" +
+    "  if (day2 == null) throw new Error(\"A date is missing. Write it as 2027-03-28.\");\n" +
     "  let found = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|T)/.exec(String(day2)), at = found ? Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])) : NaN;\n" +
     "  if (!found || new Date(at).toISOString().slice(0, 10) !== `${found[1]}-${found[2]}-${found[3]}`) throw new Error(`\\u201c${String(day2)}\\u201d is not a date. Write it as 2027-03-28.`);\n" +
     "  return at / 864e5;\n" +
@@ -53,6 +54,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  return Math.round(near) * (value < 0 ? -1 : 1) || 0;\n" +
     "};\n" +
     "function toMinor(amount, currency) {\n" +
+    "  if (amount == null) throw new Error(\"An amount is missing.\");\n" +
     "  let text2 = typeof amount == \"number\" ? amount : String(amount).trim().replace(/[\\s,_]/g, \"\"), value = Number(text2);\n" +
     "  if (text2 === \"\" || !Number.isFinite(value)) throw new Error(`\\u201c${amount}\\u201d is not an amount.`);\n" +
     "  let minor = roundWhole(value * 10 ** currencyDigits(currency));\n" +
@@ -259,8 +261,8 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  let all = [...rows].map(([party, row]) => ({ party, row, total: row.reduce((a, b) => a + b, 0) })).sort((a, b) => b.total - a.total);\n" +
     "  return { columns: labels, rows: all.map(({ party, row, total }) => ({ party, amounts: row.map((value) => fromMinor(value, currency)), total: fromMinor(total, currency) })), totals: labels.map((_, index) => fromMinor(all.reduce((sum, one) => sum + one.row[index], 0), currency)), total: fromMinor(all.reduce((sum, one) => sum + one.total, 0), currency) };\n" +
     "}\n" +
-    "function spreadPayment(amount, items, named = [], currency = \"USD\") {\n" +
-    "  let left = toMinor(amount, currency), order = [...items].sort((a, b) => Number(named.includes(b.id)) - Number(named.includes(a.id)) || dayNumber(a.due ?? a.date) - dayNumber(b.due ?? b.date)), parts2 = [];\n" +
+    "function spreadPayment(amount, items, named2 = [], currency = \"USD\") {\n" +
+    "  let left = toMinor(amount, currency), order = [...items].sort((a, b) => Number(named2.includes(b.id)) - Number(named2.includes(a.id)) || dayNumber(a.due ?? a.date) - dayNumber(b.due ?? b.date)), parts2 = [];\n" +
     "  for (let item of order) {\n" +
     "    let open = toMinor(item.amount, currency) - toMinor(item.paid ?? 0, currency), put = Math.min(open, left);\n" +
     "    put > 0 && (left -= put, parts2.push({ id: item.id, amount: fromMinor(put, currency), settled: put === open }));\n" +
@@ -272,8 +274,8 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  let days = options.days ?? 45, currency = options.currency ?? \"USD\", open = items.map((item) => ({ item, left: toMinor(item.amount, currency) - toMinor(item.paid ?? 0, currency), words: plain(item.party).split(\" \").filter((word) => word.length > 2), refs: [item.id, item.ref ?? \"\"].map(plain).filter((ref) => ref.length > 2) })), byAmount = /* @__PURE__ */ new Map();\n" +
     "  for (let one of open) byAmount.set(one.left, [...byAmount.get(one.left) ?? [], one]);\n" +
     "  let taken = /* @__PURE__ */ new Set(), matched = [], unsure = [], waiting = [], evidence = (line, one) => {\n" +
-    "    let text2 = ` ${plain(line.text ?? \"\")} `, ref = one.refs.some((name) => text2.includes(` ${name} `)), named = one.words.length > 0 && one.words.filter((word) => text2.includes(` ${word} `)).length * 2 >= one.words.length;\n" +
-    "    return { score: (ref ? 4 : 0) + (named ? 2 : 0), why: ref ? \"its number is in the text\" : named ? \"the name is in the text\" : \"the only one with this amount\" };\n" +
+    "    let text2 = ` ${plain(line.text ?? \"\")} `, ref = one.refs.some((name) => text2.includes(` ${name} `)), named2 = one.words.length > 0 && one.words.filter((word) => text2.includes(` ${word} `)).length * 2 >= one.words.length;\n" +
+    "    return { score: (ref ? 4 : 0) + (named2 ? 2 : 0), why: ref ? \"its number is in the text\" : named2 ? \"the name is in the text\" : \"the only one with this amount\" };\n" +
     "  }, take = (line, ones, why) => {\n" +
     "    ones.forEach((one) => taken.add(one.item.id)), matched.push({ line: line.id, items: ones.map((one) => one.item.id), why });\n" +
     "  }, near = (line) => (byAmount.get(toMinor(line.amount, currency)) ?? []).filter((one) => !taken.has(one.item.id) && Math.abs(daysBetween(one.item.date, line.date)) <= days);\n" +
@@ -582,9 +584,301 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  let rest = 0;\n" +
     "  for (let letter of flat.slice(4) + flat.slice(0, 4)) for (let digit of String(parseInt(letter, 36))) rest = (rest * 10 + Number(digit)) % 97;\n" +
     "  return rest === 1;\n" +
+    "}\n" +
+    "\n" +
+    "function checkDigit(digits2) {\n" +
+    "  return (10 - [...digits2].reverse().reduce((sum, digit, index) => sum + Number(digit) * (index % 2 ? 1 : 3), 0) % 10) % 10;\n" +
+    "}\n" +
+    "\n" +
+    "var luhn = (digits2) => [...digits2].reverse().reduce((sum, one, index) => {\n" +
+    "  let twice = Number(one) * (index % 2 ? 2 : 1);\n" +
+    "  return sum + (twice > 9 ? twice - 9 : twice);\n" +
+    "}, 0) % 10 === 0, weighed = (digits2, weights) => weights.reduce((sum, weight, index) => sum + weight * Number(digits2[index]), 0), barcode = (digits2) => checkDigit(digits2.slice(0, -1)) === Number(digits2.at(-1)), parsed = (text2) => {\n" +
+    "  try {\n" +
+    "    return JSON.parse(text2);\n" +
+    "  } catch {\n" +
+    "    return;\n" +
+    "  }\n" +
+    "}, verhoeff = (digits2) => {\n" +
+    "  let turn = [1, 5, 7, 6, 2, 8, 3, 0, 9, 4], flip = (a, b) => a < 5 ? b < 5 ? (a + b) % 5 : 5 + (a + b) % 5 : b < 5 ? 5 + (a - b + 5) % 5 : (a - b + 5) % 5;\n" +
+    "  return [...digits2].reverse().reduce((sum, one, index) => {\n" +
+    "    let digit = Number(one);\n" +
+    "    for (let step = index % 8; step > 0; step -= 1) digit = turn[digit];\n" +
+    "    return flip(sum, digit);\n" +
+    "  }, 0) === 0;\n" +
+    "}, gstin = (text2) => {\n" +
+    "  let signs2 = \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ\", sum = [...text2.slice(0, 14)].reduce((held, one, index) => {\n" +
+    "    let part2 = signs2.indexOf(one) * (index % 2 ? 2 : 1);\n" +
+    "    return held + Math.floor(part2 / 36) + part2 % 36;\n" +
+    "  }, 0);\n" +
+    "  return signs2[(36 - sum % 36) % 36] === text2[14];\n" +
+    "}, cpf = (text2) => !/^(\\d)\\1+$/.test(text2) && [9, 10].every((size) => Array.from({ length: size }, (_, index) => (size + 1 - index) * Number(text2[index])).reduce((a, b) => a + b, 0) * 10 % 11 % 10 === Number(text2[size])), cnpj = (text2) => !/^(\\d)\\1+$/.test(text2) && [12, 13].every((size) => {\n" +
+    "  let rest = weighed(text2, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2].slice(13 - size)) % 11;\n" +
+    "  return (rest < 2 ? 0 : 11 - rest) === Number(text2[size]);\n" +
+    "}), isin = (text2) => luhn([...text2].map((one) => parseInt(one, 36)).join(\"\")), isbn10 = (text2) => (weighed(text2.slice(0, 9), [10, 9, 8, 7, 6, 5, 4, 3, 2]) + (text2[9] === \"X\" ? 10 : Number(text2[9]))) % 11 === 0, eleven = (text2) => {\n" +
+    "  let sum = 0;\n" +
+    "  for (let one of text2.slice(0, -1)) sum = (sum + Number(one)) * 2;\n" +
+    "  let digit = (12 - sum % 11) % 11;\n" +
+    "  return (digit === 10 ? \"X\" : String(digit)) === text2.at(-1);\n" +
+    "}, issn = (text2) => {\n" +
+    "  let rest = (11 - weighed(text2, [8, 7, 6, 5, 4, 3, 2]) % 11) % 11;\n" +
+    "  return (rest === 10 ? \"X\" : String(rest)) === text2[7];\n" +
+    "}, ip4 = (text2) => /^(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$/.test(text2), ip6 = (text2) => {\n" +
+    "  if (!/^[\\da-f:.]+$/i.test(text2) || !text2.includes(\":\")) return !1;\n" +
+    "  try {\n" +
+    "    return new URL(`http://[${text2}]/`).hostname.length > 2;\n" +
+    "  } catch {\n" +
+    "    return !1;\n" +
+    "  }\n" +
+    "}, named = (type, code) => {\n" +
+    "  try {\n" +
+    "    let found = new Intl.DisplayNames([\"en\"], { type, fallback: \"none\" }).of(code);\n" +
+    "    return !!found && !/unknown|pseudo/i.test(found);\n" +
+    "  } catch {\n" +
+    "    return !1;\n" +
+    "  }\n" +
+    "}, domain = (text2) => text2.length <= 253 && /^(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,61}[\\p{L}\\p{N}])?\\.)+(?:\\p{L}{2,63}|xn--[a-z\\d-]+)$/iu.test(text2), email = (text2) => {\n" +
+    "  let at = text2.lastIndexOf(\"@\");\n" +
+    "  return at > 0 && at <= 64 && /^[^\\s@\"(),:;<>[\\]\\\\]+$/.test(text2.slice(0, at)) && !/^\\.|\\.\\.|\\.$/.test(text2.slice(0, at)) && domain(text2.slice(at + 1));\n" +
+    "}, VAT = { AT: \"U\\\\d{8}\", BE: \"[01]\\\\d{9}\", BG: \"\\\\d{9,10}\", CY: \"\\\\d{8}[A-Z]\", CZ: \"\\\\d{8,10}\", DE: \"\\\\d{9}\", DK: \"\\\\d{8}\", EE: \"\\\\d{9}\", EL: \"\\\\d{9}\", ES: \"[A-Z\\\\d]\\\\d{7}[A-Z\\\\d]\", FI: \"\\\\d{8}\", FR: \"[A-HJ-NP-Z\\\\d]{2}\\\\d{9}\", GB: \"(?:\\\\d{9}|\\\\d{12}|(?:GD|HA)\\\\d{3})\", HR: \"\\\\d{11}\", HU: \"\\\\d{8}\", IE: \"(?:\\\\d{7}[A-Z]{1,2}|\\\\d[A-Z+*]\\\\d{5}[A-Z])\", IT: \"\\\\d{11}\", LT: \"(?:\\\\d{9}|\\\\d{12})\", LU: \"\\\\d{8}\", LV: \"\\\\d{11}\", MT: \"\\\\d{8}\", NL: \"\\\\d{9}B\\\\d{2}\", PL: \"\\\\d{10}\", PT: \"\\\\d{9}\", RO: \"\\\\d{2,10}\", SE: \"\\\\d{12}\", SI: \"\\\\d{8}\", SK: \"\\\\d{10}\", XI: \"\\\\d{9}\" }, THROWAWAY = /* @__PURE__ */ new Set([\"mailinator.com\", \"guerrillamail.com\", \"10minutemail.com\", \"tempmail.com\", \"temp-mail.org\", \"yopmail.com\", \"trashmail.com\", \"sharklasers.com\", \"getnada.com\", \"dispostable.com\", \"maildrop.cc\", \"throwawaymail.com\", \"fakeinbox.com\", \"mintemail.com\", \"mohmal.com\", \"emailondeck.com\"]), KINDS = {\n" +
+    "  // Money and tax.\n" +
+    "  iban: { tight: !0, form: /^[A-Z]{2}\\d{2}[A-Z\\d]{11,30}$/, check: ibanIsRight },\n" +
+    "  card: { tight: !0, form: /^(?:4\\d{12}(?:\\d{3}){0,2}|5[1-5]\\d{14}|2[2-7]\\d{14}|3[47]\\d{13}|6\\d{15,18}|3(?:0[0-5]|[68]\\d)\\d{11}|35\\d{14}|9792\\d{12})$/, check: luhn },\n" +
+    "  isin: { tight: !0, form: /^[A-Z]{2}[A-Z\\d]{9}\\d$/, check: isin },\n" +
+    "  gstin: { tight: !0, form: /^\\d{2}[A-Z]{5}\\d{4}[A-Z][A-Z\\d]Z[A-Z\\d]$/, check: gstin },\n" +
+    "  cnpj: { tight: !0, form: /^\\d{14}$/, check: cnpj },\n" +
+    "  cpf: { tight: !0, form: /^\\d{11}$/, check: cpf },\n" +
+    "  aadhaar: { tight: !0, form: /^[2-9]\\d{11}$/, check: verhoeff },\n" +
+    "  \"vat number\": { tight: !0, form: (text2) => new RegExp(`^${VAT[text2.slice(0, 2)] ?? \"(?!)\"}$`).test(text2.slice(2)) },\n" +
+    "  pan: { tight: !0, form: /^[A-Z]{3}[ABCFGHLJPT][A-Z]\\d{4}[A-Z]$/ },\n" +
+    "  cnic: { form: /^\\d{5}-\\d{7}-\\d$/ },\n" +
+    "  \"us routing number\": { form: /^\\d{9}$/, check: (text2) => (3 * weighed(text2, [1, 0, 0, 1, 0, 0, 1]) + 7 * weighed(text2, [0, 1, 0, 0, 1, 0, 0, 1]) + weighed(text2, [0, 0, 1, 0, 0, 1, 0, 0, 1])) % 10 === 0, weak: !0 },\n" +
+    "  bic: { form: (text2) => /^[A-Z]{4}[A-Z]{2}[A-Z\\d]{2}(?:[A-Z\\d]{3})?$/.test(text2) && named(\"region\", text2.slice(4, 6)), weak: !0 },\n" +
+    "  // Things.\n" +
+    "  isbn: { tight: !0, form: /^(?:\\d{9}[\\dX]|97[89]\\d{10})$/, check: (text2) => text2.length === 10 ? isbn10(text2) : barcode(text2) },\n" +
+    "  issn: { form: /^\\d{4}-\\d{3}[\\dX]$/, check: (text2) => issn(text2.replace(\"-\", \"\")) },\n" +
+    "  barcode: { tight: !0, form: /^(?:\\d{8}|\\d{12,14})$/, check: barcode },\n" +
+    "  imei: { tight: !0, form: /^\\d{15}$/, check: luhn },\n" +
+    "  orcid: { form: /^(?:https:\\/\\/orcid\\.org\\/)?\\d{4}-\\d{4}-\\d{4}-\\d{3}[\\dX]$/, check: (text2) => eleven(text2.slice(-19).replace(/-/g, \"\")) },\n" +
+    "  doi: { form: /^(?:https?:\\/\\/(?:dx\\.)?doi\\.org\\/|doi:)?10\\.\\d{4,9}\\/\\S+$/i },\n" +
+    "  arxiv: { form: /^(?:arxiv:)?(?:\\d{2}(?:0[1-9]|1[0-2])\\.\\d{4,5}|[a-z-]+(?:\\.[A-Z]{2})?\\/\\d{7})(?:v\\d+)?$/i },\n" +
+    "  // Computers.\n" +
+    "  uuid: { form: /^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$/i },\n" +
+    "  mac: { form: /^[\\da-f]{2}([:-])(?:[\\da-f]{2}\\1){4}[\\da-f]{2}$/i },\n" +
+    "  ipv4: { form: ip4 },\n" +
+    "  ipv6: { form: ip6 },\n" +
+    "  \"private ip\": { form: (text2) => ip4(text2) ? /^(?:10|127|192\\.168|169\\.254|172\\.(?:1[6-9]|2\\d|3[01])|100\\.(?:6[4-9]|[7-9]\\d|1[01]\\d|12[0-7]))\\./.test(text2) : ip6(text2) && /^(?:f[cd]|fe[89ab]|::1$)/i.test(text2) },\n" +
+    "  email: { form: email },\n" +
+    "  \"throwaway email\": { form: (text2) => email(text2) && THROWAWAY.has(text2.slice(text2.lastIndexOf(\"@\") + 1).toLowerCase()) },\n" +
+    "  web: { form: (text2) => {\n" +
+    "    try {\n" +
+    "      let url = new URL(text2);\n" +
+    "      return /^https?:$/.test(url.protocol) && (domain(url.hostname) || ip4(url.hostname) || url.hostname === \"localhost\");\n" +
+    "    } catch {\n" +
+    "      return !1;\n" +
+    "    }\n" +
+    "  } },\n" +
+    "  domain: { form: domain },\n" +
+    "  mime: { form: /^(?:application|audio|font|image|message|model|multipart|text|video)\\/[\\w.+-]+(?:;.*)?$/i },\n" +
+    "  sha256: { form: /^[\\da-f]{64}$/i },\n" +
+    "  sha1: { form: /^[\\da-f]{40}$/i },\n" +
+    "  md5: { form: /^[\\da-f]{32}$/i },\n" +
+    "  jwt: { form: (text2) => {\n" +
+    "    let [head = \"\", body = \"\", sign] = text2.split(\".\");\n" +
+    "    if (sign === void 0 || !/^[\\w-]+$/.test(head + body)) return !1;\n" +
+    "    try {\n" +
+    "      return typeof parsed(atob(head.replace(/-/g, \"+\").replace(/_/g, \"/\")))?.alg == \"string\";\n" +
+    "    } catch {\n" +
+    "      return !1;\n" +
+    "    }\n" +
+    "  } },\n" +
+    "  ethereum: { form: /^0x[\\da-f]{40}$/i },\n" +
+    "  bitcoin: { form: /^(?:bc1[02-9ac-hj-np-z]{11,71}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/ },\n" +
+    "  geojson: { form: (text2) => {\n" +
+    "    let read = parsed(text2);\n" +
+    "    return !!(read && typeof read == \"object\" && (read.type === \"FeatureCollection\" ? Array.isArray(read.features) : read.type === \"Feature\" ? \"geometry\" in read : /^(?:Multi)?(?:Point|LineString|Polygon)$/.test(String(read.type)) && Array.isArray(read.coordinates)));\n" +
+    "  } },\n" +
+    "  json: { form: (text2) => /^\\s*[[{]/.test(text2) && parsed(text2) !== void 0 },\n" +
+    "  colour: { form: /^#(?:[\\da-f]{3,4}|[\\da-f]{6}|[\\da-f]{8})$/i },\n" +
+    "  version: { form: /^v?(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[\\da-z.-]+)?(?:\\+[\\da-z.-]+)?$/i },\n" +
+    "  base64: { form: (text2) => text2.length >= 8 && text2.length % 4 === 0 && /^[A-Za-z\\d+/]+={0,2}$/.test(text2), weak: !0 },\n" +
+    "  slug: { form: /^[a-z\\d]+(?:-[a-z\\d]+)*$/, weak: !0 },\n" +
+    "  \"http status\": { form: /^[1-5]\\d\\d$/, weak: !0 },\n" +
+    "  port: { form: (text2) => /^\\d{1,5}$/.test(text2) && Number(text2) > 0 && Number(text2) < 65536, weak: !0 },\n" +
+    "  // The world.\n" +
+    "  phone: { tight: !0, form: /^\\+[1-9]\\d{6,14}$/ },\n" +
+    "  \"time zone\": { form: (text2) => {\n" +
+    "    if (!/^(?:UTC|[A-Z][\\w+-]+\\/[\\w+/-]+)$/.test(text2)) return !1;\n" +
+    "    try {\n" +
+    "      return new Intl.DateTimeFormat(\"en\", { timeZone: text2 }), !0;\n" +
+    "    } catch {\n" +
+    "      return !1;\n" +
+    "    }\n" +
+    "  } },\n" +
+    "  country: { form: (text2) => {\n" +
+    "    if (!/^[A-Z]{2}$/.test(text2) || /^(?:EU|EZ|UN|ZZ|QO|XA|XB)$/.test(text2)) return !1;\n" +
+    "    try {\n" +
+    "      return new Intl.Locale(`und-${text2}`).region === text2 && named(\"region\", text2);\n" +
+    "    } catch {\n" +
+    "      return !1;\n" +
+    "    }\n" +
+    "  }, weak: !0 },\n" +
+    "  currency: { form: (text2) => /^[A-Z]{3}$/.test(text2) && Intl.supportedValuesOf(\"currency\").includes(text2), weak: !0 },\n" +
+    "  language: { form: (text2) => /^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\\d{3}))?$/.test(text2) && named(\"language\", text2), weak: !0 },\n" +
+    "  latitude: { form: (text2) => /^-?\\d{1,2}(?:\\.\\d+)?$/.test(text2) && Math.abs(Number(text2)) <= 90, weak: !0 },\n" +
+    "  longitude: { form: (text2) => /^-?\\d{1,3}(?:\\.\\d+)?$/.test(text2) && Math.abs(Number(text2)) <= 180, weak: !0 },\n" +
+    "  geohash: { form: /^(?=.*\\d)[\\db-hjkmnp-z]{5,12}$/, weak: !0 },\n" +
+    "  roman: { form: /^(?=.)M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$/, weak: !0 }\n" +
+    "}, kindNames = Object.keys(KINDS), signs = (value, kind) => {\n" +
+    "  let text2 = String(value ?? \"\").normalize(\"NFKC\").trim();\n" +
+    "  return kind.tight ? text2.replace(/[\\s.\\-/()]/g, \"\").toUpperCase() : text2;\n" +
+    "};\n" +
+    "function checkKind(value, name) {\n" +
+    "  let kind = Object.hasOwn(KINDS, name) ? KINDS[name] : void 0;\n" +
+    "  if (!kind) throw new Error(`\\u201c${name}\\u201d is not a known kind. There are: ${kindNames.join(\", \")}.`);\n" +
+    "  let text2 = signs(value, kind).slice(0, 1e5);\n" +
+    "  return (typeof kind.form == \"function\" ? kind.form(text2) : kind.form.test(text2)) ? !kind.check || kind.check(text2) ? { ok: !0 } : { ok: !1, why: \"the check digit does not fit, so a letter or digit is wrong\" } : { ok: !1, why: `this is not the form of ${/^[aeio]/.test(name) ? \"an\" : \"a\"} ${name}` };\n" +
+    "}\n" +
+    "\n" +
+    "function ratios(given) {\n" +
+    "  let f = { ...given }, out = [];\n" +
+    "  f.equity ??= f.assets !== void 0 && f.liabilities !== void 0 ? f.assets - f.liabilities : void 0, f.profit ??= f.sales !== void 0 && f.cost !== void 0 && f.expenses !== void 0 ? f.sales - f.cost - f.expenses - (f.interest ?? 0) - (f.tax ?? 0) : void 0;\n" +
+    "  let days = f.days ?? 365, middle = (name) => f[name] === void 0 ? void 0 : f.before?.[name] === void 0 ? f[name] : (f[name] + f.before[name]) / 2, add = (name, as, how, need, work) => {\n" +
+    "    let missing = Object.keys(need).filter((one) => need[one] === void 0), value = missing.length ? NaN : work(need);\n" +
+    "    out.push({ name, value: Number.isFinite(value) ? Number((as === \"percent\" ? value * 100 : value).toFixed(as === \"days\" ? 1 : 2)) : null, as, how, ...missing.length ? { missing } : Number.isFinite(value) ? {} : { missing: [\"it would divide by nothing\"] } });\n" +
+    "  }, own = middle(\"equity\") === void 0 || middle(\"equity\") > 0 ? middle(\"equity\") : NaN;\n" +
+    "  add(\"current ratio\", \"times\", \"current assets \\u00f7 current liabilities\", { currentAssets: f.currentAssets, currentLiabilities: f.currentLiabilities }, (v) => v.currentAssets / v.currentLiabilities), add(\"quick ratio\", \"times\", \"(current assets \\u2212 stock) \\u00f7 current liabilities\", { currentAssets: f.currentAssets, stock: f.stock, currentLiabilities: f.currentLiabilities }, (v) => (v.currentAssets - v.stock) / v.currentLiabilities), add(\"cash ratio\", \"times\", \"cash \\u00f7 current liabilities\", { cash: f.cash, currentLiabilities: f.currentLiabilities }, (v) => v.cash / v.currentLiabilities), add(\"debt to equity\", \"times\", \"liabilities \\u00f7 equity\", { liabilities: f.liabilities, equity: f.equity === void 0 ? void 0 : f.equity > 0 ? f.equity : NaN }, (v) => v.liabilities / v.equity), add(\"gross margin\", \"percent\", \"(sales \\u2212 cost) \\u00f7 sales\", { sales: f.sales, cost: f.cost }, (v) => (v.sales - v.cost) / v.sales), add(\"net margin\", \"percent\", \"profit \\u00f7 sales\", { profit: f.profit, sales: f.sales }, (v) => v.profit / v.sales), add(\"return on assets\", \"percent\", \"profit \\u00f7 assets\", { profit: f.profit, assets: middle(\"assets\") }, (v) => v.profit / v.assets), add(\"return on equity\", \"percent\", \"profit \\u00f7 equity\", { profit: f.profit, equity: own }, (v) => v.profit / v.equity), add(\"interest cover\", \"times\", \"(profit + tax + interest) \\u00f7 interest\", { profit: f.profit, interest: f.interest }, (v) => (v.profit + (f.tax ?? 0) + v.interest) / v.interest), add(\"days until customers pay\", \"days\", \"receivables \\u00f7 sales \\u00d7 days\", { receivables: middle(\"receivables\"), sales: f.sales }, (v) => v.receivables / v.sales * days), add(\"days of stock\", \"days\", \"stock \\u00f7 cost \\u00d7 days\", { stock: middle(\"stock\"), cost: f.cost }, (v) => v.stock / v.cost * days), add(\"days until suppliers are paid\", \"days\", \"payables \\u00f7 purchases \\u00d7 days\", { payables: middle(\"payables\"), purchases: f.purchases ?? f.cost }, (v) => v.payables / v.purchases * days), add(\"break-even sales\", \"amount\", \"fixed costs \\u00f7 gross margin\", { fixedCosts: f.fixedCosts, sales: f.sales, cost: f.cost }, (v) => v.sales > v.cost ? v.fixedCosts / ((v.sales - v.cost) / v.sales) : NaN);\n" +
+    "  let read = (name) => out.find((one) => one.name === name)?.value, cycle = [read(\"days until customers pay\"), read(\"days of stock\"), read(\"days until suppliers are paid\")];\n" +
+    "  return cycle.every((one) => typeof one == \"number\") && out.push({ name: \"cash cycle\", value: Number((cycle[0] + cycle[1] - cycle[2]).toFixed(1)), as: \"days\", how: \"days until customers pay + days of stock \\u2212 days until suppliers are paid\" }), { ratios: out.filter((one) => one.value !== null), notPossible: out.filter((one) => one.value === null).map((one) => ({ name: one.name, missing: one.missing })), profit: f.profit ?? null, equity: f.equity ?? null };\n" +
+    "}\n" +
+    "function consolidate(companies, between = [], currency = \"USD\") {\n" +
+    "  let debit = (kind) => kind === \"asset\" || kind === \"expense\", total = /* @__PURE__ */ new Map(), problems = [], held = /* @__PURE__ */ new Map(), turned = 0, outside = 0, outsideProfit = 0;\n" +
+    "  for (let company of companies) {\n" +
+    "    let sum = 0, profit2 = 0, worth = 0, before = 0;\n" +
+    "    for (let account of company.accounts) {\n" +
+    "      let rate = account.kind === \"income\" || account.kind === \"expense\" ? company.averageRate ?? company.rate ?? 1 : account.kind === \"equity\" ? company.equityRate ?? company.rate ?? 1 : company.rate ?? 1, minor = toMinor(account.amount * rate, currency), sign = debit(account.kind) ? 1 : -1, row = total.get(account.code) ?? { code: account.code, name: account.name ?? account.code, kind: account.kind, amount: 0, from: {} };\n" +
+    "      if (row.kind !== account.kind) throw new Error(`Account ${account.code} is ${row.kind} in one company and ${account.kind} in ${company.name}.`);\n" +
+    "      before += sign * account.amount, sum += sign * minor, row.amount += minor, row.from[company.name] = fromMinor((row.from[company.name] === void 0 ? 0 : toMinor(row.from[company.name], currency)) + minor, currency), total.set(account.code, row);\n" +
+    "      let key = JSON.stringify([company.name, account.code]);\n" +
+    "      held.set(key, { kind: account.kind, amount: (held.get(key)?.amount ?? 0) + minor }), account.kind === \"income\" && (profit2 += minor), account.kind === \"expense\" && (profit2 -= minor), account.kind === \"equity\" && (worth += minor);\n" +
+    "    }\n" +
+    "    Math.abs(before) > 0.01 ? problems.push(`${company.name} does not balance: ${Math.abs(Number(before.toFixed(2)))} too much on the ${before > 0 ? \"debit\" : \"credit\"} side.`) : turned += sum;\n" +
+    "    let others = 1 - (company.owned ?? 1);\n" +
+    "    others > 0 && (outsideProfit += Math.round(profit2 * others), outside += Math.round((worth + profit2 + (Math.abs(before) > 0.01 ? 0 : sum)) * others));\n" +
+    "  }\n" +
+    "  let taken = between.map((pair) => {\n" +
+    "    let read = (side) => {\n" +
+    "      let found = held.get(JSON.stringify([side.company, side.account]));\n" +
+    "      if (!found) throw new Error(`${side.company} has no account ${side.account}.`);\n" +
+    "      return found;\n" +
+    "    }, a = read(pair.one), b = read(pair.other);\n" +
+    "    if (debit(a.kind) === debit(b.kind)) throw new Error(`${pair.one.account} and ${pair.other.account} are on the same side, so they cannot cancel out.`);\n" +
+    "    let amount = pair.amount === void 0 ? Math.min(a.amount, b.amount) : toMinor(pair.amount, currency);\n" +
+    "    return pair.amount === void 0 && a.amount !== b.amount && problems.push(`${pair.one.company} and ${pair.other.company} do not agree: ${fromMinor(a.amount, currency)} against ${fromMinor(b.amount, currency)}. The smaller was taken out.`), (amount > a.amount || amount > b.amount) && problems.push(`More was taken out between ${pair.one.company} and ${pair.other.company} than one of them shows.`), total.get(pair.one.account).amount -= amount, total.get(pair.other.account).amount -= amount, { between: `${pair.one.company} \\u2013 ${pair.other.company}`, accounts: [pair.one.account, pair.other.account], amount: fromMinor(amount, currency) };\n" +
+    "  }), rows = [...total.values()], of = (kind) => rows.filter((row) => row.kind === kind).reduce((sum, row) => sum + row.amount, 0), profit = of(\"income\") - of(\"expense\");\n" +
+    "  return { accounts: rows.map((row) => ({ ...row, amount: fromMinor(row.amount, currency) })).sort((a, b) => a.code.localeCompare(b.code, \"en\", { numeric: !0 })), assets: fromMinor(of(\"asset\"), currency), liabilities: fromMinor(of(\"liability\"), currency), equity: fromMinor(of(\"equity\"), currency), profit: fromMinor(profit, currency), currencyDifference: fromMinor(turned, currency), outsideOwners: { ofEquity: fromMinor(outside, currency), ofProfit: fromMinor(outsideProfit, currency) }, takenOut: taken, balances: problems.every((one) => !/does not balance/.test(one)) && of(\"asset\") === of(\"liability\") + of(\"equity\") + profit + turned, problems };\n" +
+    "}\n" +
+    "function taxSummary(papers, from, to, currency = \"USD\") {\n" +
+    "  let rows = /* @__PURE__ */ new Map(), check = [], charged = 0, back = 0, blocked = 0, left = 0;\n" +
+    "  for (let paper of papers) {\n" +
+    "    if (paper.date < from || paper.date > to) {\n" +
+    "      left += 1;\n" +
+    "      continue;\n" +
+    "    }\n" +
+    "    if (!(paper.rate >= 0)) throw new Error(`\\u201c${paper.id}\\u201d has no tax rate. Write 0 where there is none.`);\n" +
+    "    let sign = paper.credit ? -1 : 1, net = toMinor(Math.abs(paper.net), currency) * sign, expected = Math.round(Number((Math.abs(net) * paper.rate / 100).toPrecision(15))) * sign, tax = paper.tax === void 0 || paper.reverse ? expected : toMinor(Math.abs(paper.tax), currency) * sign;\n" +
+    "    Math.abs(tax - expected) > 2 && check.push({ id: paper.id, tax: fromMinor(tax, currency), expected: fromMinor(expected, currency) });\n" +
+    "    let key = JSON.stringify([paper.kind, paper.rate, !!paper.reverse]), row = rows.get(key) ?? { kind: paper.kind, rate: paper.rate, reverse: !!paper.reverse, net: 0, tax: 0, papers: 0 }, counts = paper.reverse && paper.kind === \"sale\" ? 0 : tax;\n" +
+    "    row.net += net, row.tax += counts, row.papers += 1, rows.set(key, row), paper.kind === \"sale\" ? charged += counts : (paper.reverse && (charged += tax), paper.blocked ? blocked += tax : back += tax);\n" +
+    "  }\n" +
+    "  let money = (minor) => fromMinor(minor, currency);\n" +
+    "  return { rates: [...rows.values()].sort((a, b) => a.kind.localeCompare(b.kind) * -1 || b.rate - a.rate).map((row) => ({ ...row, net: money(row.net), tax: money(row.tax) })), charged: money(charged), takenBack: money(back), notTakenBack: money(blocked), toPay: money(charged - back), check, outsidePeriod: left };\n" +
+    "}\n" +
+    "function accountStatement(moves, from, to, currency = \"USD\") {\n" +
+    "  let sorted = moves.map((move, index) => ({ move, index })).sort((a, b) => a.move.date.localeCompare(b.move.date) || a.index - b.index).map(({ move }) => move), signed = (move) => toMinor(Math.abs(move.amount), currency) * (move.kind === \"invoice\" ? 1 : -1), opening = sorted.filter((move) => move.date < from).reduce((sum, move) => sum + signed(move), 0), balance = opening, paid = sorted.filter((move) => move.date <= to && move.kind !== \"invoice\").reduce((sum, move) => sum - signed(move), 0), lines = sorted.filter((move) => move.date >= from && move.date <= to).map((move) => (balance += signed(move), { date: move.date, kind: move.kind, ref: move.ref, amount: fromMinor(signed(move), currency), balance: fromMinor(balance, currency) })), late = sorted.filter((move) => move.kind === \"invoice\" && move.date <= to).map((move) => {\n" +
+    "    let all = signed(move), covered = Math.min(paid, all);\n" +
+    "    return paid -= covered, { ref: move.ref, due: move.due ?? move.date, left: all - covered };\n" +
+    "  }).filter((one) => one.left > 0 && one.due < to).map((one) => ({ ref: one.ref, daysLate: daysBetween(one.due, to), left: fromMinor(one.left, currency) }));\n" +
+    "  return { from, to, opening: fromMinor(opening, currency), lines, closing: fromMinor(balance, currency), late, note: \"Payments are counted against the oldest invoices first.\" };\n" +
+    "}\n" +
+    "function commission(sales, plan, currency = \"USD\") {\n" +
+    "  let steps = [...plan.steps].sort((a, b) => a.from - b.from), by = /* @__PURE__ */ new Map();\n" +
+    "  if (!steps.length) throw new Error('Give at least one step, such as {\"from\":0,\"percent\":5}.');\n" +
+    "  for (let sale of sales) {\n" +
+    "    let value = plan.by === \"profit\" ? sale.profit : sale.amount;\n" +
+    "    if (value === void 0) throw new Error(`A sale by ${sale.person} has no profit.`);\n" +
+    "    let row = by.get(sale.person) ?? { base: 0, waiting: 0, sales: 0 }, minor = toMinor(value, currency);\n" +
+    "    row.sales += 1, plan.onlyPaid && !sale.paid ? row.waiting += minor : row.base += minor, by.set(sale.person, row);\n" +
+    "  }\n" +
+    "  let people = [...by].map(([person, row]) => {\n" +
+    "    let reached = steps.filter((step) => row.base >= toMinor(step.from, currency)).at(-1), next = steps.find((step) => toMinor(step.from, currency) > row.base), parts2 = plan.whole ? reached ? [{ on: row.base, percent: reached.percent }] : [] : steps.map((step, index) => ({ on: Math.max(0, Math.min(row.base, steps[index + 1] ? toMinor(steps[index + 1].from, currency) : 1 / 0) - toMinor(step.from, currency)), percent: step.percent })).filter((part2) => part2.on > 0), earned = parts2.reduce((sum, part2) => sum + Math.round(Number((part2.on * part2.percent / 100).toPrecision(15))), 0), paid = plan.most === void 0 ? earned : Math.min(earned, toMinor(plan.most, currency));\n" +
+    "    return { person, sales: row.sales, base: fromMinor(row.base, currency), commission: fromMinor(paid, currency), parts: parts2.map((part2) => ({ on: fromMinor(part2.on, currency), percent: part2.percent })), ...paid < earned ? { cutAt: plan.most } : {}, ...row.waiting ? { waitingForPayment: fromMinor(row.waiting, currency) } : {}, ...next ? { toNextStep: fromMinor(toMinor(next.from, currency) - row.base, currency) } : {} };\n" +
+    "  }).sort((a, b) => b.commission - a.commission);\n" +
+    "  return { people, total: fromMinor(people.reduce((sum, one) => sum + toMinor(one.commission, currency), 0), currency) };\n" +
+    "}\n" +
+    "var SMALL = \"zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen\".split(\" \"), TENS = \"- - twenty thirty forty fifty sixty seventy eighty ninety\".split(\" \"), words = (value, indian) => {\n" +
+    "  if (value < 20) return SMALL[value];\n" +
+    "  if (value < 100) return TENS[Math.floor(value / 10)] + (value % 10 ? `-${SMALL[value % 10]}` : \"\");\n" +
+    "  if (value < 1e3) return `${SMALL[Math.floor(value / 100)]} hundred${value % 100 ? ` ${words(value % 100, indian)}` : \"\"}`;\n" +
+    "  let [size, name] = (indian ? [[1e7, \"crore\"], [1e5, \"lakh\"], [1e3, \"thousand\"]] : [[1e15, \"quadrillion\"], [1e12, \"trillion\"], [1e9, \"billion\"], [1e6, \"million\"], [1e3, \"thousand\"]]).find(([one]) => value >= one), rest = value % size;\n" +
+    "  return `${words(Math.floor(value / size), indian)} ${name}${rest ? ` ${words(rest, indian)}` : \"\"}`;\n" +
+    "};\n" +
+    "function amountInWords(amount, currency = \"USD\", style = /^(?:INR|PKR|BDT|NPR|LKR)$/.test(currency) ? \"indian\" : \"western\") {\n" +
+    "  let minor = toMinor(Math.abs(amount), currency), size = 10 ** currencyDigits(currency), whole = Math.floor(minor / size), part2 = minor % size, name = new Intl.NumberFormat(\"en\", { style: \"currency\", currency, currencyDisplay: \"name\" }).formatToParts(whole).find((one) => one.type === \"currency\").value;\n" +
+    "  return `${amount < 0 && minor ? \"minus \" : \"\"}${words(whole, style === \"indian\")} ${name}${part2 ? ` and ${String(part2).padStart(String(size).length - 1, \"0\")}/${size}` : \"\"} only`.replace(/^./, (letter) => letter.toUpperCase());\n" +
+    "}\n" +
+    "var crc = (text2) => {\n" +
+    "  let sum = 65535;\n" +
+    "  for (let one of text2) {\n" +
+    "    sum ^= one.charCodeAt(0) << 8;\n" +
+    "    for (let bit = 0; bit < 8; bit += 1) sum = (sum & 32768 ? sum << 1 ^ 4129 : sum << 1) & 65535;\n" +
+    "  }\n" +
+    "  return sum.toString(16).toUpperCase().padStart(4, \"0\");\n" +
+    "}, latin = (text2, most) => text2.normalize(\"NFKD\").replace(/\\p{M}/gu, \"\").replace(/\\u0111/g, \"d\").replace(/\\u0110/g, \"D\").replace(/\\u00df/g, \"ss\").replace(/[^\\x20-\\x7e]/g, \"\").trim().slice(0, most);\n" +
+    "function paymentCode(to) {\n" +
+    "  if (to.amount !== void 0 && !(to.amount > 0)) throw new Error(\"The amount must be more than nothing.\");\n" +
+    "  let currency = { sepa: \"EUR\", upi: \"INR\", pix: \"BRL\", promptpay: \"THB\", paynow: \"SGD\" }[to.kind], amount = to.amount === void 0 ? \"\" : fromMinor(toMinor(to.amount, currency), currency).toFixed(2);\n" +
+    "  if (!currency) throw new Error(`There is no payment code of the kind \\u201c${String(to.kind ?? \"\")}\\u201d; use sepa, upi, pix, promptpay or paynow.`);\n" +
+    "  if (!to.name?.trim()) throw new Error(\"Say who is paid (name).\");\n" +
+    "  if (to.kind === \"sepa\") {\n" +
+    "    let read = checkKind(to.iban, \"iban\");\n" +
+    "    if (!read.ok) throw new Error(`The IBAN is wrong: ${read.why}.`);\n" +
+    "    if (to.amount !== void 0 && to.amount > 99999999999e-2) throw new Error(\"A SEPA code holds at most 999,999,999.99.\");\n" +
+    "    if (to.ref && to.text) throw new Error(\"A SEPA code carries either a reference or a text, not both.\");\n" +
+    "    if (to.ref && !/^RF\\d{2}[A-Z\\d]{1,21}$/.test(to.ref.replace(/\\s/g, \"\"))) throw new Error(\"A creditor reference begins with RF. Put anything else in text.\");\n" +
+    "    let line = (text2, most) => [...text2.replace(/\\s+/g, \" \").trim()].slice(0, most).join(\"\");\n" +
+    "    return { currency, reads: \"European bank apps\", text: [\"BCD\", \"002\", \"1\", \"SCT\", (to.bic ?? \"\").replace(/\\s/g, \"\"), line(to.name, 70), to.iban.replace(/\\s/g, \"\").toUpperCase(), amount ? `EUR${amount}` : \"\", \"\", (to.ref ?? \"\").replace(/\\s/g, \"\"), line(to.text ?? \"\", 140)].join(`\n" +
+    "`).replace(/\\n+$/, \"\") };\n" +
+    "  }\n" +
+    "  if (to.kind === \"upi\") {\n" +
+    "    if (!/^[\\w.-]{2,256}@[a-zA-Z][\\w.]{1,63}$/.test(to.id)) throw new Error(\"A UPI id looks like name@bank.\");\n" +
+    "    return { currency, reads: \"Indian UPI apps\", text: `upi://pay?${[[\"pa\", to.id], [\"pn\", to.name.trim()], [\"am\", amount], [\"cu\", \"INR\"], [\"tn\", to.text?.slice(0, 80)]].filter(([, value]) => value).map(([name, value]) => `${name}=${name === \"pa\" ? value : encodeURIComponent(value)}`).join(\"&\")}` };\n" +
+    "  }\n" +
+    "  let tag = (id, value) => {\n" +
+    "    if (!value) return \"\";\n" +
+    "    if (value.length > 99) throw new Error(\"A part of the code is too long.\");\n" +
+    "    return `${String(id).padStart(2, \"0\")}${String(value.length).padStart(2, \"0\")}${value}`;\n" +
+    "  }, account = \"\", city = \"\", extra = \"\";\n" +
+    "  if (to.kind === \"pix\") {\n" +
+    "    if (!to.key?.trim()) throw new Error(\"Give the Pix key.\");\n" +
+    "    if (account = tag(26, tag(0, \"br.gov.bcb.pix\") + tag(1, to.key.trim()) + tag(2, latin(to.text ?? \"\", Math.max(0, 73 - to.key.trim().length)))), city = latin(to.city ?? \"\", 15), !city) throw new Error(\"A Pix code needs the city of who is paid.\");\n" +
+    "    extra = tag(62, tag(5, (to.ref ?? \"\").replace(/[^A-Za-z\\d]/g, \"\").slice(0, 25) || \"***\"));\n" +
+    "  } else if (to.kind === \"promptpay\") {\n" +
+    "    let digits2 = to.id.replace(/\\D/g, \"\"), phone = digits2.length === 10 && digits2.startsWith(\"0\") ? `0066${digits2.slice(1)}` : digits2.length === 11 && digits2.startsWith(\"66\") ? `00${digits2}` : \"\";\n" +
+    "    if (!phone && digits2.length !== 13 && digits2.length !== 15) throw new Error(\"A PromptPay id is a Thai mobile number, a 13-digit tax or identity number, or a 15-digit wallet.\");\n" +
+    "    account = tag(29, tag(0, \"A000000677010111\") + (phone ? tag(1, phone) : digits2.length === 13 ? tag(2, digits2) : tag(3, digits2))), city = \"BANGKOK\";\n" +
+    "  } else {\n" +
+    "    let id = to.id.replace(/\\s/g, \"\").toUpperCase(), mobile = /^(?:\\+?65)?([3689]\\d{7})$/.exec(id);\n" +
+    "    if (!mobile && !/^(?:\\d{8,9}|\\d{4}\\d{5}|T\\d{2}[A-Z]{2}\\d{4})[A-Z][A-Z\\d]{0,3}$/.test(id)) throw new Error(\"A PayNow id is a Singapore mobile number or a UEN.\");\n" +
+    "    account = tag(26, tag(0, \"SG.PAYNOW\") + tag(1, mobile ? \"0\" : \"2\") + tag(2, mobile ? `+65${mobile[1]}` : id) + tag(3, amount ? \"0\" : \"1\") + tag(4, to.until?.replace(/-/g, \"\"))), city = \"Singapore\", extra = tag(62, tag(1, latin(to.text ?? \"\", 25)));\n" +
+    "  }\n" +
+    "  let body = `${tag(0, \"01\")}${to.kind === \"pix\" ? \"\" : tag(1, amount ? \"12\" : \"11\")}${account}${tag(52, \"0000\")}${tag(53, { pix: \"986\", promptpay: \"764\", paynow: \"702\" }[to.kind])}${tag(54, amount)}${tag(58, { pix: \"BR\", promptpay: \"TH\", paynow: \"SG\" }[to.kind])}${tag(59, latin(to.name, 25) || \"NA\")}${tag(60, city)}${extra}6304`;\n" +
+    "  return { currency, reads: { pix: \"Brazilian bank apps\", promptpay: \"Thai bank apps\", paynow: \"Singapore bank apps\" }[to.kind], text: body + crc(body) };\n" +
     "}\n" },
-  'xroga-stock': { global: 'xrogaStock', names: ["StockProblem","abcClasses","checkDigit","controlChart","convertUnits","createStock","explodeParts","inspect","landedCost","packParcels","pickList","planParts","putAway","readBarcode","reorder","useBy"], body:
+  'xroga-stock': { global: 'xrogaStock', names: ["StockProblem","abcClasses","checkDigit","compareOffers","controlChart","convertUnits","createStock","explodeParts","inspect","landedCost","machineUse","packParcels","pickList","planParts","predictNext","putAway","readBarcode","reliability","reorder","supplierScores","upkeepDue","useBy"], body:
+    "var two = (value) => String(value).padStart(2, \"0\");\n" +
     "function dayNumber(day) {\n" +
+    "  if (day == null) throw new Error(\"A date is missing. Write it as 2027-03-28.\");\n" +
     "  let found = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|T)/.exec(String(day)), at = found ? Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])) : NaN;\n" +
     "  if (!found || new Date(at).toISOString().slice(0, 10) !== `${found[1]}-${found[2]}-${found[3]}`) throw new Error(`\\u201c${String(day)}\\u201d is not a date. Write it as 2027-03-28.`);\n" +
     "  return at / 864e5;\n" +
@@ -593,6 +887,10 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  let [year, month] = dayText(dayNumber(day)).split(\"-\").map(Number);\n" +
     "  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);\n" +
     "};\n" +
+    "function addMonths(day, months, keep = Number(day.slice(8, 10))) {\n" +
+    "  let [year, month] = dayText(dayNumber(day)).split(\"-\").map(Number), first = new Date(Date.UTC(year, month - 1 + months, 1)), last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();\n" +
+    "  return `${String(first.getUTCFullYear()).padStart(4, \"0\")}-${two(first.getUTCMonth() + 1)}-${two(Math.min(keep, last))}`;\n" +
+    "}\n" +
     "var NAMES = [\"sun\", \"mon\", \"tue\", \"wed\", \"thu\", \"fri\", \"sat\"];\n" +
     "function weekdayNumber(name) {\n" +
     "  let number = typeof name == \"number\" ? name : NAMES.indexOf(String(name).trim().slice(0, 3).toLowerCase());\n" +
@@ -642,6 +940,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  return Math.round(near3) * (value < 0 ? -1 : 1) || 0;\n" +
     "};\n" +
     "function toMinor(amount, currency) {\n" +
+    "  if (amount == null) throw new Error(\"An amount is missing.\");\n" +
     "  let text = typeof amount == \"number\" ? amount : String(amount).trim().replace(/[\\s,_]/g, \"\"), value = Number(text);\n" +
     "  if (text === \"\" || !Number.isFinite(value)) throw new Error(`\\u201c${amount}\\u201d is not an amount.`);\n" +
     "  let minor = roundWhole(value * 10 ** currencyDigits(currency));\n" +
@@ -907,44 +1206,208 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  }\n" +
     "  return { stops: [...stops.values()].sort((a, b) => a.walk - b.walk || a.place.localeCompare(b.place, void 0, { numeric: !0 })), missing };\n" +
     "}\n" +
-    "function packParcels(goods, boxes) {\n" +
-    "  let volume = (size) => size ? size[0] * size[1] * size[2] : 0, sorted = (size) => [...size].sort((a, b) => b - a), pieces = goods.flatMap((good) => Array.from({ length: Math.min(good.quantity ?? 1, 5e3) }, () => good)).sort((a, b) => volume(b.size) - volume(a.size) || b.weight - a.weight), fits = (good, box) => good.weight + (box.own ?? 0) <= box.weight && (!good.size || !box.size || sorted(good.size).every((side, index) => side <= sorted(box.size)[index])), open = [], cannot = [], room = (one, box, good) => fits(good, box) && one.weight + good.weight + (box.own ?? 0) <= box.weight + 1e-9 && (!box.size || one.volume + volume(good.size) <= volume(box.size) * 0.85 + 1e-9 || !one.items.length), bySize = [...boxes].sort((a, b) => volume(b.size) - volume(a.size) || b.weight - a.weight);\n" +
-    "  for (let good of pieces) {\n" +
-    "    let into = open.find((one) => room(one, one.box, good));\n" +
-    "    if (into) {\n" +
-    "      into.weight += good.weight, into.volume += volume(good.size), into.items.push(good.id);\n" +
-    "      continue;\n" +
-    "    }\n" +
-    "    let box = bySize.find((one) => fits(good, one));\n" +
-    "    box ? open.push({ box, weight: good.weight, volume: volume(good.size), items: [good.id] }) : cannot.push(good.id);\n" +
+    "var TURNS = [[0, 1, 2], [1, 0, 2], [0, 2, 1], [2, 0, 1], [1, 2, 0], [2, 1, 0]];\n" +
+    "function room(box, placed, corners, piece) {\n" +
+    "  for (let at of corners) for (let turn of TURNS) {\n" +
+    "    let size = turn.map((axis) => piece[axis]);\n" +
+    "    if (!size.some((side, axis) => at[axis] + side > box[axis] + 1e-9) && placed.every((other) => size.some((side, axis) => at[axis] + side <= other.at[axis] + 1e-9 || other.at[axis] + other.size[axis] <= at[axis] + 1e-9)))\n" +
+    "      return { at: [...at], size };\n" +
     "  }\n" +
-    "  let small = [...boxes].sort((a, b) => (a.price ?? volume(a.size)) - (b.price ?? volume(b.size)));\n" +
-    "  return { parcels: open.map((one) => {\n" +
-    "    let box = small.find((each) => (!each.size || one.volume <= volume(each.size) * 0.85 || one.items.length === 1) && one.weight + (each.own ?? 0) <= each.weight && one.items.every((id) => fits(goods.find((good) => good.id === id), each))) ?? one.box, count = /* @__PURE__ */ new Map();\n" +
-    "    for (let id of one.items) count.set(id, (count.get(id) ?? 0) + 1);\n" +
-    "    return { box: box.id, weight: near2(one.weight + (box.own ?? 0), 3), items: Object.fromEntries(count) };\n" +
-    "  }), cannot: [...new Set(cannot)], note: \"Boxes are filled to 85 percent of their volume; how the pieces lie inside is not worked out.\" };\n" +
+    "}\n" +
+    "function packParcels(goods, boxes) {\n" +
+    "  let volume = (size) => size ? size[0] * size[1] * size[2] : 0, pieces = goods.flatMap((good) => Array.from({ length: Math.min(good.quantity ?? 1, 5e3) }, () => good)).sort((a, b) => volume(b.size) - volume(a.size) || b.weight - a.weight);\n" +
+    "  if (pieces.length > 1500) throw new Error(\"At most 1,500 pieces can be packed at once. Pack a case of each first.\");\n" +
+    "  let empty = (box) => ({ box, weight: 0, pieces: [], placed: [], corners: [[0, 0, 0]] }), add = (load, good) => {\n" +
+    "    if (load.weight + good.weight + (load.box.own ?? 0) > load.box.weight + 1e-9) return !1;\n" +
+    "    if (good.size && load.box.size) {\n" +
+    "      let found = room(load.box.size, load.placed, load.corners, good.size);\n" +
+    "      if (!found) return !1;\n" +
+    "      load.placed.push({ id: good.id, ...found }), load.corners = [...load.corners.filter((at) => at !== void 0 && at.some((value, axis) => value !== found.at[axis])), ...[0, 1, 2].map((axis) => found.at.map((value, index) => index === axis ? value + found.size[index] : value))].sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);\n" +
+    "    }\n" +
+    "    return load.weight += good.weight, load.pieces.push(good), !0;\n" +
+    "  }, bySize = [...boxes].sort((a, b) => volume(b.size) - volume(a.size) || b.weight - a.weight), open = [], cannot = [];\n" +
+    "  for (let good of pieces) {\n" +
+    "    if (open.some((load) => add(load, good))) continue;\n" +
+    "    let fresh = bySize.map(empty).find((load) => add(load, good));\n" +
+    "    fresh ? open.push(fresh) : cannot.push(good.id);\n" +
+    "  }\n" +
+    "  let cheap = [...boxes].sort((a, b) => (a.price ?? volume(a.size)) - (b.price ?? volume(b.size)));\n" +
+    "  return { parcels: open.map((load) => {\n" +
+    "    let chosen = load;\n" +
+    "    for (let box of cheap) {\n" +
+    "      if (box === load.box) break;\n" +
+    "      let trial = empty(box);\n" +
+    "      if (load.pieces.every((good) => add(trial, good))) {\n" +
+    "        chosen = trial;\n" +
+    "        break;\n" +
+    "      }\n" +
+    "    }\n" +
+    "    let count = {};\n" +
+    "    for (let good of chosen.pieces) count[good.id] = (count[good.id] ?? 0) + 1;\n" +
+    "    return { box: chosen.box.id, weight: near2(chosen.weight + (chosen.box.own ?? 0), 3), items: count, ...chosen.placed.length && chosen.placed.length <= 60 ? { places: chosen.placed } : {} };\n" +
+    "  }), cannot: [...new Set(cannot)], note: \"places gives each piece its corner (at) and the way it is turned (size). A good arrangement, not proven the fewest boxes; padding is not counted.\" };\n" +
     "}\n" +
     "function inspect(readings, sample) {\n" +
     "  let out = readings.map((one) => {\n" +
     "    if (!one.values?.length) return { name: one.name, ok: one.ok ?? null, ...one.ok === void 0 ? { why: \"nothing was measured\" } : {} };\n" +
-    "    let count = one.values.length, mean = one.values.reduce((a, b) => a + b, 0) / count, spread = count > 1 ? Math.sqrt(one.values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (count - 1)) : 0, outside = one.values.filter((value) => one.least !== void 0 && value < one.least || one.most !== void 0 && value > one.most).length, reach = [...one.most === void 0 ? [] : [(one.most - mean) / (3 * spread)], ...one.least === void 0 ? [] : [(mean - one.least) / (3 * spread)]];\n" +
-    "    return one.least === void 0 && one.most === void 0 ? { name: one.name, ok: null, mean: near2(mean), why: \"there are no limits\" } : { name: one.name, ok: !outside, outside, mean: near2(mean), spread: near2(spread), ...spread && count >= 5 ? { cpk: near2(Math.min(...reach), 2) } : {} };\n" +
+    "    let count = one.values.length, mean2 = one.values.reduce((a, b) => a + b, 0) / count, spread = count > 1 ? Math.sqrt(one.values.reduce((sum, value) => sum + (value - mean2) ** 2, 0) / (count - 1)) : 0, outside = one.values.filter((value) => one.least !== void 0 && value < one.least || one.most !== void 0 && value > one.most).length, reach = [...one.most === void 0 ? [] : [(one.most - mean2) / (3 * spread)], ...one.least === void 0 ? [] : [(mean2 - one.least) / (3 * spread)]];\n" +
+    "    return one.least === void 0 && one.most === void 0 ? { name: one.name, ok: null, mean: near2(mean2), why: \"there are no limits\" } : { name: one.name, ok: !outside, outside, mean: near2(mean2), spread: near2(spread), ...spread && count >= 5 ? { cpk: near2(Math.min(...reach), 2) } : {} };\n" +
     "  }), faults = sample ? sample.faults <= sample.allowed : !0, unknown = out.filter((one) => one.ok === null).map((one) => one.name), bad = out.filter((one) => one.ok === !1).map((one) => one.name);\n" +
     "  return { decision: bad.length || !faults ? \"refuse\" : unknown.length ? \"not decided\" : \"accept\", readings: out, ...sample ? { faultPercent: near2(sample.faults / sample.size * 100, 2) } : {}, bad, unknown };\n" +
     "}\n" +
     "function controlChart(values) {\n" +
     "  if (values.length < 8) throw new Error(\"A control chart needs at least 8 readings.\");\n" +
-    "  let mean = values.reduce((a, b) => a + b, 0) / values.length, range = values.slice(1).reduce((sum, value, index) => sum + Math.abs(value - values[index]), 0) / (values.length - 1), sigma = range / 1.128, upper = mean + 3 * sigma, lower = mean - 3 * sigma, signals = [], run = 0;\n" +
+    "  let mean2 = values.reduce((a, b) => a + b, 0) / values.length, range = values.slice(1).reduce((sum, value, index) => sum + Math.abs(value - values[index]), 0) / (values.length - 1), sigma = range / 1.128, upper = mean2 + 3 * sigma, lower = mean2 - 3 * sigma, signals = [], run = 0;\n" +
     "  return values.forEach((value, index) => {\n" +
     "    (value > upper || value < lower) && signals.push({ at: index + 1, why: \"outside the limits\" });\n" +
-    "    let side = Math.sign(value - mean);\n" +
+    "    let side = Math.sign(value - mean2);\n" +
     "    run = side && Math.sign(run) === side ? run + side : side, Math.abs(run) === 8 && signals.push({ at: index + 1, why: \"eight in a row on one side\" });\n" +
-    "  }), { mean: near2(mean), upper: near2(upper), lower: near2(lower), signals, steady: !signals.length };\n" +
+    "  }), { mean: near2(mean2), upper: near2(upper), lower: near2(lower), signals, steady: !signals.length };\n" +
+    "}\n" +
+    "\n" +
+    "function compareOffers(need, offers, terms = {}, options = {}) {\n" +
+    "  let currency = options.currency ?? \"USD\", suppliers = [...new Set(offers.map((offer) => offer.supplier))], late = [];\n" +
+    "  if (!need.length) throw new Error(\"Say what is needed.\");\n" +
+    "  if (suppliers.length > 12) throw new Error(\"At most 12 suppliers can be compared at once. Leave out those that are clearly too dear.\");\n" +
+    "  let cost = (offer, wanted) => {\n" +
+    "    let quantity = Math.max(wanted, offer.least ?? 0);\n" +
+    "    offer.pack && (quantity = Math.ceil(quantity / offer.pack - 1e-9) * offer.pack);\n" +
+    "    let step = [...offer.steps ?? []].sort((a, b) => b.from - a.from).find((one) => quantity >= one.from);\n" +
+    "    return { quantity, minor: toMinor(quantity * (step?.price ?? offer.price) * (offer.rate ?? 1), currency) };\n" +
+    "  }, options_ = need.map(({ item, quantity }) => {\n" +
+    "    if (!(quantity > 0)) throw new Error(`How many of \\u201c${item}\\u201d are needed?`);\n" +
+    "    return new Map(suppliers.flatMap((supplier) => {\n" +
+    "      let found = offers.filter((offer) => offer.supplier === supplier && offer.item === item).flatMap((offer) => {\n" +
+    "        let days = offer.days ?? terms[supplier]?.days;\n" +
+    "        return options.today && options.needBy && days !== void 0 && addDays(options.today, days) > options.needBy ? (late.push({ supplier, item, arrives: addDays(options.today, days) }), []) : [cost(offer, quantity)];\n" +
+    "      }).sort((a, b) => a.minor - b.minor)[0];\n" +
+    "      return found ? [[supplier, found]] : [];\n" +
+    "    }));\n" +
+    "  }), missing = need.filter((_, index) => !options_[index].size).map((one) => one.item), buyable = need.map((one, index) => ({ ...one, from: options_[index] })).filter((one) => one.from.size), buy = (chosen) => {\n" +
+    "    let goods = /* @__PURE__ */ new Map(), lines = [], without = [];\n" +
+    "    for (let one of buyable) {\n" +
+    "      let best2 = chosen.filter((supplier) => one.from.has(supplier)).sort((a, b) => one.from.get(a).minor - one.from.get(b).minor)[0];\n" +
+    "      if (!best2) {\n" +
+    "        without.push(one.item);\n" +
+    "        continue;\n" +
+    "      }\n" +
+    "      let found = one.from.get(best2);\n" +
+    "      goods.set(best2, (goods.get(best2) ?? 0) + found.minor), lines.push({ item: one.item, supplier: best2, quantity: found.quantity, cost: fromMinor(found.minor, currency), ...found.quantity > one.quantity ? { extra: Number((found.quantity - one.quantity).toFixed(6)) } : {} });\n" +
+    "    }\n" +
+    "    let total = 0, delivery = 0, small = [];\n" +
+    "    for (let [supplier, minor] of goods) {\n" +
+    "      let term = terms[supplier];\n" +
+    "      total += minor, term?.delivery && !(term.freeFrom !== void 0 && minor >= toMinor(term.freeFrom, currency)) && (delivery += toMinor(term.delivery, currency)), term?.leastOrder !== void 0 && minor < toMinor(term.leastOrder, currency) && small.push(supplier);\n" +
+    "    }\n" +
+    "    return { suppliers: [...goods.keys()], minor: total + delivery, total: fromMinor(total + delivery, currency), goods: fromMinor(total, currency), delivery: fromMinor(delivery, currency), lines, without, small };\n" +
+    "  }, alone = suppliers.map((supplier) => buy([supplier])).filter((one) => one.lines.length).sort((a, b) => a.without.length - b.without.length || a.small.length - b.small.length || a.minor - b.minor), best;\n" +
+    "  if (buyable.length) for (let mix = 1; mix < 1 << suppliers.length; mix += 1) {\n" +
+    "    let one = buy(suppliers.filter((_, index) => mix & 1 << index));\n" +
+    "    !one.without.length && !one.small.length && (!best || one.minor < best.minor || one.minor === best.minor && one.suppliers.length < best.suppliers.length) && (best = one);\n" +
+    "  }\n" +
+    "  let show = ({ minor: _, small, without, ...one }) => ({ ...one, ...without.length ? { without } : {}, ...small.length ? { belowSmallestOrder: small } : {} }), whole = alone.find((one) => !one.without.length && !one.small.length), nearlyFree = (best?.suppliers ?? []).flatMap((supplier) => {\n" +
+    "    let term = terms[supplier];\n" +
+    "    if (!term?.delivery || term.freeFrom === void 0) return [];\n" +
+    "    let short = toMinor(term.freeFrom, currency) - toMinor(best.lines.filter((line) => line.supplier === supplier).reduce((sum, line) => sum + line.cost, 0), currency), fee = toMinor(term.delivery, currency);\n" +
+    "    return short > 0 && short < fee ? [{ supplier, buyMore: fromMinor(short, currency), saves: fromMinor(fee - short, currency) }] : [];\n" +
+    "  });\n" +
+    "  return { ...nearlyFree.length ? { nearlyFree } : {}, best: best ? show(best) : null, alone: alone.map(show), ...best && whole ? { savedByMixing: fromMinor(whole.minor - best.minor, currency) } : {}, notOffered: missing, tooLate: late, note: \"Each item is bought where it is cheapest among the suppliers of a mix; buying more only to reach free delivery or a smallest order is not tried.\" };\n" +
+    "}\n" +
+    "function supplierScores(deliveries, today, weights = { onTime: 40, complete: 20, quality: 30, price: 10 }) {\n" +
+    "  let sum = Object.values(weights).reduce((a, b) => a + (b ?? 0), 0);\n" +
+    "  if (Math.abs(sum - 100) > 0.01) throw new Error(`The weights add up to ${sum}, not 100.`);\n" +
+    "  return [...new Set(deliveries.map((one) => one.supplier))].map((supplier) => {\n" +
+    "    let mine = deliveries.filter((one) => one.supplier === supplier), share = (list, value) => list.length ? list.reduce((total, one) => total + value(one), 0) / list.length : void 0, timed = mine.filter((one) => one.due && (one.came || one.due < today)), parts = { onTime: share(timed, (one) => one.came && one.came <= one.due ? 1 : 0), complete: share(mine.filter((one) => one.ordered && one.received !== void 0), (one) => Math.min(one.received / one.ordered, 1)), quality: share(mine.filter((one) => one.received && one.faulty !== void 0), (one) => Math.max(1 - one.faulty / one.received, 0)), price: share(mine.filter((one) => one.agreed && one.charged !== void 0), (one) => Math.min(one.agreed / Math.max(one.charged, 1e-9), 1)) }, known = Object.entries(weights).filter(([name, weight2]) => weight2 && parts[name] !== void 0), weight = known.reduce((total, [, one]) => total + one, 0), score = weight ? known.reduce((total, [name, one]) => total + parts[name] * one, 0) / weight * 100 : null, lateDays = timed.map((one) => Math.max(daysBetween(one.due, one.came ?? today), 0)).filter(Boolean);\n" +
+    "    return { supplier, deliveries: mine.length, score: score === null ? null : Number(score.toFixed(1)), ...Object.fromEntries(Object.entries(parts).map(([name, value]) => [name, value === void 0 ? null : Number((value * 100).toFixed(1))])), late: lateDays.length, averageDaysLate: lateDays.length ? Number((lateDays.reduce((a, b) => a + b, 0) / lateDays.length).toFixed(1)) : 0, ...mine.length < 5 ? { few: !0 } : {} };\n" +
+    "  }).sort((a, b) => (b.score ?? -1) - (a.score ?? -1));\n" +
+    "}\n" +
+    "var mean = (values) => values.reduce((a, b) => a + b, 0) / (values.length || 1);\n" +
+    "function smooth(values, ahead, season) {\n" +
+    "  let best, cycles = season > 1 ? Math.floor(values.length / season) : 0, base = season > 1 ? Array.from({ length: season }, (_, index) => mean(Array.from({ length: cycles }, (_2, cycle) => values[cycle * season + index] - mean(values.slice(cycle * season, (cycle + 1) * season))))) : [0];\n" +
+    "  for (let a of [0.1, 0.2, 0.3, 0.5, 0.8]) for (let b of [0, 0.1, 0.3]) for (let c of season > 1 ? [0.1, 0.3] : [0]) {\n" +
+    "    let period = season > 1 ? season : 1, turn = [...base], level = values[0] - turn[0], trend = 0, error = 0;\n" +
+    "    if (values.forEach((value, index) => {\n" +
+    "      let at = index % period, guess = level + 0.9 * trend + turn[at];\n" +
+    "      index && (error += (value - guess) ** 2);\n" +
+    "      let before = level;\n" +
+    "      level = a * (value - turn[at]) + (1 - a) * (level + 0.9 * trend), trend = b * (level - before) + (1 - b) * 0.9 * trend, turn[at] = c * (value - level) + (1 - c) * turn[at];\n" +
+    "    }), !best || error < best.error - 1e-9) {\n" +
+    "      let step = 0, sum = level;\n" +
+    "      best = { error, ahead: Array.from({ length: ahead }, (_, index) => (step = 0.9 ** (index + 1), sum += step * trend, sum + turn[(values.length + index) % period])) };\n" +
+    "    }\n" +
+    "  }\n" +
+    "  return best.ahead;\n" +
+    "}\n" +
+    "function predictNext(values, ahead = 3, options = {}) {\n" +
+    "  if (values.some((value) => typeof value != \"number\" || !Number.isFinite(value))) throw new Error(\"Every value must be a number. Write 0 where there was nothing.\");\n" +
+    "  if (values.length < 6) throw new Error(\"At least 6 values are needed; from fewer nothing can be told.\");\n" +
+    "  if (!(ahead >= 1 && ahead <= 366)) throw new Error(\"Ask for 1 to 366 steps ahead.\");\n" +
+    "  let season = options.season && options.season > 1 && values.length >= options.season * 2 ? options.season : 1, ways = [\n" +
+    "    { name: \"the last value again\", run: (seen, count) => Array(count).fill(seen.at(-1)) },\n" +
+    "    { name: \"the average of the last few\", run: (seen, count) => Array(count).fill(mean(seen.slice(-Math.max(3, season)))) },\n" +
+    "    { name: \"smoothing with a trend\", run: (seen, count) => smooth(seen, count, 1) },\n" +
+    "    ...season > 1 ? [{ name: \"the same as one season before\", run: (seen, count) => Array.from({ length: count }, (_, index) => seen[seen.length - season + index % season]) }, { name: \"smoothing with a trend and a season\", run: (seen, count) => smooth(seen, count, seen.length >= season * 2 ? season : 1) }] : []\n" +
+    "  ], tests = Math.min(12, Math.max(3, values.length - Math.max(season * 2, 4))), clean = (value) => {\n" +
+    "    let low = options.allowNegative || values.some((one) => one < 0) ? value : Math.max(value, 0);\n" +
+    "    return options.whole ? Math.round(low) : Number(low.toPrecision(6));\n" +
+    "  }, tried = ways.map((way) => {\n" +
+    "    let misses = [];\n" +
+    "    for (let back = tests; back >= 1; back -= 1) {\n" +
+    "      let seen = values.slice(0, -back);\n" +
+    "      seen.length >= 3 && misses.push(values[values.length - back] - way.run(seen, 1)[0]);\n" +
+    "    }\n" +
+    "    return { way, misses, error: mean(misses.map(Math.abs)) };\n" +
+    "  }).sort((a, b) => a.error - b.error), best = tried[0], spread = Math.sqrt(mean(best.misses.map((one) => one ** 2))), size = mean(values.slice(-tests).map(Math.abs)), next = best.way.run(values, ahead).map((value, index) => ({ step: index + 1, value: clean(value), from: clean(value - 1.64 * spread * Math.sqrt(index + 1)), to: clean(value + 1.64 * spread * Math.sqrt(index + 1)) }));\n" +
+    "  return { way: best.way.name, next, total: Number(next.reduce((sum, one) => sum + one.value, 0).toPrecision(8)), averageMiss: Number(best.error.toPrecision(4)), ...size ? { missPercent: Number((best.error / size * 100).toFixed(1)) } : {}, testedOn: best.misses.length, others: tried.slice(1).map((one) => ({ way: one.way.name, averageMiss: Number(one.error.toPrecision(4)) })), ...options.season && season === 1 ? { note: `Fewer than two whole seasons of ${options.season}, so no season was looked for.` } : {} };\n" +
+    "}\n" +
+    "\n" +
+    "function upkeepDue(assets, today, soonDays = 14) {\n" +
+    "  let rows = assets.flatMap((asset) => {\n" +
+    "    let readings = [...asset.readings ?? []].sort((a, b) => a.day.localeCompare(b.day)), last = readings.at(-1), problems = readings.some((one, index) => index > 0 && one.use < readings[index - 1].use) ? [\"the counter went down, so its use cannot be trusted\"] : [], start = readings.find((one) => last && daysBetween(one.day, last.day) <= 90 && one !== last) ?? readings.at(-2), perDay = last && start && last.day > start.day && last.use >= start.use ? (last.use - start.use) / daysBetween(start.day, last.day) : void 0, now = last && perDay !== void 0 ? last.use + perDay * Math.max(daysBetween(last.day, today), 0) : last?.use, state = (day) => day < today ? \"overdue\" : daysBetween(today, day) <= soonDays ? \"soon\" : \"later\";\n" +
+    "    return [...(asset.jobs ?? []).map((job) => {\n" +
+    "      let from = job.last?.day ?? asset.since, days = [], notes = [...problems];\n" +
+    "      if (!job.everyDays && !job.everyMonths && !job.everyUse) throw new Error(`\\u201c${job.name ?? job.id}\\u201d does not say how often.`);\n" +
+    "      (job.everyDays || job.everyMonths) && !from ? notes.push(\"nobody wrote when it was last done\") : (job.everyDays && days.push({ day: addDays(from, job.everyDays), by: \"date\" }), job.everyMonths && days.push({ day: addMonths(from, job.everyMonths), by: \"date\" }));\n" +
+    "      let left;\n" +
+    "      if (job.everyUse) {\n" +
+    "        let mark = (job.last?.use ?? (job.last ? NaN : 0)) + job.everyUse;\n" +
+    "        now === void 0 || Number.isNaN(mark) ? notes.push(\"there is no counter reading for it\") : (left = Math.round(mark - now), left <= 0 ? days.push({ day: addDays(today, -1), by: \"use\" }) : perDay && days.push({ day: addDays(today, Math.min(Math.floor(left / perDay), 36500)), by: \"use\" }));\n" +
+    "      }\n" +
+    "      let first = days.sort((a, b) => a.day.localeCompare(b.day))[0];\n" +
+    "      return { asset: asset.name ?? asset.id, job: job.name ?? job.id, state: first ? state(first.day) : \"unknown\", ...first ? first.by === \"use\" && left <= 0 ? { by: \"use\" } : { day: first.day, by: first.by } : {}, ...left !== void 0 ? { useLeft: left } : {}, ...notes.length ? { notes } : {} };\n" +
+    "    }), ...Object.entries(asset.until ?? {}).map(([what, day]) => ({ asset: asset.name ?? asset.id, job: `${what} runs out`, state: state(day), day, by: \"date\" }))];\n" +
+    "  }), order = { overdue: 0, soon: 1, unknown: 2, later: 3 }, at = (row) => row.day ?? \"\";\n" +
+    "  return { rows: rows.sort((a, b) => order[a.state] - order[b.state] || at(a).localeCompare(at(b))), overdue: rows.filter((row) => row.state === \"overdue\").length, soon: rows.filter((row) => row.state === \"soon\").length };\n" +
+    "}\n" +
+    "function reliability(failures, from, to, runsPerDay = 24) {\n" +
+    "  let time = (at) => {\n" +
+    "    let found = Date.parse(at.length === 10 ? `${at}T00:00:00Z` : /(?:Z|[+-]\\d\\d:?\\d\\d)$/.test(at) ? at : `${at}Z`);\n" +
+    "    if (Number.isNaN(found)) throw new Error(`\\u201c${at}\\u201d is not a moment.`);\n" +
+    "    return found;\n" +
+    "  }, start = time(from), end = time(to), hour = 36e5;\n" +
+    "  if (!(end > start)) throw new Error(\"The end must come after the start.\");\n" +
+    "  if (!(runsPerDay > 0 && runsPerDay <= 24)) throw new Error(\"It runs more than 0 and at most 24 hours a day.\");\n" +
+    "  let share = runsPerDay / 24, inside = failures.map((one) => ({ ...one, a: Math.max(time(one.from), start), b: Math.min(one.to ? time(one.to) : end, end) })).filter((one) => one.b >= one.a && time(one.from) < end).sort((a, b) => a.a - b.a), down = 0, until = start;\n" +
+    "  for (let one of inside)\n" +
+    "    down += Math.max(0, one.b - Math.max(one.a, until)), until = Math.max(until, one.b);\n" +
+    "  let total = (end - start) / hour * share, still = down / hour * share, begun = inside.filter((one) => time(one.from) >= start), mended = inside.filter((one) => one.to && time(one.to) <= end), causes = /* @__PURE__ */ new Map();\n" +
+    "  for (let one of inside) {\n" +
+    "    let key = one.why ?? \"not said\", row = causes.get(key) ?? { times: 0, hours: 0 };\n" +
+    "    row.times += 1, row.hours += (one.b - one.a) / hour * share, causes.set(key, row);\n" +
+    "  }\n" +
+    "  let between = begun.length ? (total - still) / begun.length : null, latest = begun.at(-1), round = (value) => Number(value.toFixed(1));\n" +
+    "  return { hours: round(total), stoppedHours: round(still), available: Number(((total - still) / total * 100).toFixed(2)), failures: begun.length, hoursBetweenFailures: between === null ? null : round(between), hoursToMend: mended.length ? round(mended.reduce((sum, one) => sum + (time(one.to) - time(one.from)) / hour * share, 0) / mended.length) : null, ...between !== null && begun.length >= 3 ? { nextFailureAround: new Date((latest.to ? time(latest.to) : end) + between / share * hour).toISOString().slice(0, 10) } : {}, stillBroken: inside.filter((one) => !one.to).length, causes: [...causes].map(([why, row]) => ({ why, times: row.times, hours: round(row.hours) })).sort((a, b) => b.hours - a.hours) };\n" +
+    "}\n" +
+    "function machineUse(run) {\n" +
+    "  let stopped = (run.stops ?? []).reduce((sum, one) => sum + one.minutes, 0), ran = run.plannedMinutes - stopped;\n" +
+    "  if (!(run.plannedMinutes > 0 && run.secondsPerPiece > 0) || ran < 0 || run.good > run.made || run.good < 0) throw new Error(\"Check the figures: stops cannot be longer than the planned time, nor good pieces more than those made.\");\n" +
+    "  let could = ran * 60 / run.secondsPerPiece, availability = ran / run.plannedMinutes, speed = could ? run.made / could : 0, quality = run.made ? run.good / run.made : 0, percent = (value) => Number((value * 100).toFixed(1));\n" +
+    "  return { oee: percent(availability * speed * quality), availability: percent(availability), speed: percent(speed), quality: percent(quality), lostMinutes: { stops: stopped, slow: Number(Math.max(ran - run.made * run.secondsPerPiece / 60, 0).toFixed(1)), faulty: Number(((run.made - run.good) * run.secondsPerPiece / 60).toFixed(1)) }, stops: [...run.stops ?? []].sort((a, b) => b.minutes - a.minutes), ...speed > 1 ? { note: \"It ran faster than the given time for a piece, so that time is probably wrong.\" } : {} };\n" +
     "}\n" },
-  'xroga-booking': { global: 'xrogaBooking', names: ["calendarFile","createBookings","freeTimes","pickPerson","readCalendar","repeatTimes"], body:
+  'xroga-booking': { global: 'xrogaBooking', names: ["awayOn","calendarFile","createBookings","freeTimes","makeAgenda","pickPerson","readCalendar","repeatTimes","seatGuests","splitBill"], body:
     "var two = (value) => String(value).padStart(2, \"0\");\n" +
     "function dayNumber(day) {\n" +
+    "  if (day == null) throw new Error(\"A date is missing. Write it as 2027-03-28.\");\n" +
     "  let found = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|T)/.exec(String(day)), at = found ? Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])) : NaN;\n" +
     "  if (!found || new Date(at).toISOString().slice(0, 10) !== `${found[1]}-${found[2]}-${found[3]}`) throw new Error(`\\u201c${String(day)}\\u201d is not a date. Write it as 2027-03-28.`);\n" +
     "  return at / 864e5;\n" +
@@ -1018,11 +1481,12 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "function openSpans(person, from, to) {\n" +
     "  let zone = person.zone ?? \"UTC\", week = new Map(Object.entries(person.hours ?? { mon: [[\"09:00\", \"17:00\"]], tue: [[\"09:00\", \"17:00\"]], wed: [[\"09:00\", \"17:00\"]], thu: [[\"09:00\", \"17:00\"]], fri: [[\"09:00\", \"17:00\"]] }).map(([day, hours]) => [weekdayNumber(day), hours])), out = [];\n" +
     "  for (let at = dayNumber(from) - 1; at <= dayNumber(to) + 1; at += 1) {\n" +
-    "    let day = dayText(at);\n" +
-    "    for (let [start, end] of person.dates?.[day] ?? week.get(weekday(day)) ?? []) {\n" +
-    "      let a = clockMinutes(start), b = clockMinutes(end);\n" +
-    "      out.push([zonedMoment(day, a, zone), b > a ? zonedMoment(day, b, zone) : zonedMoment(addDays(day, 1), b, zone)]);\n" +
-    "    }\n" +
+    "    let day = dayText(at), there = person.travel?.find((one) => day >= one.from && day <= one.to)?.zone ?? zone;\n" +
+    "    if (!person.away?.some((one) => day >= one.from && day <= one.to))\n" +
+    "      for (let [start, end] of person.dates?.[day] ?? week.get(weekday(day)) ?? []) {\n" +
+    "        let a = clockMinutes(start), b = clockMinutes(end);\n" +
+    "        out.push([zonedMoment(day, a, there), b > a ? zonedMoment(day, b, there) : zonedMoment(addDays(day, 1), b, there)]);\n" +
+    "      }\n" +
     "  }\n" +
     "  out.sort((a, b) => a[0] - b[0]);\n" +
     "  let joined = [];\n" +
@@ -1049,16 +1513,26 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  }\n" +
     "  return spans;\n" +
     "}\n" +
+    "function awayOn(people, id, day) {\n" +
+    "  let off = (who, at) => people.find((one) => one.id === who)?.away?.find((one) => at >= one.from && at <= one.to), first = off(id, day);\n" +
+    "  if (!first) return { away: !1 };\n" +
+    "  let back = addDays(first.to, 1);\n" +
+    "  for (let next = off(id, back); next; next = off(id, back)) back = addDays(next.to, 1);\n" +
+    "  let seen = /* @__PURE__ */ new Set([id]), standIn = first.standIn;\n" +
+    "  for (; standIn && !seen.has(standIn) && off(standIn, day); )\n" +
+    "    seen.add(standIn), standIn = off(standIn, day).standIn;\n" +
+    "  return { away: !0, back, ...standIn && !seen.has(standIn) ? { standIn } : {} };\n" +
+    "}\n" +
     "var both = (one, two2) => one.flatMap(([a, b]) => two2.map(([c, d]) => [Math.max(a, c), Math.min(b, d)]).filter(([x, y]) => y >= x));\n" +
     "function freeTimes(people, ask, need = \"all\") {\n" +
     "  let list = Array.isArray(people) ? people : [people];\n" +
     "  if (!list.length) return [];\n" +
     "  if (!(ask.minutes > 0)) throw new Error(\"A meeting needs a length above zero.\");\n" +
     "  if (dayNumber(ask.to) - dayNumber(ask.from) > 370 || ask.to < ask.from) throw new Error(\"Ask for at most one year at a time, from the earlier day to the later.\");\n" +
-    "  let every = Math.max(1, Math.trunc(ask.every ?? ask.minutes)), grid = [60, 30, 20, 15, 10, 5].find((size) => every % size === 0) ?? 1, clock2 = list[0].zone ?? \"UTC\", show = ask.showIn ?? clock2, earliest = Math.max(ask.now === void 0 ? -1 / 0 : moment(ask.now, clock2) + (ask.notice ?? 0) * MINUTE, zonedMoment(ask.from, 0, show)), latest = zonedMoment(addDays(ask.to, 1), 0, show), spans = list.map((person) => startSpans(person, ask)), found = /* @__PURE__ */ new Map();\n" +
+    "  let every = Math.max(1, Math.trunc(ask.every ?? ask.minutes)), grid = [60, 30, 20, 15, 10, 5].find((size) => every % size === 0) ?? 1, clock3 = list[0].zone ?? \"UTC\", show = ask.showIn ?? clock3, earliest = Math.max(ask.now === void 0 ? -1 / 0 : moment(ask.now, clock3) + (ask.notice ?? 0) * MINUTE, zonedMoment(ask.from, 0, show)), latest = zonedMoment(addDays(ask.to, 1), 0, show), spans = list.map((person) => startSpans(person, ask)), found = /* @__PURE__ */ new Map();\n" +
     "  return (need === \"all\" ? [spans.reduce(both)] : spans).forEach((group, index) => {\n" +
     "    for (let [a, b] of group) {\n" +
-    "      let at = Math.ceil(Math.max(a, earliest) / MINUTE) * MINUTE, off = inZone(at, clock2).minutes % grid;\n" +
+    "      let at = Math.ceil(Math.max(a, earliest) / MINUTE) * MINUTE, off = inZone(at, clock3).minutes % grid;\n" +
     "      for (off && (at += (grid - off) * MINUTE); at <= b && at < latest; at += every * MINUTE) {\n" +
     "        let free = found.get(at) ?? [];\n" +
     "        found.set(at, need === \"all\" ? list.map((person, place) => person.id ?? String(place + 1)) : [.../* @__PURE__ */ new Set([...free, list[index].id ?? String(index + 1)])]);\n" +
@@ -1188,9 +1662,144 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    unread.push(one.title || one.id || \"an event\");\n" +
     "  }\n" +
     "  return { events: events.sort((a, b) => a.start.localeCompare(b.start)), unread };\n" +
+    "}\n" +
+    "\n" +
+    "var digits = /* @__PURE__ */ new Map();\n" +
+    "function currencyDigits(currency = \"USD\") {\n" +
+    "  let code = currency.toUpperCase(), found = digits.get(code);\n" +
+    "  if (found === void 0) {\n" +
+    "    try {\n" +
+    "      found = new Intl.NumberFormat(\"en\", { style: \"currency\", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;\n" +
+    "    } catch {\n" +
+    "      throw new Error(`\\u201c${currency}\\u201d is not a currency code. Use one such as USD, EUR or PKR.`);\n" +
+    "    }\n" +
+    "    digits.set(code, found);\n" +
+    "  }\n" +
+    "  return found;\n" +
+    "}\n" +
+    "var roundWhole = (value) => {\n" +
+    "  let near = Number(Math.abs(value).toPrecision(15));\n" +
+    "  return Math.round(near) * (value < 0 ? -1 : 1) || 0;\n" +
+    "};\n" +
+    "function toMinor(amount, currency) {\n" +
+    "  if (amount == null) throw new Error(\"An amount is missing.\");\n" +
+    "  let text = typeof amount == \"number\" ? amount : String(amount).trim().replace(/[\\s,_]/g, \"\"), value = Number(text);\n" +
+    "  if (text === \"\" || !Number.isFinite(value)) throw new Error(`\\u201c${amount}\\u201d is not an amount.`);\n" +
+    "  let minor = roundWhole(value * 10 ** currencyDigits(currency));\n" +
+    "  if (!Number.isSafeInteger(minor)) throw new Error(`${amount} is too large to count exactly.`);\n" +
+    "  return minor;\n" +
+    "}\n" +
+    "var fromMinor = (minor, currency) => Number((minor / 10 ** currencyDigits(currency)).toFixed(currencyDigits(currency)));\n" +
+    "function shareOut(total, weights) {\n" +
+    "  if (!weights.length) return [];\n" +
+    "  if (weights.some((weight) => !(weight >= 0))) throw new Error(\"A share cannot be negative.\");\n" +
+    "  let sum = weights.reduce((a, b) => a + b, 0), sign = total < 0 ? -1 : 1, whole = Math.abs(total), exact = weights.map((weight) => sum ? whole * (weight / sum) : whole / weights.length), parts = exact.map((part) => Math.floor(Number(part.toPrecision(15)))), left = whole - parts.reduce((a, b) => a + b, 0), order = exact.map((part, index) => [part - parts[index], index]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);\n" +
+    "  for (let at = 0; left > 0; at = (at + 1) % order.length, left -= 1) parts[order[at][1]] += 1;\n" +
+    "  return parts.map((part) => part * sign || 0);\n" +
+    "}\n" +
+    "\n" +
+    "var clock2 = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, \"0\")}:${String(minutes % 60).padStart(2, \"0\")}`;\n" +
+    "function makeAgenda(talks, rooms, days, options = {}) {\n" +
+    "  let pause = options.pause ?? 10, every = options.every ?? 15, byId = new Map(talks.map((talk) => [talk.id, talk])), placed = /* @__PURE__ */ new Map(), left = [];\n" +
+    "  if (byId.size !== talks.length) throw new Error(\"Two talks have the same id.\");\n" +
+    "  if (!rooms.length || !days.length) throw new Error(\"Give at least one room and one day.\");\n" +
+    "  let sorted = [...days].sort((a, b) => dayNumber(a.day) - dayNumber(b.day)), depth = /* @__PURE__ */ new Map(), chain = (id, path = []) => {\n" +
+    "    if (path.includes(id)) throw new Error(`${[...path, id].join(\" \\u2192 \")}: these talks wait for each other.`);\n" +
+    "    let known = depth.get(id);\n" +
+    "    if (known !== void 0) return known;\n" +
+    "    let talk = byId.get(id);\n" +
+    "    if (!talk) throw new Error(`\\u201c${path.at(-1)}\\u201d comes after \\u201c${id}\\u201d, which is not in the list.`);\n" +
+    "    let found = Math.max(0, ...(talk.after ?? []).map((one) => chain(one, [...path, id]) + 1));\n" +
+    "    return depth.set(id, found), found;\n" +
+    "  };\n" +
+    "  talks.forEach((talk) => chain(talk.id));\n" +
+    "  let clash = (talk, day, from, room) => {\n" +
+    "    let to = from + talk.minutes, hours = sorted.find((one) => one.day === day);\n" +
+    "    if (!hours || from < clockMinutes(hours.start) || to > clockMinutes(hours.end)) return \"it lies outside the hours\";\n" +
+    "    if (hours.breaks?.some(([a, b]) => from < clockMinutes(b) && to > clockMinutes(a))) return \"it runs into a break\";\n" +
+    "    let place = rooms.find((one) => one.id === room);\n" +
+    "    if (talk.guests !== void 0 && place.seats !== void 0 && talk.guests > place.seats) return `${room} has too few seats`;\n" +
+    "    let lacks = (talk.needs ?? []).filter((one) => !place.has?.includes(one));\n" +
+    "    if (lacks.length) return `${room} has no ${lacks.join(\", \")}`;\n" +
+    "    for (let who of talk.speakers ?? []) if (options.away?.[who]?.some((one) => one.day === day && from < clockMinutes(one.to ?? \"24:00\") && to > clockMinutes(one.from ?? \"00:00\"))) return `${who} is away`;\n" +
+    "    for (let [id, other] of placed) if (id !== talk.id && other.day === day) {\n" +
+    "      let near = from < other.to + pause && to + pause > other.from;\n" +
+    "      if (near && other.room === room) return `${room} is taken`;\n" +
+    "      let who = talk.speakers?.find((one) => byId.get(id).speakers?.includes(one));\n" +
+    "      if (near && who) return `${who} speaks at the same time or just before`;\n" +
+    "    }\n" +
+    "    for (let id of talk.after ?? []) {\n" +
+    "      let before = placed.get(id);\n" +
+    "      if (!before) return `\\u201c${id}\\u201d has no place yet`;\n" +
+    "      if (before.day > day || before.day === day && before.to > from) return `it must come after \\u201c${id}\\u201d`;\n" +
+    "    }\n" +
+    "  }, settled = talks.filter((talk) => talk.at), clashes = [];\n" +
+    "  for (let talk of settled) {\n" +
+    "    let at = talk.at, from = clockMinutes(at.start);\n" +
+    "    if (!rooms.some((room) => room.id === at.room)) throw new Error(`\\u201c${talk.id}\\u201d is in room \\u201c${at.room}\\u201d, which is not in the list.`);\n" +
+    "    placed.set(talk.id, { day: at.day, from, to: from + talk.minutes, room: at.room });\n" +
+    "  }\n" +
+    "  for (let talk of settled) {\n" +
+    "    let why = clash(talk, talk.at.day, clockMinutes(talk.at.start), talk.at.room);\n" +
+    "    why && clashes.push({ id: talk.id, why });\n" +
+    "  }\n" +
+    "  let fits = (talk) => rooms.filter((room) => (talk.guests === void 0 || room.seats === void 0 || room.seats >= talk.guests) && (talk.needs ?? []).every((one) => room.has?.includes(one))), load = (talk) => Math.max(0, ...(talk.speakers ?? []).map((who) => talks.filter((one) => one.speakers?.includes(who)).length));\n" +
+    "  for (let talk of talks.filter((one) => !one.at).sort((a, b) => chain(a.id) - chain(b.id) || fits(a).length - fits(b).length || load(b) - load(a) || b.minutes - a.minutes)) {\n" +
+    "    let places = fits(talk), best, reasons = /* @__PURE__ */ new Map();\n" +
+    "    if (!places.length) {\n" +
+    "      left.push({ id: talk.id, why: \"no room is large enough and has what it needs\" });\n" +
+    "      continue;\n" +
+    "    }\n" +
+    "    sorted.forEach((hours, order) => {\n" +
+    "      if (!(talk.days && !talk.days.includes(hours.day)))\n" +
+    "        for (let from = Math.ceil(clockMinutes(hours.start) / every) * every; from + talk.minutes <= clockMinutes(hours.end); from += every) for (let room of places) {\n" +
+    "          let why = clash(talk, hours.day, from, room.id);\n" +
+    "          if (why) {\n" +
+    "            reasons.set(why, (reasons.get(why) ?? 0) + 1);\n" +
+    "            continue;\n" +
+    "          }\n" +
+    "          let same = talk.topic ? [...placed].filter(([id, one]) => one.day === hours.day && one.from < from + talk.minutes && one.to > from && byId.get(id).topic === talk.topic).length : 0, cost = order * 1440 + from + same * 240 + Math.max(0, (room.seats ?? 0) - (talk.guests ?? 0)) / 10;\n" +
+    "          (!best || cost < best.cost) && (best = { cost, day: hours.day, from, room: room.id });\n" +
+    "        }\n" +
+    "    }), best ? placed.set(talk.id, { day: best.day, from: best.from, to: best.from + talk.minutes, room: best.room }) : left.push({ id: talk.id, why: [...reasons].sort((a, b) => b[1] - a[1])[0]?.[0] ?? \"it is longer than any day\" });\n" +
+    "  }\n" +
+    "  return { agenda: [...placed].map(([id, one]) => ({ id, title: byId.get(id).title ?? id, day: one.day, start: clock2(one.from), end: clock2(one.to), room: one.room, ...byId.get(id).speakers ? { speakers: byId.get(id).speakers } : {} })).sort((a, b) => a.day.localeCompare(b.day) || a.start.localeCompare(b.start) || a.room.localeCompare(b.room)), notPlaced: left, clashes };\n" +
+    "}\n" +
+    "function seatGuests(parties, tables, stay = 75) {\n" +
+    "  let free = tables.map((table) => ({ ...table, at: Math.max(table.freeIn ?? 0, 0) })), most = Math.max(0, ...tables.map((table) => table.seats));\n" +
+    "  return [...parties].sort((a, b) => (b.waited ?? 0) - (a.waited ?? 0)).map((party) => {\n" +
+    "    let fit = free.filter((table) => table.seats >= party.size && (party.needs ?? []).every((one) => table.has?.includes(one))).sort((a, b) => a.at - b.at || a.seats - b.seats)[0];\n" +
+    "    if (!fit) return { id: party.id, size: party.size, table: null, why: party.size > most ? `no table has ${party.size} seats; join tables` : \"no table has what they need\" };\n" +
+    "    let minutes = fit.at;\n" +
+    "    return fit.at += stay, { id: party.id, size: party.size, table: fit.id, now: minutes === 0, inMinutes: minutes };\n" +
+    "  });\n" +
+    "}\n" +
+    "function splitBill(items, people, options = {}) {\n" +
+    "  let currency = options.currency ?? \"USD\", own = people.map(() => 0);\n" +
+    "  if (!people.length || new Set(people).size !== people.length) throw new Error(\"Name each person once.\");\n" +
+    "  for (let item of items) {\n" +
+    "    let weights = people.map((who) => item.shares ? item.shares[who] ?? 0 : !item.by?.length || item.by.includes(who) ? 1 : 0), strange2 = [...item.by ?? [], ...Object.keys(item.shares ?? {})].find((who) => !people.includes(who));\n" +
+    "    if (strange2) throw new Error(`\\u201c${strange2}\\u201d is not among the people.`);\n" +
+    "    if (!weights.some(Boolean)) throw new Error(`Nobody had \\u201c${item.what}\\u201d.`);\n" +
+    "    shareOut(toMinor(item.amount, currency), weights).forEach((part2, index) => {\n" +
+    "      own[index] += part2;\n" +
+    "    });\n" +
+    "  }\n" +
+    "  let goods = own.reduce((a, b) => a + b, 0), part = (percent) => Math.round(Number((goods * (percent ?? 0) / 100).toPrecision(15))), extra = part(options.tipPercent) + part(options.taxPercent) + toMinor(options.tip ?? 0, currency) - toMinor(options.discount ?? 0, currency), more = shareOut(extra, goods > 0 ? own.map((one) => Math.max(one, 0)) : people.map(() => 1)), owes = own.map((one, index) => one + more[index]), total = goods + extra, row = people.map((who, index) => ({ who, had: fromMinor(own[index], currency), owes: fromMinor(owes[index], currency), ...options.paid ? { paid: options.paid[who] ?? 0 } : {} }));\n" +
+    "  if (!options.paid) return { people: row, total: fromMinor(total, currency) };\n" +
+    "  let strange = Object.keys(options.paid).find((who) => !people.includes(who));\n" +
+    "  if (strange) throw new Error(`\\u201c${strange}\\u201d is not among the people.`);\n" +
+    "  let balance = people.map((who, index) => ({ who, left: toMinor(options.paid[who] ?? 0, currency) - owes[index] })), open = balance.reduce((sum, one) => sum + one.left, 0), give = [];\n" +
+    "  for (; ; ) {\n" +
+    "    let least = balance.reduce((a, b) => b.left < a.left ? b : a), most = balance.reduce((a, b) => b.left > a.left ? b : a), amount = Math.min(-least.left, most.left);\n" +
+    "    if (amount <= 0) break;\n" +
+    "    least.left += amount, most.left -= amount, give.push({ from: least.who, to: most.who, amount: fromMinor(amount, currency) });\n" +
+    "  }\n" +
+    "  return { people: row, total: fromMinor(total, currency), give, ...open ? { [open < 0 ? \"stillToPay\" : \"paidTooMuch\"]: fromMinor(Math.abs(open), currency) } : {} };\n" +
     "}\n" },
   'xroga-plan': { global: 'xrogaPlan', names: ["burndown","comparePlans","earnedValue","forecastFinish","mayMove","planMachines","rankBetween","ranks","schedule","timelineSvg","workload"], body:
     "function dayNumber(day) {\n" +
+    "  if (day == null) throw new Error(\"A date is missing. Write it as 2027-03-28.\");\n" +
     "  let found = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|T)/.exec(String(day)), at = found ? Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])) : NaN;\n" +
     "  if (!found || new Date(at).toISOString().slice(0, 10) !== `${found[1]}-${found[2]}-${found[3]}`) throw new Error(`\\u201c${String(day)}\\u201d is not a date. Write it as 2027-03-28.`);\n" +
     "  return at / 864e5;\n" +
@@ -1415,6 +2024,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  return Math.round(near) * (value < 0 ? -1 : 1) || 0;\n" +
     "};\n" +
     "function toMinor(amount, currency) {\n" +
+    "  if (amount == null) throw new Error(\"An amount is missing.\");\n" +
     "  let text = typeof amount == \"number\" ? amount : String(amount).trim().replace(/[\\s,_]/g, \"\"), value = Number(text);\n" +
     "  if (text === \"\" || !Number.isFinite(value)) throw new Error(`\\u201c${amount}\\u201d is not an amount.`);\n" +
     "  let minor = roundWhole(value * 10 ** currencyDigits(currency));\n" +
@@ -1506,6 +2116,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "}\n" },
   'xroga-crm': { global: 'xrogaCrm', names: ["answerTimes","buyerGroups","cohorts","convertLead","createAccess","dueBy","findDuplicates","firedRules","forecast","learnChances","matches","mergeRecords","openMinutes","sameEmail","samePhone","scoreLead","shareWork","surveyResult"], body:
     "function dayNumber(day) {\n" +
+    "  if (day == null) throw new Error(\"A date is missing. Write it as 2027-03-28.\");\n" +
     "  let found = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|T)/.exec(String(day)), at = found ? Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])) : NaN;\n" +
     "  if (!found || new Date(at).toISOString().slice(0, 10) !== `${found[1]}-${found[2]}-${found[3]}`) throw new Error(`\\u201c${String(day)}\\u201d is not a date. Write it as 2027-03-28.`);\n" +
     "  return at / 864e5;\n" +
@@ -1750,8 +2361,14 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "      return Array.isArray(value) ? !list.includes(wanted) : !list[0].includes(wanted);\n" +
     "    case \"begins\":\n" +
     "      return list[0].startsWith(wanted);\n" +
+    "    case \"ends\":\n" +
+    "      return list[0].endsWith(wanted);\n" +
     "    case \"above\":\n" +
     "      return compare() > 0;\n" +
+    "    case \"at least\":\n" +
+    "      return compare() >= 0;\n" +
+    "    case \"at most\":\n" +
+    "      return compare() <= 0;\n" +
     "    case \"below\":\n" +
     "      return compare() < 0;\n" +
     "    case \"empty\":\n" +
@@ -1890,6 +2507,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
   'xroga-team': { global: 'xrogaTeam', names: ["billTime","coverage","leaveBalance","leaveDays","payslip","rota","workedHours"], body:
     "var two = (value) => String(value).padStart(2, \"0\");\n" +
     "function dayNumber(day) {\n" +
+    "  if (day == null) throw new Error(\"A date is missing. Write it as 2027-03-28.\");\n" +
     "  let found = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|T)/.exec(String(day)), at = found ? Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])) : NaN;\n" +
     "  if (!found || new Date(at).toISOString().slice(0, 10) !== `${found[1]}-${found[2]}-${found[3]}`) throw new Error(`\\u201c${String(day)}\\u201d is not a date. Write it as 2027-03-28.`);\n" +
     "  return at / 864e5;\n" +
@@ -1987,6 +2605,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  return Math.round(near2) * (value < 0 ? -1 : 1) || 0;\n" +
     "};\n" +
     "function toMinor(amount, currency) {\n" +
+    "  if (amount == null) throw new Error(\"An amount is missing.\");\n" +
     "  let text = typeof amount == \"number\" ? amount : String(amount).trim().replace(/[\\s,_]/g, \"\"), value = Number(text);\n" +
     "  if (text === \"\" || !Number.isFinite(value)) throw new Error(`\\u201c${amount}\\u201d is not an amount.`);\n" +
     "  let minor = roundWhole(value * 10 ** currencyDigits(currency));\n" +
@@ -2150,6 +2769,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
   'xroga-formula': { global: 'xrogaFormula', names: ["FormulaProblem","calculate","calculateFields","fillText","formulaFields","formulaFunctions","matchColumns"], body:
     "var two = (value) => String(value).padStart(2, \"0\");\n" +
     "function dayNumber(day2) {\n" +
+    "  if (day2 == null) throw new Error(\"A date is missing. Write it as 2027-03-28.\");\n" +
     "  let found = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|T)/.exec(String(day2)), at = found ? Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])) : NaN;\n" +
     "  if (!found || new Date(at).toISOString().slice(0, 10) !== `${found[1]}-${found[2]}-${found[3]}`) throw new Error(`\\u201c${String(day2)}\\u201d is not a date. Write it as 2027-03-28.`);\n" +
     "  return at / 864e5;\n" +
@@ -2444,7 +3064,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  for (let one of pairs) !map[one.column] && !used.has(one.field) && (map[one.column] = one.field, used.add(one.field), one.points < 0.75 && unsure.push(one.column));\n" +
     "  return { map, unsure, notUsed: columns.filter((one) => !map[one]), missing: fields.filter((field) => field.must && !used.has(field.id)).map((field) => field.id) };\n" +
     "}\n" },
-  'xroga-orders': { global: 'xrogaOrders', names: ["createCard","createOrder","createTill","deliveryWays","giveChange","pointsFor","preorders","priceCart","priceFor","receiptText","refundFor","sendFrom","variants"], body:
+  'xroga-orders': { global: 'xrogaOrders', names: ["checkBasket","createCard","createOrder","createTill","deliveryWays","giveChange","joinBaskets","pointsFor","preorders","priceCart","priceFor","receiptText","refundFor","sendFrom","splitBySeller","variants"], body:
     "var digits = /* @__PURE__ */ new Map();\n" +
     "function currencyDigits(currency = \"USD\") {\n" +
     "  let code = currency.toUpperCase(), found = digits.get(code);\n" +
@@ -2463,6 +3083,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  return Math.round(near) * (value < 0 ? -1 : 1) || 0;\n" +
     "};\n" +
     "function toMinor(amount, currency) {\n" +
+    "  if (amount == null) throw new Error(\"An amount is missing.\");\n" +
     "  let text = typeof amount == \"number\" ? amount : String(amount).trim().replace(/[\\s,_]/g, \"\"), value = Number(text);\n" +
     "  if (text === \"\" || !Number.isFinite(value)) throw new Error(`\\u201c${amount}\\u201d is not an amount.`);\n" +
     "  let minor = roundWhole(value * 10 ** currencyDigits(currency));\n" +
@@ -2584,8 +3205,48 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  let weight = cart.weight ?? 0, country = cart.country.toUpperCase();\n" +
     "  return rates.filter((rate) => (!rate.countries || rate.countries.includes(country)) && !rate.not?.includes(country) && (rate.mostKg === void 0 || weight <= rate.mostKg)).map((rate) => ({ id: rate.id, name: rate.name ?? rate.id, price: rate.freeFrom !== void 0 && cart.total >= rate.freeFrom ? 0 : fromMinor(toMinor(rate.price + (rate.perKg ?? 0) * weight, currency), currency), ...rate.days ? { days: rate.days } : {} })).sort((a, b) => a.price - b.price);\n" +
     "}\n" +
+    "var sameChoice = (line) => JSON.stringify([line.product, line.choice ?? null]);\n" +
+    "function joinBaskets(saved, guest, how = \"newest\", most = 999) {\n" +
+    "  let out = /* @__PURE__ */ new Map();\n" +
+    "  for (let line of saved) {\n" +
+    "    let key = sameChoice(line), held = out.get(key);\n" +
+    "    out.set(key, held ? { ...held, quantity: held.quantity + line.quantity } : { ...line });\n" +
+    "  }\n" +
+    "  let now = /* @__PURE__ */ new Map();\n" +
+    "  for (let line of guest) {\n" +
+    "    let key = sameChoice(line), held = now.get(key);\n" +
+    "    now.set(key, held ? { ...held, quantity: held.quantity + line.quantity } : { ...line });\n" +
+    "  }\n" +
+    "  for (let [key, line] of now) {\n" +
+    "    let held = out.get(key);\n" +
+    "    out.set(key, held ? { ...held, ...line, quantity: how === \"sum\" ? held.quantity + line.quantity : how === \"larger\" ? Math.max(held.quantity, line.quantity) : line.quantity } : line);\n" +
+    "  }\n" +
+    "  return [...out.values()].map((line) => ({ ...line, quantity: Math.min(line.quantity, most) })).filter((line) => line.quantity > 0);\n" +
+    "}\n" +
+    "function checkBasket(lines, now) {\n" +
+    "  let changes = [], used = /* @__PURE__ */ new Map();\n" +
+    "  return { lines: lines.flatMap((line) => {\n" +
+    "    let at = Object.hasOwn(now, line.product) ? now[line.product] : void 0;\n" +
+    "    if (!at || at.gone)\n" +
+    "      return changes.push({ product: line.product, is: \"gone\" }), [];\n" +
+    "    let room = Math.min(at.left ?? 1 / 0, at.most ?? 1 / 0) - (used.get(line.product) ?? 0), quantity = Math.min(line.quantity, Math.max(room, 0));\n" +
+    "    return used.set(line.product, (used.get(line.product) ?? 0) + quantity), quantity < line.quantity && changes.push(quantity ? { product: line.product, is: \"fewer\", before: line.quantity, now: quantity } : { product: line.product, is: \"sold out\" }), quantity && line.price !== void 0 && line.price !== at.price && changes.push({ product: line.product, is: at.price > line.price ? \"dearer\" : \"cheaper\", before: line.price, now: at.price }), quantity ? [{ ...line, quantity, price: at.price }] : [];\n" +
+    "  }), changes, mustAsk: changes.some((one) => one.is !== \"cheaper\") };\n" +
+    "}\n" +
+    "function splitBySeller(order, fees) {\n" +
+    "  let currency = order.currency ?? \"USD\", sellers = [...new Set(order.lines.map((line) => line.seller))], goods = sellers.map((seller) => order.lines.filter((line) => line.seller === seller).reduce((sum, line) => sum + toMinor(line.total, currency), 0)), all = goods.reduce((a, b) => a + b, 0), discount = toMinor(order.discount ?? 0, currency);\n" +
+    "  if (discount < 0 || discount > all) throw new Error(\"The discount cannot be larger than the goods.\");\n" +
+    "  let stray = Object.keys(order.delivery ?? {}).find((one) => !sellers.includes(one));\n" +
+    "  if (stray) throw new Error(`\\u201c${stray}\\u201d sells nothing in this order.`);\n" +
+    "  let off = shareOut(discount, goods), orders = sellers.map((seller, index) => {\n" +
+    "    let delivery = toMinor(order.delivery?.[seller] ?? 0, currency), sold = goods[index] - off[index], own = fees.sellers?.[seller], base = (order.discountBy === \"market\" ? goods[index] : sold) + (fees.onDelivery ? delivery : 0), earns = (order.discountBy === \"market\" ? goods[index] : sold) + delivery, fee = Math.min(roundWhole(base * (own?.percent ?? fees.percent) / 100) + toMinor(own?.fixed ?? fees.fixed ?? 0, currency), earns);\n" +
+    "    return { seller, lines: order.lines.filter((line) => line.seller === seller).map((line) => line.id), goods: fromMinor(goods[index], currency), discount: fromMinor(off[index], currency), delivery: fromMinor(delivery, currency), buyerPays: fromMinor(sold + delivery, currency), fee: fromMinor(fee, currency), sellerGets: fromMinor(earns - fee, currency), minor: { pays: sold + delivery, gets: earns - fee } };\n" +
+    "  }), paid = orders.reduce((sum, one) => sum + one.minor.pays, 0), gets = orders.reduce((sum, one) => sum + one.minor.gets, 0);\n" +
+    "  return { orders: orders.map(({ minor: _, ...one }) => one), paid: fromMinor(paid, currency), marketKeeps: fromMinor(paid - gets, currency) };\n" +
+    "}\n" +
     "\n" +
     "function dayNumber(day) {\n" +
+    "  if (day == null) throw new Error(\"A date is missing. Write it as 2027-03-28.\");\n" +
     "  let found = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|T)/.exec(String(day)), at = found ? Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])) : NaN;\n" +
     "  if (!found || new Date(at).toISOString().slice(0, 10) !== `${found[1]}-${found[2]}-${found[3]}`) throw new Error(`\\u201c${String(day)}\\u201d is not a date. Write it as 2027-03-28.`);\n" +
     "  return at / 864e5;\n" +
@@ -2752,13 +3413,53 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "`);\n" +
     "}\n" +
     "var currencyPlaces = (currency = \"USD\") => String(fromMinor(1, currency)).split(\".\")[1]?.length ?? 0;\n" },
-  'xroga-learn': { global: 'xrogaLearn', names: ["attendance","classReport","courseProgress","markQuiz","mastery","readNumber","reviewNext","shuffleFor"], body:
+  'xroga-learn': { global: 'xrogaLearn', names: ["attendance","classReport","courseProgress","goalState","markQuiz","mastery","readNumber","readQuiz","reviewNext","rewards","shuffleFor"], body:
     "function dayNumber(day) {\n" +
+    "  if (day == null) throw new Error(\"A date is missing. Write it as 2027-03-28.\");\n" +
     "  let found = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|T)/.exec(String(day)), at = found ? Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])) : NaN;\n" +
     "  if (!found || new Date(at).toISOString().slice(0, 10) !== `${found[1]}-${found[2]}-${found[3]}`) throw new Error(`\\u201c${String(day)}\\u201d is not a date. Write it as 2027-03-28.`);\n" +
     "  return at / 864e5;\n" +
     "}\n" +
-    "var dayText = (number) => new Date(number * 864e5).toISOString().slice(0, 10), addDays = (day, days) => dayText(dayNumber(day) + days);\n" +
+    "var dayText = (number) => new Date(number * 864e5).toISOString().slice(0, 10), addDays = (day, days) => dayText(dayNumber(day) + days), daysBetween = (from, to) => dayNumber(to) - dayNumber(from);\n" +
+    "var clocks = /* @__PURE__ */ new Map();\n" +
+    "function clock(zone) {\n" +
+    "  let found = clocks.get(zone);\n" +
+    "  if (!found) {\n" +
+    "    try {\n" +
+    "      found = new Intl.DateTimeFormat(\"en-US\", { timeZone: zone, hourCycle: \"h23\", year: \"numeric\", month: \"2-digit\", day: \"2-digit\", hour: \"2-digit\", minute: \"2-digit\", second: \"2-digit\" });\n" +
+    "    } catch {\n" +
+    "      throw new Error(`\\u201c${zone}\\u201d is not a time zone. Use a name such as Asia/Karachi or Europe/London.`);\n" +
+    "    }\n" +
+    "    clocks.set(zone, found);\n" +
+    "  }\n" +
+    "  return found;\n" +
+    "}\n" +
+    "function wall(at, zone) {\n" +
+    "  let part = {};\n" +
+    "  for (let { type, value } of clock(zone).formatToParts(at)) type !== \"literal\" && (part[type] = Number(value));\n" +
+    "  return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second) + (at % 1e3 + 1e3) % 1e3;\n" +
+    "}\n" +
+    "function inZone(at, zone) {\n" +
+    "  let text = new Date(wall(at, zone)).toISOString();\n" +
+    "  return { day: text.slice(0, 10), time: text.slice(11, 16), minutes: Number(text.slice(11, 13)) * 60 + Number(text.slice(14, 16)) };\n" +
+    "}\n" +
+    "function zonedMoment(day, minutes, zone) {\n" +
+    "  let wanted = dayNumber(day) * 864e5 + minutes * 6e4, before = wanted - (wall(wanted - 864e5, zone) - (wanted - 864e5)), after = wanted - (wall(wanted + 864e5, zone) - (wanted + 864e5)), right = [before, after].filter((at) => wall(at, zone) === wanted);\n" +
+    "  return right.length ? Math.min(...right) : Math.max(before, after);\n" +
+    "}\n" +
+    "function clockMinutes(time) {\n" +
+    "  let found = /^(\\d{1,2}):(\\d{2})$/.exec(String(time).trim()), minutes = found ? Number(found[1]) * 60 + Number(found[2]) : NaN;\n" +
+    "  if (!found || Number(found[2]) > 59 || minutes > 1440) throw new Error(`\\u201c${time}\\u201d is not a time. Write it as 09:30.`);\n" +
+    "  return minutes;\n" +
+    "}\n" +
+    "function moment(value, zone = \"UTC\") {\n" +
+    "  if (typeof value == \"number\") return value;\n" +
+    "  let plain2 = /^(\\d{4}-\\d{2}-\\d{2})(?:[T ](\\d{2}:\\d{2})(?::(\\d{2})(?:\\.\\d+)?)?)?$/.exec(value.trim());\n" +
+    "  if (plain2) return zonedMoment(plain2[1], plain2[2] ? clockMinutes(plain2[2]) : 0, zone) + Number(plain2[3] ?? 0) * 1e3;\n" +
+    "  let at = Date.parse(value);\n" +
+    "  if (Number.isNaN(at)) throw new Error(`\\u201c${value}\\u201d is not a date and time. Write it as 2027-03-28T09:30.`);\n" +
+    "  return at;\n" +
+    "}\n" +
     "\n" +
     "function mastery(attempts, rule = { right: 4, of: 5 }) {\n" +
     "  if (!(rule.right > 0 && rule.right <= rule.of)) throw new Error(\"The rule needs a number of right answers that is not above the number asked.\");\n" +
@@ -2798,7 +3499,10 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    else if (question.kind === \"number\") share2 = Math.abs(readNumber(answer) - question.right) <= (question.within ?? 0) + 1e-9 ? 1 : 0;\n" +
     "    else if (question.kind === \"text\") share2 = question.right.some((right) => plain(right) === plain(answer)) ? 1 : 0;\n" +
     "    else if (question.kind === \"one\") share2 = question.right.includes(String(Array.isArray(answer) ? answer[0] : answer)) && !(Array.isArray(answer) && answer.length > 1) ? 1 : 0;\n" +
-    "    else {\n" +
+    "    else if (question.kind === \"pairs\") {\n" +
+    "      let all = Object.entries(question.right), given = answer && typeof answer == \"object\" ? answer : {};\n" +
+    "      share2 = all.length ? all.filter(([left, right]) => plain(given[left]) === plain(right)).length / all.length : 0;\n" +
+    "    } else {\n" +
     "      let given = [...new Set((Array.isArray(answer) ? answer : [answer]).map(String))];\n" +
     "      share2 = question.kind === \"order\" ? given.length === question.right.length ? given.filter((one, index) => one === question.right[index]).length / question.right.length : 0 : Math.max(0, (given.filter((one) => question.right.includes(one)).length - given.filter((one) => !question.right.includes(one)).length) / question.right.length);\n" +
     "    }\n" +
@@ -2853,9 +3557,316 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    return { person, percent, here, late: counted.filter((one) => one.is === \"late\").length, away: counted.length - here, excused: mine.length - counted.length, ...run >= inRow ? { missingNow: run } : {}, ask: run >= inRow || percent !== null && counted.length >= 5 && percent < warnBelow };\n" +
     "  });\n" +
     "  return { people, ask: people.filter((one) => one.ask).map((one) => one.person) };\n" +
+    "}\n" +
+    "var CODES = { amp: \"&\", lt: \"<\", gt: \">\", quot: '\"', apos: \"'\", nbsp: \" \" }, shownText = (xml) => xml.replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, \"$1\").replace(/<[^<>]*>/g, \" \").replace(/&(#x?[\\da-f]+|[a-z]+);/gi, (all, code) => code[0] === \"#\" ? String.fromCodePoint(Math.min((/^#x/i.test(code) ? parseInt(code.slice(2), 16) : Number(code.slice(1))) || 32, 1114111)) : CODES[code.toLowerCase()] ?? all).replace(/\\s+/g, \" \").trim();\n" +
+    "function readQuiz(file) {\n" +
+    "  let source = file.replace(/^\\uFEFF/, \"\").replace(/\\r\\n?/g, `\n" +
+    "`).slice(0, 5e6), questions = [], problems = [], letter = (index) => index < 26 ? String.fromCharCode(97 + index) : `c${index + 1}`;\n" +
+    "  if (/<(?:\\w+:)?(?:qti-)?assessment-?item[\\s>]/i.test(source)) {\n" +
+    "    let attribute = (tag, name) => new RegExp(`\\\\s${name}\\\\s*=\\\\s*(?:\"([^\"]*)\"|'([^']*)')`, \"i\").exec(tag)?.slice(1).find((one) => one !== void 0);\n" +
+    "    for (let [index, piece] of source.split(/(?=<(?:\\w+:)?(?:qti-)?assessment-?item[\\s>])/i).filter((one) => /^<(?:\\w+:)?(?:qti-)?assessment-?item[\\s>]/i.test(one)).entries()) {\n" +
+    "      let item = piece.replace(/(<\\/?)(?:\\w+:)?qti-([\\w-]+)/gi, (_, open, name) => open + name.replace(/-(\\w)/g, (_all, one) => one.toUpperCase())), head = /^<[^>]*>/.exec(item)?.[0] ?? \"\", id = attribute(head, \"identifier\") ?? `q${index + 1}`, title = attribute(head, \"title\"), declared = /<(?:\\w+:)?responseDeclaration\\b[^>]*>[\\s\\S]*?<\\/(?:\\w+:)?responseDeclaration>/i.exec(item)?.[0] ?? \"\", many = item.match(/<(?:\\w+:)?responseDeclaration\\b/gi)?.length ?? 0, right = Array.from((/<(?:\\w+:)?correctResponse\\b[\\s\\S]*?<\\/(?:\\w+:)?correctResponse>/i.exec(declared)?.[0] ?? \"\").matchAll(/<(?:\\w+:)?value\\b[^>]*>([\\s\\S]*?)<\\/(?:\\w+:)?value>/gi), (one) => shownText(one[1])), body = /<(?:\\w+:)?itemBody\\b[^>]*>([\\s\\S]*?)<\\/(?:\\w+:)?itemBody>/i.exec(item)?.[1] ?? \"\", kind = /<(?:\\w+:)?(\\w+Interaction)\\b[^>]*>/i.exec(body), say = shownText(body.replace(/<(?:\\w+:)?(?:simpleChoice|inlineChoice)\\b[\\s\\S]*?<\\/(?:\\w+:)?(?:simpleChoice|inlineChoice)>/gi, \" \").replace(/<(?:\\w+:)?textEntryInteraction\\b[^>]*\\/?>/gi, \" ____ \")) || title || id, base = { id, text: say, ...title ? { title } : {} }, choices = Array.from(body.matchAll(/<(?:\\w+:)?(?:simpleChoice|inlineChoice)\\b([^>]*)>([\\s\\S]*?)<\\/(?:\\w+:)?(?:simpleChoice|inlineChoice)>/gi), (one) => ({ id: attribute(` ${one[1]}`, \"identifier\") ?? \"\", text: shownText(one[2]) }));\n" +
+    "      if (many > 1) {\n" +
+    "        problems.push(`\\u201c${id}\\u201d asks several things at once and was left out.`);\n" +
+    "        continue;\n" +
+    "      }\n" +
+    "      if (!kind || !/^(?:choice|inlineChoice|order|textEntry|extendedText)Interaction$/i.test(kind[1])) {\n" +
+    "        problems.push(`\\u201c${id}\\u201d is a kind of question that cannot be read here${kind ? ` (${kind[1]})` : \"\"}.`);\n" +
+    "        continue;\n" +
+    "      }\n" +
+    "      let type = kind[1].toLowerCase();\n" +
+    "      if (type === \"extendedtextinteraction\") {\n" +
+    "        questions.push({ ...base, kind: \"open\" });\n" +
+    "        continue;\n" +
+    "      }\n" +
+    "      if (!right.length) {\n" +
+    "        problems.push(`\\u201c${id}\\u201d does not say what is right; a person marks it.`), questions.push({ ...base, kind: \"open\", ...choices.length ? { choices } : {} });\n" +
+    "        continue;\n" +
+    "      }\n" +
+    "      if (type === \"textentryinteraction\") {\n" +
+    "        let base_ = attribute(declared, \"baseType\") ?? attribute(declared, \"base-type\"), number = /^(?:float|integer)$/i.test(base_ ?? \"\") ? Number(right[0]) : NaN;\n" +
+    "        questions.push(Number.isFinite(number) ? { ...base, kind: \"number\", right: number } : { ...base, kind: \"text\", right });\n" +
+    "        continue;\n" +
+    "      }\n" +
+    "      let lost = right.find((one) => !choices.some((choice) => choice.id === one));\n" +
+    "      if (lost) {\n" +
+    "        problems.push(`\\u201c${id}\\u201d names \\u201c${lost}\\u201d as right, which is not one of its answers.`);\n" +
+    "        continue;\n" +
+    "      }\n" +
+    "      questions.push({ ...base, choices, kind: type === \"orderinteraction\" ? \"order\" : /multiple/i.test(attribute(declared, \"cardinality\") ?? \"\") ? \"many\" : \"one\", right });\n" +
+    "    }\n" +
+    "    return { questions, problems };\n" +
+    "  }\n" +
+    "  if (/^ANSWER:\\s*[A-Z]\\s*$/m.test(source) && !/(?<!\\\\)\\{/.test(source)) {\n" +
+    "    for (let [index, block] of source.split(/^ANSWER:\\s*([A-Z])\\s*$/m).entries()) if (index % 2) {\n" +
+    "      let lines = source.split(/^ANSWER:\\s*[A-Z]\\s*$/m)[(index - 1) / 2].trim().split(`\n" +
+    "`).filter((line) => line.trim()), choices = lines.flatMap((line) => {\n" +
+    "        let found = /^\\s*([A-Z])[.)]\\s*(.+)$/.exec(line);\n" +
+    "        return found ? [{ id: found[1], text: found[2].trim() }] : [];\n" +
+    "      }), text = lines.filter((line) => !/^\\s*[A-Z][.)]\\s/.test(line)).join(\" \").trim();\n" +
+    "      choices.some((one) => one.id === block) && text ? questions.push({ id: `q${(index + 1) / 2}`, text, kind: \"one\", choices, right: [block] }) : problems.push(`Question ${(index + 1) / 2} has no answer ${block}.`);\n" +
+    "    }\n" +
+    "    return { questions, problems };\n" +
+    "  }\n" +
+    "  let hide = (text) => text.replace(/\\\\([\\\\~=#{}:n])/g, (_, one) => String.fromCharCode(57344 + one.charCodeAt(0))), show = (text) => shownText(text.replace(/[\\ue000-\\ue07f]/g, (one) => {\n" +
+    "    let sign = String.fromCharCode(one.charCodeAt(0) - 57344);\n" +
+    "    return sign === \"n\" ? \" \" : sign === \"<\" ? \"&lt;\" : sign;\n" +
+    "  }).replace(/^\\s*\\[(?:html|moodle|plain|markdown)\\]/i, \"\")), count = 0;\n" +
+    "  for (let block of hide(source).split(`\n" +
+    "`).filter((line) => !/^\\s*(?:\\/\\/|\\$CATEGORY:)/.test(line)).join(`\n" +
+    "`).split(/\\n\\s*\\n/)) {\n" +
+    "    if (!block.trim()) continue;\n" +
+    "    count += 1;\n" +
+    "    let named = /^\\s*::([\\s\\S]*?)::/.exec(block), rest = named ? block.slice(named[0].length) : block, open = rest.indexOf(\"{\"), close = rest.indexOf(\"}\", open), title = named ? show(named[1]) : void 0, id = title || `q${count}`;\n" +
+    "    if (open < 0 || close < 0) {\n" +
+    "      named || open >= 0 ? problems.push(`\\u201c${id}\\u201d has no answers in { }.`) : count -= 1;\n" +
+    "      continue;\n" +
+    "    }\n" +
+    "    let after = rest.slice(close + 1).trim(), base = { id: questions.some((one) => one.id === id) ? `${id} (${count})` : id, ...title ? { title } : {}, text: show(`${rest.slice(0, open)}${after ? ` ____ ${after}` : \"\"}`) }, inside = rest.slice(open + 1, close).trim(), feedback = inside.split(\"####\"), body = feedback[0].trim(), note = feedback[1] ? { note: show(feedback[1]) } : {};\n" +
+    "    if (!body) {\n" +
+    "      questions.push({ ...base, ...note, kind: \"open\" });\n" +
+    "      continue;\n" +
+    "    }\n" +
+    "    let truth = /^(T|TRUE|F|FALSE)(?:#|$)/i.exec(body);\n" +
+    "    if (truth) {\n" +
+    "      questions.push({ ...base, ...note, kind: \"one\", choices: [{ id: \"true\", text: \"True\" }, { id: \"false\", text: \"False\" }], right: [/^t/i.test(truth[1]) ? \"true\" : \"false\"] });\n" +
+    "      continue;\n" +
+    "    }\n" +
+    "    if (body.startsWith(\"#\")) {\n" +
+    "      let first = /^#\\s*=?(?:%\\d+%)?\\s*(-?(?:\\d+(?:\\.\\d+)?|\\.\\d+))\\s*(?:(:|\\.\\.)\\s*(-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)))?/.exec(body.replace(/\\ue03a/g, \":\"));\n" +
+    "      if (!first) {\n" +
+    "        problems.push(`The number of \\u201c${id}\\u201d cannot be read.`);\n" +
+    "        continue;\n" +
+    "      }\n" +
+    "      let a = Number(first[1]), b = Number(first[3] ?? 0);\n" +
+    "      questions.push({ ...base, ...note, kind: \"number\", ...first[2] === \"..\" ? { right: (a + b) / 2, within: Math.abs(b - a) / 2 } : { right: a, within: Math.abs(b) } }), (body.match(/=/g)?.length ?? 0) > 1 && problems.push(`Only the first right number of \\u201c${id}\\u201d was kept.`);\n" +
+    "      continue;\n" +
+    "    }\n" +
+    "    let answers = Array.from(body.matchAll(/([=~])\\s*(?:%(-?[\\d.]+)%)?([^=~]*)/g), (one) => {\n" +
+    "      let [text = \"\", hint] = one[3].split(\"#\");\n" +
+    "      return { right: one[1] === \"=\" || Number(one[2] ?? 0) > 0, share: one[2] === void 0 ? void 0 : Number(one[2]), raw: text, text: show(text), hint: hint ? show(hint) : void 0 };\n" +
+    "    }).filter((one) => one.text);\n" +
+    "    if (!answers.length) {\n" +
+    "      problems.push(`The answers of \\u201c${id}\\u201d cannot be read.`);\n" +
+    "      continue;\n" +
+    "    }\n" +
+    "    if (answers.every((one) => one.raw.includes(\"->\"))) {\n" +
+    "      let pairs = answers.map((one) => {\n" +
+    "        let [left = \"\", right2 = \"\"] = one.raw.split(\"->\");\n" +
+    "        return { left: show(left), right: show(right2) };\n" +
+    "      });\n" +
+    "      questions.push({ ...base, ...note, kind: \"pairs\", right: Object.fromEntries(pairs.map((pair) => [pair.left, pair.right])), pairs });\n" +
+    "      continue;\n" +
+    "    }\n" +
+    "    if (!body.replace(/=[^~]*/g, \"\").includes(\"~\") && answers.every((one) => one.right)) {\n" +
+    "      questions.push({ ...base, ...note, kind: \"text\", right: answers.map((one) => one.text) });\n" +
+    "      continue;\n" +
+    "    }\n" +
+    "    let right = answers.flatMap((one, index) => one.right ? [letter(index)] : []);\n" +
+    "    if (!right.length) {\n" +
+    "      problems.push(`\\u201c${id}\\u201d has no right answer.`);\n" +
+    "      continue;\n" +
+    "    }\n" +
+    "    answers.some((one) => one.share !== void 0 && one.share > 0 && one.share < 100 && Math.abs(one.share * right.length - 100) > 1) && problems.push(`The answers of \\u201c${id}\\u201d are not worth the same in the file; here each right one counts alike.`), questions.push({ ...base, ...note, kind: right.length > 1 ? \"many\" : \"one\", choices: answers.map((one, index) => ({ id: letter(index), text: one.text, ...one.hint ? { answer: one.hint } : {} })), right });\n" +
+    "  }\n" +
+    "  return !questions.length && !problems.length && problems.push(\"No question was found. It can read GIFT, Aiken and QTI 2 or 3.\"), { questions, problems };\n" +
+    "}\n" +
+    "\n" +
+    "function rewards(deeds, rules) {\n" +
+    "  let zone = rules.zone ?? \"UTC\", once = /* @__PURE__ */ new Map();\n" +
+    "  for (let deed of deeds) once.has(deed.id) || once.set(deed.id, { ...deed, day: deed.at.length === 10 ? deed.at : inZone(moment(deed.at, zone), zone).day });\n" +
+    "  let all = [...once.values()].filter((deed) => deed.day <= rules.today).sort((a, b) => a.day.localeCompare(b.day)), levels = [...rules.levels ?? []].sort((a, b) => a.from - b.from), gap = (rules.freeDays ?? 0) + 1, ranked = [...[...new Set(all.map((deed) => deed.person))].map((person) => {\n" +
+    "    let mine = all.filter((deed) => deed.person === person), days = [...new Set(mine.map((deed) => deed.day))], points = mine.reduce((sum, deed) => sum + (deed.points ?? 0), 0), run = 0, longest = 0, runs = days.map((day, index) => (run = index && daysBetween(days[index - 1], day) <= gap ? run + 1 : 1, longest = Math.max(longest, run), { day, run })), last = days.at(-1), alive = last !== void 0 && daysBetween(last, rules.today) <= gap, streak = alive ? runs.at(-1).run : 0, badges = (rules.badges ?? []).flatMap((badge) => {\n" +
+    "      if (badge.times === void 0 && badge.points === void 0 && badge.days === void 0) throw new Error(`The badge \\u201c${badge.id}\\u201d does not say how it is earned.`);\n" +
+    "      let fit = mine.filter((deed) => !badge.kind || deed.kind === badge.kind);\n" +
+    "      for (let [index, deed] of fit.entries()) {\n" +
+    "        let seen = fit.slice(0, index + 1).filter((one) => badge.within === void 0 || one.day > addDays(deed.day, -badge.within));\n" +
+    "        if ((badge.times === void 0 || seen.length >= badge.times) && (badge.points === void 0 || seen.reduce((sum, one) => sum + (one.points ?? 0), 0) >= badge.points) && (badge.days === void 0 || runs.some((one) => one.day <= deed.day && one.run >= badge.days))) return [{ id: badge.id, since: deed.day }];\n" +
+    "      }\n" +
+    "      return [];\n" +
+    "    }), level = levels.filter((one) => points >= one.from).at(-1), next = levels.find((one) => one.from > points), period = mine.filter((deed) => (!rules.from || deed.day >= rules.from) && (!rules.to || deed.day <= rules.to)).reduce((sum, deed) => sum + (deed.points ?? 0), 0);\n" +
+    "    return { person, points, periodPoints: period, ...level ? { level: level.name } : {}, ...next ? { nextLevel: next.name, toNext: next.from - points } : {}, streak, longestStreak: longest, ...alive && last !== rules.today ? { streakEndsAfter: addDays(last, gap) } : {}, badges };\n" +
+    "  })].sort((a, b) => b.periodPoints - a.periodPoints || a.person.localeCompare(b.person)), places = ranked.map((one) => ranked.findIndex((other) => other.periodPoints === one.periodPoints) + 1);\n" +
+    "  return { people: ranked.map((one, index) => ({ place: places[index], ...one })) };\n" +
+    "}\n" +
+    "function goalState(goal, today) {\n" +
+    "  let start = goal.start ?? 0, days = daysBetween(goal.from, goal.to) + 1;\n" +
+    "  if (days < 1) throw new Error(\"A goal cannot end before it begins.\");\n" +
+    "  let passed = Math.min(Math.max(daysBetween(goal.from, today) + 1, 0), days), over = today > goal.to, left = Math.max(daysBetween(today, goal.to), 0);\n" +
+    "  if (goal.lower)\n" +
+    "    return { state: goal.now <= goal.target ? over ? \"reached\" : \"on track\" : \"missed\", room: Number((goal.target - goal.now).toFixed(6)), daysLeft: left, ...passed && !over ? { atThisPace: Number(((goal.now - start) / passed * days + start).toPrecision(6)) } : {} };\n" +
+    "  if (goal.target === start) throw new Error(\"The target is where it began.\");\n" +
+    "  let share = (goal.now - start) / (goal.target - start), planned = passed / days;\n" +
+    "  return { state: share >= 1 ? \"reached\" : over ? \"missed\" : today < goal.from ? \"not begun\" : share >= planned ? \"on track\" : \"behind\", percent: Number((Math.max(share, 0) * 100).toFixed(1)), plannedPercent: Number((planned * 100).toFixed(1)), left: Number(Math.max(share < 1 ? Math.abs(goal.target - goal.now) : 0, 0).toFixed(6)), daysLeft: left, ...share < 1 && left ? { perDay: Number(((goal.target - goal.now) / left).toPrecision(6)) } : {}, ...passed && !over && share < 1 ? { atThisPace: Number((start + (goal.now - start) / passed * days).toPrecision(6)) } : {} };\n" +
     "}\n" },
-  'xroga-checks': { global: 'xrogaChecks', names: ["checkTable","compareTables","quantile","suggestChecks"], body:
-    "var isEmpty = (value) => value == null || typeof value == \"string\" && value.trim() === \"\", asNumber = (value) => typeof value == \"number\" ? value : typeof value == \"string\" && /^\\s*[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?\\s*$/i.test(value) ? Number(value) : NaN, DAY = /^\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:?\\d{2})?)?$/, isDay = (value) => typeof value == \"string\" && DAY.test(value) && !Number.isNaN(Date.parse(value.slice(0, 10))) && (/* @__PURE__ */ new Date(`${value.slice(0, 10)}T00:00:00Z`)).toISOString().startsWith(value.slice(0, 10)), TYPES = {\n" +
+  'xroga-checks': { global: 'xrogaChecks', names: ["checkKind","checkTable","compareTables","kindNames","quantile","suggestChecks","whatIs"], body:
+    "function ibanIsRight(iban) {\n" +
+    "  let flat = iban.replace(/\\s/g, \"\").toUpperCase();\n" +
+    "  if (!/^[A-Z]{2}\\d{2}[A-Z\\d]{11,30}$/.test(flat)) return !1;\n" +
+    "  let rest = 0;\n" +
+    "  for (let letter of flat.slice(4) + flat.slice(0, 4)) for (let digit of String(parseInt(letter, 36))) rest = (rest * 10 + Number(digit)) % 97;\n" +
+    "  return rest === 1;\n" +
+    "}\n" +
+    "\n" +
+    "function checkDigit(digits) {\n" +
+    "  return (10 - [...digits].reverse().reduce((sum, digit, index) => sum + Number(digit) * (index % 2 ? 1 : 3), 0) % 10) % 10;\n" +
+    "}\n" +
+    "\n" +
+    "var luhn = (digits) => [...digits].reverse().reduce((sum, one, index) => {\n" +
+    "  let twice = Number(one) * (index % 2 ? 2 : 1);\n" +
+    "  return sum + (twice > 9 ? twice - 9 : twice);\n" +
+    "}, 0) % 10 === 0, weighed = (digits, weights) => weights.reduce((sum, weight, index) => sum + weight * Number(digits[index]), 0), barcode = (digits) => checkDigit(digits.slice(0, -1)) === Number(digits.at(-1)), parsed = (text) => {\n" +
+    "  try {\n" +
+    "    return JSON.parse(text);\n" +
+    "  } catch {\n" +
+    "    return;\n" +
+    "  }\n" +
+    "}, verhoeff = (digits) => {\n" +
+    "  let turn = [1, 5, 7, 6, 2, 8, 3, 0, 9, 4], flip = (a, b) => a < 5 ? b < 5 ? (a + b) % 5 : 5 + (a + b) % 5 : b < 5 ? 5 + (a - b + 5) % 5 : (a - b + 5) % 5;\n" +
+    "  return [...digits].reverse().reduce((sum, one, index) => {\n" +
+    "    let digit = Number(one);\n" +
+    "    for (let step = index % 8; step > 0; step -= 1) digit = turn[digit];\n" +
+    "    return flip(sum, digit);\n" +
+    "  }, 0) === 0;\n" +
+    "}, gstin = (text) => {\n" +
+    "  let signs2 = \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ\", sum = [...text.slice(0, 14)].reduce((held, one, index) => {\n" +
+    "    let part = signs2.indexOf(one) * (index % 2 ? 2 : 1);\n" +
+    "    return held + Math.floor(part / 36) + part % 36;\n" +
+    "  }, 0);\n" +
+    "  return signs2[(36 - sum % 36) % 36] === text[14];\n" +
+    "}, cpf = (text) => !/^(\\d)\\1+$/.test(text) && [9, 10].every((size) => Array.from({ length: size }, (_, index) => (size + 1 - index) * Number(text[index])).reduce((a, b) => a + b, 0) * 10 % 11 % 10 === Number(text[size])), cnpj = (text) => !/^(\\d)\\1+$/.test(text) && [12, 13].every((size) => {\n" +
+    "  let rest = weighed(text, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2].slice(13 - size)) % 11;\n" +
+    "  return (rest < 2 ? 0 : 11 - rest) === Number(text[size]);\n" +
+    "}), isin = (text) => luhn([...text].map((one) => parseInt(one, 36)).join(\"\")), isbn10 = (text) => (weighed(text.slice(0, 9), [10, 9, 8, 7, 6, 5, 4, 3, 2]) + (text[9] === \"X\" ? 10 : Number(text[9]))) % 11 === 0, eleven = (text) => {\n" +
+    "  let sum = 0;\n" +
+    "  for (let one of text.slice(0, -1)) sum = (sum + Number(one)) * 2;\n" +
+    "  let digit = (12 - sum % 11) % 11;\n" +
+    "  return (digit === 10 ? \"X\" : String(digit)) === text.at(-1);\n" +
+    "}, issn = (text) => {\n" +
+    "  let rest = (11 - weighed(text, [8, 7, 6, 5, 4, 3, 2]) % 11) % 11;\n" +
+    "  return (rest === 10 ? \"X\" : String(rest)) === text[7];\n" +
+    "}, ip4 = (text) => /^(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$/.test(text), ip6 = (text) => {\n" +
+    "  if (!/^[\\da-f:.]+$/i.test(text) || !text.includes(\":\")) return !1;\n" +
+    "  try {\n" +
+    "    return new URL(`http://[${text}]/`).hostname.length > 2;\n" +
+    "  } catch {\n" +
+    "    return !1;\n" +
+    "  }\n" +
+    "}, named = (type, code) => {\n" +
+    "  try {\n" +
+    "    let found = new Intl.DisplayNames([\"en\"], { type, fallback: \"none\" }).of(code);\n" +
+    "    return !!found && !/unknown|pseudo/i.test(found);\n" +
+    "  } catch {\n" +
+    "    return !1;\n" +
+    "  }\n" +
+    "}, domain = (text) => text.length <= 253 && /^(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,61}[\\p{L}\\p{N}])?\\.)+(?:\\p{L}{2,63}|xn--[a-z\\d-]+)$/iu.test(text), email = (text) => {\n" +
+    "  let at = text.lastIndexOf(\"@\");\n" +
+    "  return at > 0 && at <= 64 && /^[^\\s@\"(),:;<>[\\]\\\\]+$/.test(text.slice(0, at)) && !/^\\.|\\.\\.|\\.$/.test(text.slice(0, at)) && domain(text.slice(at + 1));\n" +
+    "}, VAT = { AT: \"U\\\\d{8}\", BE: \"[01]\\\\d{9}\", BG: \"\\\\d{9,10}\", CY: \"\\\\d{8}[A-Z]\", CZ: \"\\\\d{8,10}\", DE: \"\\\\d{9}\", DK: \"\\\\d{8}\", EE: \"\\\\d{9}\", EL: \"\\\\d{9}\", ES: \"[A-Z\\\\d]\\\\d{7}[A-Z\\\\d]\", FI: \"\\\\d{8}\", FR: \"[A-HJ-NP-Z\\\\d]{2}\\\\d{9}\", GB: \"(?:\\\\d{9}|\\\\d{12}|(?:GD|HA)\\\\d{3})\", HR: \"\\\\d{11}\", HU: \"\\\\d{8}\", IE: \"(?:\\\\d{7}[A-Z]{1,2}|\\\\d[A-Z+*]\\\\d{5}[A-Z])\", IT: \"\\\\d{11}\", LT: \"(?:\\\\d{9}|\\\\d{12})\", LU: \"\\\\d{8}\", LV: \"\\\\d{11}\", MT: \"\\\\d{8}\", NL: \"\\\\d{9}B\\\\d{2}\", PL: \"\\\\d{10}\", PT: \"\\\\d{9}\", RO: \"\\\\d{2,10}\", SE: \"\\\\d{12}\", SI: \"\\\\d{8}\", SK: \"\\\\d{10}\", XI: \"\\\\d{9}\" }, THROWAWAY = /* @__PURE__ */ new Set([\"mailinator.com\", \"guerrillamail.com\", \"10minutemail.com\", \"tempmail.com\", \"temp-mail.org\", \"yopmail.com\", \"trashmail.com\", \"sharklasers.com\", \"getnada.com\", \"dispostable.com\", \"maildrop.cc\", \"throwawaymail.com\", \"fakeinbox.com\", \"mintemail.com\", \"mohmal.com\", \"emailondeck.com\"]), KINDS = {\n" +
+    "  // Money and tax.\n" +
+    "  iban: { tight: !0, form: /^[A-Z]{2}\\d{2}[A-Z\\d]{11,30}$/, check: ibanIsRight },\n" +
+    "  card: { tight: !0, form: /^(?:4\\d{12}(?:\\d{3}){0,2}|5[1-5]\\d{14}|2[2-7]\\d{14}|3[47]\\d{13}|6\\d{15,18}|3(?:0[0-5]|[68]\\d)\\d{11}|35\\d{14}|9792\\d{12})$/, check: luhn },\n" +
+    "  isin: { tight: !0, form: /^[A-Z]{2}[A-Z\\d]{9}\\d$/, check: isin },\n" +
+    "  gstin: { tight: !0, form: /^\\d{2}[A-Z]{5}\\d{4}[A-Z][A-Z\\d]Z[A-Z\\d]$/, check: gstin },\n" +
+    "  cnpj: { tight: !0, form: /^\\d{14}$/, check: cnpj },\n" +
+    "  cpf: { tight: !0, form: /^\\d{11}$/, check: cpf },\n" +
+    "  aadhaar: { tight: !0, form: /^[2-9]\\d{11}$/, check: verhoeff },\n" +
+    "  \"vat number\": { tight: !0, form: (text) => new RegExp(`^${VAT[text.slice(0, 2)] ?? \"(?!)\"}$`).test(text.slice(2)) },\n" +
+    "  pan: { tight: !0, form: /^[A-Z]{3}[ABCFGHLJPT][A-Z]\\d{4}[A-Z]$/ },\n" +
+    "  cnic: { form: /^\\d{5}-\\d{7}-\\d$/ },\n" +
+    "  \"us routing number\": { form: /^\\d{9}$/, check: (text) => (3 * weighed(text, [1, 0, 0, 1, 0, 0, 1]) + 7 * weighed(text, [0, 1, 0, 0, 1, 0, 0, 1]) + weighed(text, [0, 0, 1, 0, 0, 1, 0, 0, 1])) % 10 === 0, weak: !0 },\n" +
+    "  bic: { form: (text) => /^[A-Z]{4}[A-Z]{2}[A-Z\\d]{2}(?:[A-Z\\d]{3})?$/.test(text) && named(\"region\", text.slice(4, 6)), weak: !0 },\n" +
+    "  // Things.\n" +
+    "  isbn: { tight: !0, form: /^(?:\\d{9}[\\dX]|97[89]\\d{10})$/, check: (text) => text.length === 10 ? isbn10(text) : barcode(text) },\n" +
+    "  issn: { form: /^\\d{4}-\\d{3}[\\dX]$/, check: (text) => issn(text.replace(\"-\", \"\")) },\n" +
+    "  barcode: { tight: !0, form: /^(?:\\d{8}|\\d{12,14})$/, check: barcode },\n" +
+    "  imei: { tight: !0, form: /^\\d{15}$/, check: luhn },\n" +
+    "  orcid: { form: /^(?:https:\\/\\/orcid\\.org\\/)?\\d{4}-\\d{4}-\\d{4}-\\d{3}[\\dX]$/, check: (text) => eleven(text.slice(-19).replace(/-/g, \"\")) },\n" +
+    "  doi: { form: /^(?:https?:\\/\\/(?:dx\\.)?doi\\.org\\/|doi:)?10\\.\\d{4,9}\\/\\S+$/i },\n" +
+    "  arxiv: { form: /^(?:arxiv:)?(?:\\d{2}(?:0[1-9]|1[0-2])\\.\\d{4,5}|[a-z-]+(?:\\.[A-Z]{2})?\\/\\d{7})(?:v\\d+)?$/i },\n" +
+    "  // Computers.\n" +
+    "  uuid: { form: /^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$/i },\n" +
+    "  mac: { form: /^[\\da-f]{2}([:-])(?:[\\da-f]{2}\\1){4}[\\da-f]{2}$/i },\n" +
+    "  ipv4: { form: ip4 },\n" +
+    "  ipv6: { form: ip6 },\n" +
+    "  \"private ip\": { form: (text) => ip4(text) ? /^(?:10|127|192\\.168|169\\.254|172\\.(?:1[6-9]|2\\d|3[01])|100\\.(?:6[4-9]|[7-9]\\d|1[01]\\d|12[0-7]))\\./.test(text) : ip6(text) && /^(?:f[cd]|fe[89ab]|::1$)/i.test(text) },\n" +
+    "  email: { form: email },\n" +
+    "  \"throwaway email\": { form: (text) => email(text) && THROWAWAY.has(text.slice(text.lastIndexOf(\"@\") + 1).toLowerCase()) },\n" +
+    "  web: { form: (text) => {\n" +
+    "    try {\n" +
+    "      let url = new URL(text);\n" +
+    "      return /^https?:$/.test(url.protocol) && (domain(url.hostname) || ip4(url.hostname) || url.hostname === \"localhost\");\n" +
+    "    } catch {\n" +
+    "      return !1;\n" +
+    "    }\n" +
+    "  } },\n" +
+    "  domain: { form: domain },\n" +
+    "  mime: { form: /^(?:application|audio|font|image|message|model|multipart|text|video)\\/[\\w.+-]+(?:;.*)?$/i },\n" +
+    "  sha256: { form: /^[\\da-f]{64}$/i },\n" +
+    "  sha1: { form: /^[\\da-f]{40}$/i },\n" +
+    "  md5: { form: /^[\\da-f]{32}$/i },\n" +
+    "  jwt: { form: (text) => {\n" +
+    "    let [head = \"\", body = \"\", sign] = text.split(\".\");\n" +
+    "    if (sign === void 0 || !/^[\\w-]+$/.test(head + body)) return !1;\n" +
+    "    try {\n" +
+    "      return typeof parsed(atob(head.replace(/-/g, \"+\").replace(/_/g, \"/\")))?.alg == \"string\";\n" +
+    "    } catch {\n" +
+    "      return !1;\n" +
+    "    }\n" +
+    "  } },\n" +
+    "  ethereum: { form: /^0x[\\da-f]{40}$/i },\n" +
+    "  bitcoin: { form: /^(?:bc1[02-9ac-hj-np-z]{11,71}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/ },\n" +
+    "  geojson: { form: (text) => {\n" +
+    "    let read = parsed(text);\n" +
+    "    return !!(read && typeof read == \"object\" && (read.type === \"FeatureCollection\" ? Array.isArray(read.features) : read.type === \"Feature\" ? \"geometry\" in read : /^(?:Multi)?(?:Point|LineString|Polygon)$/.test(String(read.type)) && Array.isArray(read.coordinates)));\n" +
+    "  } },\n" +
+    "  json: { form: (text) => /^\\s*[[{]/.test(text) && parsed(text) !== void 0 },\n" +
+    "  colour: { form: /^#(?:[\\da-f]{3,4}|[\\da-f]{6}|[\\da-f]{8})$/i },\n" +
+    "  version: { form: /^v?(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[\\da-z.-]+)?(?:\\+[\\da-z.-]+)?$/i },\n" +
+    "  base64: { form: (text) => text.length >= 8 && text.length % 4 === 0 && /^[A-Za-z\\d+/]+={0,2}$/.test(text), weak: !0 },\n" +
+    "  slug: { form: /^[a-z\\d]+(?:-[a-z\\d]+)*$/, weak: !0 },\n" +
+    "  \"http status\": { form: /^[1-5]\\d\\d$/, weak: !0 },\n" +
+    "  port: { form: (text) => /^\\d{1,5}$/.test(text) && Number(text) > 0 && Number(text) < 65536, weak: !0 },\n" +
+    "  // The world.\n" +
+    "  phone: { tight: !0, form: /^\\+[1-9]\\d{6,14}$/ },\n" +
+    "  \"time zone\": { form: (text) => {\n" +
+    "    if (!/^(?:UTC|[A-Z][\\w+-]+\\/[\\w+/-]+)$/.test(text)) return !1;\n" +
+    "    try {\n" +
+    "      return new Intl.DateTimeFormat(\"en\", { timeZone: text }), !0;\n" +
+    "    } catch {\n" +
+    "      return !1;\n" +
+    "    }\n" +
+    "  } },\n" +
+    "  country: { form: (text) => {\n" +
+    "    if (!/^[A-Z]{2}$/.test(text) || /^(?:EU|EZ|UN|ZZ|QO|XA|XB)$/.test(text)) return !1;\n" +
+    "    try {\n" +
+    "      return new Intl.Locale(`und-${text}`).region === text && named(\"region\", text);\n" +
+    "    } catch {\n" +
+    "      return !1;\n" +
+    "    }\n" +
+    "  }, weak: !0 },\n" +
+    "  currency: { form: (text) => /^[A-Z]{3}$/.test(text) && Intl.supportedValuesOf(\"currency\").includes(text), weak: !0 },\n" +
+    "  language: { form: (text) => /^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\\d{3}))?$/.test(text) && named(\"language\", text), weak: !0 },\n" +
+    "  latitude: { form: (text) => /^-?\\d{1,2}(?:\\.\\d+)?$/.test(text) && Math.abs(Number(text)) <= 90, weak: !0 },\n" +
+    "  longitude: { form: (text) => /^-?\\d{1,3}(?:\\.\\d+)?$/.test(text) && Math.abs(Number(text)) <= 180, weak: !0 },\n" +
+    "  geohash: { form: /^(?=.*\\d)[\\db-hjkmnp-z]{5,12}$/, weak: !0 },\n" +
+    "  roman: { form: /^(?=.)M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$/, weak: !0 }\n" +
+    "}, kindNames = Object.keys(KINDS), signs = (value, kind) => {\n" +
+    "  let text = String(value ?? \"\").normalize(\"NFKC\").trim();\n" +
+    "  return kind.tight ? text.replace(/[\\s.\\-/()]/g, \"\").toUpperCase() : text;\n" +
+    "};\n" +
+    "function checkKind(value, name) {\n" +
+    "  let kind = Object.hasOwn(KINDS, name) ? KINDS[name] : void 0;\n" +
+    "  if (!kind) throw new Error(`\\u201c${name}\\u201d is not a known kind. There are: ${kindNames.join(\", \")}.`);\n" +
+    "  let text = signs(value, kind).slice(0, 1e5);\n" +
+    "  return (typeof kind.form == \"function\" ? kind.form(text) : kind.form.test(text)) ? !kind.check || kind.check(text) ? { ok: !0 } : { ok: !1, why: \"the check digit does not fit, so a letter or digit is wrong\" } : { ok: !1, why: `this is not the form of ${/^[aeio]/.test(name) ? \"an\" : \"a\"} ${name}` };\n" +
+    "}\n" +
+    "function whatIs(value) {\n" +
+    "  let found = kindNames.filter((name) => checkKind(value, name).ok).map((name) => ({ kind: name, sure: !!KINDS[name].check, weak: KINDS[name].weak })), firm = found.filter((one) => !one.weak);\n" +
+    "  return (firm.length ? firm : found).map(({ kind, sure }) => ({ kind, sure })).sort((a, b) => Number(b.sure) - Number(a.sure));\n" +
+    "}\n" +
+    "\n" +
+    "var isEmpty = (value) => value == null || typeof value == \"string\" && value.trim() === \"\", asNumber = (value) => typeof value == \"number\" ? value : typeof value == \"string\" && /^\\s*[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?\\s*$/i.test(value) ? Number(value) : NaN, SURE = [\"iban\", \"gstin\", \"isin\", \"cnpj\", \"issn\", \"orcid\", \"uuid\", \"mac\", \"ipv4\", \"ethereum\", \"doi\"], DAY = /^\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:?\\d{2})?)?$/, isDay = (value) => typeof value == \"string\" && DAY.test(value) && !Number.isNaN(Date.parse(value.slice(0, 10))) && (/* @__PURE__ */ new Date(`${value.slice(0, 10)}T00:00:00Z`)).toISOString().startsWith(value.slice(0, 10)), TYPES = {\n" +
     "  number: (value) => Number.isFinite(asNumber(value)),\n" +
     "  whole: (value) => Number.isInteger(asNumber(value)),\n" +
     "  text: (value) => typeof value == \"string\",\n" +
@@ -2935,7 +3946,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "        }\n" +
     "        case \"type\": {\n" +
     "          let test = TYPES[check.type ?? \"\"];\n" +
-    "          return test ? each(test) : none(`\\u201c${check.type}\\u201d is not a type; use ${Object.keys(TYPES).join(\", \")}`);\n" +
+    "          return test ? each(test) : kindNames.includes(check.type ?? \"\") ? each((value) => checkKind(value, check.type).ok) : none(`\\u201c${check.type}\\u201d is not a type; use ${[...Object.keys(TYPES), ...kindNames].join(\", \")}`);\n" +
     "        }\n" +
     "        case \"between\":\n" +
     "          return check.least === void 0 && check.most === void 0 ? none(\"it has no limit\") : each(inside);\n" +
@@ -2994,6 +4005,34 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "          let found = new Set(picked.map(({ row }) => row[column]).filter((value) => !isEmpty(value)).map(key)).size;\n" +
     "          return { check: label, ok: (check.value === void 0 || found === Number(check.value)) && inside(found), tested: picked.length, wrong: 0, found, examples: [] };\n" +
     "        }\n" +
+    "        case \"not future\": {\n" +
+    "          let now = String(check.value ?? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10));\n" +
+    "          return each((value) => isDay(value) && String(value).slice(0, now.length) <= now);\n" +
+    "        }\n" +
+    "        case \"decimals\":\n" +
+    "          return each((value) => {\n" +
+    "            let text = String(value).trim();\n" +
+    "            return Number.isFinite(asNumber(value)) && !/e/i.test(text) && (/\\.(\\d+)$/.exec(text)?.[1]?.length ?? 0) <= Number(check.most ?? 2);\n" +
+    "          });\n" +
+    "        case \"no gaps\": {\n" +
+    "          let step = String(check.value ?? \"day\"), at = (value) => {\n" +
+    "            let day = String(value).slice(0, 10);\n" +
+    "            return step === \"month\" ? Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) : step === \"number\" ? asNumber(value) : Date.parse(day) / (step === \"week\" ? 6048e5 : 864e5);\n" +
+    "          }, all = picked.map(({ row }) => row[column]).filter((value) => !isEmpty(value));\n" +
+    "          if (![\"day\", \"week\", \"month\", \"number\"].includes(step)) return none(\"value must be day, week, month or number\");\n" +
+    "          if (!all.length || !all.every((value) => step === \"number\" ? Number.isInteger(asNumber(value)) : isDay(value))) return none(step === \"number\" ? \"not every value is a whole number\" : \"not every value is a date\");\n" +
+    "          let first = Math.min(...all.slice(0, 5e4).map(at)), places = [...new Set(all.map((value) => step === \"week\" ? Math.round(at(value) - first) : at(value)))].sort((a, b) => a - b), gaps = [], left = 0;\n" +
+    "          return places.forEach((place, index) => {\n" +
+    "            let before = places[index - 1];\n" +
+    "            before !== void 0 && place - before > 1 && (left += place - before - 1, gaps.length < most && gaps.push({ row: picked.findIndex(({ row }) => !isEmpty(row[column]) && (step === \"week\" ? Math.round(at(row[column]) - first) : at(row[column])) === place) + 1, value: `${place - before - 1} missing before this` }));\n" +
+    "          }), { check: label, ok: !left, tested: places.length, wrong: left, examples: gaps };\n" +
+    "        }\n" +
+    "        case \"first digits\": {\n" +
+    "          let digits = picked.map(({ row }) => Math.abs(asNumber(row[column]))).filter((value) => Number.isFinite(value) && value > 0).map((value) => Number(value.toExponential()[0]));\n" +
+    "          if (digits.length < 300) return none(\"it needs at least 300 numbers\");\n" +
+    "          let off = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => ({ digit, share: digits.filter((one) => one === digit).length / digits.length, usual: Math.log10(1 + 1 / digit) })), miss = off.reduce((sum, one) => sum + Math.abs(one.share - one.usual), 0) / 9;\n" +
+    "          return { check: label, ok: miss <= Number(check.most ?? 0.015), tested: digits.length, wrong: 0, found: Number(miss.toFixed(4)), examples: [], why: `${off.filter((one) => Math.abs(one.share - one.usual) > 0.02).map((one) => `${one.digit} begins ${(one.share * 100).toFixed(1)} percent of them, usually ${(one.usual * 100).toFixed(1)}`).join(\"; \") || \"as usual\"}. Only fits amounts that grew freely over several sizes; a difference is a reason to look and proves nothing` };\n" +
+    "        }\n" +
     "        case \"mean\":\n" +
     "          return figure((values) => values.reduce((a, b) => a + b, 0) / values.length);\n" +
     "        case \"total\":\n" +
@@ -3022,7 +4061,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  for (let column of out[0].columns) {\n" +
     "    let values = rows.map((row) => row[column]).filter((value) => !isEmpty(value)), full = values.length / rows.length;\n" +
     "    if (full >= 0.98 && out.push({ is: \"filled\", column, ...full < 1 ? { share: 0.98 } : {} }), values.length < 5) continue;\n" +
-    "    let distinct = new Set(values.map(key)), type = [\"whole\", \"number\", \"date\", \"email\", \"web\"].find((name) => values.filter(TYPES[name]).length / values.length >= 0.97);\n" +
+    "    let distinct = new Set(values.map(key)), seen = values.slice(0, 200), known = (name) => seen.every((value) => typeof value == \"string\" && checkKind(value, name).ok) && values.filter((value) => checkKind(value, name).ok).length / values.length >= 0.97, type = SURE.find(known) ?? [\"whole\", \"number\", \"date\", \"email\", \"web\"].find((name) => values.filter(TYPES[name]).length / values.length >= 0.97);\n" +
     "    if (type && out.push({ is: \"type\", column, type }), distinct.size / values.length >= 0.99 && (/(?:^|[_\\s])(?:id|no|number|code|email|sku|key)$/i.test(column) || /[a-z]Id$/.test(column) || type === \"email\") && out.push({ is: \"unique\", column }), type === \"whole\" || type === \"number\")\n" +
     "      values.map(asNumber).filter(Number.isFinite).reduce((least, value) => Math.min(least, value), 1 / 0) >= 0 && out.push({ is: \"between\", column, least: 0 }), distinct.size > 8 && out.push({ is: \"no outliers\", column });\n" +
     "    else if (!type && distinct.size <= 12 && values.length / distinct.size >= 4) {\n" +
@@ -3102,6 +4141,312 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    return { ...base, test: \"chi-square\", gap: round(strength), byLuck: round(luck), moved: moved || more.length > 0, why: [...more, ...moved ? [\"the values come in other shares\"] : []], ...fresh.length ? { newValues: fresh.slice(0, 5) } : {} };\n" +
     "  });\n" +
     "  return { rowsBefore: before.length, rowsNow: after.length, added: now.filter((name) => !was.includes(name)), removed: was.filter((name) => !now.includes(name)), columns: both, moved: both.filter((one) => one.moved).map((one) => one.column) };\n" +
+    "}\n" },
+  'xroga-forms': { global: 'xrogaForms', names: ["checkForm","formState"], body:
+    "function dayNumber(day) {\n" +
+    "  if (day == null) throw new Error(\"A date is missing. Write it as 2027-03-28.\");\n" +
+    "  let found = /^(\\d{4})-(\\d{2})-(\\d{2})(?:$|T)/.exec(String(day)), at = found ? Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])) : NaN;\n" +
+    "  if (!found || new Date(at).toISOString().slice(0, 10) !== `${found[1]}-${found[2]}-${found[3]}`) throw new Error(`\\u201c${String(day)}\\u201d is not a date. Write it as 2027-03-28.`);\n" +
+    "  return at / 864e5;\n" +
+    "}\n" +
+    "var dayText = (number) => new Date(number * 864e5).toISOString().slice(0, 10), addDays = (day, days) => dayText(dayNumber(day) + days);\n" +
+    "\n" +
+    "var text = (value) => value == null ? \"\" : String(value).trim(), folded = (value) => text(value).normalize(\"NFKD\").replace(/\\p{M}/gu, \"\").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, \" \").trim();\n" +
+    "function matches(record, rule, before) {\n" +
+    "  if (\"all\" in rule) return rule.all.every((one) => matches(record, one, before));\n" +
+    "  if (\"any\" in rule) return rule.any.some((one) => matches(record, one, before));\n" +
+    "  if (\"not\" in rule) return !matches(record, rule.not, before);\n" +
+    "  let read = (from) => rule.field.split(\".\").reduce((at, name) => at && typeof at == \"object\" ? at[name] : void 0, from), value = read(record), list = Array.isArray(value) ? value.map(folded) : [folded(value)], wanted = folded(rule.value), compare = () => {\n" +
+    "    let a = Number(value), b = Number(rule.value);\n" +
+    "    return text(value) === \"\" ? NaN : !Number.isNaN(a) && !Number.isNaN(b) ? a - b : text(value).localeCompare(text(rule.value));\n" +
+    "  };\n" +
+    "  switch (rule.test) {\n" +
+    "    case \"is\":\n" +
+    "      return list.includes(wanted);\n" +
+    "    case \"not\":\n" +
+    "      return !list.includes(wanted);\n" +
+    "    case \"has\":\n" +
+    "      return Array.isArray(value) ? list.includes(wanted) : list[0].includes(wanted);\n" +
+    "    case \"without\":\n" +
+    "      return Array.isArray(value) ? !list.includes(wanted) : !list[0].includes(wanted);\n" +
+    "    case \"begins\":\n" +
+    "      return list[0].startsWith(wanted);\n" +
+    "    case \"ends\":\n" +
+    "      return list[0].endsWith(wanted);\n" +
+    "    case \"above\":\n" +
+    "      return compare() > 0;\n" +
+    "    case \"at least\":\n" +
+    "      return compare() >= 0;\n" +
+    "    case \"at most\":\n" +
+    "      return compare() <= 0;\n" +
+    "    case \"below\":\n" +
+    "      return compare() < 0;\n" +
+    "    case \"empty\":\n" +
+    "      return list.every((one) => !one);\n" +
+    "    case \"filled\":\n" +
+    "      return list.some(Boolean);\n" +
+    "    case \"one of\":\n" +
+    "      return (Array.isArray(rule.value) ? rule.value : [rule.value]).map(folded).some((one) => list.includes(one));\n" +
+    "    case \"changed to\":\n" +
+    "      return before !== void 0 && folded(read(before)) !== list[0] && list[0] === wanted;\n" +
+    "    default:\n" +
+    "      throw new Error(`\\u201c${String(rule.test)}\\u201d is not a test.`);\n" +
+    "  }\n" +
+    "}\n" +
+    "\n" +
+    "function ibanIsRight(iban) {\n" +
+    "  let flat = iban.replace(/\\s/g, \"\").toUpperCase();\n" +
+    "  if (!/^[A-Z]{2}\\d{2}[A-Z\\d]{11,30}$/.test(flat)) return !1;\n" +
+    "  let rest = 0;\n" +
+    "  for (let letter of flat.slice(4) + flat.slice(0, 4)) for (let digit of String(parseInt(letter, 36))) rest = (rest * 10 + Number(digit)) % 97;\n" +
+    "  return rest === 1;\n" +
+    "}\n" +
+    "\n" +
+    "function checkDigit(digits) {\n" +
+    "  return (10 - [...digits].reverse().reduce((sum, digit, index) => sum + Number(digit) * (index % 2 ? 1 : 3), 0) % 10) % 10;\n" +
+    "}\n" +
+    "\n" +
+    "var luhn = (digits) => [...digits].reverse().reduce((sum, one, index) => {\n" +
+    "  let twice = Number(one) * (index % 2 ? 2 : 1);\n" +
+    "  return sum + (twice > 9 ? twice - 9 : twice);\n" +
+    "}, 0) % 10 === 0, weighed = (digits, weights) => weights.reduce((sum, weight, index) => sum + weight * Number(digits[index]), 0), barcode = (digits) => checkDigit(digits.slice(0, -1)) === Number(digits.at(-1)), parsed = (text2) => {\n" +
+    "  try {\n" +
+    "    return JSON.parse(text2);\n" +
+    "  } catch {\n" +
+    "    return;\n" +
+    "  }\n" +
+    "}, verhoeff = (digits) => {\n" +
+    "  let turn = [1, 5, 7, 6, 2, 8, 3, 0, 9, 4], flip = (a, b) => a < 5 ? b < 5 ? (a + b) % 5 : 5 + (a + b) % 5 : b < 5 ? 5 + (a - b + 5) % 5 : (a - b + 5) % 5;\n" +
+    "  return [...digits].reverse().reduce((sum, one, index) => {\n" +
+    "    let digit = Number(one);\n" +
+    "    for (let step = index % 8; step > 0; step -= 1) digit = turn[digit];\n" +
+    "    return flip(sum, digit);\n" +
+    "  }, 0) === 0;\n" +
+    "}, gstin = (text2) => {\n" +
+    "  let signs2 = \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ\", sum = [...text2.slice(0, 14)].reduce((held, one, index) => {\n" +
+    "    let part = signs2.indexOf(one) * (index % 2 ? 2 : 1);\n" +
+    "    return held + Math.floor(part / 36) + part % 36;\n" +
+    "  }, 0);\n" +
+    "  return signs2[(36 - sum % 36) % 36] === text2[14];\n" +
+    "}, cpf = (text2) => !/^(\\d)\\1+$/.test(text2) && [9, 10].every((size) => Array.from({ length: size }, (_, index) => (size + 1 - index) * Number(text2[index])).reduce((a, b) => a + b, 0) * 10 % 11 % 10 === Number(text2[size])), cnpj = (text2) => !/^(\\d)\\1+$/.test(text2) && [12, 13].every((size) => {\n" +
+    "  let rest = weighed(text2, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2].slice(13 - size)) % 11;\n" +
+    "  return (rest < 2 ? 0 : 11 - rest) === Number(text2[size]);\n" +
+    "}), isin = (text2) => luhn([...text2].map((one) => parseInt(one, 36)).join(\"\")), isbn10 = (text2) => (weighed(text2.slice(0, 9), [10, 9, 8, 7, 6, 5, 4, 3, 2]) + (text2[9] === \"X\" ? 10 : Number(text2[9]))) % 11 === 0, eleven = (text2) => {\n" +
+    "  let sum = 0;\n" +
+    "  for (let one of text2.slice(0, -1)) sum = (sum + Number(one)) * 2;\n" +
+    "  let digit = (12 - sum % 11) % 11;\n" +
+    "  return (digit === 10 ? \"X\" : String(digit)) === text2.at(-1);\n" +
+    "}, issn = (text2) => {\n" +
+    "  let rest = (11 - weighed(text2, [8, 7, 6, 5, 4, 3, 2]) % 11) % 11;\n" +
+    "  return (rest === 10 ? \"X\" : String(rest)) === text2[7];\n" +
+    "}, ip4 = (text2) => /^(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$/.test(text2), ip6 = (text2) => {\n" +
+    "  if (!/^[\\da-f:.]+$/i.test(text2) || !text2.includes(\":\")) return !1;\n" +
+    "  try {\n" +
+    "    return new URL(`http://[${text2}]/`).hostname.length > 2;\n" +
+    "  } catch {\n" +
+    "    return !1;\n" +
+    "  }\n" +
+    "}, named = (type, code) => {\n" +
+    "  try {\n" +
+    "    let found = new Intl.DisplayNames([\"en\"], { type, fallback: \"none\" }).of(code);\n" +
+    "    return !!found && !/unknown|pseudo/i.test(found);\n" +
+    "  } catch {\n" +
+    "    return !1;\n" +
+    "  }\n" +
+    "}, domain = (text2) => text2.length <= 253 && /^(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,61}[\\p{L}\\p{N}])?\\.)+(?:\\p{L}{2,63}|xn--[a-z\\d-]+)$/iu.test(text2), email = (text2) => {\n" +
+    "  let at = text2.lastIndexOf(\"@\");\n" +
+    "  return at > 0 && at <= 64 && /^[^\\s@\"(),:;<>[\\]\\\\]+$/.test(text2.slice(0, at)) && !/^\\.|\\.\\.|\\.$/.test(text2.slice(0, at)) && domain(text2.slice(at + 1));\n" +
+    "}, VAT = { AT: \"U\\\\d{8}\", BE: \"[01]\\\\d{9}\", BG: \"\\\\d{9,10}\", CY: \"\\\\d{8}[A-Z]\", CZ: \"\\\\d{8,10}\", DE: \"\\\\d{9}\", DK: \"\\\\d{8}\", EE: \"\\\\d{9}\", EL: \"\\\\d{9}\", ES: \"[A-Z\\\\d]\\\\d{7}[A-Z\\\\d]\", FI: \"\\\\d{8}\", FR: \"[A-HJ-NP-Z\\\\d]{2}\\\\d{9}\", GB: \"(?:\\\\d{9}|\\\\d{12}|(?:GD|HA)\\\\d{3})\", HR: \"\\\\d{11}\", HU: \"\\\\d{8}\", IE: \"(?:\\\\d{7}[A-Z]{1,2}|\\\\d[A-Z+*]\\\\d{5}[A-Z])\", IT: \"\\\\d{11}\", LT: \"(?:\\\\d{9}|\\\\d{12})\", LU: \"\\\\d{8}\", LV: \"\\\\d{11}\", MT: \"\\\\d{8}\", NL: \"\\\\d{9}B\\\\d{2}\", PL: \"\\\\d{10}\", PT: \"\\\\d{9}\", RO: \"\\\\d{2,10}\", SE: \"\\\\d{12}\", SI: \"\\\\d{8}\", SK: \"\\\\d{10}\", XI: \"\\\\d{9}\" }, THROWAWAY = /* @__PURE__ */ new Set([\"mailinator.com\", \"guerrillamail.com\", \"10minutemail.com\", \"tempmail.com\", \"temp-mail.org\", \"yopmail.com\", \"trashmail.com\", \"sharklasers.com\", \"getnada.com\", \"dispostable.com\", \"maildrop.cc\", \"throwawaymail.com\", \"fakeinbox.com\", \"mintemail.com\", \"mohmal.com\", \"emailondeck.com\"]), KINDS = {\n" +
+    "  // Money and tax.\n" +
+    "  iban: { tight: !0, form: /^[A-Z]{2}\\d{2}[A-Z\\d]{11,30}$/, check: ibanIsRight },\n" +
+    "  card: { tight: !0, form: /^(?:4\\d{12}(?:\\d{3}){0,2}|5[1-5]\\d{14}|2[2-7]\\d{14}|3[47]\\d{13}|6\\d{15,18}|3(?:0[0-5]|[68]\\d)\\d{11}|35\\d{14}|9792\\d{12})$/, check: luhn },\n" +
+    "  isin: { tight: !0, form: /^[A-Z]{2}[A-Z\\d]{9}\\d$/, check: isin },\n" +
+    "  gstin: { tight: !0, form: /^\\d{2}[A-Z]{5}\\d{4}[A-Z][A-Z\\d]Z[A-Z\\d]$/, check: gstin },\n" +
+    "  cnpj: { tight: !0, form: /^\\d{14}$/, check: cnpj },\n" +
+    "  cpf: { tight: !0, form: /^\\d{11}$/, check: cpf },\n" +
+    "  aadhaar: { tight: !0, form: /^[2-9]\\d{11}$/, check: verhoeff },\n" +
+    "  \"vat number\": { tight: !0, form: (text2) => new RegExp(`^${VAT[text2.slice(0, 2)] ?? \"(?!)\"}$`).test(text2.slice(2)) },\n" +
+    "  pan: { tight: !0, form: /^[A-Z]{3}[ABCFGHLJPT][A-Z]\\d{4}[A-Z]$/ },\n" +
+    "  cnic: { form: /^\\d{5}-\\d{7}-\\d$/ },\n" +
+    "  \"us routing number\": { form: /^\\d{9}$/, check: (text2) => (3 * weighed(text2, [1, 0, 0, 1, 0, 0, 1]) + 7 * weighed(text2, [0, 1, 0, 0, 1, 0, 0, 1]) + weighed(text2, [0, 0, 1, 0, 0, 1, 0, 0, 1])) % 10 === 0, weak: !0 },\n" +
+    "  bic: { form: (text2) => /^[A-Z]{4}[A-Z]{2}[A-Z\\d]{2}(?:[A-Z\\d]{3})?$/.test(text2) && named(\"region\", text2.slice(4, 6)), weak: !0 },\n" +
+    "  // Things.\n" +
+    "  isbn: { tight: !0, form: /^(?:\\d{9}[\\dX]|97[89]\\d{10})$/, check: (text2) => text2.length === 10 ? isbn10(text2) : barcode(text2) },\n" +
+    "  issn: { form: /^\\d{4}-\\d{3}[\\dX]$/, check: (text2) => issn(text2.replace(\"-\", \"\")) },\n" +
+    "  barcode: { tight: !0, form: /^(?:\\d{8}|\\d{12,14})$/, check: barcode },\n" +
+    "  imei: { tight: !0, form: /^\\d{15}$/, check: luhn },\n" +
+    "  orcid: { form: /^(?:https:\\/\\/orcid\\.org\\/)?\\d{4}-\\d{4}-\\d{4}-\\d{3}[\\dX]$/, check: (text2) => eleven(text2.slice(-19).replace(/-/g, \"\")) },\n" +
+    "  doi: { form: /^(?:https?:\\/\\/(?:dx\\.)?doi\\.org\\/|doi:)?10\\.\\d{4,9}\\/\\S+$/i },\n" +
+    "  arxiv: { form: /^(?:arxiv:)?(?:\\d{2}(?:0[1-9]|1[0-2])\\.\\d{4,5}|[a-z-]+(?:\\.[A-Z]{2})?\\/\\d{7})(?:v\\d+)?$/i },\n" +
+    "  // Computers.\n" +
+    "  uuid: { form: /^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$/i },\n" +
+    "  mac: { form: /^[\\da-f]{2}([:-])(?:[\\da-f]{2}\\1){4}[\\da-f]{2}$/i },\n" +
+    "  ipv4: { form: ip4 },\n" +
+    "  ipv6: { form: ip6 },\n" +
+    "  \"private ip\": { form: (text2) => ip4(text2) ? /^(?:10|127|192\\.168|169\\.254|172\\.(?:1[6-9]|2\\d|3[01])|100\\.(?:6[4-9]|[7-9]\\d|1[01]\\d|12[0-7]))\\./.test(text2) : ip6(text2) && /^(?:f[cd]|fe[89ab]|::1$)/i.test(text2) },\n" +
+    "  email: { form: email },\n" +
+    "  \"throwaway email\": { form: (text2) => email(text2) && THROWAWAY.has(text2.slice(text2.lastIndexOf(\"@\") + 1).toLowerCase()) },\n" +
+    "  web: { form: (text2) => {\n" +
+    "    try {\n" +
+    "      let url = new URL(text2);\n" +
+    "      return /^https?:$/.test(url.protocol) && (domain(url.hostname) || ip4(url.hostname) || url.hostname === \"localhost\");\n" +
+    "    } catch {\n" +
+    "      return !1;\n" +
+    "    }\n" +
+    "  } },\n" +
+    "  domain: { form: domain },\n" +
+    "  mime: { form: /^(?:application|audio|font|image|message|model|multipart|text|video)\\/[\\w.+-]+(?:;.*)?$/i },\n" +
+    "  sha256: { form: /^[\\da-f]{64}$/i },\n" +
+    "  sha1: { form: /^[\\da-f]{40}$/i },\n" +
+    "  md5: { form: /^[\\da-f]{32}$/i },\n" +
+    "  jwt: { form: (text2) => {\n" +
+    "    let [head = \"\", body = \"\", sign] = text2.split(\".\");\n" +
+    "    if (sign === void 0 || !/^[\\w-]+$/.test(head + body)) return !1;\n" +
+    "    try {\n" +
+    "      return typeof parsed(atob(head.replace(/-/g, \"+\").replace(/_/g, \"/\")))?.alg == \"string\";\n" +
+    "    } catch {\n" +
+    "      return !1;\n" +
+    "    }\n" +
+    "  } },\n" +
+    "  ethereum: { form: /^0x[\\da-f]{40}$/i },\n" +
+    "  bitcoin: { form: /^(?:bc1[02-9ac-hj-np-z]{11,71}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/ },\n" +
+    "  geojson: { form: (text2) => {\n" +
+    "    let read = parsed(text2);\n" +
+    "    return !!(read && typeof read == \"object\" && (read.type === \"FeatureCollection\" ? Array.isArray(read.features) : read.type === \"Feature\" ? \"geometry\" in read : /^(?:Multi)?(?:Point|LineString|Polygon)$/.test(String(read.type)) && Array.isArray(read.coordinates)));\n" +
+    "  } },\n" +
+    "  json: { form: (text2) => /^\\s*[[{]/.test(text2) && parsed(text2) !== void 0 },\n" +
+    "  colour: { form: /^#(?:[\\da-f]{3,4}|[\\da-f]{6}|[\\da-f]{8})$/i },\n" +
+    "  version: { form: /^v?(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[\\da-z.-]+)?(?:\\+[\\da-z.-]+)?$/i },\n" +
+    "  base64: { form: (text2) => text2.length >= 8 && text2.length % 4 === 0 && /^[A-Za-z\\d+/]+={0,2}$/.test(text2), weak: !0 },\n" +
+    "  slug: { form: /^[a-z\\d]+(?:-[a-z\\d]+)*$/, weak: !0 },\n" +
+    "  \"http status\": { form: /^[1-5]\\d\\d$/, weak: !0 },\n" +
+    "  port: { form: (text2) => /^\\d{1,5}$/.test(text2) && Number(text2) > 0 && Number(text2) < 65536, weak: !0 },\n" +
+    "  // The world.\n" +
+    "  phone: { tight: !0, form: /^\\+[1-9]\\d{6,14}$/ },\n" +
+    "  \"time zone\": { form: (text2) => {\n" +
+    "    if (!/^(?:UTC|[A-Z][\\w+-]+\\/[\\w+/-]+)$/.test(text2)) return !1;\n" +
+    "    try {\n" +
+    "      return new Intl.DateTimeFormat(\"en\", { timeZone: text2 }), !0;\n" +
+    "    } catch {\n" +
+    "      return !1;\n" +
+    "    }\n" +
+    "  } },\n" +
+    "  country: { form: (text2) => {\n" +
+    "    if (!/^[A-Z]{2}$/.test(text2) || /^(?:EU|EZ|UN|ZZ|QO|XA|XB)$/.test(text2)) return !1;\n" +
+    "    try {\n" +
+    "      return new Intl.Locale(`und-${text2}`).region === text2 && named(\"region\", text2);\n" +
+    "    } catch {\n" +
+    "      return !1;\n" +
+    "    }\n" +
+    "  }, weak: !0 },\n" +
+    "  currency: { form: (text2) => /^[A-Z]{3}$/.test(text2) && Intl.supportedValuesOf(\"currency\").includes(text2), weak: !0 },\n" +
+    "  language: { form: (text2) => /^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\\d{3}))?$/.test(text2) && named(\"language\", text2), weak: !0 },\n" +
+    "  latitude: { form: (text2) => /^-?\\d{1,2}(?:\\.\\d+)?$/.test(text2) && Math.abs(Number(text2)) <= 90, weak: !0 },\n" +
+    "  longitude: { form: (text2) => /^-?\\d{1,3}(?:\\.\\d+)?$/.test(text2) && Math.abs(Number(text2)) <= 180, weak: !0 },\n" +
+    "  geohash: { form: /^(?=.*\\d)[\\db-hjkmnp-z]{5,12}$/, weak: !0 },\n" +
+    "  roman: { form: /^(?=.)M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$/, weak: !0 }\n" +
+    "}, kindNames = Object.keys(KINDS), signs = (value, kind) => {\n" +
+    "  let text2 = String(value ?? \"\").normalize(\"NFKC\").trim();\n" +
+    "  return kind.tight ? text2.replace(/[\\s.\\-/()]/g, \"\").toUpperCase() : text2;\n" +
+    "};\n" +
+    "function checkKind(value, name) {\n" +
+    "  let kind = Object.hasOwn(KINDS, name) ? KINDS[name] : void 0;\n" +
+    "  if (!kind) throw new Error(`\\u201c${name}\\u201d is not a known kind. There are: ${kindNames.join(\", \")}.`);\n" +
+    "  let text2 = signs(value, kind).slice(0, 1e5);\n" +
+    "  return (typeof kind.form == \"function\" ? kind.form(text2) : kind.form.test(text2)) ? !kind.check || kind.check(text2) ? { ok: !0 } : { ok: !1, why: \"the check digit does not fit, so a letter or digit is wrong\" } : { ok: !1, why: `this is not the form of ${/^[aeio]/.test(name) ? \"an\" : \"a\"} ${name}` };\n" +
+    "}\n" +
+    "\n" +
+    "function readNumber(value) {\n" +
+    "  let text2 = String(value ?? \"\").trim().replace(/[\\u0660-\\u0669]/g, (digit) => String(digit.charCodeAt(0) - 1632)).replace(/[\\u06f0-\\u06f9]/g, (digit) => String(digit.charCodeAt(0) - 1776)).replace(/[\\u0966-\\u096f]/g, (digit) => String(digit.charCodeAt(0) - 2406)).replace(\"\\u066b\", \".\").replace(/[\\u2212\\u2013]/g, \"-\").replace(/\\s/g, \"\"), part = /^(-?\\d+)\\/(\\d+)$/.exec(text2);\n" +
+    "  return part ? Number(part[2]) ? Number(part[1]) / Number(part[2]) : NaN : /^-?\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?$/.test(text2) ? Number(text2.replace(/,/g, \"\")) : /^-?\\d*[.,]?\\d+$/.test(text2) ? Number(text2.replace(\",\", \".\")) : NaN;\n" +
+    "}\n" +
+    "\n" +
+    "var empty = (value) => value == null || value === !1 || typeof value == \"string\" && !value.trim() || Array.isArray(value) && !value.length, fieldsOf = (rule) => \"all\" in rule ? rule.all.flatMap(fieldsOf) : \"any\" in rule ? rule.any.flatMap(fieldsOf) : \"not\" in rule ? fieldsOf(rule.not) : [rule.field.split(\".\")[0]], dated = (value, today) => typeof value == \"string\" ? value.replace(/^\\{today(?:([+-]\\d+))?\\}$/, (_, days) => addDays(today, Number(days ?? 0))) : Array.isArray(value) ? value.map((one) => dated(one, today)) : value, filled = (rule, today) => \"all\" in rule ? { all: rule.all.map((one) => filled(one, today)) } : \"any\" in rule ? { any: rule.any.map((one) => filled(one, today)) } : \"not\" in rule ? { not: filled(rule.not, today) } : { ...rule, value: dated(rule.value, today) }, isDay = (value) => {\n" +
+    "  try {\n" +
+    "    return dayNumber(value) >= 0 || !0;\n" +
+    "  } catch {\n" +
+    "    return !1;\n" +
+    "  }\n" +
+    "}, WORDS = { required: \"Please fill this in.\", number: \"Write a number.\", whole: \"Write a whole number.\", date: \"Write a date such as 2027-03-28.\", choice: \"Choose one of the answers.\", least: \"At least {least}.\", most: \"At most {most}.\", short: \"Write at least {least} characters.\", long: \"Write at most {most} characters.\", few: \"Choose at least {least}.\", many: \"Choose at most {most}.\", pattern: \"This is not in the right form.\", same: \"The two do not match.\", file: \"This kind of file is not taken.\", big: \"The file is larger than {most} MB.\", kind: \"Please check this: {why}.\" };\n" +
+    "function checkForm(form) {\n" +
+    "  let out = [], ids = /* @__PURE__ */ new Set(), pages = (form.pages ?? []).map((page) => page.id), known = new Set(form.fields.map((field) => field.id)), see = (at, rule) => {\n" +
+    "    if (rule && typeof rule == \"object\") for (let name of fieldsOf(rule)) known.has(name) || out.push(`${at} asks about \\u201c${name}\\u201d, which is not in the form.`);\n" +
+    "  };\n" +
+    "  for (let field of form.fields)\n" +
+    "    ids.has(field.id) && out.push(`Two fields are called \\u201c${field.id}\\u201d.`), ids.add(field.id), field.page && !pages.includes(field.page) && out.push(`\\u201c${field.id}\\u201d is on page \\u201c${field.page}\\u201d, which does not exist.`), /^choices?$/.test(field.kind ?? \"\") && !field.options?.length && out.push(`\\u201c${field.id}\\u201d has nothing to choose from.`), new Set(field.options?.map((one) => one.value)).size !== (field.options?.length ?? 0) && out.push(`\\u201c${field.id}\\u201d offers the same answer twice.`), field.sameAs && !known.has(field.sameAs) && out.push(`\\u201c${field.id}\\u201d must equal \\u201c${field.sameAs}\\u201d, which is not in the form.`), field.pattern && (field.pattern.length > 300 || /\\([^)]*[+*][^)]*\\)\\s*[+*{]/.test(field.pattern)) && out.push(`The pattern of \\u201c${field.id}\\u201d could take for ever.`), see(`\\u201c${field.id}\\u201d`, field.show), see(`\\u201c${field.id}\\u201d`, field.lock), see(`\\u201c${field.id}\\u201d`, field.required), field.options?.forEach((one) => see(`An answer of \\u201c${field.id}\\u201d`, one.show));\n" +
+    "  if (new Set(pages).size !== pages.length && out.push(\"Two pages have the same name.\"), form.pages?.forEach((page, index) => {\n" +
+    "    see(`Page \\u201c${page.id}\\u201d`, page.show);\n" +
+    "    for (let step of page.next ?? [])\n" +
+    "      see(`Page \\u201c${page.id}\\u201d`, step.when), step.to !== \"end\" && pages.indexOf(step.to) <= index && out.push(pages.includes(step.to) ? `Page \\u201c${page.id}\\u201d goes back to \\u201c${step.to}\\u201d, so the form might never end.` : `Page \\u201c${page.id}\\u201d goes to \\u201c${step.to}\\u201d, which does not exist.`);\n" +
+    "  }), form.routes?.forEach((route) => see(`The way to \\u201c${route.to}\\u201d`, route.when)), !out.length) try {\n" +
+    "    formState(form, {});\n" +
+    "  } catch (error) {\n" +
+    "    out.push(error.message);\n" +
+    "  }\n" +
+    "  return out;\n" +
+    "}\n" +
+    "function formState(form, given, options = {}) {\n" +
+    "  let today = options.today ?? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), pages = form.pages?.length ? form.pages : [{ id: \"\" }], fields = new Map(form.fields.map((field) => [field.id, field])), seen = /* @__PURE__ */ new Map(), asking = [], holds = (rule) => matches(Object.fromEntries([...new Set(fieldsOf(rule))].map((name) => [name, fields.has(name) && shown(name) ? given[name] : void 0])), filled(rule, today)), way = (until) => {\n" +
+    "    let out = [];\n" +
+    "    for (let at = 0; at < pages.length; ) {\n" +
+    "      let page2 = pages[at];\n" +
+    "      if (page2.show && !holds(page2.show)) {\n" +
+    "        if (page2.id === until) return out;\n" +
+    "        at += 1;\n" +
+    "        continue;\n" +
+    "      }\n" +
+    "      if (out.push(page2.id), page2.id === until) return out;\n" +
+    "      let step = page2.next?.find((one) => !one.when || holds(one.when));\n" +
+    "      if (step?.to === \"end\") return out;\n" +
+    "      let to = step ? pages.findIndex((one) => one.id === step.to) : at + 1;\n" +
+    "      if (to <= at) throw new Error(`Page \\u201c${page2.id}\\u201d cannot go to \\u201c${step.to}\\u201d.`);\n" +
+    "      at = to;\n" +
+    "    }\n" +
+    "    return out;\n" +
+    "  };\n" +
+    "  function shown(id) {\n" +
+    "    let known = seen.get(id);\n" +
+    "    if (known !== void 0) return known;\n" +
+    "    if (asking.includes(id)) throw new Error(`${[...asking.slice(asking.indexOf(id)), id].join(\" \\u2192 \")}: these fields wait for each other.`);\n" +
+    "    asking.push(id);\n" +
+    "    let field = fields.get(id), page2 = field.page ?? pages[0].id, found = way(page2).includes(page2) && (!field.show || holds(field.show));\n" +
+    "    return asking.pop(), seen.set(id, found), found;\n" +
+    "  }\n" +
+    "  let answers = {}, problems = [], points = 0, asked = 0, done = 0, rows = form.fields.map((field) => {\n" +
+    "    if (!shown(field.id)) return { id: field.id, shown: !1, required: !1, locked: !1 };\n" +
+    "    let required = typeof field.required == \"object\" ? holds(field.required) : !!field.required, locked = field.lock ? holds(field.lock) : !1, choices = field.options?.filter((one) => !one.show || holds(one.show)), kind = field.kind ?? \"text\", wrong = (is, more = {}) => {\n" +
+    "      problems.push({ field: field.id, is, text: field.say && is !== \"required\" ? field.say : (form.words?.[is] ?? WORDS[is]).replace(/\\{(\\w+)\\}/g, (_, name) => String({ least: field.least, most: field.most, ...more }[name] ?? \"\")) });\n" +
+    "    }, value = locked && options.before ? options.before[field.id] : given[field.id], row = { id: field.id, shown: !0, required, locked, ...choices ? { options: choices.map((one) => one.value) } : {} };\n" +
+    "    if (kind === \"note\") return row;\n" +
+    "    if (asked += 1, empty(value) && !(value === !1 && kind === \"yes or no\" && !required))\n" +
+    "      return required && !locked && wrong(\"required\"), row;\n" +
+    "    done += 1, typeof value == \"string\" && (value = value.trim());\n" +
+    "    let least = dated(field.least, today), most = dated(field.most, today), within = (size, low, high) => {\n" +
+    "      least !== void 0 && size < Number(least) ? wrong(low) : most !== void 0 && size > Number(most) && wrong(high);\n" +
+    "    };\n" +
+    "    if (kind === \"number\") {\n" +
+    "      let read = typeof value == \"number\" ? value : readNumber(value);\n" +
+    "      Number.isFinite(read) ? (value = read, field.whole && !Number.isInteger(read) ? wrong(\"whole\") : within(read, \"least\", \"most\")) : wrong(\"number\");\n" +
+    "    } else if (kind === \"date\") {\n" +
+    "      let day = String(value);\n" +
+    "      isDay(day) ? least !== void 0 && day < String(least) ? wrong(\"least\", { least }) : most !== void 0 && day > String(most) && wrong(\"most\", { most }) : wrong(\"date\");\n" +
+    "    } else if (kind === \"choice\" || kind === \"choices\") {\n" +
+    "      let picked = [...new Set((Array.isArray(value) ? value : [value]).map(String))];\n" +
+    "      value = kind === \"choice\" ? picked[0] : picked, kind === \"choice\" && picked.length > 1 || !field.other && picked.some((one) => !choices?.some((option) => option.value === one)) ? wrong(\"choice\") : (kind === \"choices\" && within(picked.length, \"few\", \"many\"), points += (choices ?? []).filter((one) => picked.includes(one.value)).reduce((sum, one) => sum + (one.points ?? 0), 0));\n" +
+    "    } else if (kind === \"yes or no\") value = value === !0 || /^(?:true|yes|on|1)$/i.test(String(value));\n" +
+    "    else if (kind === \"file\") for (let file of Array.isArray(value) ? value : [value])\n" +
+    "      field.accept && !field.accept.some((one) => one.startsWith(\".\") ? file.name?.toLowerCase().endsWith(one.toLowerCase()) : one.endsWith(\"/*\") ? file.type?.startsWith(one.slice(0, -1)) : file.type === one) ? wrong(\"file\") : field.mostMb !== void 0 && !(Number(file.size) <= field.mostMb * 1048576) && wrong(\"big\", { most: field.mostMb });\n" +
+    "    else {\n" +
+    "      if (kind !== \"text\") {\n" +
+    "        let read = checkKind(value, kind);\n" +
+    "        read.ok || wrong(\"kind\", { why: read.why });\n" +
+    "      }\n" +
+    "      let size = [...String(value)].length;\n" +
+    "      (least !== void 0 || most !== void 0) && within(size, \"short\", \"long\"), field.pattern && !new RegExp(`^(?:${field.pattern})$`, \"u\").test(String(value).slice(0, 5e3)) && wrong(\"pattern\");\n" +
+    "    }\n" +
+    "    return field.sameAs && shown(field.sameAs) && String(given[field.sameAs] ?? \"\").trim() !== String(value) && wrong(\"same\"), answers[field.id] = value, row;\n" +
+    "  }), path = way(), ready = !problems.length, page = (problem) => fields.get(problem.field).page ?? pages[0].id, result = form.results && [...form.results].sort((a, b) => b.from - a.from).find((one) => points >= one.from), answered = (rule) => matches(answers, filled(rule, today));\n" +
+    "  return { fields: rows, pages: path, answers, problems, ready, progress: asked ? Number((done / asked).toFixed(2)) : 1, points, ...ready ? {} : { firstPage: path.find((one) => problems.some((problem) => page(problem) === one)) }, ...result ? { result: { id: result.id, ...result.text ? { text: result.text } : {} } } : {}, ...form.routes ? { to: form.routes.find((route) => !route.when || answered(route.when))?.to ?? null } : {} };\n" +
     "}\n" },
   'xroga-offline': { global: 'xrogaOffline', names: ["createOffline","createSharedText","describeFile","deviceStore","joinChanges","makeRoom","moveInPieces"], body:
     "var equal = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));\n" +
@@ -3350,7 +4695,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    }\n" +
     "  };\n" +
     "}\n" },
-  'xroga-design': { global: 'xrogaDesign', names: ["addPoint","alignLayers","arrange","bounds","createDesign","findLayer","flattenPath","joinLayers","joinShapes","layerPath","movePoint","readPath","removePoint","resize","snap","toCss","toPrototype","toSvg","tokenValue","tokensCss","walk","writePath"], body:
+  'xroga-design': { global: 'xrogaDesign', names: ["addPoint","alignLayers","arrange","bounds","createDesign","findLayer","flattenPath","joinLayers","joinShapes","layerPath","movePoint","readPath","readTokens","removePoint","resize","snap","toCss","toPrototype","toSvg","tokenValue","tokensCss","walk","writePath","writeTokens"], body:
     "var round = (value) => Number(value.toFixed(3)) || 0, copy = (value) => value === void 0 ? value : JSON.parse(JSON.stringify(value));\n" +
     "function walk(layers, see, parent, x = 0, y = 0) {\n" +
     "  for (let layer of layers)\n" +
@@ -3609,20 +4954,45 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "}\n" +
     "var xml = (value) => String(value).replace(/[&<>\"']/g, (letter) => `&#${letter.charCodeAt(0)};`).replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]/g, \"\");\n" +
     "function toSvg(design, id) {\n" +
-    "  let found = id ? findLayer(design.layers, id) : void 0, roots = found ? [{ ...found.layer, x: 0, y: 0 }] : design.layers, box = roots.length ? bounds(roots) : { x: 0, y: 0, w: 1, h: 1 }, value = (one) => tokenValue(design, one), clips = [], draw = (layer) => {\n" +
+    "  let found = id ? findLayer(design.layers, id) : void 0, roots = found ? [{ ...found.layer, x: 0, y: 0 }] : design.layers, box = roots.length ? bounds(roots) : { x: 0, y: 0, w: 1, h: 1 }, value = (one) => tokenValue(design, one), clips = [], number = (one, other = 0) => Number.isFinite(Number(one ?? other)) ? Number(one ?? other) : other, note = (text) => {\n" +
+    "    let id2 = `c${clips.length}`;\n" +
+    "    return clips.push(text(id2)), id2;\n" +
+    "  }, blended = (blend, w, h) => note((id2) => {\n" +
+    "    let stops = blend.stops.map((stop) => `<stop offset=\"${Math.min(Math.max(number(stop.at), 0), 1)}\" stop-color=\"${xml(value(stop.color))}\"/>`).join(\"\"), angle = number(blend.turn) * Math.PI / 180, long = (Math.abs(w * Math.sin(angle)) + Math.abs(h * Math.cos(angle))) / 2, dx = Math.sin(angle) * long, dy = -Math.cos(angle) * long;\n" +
+    "    return blend.kind === \"circle\" ? `<radialGradient id=\"${id2}\">${stops}</radialGradient>` : `<linearGradient id=\"${id2}\" gradientUnits=\"userSpaceOnUse\" x1=\"${round(w / 2 - dx)}\" y1=\"${round(h / 2 - dy)}\" x2=\"${round(w / 2 + dx)}\" y2=\"${round(h / 2 + dy)}\">${stops}</linearGradient>`;\n" +
+    "  }), cornered = (w, h, [a, b, c, d]) => {\n" +
+    "    let most = Math.min(1, w / Math.max(a + b, c + d, 1e-9), h / Math.max(a + d, b + c, 1e-9)), [p, q, r, s] = [a, b, c, d].map((one) => round(Math.max(one, 0) * most));\n" +
+    "    return `M${p} 0H${round(w - q)}A${q} ${q} 0 0 1 ${w} ${q}V${round(h - r)}A${r} ${r} 0 0 1 ${round(w - r)} ${h}H${s}A${s} ${s} 0 0 1 0 ${round(h - s)}V${p}A${p} ${p} 0 0 1 ${p} 0Z`;\n" +
+    "  }, softened = (layer) => note((id2) => {\n" +
+    "    let parts = [], over = [], under = [];\n" +
+    "    layer.blur && parts.push(`<feGaussianBlur in=\"SourceGraphic\" stdDeviation=\"${number(layer.blur) / 2}\" result=\"own\"/>`), (layer.shadows ?? []).forEach((one, index) => {\n" +
+    "      let grown = number(one.spread) ? `<feMorphology in=\"${one.inside ? \"back\" : \"SourceAlpha\"}${one.inside ? index : \"\"}\" operator=\"${number(one.spread) > 0 ? \"dilate\" : \"erode\"}\" radius=\"${Math.abs(number(one.spread))}\" result=\"g${index}\"/>` : \"\", from = grown ? `g${index}` : one.inside ? `back${index}` : \"SourceAlpha\";\n" +
+    "      parts.push(`${one.inside ? `<feComponentTransfer in=\"SourceAlpha\" result=\"back${index}\"><feFuncA type=\"table\" tableValues=\"1 0\"/></feComponentTransfer>` : \"\"}${grown}<feGaussianBlur in=\"${from}\" stdDeviation=\"${number(one.blur) / 2}\"/><feOffset dx=\"${number(one.x)}\" dy=\"${number(one.y)}\" result=\"o${index}\"/><feFlood flood-color=\"${xml(value(one.color) ?? \"rgba(0,0,0,0.25)\")}\"/><feComposite in2=\"o${index}\" operator=\"in\"${one.inside ? ` result=\"p${index}\"/><feComposite in=\"p${index}\" in2=\"SourceAlpha\" operator=\"in\"` : \"\"} result=\"s${index}\"/>`), (one.inside ? over : under).push(`<feMergeNode in=\"s${index}\"/>`);\n" +
+    "    });\n" +
+    "    let reach = Math.max(0, number(layer.blur), ...(layer.shadows ?? []).map((one) => Math.max(Math.abs(number(one.x)), Math.abs(number(one.y))) + number(one.blur) + Math.max(number(one.spread), 0))) * 1.5 + 2;\n" +
+    "    return `<filter id=\"${id2}\" filterUnits=\"userSpaceOnUse\" x=\"${round(-reach)}\" y=\"${round(-reach)}\" width=\"${round(layer.w + reach * 2)}\" height=\"${round(layer.h + reach * 2)}\" color-interpolation-filters=\"sRGB\">${parts.join(\"\")}<feMerge>${under.reverse().join(\"\")}<feMergeNode in=\"${layer.blur ? \"own\" : \"SourceGraphic\"}\"/>${over.reverse().join(\"\")}</feMerge></filter>`;\n" +
+    "  }), draw = (layer) => {\n" +
     "    if (layer.hidden) return \"\";\n" +
-    "    let paint = `fill=\"${xml(value(layer.fill) ?? \"none\")}\"${layer.line ? ` stroke=\"${xml(value(layer.line))}\" stroke-width=\"${Number(value(layer.lineWidth) ?? 1)}\"` : \"\"}`, place = `translate(${layer.x} ${layer.y})${layer.turn ? ` rotate(${layer.turn} ${layer.w / 2} ${layer.h / 2})` : \"\"}`, radius = Number(value(layer.radius) ?? 0), size = `width=\"${layer.w}\" height=\"${layer.h}\"`, body2 = \"\";\n" +
-    "    if (layer.kind === \"box\" || layer.kind === \"board\") body2 = `<rect ${size} rx=\"${radius}\" ${paint}/>`;\n" +
+    "    let fill = layer.blend?.stops.length ? `url(#${blended(layer.blend, layer.w, layer.h)})` : xml(value(layer.fill) ?? \"none\"), paint = `fill=\"${fill}\"${layer.line ? ` stroke=\"${xml(value(layer.line))}\" stroke-width=\"${Number(value(layer.lineWidth) ?? 1)}\"` : \"\"}`, place = `translate(${layer.x} ${layer.y})${layer.turn ? ` rotate(${layer.turn} ${layer.w / 2} ${layer.h / 2})` : \"\"}`, radius = Number(value(layer.radius) ?? 0), size = `width=\"${layer.w}\" height=\"${layer.h}\"`, body2 = \"\";\n" +
+    "    if (layer.kind === \"box\" || layer.kind === \"board\") body2 = layer.corners ? `<path d=\"${cornered(layer.w, layer.h, layer.corners)}\" ${paint}/>` : `<rect ${size} rx=\"${radius}\" ${paint}/>`;\n" +
     "    else if (layer.kind === \"ellipse\") body2 = `<ellipse cx=\"${layer.w / 2}\" cy=\"${layer.h / 2}\" rx=\"${layer.w / 2}\" ry=\"${layer.h / 2}\" ${paint}/>`;\n" +
     "    else if (layer.kind === \"path\" && /^[MmLlHhVvCcSsQqTtAaZz\\d\\s.,+\\-eE]*$/.test(layer.d ?? \"\")) body2 = `<path d=\"${layer.d ?? \"\"}\" ${paint}/>`;\n" +
-    "    else if (layer.kind === \"image\" && /^(?:data:image\\/(?:png|jpeg|webp|gif|avif);base64,|https:\\/\\/)/.test(layer.src ?? \"\")) body2 = `<image href=\"${xml(layer.src)}\" ${size} preserveAspectRatio=\"xMidYMid slice\"/>`;\n" +
-    "    else if (layer.kind === \"text\") {\n" +
+    "    else if (layer.kind === \"image\" && /^(?:data:image\\/(?:png|jpeg|webp|gif|avif);base64,|https:\\/\\/)/.test(layer.src ?? \"\")) {\n" +
+    "      let crop = layer.crop && layer.crop.w > 0 && layer.crop.h > 0 ? layer.crop : void 0, shape = crop || radius || layer.corners ? note((id2) => `<clipPath id=\"${id2}\">${layer.corners ? `<path d=\"${cornered(layer.w, layer.h, layer.corners)}\"/>` : `<rect ${size} rx=\"${radius}\"/>`}</clipPath>`) : \"\", picture = `<image href=\"${xml(layer.src)}\" ${crop ? `x=\"${round(-crop.x * layer.w / crop.w)}\" y=\"${round(-crop.y * layer.h / crop.h)}\" width=\"${round(layer.w / crop.w)}\" height=\"${round(layer.h / crop.h)}\"` : size} preserveAspectRatio=\"${crop || layer.fit === \"stretch\" ? \"none\" : `xMidYMid ${layer.fit === \"contain\" ? \"meet\" : \"slice\"}`}\"/>`;\n" +
+    "      body2 = shape ? `<g clip-path=\"url(#${shape})\">${picture}</g>` : picture;\n" +
+    "    } else if (layer.kind === \"text\") {\n" +
     "      let px = Number(value(layer.size) ?? 16), align = layer.textAlign ?? \"left\", at = align === \"left\" ? 0 : align === \"center\" ? layer.w / 2 : layer.w;\n" +
-    "      body2 = `<text font-size=\"${px}\" font-weight=\"${layer.weight ?? 400}\" font-family=\"${xml(value(layer.font) ?? \"sans-serif\")}\" text-anchor=\"${align === \"left\" ? \"start\" : align === \"center\" ? \"middle\" : \"end\"}\" fill=\"${xml(value(layer.fill) ?? \"#000\")}\">${(layer.text ?? \"\").split(`\n" +
+    "      body2 = `<text font-size=\"${px}\" font-weight=\"${layer.weight ?? 400}\" font-family=\"${xml(value(layer.font) ?? \"sans-serif\")}\" text-anchor=\"${align === \"left\" ? \"start\" : align === \"center\" ? \"middle\" : \"end\"}\" fill=\"${layer.blend?.stops.length ? fill : xml(value(layer.fill) ?? \"#000\")}\">${(layer.text ?? \"\").split(`\n" +
     "`).map((line, index) => `<tspan x=\"${at}\" y=\"${round(px * 0.9 + index * px * (layer.leading ?? 1.3))}\">${xml(line) || \" \"}</tspan>`).join(\"\")}</text>`;\n" +
     "    }\n" +
-    "    let inside = (layer.children ?? []).map(draw).join(\"\");\n" +
-    "    return inside && layer.kind === \"board\" && (clips.push(`<clipPath id=\"c${clips.length}\"><rect ${size} rx=\"${radius}\"/></clipPath>`), inside = `<g clip-path=\"url(#c${clips.length - 1})\">${inside}</g>`), `<g transform=\"${place}\"${layer.opacity !== void 0 && layer.opacity < 1 ? ` opacity=\"${layer.opacity}\"` : \"\"}>${body2}${inside}</g>`;\n" +
+    "    let cut = layer.mask && layer.children?.length ? layer.children[0] : void 0, inside = (cut ? layer.children.slice(1) : layer.children ?? []).map(draw).join(\"\");\n" +
+    "    if (cut && inside) {\n" +
+    "      let shape = draw({ ...cut, hidden: !1 });\n" +
+    "      inside = `<g mask=\"url(#${note((id2) => `<mask id=\"${id2}\" style=\"mask-type:alpha\" maskUnits=\"userSpaceOnUse\" x=\"${cut.x}\" y=\"${cut.y}\" width=\"${cut.w}\" height=\"${cut.h}\">${shape}</mask>`)})\">${inside}</g>`;\n" +
+    "    }\n" +
+    "    inside && layer.kind === \"board\" && (inside = `<g clip-path=\"url(#${note((id2) => `<clipPath id=\"${id2}\">${layer.corners ? `<path d=\"${cornered(layer.w, layer.h, layer.corners)}\"/>` : `<rect ${size} rx=\"${radius}\"/>`}</clipPath>`)})\">${inside}</g>`);\n" +
+    "    let soft = layer.blur || layer.shadows?.length ? ` filter=\"url(#${softened(layer)})\"` : \"\";\n" +
+    "    return `<g transform=\"${place}\"${soft}${layer.opacity !== void 0 && layer.opacity < 1 ? ` opacity=\"${layer.opacity}\"` : \"\"}>${body2}${inside}</g>`;\n" +
     "  }, body = roots.map(draw).join(\"\");\n" +
     "  return `<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"${box.x} ${box.y} ${box.w} ${box.h}\" width=\"${box.w}\" height=\"${box.h}\">${clips.length ? `<defs>${clips.join(\"\")}</defs>` : \"\"}${body}</svg>`;\n" +
     "}\n" +
@@ -3644,7 +5014,12 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    let track = (one) => typeof one == \"number\" ? `${one}px` : /^(?:[\\d.]+fr|auto)$/.test(one) ? one : \"auto\", gap = layer.grid.gap;\n" +
     "    rules.push(\"display: grid\", \"place-content: start\", `grid-template-columns: ${layer.grid.columns.map(track).join(\" \")}`, ...layer.grid.rows?.length ? [`grid-template-rows: ${layer.grid.rows.map(track).join(\" \")}`] : [], ...layer.grid.areas?.length ? [`grid-template-areas: ${layer.grid.areas.map((line) => `\"${line.trim().split(/\\s+/).map((name) => /^\\.+$/.test(name) ? \".\" : cssName(name)).join(\" \")}\"`).join(\" \")}`] : [], `gap: ${Array.isArray(gap) ? gap.map((one) => `${one}px`).join(\" \") : `${Number(gap ?? 0)}px`}`, `padding: ${pads(layer.grid).map((pad) => `${pad}px`).join(\" \")}`);\n" +
     "  }\n" +
-    "  return layer.fill && rules.push(`${layer.kind === \"text\" ? \"color\" : \"background\"}: ${share(layer.fill)}`), layer.line && rules.push(`border: ${share(layer.lineWidth ?? 1, \"px\")} solid ${share(layer.line)}`), layer.kind === \"ellipse\" ? rules.push(\"border-radius: 50%\") : layer.radius && rules.push(`border-radius: ${share(layer.radius, \"px\")}`), layer.kind === \"text\" && rules.push(`font-size: ${share(layer.size ?? 16, \"px\")}`, `font-weight: ${layer.weight ?? 400}`, `line-height: ${layer.leading ?? 1.3}`, ...layer.textAlign ? [`text-align: ${layer.textAlign}`] : []), layer.opacity !== void 0 && layer.opacity < 1 && rules.push(`opacity: ${layer.opacity}`), layer.turn && rules.push(`transform: rotate(${layer.turn}deg)`), `.${cssName(layer.name ?? layer.id) || \"layer\"} {\n" +
+    "  let blend = layer.blend?.stops.length ? `${layer.blend.kind === \"circle\" ? \"radial-gradient(closest-side\" : `linear-gradient(${layer.blend.turn ?? 0}deg`}, ${layer.blend.stops.map((stop) => `${share(stop.color)} ${round(stop.at * 100)}%`).join(\", \")})` : \"\";\n" +
+    "  if (blend ? rules.push(`background: ${blend}`, ...layer.kind === \"text\" ? [\"background-clip: text\", \"color: transparent\"] : []) : layer.fill && rules.push(`${layer.kind === \"text\" ? \"color\" : \"background\"}: ${share(layer.fill)}`), layer.line && rules.push(`border: ${share(layer.lineWidth ?? 1, \"px\")} solid ${share(layer.line)}`), layer.kind === \"ellipse\" ? rules.push(\"border-radius: 50%\") : layer.corners ? rules.push(`border-radius: ${layer.corners.map((one) => `${one}px`).join(\" \")}`) : layer.radius && rules.push(`border-radius: ${share(layer.radius, \"px\")}`), layer.kind === \"text\" && rules.push(`font-size: ${share(layer.size ?? 16, \"px\")}`, `font-weight: ${layer.weight ?? 400}`, `line-height: ${layer.leading ?? 1.3}`, ...layer.textAlign ? [`text-align: ${layer.textAlign}`] : []), layer.opacity !== void 0 && layer.opacity < 1 && rules.push(`opacity: ${layer.opacity}`), layer.shadows?.length) {\n" +
+    "    let plainText = layer.kind === \"text\";\n" +
+    "    rules.push(`${plainText ? \"text-shadow\" : \"box-shadow\"}: ${layer.shadows.filter((one) => !(plainText && one.inside)).map((one) => `${one.inside ? \"inset \" : \"\"}${one.x ?? 0}px ${one.y ?? 0}px ${one.blur ?? 0}px${plainText ? \"\" : ` ${one.spread ?? 0}px`} ${share(one.color ?? \"rgba(0,0,0,0.25)\")}`).join(\", \")}`);\n" +
+    "  }\n" +
+    "  return layer.blur && rules.push(`filter: blur(${layer.blur / 2}px)`), layer.glass && rules.push(`backdrop-filter: blur(${layer.glass / 2}px)`), layer.kind === \"image\" && rules.push(`object-fit: ${{ cover: \"cover\", contain: \"contain\", stretch: \"fill\" }[layer.fit ?? \"cover\"]}`), layer.turn && rules.push(`transform: rotate(${layer.turn}deg)`), `.${cssName(layer.name ?? layer.id) || \"layer\"} {\n" +
     "${rules.map((rule) => `  ${rule};`).join(`\n" +
     "`)}\n" +
     "}`;\n" +
@@ -3656,6 +5031,78 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "}`;\n" +
     "  return [block(\":root\", design.tokens), ...Object.entries(design.themes ?? {}).map(([theme, values]) => block(`[data-theme=\"${cssName(theme)}\"]`, Object.fromEntries([.../* @__PURE__ */ new Set([...Object.keys(values), ...Object.keys(design.tokens).filter((name) => tokenValue({ ...design, theme }, `{${name}}`) !== tokenValue(design, `{${name}}`))])].map((name) => [name, \"\"])), theme))].join(`\n" +
     "`);\n" +
+    "}\n" +
+    "function readTokens(file) {\n" +
+    "  let source;\n" +
+    "  try {\n" +
+    "    source = JSON.parse(file);\n" +
+    "  } catch {\n" +
+    "    throw new Error(\"This is not a token file: it is not valid JSON.\");\n" +
+    "  }\n" +
+    "  if (!source || typeof source != \"object\" || Array.isArray(source)) throw new Error(\"This is not a token file.\");\n" +
+    "  let unread = [], plain = (value) => {\n" +
+    "    if (typeof value == \"number\") return value;\n" +
+    "    if (typeof value == \"string\") {\n" +
+    "      let size = /^(-?[\\d.]+)(?:px)?$/.exec(value.trim());\n" +
+    "      return size && Number.isFinite(Number(size[1])) ? Number(size[1]) : value.trim();\n" +
+    "    }\n" +
+    "    if (Array.isArray(value) && value.length && value.every((part) => typeof part == \"string\" || typeof part == \"number\")) return value.join(\", \");\n" +
+    "    if (!value || typeof value != \"object\") return;\n" +
+    "    let one = value;\n" +
+    "    if (typeof one.value == \"number\" && typeof one.unit == \"string\") return one.unit === \"px\" ? one.value : `${one.value}${one.unit}`;\n" +
+    "    if (typeof one.hex == \"string\") return one.hex + (typeof one.alpha == \"number\" && one.alpha < 1 ? Math.round(one.alpha * 255).toString(16).padStart(2, \"0\") : \"\");\n" +
+    "    if (Array.isArray(one.components) && one.components.length === 3 && /^srgb$/i.test(String(one.colorSpace ?? \"srgb\"))) return `#${[...one.components, ...typeof one.alpha == \"number\" && one.alpha < 1 ? [one.alpha] : []].map((part) => Math.round(Math.min(Math.max(Number(part), 0), 1) * 255).toString(16).padStart(2, \"0\")).join(\"\")}`;\n" +
+    "  }, read = (root) => {\n" +
+    "    let out = {}, see = (group, path, depth) => {\n" +
+    "      if (depth > 20) throw new Error(\"The groups lie too deep.\");\n" +
+    "      for (let [name, value] of Object.entries(group)) {\n" +
+    "        if (name.startsWith(\"$\") || !value || typeof value != \"object\") continue;\n" +
+    "        let one = value, at = path ? `${path}.${name}` : name, given = \"$value\" in one ? one.$value : \"value\" in one && \"type\" in one ? one.value : void 0;\n" +
+    "        if (given === void 0) {\n" +
+    "          see(one, at, depth + 1);\n" +
+    "          continue;\n" +
+    "        }\n" +
+    "        let found = Array.isArray(given) ? given.map(String).join(\", \") : plain(given);\n" +
+    "        if (found !== void 0) {\n" +
+    "          out[at] = found;\n" +
+    "          continue;\n" +
+    "        }\n" +
+    "        let parts = Object.entries(given).map(([part, inside]) => [part, plain(inside)]).filter(([, inside]) => inside !== void 0);\n" +
+    "        if (parts.length) for (let [part, inside] of parts) out[`${at}.${part}`] = inside;\n" +
+    "        else unread.push(at);\n" +
+    "      }\n" +
+    "    };\n" +
+    "    return see(root, \"\", 0), out;\n" +
+    "  }, top = source, order = top.$metadata?.tokenSetOrder?.filter((name) => top[name]);\n" +
+    "  if (!order?.length) return { tokens: read(top), themes: {}, unread };\n" +
+    "  let tokens = {}, themes = {};\n" +
+    "  for (let name of order) {\n" +
+    "    let values = read(top[name]);\n" +
+    "    Object.keys(values).some((one) => one in tokens) ? themes[name] = values : Object.assign(tokens, values);\n" +
+    "  }\n" +
+    "  for (let values of Object.values(themes)) for (let [name, value] of Object.entries(values)) tokens[name] ??= value;\n" +
+    "  return { tokens, themes, unread };\n" +
+    "}\n" +
+    "function writeTokens(design) {\n" +
+    "  let kind = (name) => {\n" +
+    "    let value;\n" +
+    "    try {\n" +
+    "      value = tokenValue(design, `{${name}}`);\n" +
+    "    } catch {\n" +
+    "      return;\n" +
+    "    }\n" +
+    "    return typeof value == \"number\" ? /weight/i.test(name) ? \"fontWeight\" : /opacity|line-?height|leading|scale|ratio/i.test(name) ? \"number\" : \"dimension\" : /^(?:#[\\da-f]{3,8}|(?:rgb|hsl|oklch|oklab|lab|lch|color)a?\\()/i.test(value ?? \"\") ? \"color\" : /font|family/i.test(name) ? \"fontFamily\" : void 0;\n" +
+    "  }, nest = (values) => {\n" +
+    "    let root = /* @__PURE__ */ Object.create(null);\n" +
+    "    for (let [name, value] of Object.entries(values)) {\n" +
+    "      let path = name.split(\".\"), last = path.pop(), at = root;\n" +
+    "      for (let part of path) at = at[part] ??= /* @__PURE__ */ Object.create(null);\n" +
+    "      let type = kind(name);\n" +
+    "      at[last] = { ...at[last], $value: type === \"dimension\" && typeof value == \"number\" ? { value, unit: \"px\" } : value, ...type ? { $type: type } : {} };\n" +
+    "    }\n" +
+    "    return root;\n" +
+    "  }, themes = Object.entries(design.themes ?? {});\n" +
+    "  return JSON.stringify(themes.length ? { base: nest(design.tokens), ...Object.fromEntries(themes.map(([name, values]) => [name, nest(values)])), $metadata: { tokenSetOrder: [\"base\", ...themes.map(([name]) => name)] } } : nest(design.tokens), null, 2);\n" +
     "}\n" +
     "\n" +
     "var round2 = (value) => Number(value.toFixed(3)) || 0;\n" +

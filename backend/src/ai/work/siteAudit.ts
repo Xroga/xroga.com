@@ -115,6 +115,13 @@ export function auditPage(input: SiteInput) {
   if (shut.length) say('agents', 'better', `robots.txt keeps out these AI readers: ${shut.join(', ')}.`, 'Leave it so if that is wanted; otherwise the page is not quoted in their answers.');
   if (input.llms === null) say('agents', 'better', 'There is no /llms.txt.', 'Optional: a short text file that tells AI assistants what the site is and which pages matter. Few of them read it yet.');
   else if (input.llms && !/^#\s+\S/m.test(input.llms)) say('agents', 'better', '/llms.txt has no heading.', 'Begin with “# Name of the site”, then a summary and links.');
+  // Forms that say what they do, for agents that fill them in (WebMCP, still new).
+  const forms = all('form').filter((tag) => (tag.has.role ?? '') !== 'search'), told = forms.filter((tag) => tag.has.toolname), half = told.filter((tag) => !tag.has.tooldescription);
+  if (half.length) say('agents', 'better', `${half.length} forms name themselves for AI agents (toolname) but do not say what they do.`, 'Add tooldescription in one plain sentence.');
+  else if (forms.length && !told.length) say('agents', 'better', `${forms.length} forms do not say to AI agents what they do.`, 'Optional and still new: add toolname and tooldescription to a form an assistant may fill in, never to one that pays or deletes without asking.');
+  const own = tags.filter((tag) => tag.name === 'input' && /^(?:email|tel|password)$/i.test(tag.has.type ?? '') && !tag.has.autocomplete).length;
+  if (own) say('reading', 'better', `${own} fields for an e-mail, phone or password do not say so (autocomplete), so browsers cannot fill them in.`, 'Add autocomplete, such as email, tel, current-password or new-password.');
+  if (tags.some((tag) => tag.name === 'input' && /return\s+false|preventDefault/.test(tag.has.onpaste ?? ''))) say('safety', 'serious', 'A field refuses pasted text, which keeps people from using a password manager.', 'Allow pasting.');
   const order = { serious: 0, better: 1 };
   return {
     url: input.url, title, description, language: lang ?? null, words: text ? text.split(' ').length : 0, headings: headings.slice(0, 30), structured: [...new Set(kinds)], counts: { pictures: pictures.length, links: all('a').length, scripts: all('script').length, forms: all('form').length },

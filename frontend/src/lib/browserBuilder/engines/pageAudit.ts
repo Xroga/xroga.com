@@ -45,12 +45,27 @@ export function auditOpenPage(page: Document = document): PageAudit {
     return under && over(paint, under);
   };
   const light = (at: Colour) => { const part = [0, 1, 2].map((index) => { const value = at[index]! / 255; return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4; }); return 0.2126 * part[0]! + 0.7152 * part[1]! + 0.0722 * part[2]!; };
+  /** The colours of the plain gradient behind an element, when nothing else is in between. */
+  const shades = (at: Element | null): Colour[] | undefined => {
+    for (; at; at = at.parentElement) {
+      const own = style(at), image = own.backgroundImage;
+      if (own.opacity !== '1' || own.filter !== 'none' || own.mixBlendMode !== 'normal') return undefined;
+      if (image !== 'none') {
+        const stops = /^(?:repeating-)?(?:linear|radial|conic)-gradient\(/.test(image) && !/url\(|gradient\(.*gradient\(/.test(image) ? (image.match(/rgba?\([^)]*\)/g) ?? []).map(colour) : [];
+        return stops.length > 1 && stops.every((stop) => stop && stop[3] === 1) ? stops as Colour[] : undefined;
+      }
+      if (colour(own.backgroundColor)?.[3] !== 0 || /^(?:absolute|fixed)$/.test(own.position)) return undefined;
+    }
+    return undefined;
+  };
   const pale: Element[] = [], weak: Element[] = [];
   for (const at of shown) {
     if (at.closest('svg,canvas,[disabled],[aria-disabled=true]') || !Array.from(at.childNodes).some((node) => node.nodeType === 3 && words(node.textContent).length > 1)) continue;
     const own = style(at), ink = colour(own.color), ground = behind(at);
-    if (!ink || !ground || own.getPropertyValue('-webkit-background-clip') === 'text') continue;
-    const a = light(over(ink, ground)), b = light(ground), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), size = parseFloat(own.fontSize), large = size >= 24 || (size >= 18.66 && Number(own.fontWeight) >= 700);
+    const grounded = ground ? [ground] : shades(at);
+    if (!ink || !grounded || own.getPropertyValue('-webkit-background-clip') === 'text') continue;
+    // Over a gradient the text is judged against the shade it stands out from best, so a complaint is never a guess.
+    const ratio = Math.max(...grounded.map((shade) => { const a = light(over(ink, shade)), b = light(shade); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); })), size = parseFloat(own.fontSize), large = size >= 24 || (size >= 18.66 && Number(own.fontWeight) >= 700);
     if (ratio < 1.8) pale.push(at); else if (ratio < (large ? 3 : 4.5)) weak.push(at);
   }
   if (pale.length) serious.push(`The text in ${some(pale)} has almost the same colour as what is behind it, so it cannot be read. Give it a clear contrast (4.5 to 1).`);
@@ -76,5 +91,22 @@ export function auditOpenPage(page: Document = document): PageAudit {
   if (frames.length) notes.push(`${some(frames)} ${frames.length === 1 ? 'is a frame' : 'are frames'} without a title`);
   const loud = Array.from(page.querySelectorAll('video,audio')).filter((at) => (at as HTMLMediaElement).autoplay && !(at as HTMLMediaElement).muted);
   if (loud.length) notes.push(`${some(loud)} plays sound without being asked`);
+  // Names that point somewhere must point at one thing.
+  const count = new Map<string, number>(); for (const at of Array.from(page.querySelectorAll('[id]')).slice(0, 4_000)) count.set(at.id, (count.get(at.id) ?? 0) + 1);
+  const pointing = shown.filter((at) => ['aria-labelledby', 'aria-describedby', 'aria-controls', 'for'].some((name) => (at.getAttribute(name) ?? '').split(/\s+/).some((id) => id && (count.get(id) ?? 0) > 1))), lost = shown.filter((at) => ['aria-labelledby', 'aria-describedby', ...(at.tagName === 'LABEL' ? ['for'] : [])].some((name) => { const ids = (at.getAttribute(name) ?? '').split(/\s+/).filter(Boolean); return ids.length > 0 && ids.every((id) => !count.has(id)); }));
+  if (pointing.length) notes.push(`${some(pointing)} ${pointing.length === 1 ? 'points' : 'point'} at an id that is on the page more than once, so the wrong label may be read`);
+  if (lost.length) notes.push(`${some(lost)} ${lost.length === 1 ? 'points' : 'point'} at an id that is not on the page, so its label is lost`);
+  // People who speak to their device say the words they see.
+  const spoken = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), other = controls.filter((at) => { if (isField(at) || !words(at.getAttribute('aria-label'))) return false; const see = spoken(words(at.innerText)); return see.length > 1 && !spoken(named(at)).includes(see); });
+  if (other.length) notes.push(`${some(other)} ${other.length === 1 ? 'is' : 'are'} called something other than what is written on ${other.length === 1 ? 'it' : 'them'}, so it cannot be used by voice`);
+  const strayItems = shown.filter((at) => at.tagName === 'LI' && !at.getAttribute('role') && !(at.parentElement && /^(?:UL|OL|MENU)$/.test(at.parentElement.tagName))), emptyHeads = heads.filter((at) => !named(at));
+  if (strayItems.length) notes.push(`${some(strayItems)} ${strayItems.length === 1 ? 'lies' : 'lie'} outside a list (ul or ol)`);
+  if (emptyHeads.length) notes.push(`${some(emptyHeads)} ${emptyHeads.length === 1 ? 'is a heading' : 'are headings'} without words`);
+  if (all.length > 40 && !page.querySelector('main,[role=main]')) notes.push('nothing says where the main part is (main), so a screen reader cannot jump to it');
+  // Fields a browser can fill in for the person, and fields that must take a pasted password.
+  const own = shown.filter((at): at is HTMLInputElement => at.tagName === 'INPUT' && !(at as HTMLInputElement).disabled), asks = own.filter((at) => /^(?:email|tel|password)$/.test(at.type) && !at.autocomplete);
+  if (asks.length) notes.push(`${some(asks)} ${asks.length === 1 ? 'does' : 'do'} not say what ${asks.length === 1 ? 'it asks' : 'they ask'} for (autocomplete), so the browser cannot fill ${asks.length === 1 ? 'it' : 'them'} in`);
+  const refuses = own.filter((at) => /^(?:password|email|tel)$/.test(at.type) && at.onpaste !== null && /return\s+false|preventDefault/.test(String(at.onpaste)));
+  if (refuses.length) serious.push(`${some(refuses)} ${refuses.length === 1 ? 'refuses' : 'refuse'} pasted text, which keeps people from using a password manager. Allow it.`);
   return { serious, notes, looked: all.length };
 }
