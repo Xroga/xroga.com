@@ -12,6 +12,7 @@
  *  xroga-shape solid 3D objects from measures, with cuts, joints, words and movement, saved as GLB, STL, OBJ or 3MF
  *  xroga-game  bodies that fall and collide, controls, sound, saving, levels, characters and playing together (lib/game)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
+ *  xroga-film  original 2D and 3D animated films from a description, and one object to turn around (lib/film)
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
  *  xroga-product  fair experiments, switches, error groups and survey scores
  *  xroga-widget  the app's assistant on any listed website, by one script tag (widgetHelper.ts)
@@ -22,6 +23,7 @@
 import { SEARCH, SEARCH_NAMES } from './searchHelper';
 import { WIDGET, WIDGET_NAMES } from './widgetHelper';
 import { CODE, CODE_NAMES } from './codeHelper';
+import { XROGA_FILM } from './helpersFilm';
 import { FLOW, FLOW_NAMES } from './flowHelper';
 import { FLOW_PLANS, FLOW_PLAN_NAMES } from './flowPlans';
 import type { BuildFiles } from './loop';
@@ -1036,6 +1038,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-ai': XROGA_AI,
   'xroga-shape': XROGA_SHAPE,
   'xroga-game': XROGA_GAME,
+  'xroga-film': XROGA_FILM,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
   'xroga-store': { body: STORE, names: ['createStore'], global: 'xrogaStore' },
   'xroga-safe': { body: SAFE, names: ['safeFetch', 'checkAddress', 'privateAddress', 'redact', 'stripSecrets', 'needsReconnect'], global: 'xrogaSafe' },
