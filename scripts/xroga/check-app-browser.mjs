@@ -32,7 +32,7 @@ try {
   }
   const audit = (page) => page.evaluate(() => { const found = kit.auditOpenPage(document); return [...(found.failures ?? []), ...(found.unchecked ?? [])]; });
   const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  const kinds = ['crm', 'helpdesk', 'projects', 'accounting', 'inventory', 'shop', 'booking', 'learning', 'hr', 'events', 'maintenance'];
+  const kinds = ['crm', 'helpdesk', 'projects', 'accounting', 'inventory', 'shop', 'booking', 'learning', 'hr', 'events', 'maintenance', 'rental', 'community'];
   for (const name of kinds) {
     const start = Date.now(), { page, context, errors } = await open(`window.app = createApp('#app', blueprint('${name}'));`);
     const ready = Date.now() - start, faults = new Set();
@@ -42,7 +42,7 @@ try {
     for (let at = 0; at < tabs; at += 1) {
       await page.locator('nav button').nth(at).click(); await note();
       const views = await page.locator('main button[aria-pressed]').allInnerTexts();
-      for (const view of views.filter((one) => /^(Table|Board|Calendar|Timeline|Cards|Report)$/.test(one))) { await page.locator('main button[aria-pressed]', { hasText: view }).click(); await note(); }
+      for (const view of views.filter((one) => /^(Table|Board|Calendar|Timeline|Cards|Tree|Report)$/.test(one))) { await page.locator('main button[aria-pressed]', { hasText: view }).click(); await note(); }
       const add = page.locator('main h1 + button.main-button');
       if (await add.count() && !/^Basket/.test(await add.innerText())) {
         await add.click(); await note();
@@ -136,6 +136,69 @@ try {
     await page.fill('main input[name=email]', 'a@b.co'); await page.fill('main input[name=subject]', 'Help me'); await page.fill('main textarea[name=message]', 'Please'); await page.click('main button:text-is("Send")');
     await page.click('nav >> text=Tickets');
     say(await page.getByRole('button', { name: 'Help me' }).count() === 1, 'a request from the help centre reaches the desk');
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
+    const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('shop'));`, 1100);
+    await page.evaluate(() => { const data = window.app.data, soap = data.list('products').find((row) => row.name === 'Olive soap').id; data.add('variants', { product: soap, name: 'Large', price: 9, stock: 2 }); window.app.go('@till'); });
+    await page.click('main .grid button:has-text("Olive soap")'); await page.click('main .grid button:has-text("Olive soap")');
+    await page.fill('input[type=number]', '20');
+    say((await page.locator('main [role=status]').innerText()).includes('$8.00'), 'the till counts the change');
+    await page.click('text=Take the payment');
+    say(await page.locator('dialog .receipt >> text=2 × Olive soap').count() === 1, 'a sale prints a receipt');
+    await page.click('text=Next customer');
+    say(await page.evaluate(() => window.app.data.list('products').find((row) => row.name === 'Olive soap').stock) === 22, 'the sale takes the goods from stock');
+    await page.click('nav >> text=Shop front'); await page.selectOption('select[aria-label="Choose: Olive soap"]', { label: 'Large' });
+    say(await page.locator('article:has-text("Olive soap") >> text=$9.00').count() === 1, 'a size has its own price');
+    await page.locator('article:has-text("Olive soap") button').click(); await page.click('text=Basket (1)');
+    say(await page.locator('dialog >> text=Olive soap – Large × 1').count() === 1, 'the basket holds the chosen size');
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
+    const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('projects'));`, 1100);
+    await page.click('nav >> text=Tasks'); await page.click('main button[aria-pressed] >> text=Timeline');
+    const bar = page.locator('[data-bar]').first(), id = await bar.getAttribute('data-bar');
+    const date = () => page.evaluate((one) => window.app.data.full('tasks', one).start, id);
+    const before = await date(); await bar.focus(); await page.keyboard.press('ArrowRight');
+    say(await date() > before, 'an arrow key moves a bar a day');
+    const box = await page.locator(`[data-bar="${id}"]`).boundingBox(), after = await date();
+    await page.mouse.move(box.x + 5, box.y + 10); await page.mouse.down(); await page.mouse.move(box.x + 250, box.y + 10, { steps: 5 }); await page.mouse.up();
+    say(await date() > after, 'a bar is dragged along the timeline');
+    await page.keyboard.press('Control+k'); await page.fill('dialog input[type=search]', 'new project'); await page.keyboard.press('Enter');
+    say(await page.locator('dialog h2:has-text("New Project")').count() === 1, 'the command menu opens a new record');
+    await page.click('dialog button[aria-label=Close]');
+    await page.click('button[aria-label="Go to or find"]'); await page.fill('dialog input[type=search]', 'write the home'); await page.keyboard.press('Enter');
+    await page.click('dialog >> text=☆ Favourite'); await page.click('dialog >> text=Watch'); await page.click('dialog button[aria-label=Close]'); await page.click('nav >> text=Home');
+    say(await page.locator('section:has(h2:has-text("Favourites")) >> text=Write the home page').count() === 1, 'a favourite is on the first page');
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
+    const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('accounting'));`, 1100);
+    await page.click('nav >> text=Invoices'); await page.click('text=INV-001'); await page.click('dialog >> text=Send the invoice');
+    const href = await page.locator('dialog a:has-text("Open in my mail")').getAttribute('href');
+    say(href.startsWith('mailto:accounts@example.com?subject=Invoice%20INV-001') && href.includes('450'), 'a letter is written from the record', href.slice(0, 120));
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
+    const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('rental'));`, 900);
+    await page.click('nav >> text=Hires'); await page.click('main >> text=+ New hire');
+    const pad = page.locator('dialog canvas'); await pad.scrollIntoViewIfNeeded(); const box = await pad.boundingBox();
+    await page.mouse.move(box.x + 20, box.y + 20); await page.mouse.down(); await page.mouse.move(box.x + 200, box.y + 50, { steps: 5 }); await page.mouse.up();
+    await page.evaluate(() => { window.signed = document.querySelector('dialog canvas').toDataURL(); });
+    say(await page.evaluate(() => window.signed.length > 1000), 'a signature can be drawn');
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
+    // A two-chapter book, made here: a zip with stored (uncompressed) entries.
+    const book = (files) => { const parts = [], central = []; let at = 0; for (const [name, text] of files) { const n = Buffer.from(name), d = Buffer.from(text), head = Buffer.alloc(30); head.writeUInt32LE(0x04034b50, 0); head.writeUInt32LE(d.length, 18); head.writeUInt32LE(d.length, 22); head.writeUInt16LE(n.length, 26); const entry = Buffer.alloc(46); entry.writeUInt32LE(0x02014b50, 0); entry.writeUInt32LE(d.length, 20); entry.writeUInt32LE(d.length, 24); entry.writeUInt16LE(n.length, 28); entry.writeUInt32LE(at, 42); parts.push(head, n, d); central.push(entry, n); at += 30 + n.length + d.length; } const dir = Buffer.concat(central), end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(at, 16); return Buffer.concat([...parts, dir, end]); };
+    const epub = book([['META-INF/container.xml', '<?xml version="1.0"?><container><rootfiles><rootfile full-path="OPS/book.opf"/></rootfiles></container>'], ['OPS/book.opf', '<?xml version="1.0"?><package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>Small book</dc:title></metadata><manifest><item id="a" href="a.xhtml"/><item id="b" href="b.xhtml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>'], ['OPS/a.xhtml', '<html><body><h1>One</h1><p onclick="window.ran=1">Hello<img src="x" onerror="window.ran=1"></p><script>window.ran=1</script></body></html>'], ['OPS/b.xhtml', '<html><body><h1>Two</h1></body></html>']]).toString('base64');
+    const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('learning'));`, 900);
+    await page.evaluate((data) => { const lesson = window.app.data.list('lessons')[0]; window.app.data.change('lessons', lesson.id, { file: { name: 'small.epub', url: 'data:application/epub+zip;base64,' + data } }); }, epub);
+    await page.click('nav >> text=Lessons'); await page.click('main >> text=Clean hands'); await page.click('dialog >> text=Read');
+    say(await page.locator('dialog .chapter h1:has-text("One")').count() === 1, 'an EPUB book opens');
+    await page.click('dialog >> text=Next');
+    say(await page.locator('dialog .chapter h1:has-text("Two")').count() === 1, 'its chapters turn');
+    say(await page.evaluate(() => window.ran === undefined), 'nothing in the book runs');
     say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
   }
   {

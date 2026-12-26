@@ -8,7 +8,7 @@ const made = (name: string) => { const data = createAppData(blueprint(name), { n
 const first = (data: ReturnType<typeof made>, kind: string) => data.list(kind).at(-1)!;
 
 test('every ready definition reads, seeds valid records, and works out its home screen', () => {
-  assert.equal(blueprintKinds.length, 11);
+  assert.equal(blueprintKinds.length, 13);
   for (const name of blueprintKinds) {
     const data = made(name);
     for (const kind of data.app.kinds) {
@@ -170,4 +170,47 @@ test('a day somebody is away is not offered or taken', () => {
   const book = (date: string) => data.add('bookings', { service, with: person, date, time: '10:00', name: 'A', phone: '+1 555 0101' }).problems.map((problem) => problem.text);
   assert.deepEqual(book('2027-01-05'), ['That person is away that day.']);
   assert.deepEqual(book('2027-01-07'), []);
+});
+
+test('locked fields, a full column, votes, watching, mentions, favourites, copies, versions and moving dates', () => {
+  const data = made('projects'), project = data.list('projects')[0]!.id;
+  data.state.people.push({ id: 'm', name: 'Mo', role: 'member' }, { id: 'n', name: 'Nia', role: 'member' });
+  const task = data.list('tasks').find((row) => row.stage === 'To do')!;
+  data.signAs({ id: 'm', name: 'Mo', role: 'member' });
+  data.toggle('tasks', task.id, 'watchers'); data.toggle('tasks', task.id, 'votes'); data.star('tasks', task.id);
+  assert.equal(data.stars().length, 1); assert.deepEqual(data.full('tasks', task.id)!.votes, ['m']);
+  data.signAs({ id: 'n', name: 'Nia', role: 'member' });
+  assert.equal(data.stars().length, 0);
+  data.note('tasks', task.id, 'Please look @mo');
+  data.signAs({ id: 'm', name: 'Mo', role: 'member' });
+  assert.ok(data.notices().some((notice) => notice.text.includes('@Mo')));
+  data.signAs({ id: 'owner', name: 'Owner', role: 'admin' });
+  for (let at = 0; at < 6; at += 1) data.add('tasks', { title: `t${at}`, project, stage: 'Doing' });
+  assert.match(data.change('tasks', task.id, { stage: 'Doing' }).problems[0]!.text, /full/);
+  const moved = data.shift('tasks', task.id, 3);
+  assert.deepEqual(moved.problems, []);
+  assert.equal(data.full('tasks', task.id)!.start, '2026-12-31');
+  data.add('tasks', { title: 'Child', project, parent: task.id });
+  assert.ok(data.tree('tasks').some((one) => one.depth === 1));
+  const copy = data.clone('projects', project).record!;
+  assert.equal(data.list('tasks', { rule: { field: 'project', test: 'is', value: copy.id } }).length, data.list('tasks', { rule: { field: 'project', test: 'is', value: project } }).length);
+  const page = data.add('pages', { title: 'How', text: 'first' }).record!;
+  data.change('pages', page.id, { text: 'second' });
+  const earlier = page.history.findIndex((entry) => entry.was?.text === 'first');
+  data.restore('pages', page.id, earlier, 'text');
+  assert.equal(data.full('pages', page.id)!.text, 'first');
+  const locked = createAppData({ name: 'L', roles: { admin: { can: '*' }, clerk: { can: { items: 'see edit add' } } }, kinds: { items: { fields: { name: 'text!', price: { type: 'money', lock: ['clerk'] } } } } }, { now: at });
+  const item = locked.add('items', { name: 'a', price: 5 }).record!;
+  locked.signAs({ id: 'c', name: 'C', role: 'clerk' });
+  locked.change('items', item.id, { name: 'b', price: 1 });
+  assert.equal(locked.full('items', item.id)!.price, 5); assert.equal(locked.full('items', item.id)!.name, 'b');
+});
+
+test('a thing cannot be hired twice over the same days, and a letter takes the record’s own words', () => {
+  const data = made('rental'), item = data.list('items')[0]!.id, hirer = data.list('hirers')[0]!.id;
+  const hire = (number: string, from: string, to: string) => data.add('hires', { number, item, hirer, from, to }).problems.map((problem) => problem.text);
+  assert.deepEqual(hire('H1', '2027-02-01', '2027-02-05'), []);
+  assert.deepEqual(hire('H2', '2027-02-05', '2027-02-08'), ['It is already taken for some of those days.']);
+  assert.deepEqual(hire('H3', '2027-02-06', '2027-02-08'), []);
+  assert.match(data.fillIn('hires', data.list('hires').at(-1)!.id, 'Hello {hirer}, {item} {nothing}'), /^Hello Alex Example, (Pressure washer|Ladder 6 m) \{nothing\}$/);
 });

@@ -29,7 +29,7 @@ const BLUEPRINTS: Record<string, () => AppSpec> = {
   helpdesk: () => ({
     name: 'Help desk', about: 'Requests from customers, answered and followed to the end.',
     portal: { articles: 'articles', requests: 'tickets' },
-    roles: { admin: { name: 'Admin', can: '*' }, agent: { name: 'Agent', can: { tickets: 'see add edit', customers: 'see add edit', answers: 'see add edit', articles: 'see add edit' } }, visitor: { name: 'Customer', public: true, can: { tickets: 'add', articles: 'see' } } },
+    roles: { admin: { name: 'Admin', can: '*' }, agent: { name: 'Agent', can: { tickets: 'see add edit', customers: 'see add edit', answers: 'see add edit', articles: 'see add edit' } }, client: { name: 'Customer account', signup: true, can: { tickets: 'see add own', articles: 'see' } }, visitor: { name: 'Customer', public: true, can: { tickets: 'add', articles: 'see' } } },
     kinds: {
       tickets: { icon: '🎫', fields: { subject: 'text!', from: 'text', email: 'email!', message: 'long!', priority: { type: 'choice', choices: ['Low', 'Normal', 'High', 'Urgent'], value: 'Normal' }, team: 'choice:General|Billing|Technical', assigned: { type: 'person', value: '', hide: ['visitor'] }, opened: { type: 'date', value: '{today}', hide: ['visitor'] }, answer: { type: 'long', hide: ['visitor'] }, rating: { type: 'choice', choices: ['1', '2', '3', '4', '5'], hide: ['visitor'] } },
         stage: { steps: ['New', 'Open', 'Waiting', 'Solved', 'Closed'], moves: [['New', 'Open'], ['New', 'Solved'], ['Open', 'Waiting'], ['Open', 'Solved'], ['Waiting', 'Open'], ['Waiting', 'Solved'], ['Solved', 'Open'], ['Solved', 'Closed']] }, views: ['table', 'board'] },
@@ -43,14 +43,15 @@ const BLUEPRINTS: Record<string, () => AppSpec> = {
   }),
   projects: () => ({
     name: 'Projects', about: 'Projects, tasks, cycles and time.',
-    roles: { admin: { name: 'Admin', can: '*' }, member: { name: 'Member', can: { projects: 'see', cycles: 'see', tasks: 'see add edit', time: 'see add edit delete own', requests: 'see add edit', milestones: 'see', pages: 'see add edit' } }, client: { name: 'Client', can: { projects: 'see', tasks: 'see' } } },
+    roles: { admin: { name: 'Admin', can: '*' }, member: { name: 'Member', can: { projects: 'see', cycles: 'see', tasks: 'see add edit', time: 'see add edit delete own', requests: 'see add edit', milestones: 'see', pages: 'see add edit', modules: 'see' } }, client: { name: 'Client', can: { projects: 'see', tasks: 'see' } } },
     kinds: {
-      projects: { icon: '📁', fields: { name: 'text!*', about: 'long', start: 'date', end: 'date', lead: 'person', tasks: 'count:tasks.project', hours: 'total:tasks.hours.project' }, end: 'end' },
+      modules: { icon: '🧩', fields: { name: 'text!', project: 'link:projects', lead: 'person', tasks: 'count:tasks.module', points: 'total:tasks.points.module' } },
+      projects: { icon: '📁', copy: ['tasks', 'milestones', 'pages'], fields: { name: 'text!*', about: 'long', start: 'date', end: 'date', lead: 'person', tasks: 'count:tasks.project', hours: 'total:tasks.hours.project' }, end: 'end' },
       cycles: { icon: '🔁', fields: { name: 'text!', project: 'link:projects', start: 'date!', end: 'date!', tasks: 'count:tasks.cycle', points: 'total:tasks.points.cycle' }, end: 'end' },
-      tasks: { icon: '✅', fields: { title: 'text!', project: 'link:projects!', cycle: 'link:cycles', type: 'choice:Feature|Bug|Chore|Epic', priority: 'choice:Low|Medium|High|Urgent', assigned: 'person', points: 'number', start: 'date', due: 'date', description: 'long', attachment: 'file', hours: 'total:time.hours.task' }, date: 'start', end: 'due', stage: { steps: ['Backlog', 'To do', 'Doing', 'Review', 'Done'] }, views: ['board', 'table', 'calendar', 'timeline'] },
+      tasks: { icon: '✅', vote: true, watch: true, fields: { title: 'text!', parent: { type: 'link:tasks', label: 'Part of' }, module: 'link:modules', labels: 'tags', estimate: { type: 'number', label: 'Estimated hours' }, project: 'link:projects!', cycle: 'link:cycles', type: 'choice:Feature|Bug|Chore|Epic', priority: 'choice:Low|Medium|High|Urgent', assigned: 'person', points: 'number', start: 'date', due: 'date', description: 'long', attachment: 'file', hours: 'total:time.hours.task' }, date: 'start', end: 'due', stage: { steps: ['Backlog', 'To do', 'Doing', 'Review', 'Done'], limits: { Doing: 6 } }, views: ['board', 'table', 'calendar', 'timeline', 'tree'] },
       requests: { name: 'Intake', one: 'Request', icon: '📨', fields: { title: 'text!', from: 'text', description: 'long', project: 'link:projects' }, stage: { steps: ['New', 'Accepted', 'Declined'] }, actions: [{ label: 'Make it a task', when: { all: [{ field: 'stage', test: 'is', value: 'New' }, { field: 'project', test: 'filled' }] }, set: { stage: 'Accepted' }, make: { kind: 'tasks', values: { title: '{title}', description: '{description}', project: '{project}' } } }] },
       milestones: { icon: '🚩', fields: { name: 'text!', project: 'link:projects', due: 'date!', reached: 'yes' } },
-      pages: { name: 'Wiki', one: 'Page', icon: '📝', fields: { title: 'text!', project: 'link:projects', text: 'long' } },
+      pages: { name: 'Wiki', one: 'Page', icon: '📝', fields: { title: 'text!', project: 'link:projects', text: { type: 'long', versions: true } } },
       time: { name: 'Time', one: 'Time entry', icon: '⏱', fields: { task: 'link:tasks!', date: { type: 'date', required: true, value: '{today}' }, hours: 'number!', who: 'person', note: 'text' } },
     },
     home: [{ title: 'Tasks by state', show: 'chart', kind: 'tasks', by: 'stage' }, { title: 'Urgent and open', show: 'list', kind: 'tasks', where: { all: [{ field: 'priority', test: 'is', value: 'Urgent' }, { field: 'stage', test: 'not', value: 'Done' }] } }, { title: 'Hours', show: 'total', kind: 'time', field: 'hours' }],
@@ -59,7 +60,12 @@ const BLUEPRINTS: Record<string, () => AppSpec> = {
   accounting: () => ({
     name: 'Accounts', about: 'Invoices, bills, payments and the books.',
     roles: { admin: { name: 'Owner', can: '*' }, bookkeeper: { name: 'Bookkeeper', can: { customers: 'all', invoices: 'see add edit', payments: 'see add', bills: 'see add edit', accounts: 'see add edit', entries: 'see add', estimates: 'see add edit', creditNotes: 'see add', vendors: 'all', expenses: 'see add edit' } }, viewer: { name: 'Accountant (reads)', can: { customers: 'see', invoices: 'see', payments: 'see', bills: 'see', accounts: 'see', entries: 'see' } } },
+    letters: [{ name: 'Send the invoice', kind: 'invoices', to: 'customer.email', subject: 'Invoice {number}', body: 'Hello {customer},\n\nInvoice {number} of {date} comes to {total}; {owed} is open, due {due}.\n\nThank you,\n{app}' }, { name: 'Payment reminder', kind: 'invoices', to: 'customer.email', subject: 'Reminder: invoice {number}', body: 'Hello {customer},\n\n{owed} of invoice {number} was due {due}. Please let us know when it will be paid.\n\n{app}' }],
     kinds: {
+      shareholders: { icon: '🤝', fields: { name: 'text!*', email: 'email', received: 'total:shareMoves.shares.to', given: 'total:shareMoves.shares.from', held: 'formula:{received} - {given}' } },
+      shareMoves: { name: 'Share register', one: 'Share entry', icon: '📜', title: 'note', fields: { date: { type: 'date', value: '{today}' }, from: 'link:shareholders', to: 'link:shareholders!', shares: 'number!', price: 'money', note: 'text!' } },
+      cheques: { icon: '🖋', title: 'number', fields: { number: 'text!*', payee: 'text!', amount: 'money!', words: { type: 'text', label: 'Amount in words' }, date: { type: 'date', value: '{today}' } }, stage: { steps: ['Written', 'Given', 'Cashed', 'Stopped'] } },
+      guarantees: { name: 'Bank guarantees', one: 'Guarantee', icon: '🏦', title: 'number', fields: { number: 'text!*', bank: 'text!', beneficiary: 'text!', amount: 'money!', from: 'date!', expires: 'date!', document: 'file' }, stage: { steps: ['Running', 'Released', 'Called'] } },
       invoices: { icon: '🧾', title: 'number', fields: { number: 'text!*', customer: 'link:customers!', date: { type: 'date', required: true, value: '{today}' }, due: 'date', items: { type: 'lines', columns: { what: 'text!', qty: 'number!', price: 'money!' } }, taxRate: { type: 'number', label: 'Tax %' }, net: 'sum:items.qty*price', tax: 'formula:ROUND({net} * IF({taxRate} = "", 0, {taxRate}) / 100, 2)', total: 'formula:{net} + {tax}', paid: 'total:payments.amount.invoice', credited: 'total:creditNotes.amount.invoice', owed: 'formula:{total} - {paid} - {credited}', repeats: 'choice:Weekly|Monthly|Yearly', next: { type: 'date', label: 'Next invoice on' } }, repeat: { field: 'repeats', date: 'next' }, stage: { steps: ['Draft', 'Sent', 'Paid', 'Cancelled'], moves: [['Draft', 'Sent'], ['Draft', 'Cancelled'], ['Sent', 'Paid'], ['Sent', 'Cancelled']] }, views: ['table', 'board', 'calendar'],
         actions: [{ label: 'Record a payment', when: { all: [{ field: 'stage', test: 'is', value: 'Sent' }, { field: 'owed', test: 'above', value: 0 }] }, make: { kind: 'payments', values: { invoice: '{id}', amount: '{owed}', date: '{today}', method: 'Bank' } } }] },
       customers: { icon: '👤', fields: person({ address: 'long', taxNumber: 'text', invoices: 'count:invoices.customer' }) },
@@ -79,6 +85,12 @@ const BLUEPRINTS: Record<string, () => AppSpec> = {
     name: 'Stock and orders', about: 'Products, suppliers, purchases, sales and production.',
     roles: { admin: { name: 'Manager', can: '*' }, warehouse: { name: 'Warehouse', can: { products: 'see edit', purchases: 'see edit', sales: 'see edit', suppliers: 'see', adjustments: 'see add', work: 'see edit', checks: 'see add edit', batches: 'see add edit' } }, sales: { name: 'Sales', can: { products: 'see', sales: 'see add edit', customers: 'all' } } },
     kinds: {
+      warehouses: { icon: '🏬', fields: { name: 'text!*', address: 'long', branch: 'text', arriving: 'count:transfers.to' } },
+      transfers: { icon: '🔀', title: 'number', fields: { number: 'text!*', from: 'link:warehouses!', to: 'link:warehouses!', date: { type: 'date', value: '{today}' }, items: { type: 'lines', columns: { product: 'link:products!', qty: 'number!' } }, note: 'long' }, stage: { steps: ['Planned', 'On the way', 'Received'], moves: [['Planned', 'On the way'], ['On the way', 'Received']] }, views: ['table', 'board'] },
+      trips: { name: 'Delivery trips', one: 'Trip', icon: '🚚', title: 'number', fields: { number: 'text!*', driver: 'person', vehicle: 'text', date: { type: 'date', value: '{today}' }, stops: { type: 'lines', columns: { customer: 'link:customers!', address: 'text', parcels: 'number', delivered: 'yes' } } }, stage: { steps: ['Planned', 'Out', 'Done'] } },
+      rfqs: { name: 'Requests for quotation', one: 'Request for quotation', icon: '📮', title: 'number', fields: { number: 'text!*', date: { type: 'date', value: '{today}' }, due: 'date', items: { type: 'lines', columns: { product: 'link:products!', qty: 'number!' } }, quotes: 'count:supplierQuotes.rfq' }, stage: { steps: ['Draft', 'Sent', 'Answered', 'Ordered'] } },
+      supplierQuotes: { name: 'Supplier quotes', one: 'Supplier quote', icon: '📄', title: 'note', fields: { rfq: 'link:rfqs!', supplier: 'link:suppliers!', total: 'money!', days: { type: 'number', label: 'Delivery days' }, note: 'text!' } },
+      subcontracts: { icon: '🏗', title: 'number', fields: { number: 'text!*', supplier: 'link:suppliers!', product: 'link:products!', qty: 'number!', sent: { type: 'lines', columns: { product: 'link:products!', qty: 'number!' } }, fee: 'money', due: 'date' }, stage: { steps: ['Ordered', 'Materials sent', 'Received'] }, actions: [{ label: 'Send the materials', when: { field: 'stage', test: 'is', value: 'Ordered' }, adjust: { lines: 'sent', link: 'product', quantity: 'qty', field: 'stock', by: -1 }, set: { stage: 'Materials sent' } }] },
       products: { icon: '📦', fields: { name: 'text!', sku: 'text*', barcode: 'text*', category: 'text', price: 'money', cost: 'money', stock: { type: 'number', value: 0 }, reorderAt: 'number', worth: 'formula:{stock} * IF({cost} = "", 0, {cost})' } },
       purchases: { icon: '🚚', title: 'number', fields: { number: 'text!*', supplier: 'link:suppliers!', date: { type: 'date', value: '{today}' }, items: { type: 'lines', columns: { product: 'link:products!', qty: 'number!', price: 'money' } }, total: 'sum:items.qty*price' }, stage: { steps: ['Draft', 'Ordered', 'Received'], moves: [['Draft', 'Ordered']] },
         actions: [{ label: 'Receive into stock', when: { field: 'stage', test: 'is', value: 'Ordered' }, adjust: { lines: 'items', link: 'product', quantity: 'qty', field: 'stock', by: 1 }, set: { stage: 'Received' } }] },
@@ -97,12 +109,19 @@ const BLUEPRINTS: Record<string, () => AppSpec> = {
   }),
   shop: () => ({
     name: 'Shop', about: 'Order online; we will confirm it.',
-    roles: { admin: { name: 'Owner', can: '*' }, staff: { name: 'Staff', can: { products: 'see edit', orders: 'see add edit' } }, visitor: { name: 'Customer', public: true, can: { products: 'see', orders: 'add', coupons: 'see' } } },
-    store: { products: 'products', orders: 'orders', price: 'price', about: 'description', stock: 'stock', coupons: 'coupons' },
+    roles: { admin: { name: 'Owner', can: '*' }, staff: { name: 'Staff', can: { products: 'see edit', orders: 'see add edit', variants: 'see edit', sales: 'see add', customers: 'see add edit', customerGroups: 'see', invoices: 'see add', pages: 'see add edit' } }, visitor: { name: 'Customer', public: true, can: { products: 'see', orders: 'add', coupons: 'see', variants: 'see', pages: 'see' } } },
+    store: { products: 'products', orders: 'orders', price: 'price', about: 'description', stock: 'stock', coupons: 'coupons', variants: { kind: 'variants', product: 'product', name: 'name', price: 'price', stock: 'stock' }, pages: 'pages' },
+    till: { products: 'products', sales: 'sales', price: 'price', stock: 'stock', groups: { customers: 'customers', off: 'discount' } },
     kinds: {
-      products: { icon: '🛍', views: ['cards', 'table'], fields: { name: 'text!', price: 'money!', description: 'long', category: 'text', picture: 'file', stock: { type: 'number', value: 10 } } },
-      orders: { icon: '📦', title: 'name', fields: { name: 'text!', email: 'email!', phone: 'phone', address: 'long!', items: { type: 'lines', columns: { product: 'link:products!', qty: 'number!', price: 'money!' } }, total: 'sum:items.qty*price', date: { type: 'date', value: '{today}' } }, stage: { steps: ['New', 'Paid', 'Sent', 'Done', 'Cancelled'], moves: [['New', 'Paid'], ['New', 'Cancelled'], ['Paid', 'Cancelled'], ['Sent', 'Done']] }, views: ['table', 'board'],
-        actions: [{ label: 'Take a return', when: { field: 'stage', test: 'one of', value: ['Sent', 'Done'] }, make: { kind: 'returns', values: { order: '{id}', reason: 'Returned', date: '{today}' } } }, { label: 'Send the parcel', when: { field: 'stage', test: 'is', value: 'Paid' }, adjust: { lines: 'items', link: 'product', quantity: 'qty', field: 'stock', by: -1 }, set: { stage: 'Sent' } }] },
+      variants: { icon: '🎨', fields: { product: 'link:products!', name: 'text!', price: 'money', stock: { type: 'number', value: 10 } } },
+      pages: { icon: '📄', fields: { title: 'text!', text: { type: 'long', versions: true } } },
+      customerGroups: { name: 'Customer groups', one: 'Group', icon: '👥', fields: { name: 'text!*', discount: { type: 'number', label: 'Percent off' } } },
+      customers: { icon: '👤', fields: person({ group: 'link:customerGroups' }) },
+      sales: { name: 'Counter sales', one: 'Sale', icon: '🧾', title: 'date', fields: { date: { type: 'date', value: '{today}' }, method: 'choice:Cash|Card|Other', items: { type: 'lines', columns: { product: 'link:products!', qty: 'number!', price: 'money!' } }, total: 'sum:items.qty*price' } },
+      invoices: { icon: '🧾', title: 'number', fields: { number: 'text!*', order: 'link:orders', name: 'text', date: { type: 'date', value: '{today}' }, items: { type: 'lines', columns: { product: 'link:products', qty: 'number!', price: 'money!' } }, total: 'sum:items.qty*price' } },
+      products: { icon: '🛍', views: ['cards', 'table'], fields: { name: 'text!', price: 'money!', description: 'long', category: 'text', picture: 'file', stock: { type: 'number', value: 10 }, code: { type: 'text', label: 'Barcode or code' }, translations: { type: 'lines', columns: { language: 'text!', name: 'text', about: 'text' } } } },
+      orders: { icon: '📦', title: 'name', fields: { name: 'text!', email: 'email!', phone: 'phone', address: 'long!', items: { type: 'lines', columns: { product: 'link:products!', variant: 'link:variants', qty: 'number!', price: 'money!' } }, total: 'sum:items.qty*price', date: { type: 'date', value: '{today}' } }, stage: { steps: ['New', 'Paid', 'Sent', 'Done', 'Cancelled'], moves: [['New', 'Paid'], ['New', 'Cancelled'], ['Paid', 'Cancelled'], ['Sent', 'Done']] }, views: ['table', 'board'],
+        actions: [{ label: 'Make the invoice', when: { field: 'stage', test: 'one of', value: ['Paid', 'Sent', 'Done'] }, make: { kind: 'invoices', values: { number: 'INV-{id}', order: '{id}', name: '{name}', items: '{items}', date: '{today}' } } }, { label: 'Take a return', when: { field: 'stage', test: 'one of', value: ['Sent', 'Done'] }, make: { kind: 'returns', values: { order: '{id}', reason: 'Returned', date: '{today}' } } }, { label: 'Send the parcel', when: { field: 'stage', test: 'is', value: 'Paid' }, adjust: { lines: 'items', link: 'product', quantity: 'qty', field: 'stock', by: -1 }, set: { stage: 'Sent' } }] },
       coupons: { name: 'Discount codes', one: 'Discount code', icon: '🏷', title: 'code', fields: { code: 'text!*', percent: 'number', amount: 'money', until: 'date' } },
       returns: { icon: '↩', title: 'reason', fields: { order: 'link:orders!', reason: 'text!', date: { type: 'date', value: '{today}' }, amount: 'money' }, stage: { steps: ['Asked', 'Received', 'Refunded', 'Refused'] } },
     },
@@ -126,9 +145,11 @@ const BLUEPRINTS: Record<string, () => AppSpec> = {
   }),
   learning: () => ({
     name: 'Courses', about: 'Lessons, quizzes and each learner’s progress.',
-    roles: { admin: { name: 'Teacher', can: '*' }, student: { name: 'Student', can: { courses: 'see', lessons: 'see', quizzes: 'see', results: 'see add own' } } },
+    roles: { admin: { name: 'Teacher', can: '*' }, student: { name: 'Student', signup: true, can: { courses: 'see', lessons: 'see', quizzes: 'see', results: 'see add own', groups: 'see', assignments: 'see' } } },
     learning: { quizzes: 'quizzes', results: 'results', lessons: 'lessons' },
     kinds: {
+      groups: { icon: '👥', fields: { name: 'text!*', teacher: 'person', learners: { type: 'tags', label: 'Learners (names)' }, assigned: 'count:assignments.group' } },
+      assignments: { icon: '📌', title: 'note', fields: { group: 'link:groups!', lesson: 'link:lessons', quiz: 'link:quizzes', note: 'text!', due: 'date' } },
       courses: { icon: '🎓', views: ['cards', 'table'], fields: { name: 'text!', about: 'long', level: 'choice:Beginner|Middle|Advanced', lessons: 'count:lessons.course' } },
       lessons: { icon: '📘', fields: { title: 'text!', course: 'link:courses!', order: 'number', text: 'long', video: 'url', file: 'file' } },
       quizzes: { name: 'Quizzes', one: 'Quiz', icon: '❓', fields: { title: 'text!', course: 'link:courses', questions: { type: 'lines', columns: { question: 'text!', choices: { type: 'text', label: 'Choices, split by |' }, answer: 'text!' } } } },
@@ -172,6 +193,28 @@ const BLUEPRINTS: Record<string, () => AppSpec> = {
     home: [{ title: 'Open jobs', show: 'list', kind: 'jobs', where: { field: 'stage', test: 'not', value: 'Fixed' } }, { title: 'Cost by type', show: 'chart', kind: 'jobs', field: 'cost', by: 'type' }, { title: 'Hours out of use', show: 'total', kind: 'jobs', field: 'downtimeHours' }],
     seed: { assets: [{ name: 'Delivery van', number: 'VAN-1', place: 'Yard' }], jobs: [{ title: 'Brake noise', asset: '#1', type: 'Fault', stage: 'Reported' }] },
   }),
+  rental: () => ({
+    name: 'Rentals', about: 'What is out, to whom, and until when.',
+    roles: { admin: { name: 'Owner', can: '*' }, staff: { name: 'Staff', can: { items: 'see', hirers: 'see add edit', hires: 'see add edit' } } },
+    kinds: {
+      items: { icon: '🛠', views: ['cards', 'table'], fields: { name: 'text!*', category: 'text', dayPrice: 'money!', picture: 'file', hires: 'count:hires.item', earned: 'total:hires.total.item' } },
+      hirers: { icon: '👤', fields: person({ address: 'long', idSeen: 'yes' }) },
+      hires: { icon: '📅', title: 'number', fields: { number: 'text!*', item: 'link:items!', hirer: 'link:hirers!', from: 'date!', to: 'date!', total: 'money', deposit: 'money', note: 'long', signed: { type: 'sign', label: 'Signature of the hirer' } }, date: 'from', end: 'to', due: 'to', done: ['Returned', 'Cancelled'], noOverlap: { from: 'from', to: 'to', who: 'item', ignore: { field: 'stage', test: 'is', value: 'Cancelled' } }, stage: { steps: ['Booked', 'Out', 'Returned', 'Cancelled'] }, views: ['timeline', 'table', 'calendar', 'board'] },
+    },
+    letters: [{ name: 'Confirm the hire', kind: 'hires', to: 'hirer.email', subject: 'Your hire {number}', body: 'Hello {hirer},\n\n{item} is yours from {from} to {to}.\n\n{app}' }],
+    home: [{ title: 'Out now', show: 'list', kind: 'hires', where: { field: 'stage', test: 'is', value: 'Out' } }, { title: 'Earned by item', show: 'chart', kind: 'hires', field: 'total', by: 'item' }],
+    seed: { items: [{ name: 'Pressure washer', category: 'Cleaning', dayPrice: 18 }, { name: 'Ladder 6 m', category: 'Access', dayPrice: 9 }], hirers: [{ name: 'Alex Example', email: 'alex@example.com' }] },
+  }),
+  community: () => ({
+    name: 'Community', about: 'Questions, ideas and answers.',
+    roles: { admin: { name: 'Moderator', can: '*' }, member: { name: 'Member', signup: true, can: { topics: 'see add', posts: 'see add' } } },
+    kinds: {
+      topics: { icon: '🗂', fields: { name: 'text!*', about: 'long', posts: 'count:posts.topic' } },
+      posts: { icon: '💬', vote: true, watch: true, fields: { title: 'text!', topic: 'link:topics', replyTo: { type: 'link:posts', label: 'Reply to' }, labels: 'tags', text: 'long!', author: 'person', picture: 'file' }, views: ['tree', 'table'] },
+    },
+    home: [{ title: 'Newest', show: 'list', kind: 'posts' }, { title: 'Posts by topic', show: 'chart', kind: 'posts', by: 'topic' }],
+    seed: { topics: [{ name: 'General', about: 'Anything about us.' }], posts: [{ title: 'Welcome', topic: '#1', text: 'Say who you are.' }] },
+  }),
 };
 
 export const blueprintKinds: readonly string[] = Object.keys(BLUEPRINTS);
@@ -211,5 +254,15 @@ export function blueprint(name: string, changes: Changes = {}): AppSpec {
   if (spec.store && !(spec.kinds[spec.store.products] && spec.kinds[spec.store.orders])) delete spec.store;
   if (spec.booking && !spec.kinds[spec.booking.bookings]) delete spec.booking;
   if (spec.learning && !spec.kinds[spec.learning.quizzes]) delete spec.learning;
+  if (spec.till && !(spec.kinds[spec.till.products] && spec.kinds[spec.till.sales])) delete spec.till;
+  if (spec.till?.groups && !spec.kinds[spec.till.groups.customers]) delete spec.till.groups;
+  if (spec.store?.variants && !spec.kinds[spec.store.variants.kind]) delete spec.store.variants;
+  if (spec.store?.pages && !spec.kinds[spec.store.pages]) delete spec.store.pages;
+  spec.letters = spec.letters?.filter((letter) => spec.kinds[letter.kind]);
+  // Line columns that link to something taken away go too.
+  for (const kind of Object.values(spec.kinds)) for (const field of Object.values(kind.fields)) {
+    const columns = typeof field === 'object' ? field.columns as Record<string, unknown> | undefined : undefined;
+    for (const [id, column] of Object.entries(columns ?? {})) { const target = /^link:([A-Za-z0-9_]+)/.exec(typeof column === 'string' ? column : '')?.[1]; if (target && !spec.kinds[target]) delete columns![id]; }
+  }
   return spec;
 }

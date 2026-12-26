@@ -12,10 +12,14 @@ export type FieldSpec = string | {
   formula?: string; columns?: Record<string, FieldSpec>; value?: unknown; help?: string;
   /** Hidden from these roles. */
   hide?: string[];
+  /** These roles see it but cannot change it. */
+  lock?: string[];
+  /** Earlier texts are kept and can be brought back. */
+  versions?: boolean;
 };
 export type Field = {
   id: string; type: string; label: string; required: boolean; unique: boolean; choices: string[]; to: string;
-  formula: string; columns: Field[]; value?: unknown; help: string; hide: string[];
+  formula: string; columns: Field[]; value?: unknown; help: string; hide: string[]; lock: string[]; versions: boolean;
   /** Shown in the app's currency. */
   money?: boolean;
 };
@@ -31,10 +35,16 @@ export type ActionSpec = {
 };
 export type KindSpec = {
   name?: string; one?: string; icon?: string; title?: string; fields: Record<string, FieldSpec>;
-  stage?: { field?: string; steps: string[]; moves?: Array<[string, string, string[]?]> };
+  stage?: { field?: string; steps: string[]; moves?: Array<[string, string, string[]?]>; limits?: Record<string, number> };
+  /** A field the board is split across, one row of columns for each of its values. */
+  lanes?: string;
+  /** People may vote for records, or watch them and be told of changes. */
+  vote?: boolean; watch?: boolean;
+  /** Kinds whose records go along when one of these is duplicated, as with a project template. */
+  copy?: string[];
   views?: string[]; date?: string; end?: string; actions?: ActionSpec[];
   /** No two records may share time: the same `who`, on the same day, within `minutes` of `time`. */
-  noOverlap?: { day: string; time: string; minutes?: string | number; who?: string; ignore?: Conditions };
+  noOverlap?: { day?: string; time?: string; minutes?: string | number; who?: string; ignore?: Conditions; from?: string; to?: string };
   /** Columns of a lines field that must add up to the same amount, as debit and credit do. */
   balance?: [string, string, string];
   /** A record that comes round again: `field` holds Weekly, Monthly or Yearly, `date` when the next one is. */
@@ -46,11 +56,21 @@ export type Tile = { title: string; show: 'count' | 'total' | 'chart' | 'list'; 
 export type Rule = { on: 'add' | 'change'; kind: string; when?: Conditions; set?: Record<string, unknown>; make?: ActionSpec['make']; notify?: string };
 export type AppSpec = {
   name: string; about?: string; currency?: string; language?: string; direction?: 'ltr' | 'rtl'; accent?: string;
-  roles?: Record<string, { name?: string; public?: boolean; can?: '*' | Record<string, string> }>;
+  /** signup: a person may make their own account in this role, as a customer of a portal does. */
+  roles?: Record<string, { name?: string; public?: boolean; signup?: boolean; can?: '*' | Record<string, string> }>;
   kinds: Record<string, KindSpec>;
   home?: Tile[]; rules?: Rule[]; seed?: Record<string, Array<Record<string, unknown>>>;
   /** The screens people outside use, without an account: a shop front or a booking page. */
-  store?: { products: string; orders: string; price?: string; picture?: string; about?: string; stock?: string; coupons?: string };
+  store?: { products: string; orders: string; price?: string; picture?: string; about?: string; stock?: string; coupons?: string;
+    /** Sizes or colours of a product: the kind holding them and its link, name, price and stock fields. */
+    variants?: { kind: string; product: string; name: string; price?: string; stock?: string };
+    /** Pages staff write (title and text), linked from the shop front. */
+    pages?: string };
+  /** A counter screen for selling in person. */
+  /** groups: the customers kind links to a group whose `off` field is a percent. */
+  till?: { products: string; sales: string; price?: string; stock?: string; groups?: { customers: string; off: string } };
+  /** Messages written from a record: {field} takes its value. They open in the person's own mail program. */
+  letters?: Array<{ name: string; kind: string; to?: string; subject: string; body: string }>;
   /** Pages anybody may read, such as help articles, with a form to write in. */
   portal?: { articles: string; requests?: string };
   booking?: { bookings: string; services?: string; people?: string; days?: number[]; from?: string; to?: string; minutes?: number; away?: string };
@@ -61,17 +81,18 @@ export type AppSpec = {
 };
 export type Kind = {
   id: string; name: string; one: string; icon: string; title: string; fields: Field[]; views: string[]; date: string; end: string;
-  stage?: { field: string; steps: string[]; moves?: Array<[string, string, string[]?]> }; actions: ActionSpec[];
+  stage?: { field: string; steps: string[]; moves?: Array<[string, string, string[]?]>; limits?: Record<string, number> }; lanes: string; vote: boolean; watch: boolean; copy: string[]; actions: ActionSpec[];
   noOverlap?: KindSpec['noOverlap']; balance?: KindSpec['balance']; repeat?: KindSpec['repeat']; due: string; done: string[];
 };
-export type Row = { id: string; owner: string; created: string; updated: string; history: Array<{ at: string; who: string; what: string }>; notes: Array<{ at: string; who: string; text: string }>; [field: string]: unknown };
+export type Row = { id: string; owner: string; created: string; updated: string; history: Array<{ at: string; who: string; what: string; was?: Record<string, string> }>; votes?: string[]; watchers?: string[]; notes: Array<{ at: string; who: string; text: string }>; [field: string]: unknown };
 export type Person = { id: string; name: string; role: string };
 export type SavedView = { name: string; search: string; where: Record<string, string>; sort: string; down: boolean; view: string };
-export type State = { records: Record<string, Row[]>; people: Array<Person & { salt?: string; hash?: string }>; notices: Array<{ at: string; text: string }>; counter: number; views?: Record<string, SavedView[]>; fields?: Record<string, Array<[string, string]>> };
+export type Paper = { company?: string; address?: string; footer?: string; logo?: string };
+export type State = { records: Record<string, Row[]>; people: Array<Person & { salt?: string; hash?: string }>; notices: Array<{ at: string; text: string; to?: string }>; stars?: Record<string, string[]>; seen?: Record<string, string[]>; paper?: Paper; counter: number; views?: Record<string, SavedView[]>; fields?: Record<string, Array<[string, string]>> };
 export type Problem = { field: string; text: string };
 
 const nice = (id: string) => id.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (first) => first.toUpperCase());
-const RESERVED = new Set(['id', 'owner', 'created', 'updated', 'history', 'notes', '__proto__', 'constructor', 'prototype']);
+const RESERVED = new Set(['id', 'owner', 'created', 'updated', 'history', 'notes', 'votes', 'watchers', '__proto__', 'constructor', 'prototype']);
 
 /** "text!", "money", "choice:Low|High", "link:clients", "formula:{qty}*{price}", "count:tasks.project", "total:payments.amount.invoice", "sum:items.qty*price". */
 export function readField(id: string, spec: FieldSpec): Field {
@@ -86,7 +107,7 @@ export function readField(id: string, spec: FieldSpec): Field {
     id, type, label: given.label ?? nice(id), required: given.required ?? marks.includes('!'), unique: given.unique ?? (type !== 'formula' && marks.includes('*')),
     choices: given.choices ?? (type === 'choice' || type === 'choices' ? detail.split('|').filter(Boolean) : []), to: given.to ?? (type === 'link' ? detail : ''),
     formula: given.formula ?? (['formula', 'sum', 'count', 'total'].includes(type) ? rest : ''),
-    columns: given.columns ? Object.entries(given.columns).map(([key, value]) => readField(key, value)) : [], value: given.value, help: given.help ?? '', hide: given.hide ?? [],
+    columns: given.columns ? Object.entries(given.columns).map(([key, value]) => readField(key, value)) : [], value: given.value, help: given.help ?? '', hide: given.hide ?? [], lock: given.lock ?? [], versions: given.versions ?? false,
   };
 }
 
@@ -100,7 +121,7 @@ export function readApp(spec: AppSpec) {
     return {
       id, name, one: kind.one ?? name.replace(/ies$/, 'y').replace(/s$/, ''), icon: kind.icon ?? '▪', title: kind.title ?? fields[0]?.id ?? 'id', fields, stage, date, end: kind.end ?? '',
       views: kind.views ?? ['table', ...(stage ? ['board'] : []), ...(date ? ['calendar'] : []), ...(kind.end ? ['timeline'] : [])],
-      actions: kind.actions ?? [], noOverlap: kind.noOverlap, balance: kind.balance, repeat: kind.repeat,
+      lanes: kind.lanes ?? '', vote: kind.vote ?? false, watch: kind.watch ?? false, copy: kind.copy ?? [], actions: kind.actions ?? [], noOverlap: kind.noOverlap, balance: kind.balance, repeat: kind.repeat,
       due: kind.due ?? fields.find((field) => field.type === 'date' && /due|deadline|expires|until|followup|next/i.test(field.id))?.id ?? '', done: kind.done ?? ['Done', 'Paid', 'Closed', 'Solved', 'Cancelled', 'Won', 'Lost', 'Fixed', 'Delivered', 'Received'],
     };
   });
@@ -180,8 +201,8 @@ export function createAppData(spec: AppSpec, options: { state?: State; now?: () 
     }
     if (field.type === 'yes') return value ? '✓' : '—';
     if (field.type === 'lines') return `${(value as unknown[]).length} ×`;
-    if (field.type === 'choices') return (value as string[]).join(', ');
-    if (field.type === 'file') return (value as { name?: string }).name ?? 'file';
+    if (field.type === 'choices' || field.type === 'tags') return (value as string[]).join(', ');
+    if (field.type === 'file' || field.type === 'sign') return (value as { name?: string }).name ?? 'file';
     return String(value);
   };
 
@@ -190,7 +211,7 @@ export function createAppData(spec: AppSpec, options: { state?: State; now?: () 
     if (field.type === 'number' || field.type === 'money') return value === '' ? '' : Number.isFinite(Number(value)) ? Number(value) : String(value);
     if (field.type === 'yes') return value === true || /^(1|true|yes|on|✓)$/i.test(String(value));
     if (field.type === 'lines') return Array.isArray(value) ? value.map((line) => Object.fromEntries(field.columns.map((column) => [column.id, clean(column, (line as Record<string, unknown>)[column.id])]))) : [];
-    if (field.type === 'choices') return Array.isArray(value) ? value.map(String) : String(value).split(',').map((one) => one.trim()).filter(Boolean);
+    if (field.type === 'choices' || field.type === 'tags') return Array.isArray(value) ? value.map(String) : String(value).split(',').map((one) => one.trim()).filter(Boolean);
     return typeof value === 'string' ? value.trim() : value;
   }
   const isEmpty = (value: unknown) => value === '' || value === undefined || value === null || (Array.isArray(value) && !value.length);
@@ -223,7 +244,14 @@ export function createAppData(spec: AppSpec, options: { state?: State; now?: () 
       if (sum(one) !== sum(other)) out.push({ field: lines, text: `The two sides differ by ${Math.abs(sum(one) - sum(other)) / 100}.` });
     }
     const overlap = kind.noOverlap;
-    if (overlap && values[overlap.day] && values[overlap.time] && !(overlap.ignore && matches(values, overlap.ignore))) {
+    // Hire and rent: the same thing cannot be out twice over any of the same days.
+    if (overlap?.from && overlap.to && values[overlap.from] && values[overlap.to] && !(overlap.ignore && matches(values, overlap.ignore))) {
+      const { from, to, who } = overlap;
+      if (String(values[to]) < String(values[from])) out.push({ field: to, text: 'The end is before the start.' });
+      else if (rows(kindId).some((row) => row.id !== id && (!who || row[who] === values[who]) && !(overlap.ignore && matches(row, overlap.ignore)) && String(values[from]) <= String(row[to]) && String(row[from]) <= String(values[to]))) out.push({ field: from, text: 'It is already taken for some of those days.' });
+    }
+    if (overlap?.day && overlap.time && values[overlap.day] && values[overlap.time] && !(overlap.ignore && matches(values, overlap.ignore))) {
+      const { day, time } = overlap as { day: string; time: string };
       const minute = (time: unknown) => { const [hour, minutes] = String(time).split(':').map(Number); return hour! * 60 + (minutes || 0); };
       const length = (row: Record<string, unknown>) => {
         if (typeof overlap.minutes === 'number') return overlap.minutes;
@@ -231,14 +259,14 @@ export function createAppData(spec: AppSpec, options: { state?: State; now?: () 
         const value = field ? find(kind.fields.find((one) => one.id === from)!.to, row[from!])?.[field] : row[from!];
         return Number(value) || 30;
       };
-      const start = minute(values[overlap.time]);
-      const clash = rows(kindId).find((row) => row.id !== id && row[overlap.day] === values[overlap.day] && (!overlap.who || row[overlap.who] === values[overlap.who])
-        && !(overlap.ignore && matches(row, overlap.ignore)) && start < minute(row[overlap.time]) + length(row) && minute(row[overlap.time]) < start + length(values));
-      if (clash) out.push({ field: overlap.time, text: 'That time is already taken.' });
+      const start = minute(values[time]);
+      const clash = rows(kindId).find((row) => row.id !== id && row[day] === values[day] && (!overlap.who || row[overlap.who] === values[overlap.who])
+        && !(overlap.ignore && matches(row, overlap.ignore)) && start < minute(row[time]) + length(row) && minute(row[time]) < start + length(values));
+      if (clash) out.push({ field: time, text: 'That time is already taken.' });
     }
     // A record of who is away (who, from, to) closes those days for that person.
     const away = app.booking?.bookings === kindId ? app.booking.away : undefined, who = overlap?.who;
-    if (away && overlap && who && values[overlap.day] && values[who] && rows(away).some((row) => row.with === values[who] && String(values[overlap.day]) >= String(row.from) && String(values[overlap.day]) <= String(row.to))) {
+    if (away && overlap?.day && overlap.time && who && values[overlap.day] && values[who] && rows(away).some((row) => row.with === values[who] && String(values[overlap.day!]) >= String(row.from) && String(values[overlap.day!]) <= String(row.to))) {
       out.push({ field: overlap.time, text: 'That person is away that day.' });
     }
     return out;
@@ -290,7 +318,7 @@ export function createAppData(spec: AppSpec, options: { state?: State; now?: () 
     if (!record) return { problems: [{ field: '', text: 'It is no longer there.' }] };
     if (!can('edit', kindId, record)) return { problems: [{ field: '', text: 'You may not change this.' }] };
     const next: Record<string, unknown> = { ...record };
-    for (const field of kind.fields) if (!field.formula && field.id in values && !field.hide.includes(who.role)) next[field.id] = clean(field, values[field.id]);
+    for (const field of kind.fields) if (!field.formula && field.id in values && !field.hide.includes(who.role) && (byAction || !locked(field))) next[field.id] = clean(field, values[field.id]);
     const step = kind.stage?.field;
     // The moves limit what a person picks; an action is its own checked way, so it may go where no hand move does.
     if (step && next[step] !== record[step] && !byAction) {
@@ -303,14 +331,26 @@ export function createAppData(spec: AppSpec, options: { state?: State; now?: () 
     if (!differs.length) return { record, problems: [] };
     for (const field of differs) record[field.id] = next[field.id];
     record.updated = now();
-    record.history.push({ at: record.updated, who: who.name, what: differs.map((field) => field.type === 'lines' || field.type === 'file' ? field.label : `${field.label}: ${show(field, before[field.id]) || '—'} → ${show(field, record[field.id]) || '—'}`).join('; ') });
+    const was = Object.fromEntries(differs.filter((field) => field.versions && before[field.id]).map((field) => [field.id, String(before[field.id])]));
+    record.history.push({ at: record.updated, who: who.name, ...(Object.keys(was).length ? { was } : {}), what: differs.map((field) => field.type === 'lines' || field.type === 'file' || field.type === 'sign' ? field.label : `${field.label}: ${show(field, before[field.id]) || '—'} → ${show(field, record[field.id]) || '—'}`).join('; ') });
     if (record.history.length > 60) record.history.splice(0, record.history.length - 60);
     run('change', kindId, record, before);
+    tell(kindId, record, record.history.at(-1)!.what);
     changed();
     return { record, problems: [] };
   }
 
+  const locked = (field: Field) => field.lock.includes(who.role) && app.roles[who.role]?.can !== '*';
+  /** Those watching a record hear of what others do to it. */
+  function tell(kindId: string, record: Row, what: string) {
+    for (const person of record.watchers ?? []) if (person !== who.id) state.notices.unshift({ at: now(), to: person, text: `${title(kindId, record.id)} · ${who.name}: ${what.slice(0, 120)}` });
+    state.notices.length = Math.min(state.notices.length, 100);
+  }
+  const notices = () => state.notices.filter((notice) => !notice.to || notice.to === who.id);
+
   function moveRefused(kind: Kind, from: string, to: string): string {
+    const limit = kind.stage?.limits?.[to];
+    if (limit && from !== to && rows(kind.id).filter((row) => row[kind.stage!.field] === to).length >= limit) return `${to} is full (${limit}). Finish something there first.`;
     const moves = kind.stage?.moves;
     if (!moves || !from) return '';
     const move = moves.find(([a, b]) => (a === from || a === '*') && b === to);
@@ -379,6 +419,10 @@ export function createAppData(spec: AppSpec, options: { state?: State; now?: () 
     const record = find(kindId, id);
     if (!record || !can('see', kindId, record) || !text.trim()) return;
     record.notes.push({ at: now(), who: who.name, text: text.trim() });
+    // "@name" tells that person.
+    const lower = text.toLowerCase();
+    for (const person of state.people) if (person.id !== who.id && lower.includes(`@${person.name.toLowerCase()}`)) state.notices.unshift({ at: now(), to: person.id, text: `${who.name} → @${person.name}, ${title(kindId, id)}: ${text.trim().slice(0, 120)}` });
+    tell(kindId, record, text.trim());
     changed();
   }
 
@@ -408,7 +452,7 @@ export function createAppData(spec: AppSpec, options: { state?: State; now?: () 
   /** A cell that starts like a formula is written as text, so a spreadsheet does not run it. */
   const cell = (text: string) => { const safe = /^[=+@\t\r]|^-(?!\d)/.test(text) ? `'${text}` : text; return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
   function toCsv(kindId: string, found = list(kindId)): string {
-    const fields = fieldsFor(kindId).filter((field) => field.type !== 'lines' && field.type !== 'file');
+    const fields = fieldsFor(kindId).filter((field) => field.type !== 'lines' && field.type !== 'file' && field.type !== 'sign');
     return [fields.map((field) => cell(field.label)), ...found.map((row) => fields.map((field) => cell(field.type === 'money' || field.type === 'number' ? String(row[field.id] ?? '') : show(field, row[field.id]))))].map((line) => line.join(',')).join('\r\n');
   }
   function fromCsv(kindId: string, text: string): { added: number; refused: Array<{ line: number; why: string }> } {
@@ -523,9 +567,74 @@ export function createAppData(spec: AppSpec, options: { state?: State; now?: () 
     changed();
     return '';
   }
+  /** A vote or a watch, given or taken back. */
+  function toggle(kindId: string, id: string, what: 'votes' | 'watchers') {
+    const record = find(kindId, id);
+    if (!record || !can('see', kindId, record)) return;
+    const list = record[what] ?? [];
+    record[what] = list.includes(who.id) ? list.filter((one) => one !== who.id) : [...list, who.id];
+    changed();
+  }
+  const key = (kind: string, id: string) => `${kind}:${id}`;
+  const found = (keys: string[]) => keys.map((one) => { const at = one.indexOf(':'), kind = app.kinds.find((each) => each.id === one.slice(0, at)), row = kind && find(kind.id, one.slice(at + 1)); return kind && row && can('see', kind.id, row) ? { kind, row: full(kind.id, row) as Row } : undefined; }).filter((one): one is { kind: Kind; row: Row } => !!one);
+  function star(kind: string, id: string) {
+    const list = ((state.stars ??= {})[who.id] ?? []);
+    state.stars[who.id] = list.includes(key(kind, id)) ? list.filter((one) => one !== key(kind, id)) : [key(kind, id), ...list].slice(0, 50);
+    changed();
+  }
+  const starred = (kind: string, id: string) => !!state.stars?.[who.id]?.includes(key(kind, id));
+  const stars = () => found(state.stars?.[who.id] ?? []);
+  function visit(kind: string, id: string) { const list = ((state.seen ??= {})[who.id] ?? []); if (list[0] === key(kind, id)) return; state.seen[who.id] = [key(kind, id), ...list.filter((one) => one !== key(kind, id))].slice(0, 12); changed(); }
+  const recent = () => found(state.seen?.[who.id] ?? []);
+  /** A copy of a record, with the records of the kinds named in `copy` that point at it. */
+  function clone(kindId: string, id: string): { record?: Row; problems: Problem[] } {
+    const first = find(kindId, id), kind = kindOf(kindId);
+    if (!first || !can('add', kindId)) return { problems: [{ field: '', text: 'You may not add this.' }] };
+    const copied = (of: Kind, row: Row, changes: Record<string, unknown>) => {
+      const values: Record<string, unknown> = { ...copy(row), ...changes };
+      for (const field of of.fields) if (field.unique && values[field.id]) { let text = `${String(values[field.id])} (copy)`; for (let at = 2; rows(of.id).some((other) => other[field.id] === text); at += 1) text = `${String(values[field.id])} (copy ${at})`; values[field.id] = text; }
+      if (of.stage) values[of.stage.field] = of.stage.steps[0];
+      return insert(of.id, values);
+    };
+    const record = copied(kind, first, {});
+    if (!kind.fields.find((field) => field.id === kind.title)?.unique) record[kind.title] = `${String(first[kind.title] ?? '')} (copy)`;
+    for (const name of kind.copy) {
+      const other = kindOf(name), link = other.fields.find((field) => field.type === 'link' && field.to === kindId);
+      if (link) for (const row of rows(name).filter((one) => one[link.id] === id)) copied(other, row, { [link.id]: record.id });
+    }
+    changed();
+    return { record, problems: [] };
+  }
+  /** Brings back the text a field had before the change at `index` of the history. */
+  const restore = (kindId: string, id: string, index: number, field: string) => { const was = find(kindId, id)?.history[index]?.was?.[field]; return was === undefined ? { problems: [{ field, text: 'That version is gone.' }] } : change(kindId, id, { [field]: was }); };
+  /** Records under the record they belong to, when a kind links to itself; `depth` says how far in. */
+  function tree(kindId: string, among = list(kindId)): Array<{ row: Row; depth: number }> {
+    const link = kindOf(kindId).fields.find((field) => field.type === 'link' && field.to === kindId);
+    const ids = new Set(among.map((row) => row.id)), placed = new Set<string>(), out: Array<{ row: Row; depth: number }> = [];
+    const put = (row: Row, depth: number) => { if (placed.has(row.id)) return; placed.add(row.id); out.push({ row, depth }); for (const child of among) if (link && child[link.id] === row.id) put(child, depth + 1); };
+    for (const row of among) if (!link || !ids.has(String(row[link.id]))) put(row, 0);
+    for (const row of among) put(row, 0);
+    return out;
+  }
+  /** Moves a record's date, and its end with it, by whole days; `ends` moves only the end. */
+  function shift(kindId: string, id: string, days: number, ends = false) {
+    const record = find(kindId, id), kind = kindOf(kindId);
+    if (!record || !days || !record[kind.date]) return { problems: [] as Problem[] };
+    const values: Record<string, unknown> = {};
+    if (!ends) values[kind.date] = addDays(String(record[kind.date]).slice(0, 10), days);
+    if (kind.end && record[kind.end]) values[kind.end] = addDays(String(record[kind.end]).slice(0, 10), days);
+    return change(kindId, id, values);
+  }
+  const fillIn = (kindId: string, id: string, text: string) => {
+    const record = find(kindId, id);
+    if (!record || !can('see', kindId, record)) return '';
+    const read = full(kindId, record);
+    return text.replace(/\{(\w+)\}/g, (all, name: string) => { if (name === 'today') return now().slice(0, 10); if (name === 'app') return app.name; const field = fieldsFor(kindId).find((one) => one.id === name); return field ? show(field, read[name]) : all; });
+  };
+
   const keepView = (kindId: string, view: SavedView | undefined, remove = '') => { const list = ((state.views ??= {})[kindId] ??= []).filter((one) => one.name !== (view?.name ?? remove)); state.views[kindId] = view ? [...list, view] : list; changed(); };
 
-  return { app, state, can, due, repeats, duplicates, merge, search, activity, addField, keepView, list, full: (kind: string, id: string) => { const record = find(kind, id); return record && can('see', kind, record) ? full(kind, record) as Row : undefined; },
+  return { app, state, can, locked, notices, toggle, star, starred, stars, visit, recent, clone, restore, tree, shift, fillIn, due, repeats, duplicates, merge, search, activity, addField, keepView, list, full: (kind: string, id: string) => { const record = find(kind, id); return record && can('see', kind, record) ? full(kind, record) as Row : undefined; },
     kindOf, fieldsFor, title, show, check, add, change: (kind: string, id: string, values: Record<string, unknown>) => change(kind, id, values), act, remove, note, nextSteps, actionsFor, tile, toCsv, fromCsv, sample,
     get who() { return who; }, signAs(person: Person) { who = person; } };
 }
@@ -544,8 +653,8 @@ export function appSql(spec: AppSpec): string {
     const verbs = ['see', 'add', 'edit', 'delete'].filter((verb) => words.includes(verb) || words.includes('all'));
     for (const verb of verbs) rights.push(`(${quote(slug)}, ${quote(one.public ? 'visitor' : role)}, ${quote(kind.id)}, ${quote(verb)}, ${words.includes('own')})`);
   }
-  const slots = app.kinds.filter((kind) => kind.noOverlap).map((kind) => {
-    const rule = kind.noOverlap!, parts = [rule.day, rule.time, ...(rule.who ? [rule.who] : [])].map((field) => `(data->>${quote(field)})`);
+  const slots = app.kinds.filter((kind) => kind.noOverlap?.day && kind.noOverlap.time).map((kind) => {
+    const rule = kind.noOverlap!, parts = [rule.day!, rule.time!, ...(rule.who ? [rule.who] : [])].map((field) => `(data->>${quote(field)})`);
     const unless = rule.ignore && 'field' in rule.ignore && rule.ignore.test === 'is' ? ` and coalesce(data->>${quote(rule.ignore.field)}, '') <> ${quote(String(rule.ignore.value))}` : '';
     return `-- The same start time cannot be taken twice, even by two people at the same moment.\ncreate unique index if not exists ${`app_slot_${slug}_${kind.id}`.replace(/[^a-z0-9_]/g, '_')} on public.app_records (app, ${parts.join(', ')}) where app = ${quote(slug)} and kind = ${quote(kind.id)}${unless};`;
   }).join('\n');
