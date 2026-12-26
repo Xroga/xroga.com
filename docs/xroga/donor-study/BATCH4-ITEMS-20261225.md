@@ -144,6 +144,11 @@ every file, and the list below is not every single capability of these projects.
 |---|---|---|
 | `xroga-image` | ComfyUI, Diffusers | resize, crop and pad, turn, colour and curves, colour matching, blur, sharpen, edges, colour-key masks, grow and invert masks, layers with blend modes, palette |
 | `xroga-sound` | ComfyUI | cut, join with crossfade, mix, fade, level, trim silence, speed with pitch kept, tone filter, waveform, tunes from notes, WAV |
+| `xroga-video` | ComfyUI (video) | scenes, transitions, camera keyframes, and a .webm with sound written frame by frame; played, sought and its sound decoded in Chromium |
+| `xroga-effects` | ComfyUI (GLSL) | 14 moving backgrounds and picture effects on the graphics card, own shaders allowed; all 14 drawn once in Chromium |
+| `xroga-graph` | ComfyUI, n8n, Flowise, FLUJO, Windmill | drag-and-connect node editor that runs what it draws; connect, move, run and delete tried in Chromium |
+| `xroga-mesh` | ComfyUI | STL read and write, weld, find and fill holes, measure, simplify, terrain |
+| `xroga-image` additions | ComfyUI | in-between frames, deflicker |
 | `xroga-tools` | Activepieces, Airflow | ZIP, Excel read and write, Word write, XML, hashes, webhook signatures, sign-in tokens, grouping and totals |
 
 **Still not built**
@@ -151,9 +156,9 @@ every file, and the list below is not every single capability of these projects.
 | Repository | Not built | Why |
 |---|---|---|
 | ComfyUI, Diffusers | Making or changing pictures, video, sound or 3D with AI models (generation, inpainting, upscaling models, pose, depth) | Needs models and graphics hardware Xroga does not host; DeepSeek makes text only. Paid providers would need the owner's approval |
-| ComfyUI | Node-graph editor, frame interpolation, Gaussian splat and mesh repair tools | Not done; buildable |
+| ComfyUI | Gaussian splat tools | Not done; buildable |
 | Activepieces, n8n, Windmill, Dagster, Airflow | Their hundreds of ready service connectors as running actions | Each needs an account and key; app actions go through the existing connected-apps path |
-| n8n, Flowise, FLUJO, Windmill | A visual drag-and-connect flow editor, a script-to-app screen generator | Not done; buildable |
+| Windmill | A script-to-app screen generator | Not done; buildable |
 | Prefect, Temporal, Dagster, Airflow | A separate scheduler or worker fleet | Not added: one execution system (INV-01, INV-02). Their methods are in `xroga-flow` |
 | Serena | Language-server symbol tools for every language | Not done; Xroga's rename and search cover what `structuralRewrite` can read |
 | MinerU, GROBID | Trained layout, formula and reference models | Needs their models |

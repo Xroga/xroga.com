@@ -93,3 +93,67 @@ test('a build that imports them gets the files', () => {
   const out = withHelpers({ 'src/main.ts': "import { zipFiles } from './xroga-tools.js';\nimport { music } from './xroga-sound.js';\nimport { adjust } from './xroga-image.js';" });
   for (const name of ['tools', 'sound', 'image']) assert.match(out[`src/xroga-${name}.js`]!, /export \{ /);
 });
+
+test('node editor: boxes run in order, unchanged ones are not run again, circles are refused', async () => {
+  const graph = load('xroga-graph');
+  let ran = 0;
+  const made = graph.createGraph({ types: {
+    text: { outputs: ['text'], params: { value: 'a' }, run: (_: unknown, p: any) => { ran++; return { text: p.value }; } },
+    upper: { inputs: ['in'], outputs: ['out'], run: (i: any) => { ran++; return { out: String(i.in).toUpperCase() }; } },
+    bad: { inputs: ['in'], outputs: ['out'], run: () => { throw new Error('no'); } },
+  } });
+  const a = made.add('text'), b = made.add('upper'), c = made.add('bad'), d = made.add('upper');
+  made.connect(a, 'text', b, 'in'); made.connect(b, 'out', c, 'in'); made.connect(c, 'out', d, 'in');
+  assert.throws(() => made.connect(d, 'out', b, 'in'), /circle/);
+  assert.throws(() => made.connect(a, 'nope', b, 'in'), /No output/);
+  const first = await made.run();
+  assert.equal(first[b].out, 'A');
+  assert.deepEqual([first.errors[c], first.errors[d]], ['no', `Waiting on ${c}`]);
+  await made.run();
+  assert.equal(ran, 2);
+  made.set(a, { value: 'z' });
+  assert.equal((await made.run())[b].out, 'Z');
+  const saved = made.save();
+  made.load(saved);
+  assert.deepEqual(made.save(), saved);
+  made.remove(a);
+  assert.equal(made.links.length, 2);
+});
+
+test('mesh: a cube is measured, mended, thinned and round-trips as STL', () => {
+  const mesh = load('xroga-mesh');
+  const corners = [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1];
+  const faces = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7];
+  const cube = mesh.meshFrom(corners, faces), report = mesh.meshReport(cube);
+  assert.deepEqual([report.triangles, report.watertight, Math.round(report.volume), Math.round(report.area)], [12, true, 1, 6]);
+  const back = mesh.weldMesh(mesh.readStl(mesh.writeStl(cube)));
+  assert.deepEqual([back.positions.length / 3, mesh.meshReport(back).watertight], [8, true]);
+  const open = mesh.meshFrom(corners, faces.slice(6));
+  assert.equal(mesh.meshReport(open).holes, 1);
+  const mended = mesh.meshReport(mesh.fillHoles(open));
+  assert.deepEqual([mended.watertight, Math.round(mended.volume * 100) / 100], [true, 1]);
+  const ground = mesh.terrainMesh(Array.from({ length: 1600 }, (_, i) => Math.sin(i / 90) * 0.1), 40, 40, 10, 10);
+  const light = mesh.simplifyMesh(ground, 0.25);
+  assert.ok(light.indices.length <= ground.indices.length * 0.25 && light.indices.length > ground.indices.length * 0.1, String(light.indices.length / ground.indices.length));
+  assert.ok(mesh.meshNormals(ground)[1] > 0.9);
+  assert.throws(() => mesh.readStl(new TextEncoder().encode('hello')), /not an STL/);
+});
+
+test('in-between frames move a thing instead of doubling it, and flicker is evened', () => {
+  const frame = (x: number) => image.paste(image.blankPicture(64, 32, [0, 0, 0, 255]), image.blankPicture(8, 8, [255, 255, 255, 255]), { x, y: 12 });
+  const middle = image.inbetween(frame(16), frame(24), 0.5);
+  const at = (x: number) => middle.data[(16 * 64 + x) * 4];
+  assert.ok(at(23) > 200 && at(17) < 60 && at(30) < 60, `${at(17)} ${at(23)} ${at(30)}`);
+  const lights = [100, 160, 100].map((v) => image.blankPicture(4, 4, [v, v, v, 255]));
+  assert.deepEqual(image.deflicker(lights).map((f: any) => f.data[0]), [120, 120, 120]);
+});
+
+test('video: scenes overlap by their change, keyframes ease, and the file starts as WebM', () => {
+  const video = load('xroga-video');
+  const movie = video.film([{ seconds: 2, draw: () => {} }, { seconds: 3, enter: 'fade', draw: () => {} }, { seconds: 1, enter: 'cut', draw: () => {} }]);
+  assert.ok(Math.abs(movie.seconds - 5.4) < 1e-9);
+  assert.equal(video.keyframes([[0, 0], [2, 10]], 1), 5);
+  assert.deepEqual(video.keyframes([[0, { zoom: 1, x: 0 }], [4, { zoom: 3, x: 8 }]], 4), { zoom: 3, x: 8 });
+  const file = video.writeWebm({ codec: 'V_VP8', width: 2, height: 2 }, null, [{ track: 1, time: 0, key: true, data: new Uint8Array([1, 2]) }], 1);
+  assert.deepEqual([...file.slice(0, 4)], [0x1a, 0x45, 0xdf, 0xa3]);
+});

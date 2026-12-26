@@ -234,5 +234,49 @@ function paletteOf(p, many) {
   });
   return out;
 }
+/**
+ * The frame between two, at t (0 to 1), following what moved: each block is matched in the other frame, so a moving thing
+ * is moved and not shown twice. Use it for smooth slow motion and higher frame rates.
+ */
+function inbetween(a, b, t, reach) {
+  var w = a.width, h = a.height, size = 8, far = reach === undefined ? 12 : reach, out = blankPicture(w, h);
+  if (b.width !== w || b.height !== h) throw new Error('Both frames must be the same size.');
+  var at = function (p, x, y) { return (Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))) * 4; };
+  var cost = function (bx, by, dx, dy) {
+    var sum = 0;
+    for (var y = -2; y < size + 2; y += 2) for (var x = -2; x < size + 2; x += 2) {
+      var i = at(a, bx + x - Math.round(dx * t), by + y - Math.round(dy * t)), j = at(b, bx + x + Math.round(dx * (1 - t)), by + y + Math.round(dy * (1 - t)));
+      sum += Math.abs(a.data[i] - b.data[j]) + Math.abs(a.data[i + 1] - b.data[j + 1]) + Math.abs(a.data[i + 2] - b.data[j + 2]);
+    }
+    return sum;
+  };
+  for (var by = 0; by < h; by += size) for (var bx = 0; bx < w; bx += size) {
+    var best = [0, 0], score = cost(bx, by, 0, 0);
+    for (var step = Math.max(1, far >> 1); step >= 1; step >>= 1) {
+      var from = best;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        var v = [from[0] + dx * step, from[1] + dy * step];
+        if (Math.abs(v[0]) > far || Math.abs(v[1]) > far) continue;
+        var c = cost(bx, by, v[0], v[1]) + (Math.abs(v[0]) + Math.abs(v[1])) * 4;
+        if (c < score) { score = c; best = v; }
+      }
+    }
+    for (var y = by; y < Math.min(h, by + size); y++) for (var x = bx; x < Math.min(w, bx + size); x++) {
+      var i = at(a, x - Math.round(best[0] * t), y - Math.round(best[1] * t)), j = at(b, x + Math.round(best[0] * (1 - t)), y + Math.round(best[1] * (1 - t))), o = (y * w + x) * 4;
+      for (var k = 0; k < 4; k++) out.data[o + k] = a.data[i + k] * (1 - t) + b.data[j + k] * t;
+    }
+  }
+  return out;
+}
+/** Evens out brightness that jumps from frame to frame. */
+function deflicker(frames, around) {
+  var mean = frames.map(function (f) { var s = 0; for (var i = 0; i < f.data.length; i += 4) s += 0.299 * f.data[i] + 0.587 * f.data[i + 1] + 0.114 * f.data[i + 2]; return s / (f.data.length / 4); });
+  var r = around || 4;
+  return frames.map(function (f, n) {
+    var list = mean.slice(Math.max(0, n - r), n + r + 1), want = list.reduce(function (s, v) { return s + v; }, 0) / list.length, k = mean[n] ? want / mean[n] : 1, out = picCopy(f);
+    for (var i = 0; i < out.data.length; i += 4) for (var c = 0; c < 3; c++) out.data[i + c] = f.data[i + c] * k;
+    return out;
+  });
+}
 `;
-export const IMAGE_NAMES = ['blankPicture', 'readPicture', 'savePicture', 'resizePicture', 'cropPicture', 'turnPicture', 'adjust', 'matchColours', 'blurPicture', 'sharpenPicture', 'findEdges', 'colourMask', 'cutOut', 'invertMask', 'growMask', 'paste', 'paletteOf'] as const;
+export const IMAGE_NAMES = ['blankPicture', 'readPicture', 'savePicture', 'resizePicture', 'cropPicture', 'turnPicture', 'adjust', 'matchColours', 'blurPicture', 'sharpenPicture', 'findEdges', 'colourMask', 'cutOut', 'invertMask', 'growMask', 'paste', 'paletteOf', 'inbetween', 'deflicker'] as const;
