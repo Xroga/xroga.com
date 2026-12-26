@@ -455,3 +455,10 @@ Nothing is self-hosted: if Poly Haven is unreachable the drawn surfaces and sky 
 - `game/creatures.js`, our own code, no donor code or files: a drawn-style person (face, hair, clothes, weapon, horns,
   wings) and dragon, wolf, beast, bird, spider, ant and ray, each with a skeleton and movements. Rendered and fought
   headless in Chrome. Stylised, not photoreal (photoreal people remain the Rocketbox avatars). Not tried with a live model.
+
+## Fifteenth round (2026-12-26): real models and materials in the city
+- `game/real.js`: Khronos "Car Concept" (CC BY 4.0, Eric Chadwick, Darmstadt Graphics Group; credit shown in game),
+  Poly Haven models and scanned surfaces (CC0, fetched from dl.polyhaven.org, not through their API).
+- `game/frontages.js`: our own code, window surrounds, balconies, doorways, awnings, brick on two wall styles.
+- `game/city.js`: those, a less mirror-like wet road broken by asphalt grain, and rain splashes.
+- Not done: real skeletal pedestrians, traffic physics, vegetation models, elevation. Not tried with a live model.

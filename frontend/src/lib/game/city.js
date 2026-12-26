@@ -1,10 +1,13 @@
 /**
  * A living city in one call: streets with markings and pavements, towers and shop fronts with lit windows and signs,
  * street lamps, trees, traffic, people, rain and a wet road that carries the lights, a drivable car and a camera that
- * follows it. Everything is drawn in code, so nothing has to arrive from anywhere.
+ * follows it. It is drawn in code, so it runs at once; with GLTFLoader passed as models, a detailed car, street furniture
+ * and scanned asphalt, paving and brick (real.js) replace the drawn ones as they arrive.
  */
 import { dice } from './play.js';
 import { lens } from './world.js';
+import { realCar, havenModel, scannedSurface, CAR_CREDIT } from './real.js';
+import { frontages } from './frontages.js';
 
 const LOTS = 46, ROAD = 16, PAVE = 4, CELL = LOTS + ROAD;
 const STYLES = [
@@ -215,24 +218,26 @@ function mirrorRoad(THREE, renderer, scene, camera, { half, wet, mask, air, hide
   mask.repeat.set(1, 1);
   const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { map: { value: target.texture }, mask: { value: mask }, through: { value: through }, wet: { value: wet }, air: { value: air.color }, far: { value: air.far }, texel: { value: new THREE.Vector2() } },
+    uniforms: { grain: { value: null }, grainy: { value: 0 }, map: { value: target.texture }, mask: { value: mask }, through: { value: through }, wet: { value: wet }, air: { value: air.color }, far: { value: air.far }, texel: { value: new THREE.Vector2() } },
     vertexShader: 'uniform mat4 through; varying vec4 seen; varying vec3 world; void main(){ vec4 w = modelMatrix * vec4(position, 1.); world = w.xyz; seen = through * w; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D map, mask; uniform float wet, far; uniform vec3 air; uniform vec2 texel; varying vec4 seen; varying vec3 world;
+    fragmentShader: `uniform sampler2D map, mask, grain; uniform float wet, far, grainy; uniform vec3 air; uniform vec2 texel; varying vec4 seen; varying vec3 world;
 void main(){
   float dry = texture2D(mask, world.xz / 48.).g, pool = 1. - smoothstep(.04, .4, dry);
   float ripple = sin(world.x * 7.3 + world.z * 3.1) * sin(world.z * 9.7 - world.x * 2.3);
   vec2 at = seen.xy / seen.w + vec2(ripple * .0015, ripple * .004) * (1. - pool);
-  float soft = mix(5., 1., pool);
+  at += (texture2D(grain, world.xz / 4.).rg - .5) * .03 * grainy * (1. - pool);
+  float soft = mix(11., 1.5, pool);
   vec3 c = vec3(0.); for (int i = -3; i <= 3; i++) c += texture2D(map, at + vec2(0., float(i) * texel.y * soft)).rgb; c /= 7.;
   vec3 eye = normalize(cameraPosition - world); float glance = pow(1. - clamp(eye.y, 0., 1.), 3.);
   float away = distance(world, cameraPosition);
-  gl_FragColor = vec4(mix(c, air, smoothstep(far * .2, far, away)), clamp(wet * (.12 + .5 * glance + .38 * pool), 0., .85));
+  gl_FragColor = vec4(mix(c, air, smoothstep(far * .2, far, away)), clamp(wet * (.02 + .16 * glance + .36 * pool), 0., .55));
 }`,
   });
   const geometry = new THREE.PlaneGeometry(half * 2, half * 2).rotateX(-Math.PI / 2), mesh = new THREE.Mesh(geometry, material);
   mesh.position.y = 0.035; mesh.renderOrder = -1;
   return {
     mesh,
+    rough(map) { material.uniforms.grain.value = map; material.uniforms.grainy.value = 1; },
     render() {
       renderer.getDrawingBufferSize(size);
       const w = Math.max(2, size.x >> 1), h = Math.max(2, size.y >> 1);
@@ -254,7 +259,7 @@ void main(){
 /**
  * blocks: how many blocks each way. hour: 12 day, 18 dusk, 22 night. rain: true wets the road. traffic, people: how many.
  */
-function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour = 21, rain = false, traffic = 24, people = 60, film = {} } = {}) {
+function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour = 21, rain = false, traffic = 24, people = 60, film = {}, models } = {}) {
   const random = dice(seed).next, pick = (list) => list[Math.floor(random() * list.length)];
   const half = (blocks * CELL + ROAD) / 2, lane = (i) => -half + ROAD / 2 + i * CELL;
   const heaven = skyPicture(THREE, hour, seed), night = heaven.night, lit = night ? 1 : heaven.dusk ? 0.55 : 0, wet = rain ? 1 : night ? 0.45 : 0;
@@ -279,7 +284,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   });
   const flat = (wide, long, material, x, z, y = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(wide, long).rotateX(-Math.PI / 2), material); m.position.set(x, y, z); m.receiveShadow = true; owned.add(m); return m; };
   const tarMap = texture(THREE, tar), wetMap = texture(THREE, puddle, { colour: false }); tarMap.repeat.set((half * 3) / 8, (half * 3) / 8); wetMap.repeat.set((half * 3) / 24, (half * 3) / 24);
-  const road = flat(half * 6, half * 6, new THREE.MeshStandardMaterial({ map: tarMap, roughnessMap: wetMap, roughness: 1, metalness: wet * 0.25, color: wet ? '#c4c7d0' : '#ffffff', envMapIntensity: 1 + wet * 0.8 }), 0, 0);
+  const road = flat(half * 6, half * 6, new THREE.MeshStandardMaterial({ map: tarMap, roughnessMap: wetMap, roughness: 1, metalness: wet * 0.08, color: wet ? '#c4c7d0' : '#ffffff', envMapIntensity: 1 + wet * 0.2 }), 0, 0);
   const lines = sheets(), yellow = sheets(), y = 0.02;
   const mark = (into, x0, z0, x1, z1) => into.top(x0, z0, x1, z1, y);
   for (let i = 0; i <= blocks; i += 1) for (let j = 0; j < blocks; j += 1) {
@@ -296,7 +301,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   const paving = canvas(256, 256, (g, w, h) => { g.fillStyle = '#8b8781'; g.fillRect(0, 0, w, h); speckle(g, w, h, 2500, random); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; for (let i = 0; i <= 4; i += 1) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } });
   const walk = sheets(), walkMaterial = new THREE.MeshStandardMaterial({ map: texture(THREE, paving), roughness: wet ? 0.4 : 0.9, metalness: wet * 0.2 });
   const faces = STYLES.map((s, i) => facade(THREE, s, seed * 31 + i)), towers = STYLES.map(() => sheets());
-  const roofs = sheets(), ledges = sheets(), shops = sheets(), solid = [];
+  const roofs = sheets(), ledges = sheets(), shops = sheets(), solid = [], fronts = frontages(THREE, { random, night });
   for (const f of faces) f.emissiveIntensity = lit * 1.35;
   const signFaces = SIGNS.map((word, i) => canvas(256, 80, (g, w, h) => {
     g.fillStyle = '#0b0c10'; g.fillRect(0, 0, w, h); g.strokeStyle = NEON[i % NEON.length]; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12);
@@ -308,9 +313,10 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     g.fillStyle = '#2b2a2e'; g.fillRect(0, 0, w, h); speckle(g, w, h, 3000, random);
     for (let i = 0; i < 4; i += 1) {
       const x = i * 256, tone = ['#ffdca0', '#cfeaff', '#ffd6e6', '#fff0c4'][i];
-      const light = g.createLinearGradient(0, 100, 0, h); light.addColorStop(0, tone); light.addColorStop(1, '#6d5238');
+      const light = g.createLinearGradient(0, 100, 0, h); light.addColorStop(0, tone); light.addColorStop(0.25, '#8a6c4c'); light.addColorStop(1, '#241a14');
       g.fillStyle = light; g.fillRect(x + 14, 104, 150, h - 140); g.fillRect(x + 180, 104, 62, h - 112);
-      for (let shelf = 0; shelf < 3; shelf += 1) { const y = 170 + shelf * 62; g.fillStyle = 'rgba(40,24,16,.7)'; g.fillRect(x + 18, y, 142, 5); for (let k = 0; k < 9; k += 1) if (random() < 0.75) { g.fillStyle = `hsl(${random() * 360} 45% ${30 + random() * 30}%)`; const tall = 14 + random() * 28; g.fillRect(x + 22 + k * 15, y - tall, 11, tall); } }
+      for (let lamp = 0; lamp < 3; lamp += 1) { const lx = x + 30 + lamp * 52, glow = g.createRadialGradient(lx, 126, 0, lx, 126, 34); glow.addColorStop(0, 'rgba(255,238,200,.9)'); glow.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = glow; g.fillRect(lx - 34, 108, 68, 60); }
+      for (let k = 0; k < 6; k += 1) { const wide = 18 + random() * 34, tall = 30 + random() * 80, left = x + 18 + random() * (140 - wide); g.fillStyle = `rgba(${18 + random() * 26},${12 + random() * 16},${10 + random() * 14},${0.55 + random() * 0.35})`; g.fillRect(left, h - 40 - tall, wide, tall); if (random() < 0.4) { g.beginPath(); g.arc(left + wide / 2, h - 46 - tall, 9, 0, 7); g.fill(); } }
       g.fillStyle = '#17161a'; g.fillRect(x + 88, 104, 5, h - 140); g.fillRect(x + 210, 104, 4, h - 112); g.fillRect(x + 198, 240, 8, 40);
       g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.moveTo(x + 20, h - 40); g.lineTo(x + 90, 108); g.lineTo(x + 120, 108); g.lineTo(x + 50, h - 40); g.fill();
       for (let k = 0; k < 10; k += 1) { g.fillStyle = k % 2 ? '#e9e4da' : ['#8e2f2f', '#27564a', '#2d456e', '#7a5a22'][i]; g.fillRect(x + 6 + k * 24.4, 58, 25, 44); g.beginPath(); g.arc(x + 18.2 + k * 24.4, 101, 12.2, 0, Math.PI); g.fill(); }
@@ -318,7 +324,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     }
     g.fillStyle = '#4a474c'; g.fillRect(0, h - 30, w, 30); g.fillStyle = NEON[1]; g.fillRect(0, 34, w, 5);
   });
-  const shopMap = texture(THREE, shopFace), shopMaterial = new THREE.MeshStandardMaterial({ map: shopMap, emissiveMap: shopMap, emissive: '#ffffff', emissiveIntensity: 0.06 + lit * 0.62, roughness: 0.25, metalness: 0.2 });
+  const shopMap = texture(THREE, shopFace), shopMaterial = new THREE.MeshStandardMaterial({ map: shopMap, emissiveMap: shopMap, emissive: '#ffffff', emissiveIntensity: 0.05 + lit * 0.5, roughness: 0.12, metalness: 0.2 });
 
   for (let bx = 0; bx < blocks; bx += 1) for (let bz = 0; bz < blocks; bz += 1) {
     const x0 = lane(bx) + ROAD / 2, z0 = lane(bz) + ROAD / 2, x1 = x0 + LOTS, z1 = z0 + LOTS;
@@ -335,6 +341,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
       for (let t = 0; t < tiers; t += 1) {
         const upper = ground + (tall * (t + 1)) / tiers;
         towers[style].walls(a0 + inset, b0 + inset, a1 - inset, b1 - inset, lower, upper, 14);
+        if (t === 0) fronts.windows({ x0: a0, z0: b0, x1: a1, z1: b1, from: lower, to: Math.min(upper, lower + 17.5), cols: STYLES[style].cols, style });
         ledges.box(a0 + inset - 0.3, b0 + inset - 0.3, a1 - inset + 0.3, b1 - inset + 0.3, upper, upper + 0.6, 6);
         lower = upper + 0.6; if (t < tiers - 1) inset += 1.4;
       }
@@ -343,6 +350,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
       for (let k = 0; k < 3; k += 1) { const s = 1 + random() * 2.6, px = a0 + inset + 1 + random() * Math.max(0.1, w - s - 2), pz = b0 + inset + 1 + random() * Math.max(0.1, d - s - 2); ledges.box(px, pz, px + s, pz + s, lower, lower + 0.7 + random() * 1.8, 4); }
       if (tall > 60) ledges.box((a0 + a1) / 2 - 0.15, (b0 + b1) / 2 - 0.15, (a0 + a1) / 2 + 0.15, (b0 + b1) / 2 + 0.15, lower, lower + 12, 4);
       solid.push({ x0: a0, z0: b0, x1: a1, z1: b1 });
+      fronts.doors({ x0: a0, z0: b0, x1: a1, z1: b1, north: b0 - z0 < 8, west: a0 - x0 < 8 });
       // A shop sign on the face that looks onto a street, and sometimes a tall one on a corner.
       for (const face of [b0 - z0 < 8 ? 'north' : 'south', a0 - x0 < 8 ? 'west' : 'east']) {
         if (random() < 0.2) continue;
@@ -371,6 +379,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     far[Math.floor(random() * STYLES.length)].box(x - w / 2, z - w / 2, x + w / 2, z + w / 2, 0, 20 + random() ** 2 * 90, 14);
   }
   far.forEach((t, i) => { const m = t.build(THREE, faces[i]); m.castShadow = false; owned.add(m); });
+  owned.add(fronts.build());
 
   /* Lamps and trees along the pavements. */
   const posts = [], trees = [];
@@ -502,6 +511,61 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     }
   };
 
+  // Rings where rain lands near the camera.
+  const rings = rain ? (() => {
+    const count = 260, ring = new THREE.InstancedMesh(new THREE.RingGeometry(0.66, 0.74, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#cfdcf5', transparent: true, opacity: 0.13, depthWrite: false }), count), thing = new THREE.Object3D();
+    const at = Array.from({ length: count }, () => ({ x: 0, z: 0, age: random() }));
+    ring.frustumCulled = false; owned.add(ring);
+    return { fall(dt) { at.forEach((d, i) => { d.age += dt * 2.6; if (d.age > 1) { d.age %= 1; d.x = camera.position.x + (random() - 0.5) * 34; d.z = camera.position.z + (random() - 0.5) * 34; } thing.position.set(d.x, 0.05, d.z); thing.scale.setScalar(0.02 + d.age * 0.13); thing.updateMatrix(); ring.setMatrixAt(i, thing.matrix); }); ring.instanceMatrix.needsUpdate = true; } };
+  })() : null;
+
+  let gone = false, garage = null;
+  const missing = [], credits = ['Poly Haven (CC0) textures and models'];
+  const dress = (c, colour) => {
+    const real = garage.make(colour);
+    for (const child of c.children) if (!child.userData.keep) child.visible = false;
+    real.traverse((o) => { if (o.material) o.material.envMapIntensity = night ? 2.6 : 1.2; });
+    c.add(real);
+    if (night && driven.includes(c)) for (const [x, y, z, colour, power] of [[0, 3.2, -4, '#cdd8ff', 30], [2.6, 2.2, 2, '#ffd9a8', 14]]) { const l = new THREE.PointLight(colour, power, 12, 2); l.position.set(x, y, z); l.userData.keep = true; c.add(l); }
+    return real;
+  };
+  /* The detailed car is heavy: the player's always wears it, and the three nearest others do. */
+  const nearest = () => {
+    if (!garage || !cars.length) return;
+    const close = [...cars].sort((a, b) => a.thing.position.distanceToSquared(camera.position) - b.thing.position.distanceToSquared(camera.position)).slice(0, 3);
+    for (const c of cars) {
+      const want = close.includes(c);
+      if (want && !c.real) c.real = dress(c.thing, paints[cars.indexOf(c) % paints.length]);
+      if (c.real) { c.real.visible = want; for (const child of c.thing.children) if (child !== c.real) child.visible = !want; }
+    }
+  };
+  const arrive = () => {
+    const attempt = (job) => job.catch((error) => { missing.push(String(error?.message || error)); });
+    const ground = scannedSurface(THREE, 'asphalt_02', { repeat: (half * 6) / 4 }).then((t) => {
+      if (gone) return;
+      Object.assign(road.material, { map: t.map, normalMap: t.normalMap }); road.material.color.set(wet ? '#8f929c' : '#ffffff'); road.material.needsUpdate = true;
+      mirror?.rough(t.normalMap);
+    });
+    const paved = scannedSurface(THREE, 'concrete_pavers', { repeat: 2 }).then((t) => { if (!gone) { Object.assign(walkMaterial, t, { metalness: 0 }); walkMaterial.roughness = wet ? 0.55 : 1; walkMaterial.needsUpdate = true; } });
+    const bricks = scannedSurface(THREE, 'brick_wall_006').then((t) => { if (!gone) faces.forEach((f, i) => { if (i < 2) { fronts.brick(f.map, STYLES[i], t.map.image); } }); });
+    const furniture = ['fire_hydrant', 'painted_wooden_bench', 'metal_trash_can', 'covered_car'].map((name, kind) => havenModel(THREE, models, name).then((model) => {
+      if (gone) return;
+      const spots = posts.filter((_, i) => (i * 7 + kind * 11) % 37 === 0).slice(0, name === 'covered_car' ? 8 : 26);
+      for (const [x, z, dx, dz] of spots) {
+        const one = model.clone(true), back = name === 'covered_car' ? -0.4 : name === 'painted_wooden_bench' ? 1.9 : 0.2;
+        one.position.set(x - dx * back + dz * (2 + kind), 0.22, z - dz * back + dx * (2 + kind)); one.rotation.y = Math.atan2(dx, dz);
+        if (name === 'covered_car') { one.position.set(x + dx * 1.9 + dz * 5, 0, z + dz * 1.9 + dx * 5); one.rotation.y += Math.PI / 2; }
+        owned.add(one);
+      }
+    }));
+    const wheels = realCar(THREE, models).then((found) => {
+      if (gone) return;
+      garage = found; credits.unshift(CAR_CREDIT);
+      for (const d of driven) if (!d.userData.real) d.userData.real = dress(d, d.userData.colour);
+    });
+    return Promise.all([ground, paved, bricks, wheels, ...furniture].map(attempt)).then(() => missing);
+  };
+
   /**
    * The player's car. drive(input, dt) with input { throttle: -1..1, steer: -1..1, brake: true|false }; read speed
    * (metres a second), and hit after a bump.
@@ -509,11 +573,12 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   const car = (options = {}) => {
     const object = makeCar(THREE, options);
     object.position.set(lane(Math.floor(blocks / 2)) + 2.4, 0, lane(Math.floor(blocks / 2)) + ROAD);
-    owned.add(object); driven.push(object);
+    owned.add(object); driven.push(object); object.userData.colour = options.colour || '#d62828';
+    if (garage) object.userData.real = dress(object, object.userData.colour);
     let beam = null;
     if (lit) {
       beam = new THREE.Mesh(new THREE.PlaneGeometry(6, 16).rotateX(-Math.PI / 2).translate(0, 0.09, 10), shine(THREE, spot(THREE, true), '#fff0cc', 0.3 * lit));
-      object.add(beam);
+      beam.userData.keep = true; object.add(beam);
     }
     const state = { object, speed: 0, heading: 0, slide: 0, hit: 0, steer: 0,
       drive({ throttle = 0, steer = 0, brake = false } = {}, dt = 0.016) {
@@ -538,6 +603,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
         else { state.hit = Math.abs(state.speed); state.speed *= -0.25; }
         object.rotation.y = state.heading;
         object.userData.roll(state.speed * dt, state.steer, Math.max(-0.06, Math.min(0.06, turn * state.speed * 0.0015)));
+        object.userData.real?.userData.roll(state.speed * dt, state.steer);
         object.userData.tail.emissiveIntensity = brake || throttle < 0 ? 4 : 1.6;
         return state;
       },
@@ -545,10 +611,13 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     return state;
   };
 
+  const ready = models ? arrive() : Promise.resolve(missing);
   const look = new THREE.Vector3(), wanted = new THREE.Vector3();
   let settled = false;
   return {
-    size: half * 2, night, lens: picture, lane, free, car, solid,
+    size: half * 2, night, lens: picture, lane, free, car, solid, ready,
+    /* Show this small on screen: the detailed car may only be used with its credit. */
+    get credits() { return models ? credits.join(' · ') : ''; },
     /* A camera behind the car that lags on turns and widens with speed; view 'chase' or 'hood'. */
     chase(state, dt = 0.016, view = 'chase') {
       const p = state.object.position, f = [Math.sin(state.heading), Math.cos(state.heading)];
@@ -568,13 +637,14 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     move(dt = 0.016) {
       dt = Math.max(0, Math.min(0.1, dt));
       seconds += dt;
-      roadTraffic(dt); stroll(dt, seconds); drops?.fall(dt);
+      roadTraffic(dt); stroll(dt, seconds); drops?.fall(dt); rings?.fall(dt); nearest();
+      for (const c of cars) if (c.real?.visible) c.real.userData.roll(c.going * dt);
       sun.target.position.set(Math.round(camera.position.x / 4) * 4, 0, Math.round(camera.position.z / 4) * 4);
       sun.position.copy(sun.target.position).addScaledVector(sunFrom, 180);
     },
     render() { mirror?.render(); picture.render(scene, camera, seconds); },
     dispose() {
-      scene.remove(owned); picture.dispose(); mirror?.dispose(); around.dispose(); heaven.picture.dispose();
+      gone = true; scene.remove(owned); picture.dispose(); mirror?.dispose(); around.dispose(); heaven.picture.dispose();
       owned.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } });
     },
   };

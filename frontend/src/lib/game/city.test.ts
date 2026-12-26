@@ -1,8 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { withHelpers } from '../browserBuilder/helpers';
 import { XROGA_GAME } from '../browserBuilder/helpersGame';
 
 test('an app gets the city, its car, the characters and the creatures with the game parts', () => {
-  for (const name of ['cityWorld', 'makeCar', 'animeCharacter', 'creature']) assert.ok(XROGA_GAME.names.includes(name), name);
+  for (const name of ['cityWorld', 'makeCar', 'animeCharacter', 'creature', 'realCar', 'havenModel', 'scannedSurface', 'frontages']) assert.ok(XROGA_GAME.names.includes(name), name);
   assert.match(XROGA_GAME.body, /function cityWorld\(THREE/);
+});
+
+test('the bundled game parts parse as one module (no name declared twice)', () => {
+  const lib = Object.entries(withHelpers({ 'main.js': "import { cityWorld } from './xroga-game.js'" })).find(([name]) => name.includes('xroga-game'))![1];
+  const file = join(mkdtempSync(join(tmpdir(), 'xroga-game-')), 'lib.mjs');
+  try {
+    writeFileSync(file, lib);
+    execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
+  } finally { rmSync(dirname(file), { recursive: true, force: true }); }
 });
