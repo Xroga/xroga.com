@@ -44,6 +44,6 @@ defineScenario({
     await ctx.call('click', { target: { role: 'button', name: 'Send' } });
     const corrected = await evaluate<string>(tabId, undefined, "[...document.querySelectorAll('#sent li')].at(-1)?.textContent ?? ''");
     if (corrected !== 'SENT to fix@x.test | subject: Fix | final text END') return outcome('select all, then type, replaces the draft', JSON.stringify({ corrected }), false);
-    return outcome('all 20 arrive once, each with its own body', JSON.stringify({ good, sent: sent.length, ms, perMessage: Math.round(ms / 20), first: sent[0], out: out.text.slice(0, 500) }), good === 20 && sent.length === 20);
+    return outcome('all 20 arrive once, each with its own body', JSON.stringify({ good, sent: sent.length, ms, perMessage: Math.round(ms / people.length), first: sent[0], out: out.text.slice(0, 500) }), good === 20 && sent.length === 20);
   },
 });

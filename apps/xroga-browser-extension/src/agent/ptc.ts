@@ -25,7 +25,8 @@ export const RUN_CODE_TOOL: AgentTool = {
     'code is the body of an async function: call tools as await tools.name({...args}) (any tool you have, the same arguments). Each call resolves to { text, data }; ' +
     'a failed call throws (try/catch it and go on). Independent read-only calls may overlap under Promise.all (they run at once; changes run alone, in order). ' +
     'Only what you print with inspect(...values) comes back to you, so print just what you need. Use it whenever the next steps are known: read 30 sites, search 20 queries, ' +
-    'fill rows, check every result. It cannot call done, ask_user or plan.',
+    'fill rows, check every result. It cannot call done, ask_user or plan. ' +
+    'Nothing is kept between programs: do a whole list in one. One form sent once per item (mail to many people) is submit_each, not a program.',
   parameters: {
     type: 'object',
     properties: {

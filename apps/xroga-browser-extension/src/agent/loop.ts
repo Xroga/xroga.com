@@ -57,6 +57,7 @@ import { addUsage, ZERO_USAGE } from '@src/store/types';
 import type { AgentEvent, ToolRow } from '@src/ui/protocol';
 import { contextChars, elideStaleObservations, toModelMessages } from './context';
 import { BlockedQueue, challengeNote, detectChallenge } from './challenge';
+import { SentOnce } from './sent-once';
 import { RepeatedForm } from './repeat-form';
 import { BATCH_TOOLS, blanksIn, readableStep, submitEachSteps, runPlan, withTarget, type Condition, type Step } from './batch-plan';
 
@@ -525,7 +526,7 @@ export class AgentLoop {
   readonly options: LoopOptions;
 
   constructor(options: LoopOptions) {
-    this.options = { ...options, layer: stoppable(options.layer, options.signal) };
+    this.options = { ...options, layer: this.#sentOnce.layer(stoppable(options.layer, options.signal)) };
     this.writer = new RunWriter(options.conversationId, options.runId);
     this.guards = new Guards(options.restore?.guards);
     this.#lookFirst = options.lookFirst === true;
@@ -3122,6 +3123,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
 
   readonly #forms = new RepeatedForm();
   #blanksSaid = false;
+  readonly #sentOnce = new SentOnce();
   readonly #pagePlaybooks = new Set<string>();
 
   #guidesNoted = new Set<string>();
@@ -4144,8 +4146,9 @@ If the file was not found, tell the person you could not find it: they did not a
     } else if (call.toolName === RUN_CODE) {
       outcome = await this.#runCode(call, kind, args);
     } else if (call.toolName === 'submit_each') {
-      const plan = submitEachSteps(args);
+      const plan = submitEachSteps(args, a => this.#sentOnce.has(a));
       outcome = 'error' in plan ? { call, kind, text: plan.error, isError: true } : await this.#runBatchTool(call, kind, { steps: plan.steps });
+      if (!('error' in plan) && plan.skipped) outcome.text = `${plan.skipped}\n${outcome.text}`;
     } else if (call.toolName === 'batch') {
       outcome = await this.#runBatchTool(call, kind, args);
     } else if (call.toolName === 'find_skill' || call.toolName === 'read_skill') {

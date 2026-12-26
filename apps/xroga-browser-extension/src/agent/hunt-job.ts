@@ -401,8 +401,9 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
       reaching.push(Promise.all([reach(found).catch((e: unknown) => (notes.push(`contacts: ${(e as Error).message}`), 0)), onWeb, onBoards, onPages]).then(all => all.reduce((a, b) => a + b, 0)));
       // The round before the last is settled by now: whether it brought anything decides if these routes still give.
       const settled = reaching.length > 1 ? await reaching[reaching.length - 2]! : 1;
-      // A round that met new buyers, though none with an address, is only half dry: these places give, so the hunt stays with them twice as long.
-      dry = settled ? 0 : dry + (met.size > metBefore ? 0.5 : 1);
+      // With an address required, a round that met new buyers though none had one is only half dry: these places give, so the hunt stays with them twice
+      // as long. With no address required, new people who still did not count are not a reason to keep the person waiting.
+      dry = settled ? 0 : dry + (needEmail && met.size > metBefore ? 0.5 : 1);
       metBefore = met.size;
       if (done() || dry >= DRY_ROUNDS || !deps.widen || sources.length) {
         // The buyers still being reached may meet the count, or, when the person named the platforms, are all there is to search with these phrases.

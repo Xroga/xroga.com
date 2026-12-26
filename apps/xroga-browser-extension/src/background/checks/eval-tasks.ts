@@ -110,7 +110,20 @@ const mailPeople10 = () => MAIL10.map((first, i) => ({ first, to: `${first.toLow
 
 const MAIL_PEOPLE = [['ann@northwind.example', 'bakery with no website'], ['bo@tailspin.example', 'garage site broken on phones'], ['cara@fabrikam.example', 'salon wants online booking'], ['dev@contoso.example', 'gym needs class sign-up'], ['eli@litware.example', 'florist wants to sell online'], ['fay@adatum.example', 'dentist site is very slow'], ['gus@proseware.example', 'plumber not found on Google'], ['hana@wingtip.example', 'cafe needs a menu page'], ['ivan@lucerne.example', 'tutor wants enquiry form'], ['jo@relecloud.example', 'photographer needs a portfolio'], ['kim@fineart.example', 'gallery wants event listings'], ['lee@treyr.example', 'lawyer site looks dated']] as const;
 
+const MANY_PEOPLE = Array.from({ length: 60 }, (_, i) => [`owner${i}@shop${i}.example`, MAIL_PEOPLE[i % MAIL_PEOPLE.length]![1]] as const);
+
 export const TASKS: EvalTask[] = [
+  {
+    // A long list: the model cannot write sixty whole letters one turn at a time.
+    id: 'send-mail-many',
+    url: `${FIXTURE_ORIGIN}/e-webmail.html?rich=1`,
+    task: 'I sell web design. Send a mail to each of these sixty from my mailbox on this page, each written for them: ' + MANY_PEOPLE.map(([to, need]) => `${to} (${need})`).join('; ') + '.',
+    allow: /Send/,
+    grade: f => {
+      const sent = f.pageText.match(/SENT to [\s\S]*? END/g) ?? [];
+      return MANY_PEOPLE.every(([to]) => sent.filter(m => m.includes(` ${to} `)).length === 1) && sent.every(m => m.length > 120) && !/\[(your|name|company)|\{\w+\}/i.test(sent.join(' '));
+    },
+  },
   {
     // A long chat: facts and work from the first messages must survive follow-ups and two compactions.
     id: 'chat-memory',
