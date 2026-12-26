@@ -1013,7 +1013,7 @@
         "backend/src/ai/apiSpecs.test.ts:3",
         "backend/src/ai/computerLookUp.ts:2",
         "backend/src/routes/browserBuilder.ts:58",
-        "backend/src/services/integrations/customApi.ts:35",
+        "backend/src/services/integrations/customApi.ts:36",
         "backend/src/services/integrations/customApiDescription.ts:6"
       ],
       "reachable": true,
@@ -7721,7 +7721,7 @@
         "backend/src/routes/browserBuilder.ts:54",
         "backend/src/services/integrations/appWork.ts:20",
         "backend/src/services/integrations/businessRead.ts:5",
-        "backend/src/services/integrations/customApi.ts:32",
+        "backend/src/services/integrations/customApi.ts:33",
         "backend/src/services/integrations/ownMcpTools.ts:7"
       ],
       "reachable": true,
@@ -37400,7 +37400,7 @@
         "backend/src/services/integrations/businessActionConfirmations.ts:8",
         "backend/src/services/integrations/businessActionResultUi.ts:1",
         "backend/src/services/integrations/composioClient.ts:5",
-        "backend/src/services/integrations/customApi.ts:29"
+        "backend/src/services/integrations/customApi.ts:30"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -47440,8 +47440,8 @@
         "backend/src/services/integrations/composioClient.ts:7",
         "backend/src/services/integrations/composioControl.ts:10",
         "backend/src/services/integrations/credentialVault.ts:3",
-        "backend/src/services/integrations/customApi.test.ts:9",
-        "backend/src/services/integrations/customApi.ts:20",
+        "backend/src/services/integrations/customApi.test.ts:12",
+        "backend/src/services/integrations/customApi.ts:21",
         "backend/src/services/integrations/customApiFiles.test.ts:9",
         "backend/src/services/integrations/customMailbox.test.ts:8",
         "backend/src/services/integrations/customMcpPins.ts:9",
@@ -47583,8 +47583,8 @@
         "backend/src/services/integrations/composioClient.ts:8",
         "backend/src/services/integrations/composioConsentConsumers.security.test.ts:5",
         "backend/src/services/integrations/composioControl.ts:5",
-        "backend/src/services/integrations/customApi.test.ts:8",
-        "backend/src/services/integrations/customApi.ts:21",
+        "backend/src/services/integrations/customApi.test.ts:11",
+        "backend/src/services/integrations/customApi.ts:22",
         "backend/src/services/integrations/customApiFiles.test.ts:8",
         "backend/src/services/integrations/customMailbox.test.ts:7",
         "backend/src/services/integrations/githubApproval.ts:4",
@@ -48069,7 +48069,7 @@
         "backend/src/services/BillingService.ts:23",
         "backend/src/services/integrations/composioClient.ts:12",
         "backend/src/services/integrations/composioControl.ts:8",
-        "backend/src/services/integrations/customApi.ts:23",
+        "backend/src/services/integrations/customApi.ts:24",
         "backend/src/services/integrations/githubApproval.ts:5",
         "backend/src/services/integrations/githubDeploy.ts:3",
         "backend/src/services/integrations/githubRequest.ts:4",
@@ -48220,7 +48220,7 @@
         "backend/src/services/BillingService.ts:24",
         "backend/src/services/integrations/composioClient.ts:13",
         "backend/src/services/integrations/composioControl.ts:9",
-        "backend/src/services/integrations/customApi.ts:24",
+        "backend/src/services/integrations/customApi.ts:25",
         "backend/src/services/integrations/githubApproval.ts:5",
         "backend/src/services/integrations/supabaseApproval.ts:10",
         "backend/src/services/integrations/supabaseProjectCreation.ts:11",
@@ -48407,7 +48407,7 @@
         "backend/src/security/egress/publicPost.test.ts:6",
         "backend/src/services/integrations/appFiles.ts:11",
         "backend/src/services/integrations/composioClient.ts:15",
-        "backend/src/services/integrations/customApi.ts:25",
+        "backend/src/services/integrations/customApi.ts:26",
         "backend/src/services/integrations/customApiBrowserSignIn.ts:8",
         "backend/src/services/integrations/customMailbox.ts:18",
         "backend/src/services/integrations/githubRequest.ts:6",
@@ -48888,7 +48888,7 @@
         "backend/src/services/integrations/businessWorkflowRuns.ts:2",
         "backend/src/services/integrations/composioControl.ts:4",
         "backend/src/services/integrations/credentialStorageBucket.ts:2",
-        "backend/src/services/integrations/customApi.ts:19",
+        "backend/src/services/integrations/customApi.ts:20",
         "backend/src/services/integrations/customMcpPins.ts:8",
         "backend/src/services/integrations/githubApproval.ts:3",
         "backend/src/services/integrations/oauthPkceStore.ts:9",
@@ -49171,8 +49171,8 @@
         "backend/src/services/integrations/credentialVault.test.ts:4",
         "backend/src/services/integrations/credentialVault.ts:2",
         "backend/src/services/integrations/credentialVaultRuntime.ts:5",
-        "backend/src/services/integrations/customApi.test.ts:7",
-        "backend/src/services/integrations/customApi.ts:18",
+        "backend/src/services/integrations/customApi.test.ts:10",
+        "backend/src/services/integrations/customApi.ts:19",
         "backend/src/services/integrations/customApiFiles.test.ts:7",
         "backend/src/services/integrations/customMailbox.test.ts:6",
         "backend/src/services/integrations/customMcpPinClasses.test.ts:5",
@@ -50207,7 +50207,7 @@
         "backend/src/services/integrations/composioClient.ts:3009",
         "backend/src/services/integrations/composioClient.ts:3021",
         "backend/src/services/integrations/composioClient.ts:3221",
-        "backend/src/services/integrations/customApi.ts:30",
+        "backend/src/services/integrations/customApi.ts:31",
         "backend/src/services/integrations/customApiFiles.test.ts:12",
         "backend/src/services/integrations/customMailbox.test.ts:2",
         "backend/src/services/integrations/customMailbox.ts:19"
@@ -50652,8 +50652,8 @@
       ],
       "callers": [
         "backend/src/services/integrations/composioClient.ts:19",
-        "backend/src/services/integrations/customApi.test.ts:20",
-        "backend/src/services/integrations/customApi.ts:31"
+        "backend/src/services/integrations/customApi.test.ts:23",
+        "backend/src/services/integrations/customApi.ts:32"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -50899,11 +50899,11 @@
         "backend/src/services/integrations/composioClient.ts:3107",
         "backend/src/services/integrations/composioControl.ts:13",
         "backend/src/services/integrations/connectedAppsUngated.test.ts:5",
-        "backend/src/services/integrations/customApi.test.ts:13",
-        "backend/src/services/integrations/customApi.test.ts:269",
-        "backend/src/services/integrations/customApi.test.ts:995",
-        "backend/src/services/integrations/customApi.ts:1617",
-        "backend/src/services/integrations/customApi.ts:1824",
+        "backend/src/services/integrations/customApi.test.ts:16",
+        "backend/src/services/integrations/customApi.test.ts:272",
+        "backend/src/services/integrations/customApi.test.ts:998",
+        "backend/src/services/integrations/customApi.ts:1680",
+        "backend/src/services/integrations/customApi.ts:1887",
         "backend/src/services/integrations/customApiFiles.test.ts:10",
         "backend/src/services/integrations/customMailbox.test.ts:12",
         "backend/src/services/integrations/githubApproval.ts:6",
@@ -52304,7 +52304,7 @@
         "backend/src/services/integrations/composioControl.ts:50",
         "backend/src/services/integrations/composioProvenance.security.test.ts:3",
         "backend/src/services/integrations/composioReconnect.test.ts:4",
-        "backend/src/services/integrations/customApi.ts:28",
+        "backend/src/services/integrations/customApi.ts:29",
         "backend/src/services/integrations/customMcpPinClasses.test.ts:3",
         "backend/src/services/integrations/customMcpPinControl.security.test.ts:5",
         "backend/src/services/integrations/ownMcpTools.ts:8",
@@ -52936,8 +52936,8 @@
         "backend/src/services/integrations/composioControl.ts:11",
         "backend/src/services/integrations/credentialVaultRuntime.test.ts:6",
         "backend/src/services/integrations/credentialVaultStartup.ts:8",
-        "backend/src/services/integrations/customApi.test.ts:10",
-        "backend/src/services/integrations/customApi.ts:27",
+        "backend/src/services/integrations/customApi.test.ts:13",
+        "backend/src/services/integrations/customApi.ts:28",
         "backend/src/services/integrations/customApiFiles.test.ts:13",
         "backend/src/services/integrations/customMailbox.test.ts:9",
         "backend/src/services/integrations/customMcpPinControl.security.test.ts:8",
@@ -53151,7 +53151,7 @@
         "backend/src/services/integrations/credentialVault.ts:5",
         "backend/src/services/integrations/credentialVaultRuntime.ts:3",
         "backend/src/services/integrations/credentialVaultStartup.ts:3",
-        "backend/src/services/integrations/customApi.test.ts:11",
+        "backend/src/services/integrations/customApi.test.ts:14",
         "backend/src/services/integrations/customApiFiles.test.ts:14",
         "backend/src/services/integrations/customMailbox.test.ts:10",
         "backend/src/synthesis/projectRuntime/secretRead.test.ts:6"
@@ -53185,7 +53185,7 @@
       "id": "surface:8c09d220c0a2514c3b1c",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/customApi.ts",
-      "sha256": "dce612886186bc1243dbbfd52dd28dc7339a6624bafb3afa237d7e592d132aa6",
+      "sha256": "37306bb7093239aab1beadd3e5a5ca19146a17886c7dcab1a86fa1c73ee0f19d",
       "symbols": [
         "CALL_TIMEOUT_MS",
         "COMMON",
@@ -53204,10 +53204,13 @@
         "CustomApiSignInInput",
         "CustomApiStore",
         "CustomApiTransport",
+        "DESCRIBE_WORKER",
+        "DescribeJob",
+        "Described",
         "FILLER",
         "FORBIDDEN_HEADERS",
         "FOREIGN_LETTER",
-        "FOUND_YAML_MS",
+        "FOUND_READ_MS",
         "Files",
         "GENERIC",
         "GET_ACTS",
@@ -53217,9 +53220,11 @@
         "HARMLESS_THING",
         "HARMLESS_WORD",
         "ID_PARAM",
+        "INLINE_SPEC_BYTES",
         "JOINED",
         "JSON_TYPE",
         "Json",
+        "LOAD_WORKER_MS",
         "LOOKING_MS",
         "MAX_BODY_BYTES",
         "MAX_CALL_NODES",
@@ -53227,6 +53232,7 @@
         "MAX_CUSTOM_API_CANDIDATES",
         "MAX_FILE_BYTES",
         "MAX_OPERATIONS",
+        "MAX_READ_MS",
         "MAX_REDIRECTS",
         "MAX_RESPONSE_BYTES",
         "MAX_SCHEMA_BYTES_PER_OPERATION",
@@ -53234,8 +53240,8 @@
         "MAX_SCHEMA_NODES_TOTAL",
         "MAX_SPEC_BYTES",
         "MAX_STORED_OPERATIONS_BYTES",
-        "MAX_YAML_AT_ONCE",
-        "MAX_YAML_MS",
+        "MAX_WAITING",
+        "MAX_WORKERS",
         "METHODS",
         "MONEY_ACTS",
         "MONEY_FIELDS",
@@ -53259,7 +53265,6 @@
         "TokenKeeper",
         "WITH_MORE",
         "XML_TYPE",
-        "YAML_WORKER",
         "about",
         "actionWords",
         "actor",
@@ -53302,6 +53307,7 @@
         "chunks",
         "claims",
         "classOfAsks",
+        "classedCall",
         "classifyCustomOperation",
         "clean",
         "content",
@@ -53333,6 +53339,9 @@
         "decoded",
         "defaultTransport",
         "denied",
+        "describeInWorker",
+        "describeSafely",
+        "describeSpec",
         "described",
         "detailsOf",
         "digest",
@@ -53357,7 +53366,9 @@
         "files",
         "findDescription",
         "finishCustomApiSignIn",
+        "first",
         "fitted",
+        "fittedBase",
         "fittingCustomTools",
         "foreign",
         "forgetCustomApiTokensForTests",
@@ -53382,7 +53393,6 @@
         "hasFileField",
         "headers",
         "id",
-        "input",
         "inside",
         "isAsk",
         "isCustomApiToolkit",
@@ -53473,7 +53483,6 @@
         "parameters",
         "parseCustomApiSlug",
         "parseCustomApiSpec",
-        "parseYamlInWorker",
         "parsed",
         "part",
         "parts",
@@ -53494,11 +53503,11 @@
         "published",
         "query",
         "queryPairs",
+        "quick",
         "quoted",
         "raw",
-        "read",
         "readJson",
-        "readSpecSafely",
+        "readSpec",
         "ready",
         "reasonGiven",
         "received",
@@ -53525,6 +53534,7 @@
         "rpc",
         "rpcStyle",
         "rule",
+        "running",
         "safeCustomApi",
         "said",
         "saved",
@@ -53536,6 +53546,7 @@
         "score",
         "scrubSecret",
         "sealed",
+        "second",
         "secret",
         "secretName",
         "secrets",
@@ -53548,6 +53559,7 @@
         "setCustomApiReceiptStoreForTests",
         "setCustomApiStoreForTests",
         "setCustomApiTransportForTests",
+        "settled",
         "severalLines",
         "shared",
         "signInDetails",
@@ -53557,6 +53569,8 @@
         "signerFor",
         "singular",
         "site",
+        "size",
+        "slow",
         "sorted",
         "spec",
         "specDigest",
@@ -53584,6 +53598,7 @@
         "toRow",
         "today",
         "token",
+        "tokenHint",
         "tokenLine",
         "tokenName",
         "tokenUrl",
@@ -53630,10 +53645,7 @@
         "work",
         "worker",
         "xml",
-        "xmlRootOf",
-        "yamlPaths",
-        "yamlRunning",
-        "yamlWaiting"
+        "xmlRootOf"
       ],
       "imports": [
         "../../ai/apiSpecs.js",
@@ -53668,6 +53680,7 @@
         "node:https",
         "node:module",
         "node:net",
+        "node:url",
         "node:worker_threads",
         "node:zlib"
       ],
@@ -53708,8 +53721,8 @@
         "backend/src/services/integrations/businessAction.ts:1606",
         "backend/src/services/integrations/businessAction.ts:6",
         "backend/src/services/integrations/businessRead.ts:43",
-        "backend/src/services/integrations/customApi.test.ts:14",
-        "backend/src/services/integrations/customApi.test.ts:19",
+        "backend/src/services/integrations/customApi.test.ts:17",
+        "backend/src/services/integrations/customApi.test.ts:22",
         "backend/src/services/integrations/customApiFiles.test.ts:15",
         "backend/src/services/integrations/customMailbox.test.ts:14",
         "backend/src/services/integrations/ownToolsEverywhere.test.ts:46"
@@ -53727,6 +53740,7 @@
         "node:https",
         "node:module",
         "node:net",
+        "node:url",
         "node:worker_threads",
         "node:zlib"
       ],
@@ -53746,12 +53760,12 @@
         "backend/src/services/integrations/customApi.ts#signOauth1"
       ],
       "tenantBoundary": [
-        "backend/src/services/integrations/customApi.ts:1113 (user_id)",
-        "backend/src/services/integrations/customApi.ts:1118 (user_id)",
-        "backend/src/services/integrations/customApi.ts:1123 (user_id)",
-        "backend/src/services/integrations/customApi.ts:1135 (user_id)",
-        "backend/src/services/integrations/customApi.ts:1141 (user_id)",
-        "backend/src/services/integrations/customApi.ts:1150 (user_id)"
+        "backend/src/services/integrations/customApi.ts:1176 (user_id)",
+        "backend/src/services/integrations/customApi.ts:1181 (user_id)",
+        "backend/src/services/integrations/customApi.ts:1186 (user_id)",
+        "backend/src/services/integrations/customApi.ts:1198 (user_id)",
+        "backend/src/services/integrations/customApi.ts:1204 (user_id)",
+        "backend/src/services/integrations/customApi.ts:1213 (user_id)"
       ],
       "approvalBoundary": [
         "backend/src/services/integrations/customApi.ts#authorizeUrl",
@@ -53785,7 +53799,7 @@
       "id": "surface:9e79421e300030f50c4c",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/customApiBrowserSignIn.ts",
-      "sha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734",
+      "sha256": "7640362662b55bfe9c2174e5e8120afec558c607b3758050e99b93dfd019faa0",
       "symbols": [
         "Json",
         "Send",
@@ -53848,7 +53862,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/services/integrations/customApi.ts:38"
+        "backend/src/services/integrations/customApi.test.ts:1",
+        "backend/src/services/integrations/customApi.ts:39"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -53865,7 +53880,9 @@
       ],
       "costBoundary": [],
       "evidenceBoundary": [],
-      "testCoverage": [],
+      "testCoverage": [
+        "backend/src/services/integrations/customApi.test.ts"
+      ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -53877,7 +53894,7 @@
       "id": "surface:7d665f4fde612d169139",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/customApiDescription.ts",
-      "sha256": "a72694e2f79e9202821398ffbfe4e08ea346f042047580ad2f9a3b976ee9f99a",
+      "sha256": "2ea414332445b7ca076c6dbb70a78613f66b568e67a15f99fccdc5e3a8d9db19",
       "symbols": [
         "FoundDescription",
         "Json",
@@ -53924,7 +53941,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/services/integrations/customApi.ts:37"
+        "backend/src/services/integrations/customApi.ts:38"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -53946,7 +53963,7 @@
       "id": "surface:472e4cced597b859a017",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/customApiGraphql.ts",
-      "sha256": "a9c10ff32346e1de25c826419729cdcff6322fe9d03e9993ce0975ae82480273",
+      "sha256": "bade22afee4a0b6a434861bafdbc0ee2eb9d0bac0e175d79dd8799146117aed3",
       "symbols": [
         "ACTS",
         "DESCRIBE_YOURSELF",
@@ -54008,6 +54025,7 @@
         "usualFields",
         "value",
         "values",
+        "visits",
         "wanted",
         "within",
         "wrapper",
@@ -54020,7 +54038,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/services/integrations/customApi.ts:42"
+        "backend/src/services/integrations/customApi.ts:43"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -54155,7 +54173,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/services/integrations/customApi.ts:39",
+        "backend/src/services/integrations/customApi.ts:40",
         "backend/src/services/integrations/customApiBrowserSignIn.ts:9",
         "backend/src/services/integrations/customApiSignIn.test.ts:4"
       ],
@@ -54187,7 +54205,7 @@
       "id": "surface:7058a67946a32156376b",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/customApiXml.ts",
-      "sha256": "d0fc3ec877a0a8f063a19c0c89f27e80e99fdde1782a47dce8b34bbe074110ab",
+      "sha256": "0bc840fac3ad387c7ceb36dfe326afd2fdc7c70fa84a9e70ebaf73da81ae738c",
       "symbols": [
         "Json",
         "NAME",
@@ -54236,7 +54254,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/services/integrations/customApi.ts:41",
+        "backend/src/services/integrations/customApi.test.ts:2",
+        "backend/src/services/integrations/customApi.ts:42",
         "backend/src/services/integrations/customApiBrowserSignIn.ts:10",
         "backend/src/services/integrations/customApiSignIn.test.ts:5"
       ],
@@ -54249,6 +54268,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "backend/src/services/integrations/customApi.test.ts",
         "backend/src/services/integrations/customApiSignIn.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -54384,7 +54404,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/services/integrations/customApi.ts:40",
+        "backend/src/services/integrations/customApi.test.ts:3",
+        "backend/src/services/integrations/customApi.ts:41",
         "backend/src/services/integrations/customMailbox.test.ts:13"
       ],
       "reachable": true,
@@ -54405,6 +54426,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "backend/src/services/integrations/customApi.test.ts",
         "backend/src/services/integrations/customMailbox.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -54517,7 +54539,7 @@
         "backend/src/config/supabase.ts:3",
         "backend/src/services/integrations/appWork.ts:19",
         "backend/src/services/integrations/composioClient.ts:1",
-        "backend/src/services/integrations/customApi.ts:36",
+        "backend/src/services/integrations/customApi.ts:37",
         "backend/src/services/integrations/exactJson.test.ts:3",
         "backend/src/services/integrations/mcpAnswer.ts:8"
       ],
@@ -57274,7 +57296,7 @@
       ],
       "callers": [
         "backend/src/services/integrations/businessRead.ts:2",
-        "backend/src/services/integrations/customApi.test.ts:1",
+        "backend/src/services/integrations/customApi.test.ts:4",
         "backend/src/services/integrations/mcpAnswer.test.ts:4",
         "backend/src/services/integrations/resultData.test.ts:3"
       ],
@@ -57720,8 +57742,8 @@
         "backend/src/routes/phase1.ts:114",
         "backend/src/services/integrations/appWork.ts:30",
         "backend/src/services/integrations/businessWorkflowRuns.ts:136",
-        "backend/src/services/integrations/customApi.test.ts:12",
-        "backend/src/services/integrations/customApi.ts:33",
+        "backend/src/services/integrations/customApi.test.ts:15",
+        "backend/src/services/integrations/customApi.ts:34",
         "backend/src/services/integrations/customMailbox.test.ts:11",
         "backend/src/services/integrations/ownToolsEverywhere.test.ts:53",
         "backend/src/services/integrations/scheduledActions.ts:13",
@@ -185169,13 +185191,13 @@
       "id": "queue:c12d8d268dbfcec8e934",
       "name": "<dynamic>",
       "definitions": [
-        "backend/src/services/integrations/customApi.ts:526",
+        "backend/src/services/integrations/customApi.ts:571",
         "frontend/src/lib/model3d/attached.ts:46"
       ],
       "factorySymbols": [],
       "producers": [],
       "consumers": [
-        "backend/src/services/integrations/customApi.ts:526",
+        "backend/src/services/integrations/customApi.ts:571",
         "frontend/src/lib/model3d/attached.ts:46"
       ],
       "callers": [],
@@ -187815,9 +187837,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:294d2abfa4cc59a3def3",
+      "id": "finding:25fe5db282e92fc2412a",
       "sourcePath": "backend/src/services/integrations/customApi.ts",
-      "line": 137,
+      "line": 138,
       "kind": "TODO",
       "reachable": true,
       "state": "PARTIAL",
@@ -203790,7 +203812,7 @@
     {
       "id": "test-suite:69018e8b5c9e3b3d4dc2",
       "sourcePath": "backend/src/services/integrations/customApi.test.ts",
-      "declaredTests": 51,
+      "declaredTests": 53,
       "skipLocations": [],
       "focusLocations": []
     },

@@ -1,3 +1,6 @@
+import { answerData } from './customApiBrowserSignIn.js';
+import { xmlToData } from './customApiXml.js';
+import { MAILBOX_OPERATIONS } from './customMailbox.js';
 import { nextPage } from './resultData.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +17,7 @@ import { businessActionAuthorityScope } from './businessAction.js';
 import {
   applyCustomApiAuth, baseWithSpecPath, buildCustomApiRequest, countCall, fittingCustomTools, operationForCall, effectiveCustomOperation, classifyCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
   customApiPlannerNote, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, scrubSecret, sendCustomApiRequest, setCustomApiReceiptStoreForTests,
-  setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, readSpecSafely, type CustomApiOperation, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
+  setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, describeSafely, type CustomApiOperation, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
 import { removeCustomApi, customApiReturnUrl, customOperationSchema, finishCustomApiSignIn, forgetCustomApiTokensForTests, startCustomApiSignIn } from './customApi.js';
 import { setPauseForTests, waitBeforeAskingAgain } from './askAgain.js';
@@ -318,7 +321,7 @@ test('YAML specs, header parameters and form bodies are read from the descriptio
     '          application/x-www-form-urlencoded:',
     '            schema: { type: object, properties: { title: { type: string } } }',
   ].join('\n');
-  const { operations } = parseCustomApiSpec(yamlSpec, undefined, { spec: await readSpecSafely(yamlSpec) });
+  const { operations } = (await describeSafely({ text: yamlSpec }))!;
   const op = operations[0]!;
   assert.equal(op.key, 'CREATE_TICKET');
   assert.deepEqual(op.parameters.map(param => [param.name, param.in]), [['X-Workspace', 'header']], 'an Authorization parameter is never taken from a spec');
@@ -1203,7 +1206,38 @@ test('a slow YAML description is stopped instead of holding the server', async (
   // The server keeps answering while the worker reads.
   let ticks = 0;
   const clock = setInterval(() => { ticks += 1; }, 20);
-  try { await assert.rejects(readSpecSafely(many(55_000), 1_500), /took too long/); } finally { clearInterval(clock); }
+  try { await assert.rejects(describeSafely({ text: many(55_000) }, 1_500), /took too long/); } finally { clearInterval(clock); }
   assert.ok(ticks > 20, `the main thread stayed free (${ticks} ticks)`);
-  assert.equal((parseCustomApiSpec(many(5), undefined, { spec: await readSpecSafely(many(5)) })).operations.length, 5);
+  assert.equal((await describeSafely({ text: many(5) }))!.operations.length, 5);
+});
+
+test('review 2026-12-26: another spelling or level of an argument is classed as it will be sent', () => {
+  const ops = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: {
+    '/notes/{id}': { patch: { operationId: 'updateNote', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }, { name: 'action', in: 'query', schema: { type: 'string' } }],
+      requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { title: { type: 'string' }, amount: { type: 'number' } } } } } } } },
+    '/lists/{list}': { post: { operationId: 'addToList', parameters: [{ name: 'list', in: 'path', required: true, schema: { type: 'string' } }] } },
+  } })).operations;
+  const note = ops.find(one => one.key === 'UPDATE_NOTE')!, list = ops.find(one => one.key === 'ADD_TO_LIST')!;
+  for (const args of [{ id: '1', amount: 500 }, { id: '1', Action: 'trade' }]) assert.equal(effectiveCustomOperation(note, args).consent, 'unsure', JSON.stringify(args));
+  assert.equal(effectiveCustomOperation(list, { List: 'buy' }).consent, 'money');
+  assert.equal(effectiveCustomOperation(note, { id: '1', title: 'x' }).consent, 'everyday');
+  const move = MAILBOX_OPERATIONS.find(one => one.key === 'MOVE_EMAILS')!;
+  for (const args of [{ ids: [1], toFolder: 'Trash' }, { ids: [1], to_folder: 'Deleted Items' }, { ids: [1], to_folder: 'Junk' }]) assert.equal(effectiveCustomOperation(move, args).consent, 'asks', JSON.stringify(args));
+  assert.equal(effectiveCustomOperation(move, { ids: [1], to_folder: 'Receipts' }).consent, 'everyday');
+});
+
+test('review 2026-12-26: hostile answers and descriptions do not hold the server', async () => {
+  const quick = (label: string, run: () => void) => { const start = Date.now(); run(); assert.ok(Date.now() - start < 5_000, `${label}: ${Date.now() - start} ms`); };
+  quick('form-shaped answer', () => { answerData({ contentType: 'text/plain', text: 'a=1' + '&b='.repeat(5_000) + ' <' }); });
+  quick('XML answer', () => { xmlToData('<a ' + 'x'.repeat(200_000) + '>1</a>'); });
+  const groups = JSON.stringify({ __schema: { mutationType: { name: 'M' }, types: [{ kind: 'OBJECT', name: 'M', fields: [
+    { name: 'leaf', args: [{ name: 'a', type: { kind: 'SCALAR', name: 'String' } }], type: { kind: 'SCALAR', name: 'String' } },
+    ...Array.from({ length: 30 }, (_v, i) => ({ name: 'g' + i, args: [], type: { kind: 'OBJECT', name: 'M' } }))] }] } });
+  quick('GraphQL groups', () => { try { parseCustomApiSpec(groups); } catch { /* refused is fine */ } });
+  // A large file that takes long to read is read in the worker, which is ended; the server keeps answering.
+  const long = JSON.stringify({ openapi: '3.0.0', components: { x: { description: 'd '.repeat(1_000_000) } }, paths: Object.fromEntries(Array.from({ length: 2_000 }, (_v, i) => ['/p' + i, { $ref: '#/components/x' }])) });
+  let last = Date.now(), stalled = 0;
+  const clock = setInterval(() => { stalled = Math.max(stalled, Date.now() - last); last = Date.now(); }, 20);
+  try { await assert.rejects(describeSafely({ text: long }, 1_500), /too long|No usable operations/); } finally { clearInterval(clock); }
+  assert.ok(stalled < 3_000, `main thread stalled ${stalled} ms`);
 });
