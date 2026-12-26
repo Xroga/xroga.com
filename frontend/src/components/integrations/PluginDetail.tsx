@@ -20,6 +20,7 @@ import toast from 'react-hot-toast';
 
 import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
 import { PluginPermissionControl } from '@/components/integrations/PluginPermissionControl';
+import { ToolPermissionsPanel } from '@/components/integrations/ToolPermissionsPanel';
 import { api } from '@/lib/api';
 import {
   canonicalPluginId,
@@ -1251,6 +1252,10 @@ export function PluginDetail({ pluginId }: { pluginId: string }) {
               </div>
             )}
           </section>
+
+          {tools.length && !loadingCapabilities ? (
+            <ToolPermissionsPanel toolkit={permissionToolkit} appName={definition.name} tools={tools} />
+          ) : null}
 
           {triggersTotal > 0 || triggers.length ? (
             <section>

@@ -85,14 +85,27 @@ test('real Google edit actions run under Full access; trash, delete and send sti
 test('the planner app description reaches app search only without private detail', async () => {
   const { searchIntent } = await import('./composioClient.js');
   const { appSearchFrom } = await import('../../ai/universal/goalContract.js');
+  assert.equal(appSearchFrom('move an event to a new time in Google Calendar'), 'move an event to a new time in Google Calendar');
   for (const check of [searchIntent, appSearchFrom]) {
-    assert.equal(check('move an event to a new time in Google Calendar'), 'move an event to a new time in Google Calendar');
-    assert.equal(check('send a message to someone@example.com in Gmail'), null);
-    assert.equal(check('open https://example.com in Notion'), null);
-    assert.equal(check('find invoice 20261223 in Stripe'), null);
-    assert.equal(check('run ${secret}'), null);
+    assert.equal(check('run ${secret}') ?? '', check === searchIntent ? 'run' : '');
     assert.equal(check(42), null);
   }
+  for (const text of ['send a message to someone@example.com in Gmail', 'open https://example.com in Notion', 'find invoice 20261223 in Stripe']) {
+    assert.equal(appSearchFrom(text), null);
+  }
+  // What leaves for app search is only generic action words, in order: never names, subjects, addresses or numbers.
+  assert.equal(searchIntent('move an event to a new time in Google Calendar'), 'move event new time calendar');
+  assert.equal(searchIntent('find the email from Sarah Khan about her divorce settlement in Gmail'), 'find email');
+  assert.equal(searchIntent('send a message to someone@example.com in Gmail'), 'send message');
+  assert.equal(searchIntent('find invoice 20261223 in Stripe'), 'find invoice');
+  assert.equal(searchIntent('Sarah Khan divorce settlement'), null);
+});
+
+test('word forms only raise risk: a change never becomes a read through a plural', async () => {
+  const { classifyComposioToolRisk } = await import('./composioClient.js');
+  for (const slug of ['GITHUB_RERUN_CHECKS', 'SLACK_MUTE_LISTS', 'NOTION_LOCK_VIEWS']) assert.notEqual(classifyComposioToolRisk(slug), 'read', slug);
+  assert.equal(classifyComposioToolRisk('GITHUB_LIST_CHECKS'), 'read');
+  assert.equal(classifyComposioToolRisk('SLACK_LIST_CHANNELS'), 'read');
 });
 
 // Real Slack names from the live run (2026-12-23): plural verbs must read like their base word.
@@ -112,4 +125,28 @@ test('adding a guest, user or follower changes who can see the item, so Full acc
     assert.equal(runsWithoutAsking({ toolkit: toolSlug.split('_')[0].toLowerCase(), toolSlug, risk: 'write', arguments: { task_id: 'abc', guest_id: 42 } }, 'full_access'), false, toolSlug);
   }
   assert.equal(runsWithoutAsking({ toolkit: 'clickup', toolSlug: 'CLICKUP_UPDATE_TASK', risk: 'write', arguments: { task_id: 'abc', name: 'x' } }, 'full_access'), true);
+});
+
+test("one tool's own setting: Always allow runs it without asking, but never a payment", () => {
+  assert.equal(runsWithoutAsking(plan('GMAIL_SEND_EMAIL', { to: 'a@example.com' }), 'full_access', 'allow'), true);
+  assert.equal(runsWithoutAsking(plan('SUPABASE_DELETE_BRANCH'), 'always_ask', 'allow'), true);
+  for (const slug of ['STRIPE_CREATE_REFUND', 'SHOPIFY_CREATE_ORDER', 'ACME_CREATE_PAYMENT']) {
+    assert.equal(runsWithoutAsking(plan(slug), 'full_access', 'allow'), false, slug);
+  }
+  assert.equal(runsWithoutAsking(plan('XROGA_CREATE_CHECKOUT', {}, { toolkit: 'xroga-native-billing' }), 'no_ask', 'allow'), false);
+  assert.equal(runsWithoutAsking(plan('GMAIL_SEND_EMAIL', {}, { forceConfirmation: true }), 'no_ask', 'allow'), false);
+});
+
+test("one tool's own setting: Needs approval and Blocked always stop it, whatever the app allows", () => {
+  for (const setting of ['ask', 'block'] as const) {
+    assert.equal(runsWithoutAsking(plan('NOTION_UPDATE_PAGE', { title: 'x' }), 'full_access', setting), false, setting);
+    assert.equal(runsWithoutAsking(plan('NOTION_UPDATE_PAGE', { title: 'x' }), 'no_ask', setting), false, setting);
+  }
+  assert.equal(runsWithoutAsking(plan('NOTION_UPDATE_PAGE', { title: 'x' }), 'full_access', undefined), true);
+});
+
+test('doing something again is still doing it: re-request, re-run and retry are not reads', async () => {
+  const { classifyComposioToolRisk } = await import('./composioClient.js');
+  for (const slug of ['GITHUB_REREQUEST_CHECK_SUITE', 'GITHUB_RERUN_WORKFLOW', 'GITHUB_RETRY_CHECK_RUN']) assert.notEqual(classifyComposioToolRisk(slug), 'read', slug);
+  assert.equal(classifyComposioToolRisk('GITHUB_GET_CHECK_SUITE'), 'read');
 });

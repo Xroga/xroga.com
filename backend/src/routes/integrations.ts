@@ -36,7 +36,9 @@ import {
 import {
   chosenPluginPermissionMode,
   PolicyUnknown,
+  getUserToolPermissions,
   setUserPluginPermissionMode,
+  setUserToolPermission,
 } from '../services/integrations/pluginPermissionPolicy.js';
 
 import {
@@ -1188,6 +1190,33 @@ router.patch(
     }
   },
 );
+
+// One app's own tool settings (the app's Permissions tab). Scoped to the signed-in person by the server; never by the request.
+const toolPermissionToolkit = z.string().trim().min(2).max(100);
+router.get('/xroga-connect/tool-permissions', async (req: AuthRequest, res) => {
+  const parsed = z.object({ toolkit: toolPermissionToolkit }).safeParse(req.query);
+  if (!parsed.success) { res.status(400).json({ ok: false, error: 'Choose an app.' }); return; }
+  try {
+    res.json({ ok: true, toolkit: parsed.data.toolkit, tools: await getUserToolPermissions(req.userId!, parsed.data.toolkit) });
+  } catch {
+    res.status(500).json({ ok: false, error: 'Could not load tool permissions.' });
+  }
+});
+
+router.patch('/xroga-connect/tool-permissions', async (req: AuthRequest, res) => {
+  const parsed = z.object({
+    toolkit: toolPermissionToolkit,
+    tools: z.array(z.string().trim().min(2).max(160)).min(1).max(500),
+    permission: z.enum(['allow', 'ask', 'block']).nullable(),
+  }).strict().safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ ok: false, error: 'Choose a tool and a setting.' }); return; }
+  try {
+    const tools = await setUserToolPermission(req.tenantContext!, parsed.data.toolkit, parsed.data.tools, parsed.data.permission);
+    res.json({ ok: true, toolkit: parsed.data.toolkit, tools });
+  } catch (error) {
+    res.status(500).json({ ok: false, error: error instanceof Error && /^(?:Unsupported|Too many|Tool permissions)/.test(error.message) ? error.message : 'Could not save tool permissions.' });
+  }
+});
 
 router.get(
   '/xroga-connect/status',

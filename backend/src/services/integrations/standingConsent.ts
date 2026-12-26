@@ -7,7 +7,7 @@
  * passwords and card details (owner decision, 2026-12-24). Everything else runs, also when it is built from what an app
  * returned: each step is shown while it happens and Stop ends the work before the next one.
  */
-import type { PluginPermissionMode } from './pluginPermissionPolicy.js';
+import type { PluginPermissionMode, ToolPermission } from './pluginPermissionPolicy.js';
 import { verbForms } from './composioClient.js';
 
 const EVERYDAY = new Set(['CREATE', 'UPDATE', 'PATCH', 'PUT', 'RESTORE', 'UNTRASH', 'EDIT', 'MODIFY', 'ADD', 'SET', 'SAVE', 'RENAME', 'MOVE', 'UPLOAD', 'WRITE', 'DUPLICATE', 'COPY', 'APPEND', 'INSERT', 'DRAFT', 'MARK', 'STAR', 'PIN', 'LABEL']);
@@ -49,17 +49,31 @@ export function reachesOthers(value: unknown, depth = 0): boolean {
     || reachesOthers(item, depth + 1));
 }
 
+/** Whether a call is about money: a payments app, or a money word in the action's name. Money asks even under "Never ask" or a tool's own "allow". */
+export function touchesMoney(toolkit: string, toolSlug: string): boolean {
+  // The first word names the app, such as STRIPE_ or GMAIL_, not what is done; plain verb forms count too.
+  const action = toolSlug.toUpperCase().split(/[^A-Z]+/).filter(Boolean).slice(1).flatMap(verbForms);
+  return MONEY_APPS.test(toolkit) || action.some(word => MONEY.test(word));
+}
+
 export function runsWithoutAsking(
   plan: { toolkit: string; toolSlug: string; risk: string; arguments: Record<string, unknown>; forceConfirmation?: boolean; requiredScopes?: readonly string[] },
-  mode: PluginPermissionMode,
+  appMode: PluginPermissionMode,
+  /** The person's own setting for this one tool, from the app's Permissions tab. */
+  toolPermission?: ToolPermission,
 ): boolean {
   if (plan.forceConfirmation) return false;
+  if (toolPermission === 'ask' || toolPermission === 'block') return false;
+  // "Always allow" on one tool is "Never ask" for that tool alone: payments, Xroga's own paid steps and custom API calls Xroga
+  // cannot recognise still ask, exactly as below.
+  const mode: PluginPermissionMode = toolPermission === 'allow' ? 'no_ask' : appMode;
   if (mode !== 'no_ask' && (mode !== 'full_access' || plan.risk !== 'write')) return false;
   // A custom API the person connected (RFC-005): the operation's class was set on the server from its spec and is bound into
-  // the plan. Money never runs (it is not even offered); "asks" runs only when the reader chose to be asked about money alone.
+  // the plan. Money never runs (it is not even offered); "asks" runs only when the reader chose to be asked about money alone;
+  // "unsure" (a change Xroga cannot recognise, or one that may touch money) asks every time.
   if (/^customapi_/.test(plan.toolkit)) {
     const consent = plan.requiredScopes?.length === 1 ? plan.requiredScopes[0] : undefined;
-    if (!consent?.startsWith('customapi:') || consent === 'customapi:money') return false;
+    if (!consent?.startsWith('customapi:') || consent === 'customapi:money' || consent === 'customapi:unsure') return false;
     if (mode === 'no_ask') return !holdsKey(plan.arguments) && !plan.toolSlug.split('_').slice(2).some(word => KEYS.test(word));
     return consent === 'customapi:everyday' && !reachesOthers(plan.arguments);
   }
@@ -71,7 +85,7 @@ export function runsWithoutAsking(
   const words = plan.toolSlug.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
   // The first word names the app, such as GMAIL_ or SLACK_, not what is done.
   const action = words.slice(1).flatMap(verbForms);
-  if (mode === 'no_ask') return !MONEY_APPS.test(plan.toolkit) && !action.some(word => MONEY.test(word) || KEYS.test(word)) && !holdsKey(plan.arguments);
+  if (mode === 'no_ask') return !touchesMoney(plan.toolkit, plan.toolSlug) && !action.some(word => KEYS.test(word)) && !holdsKey(plan.arguments);
   // A draft reaches no one until it is sent: its EMAIL/MESSAGE/REPLY words do not make it communication. Sending still asks,
   // and a draft whose arguments already name other people still asks (reachesOthers).
   const draftOnly = action.includes('DRAFT') && !action.some(word => /^(?:SEND|SENDS|POST|PUBLISH|SHARE|INVITE)$/.test(word));

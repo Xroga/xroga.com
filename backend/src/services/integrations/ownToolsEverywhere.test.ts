@@ -12,7 +12,7 @@ let replies: Array<object | string> = [], asked: string[] = [], ran: Array<[stri
 
 mock.module('../../ai/tenantModelDispatch.js', { namedExports: {
   withTenantModelReservation: async (input: { payload: unknown; execute: (dispatch: unknown) => Promise<unknown> }) => input.execute({ payload: input.payload, beforeDispatch: async () => {} }) } });
-mock.module('./pluginPermissionPolicy.js', { namedExports: { getUserPluginPermissionMode: async () => mode } });
+mock.module('./pluginPermissionPolicy.js', { namedExports: { getUserToolPermission: async () => undefined, getUserPluginPermissionMode: async () => mode } });
 
 const ID = '1234567890';
 const operation = (key: string, method: string, summary: string, consent: string, actionClass: string) => ({ key, method, path: `/${key.toLowerCase()}`, summary, consent, actionClass, parameters: [], bodySchema: undefined });
@@ -46,7 +46,7 @@ async function start() {
   const api = await import('./customApi.js');
   const row = { id: ID, userId: user, name: 'My Shop', baseUrl: 'https://shop.example.com', authStyle: 'none', authName: null, tokenUrl: null, specDigest: 'd', keyCiphertext: null, credentialRevision: 1,
     dailyCallLimit: null, callsDay: null, callsCount: 0, revokedAt: null, operations: [operation('LIST_ORDERS', 'GET', 'List recent orders', 'read', 'READ_ONLY'),
-      operation('CREATE_ORDER_NOTE', 'POST', 'Add a note to an order', 'everyday', 'CREATE'), { ...operation('GET_REQUEST', 'GET', 'Read from the API', 'read', 'READ_ONLY'), path: '*' }, operation('CHARGE_ORDER', 'POST', 'Charge an order', 'money', 'PURCHASE_OR_SPEND')] } as unknown as CustomApiRow;
+      operation('CREATE_NOTE', 'POST', 'Add a note to an order', 'everyday', 'CREATE'), { ...operation('GET_REQUEST', 'GET', 'Read from the API', 'read', 'READ_ONLY'), path: '*' }, operation('CHARGE_ORDER', 'POST', 'Charge an order', 'money', 'PURCHASE_OR_SPEND')] } as unknown as CustomApiRow;
   api.setCustomApiStoreForTests(() => ({ list: async () => [row], get: async (id: string) => (id === ID ? row : undefined) }) as unknown as CustomApiStore);
   const reset = (script: typeof replies, as = 'full_access') => { replies = script; asked = []; ran = []; searched = []; mode = as; searchFails = false; named = undefined; answers = []; };
   return { reset, context: createTenantContext({ userId: user, via: 'persisted_owner' }), slug: (key: string) => api.customApiSlug(ID, key),
@@ -69,15 +69,15 @@ test('tools and web APIs of the person', async (t) => {
     assert.equal(got.status, 'ready');
     if (got.status !== 'ready') return;
     assert.equal(got.plan.toolSlug, own.write.slug);
-    assert.ok(asked[0]!.includes(x.slug('CREATE_ORDER_NOTE')) && !asked[0]!.includes('CHARGE_ORDER'));
+    assert.ok(asked[0]!.includes(x.slug('CREATE_NOTE')) && !asked[0]!.includes('CHARGE_ORDER'));
     for (const as of ['no_ask', 'full_access', 'always_ask'] as const) assert.equal(x.runsWithoutAsking(got.plan, as), false, as);
   });
   await t.test('with Full access the model works through a web API itself, reading and changing, and money is not offered', async () => {
     x.reset([{ say: 'Reading the orders', calls: [{ tool: x.slug('LIST_ORDERS'), arguments: {}, what: 'the orders' }] },
-      { say: 'Adding the note', calls: [{ tool: x.slug('CREATE_ORDER_NOTE'), arguments: {}, what: 'Add a note to order o7' }] }, 'The note is on order o7.'], 'no_ask');
+      { say: 'Adding the note', calls: [{ tool: x.slug('CREATE_NOTE'), arguments: {}, what: 'Add a note to order o7' }] }, 'The note is on order o7.'], 'no_ask');
     const got = await x.workInApps({ context: x.context, request: 'Add a note to my latest order in My Shop', intent: 'add a note to an order in My Shop' });
     assert.equal(got.answer, 'The note is on order o7.');
-    assert.deepEqual(ran.map(([slug]) => slug), [x.slug('LIST_ORDERS'), x.slug('CREATE_ORDER_NOTE')]);
+    assert.deepEqual(ran.map(([slug]) => slug), [x.slug('LIST_ORDERS'), x.slug('CREATE_NOTE')]);
     assert.deepEqual([got.done.length, got.waiting.length], [1, 0]);
     assert.match(asked[1]!, /o7/);
     assert.ok(!asked[0]!.includes('CHARGE_ORDER') && asked[0]!.includes('My Shop'));
@@ -111,7 +111,7 @@ test('tools and web APIs of the person', async (t) => {
     assert.equal(ran.length, 0);
   });
   await t.test('a key inside the arguments of a web API asks in every mode', () => {
-    const plan = { toolkit: `customapi_${ID}`, toolSlug: x.slug('CREATE_ORDER_NOTE'), risk: 'write', requiredScopes: ['customapi:everyday'] };
+    const plan = { toolkit: `customapi_${ID}`, toolSlug: x.slug('CREATE_NOTE'), risk: 'write', requiredScopes: ['customapi:everyday'] };
     assert.equal(x.runsWithoutAsking({ ...plan, arguments: { note: 'hello' } }, 'no_ask'), true);
     assert.equal(x.runsWithoutAsking({ ...plan, arguments: { requestBody: { api_key: 'abc' } } }, 'no_ask'), false);
     assert.equal(x.runsWithoutAsking({ ...plan, toolSlug: x.slug('CREATE_API_KEY'), arguments: {} }, 'no_ask'), false);

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "de59dd0036c6b07e821743f997d8014a358f4ebe",
+  "source_sha": "6d623673fae30d884f35395d9e1193be893962a0",
   "assessment": "AVAILABLE_SOURCE_RECONCILIATION",
   "requirements": [
     {
@@ -3480,6 +3480,7 @@
         "backend/src/security/ownership.ts",
         "backend/src/security/publicBodyText.ts",
         "backend/src/security/runtimeProjectBinding.ts",
+        "backend/src/security/secretRules.ts",
         "backend/src/security/serviceRoleGuard.ts",
         "backend/src/security/tenantContext.ts",
         "backend/src/security/tenantErrors.ts",

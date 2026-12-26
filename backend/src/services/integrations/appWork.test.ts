@@ -17,7 +17,7 @@ let steps: string[] = [], searches = 0, saved = 0, onRun: (slug: string) => void
 
 mock.module('../../ai/tenantModelDispatch.js', { namedExports: {
   withTenantModelReservation: async (input: { payload: unknown; execute: (dispatch: unknown) => Promise<unknown> }) => input.execute({ payload: input.payload, beforeDispatch: async () => {} }) } });
-mock.module('./pluginPermissionPolicy.js', { namedExports: { getUserPluginPermissionMode: async (_user: string, app?: string) => { modes.push(app ?? ''); return mode; } } });
+mock.module('./pluginPermissionPolicy.js', { namedExports: { getUserToolPermission: async () => undefined, getUserPluginPermissionMode: async (_user: string, app?: string) => { modes.push(app ?? ''); return mode; } } });
 
 async function start() {
   const { createTenantContext } = await import('../../security/tenantContext.js');

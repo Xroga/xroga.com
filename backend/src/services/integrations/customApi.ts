@@ -50,6 +50,12 @@ const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const CALL_TIMEOUT_MS = 60_000;
 const MAX_REDIRECTS = 5;
+/** Repeated $refs expand every time they are used, so a small description can grow very large. These cap the work and the
+ * stored size: per operation, and for the whole description. */
+const MAX_SCHEMA_NODES_PER_OPERATION = 20_000;
+const MAX_SCHEMA_BYTES_PER_OPERATION = 256 * 1024;
+const MAX_SCHEMA_NODES_TOTAL = 500_000;
+const MAX_STORED_OPERATIONS_BYTES = 12 * 1024 * 1024;
 export const MAX_CUSTOM_API_CANDIDATES = 12;
 
 /** 'password' and 'jwt' fetch a token (jwt may also be the token itself); 'aws', 'oauth1' and 'signature' sign each request; 'browser' signs in at the service; 'mailbox' is not a web API but a mailbox (IMAP and SMTP). */
@@ -57,7 +63,8 @@ export const CUSTOM_API_AUTH_STYLES = ['bearer', 'header', 'query', 'basic', 'oa
 export type CustomApiAuthStyle = typeof CUSTOM_API_AUTH_STYLES[number];
 export type CustomApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 /** How an operation is treated in chat: see RFC-005. "money" operations are never offered in this stage. */
-export type CustomApiConsent = 'read' | 'everyday' | 'asks' | 'money';
+/** 'unsure' asks every time, even for a person who chose to be asked only about money; 'money' is not offered at all. */
+export type CustomApiConsent = 'read' | 'everyday' | 'asks' | 'unsure' | 'money';
 export interface CustomApiParameter { name: string; in: 'path' | 'query' | 'header' | 'cookie'; required: boolean;
   /** The name the API knows, where it is not one a tool may use, like $filter or page[size]. */
   wire?: string;
@@ -123,18 +130,20 @@ const singular = (word: string) => word.length > 3 && word.endsWith('S') ? word.
 const isAsk = (word: string) => ASKS.test(word) || ASKS.test(singular(word));
 const isMoney = (word: string) => MONEY.test(word) || MONEY.test(singular(word));
 /** Verbs that make even a GET change something. Nouns (a list of orders, a search query) do not. */
-const GET_ACTS = /^(?:SEND|DELETE|DESTROY|REMOVE|PURGE|PAY|CHARGE|REFUND|TRANSFER|SHARE|INVITE|PUBLISH|CANCEL|EXECUTE|RUN|NOTIFY|BROADCAST|TRIGGER|RESET)$/;
+const GET_ACTS = /^(?:SEND|DELETE|DESTROY|REMOVE|PURGE|PAY|CHARGE|REFUND|TRANSFER|SHARE|INVITE|PUBLISH|CANCEL|EXECUTE|RUN|NOTIFY|BROADCAST|TRIGGER|RESET|CREATE|UPDATE|DISABLE|DEACTIVATE|ENABLE|ACTIVATE|SUSPEND|BAN|BLOCK|UNBLOCK|LOCK|UNLOCK|APPROVE|REJECT|ARCHIVE|CLOSE|REVOKE|GRANT|RESTART|KILL|TERMINATE|ERASE|WIPE|CLEAR|EMPTY|TRASH|SUBSCRIBE|UNSUBSCRIBE|SUBMIT|CONFIRM)$/;
 const MONEY_ACTS = /^(?:PAY|CHARGE|REFUND|TRANSFER)$/;
 
 /** The class of an operation, from its method and the words of its own id, path and summary. Words can only make it ask more. */
-export function classifyCustomOperation(method: CustomApiMethod, words: string[]): { consent: CustomApiConsent; actionClass: ActionClass } {
+export function classifyCustomOperation(method: CustomApiMethod, rawWords: string[]): { consent: CustomApiConsent; actionClass: ActionClass } {
+  const words = joinTopUp(rawWords);
   if (method === 'GET') {
     const acts = words.filter(word => GET_ACTS.test(word));
-    if (!acts.length) return { consent: 'read', actionClass: 'READ' };
+    if (!acts.length) return words.some(moneyInside) ? { consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' } : { consent: 'read', actionClass: 'READ' };
     if (acts.some(word => MONEY_ACTS.test(word))) return { consent: 'money', actionClass: 'TRANSFER_OR_FINANCIAL' };
     return { consent: 'asks', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
   }
-  if (words.some(isMoney)) return { consent: 'money', actionClass: 'PURCHASE_OR_SPEND' };
+  if (words.some(word => isMoney(word) || MONEY_VERBS.test(word))) return { consent: 'money', actionClass: 'PURCHASE_OR_SPEND' };
+  if (words.some(moneyInside)) return { consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
   if (method === 'DELETE') return { consent: 'asks', actionClass: 'DELETE' };
   const asks = words.filter(isAsk).map(singular);
   if (!asks.length) return { consent: 'everyday', actionClass: method === 'POST' ? 'CREATE' : 'UPDATE' };
@@ -146,23 +155,153 @@ export function classifyCustomOperation(method: CustomApiMethod, words: string[]
 }
 
 type Json = Record<string, unknown>;
-const decoded = (value: string) => { try { return decodeURIComponent(value); } catch { return value; } };
 /** Fields that say what a call does when its address does not: ?action=refund, { "method": "sendMessage" }. */
 const SAYS_ACTION = /^(?:action|method|cmd|command|op|operation|operationName|event|type)$/i;
 const actionWords = (value: unknown): string[] => isRecord(value)
   ? Object.entries(value).filter(([name, item]) => SAYS_ACTION.test(name) && typeof item === 'string').map(([, item]) => String(item).slice(0, 200)) : [];
-/**
- * An API connected without a description has operations that say nothing about what they do; only the address of the call does.
- * So its class comes from this exact call: payments are refused, and a change always asks, because nothing says it is an everyday one.
- */
-export function operationForCall(op: CustomApiOperation, args: Record<string, unknown>): CustomApiOperation {
-  if (op.path !== '*') return op;
-  const path = typeof args.path === 'string' ? args.path : '';
-  const found = classifyCustomOperation(op.method, wordsOf(op.key, decoded(path), ...actionWords(args.query), ...actionWords(args.requestBody)));
-  return { ...op, ...found, ...(found.consent === 'everyday' ? { consent: 'asks' as const } : {}),
-    summary: path ? op.summary.replace('a path of this API', decoded(path).replace(/[^\p{L}\p{N}/._~-]+/gu, ' ').slice(0, 120)) : op.summary };
-}
 const isRecord = (value: unknown): value is Json => !!value && typeof value === 'object' && !Array.isArray(value);
+
+/** Percent-decoding repeated until nothing changes (at most four times), so %2563 cannot hide a word. */
+const decoded = (value: string): string => {
+  let text = value;
+  for (let round = 0; round < 4; round += 1) {
+    let next: string;
+    try { next = decodeURIComponent(text); } catch { next = text.replace(/%([0-9A-Fa-f]{2})/g, (_m, hex: string) => String.fromCharCode(parseInt(hex, 16))); }
+    if (next === text) break;
+    text = next;
+  }
+  return text;
+};
+/** Upper-case words of call text. Unlike wordsOf nothing in braces is dropped, so GraphQL text is read too. */
+const callTextWords = (text: string): string[] => decoded(text).replace(/([a-z0-9])([A-Z])/g, '$1 $2').toUpperCase()
+  .split(/[^A-Z0-9]+/).filter(word => word.length > 1 && !/^\d+$/.test(word));
+
+const MAX_CALL_NODES = 4000;
+const MAX_CALL_TEXT = 256 * 1024;
+/** The words of a call's arguments at any depth: every string value, and the keys too when asked. A call too large to read
+ * whole is 'overflow' and always asks. */
+function scanCall(value: unknown, keys: boolean): { words: string[]; keyWords: string[]; overflow: boolean } {
+  const words: string[] = [];
+  const keyWords: string[] = [];
+  let nodes = 0, text = 0, overflow = false;
+  const add = (piece: string, into = words) => { text += piece.length; if (text > MAX_CALL_TEXT) { overflow = true; return; } into.push(...callTextWords(piece)); };
+  const walk = (item: unknown, depth: number): void => {
+    if (overflow) return;
+    if ((nodes += 1) > MAX_CALL_NODES || depth > 12) { overflow = true; return; }
+    if (typeof item === 'string') { add(item); return; }
+    if (Array.isArray(item)) { for (const entry of item) walk(entry, depth + 1); return; }
+    if (isRecord(item)) for (const [key, entry] of Object.entries(item)) { add(key, keys ? words : keyWords); walk(entry, depth + 1); }
+  };
+  walk(value, 0);
+  return { words, keyWords, overflow };
+}
+
+/** Money verbs, refused wherever they appear in a call. Nouns such as ORDER or INVOICE only count in a path. */
+const MONEY_VERBS = /^(?:PAY|PAYS|PAYMENT|PAYMENTS|CHARGE|CHARGES|REFUND|REFUNDS|TRANSFER|TRANSFERS|PURCHASE|PURCHASES|BUY|CHECKOUT|PAYOUT|PAYOUTS|WITHDRAW|WITHDRAWS|WITHDRAWAL|WITHDRAWALS|DEPOSIT|DEPOSITS|TOPUP|TOPUPS|RECHARGE|RECHARGES|CASHOUT|CASHOUTS|REDEEM|REDEEMS|DONATE|DONATION|DONATIONS|FUND|FUNDS|FUNDING|FUNDINGS|REMIT|REMITTANCE|DISBURSE|DISBURSEMENT|PREAUTH|SETTLE|SETTLES|TIP|TIPS)$/;
+/** A word that contains a money word without being one, such as CREATECHARGE or REFUNDED: it asks every time. */
+const MONEY_INSIDE = /PAY(?!LOAD)|CHARGE|REFUND|TRANSFER|PURCHASE|WITHDRAW|PAYOUT|CHECKOUT|INVOICE|SUBSCRI|BILLING|DEPOSIT|TOPUP|CASHOUT|FUNDING|REMIT|DISBURSE/
+const moneyInside = (word: string) => !isMoney(word) && !MONEY_VERBS.test(word) && MONEY_INSIDE.test(word);
+const GET_MONEY_ACTS = /^(?:PAY|CHARGE|REFUND|TRANSFER|WITHDRAW|DEPOSIT|PAYOUT|TOPUP|RECHARGE|CASHOUT|REDEEM|DONATE)$/;
+/** "top up" written as two words is the same money act as TOPUP. */
+const joinTopUp = (words: string[]): string[] => words.flatMap((word, i) => word === 'TOP' && words[i + 1] === 'UP' ? ['TOPUP'] : word === 'UP' && words[i - 1] === 'TOP' ? [] : [word]);
+/** Body fields that carry money: a change with an amount, price or currency in it asks every time. */
+const MONEY_FIELDS = /^(?:AMOUNT|AMOUNTS|CURRENCY|PRICE|PRICES|COST|COSTS|FEE|FEES|TIP|TOTAL|BALANCE|WALLET|IBAN|CVC|CVV)$/;
+
+const RANK: Record<CustomApiConsent, number> = { read: 0, everyday: 1, asks: 2, unsure: 3, money: 4 };
+type CallClass = { consent: CustomApiConsent; actionClass: ActionClass };
+/** The class a write that asks should carry: from its ask words, else high risk. */
+const askingClass = (method: CustomApiMethod, words: string[]): ActionClass => {
+  const found = classifyCustomOperation(method === 'GET' ? 'POST' : method, words.filter(word => !isMoney(word)));
+  return found.consent === 'asks' ? found.actionClass : 'ADMINISTRATIVE_HIGH_RISK';
+};
+
+/** Operations whose real action travels in the arguments: GraphQL, RPC and command endpoints. */
+const RPC_WORDS = /^(?:GRAPHQL|GQL|RPC|JSONRPC|TRPC|SOAP|BATCH|EXECUTE|INVOKE|COMMAND|COMMANDS|ACTION|ACTIONS|OPERATION|OPERATIONS|MUTATION|MUTATIONS)$/;
+const RPC_KEYS = /^(?:query|mutation|operationName|method|action|command|operation|procedure)$/;
+function rpcStyle(op: CustomApiOperation, args: Record<string, unknown>): boolean {
+  if ([...wordsOf(op.key), ...callTextWords(op.path)].some(word => RPC_WORDS.test(word))) return true;
+  const body = args.requestBody;
+  return isRecord(body) && Object.entries(body).some(([key, value]) => RPC_KEYS.test(key) && typeof value === 'string');
+}
+
+/** Asking a GraphQL API is a read, although it is sent as a POST. */
+const methodOf = (op: CustomApiOperation): CustomApiMethod => op.graphql?.kind === 'query' ? 'GET' : op.method;
+/** The class of one call, from the words of the call itself, when the plan is prepared and again before it runs.
+ * - Without a description (path '*') the four generic operations say nothing about a call. A money word in the path, or
+ *   a money verb anywhere in the call (keys and values at any depth), is refused. Any other write is 'unsure' and asks
+ *   every time, since an unknown change is never an everyday edit. A GET reads unless it deletes, sends or pays.
+ * - With a description, the call's values (path, query and header values, body values at any depth) can only raise the
+ *   declared class, never lower it. GraphQL, RPC and command operations carry their action in the body, so all of their
+ *   text counts, keys included, and they always ask.
+ * A word that contains a money word (CREATECHARGE, REFUNDED) asks every time; so does a call too large to read whole. */
+export function effectiveCustomOperation(op: CustomApiOperation, args: Record<string, unknown>): CustomApiOperation {
+  const input = isRecord(args) ? args : {};
+  if (op.path === '*') {
+    const pathWords = callTextWords(typeof input.path === 'string' ? input.path : '');
+    const { words, overflow } = scanCall({ query: input.query, body: input.requestBody }, true);
+    const all = joinTopUp([...pathWords, ...words]);
+    const named = wordsOf(...actionWords(input.query), ...actionWords(input.requestBody)); // ?action=order, { "type": "invoice" }
+    const money = op.method === 'GET' ? all.some(word => GET_MONEY_ACTS.test(word)) : pathWords.some(isMoney) || named.some(isMoney) || all.some(word => MONEY_VERBS.test(word));
+    if (money) return { ...op, consent: 'money', actionClass: op.method === 'GET' ? 'TRANSFER_OR_FINANCIAL' : 'PURCHASE_OR_SPEND' };
+    if (op.method === 'GET') {
+      if (overflow || all.some(moneyInside)) return { ...op, consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
+      return { ...op, ...classifyCustomOperation('GET', all) };
+    }
+    return { ...op, consent: 'unsure', actionClass: askingClass(op.method, all) };
+  }
+  const method = methodOf(op);
+  // A GraphQL call holds its arguments side by side. What it gives back is only read, unless the call itself was left open.
+  const open = op.graphql && (!op.graphql.field || op.graphql.open) && op.graphql.kind === 'mutation';
+  const { [GIVE_BACK]: _givesBack, ...asked } = input;
+  const rpc = open || (!op.graphql && rpcStyle(op, input));
+  const values = scanCall(rpc ? input : op.graphql ? asked : { params: op.parameters.map(param => input[param.name]), body: input.requestBody }, rpc);
+  const words = joinTopUp(values.words);
+  // Path, query and header values say what the call acts on; free body text (a note titled "Pay rent") does not, so in an
+  // ordinary operation a money verb there asks every time instead of being refused.
+  const paramWords = rpc ? words : joinTopUp(scanCall(op.parameters.map(param => input[param.name]), false).words);
+  const usedParamNames = op.parameters.filter(param => input[param.name] !== undefined).flatMap(param => callTextWords(param.name));
+  const keyWords = joinTopUp(values.keyWords);
+  const { overflow } = values;
+  // The operation's own name and path, read again here so operations saved before WITHDRAW, DEPOSIT and joined money
+  // words were recognised are classed the same as new ones.
+  const ownWords = joinTopUp(wordsOf(op.key, op.path));
+  const ownMoney = method === 'GET' ? ownWords.some(word => GET_MONEY_ACTS.test(word)) : ownWords.some(word => isMoney(word) || MONEY_VERBS.test(word));
+  let found: CallClass | undefined;
+  if (ownMoney) {
+    found = { consent: 'money', actionClass: method === 'GET' ? 'TRANSFER_OR_FINANCIAL' : 'PURCHASE_OR_SPEND' };
+  } else if (paramWords.some(word => MONEY_VERBS.test(word)) && (method !== 'GET' || rpc || paramWords.some(word => GET_MONEY_ACTS.test(word)))) {
+    found = { consent: 'money', actionClass: 'PURCHASE_OR_SPEND' };
+  } else if (overflow || words.some(word => moneyInside(word) || (method !== 'GET' && MONEY_VERBS.test(word))) || ownWords.some(moneyInside)
+    // A path, query or header field named amount, currency, price or total on a write asks every time.
+    || (method !== 'GET' && usedParamNames.some(word => MONEY_FIELDS.test(word)))
+    // A body field named for money (refund, refund_amount, charge_now) asks every time; nouns such as order or email do not.
+    || keyWords.some(word => MONEY_VERBS.test(word) || moneyInside(word) || (method !== 'GET' && MONEY_FIELDS.test(word)))) {
+    found = { consent: 'unsure', actionClass: askingClass(method, words) };
+  } else if (rpc) {
+    found = { consent: 'asks', actionClass: askingClass(method, words) };
+  } else if (method === 'GET') {
+    const get = classifyCustomOperation('GET', words);
+    if (get.consent !== 'read') found = get;
+  } else if (words.some(word => isAsk(word) && !isMoney(word))) {
+    found = { consent: 'asks', actionClass: askingClass(method, words) };
+  }
+  return found && RANK[found.consent] > RANK[op.consent] ? { ...op, ...found } : op;
+}
+
+/** The operation as this exact call uses it: its class, and for an API without a description the address it goes to. */
+export function operationForCall(op: CustomApiOperation, args: Record<string, unknown>): CustomApiOperation {
+  const found = effectiveCustomOperation(op, args), path = op.path === '*' && typeof args.path === 'string' ? args.path : '';
+  return path ? { ...found, summary: op.summary.replace('a path of this API', decoded(path).replace(/[^\p{L}\p{N}/._~-]+/gu, ' ').slice(0, 120)) } : found;
+}
+
+/** Work left for reading one description: nodes for the whole file, nodes and bytes for the current operation. */
+interface SchemaBudget { totalNodes: number; nodes: number; bytes: number }
+const newSchemaBudget = (): SchemaBudget => ({ totalNodes: MAX_SCHEMA_NODES_TOTAL, nodes: MAX_SCHEMA_NODES_PER_OPERATION, bytes: MAX_SCHEMA_BYTES_PER_OPERATION });
+const tooComplex = () => fail('The API description is too complex to read: its definitions repeat into each other too much.', 'CUSTOM_API_SPEC_TOO_COMPLEX');
+function spend(budget: SchemaBudget, bytes: number): void {
+  budget.totalNodes -= 1; budget.nodes -= 1; budget.bytes -= bytes;
+  if (budget.totalNodes < 0 || budget.nodes < 0 || budget.bytes < 0) throw tooComplex();
+}
 
 /**
  * One object in place of the parts it is described with (allOf), so that every field is known by its name. A part that says more than
@@ -199,20 +338,23 @@ function pointed(spec: Json, ref: string): unknown {
 }
 /** Every value of a list of choices (all currencies, all countries) and every field of an object counts: one that is left out here is later refused as unknown. */
 const MOST_NAMES = 1000;
-/** Replaces local $refs (#/components/schemas/X, #/definitions/X) up to ten levels deep, and drops anything else that points away. */
-function resolveSchema(schema: unknown, spec: Json, depth = 0, seen: Set<string> = new Set(), most = 60): unknown {
+/** Replaces local $refs (#/components/schemas/X, #/definitions/X) up to ten levels deep, and drops anything else that points away.
+ * Every node and string counts against the budget, so repeated $refs cannot grow without bound. */
+function resolveSchema(schema: unknown, spec: Json, budget: SchemaBudget, depth = 0, seen: Set<string> = new Set(), most = 60): unknown {
+  spend(budget, 8);
   if (depth > 10) return {};
-  if (Array.isArray(schema)) return schema.slice(0, schema.every(item => !item || typeof item !== 'object') ? MOST_NAMES : 40).map(item => resolveSchema(item, spec, depth + 1, seen));
-  if (!isRecord(schema)) return schema;
+  if (Array.isArray(schema)) return schema.slice(0, schema.every(item => !item || typeof item !== 'object') ? MOST_NAMES : 40).map(item => resolveSchema(item, spec, budget, depth + 1, seen));
+  if (!isRecord(schema)) { if (typeof schema === 'string') spend(budget, Math.min(schema.length, 300)); return typeof schema === 'string' ? schema.slice(0, 300) : schema; }
   const ref = schema.$ref;
   if (typeof ref === 'string') {
     if (!ref.startsWith('#/') || seen.has(ref)) return {};
-    return resolveSchema(pointed(spec, ref), spec, depth + 1, new Set([...seen, ref]));
+    return resolveSchema(pointed(spec, ref), spec, budget, depth + 1, new Set([...seen, ref]));
   }
   const out: Json = {};
   for (const [key, value] of Object.entries(schema).slice(0, most)) {
     if (/^x-/.test(key) || key === 'example' || key === 'examples' || key === 'externalDocs') continue;
-    out[key] = typeof value === 'string' ? value.slice(0, 300) : resolveSchema(value, spec, depth + 1, seen, key === 'properties' ? MOST_NAMES : 60);
+    spend(budget, key.length + (typeof value === 'string' ? Math.min(value.length, 300) : 0));
+    out[key] = typeof value === 'string' ? value.slice(0, 300) : resolveSchema(value, spec, budget, depth + 1, seen, key === 'properties' ? MOST_NAMES : 60);
   }
   // The kinds of one thing are often named only here, and without them their own fields would stay unknown.
   const self = [...seen].at(-1), all = spec.swagger === '2.0' ? spec.definitions : isRecord(spec.components) ? spec.components.schemas : undefined;
@@ -221,7 +363,7 @@ function resolveSchema(schema: unknown, spec: Json, depth = 0, seen: Set<string>
     : self && isRecord(all) ? Object.fromEntries(Object.entries(all).filter(([, one]) => isRecord(one) && Array.isArray(one.allOf) && one.allOf.some(part => isRecord(part) && part.$ref === self)).map(([name]) => [name, name])) : undefined;
   if (kinds && !schema.oneOf && !schema.anyOf) {
     const at = spec.swagger === '2.0' ? '#/definitions/' : '#/components/schemas/';
-    const named = [...new Set(Object.values(kinds).map(String))].slice(0, 20).map(name => resolveSchema({ $ref: name.startsWith('#') ? name : at + name }, spec, depth + 1, seen)).filter(one => isRecord(one) && Object.keys(one).length);
+    const named = [...new Set(Object.values(kinds).map(String))].slice(0, 20).map(name => resolveSchema({ $ref: name.startsWith('#') ? name : at + name }, spec, budget, depth + 1, seen)).filter(one => isRecord(one) && Object.keys(one).length);
     if (named.length) out.anyOf = named;
   }
   return joined(out);
@@ -353,7 +495,8 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
   const text = specText?.trim() ?? '';
   const specDigest = createHash('sha256').update(text).digest('hex');
   if (!text) {
-    return { specDigest, operations: GENERIC.map(op => operationForCall({ ...op, consent: 'asks', actionClass: 'ADMINISTRATIVE_HIGH_RISK' }, {})) };
+    // Stored with the class of a call with no words: reads read, and every write asks (effectiveCustomOperation).
+    return { specDigest, operations: GENERIC.map(op => effectiveCustomOperation({ ...op, ...classifyCustomOperation(op.method, []) }, {})) };
   }
   if (Buffer.byteLength(text) > most) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
   const spec = readSpec(text);
@@ -364,6 +507,8 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
   }
   const operations: CustomApiOperation[] = [];
   const used = new Set<string>();
+  const budget = newSchemaBudget();
+  let leftOut = 0;
   for (const [path, said] of Object.entries(spec.paths)) {
     // A path may be described elsewhere in the same file.
     const item = isRecord(said) && typeof said.$ref === 'string' && said.$ref.startsWith('#/') ? { ...(isRecord(pointed(spec, said.$ref)) ? pointed(spec, said.$ref) as Json : {}), ...said } : said;
@@ -372,11 +517,15 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
     for (const method of METHODS) {
       const op = item[method.toLowerCase()];
       if (!isRecord(op) || op.deprecated === true || operations.length >= MAX_OPERATIONS) continue;
+      budget.nodes = MAX_SCHEMA_NODES_PER_OPERATION; budget.bytes = MAX_SCHEMA_BYTES_PER_OPERATION;
+      // One operation over its own budget is left out; the rest of the description still reads. Only the whole-file
+      // budget refuses the file.
+      try {
       const parameters: CustomApiParameter[] = [];
       let swaggerBody: Json | undefined;
       const formFields: Json[] = [];
       for (const raw of [...(Array.isArray(op.parameters) ? op.parameters : []), ...shared].slice(0, 60)) {
-        const param = resolveSchema(raw, spec) as Json;
+        const param = resolveSchema(raw, spec, budget) as Json;
         if (!isRecord(param) || typeof param.name !== 'string' || !/^[^\s\u0000-\u001f]{1,100}$/.test(param.name)) continue;
         if (param.in === 'body') { swaggerBody = param; continue; }
         if (param.in === 'formData') { formFields.push(param); continue; }
@@ -392,11 +541,11 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
           ...(plain(param.description, 200) ? { description: plain(param.description, 200) } : {}),
           ...(parameterStyle(param) ? { style: parameterStyle(param) } : {}),
           schema: resolveSchema(param.schema ?? (isRecord(param.content) ? (Object.values(param.content).find(isRecord) as Json | undefined)?.schema : undefined)
-            ?? (param.type ? { type: param.type, ...(param.items ? { items: param.items } : {}), ...(param.enum ? { enum: param.enum } : {}) } : { type: 'string' }), spec) });
+            ?? (param.type ? { type: param.type, ...(param.items ? { items: param.items } : {}), ...(param.enum ? { enum: param.enum } : {}) } : { type: 'string' }), spec, budget) });
       }
       if ([...path.matchAll(/\{([^}]+)\}/g)].some(match => !parameters.some(param => param.in === 'path' && (param.wire ?? param.name) === match[1]!.replace(/^\+/, '')))) continue;
       let body: CustomApiOperation['body'];
-      const requestBody = resolveSchema(op.requestBody, spec);
+      const requestBody = resolveSchema(op.requestBody, spec, budget);
       if (method !== 'GET' && isRecord(requestBody) && isRecord(requestBody.content)) {
         const content = requestBody.content as Json;
         const json = jsonKind(Object.keys(content)), jsonType = json?.type;
@@ -428,9 +577,14 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
       const summary = plain(op.summary, 160) || plain(op.description, 160) || wordsOf(operationId || `${method} ${path}`).join(' ').toLowerCase();
       operations.push({ key, method, path, summary, parameters, ...(body ? { body } : {}),
         ...classifyCustomOperation(method, wordsOf(operationId, path, plain(op.summary, 160))) });
+      } catch (error) {
+        if (budget.totalNodes >= 0 && (error as { code?: string }).code === 'CUSTOM_API_SPEC_TOO_COMPLEX') { leftOut += 1; continue; }
+        throw error;
+      }
     }
   }
-  if (!operations.length) throw fail('No usable operations were found in the API description.', 'CUSTOM_API_SPEC_EMPTY');
+  if (!operations.length) throw leftOut ? tooComplex() : fail('No usable operations were found in the API description.', 'CUSTOM_API_SPEC_EMPTY');
+  if (Buffer.byteLength(JSON.stringify(operations)) > MAX_STORED_OPERATIONS_BYTES) throw tooComplex();
   return { operations, specDigest };
 }
 
@@ -955,7 +1109,7 @@ export interface SafeCustomApi {
   signInUrl?: string;
 }
 const kindOf = (consent: CustomApiConsent): SafeCustomApi['operations'][number]['kind'] =>
-  consent === 'read' ? 'reads' : consent === 'everyday' ? 'changes' : consent === 'asks' ? 'asks first' : 'not offered';
+  consent === 'read' ? 'reads' : consent === 'everyday' ? 'changes' : consent === 'asks' || consent === 'unsure' ? 'asks first' : 'not offered';
 export function safeCustomApi(row: CustomApiRow): SafeCustomApi {
   return { id: row.id, toolkit: customApiToolkit(row.id), name: row.name, host: new URL(row.baseUrl).host, authStyle: row.authStyle,
     hasKey: !!row.keyCiphertext, operations: row.operations.map(op => ({ title: op.summary, kind: kindOf(op.consent) })), ...(row.needsSignIn ? { needsSignIn: true as const } : {}) };
@@ -1089,7 +1243,7 @@ async function signInDetails(row: CustomApiRow, base: URL, input: CustomApiRegis
   let saved: SignInDetails = { secret, ...(tokenLine ? { tokenLine } : {}) };
   if (row.authStyle === 'password') {
     row.tokenUrl = publicAddress(input.tokenUrl, 'sign-in address') ?? wants(undefined, 'the address where the API gives a token for a user name and password');
-    const described = describedSignIn(spec, new URL(row.tokenUrl), schema => resolveSchema(schema, isRecord(spec) ? spec : {}));
+    const described = describedSignIn(spec, new URL(row.tokenUrl), schema => resolveSchema(schema, isRecord(spec) ? spec : {}, newSchemaBudget()));
     saved = { ...saved, username: wants(typed.username, 'the user name'), fields: lines(typed.fields), ...(described ? { described } : {}) };
     saved.way = (await fetchToken(row, saved, more)).way;
   } else if (row.authStyle === 'jwt') {
@@ -1338,6 +1492,7 @@ export async function prepareCustomApiPlan(input: {
   if (!resolved) throw fail('That API action is not available.', 'CUSTOM_API_OPERATION_UNAVAILABLE', 404);
   const { row } = resolved;
   const args = JSON.parse(JSON.stringify(input.arguments ?? {})) as Record<string, unknown>;
+  // The class of this exact call is bound into the plan and checked again before it runs.
   const op = operationForCall(resolved.op, args);
   if (op.consent === 'money') throw fail('Xroga does not make payments or orders through your own API yet.', 'CUSTOM_API_MONEY_NOT_OFFERED', 403);
   requestOf(row, op, args); // refuse a malformed request before anything is stored
@@ -1573,6 +1728,15 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
     destination: row.authStyle === 'mailbox' && op.actionClass === 'SEND_COMMUNICATION' && row.tokenUrl ? row.tokenUrl : req.url.origin + req.url.pathname, recipient: customApiAccount(row), purpose: 'custom-api-call',
     payload: { sessionId: plan.sessionId, useCase: plan.useCase, toolSlug: plan.toolSlug, arguments: plan.arguments },
     declaredClass: 'USER_PRIVATE', toolTrust: 'SERVER_REGISTERED' }, receipt => persistReceipt(context, receipt));
+  if (row.authStyle === 'oauth2') {
+    // The client id and secret go to the saved token address, which may be another host: it gets its own receipt.
+    if (!row.tokenUrl) throw fail('The saved sign-in for this API could not be used. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409);
+    const tokenUrl = publicHttpsUrl(row.tokenUrl);
+    await enforceEgress({ context, actionClass: op.actionClass, binding, authorityPermit: permit,
+      destination: tokenUrl.origin + tokenUrl.pathname, recipient: customApiAccount(row), purpose: 'custom-api-oauth-token',
+      payload: { sessionId: plan.sessionId, useCase: plan.useCase, toolSlug: plan.toolSlug, arguments: plan.arguments },
+      declaredClass: 'USER_PRIVATE', toolTrust: 'SERVER_REGISTERED' }, receipt => persistReceipt(context, receipt));
+  }
   await consumeAuthorityPermit(permit, binding);
   let key = '';
   let more: MoreKey[] = [];
