@@ -51,7 +51,7 @@ import { answerHedgeAfterMs } from '../ai/pipeline.js';
 import { isTerminalModelFailure } from '../ai/providerRuntime.js';
 import { askedFor, joinStep, startStep, stepStores, stopStep, type StepWatcher } from '../ai/builderTurns.js';
 import { turnId } from '../ai/turnRelay.js';
-import { readOpenSource } from '../ai/openSource.js';
+import { readOpenSource, takeFromRepositories, TAKE_BLOCK } from '../ai/openSource.js';
 import { withoutHiddenText } from '../ai/hiddenText.js';
 import { withoutCredentialLines } from '../ai/safeContext.js';
 import { askedSkillNotes, savedSkill } from '../ai/skillLibrary.js';
@@ -324,7 +324,17 @@ router.post('/step', (req, res, next) => {
     // Sizes and times only, so a slow step can be traced to the model or to us; no request or reply text.
     console.log('[builder-step]', JSON.stringify({ step: body.data.step, skills: 'skills' in body.data ? body.data.skills : undefined, thinking: effort ?? limits.reasoningMode, ms: Date.now() - startedAt, firstMs: firstAt ? firstAt - startedAt : null, characters: result.text.length, finish: String(result.finishReason), usage: (result as { usage?: unknown }).usage ?? null }));
     usage = { inputTokens: result.inputTokens, outputTokens: result.outputTokens, reasoningTokens: result.reasoningTokens };
-    const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in shown ? shown.files : undefined, 'outline' in body.data ? body.data.outline : undefined, 'repository' in body.data && body.data.repository === true);
+    // Files the reply takes from a repository are copied in first, so edits in the same reply apply to them.
+    const taking = body.data.step === 'write' || body.data.step === 'repair';
+    const taken = taking ? await takeFromRepositories(result.text) : { files: {}, problems: [] };
+    const took = Object.keys(taken.files).length || taken.problems.length;
+    const said = took ? result.text.replace(TAKE_BLOCK, '') : result.text;
+    let read = readFinished(body.data.step, said, result.finishReason, 'files' in shown ? (took ? { ...shown.files, ...taken.files } : shown.files) : took ? taken.files : undefined, 'outline' in body.data ? body.data.outline : undefined, 'repository' in body.data && body.data.repository === true);
+    if (took) {
+      const got = read && 'files' in read ? read : { files: {}, ...(read && 'question' in read ? { report: read.question } : {}) };
+      const unapplied = [...('unapplied' in got ? got.unapplied ?? [] : []), ...taken.problems].slice(0, 20).map((item) => item.slice(0, 900));
+      read = { ...got, files: { ...taken.files, ...got.files }, ...(unapplied.length ? { unapplied } : {}) };
+    }
     if (!read) {
       // How the reply ended and how long it was say which fault this is; its text is not written.
       console.warn('[builder-step-unusable]', { step: body.data.step, finishReason: String(result.finishReason), characters: result.text.length });

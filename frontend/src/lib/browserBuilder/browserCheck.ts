@@ -103,7 +103,7 @@ export function sitePage(files: BuildFiles, name: string | undefined = sitePages
     : `<!DOCTYPE html>\n<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>${/<body[\s>]/i.test(page) ? page : `<body>\n${page}\n</body>`}</html>`;
   if (!/<body[\s>]/i.test(page)) page = page.replace(/<\/head>/i, () => '</head><body>') + '</body>';
   // A site with one page also gets the files that page forgot to link.
-  const forgotten = sitePages(files).length > 1 ? [] : Object.keys(files).sort().filter((file) => !used.has(file) && !modules.has(file) && !/\.config\.|\.test\./i.test(file));
+  const forgotten = sitePages(files).length > 1 ? [] : Object.keys(files).sort().filter((file) => !used.has(file) && !modules.has(file) && !/\.config\.|\.test\.|^vendor\//i.test(file));
   const styles = forgotten.filter((file) => /\.css$/i.test(file)).map((file) => `<style>\n${files[file]}\n</style>`).join('\n');
   late.push(...forgotten.filter((file) => /\.js$/i.test(file)).map((file) => inline(files[file]!, false, mark(file))));
   if (styles) page = page.replace(/<\/head>/i, () => `${styles}</head>`);
