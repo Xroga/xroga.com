@@ -475,3 +475,8 @@ Limits that stand after this round:
 - The new screens were run in a headless browser on fixtures. Not tried: a live model, a real phone or touch screen, a
   receipt printer, a barcode scanner, a real EPUB from a publisher, Supabase with a database.
 
+## Seventh round (2026-12-26): chat, pointers, exercises, print layouts, reminders
+
+Six more rows built: 209 built, 13 not built, 36 cannot. Live chat, team chat and live pointers need the person's
+Supabase project; their script and calls were run only against a stand-in in the page, never a real database. A chat room
+for staff is read by every member of chat_staff. Pointer channels are open to anyone who knows the room name.

@@ -200,6 +200,39 @@ try {
     say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
   }
   {
+    const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('learning'));`, 900);
+    const chooser = page.waitForEvent('filechooser');
+    await page.click('text=Import questions');
+    await (await chooser).setFiles({ name: 'q.gift', mimeType: 'text/plain', buffer: Buffer.from('::A::Two plus two? {#4}\n\n::B::Match {=cat -> meow =dog -> woof}\n') });
+    await page.click('section:has(h2:has-text("Take a quiz")) button:has-text("Imported quiz")');
+    await page.fill('input[aria-label^="Two plus two"]', '4');
+    await page.selectOption('label:has-text("cat") select', 'meow'); await page.selectOption('label:has-text("dog") select', 'woof');
+    await page.click('text=Check my answers');
+    say((await page.locator('dialog [role=status]').innerText()).includes('2 / 2'), 'imported questions of several kinds are marked');
+    await page.click('dialog >> text=Close');
+    await page.click('nav >> text=Lessons'); await page.click('main >> text=Clean hands'); await page.click('dialog >> text=Print layout');
+    await page.fill('dialog input[placeholder=Lesson]', 'Handout'); await page.locator('dialog input[placeholder=Lesson]').blur(); await page.click('dialog >> text=Done');
+    say(await page.evaluate(() => document.querySelector('.xa dialog .paper h1').textContent.startsWith('Handout')), 'the printed page follows the designed layout');
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
+    // A stand-in for Supabase, in the page: it keeps rows and echoes the channel.
+    files = {}; const given = app(''); given['main.js'] = `import { createChat, createPointers } from './xroga-records.js';\n
+      const rows = [], handlers = [], sent = [];
+      const channel = { on(type, filter, run) { handlers.push({ type, event: filter.event, run }); return channel; }, subscribe(run) { setTimeout(() => run('SUBSCRIBED')); return channel; }, send(message) { sent.push(message); return Promise.resolve(); }, track() { return Promise.resolve(); }, presenceState: () => ({ me: [], other: [] }) };
+      const supabase = { auth: { getUser: async () => ({ data: { user: { id: 'me' } } }) }, channel: () => channel, removeChannel() {},
+        from: () => ({ select: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: rows }) }) }) }), insert: (row) => ({ select: () => ({ single: () => Promise.resolve({ data: { ...row, id: 'm' + rows.push(row), author: 'me', at: new Date().toISOString() } }) }) }) }) };
+      window.fire = (event, payload) => handlers.filter((one) => one.event === event).forEach((one) => one.run(payload));
+      window.sent = sent; window.chat = createChat('#app', { supabase, name: 'Ana' }); window.pointers = createPointers(document.body, { supabase, room: 'r', name: 'Ana' });`;
+    const { page, context, errors } = await openWith(given, 400, '.xc');
+    await page.evaluate(() => window.chat.ready);
+    await page.fill('input[aria-label=Message]', 'Hello <b>there</b>'); await page.click('text=Send');
+    await page.evaluate(() => { window.fire('INSERT', { new: { id: 'x', name: 'Staff', body: 'Hi Ana', at: new Date().toISOString(), author: 'them' } }); window.fire('typing', { payload: { name: 'Staff' } }); window.fire('at', { payload: { id: 'p', name: 'Bo', x: 0.5, y: 0.5 } }); });
+    say(await page.locator('.xc .said p').count() === 2 && await page.locator('.xc .said b').count() === 0, 'chat shows messages as text only');
+    say((await page.locator('.xc [role=status]').innerText()).includes('typing') && await page.locator('text=Bo').count() === 1, 'typing and another pointer are shown');
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
     const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('rental'));`, 900);
     await page.click('nav >> text=Hires'); await page.click('main >> text=+ New hire');
     const pad = page.locator('dialog canvas'); await pad.scrollIntoViewIfNeeded(); const box = await pad.boundingBox();

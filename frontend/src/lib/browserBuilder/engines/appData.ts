@@ -87,7 +87,7 @@ export type Kind = {
 export type Row = { id: string; owner: string; created: string; updated: string; history: Array<{ at: string; who: string; what: string; was?: Record<string, string> }>; votes?: string[]; watchers?: string[]; notes: Array<{ at: string; who: string; text: string }>; [field: string]: unknown };
 export type Person = { id: string; name: string; role: string };
 export type SavedView = { name: string; search: string; where: Record<string, string>; sort: string; down: boolean; view: string };
-export type Paper = { company?: string; address?: string; footer?: string; logo?: string };
+export type Paper = { company?: string; address?: string; footer?: string; logo?: string; layouts?: Record<string, { title: string; fields: string[]; accent: string; note: string }> };
 export type State = { records: Record<string, Row[]>; people: Array<Person & { salt?: string; hash?: string }>; notices: Array<{ at: string; text: string; to?: string }>; stars?: Record<string, string[]>; seen?: Record<string, string[]>; paper?: Paper; counter: number; views?: Record<string, SavedView[]>; fields?: Record<string, Array<[string, string]>> };
 export type Problem = { field: string; text: string };
 

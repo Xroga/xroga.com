@@ -152,7 +152,7 @@ const BLUEPRINTS: Record<string, () => AppSpec> = {
       assignments: { icon: '📌', title: 'note', fields: { group: 'link:groups!', lesson: 'link:lessons', quiz: 'link:quizzes', note: 'text!', due: 'date' } },
       courses: { icon: '🎓', views: ['cards', 'table'], fields: { name: 'text!', about: 'long', level: 'choice:Beginner|Middle|Advanced', lessons: 'count:lessons.course' } },
       lessons: { icon: '📘', fields: { title: 'text!', course: 'link:courses!', order: 'number', text: 'long', video: 'url', file: 'file' } },
-      quizzes: { name: 'Quizzes', one: 'Quiz', icon: '❓', fields: { title: 'text!', course: 'link:courses', questions: { type: 'lines', columns: { question: 'text!', choices: { type: 'text', label: 'Choices, split by |' }, answer: 'text!' } } } },
+      quizzes: { name: 'Quizzes', one: 'Quiz', icon: '❓', fields: { title: 'text!', course: 'link:courses', questions: { type: 'lines', columns: { question: 'text!', type: 'choice:several|order|match|number|written', choices: { type: 'text', label: 'Choices, split by |' }, answer: 'text!' } } } },
       results: { icon: '🏅', title: 'student', fields: { student: 'text!', quiz: 'link:quizzes!', score: 'number', of: 'number', date: 'date', percent: 'formula:ROUND(100 * {score} / {of}, 0)' } },
     },
     home: [{ title: 'Courses', show: 'count', kind: 'courses' }, { title: 'Latest results', show: 'list', kind: 'results' }],

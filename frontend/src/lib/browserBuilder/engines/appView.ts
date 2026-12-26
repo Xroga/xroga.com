@@ -5,9 +5,9 @@
  */
 import { priceCart } from '../../../../../backend/src/ai/work/orders';
 import { createAppData, appSql, type AppData, type AppSpec, type Tile, type Field, type Kind, type Person, type Row, type State } from './appData';
-import { markQuiz } from '../../../../../backend/src/ai/work/learn';
+import { markQuiz, readQuiz, shuffleFor, type Question } from '../../../../../backend/src/ai/work/learn';
 import { h, type Child, type Props } from './dom';
-import { createTill, letters, palette, paperForm, readPicture, reader, signature, timeline, type Kit } from './appMore';
+import { calendarFile, createTill, letters, palette, paperForm, printDesigner, readPicture, reader, signature, timeline, type Kit } from './appMore';
 
 const CSS = `
 .xa{--bg:#f6f7f9;--card:#fff;--ink:#17202e;--soft:#526075;--line:#dde2ea;--accent:#2457d6;--on:#fff;--bad:#a3142b;font:16px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh}
@@ -182,12 +182,15 @@ export function createApp(target: Element | string, spec: AppSpec, options: AppO
 
   /** The clean page that is printed or saved as PDF: the record's fields and lines, without any form. */
   function paper(kind: Kind, record: Row): HTMLElement {
-    const fields = data.fieldsFor(kind.id);
-    const letterhead = data.state.paper ?? {};
-    return h('div', { class: 'paper' }, letterhead.logo ? h('img', { src: letterhead.logo, alt: '', style: 'max-height:4rem' }) : null, h('h1', {}, `${kind.one} ${data.title(kind.id, record.id)}`), h('p', {}, letterhead.company || app.name), letterhead.address ? h('p', { style: 'white-space:pre-wrap' }, letterhead.address) : null,
+    const all = data.fieldsFor(kind.id);
+    const letterhead = data.state.paper ?? {}, layout = letterhead.layouts?.[kind.id];
+    // A layout the person designed says which fields are printed and in what order.
+    const fields = layout ? layout.fields.map((id) => all.find((field) => field.id === id)).filter((field): field is Field => !!field) : all;
+    return h('div', { class: 'paper' }, letterhead.logo ? h('img', { src: letterhead.logo, alt: '', style: 'max-height:4rem' }) : null, h('h1', { style: layout ? `color:${layout.accent}` : '' }, `${layout?.title || kind.one} ${data.title(kind.id, record.id)}`), h('p', {}, letterhead.company || app.name), letterhead.address ? h('p', { style: 'white-space:pre-wrap' }, letterhead.address) : null,
       fields.filter((field) => !['lines', 'file', 'sign'].includes(field.type) && data.show(field, record[field.id])).map((field) => h('p', {}, h('strong', {}, `${field.label}: `), data.show(field, record[field.id]))),
       fields.filter((field) => field.type === 'lines').map((field) => h('table', {}, h('thead', {}, h('tr', {}, field.columns.map((column) => h('th', {}, column.label)))), h('tbody', {}, ((record[field.id] ?? []) as Array<Record<string, unknown>>).map((line) => h('tr', {}, field.columns.map((column) => h('td', {}, data.show(column, line[column.id])))))))),
       fields.filter((field) => field.type === 'sign').map((field) => { const url = (record[field.id] as { url?: string } | undefined)?.url; return url && /^data:image\//.test(url) ? h('p', {}, h('strong', {}, `${field.label}: `), h('br'), h('img', { src: url, alt: '', style: 'max-height:5rem' })) : null; }),
+      layout?.note ? h('p', { style: 'white-space:pre-wrap' }, layout.note) : null,
       letterhead.footer ? h('p', { style: 'white-space:pre-wrap' }, letterhead.footer) : null);
   }
 
@@ -244,6 +247,8 @@ export function createApp(target: Element | string, spec: AppSpec, options: AppO
       h('form', { onsubmit: save, novalidate: true }, fields, errors, h('div', { class: 'row' },
         editable && h('button', { class: 'main-button' }, t('Save')),
         record && h('button', { type: 'button', onclick: () => window.print() }, t('Print')),
+        record && app.roles[data.who.role]?.can === '*' ? h('button', { type: 'button', onclick: () => printDesigner(kit, kind, () => keep(data.state), () => openRecord(kind, record.id)) }, t('Print layout')) : null,
+        record && kind.date && record[kind.date] ? h('button', { type: 'button', onclick: () => download(`${kind.one}.ics`, calendarFile(`${kind.one}: ${data.title(kind.id, record.id)}`, String(record[kind.date]), String(record.time ?? '')), 'text/calendar') }, t('Add to calendar')) : null,
         record && data.can('delete', kind.id, record) && h('button', { type: 'button', onclick: () => { const result = data.remove(kind.id, record.id); if (result.problems.length) { errors.textContent = result.problems[0]!.text; return; } closeDialog(); toast(t('Deleted'), result.undo); } }, t('Delete')))),
       related,
       record && h('section', {}, h('h3', {}, t('Notes')), record.notes.map((note) => h('p', {}, note.text, h('br'), h('small', { class: 'soft' }, `${note.who} · ${note.at.slice(0, 16).replace('T', ' ')}`))),
@@ -398,23 +403,56 @@ export function createApp(target: Element | string, spec: AppSpec, options: AppO
   // Quizzes.
   function quizList(): Child {
     const learning = app.learning!, kind = data.kindOf(learning.quizzes);
-    return h('section', { class: 'card' }, h('h2', {}, t('Take a quiz')), data.list(kind.id).map((quiz) => h('button', { type: 'button', onclick: () => takeQuiz(quiz) }, data.title(kind.id, quiz.id))));
+    return h('section', { class: 'card' }, h('h2', {}, t('Take a quiz')), data.list(kind.id).map((quiz) => h('button', { type: 'button', onclick: () => takeQuiz(quiz) }, data.title(kind.id, quiz.id))),
+      data.can('add', kind.id) ? h('button', { type: 'button', onclick: importQuiz }, t('Import questions')) : null);
   }
+  const split = (text: unknown) => String(text ?? '').split('|').map((one) => one.trim()).filter(Boolean);
   function takeQuiz(quiz: Row) {
     const learning = app.learning!;
-    const questions = ((quiz.questions ?? []) as Array<{ question: string; answer: string; choices?: string }>).map((one, at) => ({ ...one, id: String(at) }));
-    const answers: Record<string, string> = {}, result = h('p', { role: 'status' });
+    const lines = (quiz.questions ?? []) as Array<{ question: string; answer: string; choices?: string; type?: string }>;
+    const answers: Record<string, unknown> = {}, result = h('p', { role: 'status' });
+    // "A=1|B=2" is matching; "order" and "several" are said; a number is told from its answer.
+    const asked = lines.map((line, at) => {
+      const id = String(at), right = split(line.answer), choices = split(line.choices);
+      const pairs = line.type === 'match' ? right.map((one) => one.split('=').map((part) => part.trim()) as [string, string]) : [];
+      const marked: Question = line.type === 'match' ? { id, kind: 'pairs', right: Object.fromEntries(pairs) }
+        : line.type === 'order' ? { id, kind: 'order', right }
+        : line.type === 'several' ? { id, kind: 'many', right }
+        : line.type === 'number' ? { id, kind: 'number', right: Number(right[0]), within: Number(right[1] ?? 0) }
+        : line.type === 'written' ? { id, kind: 'open' } : { id, kind: 'text', right };
+      return { id, line, right, choices, pairs, marked };
+    });
+    const input = (one: (typeof asked)[number]) => {
+      const { id, line, choices, pairs, marked } = one;
+      const select = (label: string, options: string[], chosen: (value: string) => void) => h('label', { class: 'field' }, label, h('select', { onchange: (event: Event) => chosen((event.target as HTMLSelectElement).value) }, h('option', { value: '' }, '—'), options.map((option) => h('option', { value: option }, option))));
+      if (marked.kind === 'pairs') { const given: Record<string, string> = {}; answers[id] = given; const rights = shuffleFor(pairs.map((pair) => pair[1]), `${data.who.id}${id}`); return pairs.map((pair) => select(pair[0], rights, (value) => { given[pair[0]] = value; })); }
+      if (marked.kind === 'order') { const items = shuffleFor(choices.length ? choices : one.right, `${data.who.id}${id}`), given: string[] = []; answers[id] = given; return items.map((_, place) => select(`${place + 1}.`, items, (value) => { given[place] = value; })); }
+      if (marked.kind === 'many') { const given = new Set<string>(); return choices.map((choice) => h('label', {}, h('input', { type: 'checkbox', onchange: (event: Event) => { if ((event.target as HTMLInputElement).checked) given.add(choice); else given.delete(choice); answers[id] = [...given]; } }), ` ${choice} `)); }
+      if (choices.length) return choices.map((choice) => h('label', {}, h('input', { type: 'radio', name: `q${id}`, onchange: () => { answers[id] = choice; } }), ` ${choice} `));
+      return h(marked.kind === 'open' ? 'textarea' : 'input', { 'aria-label': line.question, inputMode: marked.kind === 'number' ? 'decimal' : undefined, oninput: (event: Event) => { answers[id] = (event.target as HTMLInputElement).value; } });
+    };
     show(h('form', { onsubmit: (event: Event) => {
       event.preventDefault();
-      const marked = markQuiz(questions.map((one) => ({ id: one.id, kind: 'text' as const, right: String(one.answer).split('|') })), answers);
-      result.textContent = `${t('Score')}: ${marked.got} / ${marked.of}`;
+      const marked = markQuiz(asked.map((one) => one.marked), answers);
+      result.textContent = `${t('Score')}: ${marked.got} / ${marked.of}${marked.toMark.length ? ` · ${t('Written answers wait for the teacher.')}` : ''}`;
       data.add(learning.results, { quiz: quiz.id, student: data.who.name, score: marked.got, of: marked.of, date: new Date().toISOString().slice(0, 10) });
     } }, h('h2', {}, data.title(learning.quizzes, quiz.id)),
-      questions.map((one) => h('fieldset', {}, h('legend', {}, one.question), one.choices
-        ? one.choices.split('|').map((choice) => h('label', {}, h('input', { type: 'radio', name: `q${one.id}`, onchange: () => { answers[one.id] = choice.trim(); } }), ` ${choice.trim()} `))
-        : h('input', { 'aria-label': one.question, oninput: (event: Event) => { answers[one.id] = (event.target as HTMLInputElement).value; } }))),
+      asked.map((one) => h('fieldset', {}, h('legend', {}, one.line.question), input(one))),
       result, h('div', { class: 'row' }, h('button', { class: 'main-button' }, t('Check my answers')), h('button', { type: 'button', onclick: closeDialog }, t('Close')))));
   }
+  /** Questions from a file of another program (GIFT, Aiken, QTI) become a quiz here. */
+  const importQuiz = () => chooseFile('.gift,.txt,.xml', (text) => {
+    const read = readQuiz(text);
+    const questions = read.questions.map((one) => {
+      const named = (ids: readonly string[]) => ids.map((id) => one.choices?.find((choice) => choice.id === id)?.text ?? id).join('|');
+      const type = ({ many: 'several', order: 'order', number: 'number', pairs: 'match', open: 'written' } as Record<string, string>)[one.kind] ?? '';
+      const answer = one.kind === 'one' || one.kind === 'many' || one.kind === 'order' ? named(one.right) : one.kind === 'text' ? one.right.join('|') : one.kind === 'number' ? `${one.right}|${one.within ?? 0}` : one.kind === 'pairs' ? Object.entries(one.right).map(([left, right]) => `${left}=${right}`).join('|') : '-';
+      return { question: one.text, type, choices: one.choices?.map((choice) => choice.text).join('|') ?? '', answer };
+    });
+    if (questions.length) data.add(app.learning!.quizzes, { [data.kindOf(app.learning!.quizzes).title]: `${t('Imported quiz')} ${new Date().toISOString().slice(0, 16)}`, questions });
+    toast(`${questions.length} ${t('questions added')}${read.problems.length ? `. ${read.problems[0]}` : ''}`);
+    draw();
+  });
 
   // The screens for people outside: no account, and only what the visitor role allows.
   const basket = new Map<string, number>();

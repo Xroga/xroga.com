@@ -5,6 +5,7 @@
  */
 import { createDesign, findLayer, toCss, toSvg, tokensCss, tokenValue, walk, snap, type Design, type Layer } from './design';
 import { joinLayers, movePoint, readPath, toPrototype, writePath, type PathPoint, type ScreenLink } from './shapes';
+import { createPointers } from './realtime';
 
 type Comment = { x: number; y: number; text: string };
 type Guide = { axis: 'x' | 'y'; at: number };
@@ -23,7 +24,7 @@ const STYLE = `.xs{font:15px system-ui,sans-serif;display:grid;gap:.5rem;padding
 @media (max-width:59.99rem){.xs>.bar{order:-2}.xs>.stage{order:-1}}
 @media (min-width:60rem){.xs{grid-template-columns:14rem 1fr 18rem}.xs>.bar{grid-column:1/-1}.xs .stage{height:80vh}}`;
 
-export function createStudio(target: Element | string, options: { title?: string; key?: string; start?: Partial<Design> } = {}) {
+export function createStudio(target: Element | string, options: { title?: string; key?: string; start?: Partial<Design>; /** Shows other people's pointers, over their Supabase project. */ live?: Parameters<typeof createPointers>[1] } = {}) {
   const root = typeof target === 'string' ? document.querySelector(target)! : target, key = options.key ?? 'design';
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...children: Array<Node | string | false | null | undefined>): HTMLElementTagNameMap[K] => {
     const element = document.createElement(tag);
@@ -68,6 +69,7 @@ export function createStudio(target: Element | string, options: { title?: string
     press('Play', play), press('Export SVG', () => save('design.svg', toSvg(design.get(), board()?.id), 'image/svg+xml')),
     press('Save file', () => save('design.json', project(), 'application/json')), press('Open file', openFile), status);
   root.replaceChildren(make('div', { className: 'xs' }, bar, layers, stage, properties));
+  if (options.live) createPointers(stage, options.live);
 
   const nudge = (dx: number, dy: number, size = false) => { for (const id of chosen) { const layer = findLayer(design.get().layers, id)?.layer; if (layer && !layer.locked) design.change(id, size ? { w: Math.max(4, layer.w + dx), h: Math.max(4, layer.h + dy) } : { x: layer.x + dx, y: layer.y + dy }, `nudge-${id}`); } design.done(); draw(); (page.querySelector('[aria-pressed=true]') as HTMLElement | null)?.focus(); };
   const remove = () => { design.remove(chosen); chosen = []; };

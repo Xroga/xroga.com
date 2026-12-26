@@ -192,3 +192,30 @@ export function readPicture(file: File, done: (value: { name: string; url: strin
   };
   image.src = url;
 }
+
+/** A calendar file for one record, with a reminder, so the person's own calendar does the reminding. */
+export function calendarFile(title: string, date: string, time = '', note = ''): string {
+  const clean = (text: string) => text.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+  const day = date.slice(0, 10).replace(/-/g, ''), clock = /^(\d{1,2}):(\d{2})/.exec(time || date.slice(11));
+  const start = clock ? `DTSTART:${day}T${clock[1]!.padStart(2, '0')}${clock[2]}00` : `DTSTART;VALUE=DATE:${day}`;
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Xroga//App//EN', 'BEGIN:VEVENT', `UID:${day}-${Math.random().toString(36).slice(2)}@app`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, '')}`, start, `SUMMARY:${clean(title)}`, note ? `DESCRIPTION:${clean(note)}` : '',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${clean(title)}`, `TRIGGER:${clock ? '-PT1H' : '-PT15H'}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+}
+
+/** Which fields are printed, in what order, under what heading: one design for each kind of record. */
+export function printDesigner(kit: Kit, kind: Kind, save: () => void, back: () => void) {
+  const { data, t } = kit, fields = data.fieldsFor(kind.id).filter((field) => field.type !== 'file');
+  const all = (data.state.paper ??= {}), layout = ((all.layouts ??= {})[kind.id] ??= { title: '', fields: fields.map((field) => field.id), accent: '#17202e', note: '' });
+  const paint = () => {
+    const order = [...layout.fields.map((id) => fields.find((field) => field.id === id)).filter((field) => !!field), ...fields.filter((field) => !layout.fields.includes(field.id))];
+    const move = (id: string, by: number) => { const at = layout.fields.indexOf(id), to = at + by; if (to < 0 || to >= layout.fields.length) return; layout.fields.splice(at, 1); layout.fields.splice(to, 0, id); save(); paint(); };
+    kit.show(h('h2', {}, `${t('Print layout')}: ${kind.one}`),
+      h('label', { class: 'field' }, t('Heading'), h('input', { value: layout.title, placeholder: kind.one, onchange: (event: Event) => { layout.title = (event.target as HTMLInputElement).value; save(); } })),
+      h('label', { class: 'field' }, t('Colour'), h('input', { type: 'color', value: layout.accent, onchange: (event: Event) => { layout.accent = (event.target as HTMLInputElement).value; save(); } })),
+      order.map((field) => h('div', { class: 'row' }, h('label', { class: 'grow' }, h('input', { type: 'checkbox', checked: layout.fields.includes(field!.id), onchange: (event: Event) => { if ((event.target as HTMLInputElement).checked) layout.fields.push(field!.id); else layout.fields = layout.fields.filter((id) => id !== field!.id); save(); paint(); } }), ` ${field!.label}`),
+        h('button', { type: 'button', 'aria-label': `${t('Up')}: ${field!.label}`, onclick: () => move(field!.id, -1) }, '↑'), h('button', { type: 'button', 'aria-label': `${t('Down')}: ${field!.label}`, onclick: () => move(field!.id, 1) }, '↓'))),
+      h('label', { class: 'field' }, t('Closing words'), h('textarea', { rows: 3, value: layout.note, onchange: (event: Event) => { layout.note = (event.target as HTMLTextAreaElement).value; save(); } })),
+      h('button', { type: 'button', class: 'main-button', onclick: back }, t('Done')));
+  };
+  paint();
+}

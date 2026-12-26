@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { appSql, createAppData, readApp, readField } from './appData';
 import { blueprint, blueprintKinds } from './blueprints';
+import { calendarFile } from './appMore';
+import { chatSql } from './realtime';
 
 const at = () => '2026-12-26T10:00:00.000Z';
 const made = (name: string) => { const data = createAppData(blueprint(name), { now: at }); data.sample(); return data; };
@@ -213,4 +215,11 @@ test('a thing cannot be hired twice over the same days, and a letter takes the r
   assert.deepEqual(hire('H2', '2027-02-05', '2027-02-08'), ['It is already taken for some of those days.']);
   assert.deepEqual(hire('H3', '2027-02-06', '2027-02-08'), []);
   assert.match(data.fillIn('hires', data.list('hires').at(-1)!.id, 'Hello {hirer}, {item} {nothing}'), /^Hello Alex Example, (Pressure washer|Ladder 6 m) \{nothing\}$/);
+});
+
+test('a calendar file carries a reminder, and the chat script keeps a visitor to their own room', () => {
+  const file = calendarFile('Booking: Ana, cut', '2027-03-04', '9:30', 'a;b\nc');
+  assert.match(file, /DTSTART:20270304T093000\r\n/); assert.match(file, /SUMMARY:Booking: Ana\\, cut/); assert.match(file, /DESCRIPTION:a\\;b\\nc/); assert.match(file, /TRIGGER:-PT1H/);
+  assert.match(calendarFile('x', '2027-03-04'), /DTSTART;VALUE=DATE:20270304/);
+  assert.match(chatSql(), /enable row level security[\s\S]*room = \(select auth\.uid\(\)\)::text/);
 });

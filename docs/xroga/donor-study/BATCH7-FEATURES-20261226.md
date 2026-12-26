@@ -1,6 +1,6 @@
 # Workspace Batch 7 — every feature of the 20 repositories
 
-Date: 2026-12-26. One row per feature. **258 rows: 203 built (115 of them this round), 19 not built, 36 cannot.**
+Date: 2026-12-26. One row per feature. **258 rows: 209 built (121 of them this round), 13 not built, 36 cannot.**
 
 **How the list was made.** Each repository was fetched again (file lists, at the commit beside its name) and its modules,
 object types and screens were listed from them, then checked against this Batch's earlier reading. A feature is a module or
@@ -19,20 +19,20 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | 125 Twenty | 14 | 0 | 3 |
 | 126 Frappe CRM | 9 | 2 | 2 |
 | 127 EspoCRM | 11 | 1 | 1 |
-| 128 Chatwoot | 9 | 1 | 2 |
+| 128 Chatwoot | 10 | 0 | 2 |
 | 129 Plane | 10 | 1 | 1 |
 | 130 OpenProject | 9 | 0 | 1 |
 | 131 Taiga | 6 | 0 | 1 |
 | 132 ERPNext | 23 | 0 | 2 |
-| 133 Odoo | 19 | 1 | 3 |
+| 133 Odoo | 20 | 0 | 3 |
 | 134 Akaunting | 7 | 2 | 1 |
-| 135 Bigcapital | 8 | 1 | 1 |
-| 136 Cal.diy | 9 | 2 | 2 |
+| 135 Bigcapital | 9 | 0 | 1 |
+| 136 Cal.diy | 10 | 1 | 2 |
 | 137 Medusa | 8 | 1 | 2 |
 | 138 Saleor | 8 | 0 | 1 |
 | 139 Vendure | 6 | 1 | 1 |
-| 140 Kolibri | 8 | 1 | 3 |
-| 141 Penpot | 11 | 1 | 1 |
+| 140 Kolibri | 9 | 0 | 3 |
+| 141 Penpot | 12 | 0 | 1 |
 
 ## 122 dsh-verify (bb5c06a8, MIT)
 
@@ -159,7 +159,7 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Automatic assignment by skill and load | Built | shareWork |
 | Answer-time measures, working hours | Built | answerTimes |
 | Automation rules and macros | Built | matches, firedRules |
-| Live chat widget on a website with typing and presence | Not built | live-updates-and-chat guides it; no ready widget library |
+| Live chat widget on a website with typing and presence | Built (this round) | createChat in the app library on the person’s Supabase; not tried against a real project |
 | Campaign messages to visitors, mentions with notifications | Built (this round) | app library: @name notices and watching; messages go out through the person’s own mail |
 | WhatsApp, Facebook, Instagram, Telegram, email, SMS channels | Cannot | each needs the person's account with that service |
 | Agent bots and voice | Cannot | need the person's bot or telephony service |
@@ -259,7 +259,7 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Gamification, lead scoring, utm counting | Built | rewards.ts, learnChances, campaigns |
 | Restaurant tables and bill split, lunch costs | Built | events.ts |
 | Payment QR codes (SEPA, UPI and others) | Built | paymentCode |
-| Discuss (internal chat), forum, blog, slides, website builder blocks | Not built | a community definition covers forum and ideas; Builder writes blog, slides and pages itself; team chat is not built |
+| Discuss (internal chat), forum, blog, slides, website builder blocks | Built (this round) | team rooms with createChat, forum and ideas with the community definition; Builder writes blog, slides and pages itself |
 | Point-of-sale screen | Built (this round) | app library: touch counter with receipt, change and group prices |
 | Rental, sign, planning-by-drag screens | Built (this round) | app library: rental definition, signature field, draggable timeline |
 | Mail marketing and SMS sending, online payment providers | Cannot | need the person's providers |
@@ -293,7 +293,7 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Bank rules, matching, exclusion | Built | matchBank, matches |
 | Audit log | Built | record history |
 | Warehouse transfers and branches as screens | Built (this round) | inventory definition: warehouses and transfers |
-| PDF template designer | Not built | name, address, footer and logo can be set; no drag designer |
+| PDF template designer | Built (this round) | per kind: which fields, their order, heading, colour and closing words, with the letterhead; no free placing on the page |
 | Plaid bank feeds, Stripe links, S3, their AI assistant | Cannot | need the person's accounts |
 
 ## 136 Cal.diy (f54cedca, MIT)
@@ -309,7 +309,7 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Routing forms | Built | forms.ts |
 | Seats, reschedule with history | Built | createBookings |
 | Days a person is away are not offered or taken | Built (this round) | app library: booking.away |
-| Embed widget, workflows with reminders | Not built | xroga-widget embeds; reminders need a sender |
+| Embed widget, workflows with reminders | Built (this round) | xroga-widget embeds; a record with a date goes into the person’s calendar with a reminder; the app sends nothing itself |
 | Signed webhooks, API keys, teams with sub-pages | Not built | need a server of the app |
 | Google and Outlook calendars, video links, about 100 app connectors | Cannot | need the person's accounts |
 | Paid bookings | Cannot | needs the person's payment provider |
@@ -369,7 +369,7 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Badges and streaks | Built | rewards.ts |
 | Viewers for video, audio, PDF, slides | Built | xroga-media, xroga-documents |
 | EPUB reader, bookmarks, learner groups with assigned lessons | Built (this round) | app library: EPUB reader that keeps the chapter, groups and assignments, favourites |
-| Perseus exercises | Not built | a large engine of its own; lines of questions cover simple quizzes |
+| Perseus exercises | Built (this round) | own exercises in the ready course app: one or several choices, ordering, matching, numbers, written answers, and import of GIFT, Aiken and QTI; Perseus’s graphing and other widgets are not copied |
 | H5P and HTML5 app players | Cannot | run foreign programs; Builder's sealed frame does not |
 | Finding and syncing nearby devices, server install | Cannot | a web page may not |
 | Its content library | Cannot | each item has its own licence |
@@ -389,5 +389,5 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Version history by undo and saved files | Built | createDesign |
 | Pen drawing, point editing on canvas, colour and text panels for gradients, shadows and tokens | Built (this round) | studio: pen, draggable points, gradient, shadow and shared colour controls |
 | Comments pinned on the canvas, guides, rulers | Built (this round) | studio |
-| Live pointers of other people | Not built | createSharedText shares text only |
+| Live pointers of other people | Built (this round) | createPointers on the person’s Supabase (studio option live); not tried against a real project |
 | Their team libraries, plug-in system, exporter and render services | Cannot | their own servers |
