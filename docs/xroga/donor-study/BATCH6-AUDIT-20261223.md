@@ -390,7 +390,8 @@ Licences read from each repository. "Own code" means nothing of theirs is copied
 | --- | --- | --- |
 | Microsoft Rocketbox | MIT | `human()`: 117 real rigged people and their movements; three seen textured in Chrome (128 MB, 67 s together) |
 | Kokoro ONNX | MIT; model Apache 2.0 | `recordedVoices()` through kokoro-js; two lines made as real audio in Chrome, not listened to, no film saved with them |
-| Rhubarb Lip Sync | own licence (MIT-style) | own code: `mouthCurve`, `lipSync` by loudness on the jaw bone; no viseme shapes |
+| glTF Validator | Apache 2.0 | `checkModel()`: a good and a broken GLB told apart in Chrome |
+| Rhubarb Lip Sync | own licence (MIT-style) | own code: `faceOf()` blinking, expressions, eye direction and mouth shapes from words and loudness on the face bones; seen in Chrome. No phoneme recognition |
 | OpenTimelineIO | Apache 2.0 | `timeline()` writes .otio; not opened in an editor |
 | BehaviorTree.CPP, LimboAI | MIT | own code: `behaviour()` trees and `senses()` |
 | Phantom Camera | MIT | own code: `cameraRig()` follow, group, dead zone, blends, shake |
@@ -399,4 +400,4 @@ Licences read from each repository. "Own code" means nothing of theirs is copied
 | Penpot, axe-core | MPL 2.0 | not yet wired |
 | react-bits, animate-ui | MIT with Commons Clause (no reselling) | not copied; part of their effects exist as own code in site/parts.js |
 | Magic UI, Motion Primitives | MIT | effect lists read; see site/parts.js and effects.js for what overlaps |
-| EnTT, OpenAL Soft, KTX, xatlas, PMP, OpenSubdiv, MikkTSpace, Assimp, UnityGLTF, glTF Validator, glTF-Blender-IO, Zag, Ark, Base UI, Puck, Storybook, Threlte, TresJS, OpenUI, GdUnit4, GUT, reg-suit | various | read at file-list level only; not yet wired |
+| EnTT, OpenAL Soft, KTX, xatlas, PMP, OpenSubdiv, MikkTSpace, Assimp, UnityGLTF, glTF-Blender-IO, Zag, Ark, Base UI, Puck, Storybook, Threlte, TresJS, OpenUI, GdUnit4, GUT, reg-suit | various | read at file-list level only; not yet wired |
